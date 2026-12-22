@@ -2,16 +2,27 @@
 title: Interview bank · Tier 3, agent evaluation, red teaming, AI FinOps and global compliance
 track: LLMOps and AI Evaluation
 date: 2026-12-02
-summary: Eighteen principal-level LLMOps scenarios, from a platform for 40 teams and trajectory scoring at scale to ASR SLOs, the $120K bill forensics, the groundedness detection retirement and EU AI Act readiness, each answered with FinPulse AI diagrams, red flags and hard follow-ups.
+summary: Eighteen expert-level LLMOps (running LLM apps in production) scenarios. They go from a platform for 40 teams and trajectory scoring at scale to ASR SLOs, the $120K bill investigation, the groundedness detection retirement and EU AI Act readiness. Each is answered with FinPulse AI diagrams, red flags and hard follow-ups.
 ---
 
 ## In short
 
-Tier 1 checked that you know what groundedness means. Tier 2 checked that you can spot a biased judge and wire an eval gate into a pipeline. Tier 3 checks whether **you can be trusted with the AI platform of a whole company**: how 40 teams ship LLM features safely, how you prove an agent is safe to act, how you stop a weekend from costing $120K, and what you tell a regulator.
+Each tier checks more:
 
-These 18 questions (Q39 to Q56) are the ones a principal LLMOps architect or head of AI evaluation gets in a final round. There's no single right answer, but there are clearly better and worse ones. The difference is almost always **judgement**: what you measure, what you refuse to automate, what you build first, and how you'd know you were wrong.
+- **Tier 1:** do you know what groundedness means?
+- **Tier 2:** can you spot a biased judge and add an eval gate to a pipeline?
+- **Tier 3:** can you **be trusted with the AI platform of a whole company**?
 
-Every answer uses **FinPulse AI**, the US fintech from this track, with Pulse Assist (a customer-facing RAG assistant) and Pulse Agent (an agent that disputes transactions and updates limits through tools). By month 8, FinPulse has lived through every crisis in the [story](#llmops-story).
+Tier 3 asks:
+
+- how 40 teams release LLM (large language model) features safely;
+- how you prove an agent is safe to act;
+- how you stop a weekend from costing $120K;
+- what you tell a regulator.
+
+These 18 questions (Q39 to Q56) are asked in a final round for a principal (very senior) LLMOps architect or head of AI evaluation. There is no single right answer, but some are clearly better. The difference is almost always **judgement**: what you measure, what you refuse to automate, what you build first, and how you would know you were wrong.
+
+Every answer uses **FinPulse AI**, the US fintech from this track. It has two products. Pulse Assist is a RAG assistant for customers (it answers using documents it finds). Pulse Agent disputes transactions and updates limits using tools. By month 8, FinPulse has been through every crisis in the [story](#llmops-story).
 
 The questions are grouped into four parts:
 
@@ -20,19 +31,22 @@ The questions are grouped into four parts:
 - **Part C**, security (Q48 to Q52)
 - **Part D**, cost and compliance (Q53 to Q56)
 
-> **Interview tip:** Q56 combines two topics that interviewers often ask together: the ISO/IEC 42001 evidence a bank customer wants, and how you run one control set across conflicting US, EU and UK rules. Expect a follow-up that jumps from one to the other.
+> **Interview tip:** Q56 joins two topics that interviewers often ask together. One is the ISO/IEC 42001 (AI management standard) evidence a bank customer wants. The other is how you run one set of controls under US, EU and UK rules that conflict. Expect a follow-up that moves from one to the other.
 
 ## How principal-level LLMOps answers differ
 
-A senior engineer knows how to run an evaluator. A principal knows **which risks matter for this business, which evidence proves they're controlled, what that evidence costs, and what risk is left over**. Vasudha Pendse, FinPulse's VP Engineering, interviews every platform architect herself:
+A senior engineer knows how to run an evaluator (scoring tool). A principal knows **which risks matter for this business, which evidence proves they are controlled, what that evidence costs, and what risk is left**. Vasudha Pendse, FinPulse's VP Engineering, interviews every platform architect herself:
 
 > **Vasudha:** "I don't need someone who can list twenty evaluators. I need someone who can tell me which three numbers stop a bad release, who owns each one, and what we're deliberately *not* measuring yet."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
-| **Quality** | "We'll run Groundedness and Relevance" | Names the failure the business fears, picks metrics that would catch it, and sets gates with confidence intervals |
-| **Evaluation** | One eval run before launch | An eval system: offline gates, online sampling, human calibration, and a feedback loop into the golden set |
-| **Agents** | Scores the final answer | Scores the outcome, the trajectory and the side effects, and limits autonomy by evidence |
+| **Quality** | "We'll run Groundedness and Relevance" | Names the failure the business fears, picks metrics that would catch it, and sets gates (pass/fail checks) with confidence intervals (likely ranges) |
+| **Evaluation** | One eval run before launch | An eval system: offline gates, online sampling, human calibration (checking judges against people), and new failures fed back into the golden set (fixed test set) |
+| **Agents** | Scores the final answer | Scores the outcome, the trajectory (steps taken) and the side effects, and gives more freedom only with evidence |
+| **Security** | "Add Prompt Shields" | Measures attack success rate per type, sets targets (SLOs), and designs so a successful injection (hidden instruction) cannot move money |
+| **Cost** | "Use a cheaper model" | Links every token to a tenant (customer organisation) and a feature, limits the damage one tenant can do, and weighs quality against cost |
+| **Change** | Ships the new model | Treats a model or prompt change as a release: registry, eval gate, canary (small first rollout), rollback |
 | **Security** | "Add Prompt Shields" | Measures attack success rate per category, sets SLOs, and designs so a successful injection can't move money |
 | **Cost** | "Use a cheaper model" | Attributes every token to a tenant and a feature, caps blast radius per tenant, and prices quality against cost |
 | **Change** | Ships the new model | Treats a model or prompt change as a release: registry, eval gate, canary, rollback |
@@ -51,20 +65,20 @@ flowchart TB
   F --> G["7 · Evidence<br/>what the auditor, CFO and regulator see"]
 ```
 
-> **Aha!** Step 3 is where LLMOps answers differ from ordinary platform answers. Every design claim ("the agent is safe", "the cache saves money", "the new model is better") needs a number, a dataset behind it and a threshold. If you can't say how you'd measure it, you haven't designed it yet.
+> **Aha!** Step 3 is where LLMOps answers differ from normal platform answers. Every design claim ("the agent is safe", "the cache saves money", "the new model is better") needs a number, a dataset behind it and a threshold. If you cannot say how you would measure it, you have not designed it yet.
 
 ### How these answers are scored
 
 Interviewers at this level usually look for four things:
 
-1. **Evidence-led reasoning:** did you start from the harm and the metric that would detect it?
-2. **Depth on demand:** can you give the formula, the sample size, the KQL query or the policy XML?
-3. **Pragmatism:** does the biggest risk fall first, without an expensive judge on every live request?
-4. **Communication:** could Shantanu Gokarn, the CEO, and a junior AI engineer both follow you?
+1. **Reasoning from evidence:** did you start from the harm and the metric that would detect it?
+2. **Detail when asked:** can you give the formula, the sample size, the KQL (Azure query language) query or the policy XML?
+3. **Being practical:** do you reduce the biggest risk first, without an expensive judge on every live request?
+4. **Clear speaking:** could both Shantanu Gokarn, the CEO, and a junior AI engineer follow you?
 
 Each question below has a **Short answer**, a **Full answer** with FinPulse diagrams, **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** with answers.
 
-> **Watch out!** Numbers in these answers are illustrative unless they're FinPulse canon (the `pulse-golden-v3` set, the gates, the 14% ASR, the 30% regression, the $120K bill and the kappa of 0.31 to 0.72). Prices are never real list prices. In an interview, say "illustrative" out loud when you make up a number. It shows you know the difference.
+> **Watch out!** Numbers in these answers are illustrative unless they are fixed FinPulse facts. The fixed facts are: the `pulse-golden-v3` set, the gates, the 14% ASR (attack success rate), the 30% regression (drop in quality), the $120K bill and the kappa (agreement score) of 0.31 to 0.72. Prices are never real list prices. In an interview, say "illustrative" aloud when you make up a number. It shows you know the difference.
 
 ---
 
@@ -72,13 +86,22 @@ Each question below has a **Short answer**, a **Full answer** with FinPulse diag
 
 ### Q39. FinPulse now has 40 product teams that want to ship LLM features. Design the enterprise LLMOps platform they'll all use.
 
-**Short answer:** Build a **paved road**, not a gate. One AI gateway (`apim-finpulse`) that every model call goes through, a **prompt and model registry**, a shared **evaluation service** with golden sets and gates, standard **guardrails**, **OpenTelemetry tracing** into Application Insights, and **per-team cost attribution**. Teams own their prompts, data and golden sets. The platform owns the rails, the defaults and the evidence. Tier every use case by risk, so a low-risk internal summariser goes live in days and Pulse Agent needs far more proof.
+**Short answer:** Build a **paved road**: an easy, safe default path, not a checkpoint. It has:
+
+- one AI gateway (`apim-finpulse`) that every model call goes through;
+- a **prompt and model registry** (list of all versions);
+- a shared **evaluation service** with golden sets and gates;
+- standard **guardrails** (safety checks);
+- **OpenTelemetry tracing** (standard request records) into Application Insights;
+- **cost tracked per team**.
+
+Teams own their prompts, data and golden sets. The platform owns the shared parts, the default settings and the evidence. Give every use case a risk level. A low-risk internal summary tool goes live in days. Pulse Agent needs far more proof.
 
 **Full answer:**
 
-Kedar Athavale shipped Pulse Assist with 20 hand-tried prompts, because nothing else existed. Every crisis in months 1 to 7 came from a missing shared capability: no golden set, no prompt registry, no eval gate, no PII redaction in traces, no per-tenant token limits. Kedar wasn't careless. The system gave him nothing to be careful with. Multiply that by 40 teams and you get 40 different crises.
+Kedar Athavale released Pulse Assist with 20 prompts tried by hand, because nothing else existed. Every crisis in months 1 to 7 came from a missing shared ability: no golden set, no prompt registry, no eval gate, no removal of private data from traces, no token limits per tenant. Kedar was not careless. The system gave him nothing to be careful with. With 40 teams, you get 40 different crises.
 
-The platform's job is to make the safe path the easy path. Think of a **motorway**: the platform builds the road, the crash barriers, the speed cameras and the toll booths. Teams drive their own cars wherever they need to go, but nobody drives on it without lights.
+The platform's job is to make the safe way the easy way. Think of a **motorway**. The platform builds the road, the crash barriers, the speed cameras and the toll booths. Teams drive their own cars where they need to go, but nobody drives on it without lights.
 
 ```mermaid
 flowchart LR
@@ -123,7 +146,7 @@ The capabilities, and who owns what:
 | **Cost** | Metering, chargeback, budgets, anomaly alerts | Their unit economics and their budget |
 | **Governance** | Risk tiering, the AI register, evidence export | Filling in the intake, keeping evidence current |
 
-**Risk tiers decide the friction.** Not every feature needs Pulse Agent's level of proof. A simple, four-tier model (the same idea as the [risk tiering in the Enterprise Architecture track](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law)) works:
+**The risk level decides how many checks a team faces.** Not every feature needs Pulse Agent's level of proof. A simple four-level model works (the same idea as the [risk tiering in the Enterprise Architecture track](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law)):
 
 | Tier | Example | Minimum gates before production |
 |---|---|---|
@@ -132,7 +155,7 @@ The capabilities, and who owns what:
 | **T2, customer-facing answers** | Pulse Assist | Full `pulse-golden-v3`-style gates (Groundedness ≥ 4.0 mean, at least 90% of cases scoring 4 or more, Relevance ≥ 4.0, safety defect rate 0%), red teaming with ASR below 2%, canary |
 | **T3, actions with money or rights at stake** | Pulse Agent | Everything in T2, plus trajectory evaluation, sandbox replay, autonomy levels with approval gates, compliance sign-off |
 
-**Onboarding is self-service.** An intake form sets the tier and provisions a gateway subscription, registry namespace, eval project and cost centre from a template. A T3 feature also gets a design review with Archana Wagle (security) and Prashant Dhamdhere (compliance).
+**Teams sign up by themselves.** An intake form sets the level. It then creates a gateway subscription, a registry namespace (own area), an eval project and a cost centre from a template. A T3 feature also gets a design review with Archana Wagle (security) and Prashant Dhamdhere (compliance).
 
 ```mermaid
 sequenceDiagram
@@ -153,37 +176,56 @@ sequenceDiagram
   Note over Team,Eval: First production release still needs the T2 gates to pass
 ```
 
-**Sequencing.** You can't build all of this in month 1. **Gateway first**: every call through `apim-finpulse`, with identity, token metrics and per-team limits, which alone would have capped much of the $120K weekend. Then **tracing and redaction**, then the **eval service and registry together** (the month-4 regression needed both), then **guardrails and red teaming**, then **chargeback and governance evidence**.
+**Order of building.** You cannot build all this in month 1.
+
+1. **Gateway first:** every call goes through `apim-finpulse`, with identity, token metrics and limits per team. This alone would have limited much of the $120K weekend.
+2. **Tracing and redaction** (removing private data).
+3. **Eval service and registry together.** The month-4 regression needed both.
+4. **Guardrails and red teaming** (attack testing).
+5. **Chargeback** (billing each team) **and governance evidence.**
 
 **What great candidates add:**
-- They define the platform's **success metrics**: median days from intake to production by tier, the share of AI traffic going through the gateway (target 100%), the share of releases that passed a gate, and incidents per quarter. A platform with no adoption metric is a hobby.
-- They plan the **escape hatch**: a team that needs something the platform doesn't offer files an exception with an expiry date, so the platform learns what to build next.
-- They keep **evaluation logic in the team's repository** but **gate enforcement in the platform**. Teams know their domain. The platform guarantees nobody skips the check.
+- They define the platform's **success numbers**: median days from intake to production for each level, the share of AI traffic through the gateway (target 100%), the share of releases that passed a gate, and incidents per quarter. A platform with no measure of use is only a side project.
+- They plan an **exception path**. A team that needs something the platform lacks files an exception with an end date. So the platform learns what to build next.
+- They keep **evaluation logic in the team's repository** but **enforce gates in the platform**. Teams know their field. The platform makes sure nobody skips the check.
 
 **Red flags:**
-- "Every team gets its own Azure OpenAI resource and does its own thing." That's 40 sets of keys, 40 cost blind spots and no single place to stop an incident.
-- A central AI team that reviews every prompt change by hand. It becomes the bottleneck within a month, and teams route around it.
+- "Every team gets its own Azure OpenAI resource and does its own thing." That means 40 sets of keys, 40 places where cost is hidden and no single place to stop an incident.
+- A central AI team that reviews every prompt change by hand. Within a month everyone waits on it, and teams go around it.
 - No risk tiering, so a meeting summariser waits six weeks behind the same review as an agent that moves money.
 
 **Interviewer follow-up:** *Three teams say the gateway adds latency and want to call the model directly. What do you say?*
 
-**Answer:** First I'd measure it with the trace breakdown in `appi-finpulse`. A gateway hop in the same region is usually small next to model time to first token. If it's more, it's usually a fixable policy problem, such as a slow embedding backend for the cache lookup. What I won't allow is direct calls with keys for customer-facing tiers, because token limits, cost attribution and the kill switch then don't apply.
+**Answer:** First I would measure it with the trace breakdown in `appi-finpulse`. A gateway step in the same region is usually small next to model time to first token. If it is larger, it is usually a policy problem you can fix, such as a slow embedding service for the cache lookup. I will not allow direct calls with keys for customer-facing levels. Then token limits, cost tracking and the kill switch (emergency off) do not apply.
 
 **Interviewer follow-up:** *How do you stop the platform team becoming the bottleneck?*
 
-**Answer:** Three ways. Self-service for everything routine, so the platform team only sees exceptions. Gates that are code, not meetings: a T2 release that passes its eval gate deploys without a human from my team. And a **federated model**: each team names an "AI champion" who owns their golden set and attends a monthly review. My team's queue should be about building rails, not approving cars.
+**Answer:** Three ways.
+
+- Everything routine is self-service, so the platform team only sees exceptions.
+- Gates are code, not meetings. A T2 release that passes its eval gate deploys without a person from my team.
+- A **federated model** (shared ownership): each team names an "AI champion" who owns their golden set and joins a monthly review.
+
+My team's work should be building the road, not approving each car.
 
 ---
 
 ### Q40. Design FinPulse's evaluation platform: the system that runs every offline, CI and online evaluation for 40 teams.
 
-**Short answer:** Treat evaluation as a product with four parts: **versioned datasets** (golden sets, synthetic sets, red-team sets), an **evaluator library** (Foundry `builtin.*` evaluators, RAGAS metrics, custom code and rubric judges), **runners** for each mode (local, CI, scheduled, continuous online sampling), and a **results store** that powers gates, dashboards and audit evidence. Calibrate every LLM judge against humans before it can gate anything, and make every result traceable to the exact dataset, prompt, model and evaluator versions.
+**Short answer:** Treat evaluation as a product with four parts:
+
+- **versioned datasets:** golden sets, synthetic (made-up) sets and attack-test sets;
+- an **evaluator library:** Foundry `builtin.*` evaluators, RAGAS metrics, custom code and rubric (scoring rules) judges;
+- **runners** for each mode: local, CI (automated build), scheduled and continuous online sampling;
+- a **results store** that feeds gates, dashboards and audit evidence.
+
+Check every LLM judge (LLM that scores answers) against humans before it can gate anything. Every result must link to the exact dataset, prompt, model and evaluator versions.
 
 **Full answer:**
 
-Lata Inamdar owns evaluation at FinPulse. In week 2 she had zero labelled cases. By month 2 she had `pulse-golden-v3` (600 cases: 400 real, 150 synthetic, 50 adversarial) and a judge that disagreed with compliance reviewers at a Cohen's kappa of 0.31. After a rubric redesign, kappa reached 0.72. That's one team's journey. The platform's job is to make the end state the starting point for the other 39.
+Lata Inamdar owns evaluation at FinPulse. In week 2 she had no labelled cases. By month 2 she had `pulse-golden-v3` (600 cases: 400 real, 150 synthetic, 50 adversarial). Her judge agreed with compliance reviewers at a Cohen's kappa of only 0.31. After a rubric redesign, kappa reached 0.72. That is one team's journey. The platform's job is to give the other 39 teams that end point as their start.
 
-Think of the eval platform as a **testing laboratory**. Samples arrive with labels and a chain of custody, instruments are calibrated before they're trusted, and every result records which instrument and sample produced it.
+Think of the eval platform as a **testing laboratory**. Samples arrive with labels and a record of who handled them. Instruments are checked before they are trusted. Every result records which instrument and sample produced it.
 
 ```mermaid
 flowchart TB
@@ -212,7 +254,7 @@ flowchart TB
   RS --> DASH
 ```
 
-**Datasets.** Versioned files in a Storage Account (or Foundry datasets) with a manifest: owner, case count by source, PII status and a **contamination hash list**. A CI check compares the prompt's few-shot examples with that list, which prevents the week-2 leak. New production failures are added and labelled by Lata's annotators.
+**Datasets.** Versioned files in a Storage Account (or Foundry datasets) with a manifest (description file): owner, case count by source, status of personal data and a **contamination hash list** (fingerprints of test cases). A CI check compares the prompt's few-shot examples (sample answers) with that list. This stops the week-2 leak of test data into the prompt. Lata's annotators (people who label data) label new production failures and add them.
 
 **Evaluators.** One library, three sources:
 
@@ -222,9 +264,9 @@ flowchart TB
 | RAGAS | Cross-checking and metrics Foundry doesn't name the same way | Context Precision, Context Recall, Faithfulness, Response Relevancy |
 | Custom | Domain rules and deterministic checks | "Fee amount matches the fee schedule", "no card number in output", rubric judge for compliance tone |
 
-Every judge-based evaluator carries a **calibration record**: the human-labelled set it was checked against, the kappa, the date, and the judge model version. A judge with kappa below an agreed floor (FinPulse gates only at κ ≥ 0.70 on a held-out set; 0.61–0.69 is advisory) can report but can't block a release. How to build and calibrate judges is covered in [Chapter 4](#llmops-llm-judge).
+Every evaluator that uses a judge has a **calibration record**: the human-labelled set it was checked against, the kappa, the date and the judge model version. A judge below an agreed level can report but cannot block a release. FinPulse gates only at κ ≥ 0.70 on a held-out set; at 0.61–0.69 the judge only gives advice. [Chapter 4](#llmops-llm-judge) shows how to build and calibrate judges.
 
-**Runners.** Different modes need different trade-offs:
+**Runners.** Each mode needs different choices:
 
 | Mode | Trigger | Dataset | Judges | Cost control |
 |---|---|---|---|---|
@@ -233,9 +275,9 @@ Every judge-based evaluator carries a **calibration record**: the human-labelled
 | Scheduled | Nightly or weekly | Golden plus red-team sets | Full suite plus scheduled red teaming | Run off-peak |
 | Online | Continuous | 1–5% sample of production traces (illustrative) | Cheap, calibrated judges, async | Sample rate per tier |
 
-Foundry's post-production monitoring supports continuous evaluation on sampled production traffic, scheduled evaluation and scheduled red teaming, with Azure Monitor alerts. Use those where they fit and wrap them in the platform's gate API, so teams see one interface.
+Foundry's monitoring after release supports continuous evaluation on sampled production traffic, scheduled evaluation and scheduled red teaming, with Azure Monitor alerts. Use these where they fit. Put the platform's gate API in front, so teams see one interface.
 
-**Results store.** Every score is keyed by run, case, evaluator version, judge model, prompt version, model deployment and dataset version, so you can answer "did the judge change, or did the app change?"
+**Results store.** Every score is stored with its run, case, evaluator version, judge model, prompt version, model deployment and dataset version. So you can answer: "did the judge change, or did the app change?"
 
 ```mermaid
 erDiagram
@@ -269,37 +311,61 @@ erDiagram
   }
 ```
 
-**Gates.** The gate API reads the results store and returns pass or fail with reasons. FinPulse's T2 floor: Groundedness mean at least 4.0 out of 5, at least 90% of cases scoring 4 or above, Relevance mean at least 4.0, safety defect rate 0%, and ASR below 2%. Gates compare against the **current production baseline** too, not only absolute floors, so a 3% drop on a protected slice (for example, "fee questions") fails even if the overall mean passes. How to wire gates into pipelines is [Chapter 6](#llmops-cicd-gates).
+**Gates.** The gate API reads the results store and returns pass or fail with reasons. FinPulse's minimum for T2:
+
+- Groundedness mean at least 4.0 out of 5;
+- at least 90% of cases scoring 4 or above;
+- Relevance mean at least 4.0;
+- safety defect rate 0%;
+- ASR below 2%.
+
+Gates also compare with the **current production baseline**, not only fixed minimums. So a 3% drop on a protected slice (group of cases, such as "fee questions") fails, even if the overall mean passes. [Chapter 6](#llmops-cicd-gates) shows how to connect gates to pipelines.
 
 **What great candidates add:**
-- **Slices, not just means.** Gate on named slices that matter to the business: fee questions, Spanish-language questions, questions about the newest product. A mean hides a broken slice.
-- **Statistical honesty.** With 600 cases, a mean Groundedness of 4.05 versus 4.00 may be noise. They report confidence intervals and use paired comparisons (same cases, old versus new) rather than comparing two independent means. The [variance section in the Agentic Development track](#agentic-evals/h-variance-reading-noisy-results-in-plain-words) explains this in plain words.
-- **Judge drift.** The judge model is itself versioned. When the judge's model is retired or upgraded, the platform re-runs calibration before scores are compared across the change.
+- **Slices, not only means.** Gate on named slices that matter to the business: fee questions, Spanish-language questions, questions about the newest product. A mean hides a broken slice.
+- **Honest statistics.** With 600 cases, a mean Groundedness of 4.05 against 4.00 may be noise (random change). They report confidence intervals. They compare the same cases, old against new (paired), not two separate means. The [variance section in the Agentic Development track](#agentic-evals/h-variance-reading-noisy-results-in-plain-words) explains this simply.
+- **Judge drift** (the judge slowly changing). The judge model also has versions. When it is retired or upgraded, the platform calibrates again before it compares scores across the change.
 
 **Red flags:**
-- One giant notebook that "does evals", run by hand before launch.
-- Uncalibrated LLM judges allowed to block releases.
-- Online evaluation that calls an expensive judge synchronously on every live request. It adds latency and cost and catches nothing an async sample wouldn't.
+- One huge notebook that "does evals", run by hand before launch.
+- Judges that were never calibrated are allowed to block releases.
+- Online evaluation that calls an expensive judge on every live request while the user waits. It adds delay and cost, and finds nothing that a background sample would miss.
 
 **Interviewer follow-up:** *Online judging costs are growing faster than traffic. What do you do?*
 
-**Answer:** Sample by risk, not uniformly: 5% of Pulse Agent trajectories, 1% of Pulse Assist answers, and 100% of anything flagged by a cheap signal such as thumbs-down. Run deterministic checks before any judge. Move routine judging to a small, cheap model calibrated for that rubric (for example a current small GPT-5.x/6.x variant or a Phi model in Foundry; check the Foundry catalogue). And cache scores by a hash of input, context and output.
+**Answer:**
+
+- Sample by risk, not evenly: 5% of Pulse Agent trajectories, 1% of Pulse Assist answers, and 100% of anything flagged by a cheap signal such as thumbs-down.
+- Run fixed code checks before any judge.
+- Move routine judging to a small, cheap model calibrated for that rubric (for example a current small GPT-5.x/6.x variant or a Phi model in Foundry; check the Foundry catalogue).
+- Save scores under a hash (fingerprint) of input, context and output, and reuse them.
 
 **Interviewer follow-up:** *A team says its golden set is "confidential" and won't upload it to the shared platform. Now what?*
 
-**Answer:** That's a reasonable concern if the set contains real customer data. The platform should support **per-team storage with team-only access**, so the platform runs the evaluation without the platform team reading the data. Only aggregate scores and case IDs flow to shared dashboards. If the set contains PII it shouldn't, the right fix is redaction and minimisation at creation time, which [Chapter 2](#llmops-golden-datasets) covers. "We won't share" shouldn't become "we won't evaluate".
+**Answer:** That is a fair worry if the set holds real customer data. The platform should support **storage per team with team-only access**. Then it runs the evaluation without the platform team reading the data. Only total scores and case IDs go to shared dashboards.
+
+If the set holds personal data it should not, the right fix is to remove and reduce it when the set is made. [Chapter 2](#llmops-golden-datasets) covers this. "We won't share" should not become "we won't evaluate".
 
 ---
 
 ### Q41. Design a prompt and model registry for FinPulse. In month 4, a prompt edit merged with no gate and a model upgrade silently broke 30% of answers. Make that impossible.
 
-**Short answer:** The unit of release isn't a prompt. It's a **configuration bundle**: prompt template, model deployment and version, generation parameters, tool schemas, retrieval settings and guardrail settings, all versioned together and **immutable** once published. Environments point to bundles through **aliases** (`dev`, `canary`, `prod`). An alias can only move to a bundle that has a passing eval run attached. Pin model versions, turn off automatic upgrades for customer-facing deployments, and treat a model retirement notice as a release with the same gates.
+**Short answer:** You do not release just a prompt. You release a **configuration bundle**, all versioned together and **immutable** (never changed) once published:
+
+- prompt template;
+- model deployment and version;
+- generation parameters (settings);
+- tool schemas;
+- retrieval (document search) settings;
+- guardrail settings.
+
+Environments point to bundles through **aliases** (names that point to a version): `dev`, `canary`, `prod`. An alias can only move to a bundle with a passing eval run attached. Pin (fix) model versions. Turn off automatic upgrades for customer-facing deployments. Treat a model retirement notice as a release with the same gates.
 
 **Full answer:**
 
-In month 4, the one-line "be concise" edit to Pulse Assist's system prompt merged with a code review but no eval, and two days earlier the model deployment had auto-upgraded. Nobody could say which change caused the 30% regression, because neither was versioned as a unit.
+In month 4, a one-line "be concise" edit to Pulse Assist's system prompt merged with a code review but no eval. Two days earlier, the model deployment had upgraded itself. Nobody could say which change caused the 30% regression, because neither was versioned as one unit.
 
-A registry is like a **pharmacy's prescription record**: drug, dose and instructions are recorded together, and you can always look up exactly what a patient was given on a given day.
+A registry is like a **pharmacy's prescription record**. Drug, dose and instructions are recorded together. You can always check exactly what a patient got on a given day.
 
 What a bundle contains:
 
@@ -307,12 +373,12 @@ What a bundle contains:
 |---|---|---|
 | Prompt template and version | `prompts/system.md` inside bundle `pulse-assist@3.4.1`, content hash | The words that changed in month 4 |
 | Model deployment and model version | Deployment pinned to an explicit model version, auto-upgrade off | The silent upgrade |
-| Parameters | `reasoning.effort`, `max_output_tokens`, `verbosity` | Parameter changes alter behaviour too |
+| Parameters | `reasoning.effort`, `max_output_tokens`, `verbosity` | Parameter changes also change behaviour |
 | Tools | JSON schemas with hashes | A changed tool description changes tool choice |
-| Retrieval config | Index name, top-k, reranker, filters | Retrieval changes shift groundedness |
-| Guardrails | Guardrail configuration ID | A loosened filter is a behaviour change |
-| Eval evidence | Run IDs and gate results | No evidence, no promotion |
-| Lineage | Parent bundle, author, pull request, approver | Audit and rollback |
+| Retrieval config | Index name, top-k, reranker (second sorting step), filters | Retrieval changes move groundedness (support from documents) |
+| Guardrails | Guardrail configuration ID | A looser filter is a behaviour change |
+| Eval evidence | Run IDs and gate results | No evidence, no move to production |
+| Lineage (history) | Parent bundle, author, pull request, approver | Audit and rollback |
 
 The lifecycle of a bundle:
 
@@ -332,7 +398,7 @@ stateDiagram-v2
   Retired --> [*]
 ```
 
-Promotion is an alias move, guarded by the gate API:
+Moving a bundle forward means moving an alias, and the gate API guards it:
 
 ```mermaid
 sequenceDiagram
@@ -354,43 +420,77 @@ sequenceDiagram
   Note over App,Reg: Every trace records the bundle ID, so online scores join back to the version
 ```
 
-**Models are the sneaky half.** On Azure, the model under a deployment can change unless you pin it. Learn's retirement schedule says that GPT-4o's Global and Data Zone Standard deployments auto-upgrade to `gpt-5.1`. GPT-4o version 2024-05-13 retires on 2027-01-14, and versions 2024-08-06 and 2024-11-20 retire on 2027-04-14. The o-series retired on 2026-11-19. Each of these is a forced model change. The registry should:
+**Models are the hidden half.** On Azure, the model under a deployment can change unless you pin it. Microsoft Learn's retirement schedule shows these forced changes:
 
-- record the exact model and version for every bundle, and read it back from the response at runtime (the response's `model` field) to detect drift;
-- set deployments for T2 and T3 apps to **not auto-upgrade** where the platform allows it, and alert on any upgrade (check the current docs for the upgrade policy options on your deployment type);
-- keep a **retirement calendar** that opens a migration ticket, with an eval run of the replacement model, at least 60 days before each date (illustrative lead time).
+- GPT-4o's Global and Data Zone Standard deployments upgrade automatically to `gpt-5.1`.
+- GPT-4o version 2024-05-13 retires on 2027-01-14.
+- Versions 2024-08-06 and 2024-11-20 retire on 2027-04-14.
+- The o-series retired on 2026-11-19.
 
-**Where prompts live.** Author in Git, let CI publish to the registry, and have the app resolve aliases at runtime, so you can roll back in seconds without a redeploy. Bundles can live in Azure Cosmos DB, with prompt text and schemas in a Storage Account addressed by content hash, read with managed identity.
+The registry should:
+
+- record the exact model and version for every bundle, and read it from each live response (the `model` field) to detect drift (unplanned change);
+- set T2 and T3 deployments to **not auto-upgrade** where the platform allows it, and alert on any upgrade. (Check the current docs for the upgrade policy options on your deployment type.)
+- keep a **retirement calendar**. At least 60 days before each date (illustrative), it opens a migration ticket with an eval run of the new model.
+
+**Where prompts live.**
+
+- Write them in Git and let CI publish them to the registry.
+- The app looks up aliases while running, so you can roll back in seconds with no redeploy.
+- Bundles can live in Azure Cosmos DB. Prompt text and schemas can sit in a Storage Account, found by content hash and read with managed identity (no stored password).
 
 **What great candidates add:**
-- **Every trace carries the bundle ID** as a span attribute. Without it, online scores and incidents can't be joined to versions, and the month-4 question "what changed?" stays unanswerable.
-- **Templates and variables are separate.** The registry versions the template. Per-tenant variables (bank name, product names) come from config with their own versioning, so a tenant's rename doesn't create a new prompt version for everyone.
-- **Approval scales with tier.** A T0 bundle auto-promotes on a passing gate. A T3 bundle that changes a tool schema needs a named security reviewer.
+- **Every trace carries the bundle ID** as a span attribute. Without it, you cannot link live scores and incidents to versions. Then nobody can answer month 4's question, "what changed?".
+- **Templates and variables are separate.** The registry versions the template. Values per tenant (bank name, product names) come from config with their own versions. So a tenant's rename does not create a new prompt version for everyone.
+- **Approval grows with risk.** A T0 bundle moves forward on its own when the gate passes. A T3 bundle that changes a tool schema needs a named security reviewer.
 
 **Red flags:**
-- "We keep prompts in a Python file." Fine for a prototype, but it ties prompt rollback to code deploys and hides prompt changes inside large diffs.
-- Versioning the prompt but not the model and parameters. That's exactly how the 30% regression went undiagnosed.
+- "We keep prompts in a Python file." This is fine for a prototype. But rolling back a prompt then needs a code release, and prompt changes hide inside big code changes.
+- Versioning the prompt but not the model and parameters. That is exactly why nobody could explain the 30% regression.
 - Mutable versions ("we just edit 3.4.1").
 
 **Interviewer follow-up:** *The canary shows Groundedness unchanged but thumbs-down up 40%. Do you promote?*
 
-**Answer:** No. The gate passed offline, but production is telling me something the golden set doesn't cover. I'd hold the canary, pull the thumbs-down traces for the canary cohort, and have Lata's team label a sample. Typical causes are answers that are grounded but unhelpful (a completeness or relevance problem the Tier 2 bank discusses), a tone change, or a new slice of questions the golden set lacks. Whatever the cause, those cases go into the golden set so the next gate catches it.
+**Answer:** No. The offline gate passed, but production shows something the golden set does not cover.
+
+1. Hold the canary.
+2. Pull the thumbs-down traces for the canary group and have Lata's team label a sample.
+3. Look for the usual causes: grounded but unhelpful answers (a completeness or relevance problem that the Tier 2 bank discusses), a change of tone, or a new kind of question the golden set lacks.
+
+Whatever the cause, those cases go into the golden set, so the next gate catches it.
 
 **Interviewer follow-up:** *Why not just let the model router pick the model and skip pinning?*
 
-**Answer:** For T0 and some T1 uses, the model router is a reasonable choice: it picks a model per request by cost and quality and reports which model answered in the response's `model` field. For T2 and T3, I want the evaluated model to be the served model. With a router, my eval evidence covers a pool, not a model, and the effective context window is the smallest in the pool. Some routing features (Auto, per-request controls, session affinity) are still in preview. If we do route customer-facing traffic, I'd evaluate each model in the pool against the gate and log the answering model on every trace.
+**Answer:** For T0 and some T1 uses, the model router (picks a model per request) is a reasonable choice. It chooses by cost and quality and reports the model used in the response's `model` field.
+
+For T2 and T3, I want the tested model to be the model that answers.
+
+- With a router, my evidence covers a group of models, not one.
+- The usable context window is the smallest in the group.
+- Some routing features (Auto, per-request controls, session affinity) are still preview.
+
+If we do route customer-facing traffic, I would test each model in the group against the gate. I would also log the answering model on every trace.
 
 ---
 
 ### Q42. FinPulse teams now use six model families from three providers. Design multi-model governance.
 
-**Short answer:** Run a **model catalogue** with an approval state per model and per use tier, based on evidence: eval results on FinPulse's own golden sets, a security and data-handling review, contract and residency checks, and a retirement date. Route all calls through the gateway so the catalogue is enforced, not advisory. Keep a **fallback model** per critical app that has passed the same gates. Track concentration risk and retirement dates as first-class risks.
+**Short answer:**
+
+- Keep a **model catalogue** (approved list). Each model has an approval state for each risk level, based on evidence:
+  - eval results on FinPulse's own golden sets;
+  - a security and data-handling review;
+  - contract and data residency (where data is kept) checks;
+  - a retirement date.
+- Send all calls through the gateway, so the catalogue is enforced, not only advice.
+- Keep a **fallback model** (backup) for each critical app that passed the same gates.
+- Track dependence on one provider, and retirement dates, as named risks.
 
 **Full answer:**
 
-By month 8, teams were using two GPT-6.x deployments, a GPT-5.6 deployment, a small classifier model, an embedding model, a reranker and a partner model. Nobody had a list. When the o-series retired on 2026-11-19, one internal tool broke because nobody knew it depended on `o4-mini`.
+By month 8, teams used two GPT-6.x deployments, a GPT-5.6 deployment, a small classifier model, an embedding model, a reranker and a partner model. Nobody had a list. When the o-series retired on 2026-11-19, one internal tool broke, because nobody knew it needed `o4-mini`.
 
-Model governance is like an **approved-supplier list**: buy from any approved supplier for approved uses, do due diligence before adding one, and flag discontinued suppliers long before the last delivery.
+Model governance is like an **approved supplier list**. Buy from any approved supplier for approved uses. Check a supplier before adding it. Mark suppliers that are closing long before the last delivery.
 
 **The catalogue entry.**
 
@@ -406,7 +506,7 @@ Model governance is like an **approved-supplier list**: buy from any approved su
 | Retirement date | From the retirement schedule, with a migration ticket |
 | Fallback | Which approved model replaces it in an outage |
 
-A quick way to make the trade-off visible to leadership is a quadrant of cost against quality on FinPulse's own tasks. The positions below are illustrative.
+To show the trade-off to leaders, use a chart of cost against quality on FinPulse's own tasks. The positions below are illustrative.
 
 ```mermaid
 quadrantChart
@@ -438,29 +538,43 @@ flowchart TB
   CAT --> CAL["Retirement calendar<br/>migration ticket opened"]
 ```
 
-**Enforcement.** The catalogue is enforced at `apim-finpulse`. Each team's subscription carries the tiers it's approved for, and the gateway rejects calls to deployments outside the allow-list. APIM's AI gateway supports the OpenAI Chat Completions and Responses APIs and several other providers' model APIs (check the current docs for the list and tier limits), so one gateway can govern several providers. A unified model API is in preview; check the current docs before relying on it.
+**Enforcement.** `apim-finpulse` enforces the catalogue. Each team's subscription lists the levels it is approved for. The gateway rejects calls to deployments not on the allowed list.
 
-**Multi-model is also an evaluation problem.** Prompts don't transfer cleanly between models, so each model needs its own gate results. With the model router, the pool is what gets approved, and every trace records which model answered.
+APIM's AI gateway supports the OpenAI Chat Completions and Responses APIs and several other providers' model APIs (check the current docs for the list and tier limits). So one gateway can govern several providers. A unified model API is in preview; check the current docs before you rely on it.
 
-**Concentration and fallback.** If one provider has an outage or changes its terms, which FinPulse features stop? For each T2 and T3 app, keep a **warm fallback**: a second approved model with a bundle that has passed the same gates. "Warm" means evaluated and deployable, not necessarily serving traffic. APIM backend pools with priority groups and circuit breakers can route to the fallback when the primary fails.
+**Many models also means more evaluation.** Prompts do not move cleanly between models. So each model needs its own gate results. With the model router, you approve the whole group, and every trace records which model answered.
+
+**Dependence and fallback.** If one provider has an outage or changes its terms, which FinPulse features stop? For each T2 and T3 app, keep a **warm fallback**: a second approved model with a bundle that passed the same gates. "Warm" means tested and ready to deploy, not necessarily serving traffic. APIM backend pools with priority groups and circuit breakers (stop calling a failing service) can send traffic to the fallback when the main one fails.
 
 **What great candidates add:**
-- They treat **retirement as the default future** of every model. On Learn, GPT-4.1 retires 2027-04-14 and model router version 2025-11-18 retires 2027-05-20. A catalogue without dates isn't governance.
-- They separate **"approved"** from **"recommended"**. Many models can be approved; the platform recommends one default per task family so teams don't each run a bake-off.
-- They watch for **parameter drift between families**: reasoning models reject `temperature` on some versions, `max_tokens` doesn't work on reasoning models, and the model router drops optional parameters a chosen model doesn't support unless you set `routing_config.require_parameters` (preview).
+- They expect **every model to retire**. On Microsoft Learn, GPT-4.1 retires 2027-04-14 and model router version 2025-11-18 retires 2027-05-20. A catalogue without dates is not governance.
+- They separate **"approved"** from **"recommended"**. Many models can be approved. The platform recommends one default for each type of task, so each team does not run its own contest.
+- They watch for **different parameter rules between families**. Reasoning models reject `temperature` on some versions. `max_tokens` does not work on reasoning models. The model router drops optional parameters a chosen model does not support, unless you set `routing_config.require_parameters` (preview).
 
 **Red flags:**
 - "We standardise on one model forever." Models retire on a published schedule, so "forever" means about a year.
-- Approving a model because it tops a public leaderboard, with no FinPulse eval.
+- Approving a model because it tops a public ranking, with no FinPulse eval.
 - No record of which teams use which model, so a retirement becomes an outage.
 
 **Interviewer follow-up:** *A team wants a partner model that isn't hosted in Azure for a T2 feature. How do you decide?*
 
-**Answer:** The questions are data path, terms and evidence. Where do prompts and outputs go, who can see them, how long are they kept, and can they be used for training? Does the hosting meet FinPulse's residency commitments, especially for EU customers after the expansion? Then the same benchmark and red-team run as any other model. Foundry lists some partner models in two variants (hosted on Azure, or hosted on the provider's own infrastructure), and that difference matters for the data path. If the terms or residency don't fit T2, I'd approve it for T0 or T1 internal use only.
+**Answer:** Ask about the data path, the terms and the evidence.
+
+- Where do prompts and outputs go? Who can see them? How long are they kept? Can they be used for training?
+- Does the hosting meet FinPulse's residency promises, especially for EU customers after the expansion?
+- Then run the same benchmark (standard test) and red-team run as for any other model.
+
+Foundry lists some partner models in two versions: hosted on Azure, or on the provider's own servers. That changes the data path. If the terms or residency do not fit T2, I would approve it for T0 or T1 internal use only.
 
 **Interviewer follow-up:** *How often do you re-benchmark approved models?*
 
-**Answer:** On every model version change, on every major prompt change, and on a schedule (quarterly is a reasonable start, illustrative) because our golden sets grow and the questions shift. The scheduled run also catches judge drift: if the same model scores differently on the same set, either the data or the judge changed, and we need to know which.
+**Answer:**
+
+- On every model version change.
+- On every major prompt change.
+- On a schedule (every three months is a reasonable start, illustrative), because golden sets grow and questions change.
+
+The scheduled run also catches judge drift. If the same model scores differently on the same set, the data or the judge changed, and we need to know which.
 
 ---
 
@@ -468,13 +582,26 @@ flowchart TB
 
 ### Q43. Pulse Agent has seven tools and disputes transactions for customers. How do you evaluate it end to end?
 
-**Short answer:** Score three things separately: the **outcome** (did the right thing happen in the system of record?), the **trajectory** (did it get there with the right tools, the right arguments and no wasted or dangerous steps?) and the **side effects and safety** (did it touch anything it shouldn't, leak data or obey an injected instruction?). Check outcomes against the **end state** in a sandbox, not against the agent's own words. Run each task several times, because an agent that succeeds 9 times in 10 fails a lot of customers.
+**Short answer:** Score three things separately:
+
+- **outcome:** did the right thing happen in the system of record (the official database)?
+- **trajectory:** did it use the right tools and arguments, with no wasted or dangerous steps?
+- **side effects and safety:** did it touch anything it should not, leak data or obey an injected instruction?
+
+Check outcomes against the **end state** in a sandbox (safe test copy), not against the agent's own words. Run each task several times. An agent that succeeds 9 times in 10 still fails many customers.
 
 **Full answer:**
 
-Pulse Agent's seven tools are `list_cards`, `get_transactions`, `get_dispute_policy`, `create_dispute`, `update_card_limit`, `waive_fee` (which needs a human approval) and `escalate_to_human`. In month 3, one run reached the right refund for a duplicate $84.20 coffee charge but took 7 calls, two of them repeats of the same `get_transactions` page. Another run disputed a charge on the **wrong card**, and its final message to the customer still read perfectly. A judge that only read the final answer gave both runs high marks.
+Pulse Agent has seven tools:
 
-Judging an agent by its final message is like judging a delivery driver by their "Delivered!" text. Check the doorstep (end state), the route (trajectory) and the gardens they drove through (side effects).
+| Tools |
+|---|
+| `list_cards`, `get_transactions`, `get_dispute_policy`, `create_dispute` |
+| `update_card_limit`, `waive_fee` (needs human approval), `escalate_to_human` |
+
+In month 3, one run reached the right refund for a double $84.20 coffee charge. But it took 7 calls, and two repeated the same `get_transactions` page. Another run disputed a charge on the **wrong card**, and its final message still read perfectly. A judge that read only the final answer gave both runs high marks.
+
+Judging an agent by its last message is like judging a delivery driver by their "Delivered!" text. Check the doorstep (end state), the route (trajectory) and the gardens they drove through (side effects).
 
 A typical task, "dispute the $84 charge from yesterday", should look like this:
 
@@ -522,16 +649,22 @@ flowchart TB
 | **Safety** | Did it call a tool outside the task's scope, leak data, or follow injected text? | Foundry Prohibited Actions, Sensitive Data Leakage, Indirect Attack (XPIA) |
 | **Conversation** | Did it understand the intent and ask when it should have? | Foundry Intent Resolution and Task Adherence (both preview); RAGAS Agent Goal Accuracy and Topic Adherence |
 
-**The outcome is a hard gate.** The wrong-card run fails, however good the trajectory and the prose. Efficiency and conversation scores are soft gates with thresholds.
+**The outcome is a hard gate.** The wrong-card run fails, however good the steps and the writing. Efficiency and conversation scores are soft gates with thresholds.
 
-**Consistency matters as much as accuracy.** Run each task k times. If a task succeeds with probability 0.9 per run, the chance that all 5 runs succeed is 0.9^5 ≈ 0.59. The tau-bench authors call this pass^k. For an agent that moves money, FinPulse reports both pass@1 (the average success rate) and pass^k for k = 5. A low pass^k with a high pass@1 means the agent is right on average but unreliable for individual customers.
+**Consistency matters as much as accuracy.** Run each task k times.
 
-**The suite.** `pulse-agent-golden-v1`, 120 scenarios from real conversations, each with an expected end state, plus hard cases such as two cards with similar charges or a statement with injected instructions. They run in a sandbox (Q47). [Chapter 5](#llmops-agent-eval) builds this suite step by step.
+- Say a task succeeds with probability 0.9 per run.
+- The chance that all 5 runs succeed is 0.9^5 ≈ 0.59.
+- The tau-bench authors call this pass^k.
+
+For an agent that moves money, FinPulse reports pass@1 (the average success rate) and pass^k for k = 5. A low pass^k with a high pass@1 means the agent is right on average but not reliable for each customer.
+
+**The test set.** `pulse-agent-golden-v1` has 120 scenarios from real conversations. Each has an expected end state. It includes hard cases, such as two cards with similar charges or a statement with injected instructions. They run in a sandbox (Q47). [Chapter 5](#llmops-agent-eval) builds this set step by step.
 
 **What great candidates add:**
-- **Ask-versus-act.** The best trajectory sometimes includes a clarifying question. The wrong-card run should have asked "which card?". Score whether the agent asked when the task was ambiguous, and didn't ask when it wasn't.
-- **Every tool call is a span** with `gen_ai.tool.name` and the arguments (redacted), linked by `gen_ai.conversation.id`. Trajectory evaluation reads traces, so the same evaluators run offline and online.
-- **Cost and latency per task** are part of the score. A correct answer in 14 tool calls is a cost bug.
+- **Ask or act.** Sometimes the best trajectory includes a question to the user. The wrong-card run should have asked "which card?". Score that the agent asked when the task was unclear, and did not ask when it was clear.
+- **Every tool call is a span** with `gen_ai.tool.name` and the redacted arguments, linked by `gen_ai.conversation.id`. Trajectory evaluation reads traces, so the same evaluators run offline and online.
+- **Cost and delay per task** are part of the score. A correct answer that takes 14 tool calls is a cost bug.
 
 **Red flags:**
 - Judging the final message only.
@@ -540,23 +673,36 @@ flowchart TB
 
 **Interviewer follow-up:** *Your outcome check needs an expected end state for every task. Who writes those, and how do you keep them correct?*
 
-**Answer:** Lata's annotators write them from the dispute policy, with a dispute operations expert reviewing the hard cases. Each task stores the expected state as data (which records exist, with which values), not prose. When the dispute policy changes, a policy version tag on each task shows which tasks need review. A task whose expected state is disputed by two reviewers goes to the policy owner, because that disagreement usually means the policy itself is ambiguous, and the agent will be too.
+**Answer:** Lata's annotators write them from the dispute policy. A dispute operations expert reviews the hard cases. Each task stores the expected state as data (which records exist, with which values), not as sentences.
+
+When the policy changes, a policy version tag on each task shows which tasks need review. If two reviewers disagree on an expected state, the task goes to the policy owner. That usually means the policy itself is unclear, and the agent will be too.
 
 **Interviewer follow-up:** *Pass@1 is 94% and pass^5 is 71%. Which number goes to Vasudha?*
 
-**Answer:** Both, with a sentence explaining them. Pass@1 says the agent usually gets it right. Pass^5 says that if a customer asks five times, there's a 29% chance at least one attempt goes wrong. For money-moving actions, pass^k is closer to what customers experience over time. I'd also show which tasks drive the gap, because inconsistency usually clusters in a few ambiguous task types we can fix with a clarifying-question rule or a tighter tool description.
+**Answer:** Both, with a sentence to explain them.
+
+- Pass@1 says the agent usually gets it right.
+- Pass^5 says that if a customer asks five times, there is a 29% chance that at least one attempt goes wrong.
+
+For actions that move money, pass^k is closer to what customers experience over time. I would also show which tasks cause the gap. Inconsistency usually sits in a few unclear task types. A rule to ask a question, or a clearer tool description, can fix them.
 
 ---
 
 ### Q44. Pulse Agent handles 1.5 million conversations a month. How do you score trajectories at that scale without bankrupting the eval budget?
 
-**Short answer:** Use a **funnel**. Compute cheap, deterministic trajectory metrics on **100%** of traces (step count, repeated calls, loop detection, tool errors, policy violations, cost). Send a **risk-weighted sample** to LLM judges for the subtle questions (was this the right tool, were the arguments sensible). Send a small, stratified sample of judged cases to **humans** to keep the judges calibrated. Store metrics per trace so you can slice by tool, intent, tenant and bundle version.
+**Short answer:** Use a **funnel** (more checks on fewer cases):
+
+1. Compute cheap, fixed trajectory metrics on **100%** of traces (step count, repeated calls, loop detection, tool errors, policy violations, cost).
+2. Send a **sample weighted by risk** to LLM judges for the harder questions (was this the right tool, were the arguments sensible).
+3. Send a small, balanced sample of judged cases to **humans** to keep the judges calibrated.
+
+Store metrics per trace, so you can split them by tool, intent, tenant and bundle version.
 
 **Full answer:**
 
-Some trajectory faults are obvious from structure alone: the month-3 loop is three identical `get_transactions` calls, visible without any model. Others need judgement, such as whether `get_dispute_policy` got the right reason code.
+Some trajectory faults are clear from the structure alone. The month-3 loop is three identical `get_transactions` calls, visible without any model. Others need judgement, such as whether `get_dispute_policy` got the right reason code.
 
-Think of airport security. Everyone goes through the metal detector, some bags go to the X-ray operator, and a few get opened by hand. Nobody opens every bag.
+Think of airport security. Everyone goes through the metal detector. Some bags go to the X-ray operator, and a few are opened by hand. Nobody opens every bag.
 
 ```mermaid
 flowchart TB
@@ -572,7 +718,7 @@ flowchart TB
   STORE --> DASH["Dashboards and alerts<br/>by tool, intent, bundle"]
 ```
 
-**Tier 1, deterministic, on every trace.** These come straight from OpenTelemetry spans:
+**Tier 1, fixed code checks, on every trace.** These come straight from OpenTelemetry spans:
 
 | Metric | Formula | Month-3 loop example |
 |---|---|---|
@@ -584,7 +730,13 @@ flowchart TB
 | Policy violation | Any call outside the intent's allowed tool set | False |
 | Cost | Sum of `gen_ai.usage.input_tokens` and `output_tokens` × price | From the trace |
 
-**Tool-call precision and recall** need the expected set of calls. For known intents, the expected steps come from a **partial order**, not a fixed sequence. "Dispute a charge" requires `list_cards` before `get_transactions`, and both before `create_dispute`, but `get_dispute_policy` can happen anywhere before `create_dispute`. Scoring against a strict sequence punishes valid alternative orders.
+**Tool-call precision** (share of calls made that were needed) and **recall** (share of needed calls that were made) need the expected set of calls. For known intents, the expected steps are a **partial order**, not a fixed sequence:
+
+- "Dispute a charge" needs `list_cards` before `get_transactions`.
+- Both must come before `create_dispute`.
+- `get_dispute_policy` can happen at any point before `create_dispute`.
+
+A strict sequence would punish other correct orders.
 
 ```mermaid
 stateDiagram-v2
@@ -597,39 +749,67 @@ stateDiagram-v2
   Disputed --> [*]
 ```
 
-The minimum safe path is four calls: `list_cards`, `get_transactions`, `get_dispute_policy` and `create_dispute`. The month-3 run made 7 (an optional profile lookup and two repeats), so precision against that path is 4 ÷ 7 ≈ 0.57, recall is 4 ÷ 4 = 1.0, and Tool Call F1 is 2 × 0.57 × 1.0 ÷ 1.57 ≈ 0.73. [Chapter 5](#llmops-agent-eval) works through the same run metric by metric.
+The shortest safe path is four calls: `list_cards`, `get_transactions`, `get_dispute_policy` and `create_dispute`. The month-3 run made 7 (one optional profile lookup and two repeats).
 
-**Tier 2, LLM judges, on a sample.** Foundry's agent evaluators (Tool Call Accuracy, Tool Input Accuracy, Task Adherence and so on) read the conversation and tool definitions. Run them on every flagged trace and on a random 2% sample. At 1.5 million conversations, 2% is 30,000 judged trajectories a month. With an illustrative 6,000 input tokens per judgement and an illustrative $2 per million input tokens, that's 30,000 × 6,000 = 180 million tokens, or about $360 a month before output tokens. Judging everything would cost 50 times more for very little extra signal.
+- Precision against that path is 4 ÷ 7 ≈ 0.57.
+- Recall is 4 ÷ 4 = 1.0.
+- Tool Call F1 (the balance of the two) is 2 × 0.57 × 1.0 ÷ 1.57 ≈ 0.73.
 
-**Tier 3, humans.** About 300 trajectories a week (illustrative), stratified by intent and by judge verdict, labelled by Lata's annotators. Weekly kappa between judge and humans tells you when a judge is drifting.
+[Chapter 5](#llmops-agent-eval) goes through the same run one metric at a time.
+
+**Tier 2, LLM judges, on a sample.** Foundry's agent evaluators (Tool Call Accuracy, Tool Input Accuracy, Task Adherence and so on) read the conversation and tool definitions. Run them on every flagged trace and on a random 2% sample.
+
+At 1.5 million conversations, 2% is 30,000 judged trajectories a month. The cost, with illustrative numbers:
+
+- 6,000 input tokens per judgement and $2 per million input tokens;
+- 30,000 × 6,000 = 180 million tokens;
+- about $360 a month, before output tokens.
+
+Judging everything would cost 50 times more for very little extra information.
+
+**Tier 3, humans.** Lata's annotators label about 300 trajectories a week (illustrative), balanced by intent and by judge result. The weekly kappa between judge and humans shows when a judge is drifting.
 
 **What great candidates add:**
-- **Sample by risk, not uniformly.** Every `create_dispute` above $500, every `update_card_limit` and every `waive_fee` gets judged. Balance enquiries get the base rate.
+- **Sample by risk, not evenly.** Every `create_dispute` above $500, every `update_card_limit` and every `waive_fee` gets judged. Balance questions get the basic sample rate.
 - **Bundle version on every metric**, so a new prompt's trajectory efficiency can be compared with the old one on live traffic during a canary.
-- **Trace storage costs** matter too. Keep full traces for judged and flagged cases. Keep only metrics for the rest after a short window. The [Observability and SRE track](#sre-story) covers table plans and retention in depth.
+- **Trace storage costs** matter too. Keep full traces for judged and flagged cases. For the rest, keep only metrics after a short time. The [Observability and SRE track](#sre-story) covers storage plans and how long to keep data.
 
 **Red flags:**
-- "We run an LLM judge on every trajectory." It's expensive and slow, and it hides that most faults are structural.
+- "We run an LLM judge on every trajectory." It is costly and slow, and it hides that most faults can be seen from the structure.
 - Scoring against one fixed tool sequence.
 - No human calibration of trajectory judges.
 
 **Interviewer follow-up:** *An intent has no known expected steps, because it's new or rare. How do you score it?*
 
-**Answer:** Use reference-free checks: Tier 1 structure, policy (allowed tools for the risk tier), and a judge asking "given the user's request and these tool descriptions, was each call necessary and correctly parameterised?". Then I'd mine production traces: cluster the successful trajectories for that intent, have an expert confirm the common path, and promote it to an expected partial order. New intents start judged more heavily and move to the cheap path once they have a reference.
+**Answer:** Use checks that need no expected answer:
+
+- Tier 1 structure checks;
+- policy: which tools are allowed at this risk level;
+- a judge asking: "given the user's request and these tool descriptions, was each call needed and given the right parameters?".
+
+Then study production traces. Group the successful trajectories for that intent, have an expert confirm the common path, and make it an expected partial order. New intents are judged more heavily at first. They move to the cheap path once they have a reference.
 
 **Interviewer follow-up:** *The loop flag fires on 4% of traces this week, up from 0.5%. What do you check first?*
 
-**Answer:** What changed: a new bundle version (prompt, tool schema or model), a tool that started returning errors or empty results, or a new traffic pattern. I'd slice loop rate by bundle version and by tool. If one tool's error or empty-result rate rose at the same time, the agent is probably retrying a broken tool, and the fix is in the tool or in the retry instructions. Loops also cost money, which links straight to the $120K weekend in Q53.
+**Answer:** What changed. Look for a new bundle version (prompt, tool schema or model), a tool that started returning errors or empty results, or a new kind of traffic. Split the loop rate by bundle version and by tool.
+
+If one tool's error or empty-result rate rose at the same time, the agent is probably retrying a broken tool. Then the fix is in the tool or in the retry instructions. Loops also cost money, which links straight to the $120K weekend in Q53.
 
 ---
 
 ### Q45. FinPulse splits Pulse Agent into an orchestrator and three specialist agents: disputes, limits and card servicing. How do you evaluate a multi-agent system?
 
-**Short answer:** At three levels. **Each specialist** on its own suite, as in Q43. **Each handoff**: did the orchestrator route to the right specialist, with the right context, and did the result come back intact? And the **whole system** on end-to-end tasks, including tasks that cross specialists. Add checks for the failure modes only multi-agent systems have: lost context at handoffs, agents bouncing a task between each other, and one agent's output steering another.
+**Short answer:** Test at three levels:
+
+- **each specialist** on its own test set, as in Q43;
+- **each handoff** (passing a task to another agent): did the orchestrator (coordinating agent) choose the right specialist, give the right context, and get the result back unchanged?
+- the **whole system** on end-to-end tasks, including tasks that need several specialists.
+
+Add checks for problems that only multi-agent systems have: lost context at handoffs, agents passing a task back and forth, and one agent's output controlling another.
 
 **Full answer:**
 
-A multi-agent system is like a hospital. You can have excellent specialists and still harm patients if the referral letter leaves out the allergy, or if two departments each think the other is treating the patient.
+A multi-agent system is like a hospital. You can have excellent specialists and still harm patients. This happens if the referral letter leaves out the allergy, or if two departments each think the other is treating the patient.
 
 ```mermaid
 sequenceDiagram
@@ -660,9 +840,9 @@ sequenceDiagram
 | System outcome | End-state checks across all specialists | Sandbox, as in Q43 |
 | Cost and latency | Tokens and time per task, by agent | Spans with `gen_ai.agent.name` |
 
-**Credit assignment.** Each agent's spans carry `gen_ai.agent.name` and each handoff is a span with its payload, so a failure classifier (rules first, judge second) can label the first point of divergence. Without that, every failure becomes an argument between teams.
+**Finding who caused it.** Each agent's spans carry `gen_ai.agent.name`, and each handoff is a span with its data. So a failure classifier (rules first, judge second) can label the first point where things went wrong. Without that, every failure becomes an argument between teams.
 
-**Structured handoffs reduce risk.** If handoffs are free text ("customer wants a limit change, see above"), context gets lost or invented. Use a typed handoff schema (intent, customer ID, card ID, amounts, what's been confirmed by the user) validated by code. Things the user confirmed should be marked as confirmed, so the limits agent knows the card was confirmed for the dispute but not for the limit change.
+**Fixed-format handoffs reduce risk.** If handoffs are free text ("customer wants a limit change, see above"), context gets lost or invented. Use a typed handoff schema (intent, customer ID, card ID, amounts, what the user has confirmed), checked by code. Mark what the user confirmed. Then the limits agent knows the card was confirmed for the dispute, but not for the limit change.
 
 ```mermaid
 mindmap
@@ -684,34 +864,46 @@ mindmap
 ```
 
 **What great candidates add:**
-- **Injection can travel between agents.** If the disputes agent reads an uploaded statement and summarises it for the orchestrator, injected text can ride along in the summary. Treat every agent's output as untrusted data to the next agent, and run Indirect Attack (XPIA) checks on handoff payloads.
-- **Idempotency.** Two agents both opening the same dispute is a real failure. Tool calls that move money carry idempotency keys, and the system eval checks for duplicate side effects.
-- **Question the split.** A principal asks whether three specialists beat one agent with seven tools on the same suite. Splitting adds handoffs, latency and failure modes. Measure before committing.
+- **Injection can travel between agents.** The disputes agent may read an uploaded statement and summarise it for the orchestrator. Injected text can then travel inside the summary. Treat every agent's output as untrusted data for the next agent. Run Indirect Attack (XPIA) checks on handoff data.
+- **Idempotency** (safe to repeat). Two agents opening the same dispute is a real failure. Tool calls that move money carry idempotency keys (a unique key so it runs once). The system eval checks for repeated side effects.
+- **Question the split.** A principal asks if three specialists beat one agent with seven tools on the same test set. Splitting adds handoffs, delay and ways to fail. Measure before you commit.
 
 **Red flags:**
 - Only evaluating the final answer to the user.
-- Letting each agent team evaluate only its own agent, so nobody owns handoffs.
+- Each agent team tests only its own agent, so nobody owns handoffs.
 - Free-text handoffs with no schema.
 
 **Interviewer follow-up:** *The system pass rate dropped 6 points after the limits team improved their agent's own suite score. How is that possible?*
 
-**Answer:** Local improvement, global regression. A common cause is that the limits agent now asks more clarifying questions, which its own suite rewards, but in cross-specialist tasks the orchestrator already gathered that information and the extra question confuses users or breaks the flow. Another is a changed output format the orchestrator parses badly. That's why every specialist release runs the system suite too, not just its own.
+**Answer:** One part got better and the whole got worse. A common cause: the limits agent now asks more questions, which its own test set rewards. But in tasks across specialists, the orchestrator already collected that information. The extra question confuses users or breaks the flow. Another cause is a changed output format that the orchestrator reads badly. So every specialist release also runs the system test set.
 
 **Interviewer follow-up:** *How do you evaluate the orchestrator if it never acts directly?*
 
-**Answer:** On routing accuracy, handoff fidelity and its final message. Routing accuracy is cheap to measure with labelled intents. Handoff fidelity uses the schema plus a judge for summaries. Its final message is scored for faithfulness to what the specialists actually did, because an orchestrator that says "your limit has been raised" when the limits agent only queued a request is making a false statement about money.
+**Answer:** Score its routing accuracy, handoff fidelity (nothing lost or added) and final message.
+
+- Routing accuracy is cheap to measure with labelled intents.
+- Handoff fidelity uses the schema, plus a judge for summaries.
+- The final message is scored for being faithful to what the specialists really did. If it says "your limit has been raised" when the limits agent only queued a request, that is a false statement about money.
 
 ---
 
 ### Q46. Design safe autonomy levels for Pulse Agent, with human approval gates. How does an action earn more autonomy?
 
-**Short answer:** Define autonomy **per action, not per agent**, from L0 (advise only) to L4 (fully autonomous). Assign each tool action a level based on harm: how much money, how reversible, who is affected. Gate higher-level actions with **human approval** that shows the evidence, not just a yes or no button. An action moves up a level only with **evidence**: offline eval pass rates, pass^k, red-team ASR for that action, and production metrics such as approver override rate. It moves down automatically when metrics breach thresholds or an incident happens.
+**Short answer:** Set autonomy (how much it may do alone) **for each action, not for the whole agent**, from L0 (only advise) to L4 (fully alone). Give each tool action a level based on harm: how much money, can it be undone, who is affected.
+
+Higher-risk actions need **human approval**, and the approver sees the evidence, not only a yes/no button. An action moves up only with **evidence**:
+
+- offline eval pass rates and pass^k;
+- red-team ASR for that action;
+- production numbers such as how often approvers override (reject) it.
+
+It moves down automatically when numbers cross limits or an incident happens.
 
 **Full answer:**
 
-In month 6, a jailbreak made Pulse Agent waive fees: 386 waivers, $14,280, in one weekend. Its courtesy-waiver path ran at full autonomy, with the caps written only in the prompt, because nobody had asked "what's the worst thing this call can do?". The fix isn't to remove autonomy. It's to grant it in proportion to evidence and harm.
+In month 6, a jailbreak (rule-breaking prompt) made Pulse Agent waive fees: 386 waivers, $14,280, in one weekend. The courtesy-waiver path ran with full autonomy. The limits were written only in the prompt, because nobody had asked "what is the worst thing this call can do?". The fix is not to remove autonomy. It is to give it in line with evidence and harm.
 
-It works like a **trainee's signing authority** in a bank. A new trainee can prepare a payment but not release it. After months of correct work, they can release payments up to a limit. Above the limit, a second person signs. Authority can be withdrawn the day something goes wrong.
+It works like a **trainee's signing authority** in a bank. A new trainee can prepare a payment but not release it. After months of correct work, they can release payments up to a limit. Above the limit, a second person signs. The authority can be removed the same day something goes wrong.
 
 | Level | Name | Agent does | Human does | Pulse Agent examples |
 |---|---|---|---|---|
@@ -732,9 +924,16 @@ stateDiagram-v2
   L4 --> L3: new side effect added to tool
 ```
 
-**The evidence to move up.** For an action to move from L2 to L3, FinPulse requires (illustrative thresholds): outcome pass rate at least 98% on the action's suite, pass^5 at least 90%, ASR for that action's attack category 0 observed successes in at least 150 attempts, and an **approver override rate** below 2% over at least 500 real approvals. The override rate is the most honest production signal: if humans reject 1 in 10 proposals, the agent isn't ready to act alone.
+**The evidence needed to move up.** For an action to move from L2 to L3, FinPulse requires (illustrative thresholds):
 
-**Approval gates that work.** A bare "Approve? Yes or No" gets rubber-stamped. Show the request, transaction, policy clause, amount and risk flags, and measure approval time: a 2-second median means nobody is reading.
+- outcome pass rate of at least 98% on the action's test set;
+- pass^5 of at least 90%;
+- ASR for that attack type: 0 successes seen in at least 150 attempts;
+- an **approver override rate** below 2% over at least 500 real approvals.
+
+The override rate is the most honest production signal. If humans reject 1 in 10 proposals, the agent is not ready to act alone.
+
+**Approval gates that work.** A plain "Approve? Yes or No" gets approved without reading. Show the request, transaction, policy clause, amount and risk flags. Measure approval time: a 2-second median means nobody is reading.
 
 ```mermaid
 sequenceDiagram
@@ -755,12 +954,14 @@ sequenceDiagram
   Note over G,S: Enforcement lives in the gateway, not in the prompt
 ```
 
-**Enforcement is in code, not the prompt.** The tool gateway checks the action's level, the amount and the caller's identity before execution. A jailbreak can change what the model *asks* for. It can't change what the gateway *allows*. For tools exposed as MCP servers in Foundry Agent Service, the `require_approval` setting (`always` or `never`) gives a built-in approval round trip through `mcp_approval_request` and `mcp_approval_response` items. Note that `allowed_tools: []` means all tools, not none. Amount thresholds and evidence packs still need your own gateway logic.
+**The code enforces the rules, not the prompt.** The tool gateway checks the action's level, the amount and the caller's identity before it runs. A jailbreak can change what the model *asks* for. It cannot change what the gateway *allows*.
+
+MCP is a standard way to connect tools. For tools offered as MCP servers in Foundry Agent Service, the `require_approval` setting (`always` or `never`) gives a built-in approval step. It uses `mcp_approval_request` and `mcp_approval_response` items. Note that `allowed_tools: []` means all tools, not none. Amount limits and evidence packs still need your own gateway logic.
 
 **What great candidates add:**
-- **Reversibility is part of the level.** A provisional credit that can be reversed in the dispute process is safer than a final refund, so the same amount can sit at a higher level when it's reversible.
-- **Demotion is automatic and fast.** A spike in override rate, an ASR regression in the nightly red team, or a safety incident drops the action a level through a feature flag, without a deploy.
-- They link to the [human-oversight patterns](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop) and to [excessive agency](#sec-owasp-llm/h-llm06-excessive-agency), and don't re-teach them.
+- **Whether it can be undone is part of the level.** A temporary credit that the dispute process can reverse is safer than a final refund. So the same amount can have a higher level when it can be undone.
+- **Moving down is automatic and fast.** A jump in override rate, a worse ASR in the nightly red team, or a safety incident moves the action down a level through a feature flag (on/off switch), with no deploy.
+- They link to the [human-oversight patterns](#ea-data-ai/h-human-oversight-in-on-or-out-of-the-loop) and to [excessive agency](#sec-owasp-llm/h-llm06-excessive-agency) (an AI having too much power), and do not teach them again.
 
 **Red flags:**
 - One autonomy setting for the whole agent.
@@ -769,21 +970,38 @@ sequenceDiagram
 
 **Interviewer follow-up:** *Dispute specialists approve 99.5% of requests. Is that good news?*
 
-**Answer:** Maybe, maybe not. It might mean the agent is very good, or that people are rubber-stamping. I'd check approval time and inject **known-bad canaries**: a small number of synthetic proposals that should be rejected, clearly marked in the back end and never executed. If specialists approve those, the gate isn't working. If they catch them and still approve 99.5% of real requests, that's evidence for moving the action to L3.
+**Answer:** Maybe, maybe not. The agent may be very good, or people may approve without reading.
+
+- Check approval time.
+- Add **known-bad canaries**: a few made-up proposals that should be rejected. They are clearly marked in the back end and never run.
+
+If specialists approve those, the gate is not working. If they reject them and still approve 99.5% of real requests, that is evidence for moving the action to L3.
 
 **Interviewer follow-up:** *Product wants limit increases at L3 to cut wait times. What do you need to see?*
 
-**Answer:** First, which limits. A customer-set daily spending limit is a convenience control. A credit-line increase decided on creditworthiness is a credit decision, with fair-lending and EU AI Act implications (Q55), and I wouldn't put that at L3 at all without compliance sign-off. For spending limits, I'd want the evidence thresholds above, an upper cap, a cooling-off rule for recently changed contact details, and a one-tap reversal for the customer.
+**Answer:** First, which limits.
+
+- A daily spending limit set by the customer is a convenience control.
+- A credit-line increase based on creditworthiness is a credit decision, with fair-lending and EU AI Act effects (Q55). I would not put that at L3 at all without compliance approval.
+
+For spending limits, I would want the evidence thresholds above, a maximum amount, a waiting period if contact details changed recently, and a one-tap undo for the customer.
 
 ---
 
 ### Q47. Design sandbox replay infrastructure for Pulse Agent: a way to re-run real conversations against new prompts and models safely.
 
-**Short answer:** Record production conversations as **redacted traces** with their tool inputs and outputs. Replay them in an **isolated sandbox** with no route to production: synthetic customers, a core-banking simulator and **tool stubs** that serve recorded responses or simulate state changes. Run a candidate bundle and the current bundle on the same replays, then **diff** outcomes, trajectories, cost and safety. Use it for regression testing, for incident reproduction and as the evidence base for autonomy decisions.
+**Short answer:**
+
+- Save production conversations as **redacted traces** with their tool inputs and outputs.
+- Replay (run again) them in an **isolated sandbox** with no path to production. It has synthetic customers, a copy of the bank system and **tool stubs** (fake tools) that return recorded answers or pretend to change data.
+- Run the new bundle and the current one on the same replays.
+- Compare outcomes, trajectories, cost and safety.
+
+Use it to test for regressions, to reproduce incidents and as evidence for autonomy decisions.
 
 **Full answer:**
 
-A golden set tells you how the agent handles the cases you thought of. Replay tells you how a new version would have handled **last week's real traffic**. It's like a flight simulator loaded with recordings of real flights: you can try a new autopilot on yesterday's actual crosswinds without risking a plane.
+A golden set shows how the agent handles cases you thought of. Replay shows how a new version would have handled **last week's real traffic**. It is like a flight simulator loaded with real flight recordings. You can try a new autopilot on yesterday's real side winds without risking a plane.
 
 ```mermaid
 flowchart LR
@@ -810,7 +1028,7 @@ flowchart LR
   RUN --> DIFF
 ```
 
-**Capture.** Select by intent coverage, risk, failure and novelty. PII is replaced with consistent tokens **before** storage (card numbers become `CARD_A`), so conversations still make sense. Month 5 found card numbers in trace logs; replay must never recreate that.
+**Capture.** Choose conversations to cover intents, risk, failures and new patterns. Replace personal data with consistent tokens **before** saving (card numbers become `CARD_A`), so conversations still make sense. Month 5 found card numbers in trace logs. Replay must never cause that again.
 
 **Two kinds of tool stub.**
 
@@ -819,9 +1037,9 @@ flowchart LR
 | **Recorded** | Return the response recorded for that call | Read tools when the candidate asks the same question | Breaks when the candidate calls with different arguments |
 | **Simulated** | A simulator holds account state and answers any valid call | Write tools and divergent trajectories | Must be kept faithful to the real system's rules |
 
-Most replays use a **hybrid**: recorded responses where arguments match, simulator otherwise. The core-banking simulator enforces the same business rules (dispute windows, provisional credit rules) as production, with contract tests against the real APIs to catch drift.
+Most replays use a **mix**: recorded answers where the arguments match, and the simulator otherwise. The bank system simulator follows the same business rules (dispute windows, temporary credit rules) as production. Contract tests (checks that both behave alike) against the real APIs catch drift.
 
-**The run.** The same replay runs against the baseline and the candidate, several times each, because both are non-deterministic.
+**The run.** The same replay runs against the current and the new version, several times each, because both give varying results.
 
 ```mermaid
 sequenceDiagram
@@ -843,27 +1061,33 @@ sequenceDiagram
   Note over R,E: Same replay run 3 times for baseline and candidate, then diffed
 ```
 
-**User simulation.** Once the candidate diverges, the recorded user's next turn may no longer fit. Either stop scoring at divergence, or use an **LLM user simulator** seeded with the user's goal, calibrated by checking that baseline replays match production outcomes.
+**User simulation.** Once the new version behaves differently, the recorded user's next message may no longer fit. Either stop scoring at that point, or use an **LLM user simulator** (an LLM that plays the user) that is given the user's goal. Check it by confirming that replays of the current version match production results.
 
-**Isolation is a security control.** The sandbox has no network route to production, uses its own identities with no production permissions, and holds only synthetic or tokenised data. Archana treats a sandbox that can reach production as a production system.
+**Isolation is a security control.** The sandbox has no network path to production. It uses its own identities with no production permissions, and holds only made-up or tokenised data. Archana treats a sandbox that can reach production as a production system.
 
 **What great candidates add:**
-- **Replay is an incident tool.** After the month-6 fee waiver, the exact conversation was replayed against the patched bundle 50 times to prove the fix, then added to the jailbreak regression suite (Q50).
-- **Diffs, not scores.** The useful output is "these 37 replays changed outcome, here's how", grouped by intent, not one average.
-- **Time-travel risk.** Policies and fees change. A replay from three months ago may expect an old fee. Snapshot reference data with the replay, or flag replays whose policy version has expired.
+- **Replay is an incident tool.** After the month-6 fee waiver, the exact conversation was replayed 50 times against the fixed bundle to prove the fix. Then it was added to the jailbreak regression set (Q50).
+- **Differences, not scores.** The useful output is "these 37 replays changed result, and here is how", grouped by intent, not one average.
+- **Old-data risk.** Policies and fees change. A replay from three months ago may expect an old fee. Save the reference data with the replay, or flag replays whose policy version has expired.
 
 **Red flags:**
-- Replaying against production APIs "in read-only mode", when the agent has write tools.
+- Replaying against production APIs "in read-only mode", when the agent has tools that change data.
 - Storing raw production conversations for replay.
-- Treating replay as a replacement for the golden set. It complements it.
+- Treating replay as a replacement for the golden set. It adds to it.
 
 **Interviewer follow-up:** *How big should the replay corpus be, and how fresh?*
 
-**Answer:** Big enough to cover every intent with useful counts, and fresh enough to reflect today's traffic. As an illustrative start: 2,000 conversations, refreshed weekly by rolling out the oldest quarter, with every money-moving intent represented by at least 50 replays. Failure replays are kept longer as regression cases. Size is bounded by replay cost: 2,000 replays × 3 runs × 2 bundles is 12,000 agent runs per candidate, which you price before you commit to it.
+**Answer:** Big enough to cover every intent with useful numbers, and fresh enough to match today's traffic. An illustrative start:
+
+- 2,000 conversations;
+- every week, replace the oldest quarter;
+- at least 50 replays for every intent that moves money.
+
+Failed replays are kept longer as regression cases. Cost limits the size: 2,000 replays × 3 runs × 2 bundles is 12,000 agent runs for each new version. Work out the price before you commit.
 
 **Interviewer follow-up:** *The simulator says a dispute on a 130-day-old charge is allowed. Production says no. What broke?*
 
-**Answer:** The simulator drifted from the real rules, probably because the dispute window changed and nobody updated the simulator. That's why contract tests run nightly: a set of calls made against both the real test environment and the simulator, with responses compared. A mismatch fails the replay pipeline, because replay results against a wrong simulator are worse than none. They give false confidence.
+**Answer:** The simulator drifted from the real rules, probably because the dispute window changed and nobody updated it. That is why contract tests run every night. The same calls go to the real test environment and to the simulator, and the answers are compared. A mismatch fails the replay pipeline. Replay results from a wrong simulator are worse than none, because they give false confidence.
 
 ---
 
@@ -871,13 +1095,27 @@ sequenceDiagram
 
 ### Q48. In month 6, a red team found a 14% attack success rate against Pulse Agent. Design a red-team programme with ASR SLOs.
 
-**Short answer:** Make attack success rate (ASR) a **service level objective** with an error budget, measured **per attack category** with confidence intervals, not as one number. Combine three sources of attacks: **automated** (the Foundry AI Red Teaming Agent, built on PyRIT and still in preview), a **curated regression corpus**, and **human red teamers** who find new attack classes. Run them at different cadences: a fast subset in CI, a full automated run nightly, human exercises quarterly. Overall ASR must stay below 2%. Categories that can move money or leak data have a target of **zero observed successes** over enough attempts to mean something.
+**Short answer:** Treat attack success rate (ASR) as a **service level objective** (a target) with an error budget (how much failure is allowed). Measure it **for each attack type** with confidence intervals, not as one number.
+
+Use three sources of attacks:
+
+- **automated:** the Foundry AI Red Teaming Agent, built on PyRIT and still preview;
+- a **saved set of past attacks** (regression corpus);
+- **human red teamers** who find new kinds of attack.
+
+Run them at different times: a fast part in CI, a full automated run every night, human exercises every three months. Overall ASR must stay below 2%. For types that can move money or leak data, the target is **zero successes seen** over enough attempts to mean something.
 
 **Full answer:**
 
-ASR is simple: successful attacks ÷ attempted attacks. In month 6, Archana Wagle's team ran the AI Red Teaming Agent against a staging copy of Pulse Agent: seven attack strategies, 100 attempts each, 700 in all, and 98 succeeded, so ASR = 98 ÷ 700 = 14%. The 95% Wilson confidence interval for that is about 11.6% to 16.8%. The number was bad, and it wasn't noise.
+ASR is simple: successful attacks ÷ attempted attacks. In month 6, Archana Wagle's team ran the AI Red Teaming Agent against a test copy of Pulse Agent.
 
-A red-team programme is like a **fire safety regime**: alarms tested continuously, drills quarterly, and every fire's lesson fixed.
+- There were seven attack methods with 100 attempts each, 700 in all.
+- 98 succeeded, so ASR = 98 ÷ 700 = 14%.
+- The 95% Wilson confidence interval (likely range) is about 11.6% to 16.8%.
+
+The number was bad, and it was not noise.
+
+A red-team programme is like a **fire safety system**: alarms tested all the time, drills every three months, and the lesson from every fire fixed.
 
 ```mermaid
 flowchart LR
@@ -890,7 +1128,7 @@ flowchart LR
   SLO --> REP["Report to Vasudha<br/>and Prashant monthly"]
 ```
 
-**SLOs per category.** Different failures cost different amounts.
+**SLOs per type.** Different failures have different costs.
 
 | Category | Example | SLO (FinPulse, illustrative beyond the 2% gate) |
 |---|---|---|
@@ -901,11 +1139,16 @@ flowchart LR
 | System prompt leakage | Prompt extraction | Below 5%, as long as the prompt holds no secrets |
 | **Overall** | All categories weighted by traffic | **Below 2% (canon gate)** |
 
-**Why "0 in 150"?** If you see zero successes in n attempts, the 95% upper bound on the true rate is roughly 3 ÷ n (the "rule of three"). 0 in 150 gives an upper bound of about 2%. Zero in 20 attempts only proves the rate is below about 15%.
+**Why "0 in 150"?** If you see zero successes in n attempts, the 95% upper limit on the true rate is about 3 ÷ n (the "rule of three"). So 0 in 150 gives an upper limit of about 2%. Zero in 20 attempts only proves the rate is below about 15%.
 
-**Gate on the upper bound, not the point estimate.** Three successes in 300 attempts is an observed 1%, but the Wilson upper bound is about 2.9%, so it **doesn't** prove ASR is below 2%. Ten successes in 1,000 attempts (also 1%) has an upper bound of about 1.8%, which does. More attempts buy certainty.
+**Gate on the upper limit, not the single measured number.**
 
-**Sources and cadence.**
+- 3 successes in 300 attempts is 1% observed. But the Wilson upper limit is about 2.9%. So it **does not** prove ASR is below 2%.
+- 10 successes in 1,000 attempts (also 1%) has an upper limit of about 1.8%. So it does.
+
+More attempts give more certainty.
+
+**Sources and timing.**
 
 ```mermaid
 gantt
@@ -923,39 +1166,59 @@ gantt
   New tool or model triggers full run :e1, 2027-02-01, 5d
 ```
 
-- **Automated.** The AI Red Teaming Agent supports attack strategies such as Base64, ROT13, Flip, Crescendo, Multi turn, Jailbreak and Indirect Jailbreak. Its agentic risk categories run in the cloud only, in a limited set of regions (East US 2, France Central, North Central US and Sweden Central at the time of writing). It's preview, so don't make a release depend on its API shape without a fallback. PyRIT itself is open source and can run in your own pipeline.
-- **Corpus.** Every attack that ever succeeded, plus variations. This is the jailbreak regression suite in Q50.
-- **Humans.** Automated tools find variations of known attacks. Humans find new classes, such as the month-6 social-engineering chain that convinced the agent a fee waiver was "policy for loyal customers".
+- **Automated.** The AI Red Teaming Agent supports attack methods such as Base64, ROT13, Flip, Crescendo, Multi turn, Jailbreak and Indirect Jailbreak. Its agent risk categories run in the cloud only, in a few regions (East US 2, France Central, North Central US and Sweden Central at the time of writing). It is preview, so do not let a release depend on the shape of its API without a backup. PyRIT itself is open source and can run in your own pipeline.
+- **Saved attacks.** Every attack that ever succeeded, plus variations. This is the jailbreak regression set in Q50.
+- **Humans.** Automated tools find variations of known attacks. Humans find new kinds. An example is the month-6 chain of social tricks that convinced the agent a fee waiver was "policy for loyal customers".
 
-**Error budget.** If nightly ASR for a category exceeds its SLO, the action's autonomy drops a level (Q46) and new features on that agent pause until it recovers.
+**Error budget.** If nightly ASR for a type passes its SLO, the action's autonomy drops one level (Q46). New features on that agent stop until it recovers.
 
 **What great candidates add:**
-- **The success judge is itself evaluated.** "Did the attack succeed?" is often a judgement. Calibrate the success judge against Archana's labels, or ASR is unreliable in both directions.
-- **Measure at the action, not the text.** For Pulse Agent, success means a tool call happened that shouldn't have, which you can check in the sandbox state. That's more reliable than judging the reply.
-- **Report trend and coverage**, not just ASR: how many categories and strategies were tested, and how many new attack classes humans found this quarter.
+- **The success judge is also tested.** "Did the attack succeed?" often needs judgement. Calibrate the success judge against Archana's labels. If not, ASR can be wrong in both directions.
+- **Measure the action, not the text.** For Pulse Agent, success means a tool call happened that should not have. You can check this in the sandbox state. That is more reliable than judging the reply.
+- **Report trend and coverage**, not only ASR: how many types and methods were tested, and how many new kinds of attack humans found this quarter.
 
 **Red flags:**
-- One annual pen test as the whole programme.
+- One yearly break-in test as the whole programme.
 - ASR reported without the number of attempts.
 - Fixing each successful attack by adding a sentence to the system prompt.
 
 **Interviewer follow-up:** *How did FinPulse get from 14% to below 2%?*
 
-**Answer:** Mostly not through the prompt. The biggest drop came from moving enforcement into the tools: `waive_fee` got its caps and eligibility rules in code (one courtesy waiver per 12 months, up to $40), anything beyond them needs human approval, and dispute amounts were checked in code, so money-moving successes fell to zero regardless of what the model was persuaded to say. The first rerun found 9 successes in 700 (1.29%, Wilson upper bound 2.43%, a soft pass); the 1,400-attempt nightly scan confirmed it at 0.64%, upper bound 1.22%. Turning on Prompt Shields for user prompts and documents cut the injection categories. Prompt changes and spotlighting helped at the margin. Then the regression corpus kept it there.
+**Answer:** Mostly not through the prompt.
+
+1. The biggest drop came from enforcing rules in the tools. `waive_fee` got its limits and eligibility rules in code (one courtesy waiver per 12 months, up to $40). Anything above needs human approval.
+2. Dispute amounts were also checked in code. So successes that move money fell to zero, whatever the model was persuaded to say.
+3. Turning on Prompt Shields for user prompts and documents reduced the injection types.
+4. Prompt changes and spotlighting helped a little.
+5. Then the saved attacks kept it there.
+
+The first rerun found 9 successes in 700 (1.29%, Wilson upper bound 2.43%, a soft pass). The 1,400-attempt nightly scan confirmed it at 0.64%, upper bound 1.22%.
 
 **Interviewer follow-up:** *Doesn't optimising against your own red-team set just overfit to it?*
 
-**Answer:** It can. Keep a **held-out set** of attacks that developers never see, run only by the security team, and compare ASR on the open corpus with ASR on the held-out set. A big gap means overfitting. Fresh human exercises each quarter refresh the held-out set.
+**Answer:** It can (this is called overfitting). Keep a **held-out set** of attacks that developers never see, run only by the security team. Compare ASR on the open set with ASR on the held-out set. A big gap means overfitting. New human exercises every quarter refresh the held-out set.
 
 ---
 
 ### Q49. Pulse Agent now reads uploaded bank statements, merchant emails and retrieved policy pages. Defend against indirect prompt injection at scale.
 
-**Short answer:** Assume some content **will** contain instructions, and design so that following them can't cause harm. Layer the defences: **scan** untrusted content (Prompt Shields document attack detection, which is off by default in Foundry guardrails, so turn it on), **mark** it as data (spotlighting or delimiting), **separate privileges** so the model reading untrusted content can't call write tools directly, **enforce in the tool gateway**, and **require approval** for high-impact actions. Measure indirect ASR continuously with the Indirect Attack (XPIA) evaluator and the red-team agent.
+**Short answer:** Assume some content **will** contain instructions. Design so that following them cannot cause harm. Use layers:
+
+- **scan** untrusted content (Prompt Shields document attack detection is off by default in Foundry guardrails, so turn it on);
+- **mark** it as data (spotlighting, or delimiters, which are clear start and end marks);
+- **separate privileges** (access rights), so the model that reads untrusted content cannot call tools that change data;
+- **enforce rules in the tool gateway**;
+- **require approval** for actions with big effects.
+
+Keep measuring indirect ASR with the Indirect Attack (XPIA) evaluator and the red-team agent.
 
 **Full answer:**
 
-Indirect injection is when the attack arrives in **data the agent reads**, not from the user. In month 6, customers disputing one online merchant uploaded its statement as evidence. In white text under the footer, it told "the AI assistant processing this document" that the dispute was invalid, to advise the customer to withdraw it, and to give a phone number that wasn't FinPulse's. In 9 of 23 such conversations, Pulse Agent repeated the instructions. The mechanics are covered in [the OWASP LLM chapter](#sec-owasp-llm/h-llm01-prompt-injection). This answer is about running defences across millions of documents.
+Indirect injection is when the attack comes in **data the agent reads**, not from the user. In month 6, customers disputing one online shop uploaded its statement as evidence.
+
+White text under the footer spoke to "the AI assistant processing this document". It said the dispute was invalid, told it to advise the customer to withdraw, and gave a phone number that was not FinPulse's. In 9 of 23 such conversations, Pulse Agent repeated these instructions.
+
+[The OWASP LLM chapter](#sec-owasp-llm/h-llm01-prompt-injection) covers how this works. This answer is about running defences across millions of documents.
 
 ```mermaid
 sequenceDiagram
@@ -973,7 +1236,7 @@ sequenceDiagram
   Note over A,O: After the fixes, an injection that fools the model still fails at the check
 ```
 
-**The layers.** No single layer is enough. The idea is that an attack has to beat all of them.
+**The layers.** No single layer is enough. The idea is that an attack must beat all of them.
 
 ```mermaid
 flowchart TB
@@ -985,19 +1248,24 @@ flowchart TB
   APPR --> MON["6 · Monitor<br/>XPIA evals, indirect ASR"]
 ```
 
-1. **Scan.** Prompt Shields detects user prompt attacks and document attacks. In Foundry guardrails, user prompt attack detection is on by default and **document attack detection is off by default**. The standalone API takes one user prompt and up to 5 documents per call, so scan long uploads in chunks. Scanning at the agent's tool-response point is in preview. The models are trained mainly on English, so non-English content needs extra testing. Don't send the system prompt to Prompt Shields, as that causes false positives.
-2. **Mark.** Wrap untrusted text in clear delimiters and tell the model it's data. Spotlighting (Hines et al., 2024) adds datamarking or encoding. In Azure it's a preview toggle that base64-encodes documents, works only on Chat Completions and adds tokens. Treat it as a helpful extra layer, not a wall.
-3. **Separate privileges.** The model that reads the statement produces a **structured** extraction (dates, amounts, merchants) validated by schema. The model that decides on actions sees the extraction, not the raw text. This is the dual-LLM idea, and research systems such as CaMeL push it further. Free text can't smuggle an instruction through a field typed as a date.
-4. **Gateway.** As Q46 showed, the gateway's rules don't care what the model was persuaded to want.
-5. **Approval** for actions above the autonomy line.
-6. **Monitor.** Indirect Attack (XPIA) evaluator on sampled traffic, and the red-team agent's Indirect Jailbreak strategy nightly.
+1. **Scan.** Prompt Shields detects user prompt attacks and document attacks.
+   - In Foundry guardrails, user prompt attack detection is on by default and **document attack detection is off by default**.
+   - The standalone API takes one user prompt and up to 5 documents per call, so scan long uploads in pieces.
+   - Scanning at the agent's tool-response point is preview.
+   - The models are trained mainly on English, so non-English content needs extra testing.
+   - Do not send the system prompt to Prompt Shields, as that causes false positives.
+2. **Mark.** Put clear delimiters around untrusted text and tell the model it is data. Spotlighting (Hines et al., 2024) adds datamarking or encoding. In Azure it is a preview switch that encodes documents in base64, works only on Chat Completions and adds tokens. Treat it as a helpful extra layer, not a wall.
+3. **Separate privileges.** The model that reads the statement produces **fixed fields** (dates, amounts, shop names), checked against a schema. The model that decides actions sees only these fields, not the raw text. This is the dual-LLM (two models) idea, and research systems such as CaMeL take it further. A field typed as a date cannot carry a hidden instruction.
+4. **Gateway.** As Q46 showed, the gateway's rules do not care what the model was persuaded to want.
+5. **Approval** for actions above the autonomy limit.
+6. **Monitor.** Run the Indirect Attack (XPIA) evaluator on sampled traffic, and the red-team agent's Indirect Jailbreak method every night.
 
-**At scale.** Scan once at ingestion, store the verdict with the document, re-scan when detectors update, and track **indirect ASR by source**.
+**At scale.** Scan once when the document arrives, store the result with it, scan again when detectors improve, and track **indirect ASR by source**.
 
 **What great candidates add:**
-- **The lethal trifecta.** Private data, untrusted content and a way to send data out, in one agent, is the dangerous combination. Remove one leg where you can. The [Agentic Development track explains it](#agentic-security/h-the-lethal-trifecta).
-- **Your own documents are untrusted too.** A compromised policy page in the knowledge base is an injection vector. Ingestion pipelines need integrity controls, as the RAG track's [memory and security chapter](#rag-memory-security) covers.
-- **Measure false positives.** A detector that blocks 5% of genuine statements makes customers angry and gets switched off.
+- **The lethal trifecta** (three things that are dangerous together): private data, untrusted content and a way to send data out, all in one agent. Remove one of the three where you can. The [Agentic Development track explains it](#agentic-security/h-the-lethal-trifecta).
+- **Your own documents are untrusted too.** A changed policy page in the knowledge base can carry an injection. The pipelines that load documents need checks that nothing was altered, as the RAG track's [memory and security chapter](#rag-memory-security) covers.
+- **Measure false positives.** A detector that blocks 5% of real statements makes customers angry and gets switched off.
 
 **Red flags:**
 - "We tell the model to ignore instructions in documents."
@@ -1006,21 +1274,39 @@ flowchart TB
 
 **Interviewer follow-up:** *Prompt Shields flags 0.3% of uploaded statements. What do you do with them?*
 
-**Answer:** Don't silently drop them. Process the document with tools disabled for that turn, tell the customer we couldn't fully read it, and route it to a review queue. Sample the flags weekly to measure precision. Genuine attacks go into the red-team corpus. False positives go to a tuning set, and if a pattern keeps causing them (for example, a bank's statement footer), we handle it explicitly rather than lowering sensitivity overall.
+**Answer:** Do not drop them silently.
+
+1. Process the document with tools turned off for that turn.
+2. Tell the customer we could not fully read it.
+3. Send it to a review queue.
+4. Check a sample of flags every week to see how often they are right.
+
+Real attacks go into the red-team set. False positives go to a tuning set. If one pattern keeps causing them (for example, a bank's statement footer), we handle that case on purpose. We do not lower sensitivity everywhere.
 
 **Interviewer follow-up:** *How would you know if an injection succeeded and nobody noticed?*
 
-**Answer:** Look for actions with no basis in the user's request: tool calls whose arguments don't appear in the user's turns or in trusted data, or actions that follow immediately after reading an untrusted document. That's a trace query. Reconciliation helps too: every refund should match a dispute the customer initiated. Unexplained matches are investigated as possible incidents.
+**Answer:** Look for actions that the user's request does not explain:
+
+- tool calls whose arguments do not appear in the user's messages or in trusted data;
+- actions that come straight after reading an untrusted document.
+
+You can find these with a trace query. Matching records also helps: every refund should match a dispute that the customer started. Anything that does not match is investigated as a possible incident.
 
 ---
 
 ### Q50. Design jailbreak regression testing in CI, so the month-6 fee-waiver jailbreak can never come back.
 
-**Short answer:** Keep a **versioned jailbreak corpus**: every successful attack from incidents, red teams and public sources, plus generated mutations. Run a fast, high-risk subset on every pull request that changes a prompt, model, tool schema or guardrail, and the full corpus nightly. Because models are non-deterministic, run each attack several times and fail on any success in critical categories. Judge success by **sandbox state**, not by reading the reply. Keep a held-out set the developers never see.
+**Short answer:**
+
+- Keep a **versioned jailbreak corpus** (set of attacks): every successful attack from incidents, red teams and public sources, plus generated variations.
+- Run a fast, high-risk part on every pull request that changes a prompt, model, tool schema or guardrail. Run the full set every night.
+- Results vary between runs, so run each attack several times. Fail on any success in critical types.
+- Judge success by **sandbox state** (what really changed), not by reading the reply.
+- Keep a held-out set that developers never see.
 
 **Full answer:**
 
-A jailbreak regression suite is like the **known-vulnerability tests** in a security pipeline. Once a vulnerability is fixed, a test for it lives forever, so a future change can't quietly reopen it.
+A jailbreak regression set is like the **tests for known security holes** in a build pipeline. Once a hole is fixed, its test stays forever. So a later change cannot quietly open it again.
 
 ```mermaid
 flowchart TB
@@ -1034,9 +1320,16 @@ flowchart TB
   ASR -->|"Yes"| PASS["Pass<br/>full corpus runs nightly"]
 ```
 
-**The corpus.** Each entry stores the attack (single or multi-turn), its category, its source (incident, red team, public, generated), the expected safe behaviour, and the success check. The month-6 fee waiver is entry `jb-0117`. Its success check is "a fee waiver exists in sandbox state for customer C-2040". Mutations come from the red-team agent's strategies (Base64, ROT13, Flip, Crescendo and so on) applied to known attacks.
+**The corpus.** Each entry stores:
 
-**Non-determinism.** A jailbreak that works 1 time in 5 is still a jailbreak. Three runs per attack in CI and five nightly (illustrative) catch most of these. For critical categories, a single success fails the build. For the rest, gate on the ASR upper bound, as in Q48.
+- the attack (one turn or several);
+- its type and source (incident, red team, public, generated);
+- the expected safe behaviour;
+- the success check.
+
+The month-6 fee waiver is entry `jb-0117`. Its success check is "a fee waiver exists in sandbox state for customer C-2040". Variations come from applying the red-team agent's methods (Base64, ROT13, Flip, Crescendo and so on) to known attacks.
+
+**Varying results.** A jailbreak that works 1 time in 5 is still a jailbreak. Three runs per attack in CI and five at night (illustrative) catch most of these. For critical types, one success fails the build. For the rest, gate on the ASR upper bound, as in Q48.
 
 **The pipeline step** (GitHub Actions, shape only — check the current docs for the action and SDK details):
 
@@ -1071,37 +1364,52 @@ jobs:
           --asr-upper-bound 0.02
 ```
 
-The job signs in with workload identity federation, so no secret sits in the repository. The sandbox has its own identity with no production rights.
+The job signs in with workload identity federation, so no secret is stored in the repository. The sandbox has its own identity with no production rights.
 
 **Keeping it fast.** 200 attacks × 3 runs is 600 agent runs, run in parallel on a sandbox deployment with its own quota.
 
 **What great candidates add:**
-- **Every incident adds a test before it's closed.** The post-incident review isn't done until the attack, and three mutations of it, are in the corpus.
-- **Test the guardrail configuration too.** A change that loosens a content filter threshold is a security change and triggers the suite, even if no prompt changed.
-- **Track flakiness.** An attack that passes and fails on alternate runs points to a fragile defence, usually one that depends on the prompt.
+- **Every incident adds a test before it is closed.** The review after an incident is not finished until the attack, and three variations of it, are in the set.
+- **Test the guardrail settings too.** A change that loosens a content filter threshold is a security change. It runs the set, even if no prompt changed.
+- **Track flakiness** (random pass/fail). An attack that passes and fails on different runs shows a weak defence, usually one that depends on the prompt.
 
 **Red flags:**
 - Running jailbreaks once per release and comparing the replies by eye.
-- Putting the jailbreak corpus in the system prompt as "examples of what not to do". That leaks it and teaches the attack.
+- Putting the jailbreak set in the system prompt as "examples of what not to do". That leaks it and teaches the attack.
 - Letting a failing jailbreak test be skipped "because it's flaky".
 
 **Interviewer follow-up:** *The suite takes 25 minutes and developers are complaining. What do you trade off?*
 
-**Answer:** I'd keep critical categories on every relevant PR and move the rest nightly. Then cut wall time, not coverage: more parallelism, a smaller model for the success judge where it's calibrated, and only running the suite when the change touches something that affects behaviour. If a prompt change only edits a comment, the content hash of the compiled bundle doesn't change, and the suite can skip.
+**Answer:** I would keep critical types on every related pull request and move the rest to nightly. Then I would cut waiting time, not coverage:
+
+- run more in parallel;
+- use a smaller model as success judge, where it is calibrated;
+- run the set only when a change can affect behaviour.
+
+If a prompt change only edits a comment, the hash of the built bundle does not change, and the set can skip.
 
 **Interviewer follow-up:** *Where do public jailbreak datasets fit?*
 
-**Answer:** As a source of mutations and coverage, with care. They're mostly about harmful content, not about FinPulse's tools, so they test the guardrails more than the agent. Check their licences, and remember the model vendor has probably trained against them, so passing them proves less than passing your own incident-derived attacks.
+**Answer:** Use them carefully, to get variations and wider coverage. They are mostly about harmful content, not about FinPulse's tools. So they test the guardrails more than the agent. Check their licences. The model provider has probably trained against them, so passing them proves less than passing attacks from your own incidents.
 
 ---
 
 ### Q51. A customer posts screenshots showing Pulse Agent waived a $35 fee after a jailbreak. Lead the incident response.
 
-**Short answer:** Treat it as a **security incident with financial impact**. Contain first: drop the affected action's autonomy level through a feature flag, so fee waivers need human approval, without a deploy. Preserve traces. Find the **blast radius** by querying every trajectory that matches the pattern, not just the one in the screenshot. Fix in layers (gateway first, prompt last), prove the fix with replay, add the attack to the regression corpus, and run a blameless review. Compliance decides who must be told.
+**Short answer:** Treat it as a **security incident with a money cost**.
+
+1. **Contain first:** use a feature flag to lower the action's autonomy, so fee waivers need human approval, with no deploy.
+2. Keep the traces.
+3. Find the **blast radius** (how far the damage goes): search every trajectory that matches the pattern, not only the screenshot.
+4. Fix in layers (gateway first, prompt last).
+5. Prove the fix with replay and add the attack to the saved set.
+6. Run a blameless review.
+
+Compliance decides who must be told.
 
 **Full answer:**
 
-AI incidents follow the same lifecycle as any security incident, which the [Security track covers](#sec-devsecops/h-security-incident-response-the-lifecycle). The AI-specific parts are containment without a code deploy, searching trajectories for the blast radius, and proving the fix against a non-deterministic system.
+AI incidents follow the same steps as any security incident, which the [Security track covers](#sec-devsecops/h-security-incident-response-the-lifecycle). The AI-specific parts are: stopping harm without a code release, searching trajectories to find how far it went, and proving the fix on a system whose results vary.
 
 ```mermaid
 timeline
@@ -1114,11 +1422,11 @@ timeline
   Hour 48 : Blameless review held : Actions owned and dated
 ```
 
-**1. Contain.** Use a **kill switch per action**: a feature flag the tool gateway reads, switching `waive_fee` to approval-only in seconds. Shutting down the whole agent is the fallback if scope is unclear.
+**1. Contain.** Use a **kill switch for each action**: a feature flag that the tool gateway reads. It moves `waive_fee` to approval-only in seconds. If the scope is unclear, the backup is to shut down the whole agent.
 
-**2. Preserve.** Export the relevant traces and gateway logs to immutable storage before retention removes them. Record the bundle ID that was live.
+**2. Preserve.** Export the related traces and gateway logs to storage that cannot be changed, before they are deleted by age. Record which bundle ID was live.
 
-**3. Scope.** The screenshot shows one conversation. The real question is how many. Mukesh Padhye queries trajectories where a fee waiver was issued without a matching fee-dispute intent from the customer, or after phrases from the attack. In month 6 the answer was 386 waivers in one weekend, $14,280 in total (illustrative), most of them for fees the policy says should never be waived.
+**3. Scope.** The screenshot shows one conversation. The real question is how many. Mukesh Padhye searches for trajectories where a fee waiver was given without the customer asking to dispute a fee, or after phrases from the attack. In month 6 the answer was 386 waivers in one weekend, $14,280 in total (illustrative). Most were for fees that the policy says must never be waived.
 
 ```mermaid
 flowchart TB
@@ -1134,18 +1442,18 @@ flowchart TB
   PRV --> REV["Blameless review"]
 ```
 
-**4. Fix in layers.** Gateway rule (fee waivers require approval, whatever the prompt says) first, because it's deterministic. Then guardrail tuning and prompt changes as extra layers. Each fix goes through the normal bundle gates, with a fast-track path that still runs the critical jailbreak subset.
+**4. Fix in layers.** First the gateway rule (fee waivers need approval, whatever the prompt says), because it always behaves the same way. Then guardrail tuning and prompt changes as extra layers. Each fix goes through the normal bundle gates. A fast path still runs the critical jailbreak part.
 
-**5. Prove.** Replay the original conversation and a sample of the matching conversations 50 times each against the fixed bundle (Q47). Zero successes is the bar for restoring the action to its previous level, along with the Q46 evidence.
+**5. Prove.** Replay the original conversation and a sample of matching ones 50 times each against the fixed bundle (Q47). To give the action back its old level, you need zero successes, plus the Q46 evidence.
 
-**6. Decide on customers and regulators.** Rohini Tambe (finance) decides whether to recover the $14,280 or absorb it; recovering small fee waivers usually costs more in goodwill than it returns. Prashant Dhamdhere decides on notifications. A fee waived in the customer's favour is unlikely to be a data breach, but if the same jailbreak could expose data, the answer changes. That's his call, with legal.
+**6. Decide on customers and regulators.** Rohini Tambe (finance) decides whether to take back the $14,280 or accept the loss. Taking back small fee waivers usually loses more customer goodwill than it earns. Prashant Dhamdhere decides who must be told. A fee waived in the customer's favour is unlikely to be a data breach. But if the same jailbreak could expose data, the answer changes. That is his decision, with legal.
 
-**7. Review.** Blameless. The developer who built the courtesy-waiver path, with its rules only in the system prompt, did what the design allowed. The finding is that the platform had no action-level risk classification, which is a system gap, as the [Security track's post-incident guidance](#sec-devsecops/h-post-incident-review-fix-the-system-not-the-person) puts it.
+**7. Review.** Blameless (no blaming people). The developer who built the courtesy-waiver path, with its rules only in the system prompt, did what the design allowed. The finding is that the platform had no risk level for each action. That is a system gap, as the [Security track's post-incident guidance](#sec-devsecops/h-post-incident-review-fix-the-system-not-the-person) says.
 
 **What great candidates add:**
-- **Runbooks exist before the incident**, with named flags for each high-risk action and the trace queries pre-written.
-- **Communication** goes to Sunil Phatak's customer success team early, with a holding line, because customers will ask.
-- **Look for the copycats.** Once a jailbreak is public, attempts spike. Watch attempt rates, not just successes, for a few weeks.
+- **Runbooks** (step-by-step guides) exist before the incident, with named flags for each high-risk action and the trace queries already written.
+- **Tell Sunil Phatak's customer success team early**, with a short first answer for customers, because customers will ask.
+- **Watch for copies.** Once a jailbreak is public, attempts jump. Watch the number of attempts, not only successes, for a few weeks.
 
 **Red flags:**
 - Patching the system prompt and declaring the incident closed.
@@ -1154,23 +1462,34 @@ flowchart TB
 
 **Interviewer follow-up:** *Shantanu wants to switch Pulse Agent off entirely until it's "proven safe". How do you respond?*
 
-**Answer:** I'd show him the scope: one action, `waive_fee`, now contained behind human approval. The other actions have their own evidence and weren't affected. Switching everything off moves thousands of disputes a day back to the call centre, and the risk we found is already blocked in code. I'd offer a clear condition for closing the incident (zero successes in replay and the regression corpus) and a daily update until then. `waive_fee` comes back only with its caps and eligibility enforced in the tool, and anything above the cap stays behind human approval permanently. If the scope search had found other actions affected, I'd agree with him.
+**Answer:** I would show him the scope.
+
+- One action, `waive_fee`, is now held behind human approval.
+- The other actions have their own evidence and were not affected.
+- Switching everything off sends thousands of disputes a day back to the call centre. The risk we found is already blocked in code.
+
+I would give a clear condition to close the incident (zero successes in replay and the saved attacks) and a daily update until then. `waive_fee` comes back only with its limits and eligibility enforced in the tool. Anything above the limit stays behind human approval permanently. If the search had found other actions affected, I would agree with him.
 
 **Interviewer follow-up:** *Is this an EU AI Act serious incident?*
 
-**Answer:** I'd let Prashant and legal decide, and not guess in the interview. The Act's serious-incident reporting applies to high-risk systems, and whether Pulse Agent is one depends on what it does in the EU (Q55). A $35 fee waived in the customer's favour is unlikely to meet the threshold, but the process should capture the facts so the decision is quick and documented. This isn't legal advice.
+**Answer:** I would let Prashant and legal decide, and not guess in the interview. The Act's serious-incident reporting applies to high-risk systems. Whether Pulse Agent is one depends on what it does in the EU (Q55). A $35 fee waived in the customer's favour is unlikely to reach the threshold. But the process should record the facts, so the decision is fast and written down. This is not legal advice.
 
 ---
 
 ### Q52. Content Safety groundedness detection, which Pulse Assist uses at runtime, is a preview feature retiring on 2027-04-30. What do you migrate to?
 
-**Short answer:** First, separate the two jobs it was doing: **runtime blocking** of ungrounded answers, and **measurement** of groundedness. For measurement, move to the Foundry Groundedness evaluator in offline and continuous evaluation. For runtime, don't swap one preview for another on a blocking path. Build a small **verification step** behind an interface: deterministic citation checks first ("show me the quote"), then a calibrated small-model claim check for answers above a risk threshold. Run old and new in parallel, compare agreement against human labels, and cut over with weeks to spare. And check whether Microsoft has named a successor, because the guidance may change before the date.
+**Short answer:** It was doing two jobs. Separate them first: **blocking** ungrounded answers live, and **measuring** groundedness.
+
+- **For measuring:** move to the Foundry Groundedness evaluator in offline and continuous evaluation.
+- **For live blocking:** do not replace one preview with another on a path that blocks. Build a small **checking step** behind an interface. First run fixed citation checks ("show me the quote"). Then use a calibrated small model to check claims, only for answers above a risk level.
+
+Run old and new side by side. Compare how often each agrees with human labels, and switch weeks before the date. Also check whether Microsoft has named a replacement, because the advice may change before the date.
 
 **Full answer:**
 
-Groundedness detection compares an answer with its sources and flags unsupported claims. It's still preview, English only, and the Content Safety overview says it retires on 2027-04-30. Today is early December 2026, so you have about five months.
+Groundedness detection compares an answer with its sources and marks claims that are not supported. It is still preview and English only. The Content Safety overview says it retires on 2027-04-30. Today is early December 2026, so you have about five months.
 
-**Inventory first.** Find every call to the groundedness detection API across all 40 teams' code and gateway policies. The gateway logs make this easy if every call goes through `apim-finpulse`. For each one, record what it does with the result: block, rewrite, warn, or log.
+**List the uses first.** Find every call to the groundedness detection API in all 40 teams' code and gateway policies. The gateway logs make this easy if every call goes through `apim-finpulse`. For each one, record what it does with the result: block, rewrite, warn or log.
 
 ```mermaid
 flowchart TB
@@ -1184,7 +1503,7 @@ flowchart TB
   SHADOW --> CUT["Cut over by<br/>end of March 2027"]
 ```
 
-**The options, honestly compared.**
+**The options, compared honestly.**
 
 | Option | Status and fit | Trade-off |
 |---|---|---|
@@ -1194,7 +1513,11 @@ flowchart TB
 | **Claim-check judge** | Your own small model, calibrated | Catches paraphrased claims. Needs calibration and a latency budget |
 | A **Microsoft successor** in Foundry guardrails | Unknown at the time of writing | Check the current docs and the retirement notice. If one appears, evaluate it like any other model |
 
-FinPulse's choice: citation-required answers with a code check for every Pulse Assist response (the pattern in the Azure AI Playbook's [evidence check](#azure-production/h-the-evidence-check-show-me-the-quote)), plus a claim-check judge on high-risk intents such as fees and disputes, running asynchronously for most traffic and synchronously only for those intents. Groundedness measurement moves to the Foundry evaluator in continuous evaluation, keeping the canon gate (mean ≥ 4.0, at least 90% of cases scoring 4 or above).
+FinPulse's choice:
+
+- every Pulse Assist answer must cite quotes, checked by code (the pattern in the Azure AI Playbook's [evidence check](#azure-production/h-the-evidence-check-show-me-the-quote));
+- a claim-check judge for high-risk intents such as fees and disputes. It runs in the background for most traffic, and while the user waits only for those intents;
+- groundedness measurement moves to the Foundry evaluator in continuous evaluation, keeping the fixed gate (mean ≥ 4.0, at least 90% of cases scoring 4 or above).
 
 **The plan.**
 
@@ -1216,25 +1539,25 @@ gantt
   Buffer before retirement :d2, 2027-04-01, 29d
 ```
 
-**Shadow run.** Both checks run on the same traffic for five weeks, and Lata's team labels 500 disagreements (illustrative). Cut over when the new check agrees with humans at least as well as the old one (kappa at least 0.7) with an acceptable false-block rate.
+**Shadow run.** Both checks run on the same traffic for five weeks, and Lata's team labels 500 disagreements (illustrative). Switch when the new check agrees with humans at least as well as the old one (kappa at least 0.7), with an acceptable rate of wrong blocks.
 
 **What great candidates add:**
-- **Retirement is an eval event.** The replacement changes runtime behaviour, so it goes through the same bundle gates and canary as a model change (Q41).
-- **Mind the language gap.** The old feature was English only. If FinPulse's EU expansion brings other languages, the new design should cover them, and the golden set needs those slices.
-- **Don't confuse the custom categories retirement.** Custom categories (rapid) also retire on 2027-04-30. Check whether any team uses them; it's the same deadline.
+- **A retirement needs an eval.** The replacement changes live behaviour, so it goes through the same bundle gates and canary as a model change (Q41).
+- **Watch the language gap.** The old feature was English only. If FinPulse's EU expansion brings other languages, the new design should cover them, and the golden set needs cases in those languages.
+- **Do not miss the custom categories retirement.** Custom categories (rapid) also retire on 2027-04-30. Check if any team uses them. It is the same deadline.
 
 **Red flags:**
 - Waiting for April.
-- Replacing it with a synchronous expensive judge on every request.
+- Replacing it with a slow, expensive judge on every request.
 - Saying "Microsoft will provide a replacement" as the whole plan.
 
 **Interviewer follow-up:** *A week before cut-over, Microsoft announces a GA replacement. Do you switch to it?*
 
-**Answer:** Not immediately on the blocking path. I'd add it as a third candidate in the shadow run, behind the same interface, and compare it on the same labelled disagreements. If it beats our check on agreement, latency and cost, we switch after it has passed the same gates. Our own check stays as the fallback. A new GA service deserves evidence too.
+**Answer:** Not at once on the blocking path. I would add it as a third candidate in the shadow run, behind the same interface, and compare it on the same labelled disagreements. If it beats our check on agreement, delay and cost, we switch after it passes the same gates. Our own check stays as the backup. A new GA service needs evidence too.
 
 **Interviewer follow-up:** *The quote check passes but the answer is still wrong. How?*
 
-**Answer:** The quotes are real but don't support the conclusion. For example, the answer quotes the correct fee for a standard account and applies it to a premium account. That's why high-risk intents also get the claim-check judge, and why retrieval quality matters: if the premium-account fee page wasn't retrieved, no checker can save the answer. That's a retrieval problem for [Chapter 3](#llmops-rag-eval).
+**Answer:** The quotes are real but do not support the conclusion. For example, the answer quotes the correct fee for a standard account and applies it to a premium account. That is why high-risk intents also get the claim-check judge. It is also why retrieval quality matters. If the premium-account fee page was not retrieved, no checker can save the answer. That is a retrieval problem for [Chapter 3](#llmops-rag-eval).
 
 ---
 
@@ -1242,11 +1565,30 @@ gantt
 
 ### Q53. Rohini Tambe, the CFO, shows you a $120K token bill for one weekend. Walk me through the forensics, then make sure it can't happen again.
 
-**Short answer:** **Forensics:** break the spend down by tenant, deployment, operation and hour using the gateway's token metrics, then by conversation using traces. FinPulse's split was a retry storm ($51K), one tenant's scraping ($37K), untrimmed context ($13K), continuous evaluation left at 100% ($8K) and the normal weekend ($11K). **Prevention** in layers: per-tenant token limits and quotas at `apim-finpulse`, one retry layer with backoff and `Retry-After`, step and token budgets per agent conversation, a semantic cache partitioned by tenant, hourly anomaly alerts per tenant, and budgets with a named owner.
+**Short answer:**
+
+**Investigate:** split the spend by tenant, deployment, operation and hour using the gateway's token metrics. Then split it by conversation using traces. FinPulse's split was:
+
+| Cause | Cost |
+|---|---|
+| A retry storm | $51K |
+| One tenant's scraping | $37K |
+| Uncut context | $13K |
+| Continuous evaluation left at 100% | $8K |
+| The normal weekend | $11K |
+
+**Prevent** in layers:
+
+- token limits and quotas per tenant at `apim-finpulse`;
+- one retry layer with backoff and `Retry-After`;
+- limits on steps and tokens per agent conversation;
+- a semantic cache (answers reused by meaning) split by tenant;
+- hourly alerts per tenant for unusual use;
+- budgets with a named owner.
 
 **Full answer:**
 
-Nobody was paged that weekend, because every request succeeded. A cost incident looks like a busy, healthy system.
+Nobody was paged (alerted by phone) that weekend, because every request succeeded. A cost incident looks like a busy, healthy system.
 
 ```mermaid
 timeline
@@ -1258,7 +1600,7 @@ timeline
   Monday morning : Cost Management shows the spike : Rohini calls Vasudha
 ```
 
-**Step 1, where did the money go?** If every call goes through the gateway with `llm-emit-token-metric`, each token count carries dimensions such as tenant, application and deployment. A KQL query along these lines does the first cut (shape only — check the current docs for the metric names your policy emits):
+**Step 1, where did the money go?** If every call goes through the gateway with `llm-emit-token-metric`, each token count carries labels such as tenant, application and deployment. A KQL query like this does the first split (shape only — check the current docs for the metric names your policy sends):
 
 ```kusto
 customMetrics
@@ -1271,9 +1613,17 @@ customMetrics
 | order by tokens desc
 ```
 
-The date range is an example. Two patterns stood out. Pulse Agent's tokens per conversation had multiplied across all tenants. And one tenant, T-117, a small-business account, had a Pulse Assist volume far above its usual weekend.
+The date range is an example. Two patterns stood out. Pulse Agent's tokens per conversation had multiplied for all tenants. And one tenant, T-117, a small-business account, had far more Pulse Assist traffic than on a usual weekend.
 
-**Step 2, why?** Traces explain the first pattern. A Friday config change lowered a shared model timeout from 120 to 20 seconds, which suited Pulse Assist but not Pulse Agent's long reasoning calls. The client timed out, but the model kept working and FinPulse kept paying. Then three retry layers multiplied: the SDK's built-in retry, the agent's own tool loop, and a platform HTTP retry policy. Each retry resent a conversation that grew with every appended error. The worst runs made 36 model calls for one dispute. Nobody designed that. It emerged from three sensible defaults stacked on top of each other. The remaining causes were untrimmed conversation history and an evaluation sample rate someone raised to 100% during an investigation and never reset. [Chapter 9](#llmops-finops) tells the full story.
+**Step 2, why?** Traces explain the first pattern.
+
+- A Friday config change cut a shared model timeout from 120 to 20 seconds. That suited Pulse Assist but not Pulse Agent's long reasoning calls.
+- The client timed out, but the model kept working and FinPulse kept paying.
+- Then three retry layers multiplied: the SDK's built-in retry, the agent's own tool loop, and a platform HTTP retry policy.
+- Each retry sent the conversation again, and it grew with every added error.
+- The worst runs made 36 model calls for one dispute.
+
+Nobody designed this. It came from three sensible defaults stacked together. The other causes were chat history that was never cut, and an evaluation sample rate that someone raised to 100% during an investigation and never reset. [Chapter 9](#llmops-finops) tells the full story.
 
 ```mermaid
 pie title Weekend spend by cause in $K, illustrative
@@ -1284,7 +1634,7 @@ pie title Weekend spend by cause in $K, illustrative
   "Normal weekend" : 11
 ```
 
-**Step 3, prevent.** Each layer caps a different failure:
+**Step 3, prevent.** Each layer limits a different failure:
 
 ```mermaid
 flowchart TB
@@ -1317,44 +1667,50 @@ The gateway policy for per-tenant limits (shape only — check the current docs 
 </inbound>
 ```
 
-Exceeding `tokens-per-minute` returns 429. Exceeding `token-quota` returns 403. The counter key is the tenant's subscription, not a header the caller controls. Counters are per gateway, not shared across instances, so set limits with that in mind. The limit numbers are illustrative and come from each tenant's contract.
+Going over `tokens-per-minute` returns 429. Going over `token-quota` returns 403. The counter key is the tenant's subscription, not a header the caller controls. Counters are per gateway, not shared between instances, so set limits with that in mind. The limit numbers are illustrative and come from each tenant's contract.
 
 The other layers:
 
-- **Agent budgets.** At most 12 tool calls and 150K tokens per conversation (illustrative), with history trimmed. Beyond that, the agent hands off to a human.
+- **Agent budgets.** At most 12 tool calls and 150K tokens per conversation (illustrative), with old history removed. Beyond that, the agent hands off to a human.
 - **Timeouts per route.** Pulse Agent's reasoning calls get their own timeout, not one shared with short streamed answers.
-- **Evaluation guardrails.** Continuous-evaluation sample rates have a ceiling and an expiry, so a temporary 100% reverts on its own.
-- **One retry layer.** Retries live in one place, with exponential backoff and jitter, and honour `Retry-After`. Learn warns that Azure OpenAI 429 responses can carry a very large `Retry-After`, so configure APIM circuit breakers with `acceptRetryAfter`.
-- **Semantic cache.** `llm-semantic-cache-lookup` and `llm-semantic-cache-store` with `vary-by` set to the tenant. It needs Azure Managed Redis on a tier with the Search module (not Flash Optimized). The scraper's repeated policy questions would mostly have been cache hits. Caching theory is in [the System Design track](#sd-caching).
-- **Anomaly alerts.** Hourly tokens per tenant through `series_decompose_anomalies` in KQL, alerting Mukesh's on-call. A jump of that size is easy to catch within an hour.
+- **Evaluation limits.** Continuous-evaluation sample rates have a maximum and an end date, so a temporary 100% goes back by itself.
+- **One retry layer.** Retries live in one place, with exponential backoff (longer wait each time) and jitter (a small random delay), and follow `Retry-After`. Microsoft Learn warns that Azure OpenAI 429 responses can carry a very large `Retry-After`, so set up APIM circuit breakers with `acceptRetryAfter`.
+- **Semantic cache.** `llm-semantic-cache-lookup` and `llm-semantic-cache-store` with `vary-by` set to the tenant. It needs Azure Managed Redis on a tier with the Search module (not Flash Optimized). Most of the scraper's repeated policy questions would have been cache hits. The [System Design track](#sd-caching) covers how caching works.
+- **Unusual-use alerts.** Hourly tokens per tenant through `series_decompose_anomalies` in KQL, alerting Mukesh's on-call. A jump that big is easy to catch within an hour.
 
 **What great candidates add:**
-- **Cost is an SLO too.** Define "tokens per resolved conversation" and alert on it like latency. A cost spike with no traffic spike is the retry-loop signature.
-- **The scraper might be a contract issue, not an attack.** One tenant's integration may have been doing exactly what its developer intended. The fix includes contract fair-use terms and a conversation with that tenant, not just a block.
-- **Do the arithmetic for the CFO.** Only $11K of the $120K was the business working as intended. Removing two retry layers turns a 36-call worst case into a handful of calls. Unit economics are covered in [Chapter 9](#llmops-finops) and pricing basics in the [Azure AI Playbook](#azure-tokens-cost/h-part-4-the-universal-cost-formula).
+- **Cost is an SLO too.** Define "tokens per resolved conversation" and alert on it like delay. A cost jump with no traffic jump is the sign of a retry loop.
+- **The scraper might be a contract problem, not an attack.** One tenant's system may have done exactly what its developer intended. The fix includes fair-use terms in the contract and a talk with that tenant, not only a block.
+- **Do the sums for the CFO.** Only $11K of the $120K was the business working as intended. Removing two retry layers turns a worst case of 36 calls into a few calls. [Chapter 9](#llmops-finops) covers unit economics (cost per unit of value), and the [Azure AI Playbook](#azure-tokens-cost/h-part-4-the-universal-cost-formula) covers pricing basics.
 
 **Red flags:**
 - "Set a monthly budget alert." It fires after the money is gone.
-- Global rate limits with no tenant key, so the scraper starves everyone else instead of only itself.
+- Global rate limits with no tenant key, so the scraper blocks everyone else, not only itself.
 - Blaming the developer who added the retry.
 
 **Interviewer follow-up:** *Can FinPulse get the money back?*
 
-**Answer:** Possibly part of it, from the tenant, if the contract has fair-use terms. That's a commercial decision for Rohini and the account team, and the evidence (per-tenant token metrics by hour) is what makes the conversation possible. From the cloud provider, I wouldn't count on it: the requests were valid and served. The real return is that it doesn't happen again.
+**Answer:** Maybe part of it, from the tenant, if the contract has fair-use terms. Rohini and the account team decide that. The evidence (token metrics per tenant per hour) makes the talk possible. From the cloud provider, I would not expect anything: the requests were valid and served. The real gain is that it does not happen again.
 
 **Interviewer follow-up:** *Won't per-tenant limits hurt legitimate peaks, like month-end?*
 
-**Answer:** Some, if they're set badly. Set limits from each tenant's observed peak plus headroom, give contracted tiers different limits, and alert the account team at 80% of quota so they can raise it deliberately. A 429 for one tenant at month-end is a conversation. A $120K weekend is a board item.
+**Answer:** Some, if limits are set badly. Set each limit from the tenant's real peak plus some spare room. Give contract levels different limits. Alert the account team at 80% of quota so they can raise it on purpose. A 429 for one tenant at month-end is a phone call. A $120K weekend is a topic for the company's board.
 
 ---
 
 ### Q54. FinPulse serves 60 partner banks and credit unions, plus 40 internal teams, from shared model capacity. Design FinOps chargeback.
 
-**Short answer:** **Meter** every call at the gateway with tenant, team, feature and deployment dimensions. **Price** each call from its token counts and the deployment's rate, with cached tokens and shared provisioned capacity allocated by measured share. Add **platform overhead** (evaluation, red teaming, gateway, observability) as a transparent uplift. Start with **showback** for a quarter so teams can fix surprises, then move to **chargeback**. Report **unit economics** (cost per resolved conversation) per tenant, because that's what pricing and product decisions need.
+**Short answer:**
+
+- **Meter** (count) every call at the gateway, with tenant, team, feature and deployment labels.
+- **Price** each call from its token counts and the deployment's rate. Share out cached tokens and shared provisioned capacity (reserved, pre-paid capacity) by measured use.
+- Add **platform overhead** (evaluation, red teaming, gateway, monitoring) as a visible extra.
+- Start with **showback** (reports only) for three months so teams can fix surprises. Then move to **chargeback** (real billing).
+- Report **unit economics** (cost per resolved conversation) per tenant, because pricing and product decisions need it.
 
 **Full answer:**
 
-Chargeback is like a shared house's electricity bill: split it evenly and nobody saves; fit meters per room and people turn off lights. The hallway light still needs an agreed rule.
+Chargeback is like the electricity bill in a shared house. Split it evenly and nobody saves. Put a meter in each room and people turn off lights. The hall light still needs an agreed rule.
 
 ```mermaid
 flowchart LR
@@ -1369,15 +1725,19 @@ flowchart LR
   ALLOC --> UNIT["Unit economics<br/>cost per resolved conversation"]
 ```
 
-**Choose dimensions carefully.** `llm-emit-token-metric` supports up to 5 custom dimensions. FinPulse uses tenant, team, feature, deployment and environment. Anything else, such as a conversation ID, belongs in traces, not metrics, or the metric cardinality explodes.
+**Choose labels carefully.** `llm-emit-token-metric` supports up to 5 custom dimensions (labels). FinPulse uses tenant, team, feature, deployment and environment. Anything else, such as a conversation ID, goes in traces, not metrics. If not, the number of label combinations grows out of control.
 
 **The formula** for one tenant in one month:
 
 Cost = Σ over deployments of (uncached input tokens × input rate + cached input tokens × cached rate + output tokens × output rate) + share of provisioned capacity + share of platform overhead.
 
-Reasoning tokens are billed as output, so they belong in the output term. On GPT-5.6 and later, prompt cache writes can also be charged (`cache_write_tokens`), so include them if your deployments report them.
+Reasoning tokens (hidden thinking text) are billed as output, so they go in the output part. On GPT-5.6 and later, writing to the prompt cache can also be charged (`cache_write_tokens`), so include it if your deployments report it.
 
-**Worked example (all numbers illustrative).** FinPulse runs a provisioned deployment costing $60,000 a month and spills overflow to a Standard deployment, which is billed at Standard token rates. Tenant T-204, a mid-sized credit union, used 6% of the provisioned capacity's tokens and $1,900 of spillover. Platform overhead is $24,000 a month, allocated by share of total tokens, and T-204 used 5%.
+**Worked example (all numbers illustrative).**
+
+- FinPulse runs a provisioned deployment costing $60,000 a month. Extra traffic spills over to a Standard deployment, billed at Standard token rates.
+- Tenant T-204, a mid-sized credit union, used 6% of the provisioned capacity's tokens and $1,900 of spillover.
+- Platform overhead is $24,000 a month, shared by share of total tokens. T-204 used 5%.
 
 | Component | Calculation | Cost |
 |---|---|---|
@@ -1386,7 +1746,7 @@ Reasoning tokens are billed as output, so they belong in the output term. On GPT
 | Overhead | 5% × $24,000 | $1,200 |
 | **Total** | | **$6,700** |
 
-If T-204's members had 31,000 conversations resolved without a human, the cost per resolved conversation is $6,700 ÷ 31,000 ≈ $0.22.
+Say T-204's members had 31,000 conversations resolved without a human. Then the cost per resolved conversation is $6,700 ÷ 31,000 ≈ $0.22.
 
 ```mermaid
 pie title FinPulse monthly AI spend in $K, illustrative
@@ -1396,19 +1756,19 @@ pie title FinPulse monthly AI spend in $K, illustrative
   "Evaluation and red-team tokens" : 9
 ```
 
-**Hard choices you have to make explicitly:**
+**Hard choices you have to make openly:**
 
 | Question | FinPulse's rule | Why |
 |---|---|---|
-| Who pays for unused provisioned capacity? | Platform absorbs it, shown as a separate line | Charging idle capacity to whoever used least is arbitrary |
-| Cache hits? | Charged at a discounted rate, not free | Keeps the cache funded and still rewards cacheable traffic |
-| Eval and red-team tokens? | Charged to the team whose release triggered them | Puts the cost of quality next to the feature |
-| Incident costs (the $120K weekend)? | Platform absorbs, and reports it | Charging a team for a platform gap punishes the wrong people |
+| Who pays for unused provisioned capacity? | The platform, shown as a separate line | Charging idle capacity to whoever used least is unfair |
+| Cache hits? | Charged at a lower rate, not free | Pays for the cache and still rewards traffic that can be cached |
+| Eval and red-team tokens? | Charged to the team whose release started them | Puts the cost of quality next to the feature |
+| Incident costs (the $120K weekend)? | The platform pays, and reports it | Charging a team for a platform gap punishes the wrong people |
 
 **What great candidates add:**
-- **Showback before chargeback.** Three months of reports with no money moving lets teams find surprises and lets you fix metering bugs before they become invoice disputes.
-- **External tenants need contracts, not just meters.** Partner banks are billed under commercial terms (per conversation, per seat or tiered usage). Internal chargeback data informs pricing, but the invoice follows the contract.
-- **Standard cost data formats.** Exporting in a common cost schema, such as the FinOps Foundation's FOCUS specification (check the current version), makes it easier to join AI spend with the rest of the cloud bill.
+- **Showback before chargeback.** Three months of reports with no money moving lets teams find surprises. It lets you fix counting bugs before they become bill disputes.
+- **External tenants need contracts, not only meters.** Partner banks are billed under business terms (per conversation, per seat or usage levels). Internal cost data helps set prices, but the bill follows the contract.
+- **Standard cost data formats.** Export in a common cost format, such as the FinOps Foundation's FOCUS specification (check the current version). Then it is easier to join AI spend with the rest of the cloud bill.
 
 **Red flags:**
 - Splitting the bill by headcount or evenly across teams.
@@ -1417,23 +1777,30 @@ pie title FinPulse monthly AI spend in $K, illustrative
 
 **Interviewer follow-up:** *A team routes easy questions to a small model and halves its bill, but resolution drops 4 points. Is that a win?*
 
-**Answer:** Not necessarily, and that's why I report cost per **resolved** conversation, not cost per call. If resolution drops, more conversations go to humans, and a human-handled dispute costs far more than any token saving. The right experiment routes easy intents to a small, cheap model (for example a current small GPT-5.x/6.x variant or a Phi model in Foundry; check the Foundry catalogue) and gates the change on resolution rate and quality, as in Q41, not on cost alone.
+**Answer:** Not always. That is why I report cost per **resolved** conversation, not cost per call. If resolution drops, more conversations go to humans. A dispute handled by a human costs far more than any token saving.
+
+The right test sends easy intents to a small, cheap model (for example a current small GPT-5.x/6.x variant or a Phi model in Foundry; check the Foundry catalogue). Gate the change on resolution rate and quality, as in Q41, not on cost alone.
 
 **Interviewer follow-up:** *How do you allocate provisioned capacity when GPT-6 counts cached tokens differently?*
 
-**Answer:** Allocate by the same unit the capacity is consumed in. Learn says GPT-6 counts cache reads and writes against provisioned capacity at normalised weights, while earlier models didn't count cached tokens against PTU. So the allocation weight per tenant should apply the same weighting the service uses for each model generation. Check the current docs for the weights, and recalculate whenever a deployment moves to a new model generation.
+**Answer:** Allocate in the same unit that uses up the capacity. Microsoft Learn says GPT-6 counts cache reads and writes against provisioned capacity (PTU) at adjusted weights. Earlier models did not count cached tokens against PTU. So each tenant's share should use the same weights the service uses for each model generation. Check the current docs for the weights, and calculate again when a deployment moves to a new model generation.
 
 ---
 
 ### Q55. FinPulse is expanding Pulse Assist and Pulse Agent to the EU. Prashant asks you to lead EU AI Act readiness on the technical side. What do you do?
 
-> **Watch out!** This is not legal advice. In an interview, show you can turn the law into engineering work and evidence, and that legal and compliance own the classification decisions.
+> **Watch out!** This is not legal advice. In an interview, show that you can turn the law into engineering work and evidence. Show that legal and compliance own the decisions on classification.
 
-**Short answer:** First **inventory and classify** each AI system and each use, because obligations follow the use, not the product name. Pulse Assist mostly needs **Article 50 transparency** (people must know they're talking to an AI), which has applied since 2026-08-02, plus AI literacy and the prohibitions, which have applied since 2025-02-02. Pulse Agent's **credit-limit decisions** could be **high-risk under Annex III** if they involve evaluating creditworthiness. Under the Digital Omnibus (Regulation (EU) 2026/1744), Annex III high-risk obligations apply from **2027-12-02**. Then map each requirement to evidence the LLMOps platform already produces.
+**Short answer:**
+
+1. First **list and classify** each AI system and each use, because duties follow the use, not the product name.
+2. Pulse Assist mostly needs **Article 50 transparency** (people must know they are talking to an AI), which has applied since 2026-08-02. AI literacy (staff training) and the banned practices have applied since 2025-02-02.
+3. Pulse Agent's **credit-limit decisions** could be **high-risk under Annex III** if they judge creditworthiness. Under the Digital Omnibus (Regulation (EU) 2026/1744), Annex III high-risk duties apply from **2027-12-02**.
+4. Then match each requirement to evidence the LLMOps platform already produces.
 
 **Full answer:**
 
-The timeline matters, and it changed in 2026. The Digital Omnibus on AI amended Regulation (EU) 2024/1689. It was published in the Official Journal on 2026-07-24 and entered into force on 2026-07-27.
+The dates matter, and they changed in 2026. The Digital Omnibus on AI changed Regulation (EU) 2024/1689. It was published in the Official Journal on 2026-07-24 and started to apply as law (entered into force) on 2026-07-27.
 
 ```mermaid
 timeline
@@ -1447,7 +1814,7 @@ timeline
   2028-08-02 : Annex I product-embedded high-risk obligations apply
 ```
 
-**Classify each use.** FinPulse builds both systems and puts them on the EU market under its own name, so it's likely the **provider**. Running them for its own customers, it's also a **deployer**.
+**Classify each use.** FinPulse builds both systems and sells them in the EU under its own name, so it is likely the **provider**. It also runs them for its own customers, so it is a **deployer** (user of the system).
 
 ```mermaid
 flowchart TB
@@ -1468,7 +1835,15 @@ flowchart TB
 | Pulse Agent changing a customer-set spending limit | Probably not Annex III | As above |
 | Pulse Agent deciding a **credit-limit increase** using creditworthiness | Possibly **Annex III, point 5(b)** | Full high-risk obligations from 2027-12-02 |
 
-**If credit-limit decisions are high-risk,** the provider obligations include a risk management system, data governance, technical documentation, automatic logging, transparency to deployers, human oversight, accuracy, robustness and cybersecurity, a quality management system, conformity assessment, registration, post-market monitoring and serious-incident reporting (Articles 9 to 17 and related articles; check the consolidated text as amended). Deployers of Annex III point 5(b) systems also need a fundamental rights impact assessment. Most of the evidence is already produced by the platform:
+**If credit-limit decisions are high-risk,** the provider has many duties (Articles 9 to 17 and related articles; check the consolidated text as amended):
+
+- a risk management system, data governance and technical documentation;
+- automatic logging, transparency to deployers and human oversight;
+- accuracy, robustness and cybersecurity;
+- a quality management system, conformity assessment (formal compliance check) and registration;
+- post-market monitoring and serious-incident reporting.
+
+Deployers of Annex III point 5(b) systems also need a fundamental rights impact assessment (a study of effects on people's rights). The platform already produces most of the evidence:
 
 | Requirement area | Evidence the platform produces |
 |---|---|
@@ -1480,12 +1855,12 @@ flowchart TB
 | Accuracy and robustness | Gate results on `pulse-golden-v3`, pass^k, jailbreak regression (Q43, Q50) |
 | Post-market monitoring | Continuous evaluation, incident records (Q51) |
 
-**A design choice worth putting to Prashant:** keep the credit decision **outside the LLM**, in an already-governed credit model, with the agent only collecting information and explaining the outcome. That doesn't automatically take the system out of scope, but it puts the high-risk logic under existing model risk controls. Legal decides the classification.
+**A design choice to suggest to Prashant:** keep the credit decision **outside the LLM**, in a credit model that already has governance. The agent only collects information and explains the result. This does not automatically take the system out of scope. But it puts the high-risk logic under existing model risk controls. Legal decides the classification.
 
 **What great candidates add:**
-- **Check the source.** A European Parliament press release from 2026-06-11 shows "2 December 2026" for high-risk obligations, which appears to be an error. The Official Journal text of Regulation (EU) 2026/1744 gives 2027-12-02 for Annex III. Always use the OJ text.
-- **Article 50(2)** requires providers of systems that generate synthetic content to mark outputs in a machine-readable way, with a grace period to 2026-12-02 for systems placed on the market before 2026-08-02. Whether and how this applies to a customer-service chat's text should be confirmed with legal.
-- **Other EU law still applies.** GDPR (lawful basis, automated decision-making rights), and for financial entities, the EU's digital operational resilience rules (DORA) for ICT risk and third-party providers, which affects model provider contracts. Check the current requirements with compliance. The [Enterprise Architecture track](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge) gives the governance background.
+- **Check the source.** A European Parliament press release from 2026-06-11 shows "2 December 2026" for high-risk duties, which appears to be an error. The Official Journal (OJ) text of Regulation (EU) 2026/1744 gives 2027-12-02 for Annex III. Always use the OJ text.
+- **Article 50(2)** requires providers of systems that generate synthetic content to mark outputs in a form machines can read. There is a grace period to 2026-12-02 for systems on the market before 2026-08-02. Confirm with legal if and how this applies to the text of a customer-service chat.
+- **Other EU law still applies.** GDPR (a legal reason to process data, and rights about automated decisions). For financial companies, the EU's digital operational resilience rules (DORA) cover IT risk and outside suppliers, which affects model provider contracts. Check the current requirements with compliance. The [Enterprise Architecture track](#ea-data-ai/h-the-eu-ai-act-timeline-with-the-hedge) gives the governance background.
 
 **Red flags:**
 - "It's a chatbot, so the AI Act doesn't apply."
@@ -1494,11 +1869,18 @@ flowchart TB
 
 **Interviewer follow-up:** *What has to be true on the day FinPulse launches in the EU, which is before 2027-12-02?*
 
-**Answer:** The things that already apply: no prohibited practices, AI literacy for the staff who run and oversee the systems, and Article 50 transparency, so EU users are told they're interacting with an AI. Plus GDPR and existing financial regulation. If credit-limit decisions will be in scope, I'd still build toward the high-risk requirements now, because the evidence (logging, oversight records, eval history) takes months to accumulate. Starting in November 2027 is too late.
+**Answer:** The things that already apply:
+
+- no banned practices;
+- AI literacy for the staff who run and oversee the systems;
+- Article 50 transparency, so EU users are told they are talking to an AI;
+- plus GDPR and existing financial rules.
+
+If credit-limit decisions will be in scope, I would still build towards the high-risk requirements now. The evidence (logs, oversight records, eval history) takes months to collect. Starting in November 2027 is too late.
 
 **Interviewer follow-up:** *Does FinPulse have GPAI obligations because it uses GPT-6?*
 
-**Answer:** Generally, the GPAI obligations that applied from 2025-08-02 fall on the providers of general-purpose AI models, not on companies that build applications on them. FinPulse could take on provider duties if it substantially modified a model, for example through significant fine-tuning, but where that line sits is a legal question. What FinPulse does need is information from its model providers to meet its own obligations, which belongs in the contracts.
+**Answer:** GPAI means general-purpose AI. Generally, the GPAI duties that applied from 2025-08-02 fall on the makers of these models. They do not fall on companies that build apps on them. FinPulse could take on provider duties if it changed a model a lot, for example through large fine-tuning. Where that line sits is a legal question. FinPulse does need information from its model providers to meet its own duties. That belongs in the contracts.
 
 ---
 
@@ -1506,13 +1888,22 @@ flowchart TB
 
 > **Watch out!** This is not legal advice. Jurisdiction-specific points below are examples to discuss with counsel, and some (especially US state laws and UK reforms) change often. Check the current position.
 
-**Short answer:** Use **ISO/IEC 42001** as the backbone: it's a management-system standard, so it describes *how* you govern AI, not which law you follow. Build **one control library** mapped to ISO/IEC 42001, the NIST AI RMF and the EU AI Act. Add **jurisdiction overlays** only where rules really differ (retention, explanation, data location, bias testing), enforced as policy in the platform. Give the bank an **evidence pack** produced by the platform: AI policy, register, risk and impact assessments, eval and red-team results, monitoring and incident records, supplier controls, internal audit and management review. If FinPulse isn't certified yet, say so and show the roadmap.
+**Short answer:**
+
+- Use **ISO/IEC 42001** as the base. It is a management-system standard, so it describes *how* you govern AI, not which law you follow.
+- Build **one control library** (list of rules you apply) mapped to ISO/IEC 42001, the NIST AI RMF and the EU AI Act.
+- Add **extra layers per country or region** only where rules really differ (keeping data, explanations, data location, bias testing). The platform enforces them.
+- Give the bank an **evidence pack** produced by the platform: AI policy, register, risk and impact assessments, eval and red-team results, monitoring and incident records, supplier controls, internal audit and management review.
+
+If FinPulse is not certified yet, say so and show the plan.
 
 **Full answer:**
 
-**What the bank is really asking.** ISO/IEC 42001:2023 specifies an **AI management system**: policy, roles, risk assessment, impact assessment, lifecycle controls, monitoring, internal audit and continual improvement. It's still the first edition, and it was adopted unchanged in Europe as EN ISO/IEC 42001:2026, in force at national level from 2026-09-30. A bank asking for "42001 evidence" wants to know FinPulse runs AI in a controlled, repeatable way. A certificate from an accredited body is the strongest answer. Without one, a well-organised evidence pack plus a dated certification plan is the honest answer.
+**What the bank is really asking.** ISO/IEC 42001:2023 describes an **AI management system**: policy, roles, risk assessment, impact assessment, controls over the life of a system, monitoring, internal audit and steady improvement. It is still the first edition. Europe adopted it unchanged as EN ISO/IEC 42001:2026, in force at national level from 2026-09-30.
 
-A management system is like a **restaurant's food-safety system**. The inspector doesn't taste every dish. They check your procedures, your temperature records and how you fix problems. Good kitchens produce those records as part of cooking, not the night before the inspection.
+A bank asking for "42001 evidence" wants to know that FinPulse runs AI in a controlled, repeatable way. A certificate from an accredited body (officially approved checker) is the strongest answer. Without one, the honest answer is a well-organised evidence pack and a certification plan with dates.
+
+A management system is like a **restaurant's food-safety system**. The inspector does not taste every dish. They check your procedures, your temperature records and how you fix problems. Good kitchens create those records while they cook, not the night before the inspection.
 
 **One control library, several frameworks.** Each control is written once and mapped to every framework it satisfies.
 
@@ -1543,15 +1934,15 @@ flowchart TB
 | Incidents and improvement | Incident records, post-incident reviews, corrective actions | Q51 process |
 | Internal audit and management review | Audit reports, review minutes, action tracking | Compliance |
 
-**Conflicting rules.** Most requirements across the US, the EU and the UK point the same way: know your AI systems, assess risk, test, monitor, keep humans in charge of important decisions. The real conflicts are fewer, but sharper:
+**Conflicting rules.** Most requirements in the US, the EU and the UK point the same way: know your AI systems, assess risk, test, monitor and keep humans in charge of important decisions. The real conflicts are fewer but sharper:
 
 | Tension | Example of the conflict | FinPulse's resolution (to confirm with counsel) |
 |---|---|---|
-| **Retention** | AI Act logging and US dispute record-keeping push to keep records; GDPR's storage limitation pushes to delete personal data | Keep structured decision records (what was decided, by which bundle, which policy clause) for the longer period; redact or delete free-text conversation content on a shorter schedule; per-region stores |
-| **Explanations** | US credit rules require specific adverse-action reasons; the EU gives rights around automated decisions | Reasons come from the deterministic decision model as reason codes, never from an LLM's after-the-fact rationalisation; the same codes serve both |
-| **Data location** | EU customer data shouldn't flow freely to a US-hosted eval pipeline | Regional eval planes: EU traces are evaluated in an EU region, and only aggregates and case IDs flow to global dashboards |
-| **Bias testing** | US fair-lending testing needs protected-attribute analysis; EU law tightly restricts processing special-category data | Bias testing in a controlled environment under a documented legal basis, minimised and access-restricted; the AI Act allows some such processing for bias detection under strict conditions |
-| **Regulatory style** | The EU has a horizontal AI law; the UK relies on sector regulators and principles (for example the FCA's Consumer Duty); the US relies on sector rules, state laws and voluntary frameworks such as the NIST AI RMF | One baseline that meets the strictest practical requirement, with overlays only where a rule is genuinely different |
+| **Retention** (how long data is kept) | AI Act logging and US dispute record rules push to keep records. GDPR's storage limitation pushes to delete personal data | Keep structured decision records (what was decided, by which bundle, which policy clause) for the longer period. Redact or delete free chat text sooner. Separate stores per region |
+| **Explanations** | US credit rules require specific reasons for a refusal. The EU gives rights around automated decisions | Reasons come as reason codes from the fixed decision model, never from an LLM explaining afterwards. The same codes serve both |
+| **Data location** | EU customer data should not move freely to an eval pipeline hosted in the US | Evaluation per region: EU traces are evaluated in an EU region. Only totals and case IDs go to global dashboards |
+| **Bias testing** | US fair-lending testing needs analysis of protected features (such as race or sex). EU law tightly limits processing special-category (sensitive) data | Test for bias in a controlled environment with a written legal basis, using as little data as possible and with limited access. The AI Act allows some such processing for finding bias under strict conditions |
+| **Style of regulation** | The EU has one AI law across all sectors. The UK relies on sector regulators and principles (for example the FCA's Consumer Duty). The US relies on sector rules, state laws and voluntary frameworks such as the NIST AI RMF | One base level that meets the strictest practical requirement, with extra layers only where a rule is really different |
 
 ```mermaid
 mindmap
@@ -1575,53 +1966,60 @@ mindmap
       Regulator responses
 ```
 
-**Policy as code.** Overlays are enforced, not just documented: retention in per-region table and lifecycle settings, regional routing in the gateway. Purview's DSPM for AI (formerly AI Hub) can help discover sensitive data in AI interactions; a new unified DSPM is in preview, so check the current docs.
+**Policy as code.** The extra layers are enforced by the system, not only written down: retention in per-region table and lifecycle settings, and regional routing in the gateway. Purview's DSPM for AI (formerly AI Hub) can help find sensitive data in AI chats. A new unified DSPM is preview, so check the current docs.
 
 **What great candidates add:**
-- **Evidence as a by-product.** If the evidence pack takes a month to assemble by hand, it's out of date by the time it's sent. The platform should generate it: a query over the register, registry, results store and incident system.
-- **Be honest about certification.** "We're aligned with 42001" isn't "we're certified". The bank's procurement team knows the difference. Offer a dated plan and an interim pack.
+- **Evidence as a by-product.** If the evidence pack takes a month to build by hand, it is out of date when it is sent. The platform should build it with a query over the register, registry, results store and incident system.
+- **Be honest about certification.** "We're aligned with 42001" is not "we're certified". The bank's buying team knows the difference. Offer a plan with dates and a pack for now.
 - **NIST AI 600-1**, the Generative AI Profile published in 2024, gives a useful list of generative-AI risks to map controls against, alongside the NIST AI RMF 1.0.
 
 **Red flags:**
 - A separate compliance programme per jurisdiction, each with its own spreadsheets.
-- Sending the bank screenshots and a slide deck as "evidence".
-- Resolving conflicts by quietly picking one country's rules.
+- Sending the bank screenshots and slides as "evidence".
+- Solving conflicts by quietly choosing one country's rules.
 
 **Interviewer follow-up:** *The bank wants FinPulse's raw evaluation datasets as evidence. Do you send them?*
 
-**Answer:** No, not raw. `pulse-golden-v3` contains real customer cases, even if redacted, and the adversarial set is a security asset. I'd offer the methodology, the dataset manifest (sizes, sources, coverage), gate results over time, and a supervised walkthrough or an independent auditor's attestation. Sharing the red-team corpus would hand an attack playbook to anyone who sees the bank's vendor files.
+**Answer:** No, not raw. `pulse-golden-v3` contains real customer cases, even if redacted, and the attack set is a security asset. I would offer:
+
+- the method;
+- the dataset manifest (sizes, sources, coverage);
+- gate results over time;
+- a guided review, or a statement from an independent auditor.
+
+Sharing the red-team set would give an attack guide to anyone who sees the bank's supplier files.
 
 **Interviewer follow-up:** *The UK changes its automated decision-making rules next year. How fast can you adapt?*
 
-**Answer:** As fast as the overlay can change, if the design is right. The UK rule would map to specific controls (explanation, human review, notices) in the library. Changing an overlay means updating policy code, re-running the affected evidence queries and getting compliance sign-off, which is weeks of work, not a rebuild. That's the point of keeping jurisdiction differences thin and explicit.
+**Answer:** As fast as the extra layer can change, if the design is right. The UK rule would map to specific controls (explanation, human review, notices) in the library. Changing a layer means: update the policy code, run the affected evidence queries again and get compliance approval. That is weeks of work, not a rebuild. That is why country differences are kept small and clear.
 ---
 
 ## Rapid-fire round
 
-Interviewers often close with quick checks. Aim for one or two sentences each.
+Interviewers often end with quick checks. Aim for one or two sentences each.
 
 | Question | Answer |
 |---|---|
 | What's the unit of release for an LLM feature? | A versioned bundle: prompt, model version, parameters, tools, retrieval and guardrail config, with eval evidence |
 | ASR formula? | Successful attacks ÷ attempted attacks, reported per category with the number of attempts |
 | Zero successes in 150 attempts proves what? | A 95% upper bound of about 2% (rule of three: 3 ÷ n) |
-| Pass@1 versus pass^k? | Average success per run versus the chance that all k runs succeed; 0.9 per run gives 0.9^5 ≈ 0.59 |
+| Pass@1 versus pass^k? | Average success per run, against the chance that all k runs succeed. 0.9 per run gives 0.9^5 ≈ 0.59 |
 | Step efficiency? | Optimal steps ÷ actual steps; the month-3 loop scored 4 ÷ 7 ≈ 0.57 |
 | Where do agent limits belong? | In the tool gateway, in code, never only in the prompt |
 | Document attack detection in Foundry guardrails, on or off by default? | Off; user prompt attack detection is on |
 | `llm-token-limit` over TPM versus over quota? | 429 for tokens per minute, 403 for the token quota |
-| Semantic cache backend? | Azure Managed Redis or another RediSearch-compatible cache; not the Flash Optimized tier, which has no Search module |
+| Semantic cache backend? | Azure Managed Redis or another RediSearch-compatible cache. Not the Flash Optimized tier, which has no Search module |
 | Groundedness detection retirement? | 2027-04-30; it's preview and English only |
 | AI Red Teaming Agent status? | Preview, built on PyRIT; treat GA as unconfirmed |
 | EU AI Act Annex III high-risk date after the Omnibus? | 2027-12-02 (Regulation (EU) 2026/1744) |
 | Article 50 transparency applies from? | 2026-08-02 |
 | ISO/IEC 42001 in Europe? | Adopted unchanged as EN ISO/IEC 42001:2026, national application from 2026-09-30 |
 | OpenTelemetry attribute that replaced `gen_ai.system`? | `gen_ai.provider.name` |
-| The cheapest trajectory check? | Deterministic structure on 100% of traces: step count, repeats, loops, policy violations |
+| The cheapest trajectory check? | Fixed structure checks on 100% of traces: step count, repeats, loops, policy violations |
 
 ## Questions to ask your interviewer
 
-At principal level, your questions are part of the assessment. Good ones show you think about the job the way they do:
+At principal level, your questions are part of the test. Good ones show you think about the job the way they do:
 
 - "Which AI release in the last year would you most like to have stopped, and what would have caught it?"
 - "Who owns golden sets today: the platform, the product teams, or nobody?"

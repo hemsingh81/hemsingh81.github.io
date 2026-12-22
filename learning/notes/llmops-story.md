@@ -833,7 +833,7 @@ mindmap
       Retrieval metrics
       LLM as a judge
       Agent trajectories
-The whole track in one picture:
+    Delivery and observability
       Prompt and model registry
       Eval gates in CI and CD
       Shadow and canary

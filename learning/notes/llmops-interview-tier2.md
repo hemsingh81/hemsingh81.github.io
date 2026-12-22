@@ -2,14 +2,22 @@
 title: Interview bank · Tier 2, judge biases, CI/CD gates, tracing and semantic caching
 track: LLMOps and AI Evaluation
 date: 2026-12-02
-summary: Twenty-two applied LLMOps questions, from LLM-as-a-judge design, position, verbosity and self-preference bias, pairwise vs pointwise scoring and kappa calibration to CI eval gates, flaky evals, significance testing, shadow vs canary, model deprecation, OpenTelemetry GenAI tracing, PII in traces, online sampling, drift, the 98% groundedness puzzle, semantic caching, per-tenant token limits, model routing, cost per resolution, Prompt Shields and attack success rate, each with a FinPulse answer and interviewer follow-ups.
+summary: Twenty-two practical LLMOps (running LLM apps in production) questions. They cover LLM-as-a-judge design, position, verbosity and self-preference bias, pairwise vs pointwise scoring, kappa calibration, CI eval gates, flaky evals, significance testing, shadow vs canary, model deprecation, OpenTelemetry GenAI tracing, PII in traces, online sampling, drift, the 98% groundedness puzzle, semantic caching, per-tenant token limits, model routing, cost per resolution, Prompt Shields and attack success rate. Each has a FinPulse answer and interviewer follow-ups.
 ---
 
 ## In short
 
-This is part 2 of the LLMOps and AI Evaluation interview bank: **Q17–Q38**. Tier 1 asked "do you know the metrics?" Tier 2 asks the harder question: **can you run evaluation as a production system?** That means judges you can trust, gates that don't flap, traces that don't leak, caches that don't serve one customer's answer to another, and bills that don't arrive as a surprise.
+This is part 2 of the LLMOps and AI Evaluation interview bank: **Q17–Q38**. Tier 1 asked "do you know the metrics?" Tier 2 asks a harder question: **can you run evaluation as a production system?** That means:
 
-> **Aha!** In Tier 2, every good answer names **the thing that measures** and **the way the measurement lies**. "We use an LLM judge" scores little. "We use a judge from a different model family, swap answer order to cancel position bias, and re-check its agreement with Prashant's reviewers every month, because in month 2 its kappa was 0.31" scores well.
+- judges (LLMs that score answers) that you can trust;
+- gates (pass/fail checks before release) that do not change result at random;
+- traces (records of each request) that do not leak private data;
+- caches that never give one customer's answer to another;
+- bills that do not surprise you.
+
+> **Aha!** In Tier 2, every good answer names **the thing that measures** and **how that measurement can be wrong**.
+>
+> "We use an LLM judge" scores little. This scores well: "We use a judge from a different model family. We swap the answer order to cancel position bias. Every month we check that it still agrees with Prashant's reviewers, because in month 2 its kappa (agreement score) was 0.31."
 
 ## How to use this tier
 
@@ -17,15 +25,15 @@ This is part 2 of the LLMOps and AI Evaluation interview bank: **Q17–Q38**. Ti
 
 | What they score | What it sounds like when you get it right |
 |---|---|
-| **Measurement honesty** | You say how your metric can be wrong: bias, noise, sampling, contamination. |
-| **Statistical sense** | You can tell a real regression from noise, and say how many cases you need. |
-| **Production realism** | You know what runs synchronously, what runs sampled, and what it costs. |
-| **Platform depth** | You know Foundry evaluation, OpenTelemetry GenAI conventions, APIM AI gateway policies and Content Safety, and hedge what changes often. |
-| **Proportionality** | You don't add a judge, a cache or a router without measuring what it buys. |
+| **Honest measurement** | You say how your metric can be wrong: bias, noise, sampling, contamination (test data leaking into the system). |
+| **Statistical sense** | You can tell a real drop from random noise, and say how many cases you need. |
+| **Production realism** | You know what runs while the user waits, what runs on a sample, and what it costs. |
+| **Platform depth** | You know Foundry evaluation, OpenTelemetry GenAI conventions (naming rules), APIM AI gateway policies and Content Safety. For things that change often, you say so. |
+| **Proportionality** (effort that fits the need) | You measure what a judge, a cache or a router gives you before you add it. |
 
 ### The answer framework
 
-Same five beats as [Tier 1](#llmops-interview-tier1), with a "how it lies" beat added:
+The same five steps as [Tier 1](#llmops-interview-tier1), with one step added, "how it lies" (how it can be wrong):
 
 ```mermaid
 flowchart TB
@@ -57,6 +65,8 @@ timeline
 
 Keep the [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet) open. For the story, start with [the FinPulse AI story](#llmops-story).
 
+> **Try this yourself:** answer each interviewer follow-up aloud before you read the full answer. Tier 2 interviewers spend most of their time on follow-ups.
+
 > **Try this yourself:** answer each interviewer follow-up out loud before reading the full answer. Tier 2 interviewers spend most of their time in follow-ups.
 
 ---
@@ -65,11 +75,19 @@ Keep the [LLMOps and AI evaluation cheat sheet](#llmops-cheatsheet) open. For th
 
 ### Q17. How would you design an LLM-as-a-judge evaluator for Pulse Assist?
 
-**Short answer:** Treat the judge as a **measuring instrument** you build, version and calibrate. Give it one criterion per prompt, an explicit rubric with anchored score levels and examples, the inputs it needs (question, retrieved context, answer, and a reference when you have one), and ask for **reasoning before the score** in a structured output. Use a capable model, preferably from a different family than the generator, with low-variance settings. Version the judge prompt and model together, and before trusting it, measure its agreement with human reviewers on a labelled calibration set.
+**Short answer:** Treat the judge as a **measuring tool** that you build, version and calibrate (check against humans).
+
+- Give it one criterion (one thing to judge) per prompt.
+- Give it a clear rubric (written scoring rules), with a description and an example for score levels.
+- Give it the inputs it needs: question, retrieved text, answer, and a reference (expected answer) if you have one.
+- Ask for **reasoning before the score**, in a fixed output format.
+- Use a strong model, ideally from a different model family than the one that writes answers. Use settings that give stable results.
+- Version the judge prompt and model together.
+- Before you trust it, measure how well it agrees with human reviewers on a labelled calibration set.
 
 **Full answer:**
 
-An LLM judge is a **new examiner**. Before you let them mark real exams, you give them a marking scheme, have them mark papers your senior examiners already marked, and check they agree. You also don't let them mark their own children's papers.
+An LLM judge is like a **new examiner**. Before they mark real exams, you give them a marking guide. They mark papers that your senior examiners already marked, and you check they agree. You also do not let them mark their own children's papers.
 
 ```mermaid
 flowchart LR
@@ -87,44 +105,62 @@ flowchart LR
 | Choice | FinPulse decision | Why |
 |---|---|---|
 | **One criterion per call** | Separate judges for groundedness, relevance, compliance tone and completeness | Combined prompts let one criterion bleed into another |
-| **Anchored rubric** | Each score level described in words, with an example answer at levels 1, 3 and 5 | Without anchors, "4" means different things on different days |
-| **Reasoning first** | The output schema puts `reasoning` before `score` | The score is conditioned on the reasoning, and you can audit it |
-| **Reference when available** | Lata's expected facts are passed in for golden cases | Turns a vague "is this good?" into "are these facts present?" |
+| **Anchored rubric** | Each score level is described in words, with an example answer at levels 1, 3 and 5 | Without these examples, "4" means different things on different days |
+| **Reasoning first** | The output schema puts `reasoning` before `score` | The score depends on the reasoning, and you can check it |
+| **Reference when available** | Lata's expected facts are passed in for golden cases | Turns an unclear "is this good?" into "are these facts there?" |
 | **Structured output** | JSON schema with `score` as an integer from 1 to 5 | Free text such as "about a 4" can't be parsed reliably |
-| **Different model family** | The judge comes from a different family than Pulse Assist's model, chosen from the Foundry catalogue | Reduces self-preference bias (Q19) |
+| **Different model family** | The judge comes from a different family than Pulse Assist's model, chosen from the Foundry catalogue | Reduces self-preference bias (favouring its own style) (Q19) |
 | **Versioned** | `pulse-judge-groundedness@3` = prompt + model + version | A changed judge means a changed scale |
 
-**Running it on Azure:** the `azure-ai-evaluation` SDK (1.18.3 at the last check) runs built-in evaluators such as Groundedness and Relevance plus your own code-based or prompt-based ones. Cloud evaluations run through the Foundry SDK (`azure-ai-projects`) with `builtin.*` evaluator IDs, and Foundry lists a **Rubric** evaluator in preview. Check the current docs for exact class names.
+**Running it on Azure:** the `azure-ai-evaluation` SDK (code library; 1.18.3 at the last check) runs built-in evaluators such as Groundedness and Relevance. It also runs your own evaluators, written as code or as prompts. Cloud evaluations run through the Foundry SDK (`azure-ai-projects`) with `builtin.*` evaluator IDs. Foundry lists a **Rubric** evaluator in preview. Check the current docs for exact class names.
 
-> 🔗 **Deep dive:** [Chapter 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge) builds the judges end to end. The Agentic SDLC track's [LLM-as-judge rubric](#agentic-evals/h-4-the-llm-as-judge-rubric) shows the same idea applied to coding agents.
+> 🔗 **Deep dive:** [Chapter 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge) builds the judges from start to end. The Agentic SDLC track's [LLM-as-judge rubric](#agentic-evals/h-4-the-llm-as-judge-rubric) uses the same idea for coding agents.
 
 **What great candidates add:**
-- Prefer **analytic** rubrics (a checklist of yes/no items that add up to a score) over **holistic** ones ("rate the overall quality"). They agree with humans better and tell you *what* failed.
-- Zheng et al.'s MT-Bench paper (2023) showed strong judges can reach agreement with human preferences comparable to agreement between humans, **and** documented position, verbosity and self-enhancement biases. Cite both halves.
+- Prefer **analytic** rubrics (a list of yes/no items that add up to a score) to **holistic** ones ("rate the overall quality"). They agree with humans better and tell you *what* failed.
+- Zheng et al.'s MT-Bench paper (2023) showed that strong judges can agree with human preferences about as well as humans agree with each other. It **also** showed position, verbosity (length) and self-enhancement (own-work) biases. Quote both findings.
 
 **Red flags:**
 - "We ask the model to rate the answer from 1 to 10."
-- Using the generator model as its own judge with no calibration.
+- Using the answering model as its own judge with no calibration.
 
 **Interviewer follow-up:** *Why ask for reasoning before the score instead of after?*
 
-**Answer:** Because the model generates left to right. If the score comes first, the reasoning becomes a justification of a number already chosen. Reasoning first means the score is conditioned on an analysis, which in FinPulse's tests raised agreement with human reviewers noticeably. It also gives Lata an audit trail when a score looks wrong.
+**Answer:** Because the model writes from left to right. If the score comes first, the reasoning only defends a number already chosen. If reasoning comes first, the score follows from the analysis. In FinPulse's tests, this raised agreement with human reviewers noticeably. It also gives Lata a record to check when a score looks wrong.
 
 **Interviewer follow-up:** *When would you not use an LLM judge at all?*
 
-**Answer:** When a deterministic check works: exact tool arguments, JSON validity, presence of a required disclosure string, a citation pointing at a current document ID, a number matching the policy table. Those are free, instant and never biased. FinPulse uses judges only for what code can't decide, such as whether an explanation actually answers the question.
+**Answer:** When a fixed code check works. Examples:
+
+- exact tool arguments, or valid JSON;
+- a required disclosure (legal warning) is present;
+- a citation points to a current document ID;
+- a number matches the policy table.
+
+These checks are free, instant and never biased. FinPulse uses judges only for what code cannot decide, such as whether an explanation really answers the question.
 
 ---
 
 ### Q18. What is position bias in an LLM judge, and how do you correct it?
 
-**Short answer:** In pairwise comparison, a judge tends to favour the answer in a particular **position**, often the first, regardless of quality. Correct it by **judging every pair twice with the order swapped**: count a win only when the judge prefers the same answer in both orders, and treat disagreements as ties. Report the **position consistency rate** as a health metric for the judge. In pointwise scoring there's a cousin: the order of chunks or criteria in the prompt can sway the score, so keep the layout fixed.
+**Short answer:** In pairwise comparison (the judge picks the better of two answers), a judge often prefers the answer in one **position**, often the first, whatever the quality.
+
+- Fix it by **judging every pair twice with the order swapped**.
+- Count a win only when the judge picks the same answer both times. Otherwise record a tie.
+- Report the **position consistency rate** (how often both orders agree) as a health number for the judge.
+
+Pointwise scoring (scoring one answer alone) has a similar problem. The order of chunks or criteria in the prompt can change the score. So keep the layout fixed.
 
 **Full answer:**
 
-It's the **"first CV on the pile"** effect. Interviewers who see a candidate first often remember them more kindly. Fair panels shuffle the order and see whether their opinion survives.
+This is the **"first CV on the pile"** effect. Interviewers often remember the first candidate more kindly. Fair panels mix the order and check that their opinion stays the same.
 
-**FinPulse, month 2:** FinPulse was testing a cheaper model from a different provider for simple questions. Lata ran a pairwise test on 150 golden questions: the GPT-6.x generator's answer (A) against the cheaper model's (B), judged by the GPT-6.x judge. With A shown first, A won 100 times (67%). Then she ran every pair again with the order swapped, and the judge changed its verdict on 33 of the 150 pairs (22%).
+**FinPulse, month 2:** the team was testing a cheaper model from a different provider for simple questions.
+
+- Lata ran a pairwise test on 150 golden questions (fixed test set).
+- A was the GPT-6.x answer. B was the cheaper model's answer. The judge was GPT-6.x.
+- With A shown first, A won 100 times (67%).
+- Then she ran every pair again with the order swapped. The judge changed its decision on 33 of the 150 pairs (22%).
 
 ```mermaid
 sequenceDiagram
@@ -148,16 +184,16 @@ sequenceDiagram
 | **Position consistency rate** | (67 + 50) ÷ 150 = **78%** |
 | **Win rate for A on consistent pairs** | 67 ÷ 117 = **57.3%** |
 
-So the honest conclusion was "A wins 57% of the pairs the judge can decide", not "A wins 67% of the time", which is what the single-order run claimed (100 ÷ 150). And part of the remaining 57% was self-preference (Q19), not quality.
+So the honest result was "A wins 57% of the pairs the judge can decide". It was not "A wins 67% of the time", which the single-order run claimed (100 ÷ 150). Part of that 57% was also self-preference (Q19), not quality.
 
 **Other corrections:**
-- **Randomise and balance** order across the run so any leftover bias averages out.
-- **Label answers neutrally** ("Response X" and "Response Y"), not "baseline" and "candidate".
-- **Check the judge on identical pairs.** Put the same answer in both slots. A fair judge should call it a tie nearly every time. FinPulse's first judge picked "Answer 1" 67% of the time on identical pairs.
+- **Mix and balance** the order across the run, so any bias left averages out.
+- **Use neutral names** ("Response X" and "Response Y"), not "baseline" and "candidate".
+- **Test the judge on identical pairs.** Put the same answer in both places. A fair judge should nearly always call it a tie. FinPulse's first judge picked "Answer 1" 67% of the time on identical pairs.
 
 **What great candidates add:**
-- Swapping doubles the judge cost of pairwise runs. That's usually worth it: an uncorrected comparison is worse than none, because it gives false confidence.
-- A low consistency rate is itself a finding. It often means the two answers are genuinely close, or the rubric is vague. Fix the rubric before buying a bigger judge.
+- Swapping doubles the judge cost of pairwise runs. It is usually worth it. A comparison without it is worse than none, because it gives false confidence.
+- A low consistency rate is also a finding. It often means the two answers are really close, or the rubric is unclear. Fix the rubric before you pay for a bigger judge.
 
 **Red flags:**
 - Running pairwise comparisons in one fixed order.
@@ -165,25 +201,41 @@ So the honest conclusion was "A wins 57% of the pairs the judge can decide", not
 
 **Interviewer follow-up:** *Why not just randomise the order once per pair and skip the swap?*
 
-**Answer:** Randomising removes the bias from the **average** over many pairs, but each individual verdict is still contaminated, and you can't tell which ones. Swapping gives you a per-pair consistency check, so you know which verdicts to trust and which pairs are genuinely too close to call. If budget forces a choice, randomise across a large set and report that you did; for release decisions, swap.
+**Answer:** A random order removes the bias from the **average** over many pairs. But each single decision is still affected, and you cannot tell which ones.
+
+Swapping checks each pair. So you know which decisions to trust and which pairs are too close to call. If money forces a choice, use random order across a large set and say so. For release decisions, swap.
 
 **Interviewer follow-up:** *What consistency rate would worry you?*
 
-**Answer:** On pairs where humans see a clear winner, anything well below 90% means the judge isn't reliable for that task. On FinPulse's close-call model comparison, 78% wasn't alarming on its own, because many pairs really were ties. That's why you measure consistency on a calibration set with known human preferences, not only on the pairs under test.
+**Answer:** Take pairs where humans see a clear winner. There, anything well below 90% means the judge is not reliable for that task.
+
+On FinPulse's close model comparison, 78% was not alarming alone, because many pairs really were ties. So measure consistency on a calibration set where you know the human choice, not only on the pairs you are testing.
 
 ---
 
 ### Q19. What are verbosity bias and self-preference bias, and how did they show up at FinPulse?
 
-**Short answer:** **Verbosity bias** is a judge's tendency to score **longer** answers higher even when the extra length adds nothing. **Self-preference** (self-enhancement) bias is a judge favouring answers produced by **its own model or model family**. Detect verbosity bias by padding good answers with neutral filler and checking whether scores rise, and by tracking the correlation between length and score. Detect self-preference by having humans and the judge compare answers from different model families blind. Mitigate with rubrics that don't reward length, length-controlled comparisons, a judge from a different family (or a panel of judges), and regular human calibration.
+**Short answer:**
+
+- **Verbosity bias:** a judge gives **longer** answers higher scores, even when the extra text adds nothing. To detect it, add empty filler to good answers and see if scores rise. Also track how length and score move together.
+- **Self-preference** (self-enhancement) bias: a judge favours answers written by **its own model or model family**. To detect it, have humans and the judge compare answers from different families without knowing which model wrote them.
+- **Reduce both:** rubrics that give no points for length, comparisons at equal length, a judge from a different family (or several judges), and regular checks against humans.
 
 **Full answer:**
 
-Verbosity bias is the **student who writes six pages** and gets a better mark than the one who answered in six lines, even though the six lines were right. Self-preference is the **teacher marking a student whose handwriting looks like their own**.
+Verbosity bias is like a **student who writes six pages** and gets a better mark than one who wrote six correct lines. Self-preference is like a **teacher who marks higher when the handwriting looks like their own**.
 
-**FinPulse, month 2:** the GPT-family judge preferred longer answers and its own model family. Compliance reviewers saw it first: answers that buried the fee amount under three paragraphs of friendly context scored 9 on the judge's 1–10 scale, while crisp, correct answers scored 7. Split by length, answers over 180 words averaged **8.3** from the judge and answers under 80 words **6.6**, while compliance's pass rate ran the other way: 54% for the long answers, 71% for the short ones.
+**FinPulse, month 2:** the GPT-family judge preferred longer answers and its own model family. Compliance reviewers saw it first.
 
-**The padding test Lata then added to the judge's regression suite** (original judge, 1–10 scale):
+- Answers that hid the fee amount under three paragraphs of friendly text scored 9 on the judge's 1–10 scale.
+- Short, correct answers scored 7.
+
+| Answer length | Judge average | Compliance pass rate |
+|---|---|---|
+| Over 180 words | **8.3** | 54% |
+| Under 80 words | **6.6** | 71% |
+
+**Lata then added a padding test (adding filler) to the judge's test suite** (original judge, 1–10 scale):
 
 | Set-up | Mean judge score | Compliance pass rate |
 |---|---|---|
@@ -191,9 +243,15 @@ Verbosity bias is the **student who writes six pages** and gets a better mark th
 | The same 100, each padded with an 80-word neutral paragraph restating general policy | 8.2 | 80% |
 | **Change from padding** | **+0.8** | **−8 points** |
 
-Same facts, more words: the judge moved up, the humans moved down. Across the whole golden set, the Spearman correlation between answer length and judge score was 0.48. After the fixes, it was 0.08, close to the 0.05 seen in human scores.
+The facts were the same, with more words. The judge's score went up and the humans' score went down.
 
-**The self-preference experiment:** the same 150 golden questions, answered by two generator models from different families. The GPT-6.x judge (same family as generator X) and a judge from a different family each chose the better answer, and compliance reviewers checked the verdicts, blind to which model wrote each answer.
+Across the whole golden set, the Spearman correlation (how strongly two rankings move together, 0 is none) between answer length and judge score was 0.48. After the fixes, it was 0.08. That is close to the 0.05 seen in human scores.
+
+**The self-preference experiment:**
+
+- Two generator models from different families answered the same 150 golden questions.
+- The GPT-6.x judge (same family as generator X) chose the better answer each time. So did a judge from another family.
+- Compliance reviewers checked the decisions without knowing which model wrote each answer.
 
 ```mermaid
 pie showData
@@ -202,7 +260,7 @@ pie showData
   "Judge picks family Y" : 50
 ```
 
-The GPT-6.x judge chose family X in 100 of 150 cases (67%). The different-family judge chose X 53% of the time, and compliance's own verdicts sat close to that. A 14-point gap is the self-preference signal.
+The GPT-6.x judge chose family X in 100 of 150 cases (67%). The other judge chose X 53% of the time. Compliance's own choices were close to that. The 14-point gap is the sign of self-preference.
 
 ```mermaid
 flowchart TB
@@ -219,8 +277,8 @@ flowchart TB
 ```
 
 **What great candidates add:**
-- Zheng et al. (2023) documented position, verbosity and self-enhancement bias in strong judges. Panickssery et al. (2024) showed that LLM evaluators can recognise and favour their own generations. Cite them as the reason you test for these biases, not as a guarantee about any current model.
-- Bias **varies by model and task**. Don't import someone else's numbers. Run the padding and blind-family tests on your own data whenever you change the judge.
+- Zheng et al. (2023) reported position, verbosity and self-enhancement bias in strong judges. Panickssery et al. (2024) showed that LLM judges can recognise and favour their own text. Give these as the reason you test for bias. They prove nothing about any current model.
+- Bias **differs by model and task**. Do not use other people's numbers. Run the padding and family tests on your own data each time you change the judge.
 
 **Red flags:**
 - "Our judge is GPT-class, so it's unbiased."
@@ -228,28 +286,38 @@ flowchart TB
 
 **Interviewer follow-up:** *Your rubric now says "length earns no credit". How do you know it worked?*
 
-**Answer:** Re-run the padding experiment and the length correlation. If padded answers still score higher, the instruction alone didn't work, which is common, and you need structure: an analytic checklist where each required fact is a yes/no item, so extra words have nowhere to earn points. FinPulse needed both: the instruction alone cut the padding effect from +0.8 to +0.4, and only the four-item binary checklist removed it, because a padded answer and a concise one pass exactly the same criteria.
+**Answer:** Run the padding experiment and the length correlation again. If padded answers still score higher, the instruction alone did not work. That is common.
+
+Then you need structure: a checklist where each required fact is a yes/no item. Extra words then have no way to earn points. FinPulse needed both:
+
+- the instruction alone cut the padding effect from +0.8 to +0.4;
+- only the four-item yes/no checklist removed it, because a padded answer and a short one pass exactly the same items.
 
 **Interviewer follow-up:** *Can you just normalise scores by length?*
 
-**Answer:** Crudely, but it's risky: some questions genuinely need longer answers, such as a multi-step dispute explanation. Length-controlled comparison is better. Compare answers within the same length bucket, or regress the score on length and report the length-adjusted difference. And always keep human calibration as the ground truth.
+**Answer:** You can do it roughly, but it is risky. Some questions really need longer answers, such as a dispute explanation with several steps. It is better to compare answers of similar length. You can also use statistics to remove the effect of length from the score (regression), and report the adjusted difference. Always keep human calibration as the true reference.
 
 ---
 
 ### Q20. Pairwise or pointwise judging: when do you use each?
 
-**Short answer:** **Pointwise** judging scores each answer on its own against a rubric (for example 1–5 groundedness). It gives **absolute** numbers you can threshold, trend over time and use in release gates. **Pairwise** judging shows the judge two answers to the same question and asks which is better. It's more **sensitive** to small differences and closer to how humans compare, so it's better for choosing between two prompt or model versions. But it gives only relative results, costs more per comparison (especially with order swaps), and can't tell you whether **both** answers are bad. Use pointwise for gates and monitoring, pairwise for A/B decisions.
+**Short answer:**
+
+- **Pointwise** judging scores each answer alone against a rubric (for example, groundedness 1–5). It gives **fixed** numbers. You can set thresholds, track them over time and use them in release gates.
+- **Pairwise** judging shows the judge two answers to the same question and asks which is better. It notices **small** differences better and is closer to how humans compare. So it is better for choosing between two prompt or model versions. But it only says which is better. It costs more (more with order swaps). It cannot tell you that **both** are bad.
+
+Use pointwise for gates and monitoring. Use pairwise to choose between A and B.
 
 **Full answer:**
 
-Pointwise is a **driving test**: each candidate is marked against a fixed standard, so you can say "pass" or "fail". Pairwise is a **taste test**: put two coffees side by side and ask which is better. Taste tests spot small differences well, but they can't tell you whether either coffee is drinkable.
+Pointwise is a **driving test**: each person is marked against a fixed standard, so you can say "pass" or "fail". Pairwise is a **taste test**: put two coffees side by side and ask which is better. Taste tests find small differences well. They cannot tell you if either coffee is fit to drink.
 
 | | Pointwise | Pairwise |
 |---|---|---|
 | **Question asked** | "Score this answer from 1 to 5 on groundedness" | "Which of these two answers is better for this question?" |
 | **Output** | An absolute score per answer | A win, loss or tie per pair |
 | **Good for** | Release gates, dashboards, trends, online monitoring | Choosing between two versions, close calls |
-| **Biases to watch** | Scale drift, verbosity, leniency | Position bias (must swap), verbosity |
+| **Biases to watch** | Scale drift (scores slowly shifting), verbosity, being too easy on answers | Position bias (must swap), verbosity |
 | **Blind spot** | Two versions both scoring 4.3 may differ in ways the scale can't show | "B is better" when both are wrong |
 
 **FinPulse uses both, for different jobs:**
@@ -265,7 +333,7 @@ flowchart LR
   W -->|"clearly worse"| REV["Review: why does the gate<br/>pass but users would prefer old?"]
 ```
 
-**Worked numbers, month 3:** two prompt versions both scored Groundedness 4.3 and Relevance 4.2 pointwise. Pointwise couldn't separate them. Pairwise on 200 questions, with swaps:
+**Worked numbers, month 3:** two prompt versions both scored Groundedness 4.3 and Relevance 4.2 pointwise. Pointwise could not separate them. Pairwise on 200 questions, with swaps:
 
 | Result | Count |
 |---|---|
@@ -273,10 +341,13 @@ flowchart LR
 | Baseline wins in both orders | 47 |
 | Tie or inconsistent | 72 |
 
-Win rate on decisive pairs: 81 ÷ 128 = **63%**. A sign test on 81 vs 47 gives p ≈ 0.003, so the preference is real. The pointwise scale was simply too coarse to show it. Lata's follow-up found why: the new version led with the answer and put caveats after it, which both humans and the judge preferred.
+The win rate on decided pairs is 81 ÷ 128 = **63%**. A sign test (a test for whether wins beat chance) on 81 vs 47 gives p ≈ 0.003. p is the chance of seeing this by luck, so the preference is real.
+
+The 1–5 scale was too rough to show it. Lata later found why. The new version gave the answer first and the warnings after. Both humans and the judge preferred that.
 
 **What great candidates add:**
-- Pairwise results can be turned into a ranking across many versions with a **Bradley–Terry** or Elo-style model, which is how arena-style leaderboards work. Useful when comparing several candidate models at once.
+- You can turn pairwise results into a ranking of many versions with a **Bradley–Terry** or Elo-style model (rating systems from match results). Public model leaderboards work this way. It helps when you compare several models at once.
+- Always run a pointwise gate **before** a pairwise comparison. If not, you can "win" against the baseline while both fail compliance.
 - A pointwise gate should always run **before** a pairwise comparison. Otherwise you can "win" against a baseline while both fail compliance.
 
 **Red flags:**
@@ -285,23 +356,32 @@ Win rate on decisive pairs: 81 ÷ 128 = **63%**. A sign test on 81 vs 47 gives p
 
 **Interviewer follow-up:** *Pointwise says both versions score 4.3, pairwise says the new one wins 63%. Which do you believe?*
 
-**Answer:** Both, because they answer different questions. Pointwise says both meet the quality bar. Pairwise says users would usually prefer the new one. There's no contradiction: a 1–5 scale can't express "slightly better", and pairwise can. Ship the new one, and consider whether the pointwise rubric needs a finer criterion, such as "leads with the direct answer", if that difference matters to customers.
+**Answer:** Both, because they answer different questions. Pointwise says both are good enough. Pairwise says users would usually prefer the new one. These do not conflict. A 1–5 scale cannot say "slightly better", and pairwise can.
+
+Release the new one. If the difference matters to customers, consider a finer rubric item, such as "starts with the direct answer".
 
 **Interviewer follow-up:** *How would you use human reviewers with pairwise judging?*
 
-**Answer:** Humans are fast at pairwise choices, faster than at assigning calibrated 1–5 scores. FinPulse's reviewers do pairwise on a 50-pair sample for each major release, and those labels double as calibration data for the pairwise judge: the judge's agreement with the reviewers' choices is tracked like kappa.
+**Answer:** Humans choose between two answers quickly, faster than they can give careful 1–5 scores. For each major release, FinPulse's reviewers compare 50 pairs. Those labels also calibrate the pairwise judge. The team tracks how often the judge agrees with the reviewers, in the same way as kappa.
 
 ---
 
 ### Q21. How do you calibrate an LLM judge against humans? Explain Cohen's kappa with numbers.
 
-**Short answer:** Take a **calibration set** labelled independently by qualified humans, have the judge label the same items, and measure agreement **beyond chance** with **Cohen's kappa**: κ = (p_o − p_e) ÷ (1 − p_e), where p_o is the observed agreement and p_e is the agreement you'd expect by chance from each rater's label rates. Raw percent agreement is misleading when one label dominates. For ordinal 1–5 scores, use **weighted kappa**. If kappa is low, improve the rubric and re-measure; FinPulse went from **0.31** to **0.72** by redesigning the rubric. Also measure humans against each other, which sets the ceiling.
+**Short answer:**
+
+- Take a **calibration set** that qualified humans labelled on their own.
+- Let the judge label the same items.
+- Measure agreement **beyond chance** with **Cohen's kappa**: κ = (p_o − p_e) ÷ (1 − p_e).
+- p_o is the agreement you observe. p_e is the agreement you expect by luck, from how often each side uses each label.
+
+Plain percent agreement misleads when one label is very common. For 1–5 scores, use **weighted kappa**. If kappa is low, improve the rubric and measure again. FinPulse went from **0.31** to **0.72** by redesigning the rubric. Also measure humans against each other. That is the highest score you can expect.
 
 **Full answer:**
 
-Calibration is checking a **new bathroom scale** against weights you know. Kappa is the reading that says "how much better than random is this scale at agreeing with the reference?"
+Calibration is like checking a **new bathroom scale** with weights you know. Kappa says how much better than random the scale agrees with the known weights.
 
-**FinPulse, month 2:** the judge's compliance scores disagreed with Prashant's compliance reviewers. On 200 fee and limit answers, each labelled compliant (pass) or non-compliant (fail):
+**FinPulse, month 2:** the judge's compliance scores did not match Prashant's compliance reviewers. They checked 200 fee and limit answers. Each was labelled compliant (pass) or not compliant (fail):
 
 **Before the rubric redesign:**
 
@@ -315,14 +395,16 @@ Calibration is checking a **new bathroom scale** against weights you know. Kappa
 - Chance agreement: p_e = (161 × 120 + 39 × 80) ÷ 200² = (19,320 + 3,120) ÷ 40,000 = **0.561**
 - κ = (0.695 − 0.561) ÷ (1 − 0.561) = 0.134 ÷ 0.439 = **0.31**
 
-69.5% agreement **sounds** fine. Kappa says most of it is what you'd get by chance, given that both raters say "pass" most of the time. And the table shows **where** they disagree: 51 answers the judge passed and the reviewers failed, against only 10 the other way. The judge was lenient on exactly the cases compliance cares about.
+69.5% agreement **sounds** fine. Kappa says much of it is luck, because both sides say "pass" most of the time.
+
+The table also shows **where** they disagree. The judge passed 51 answers that reviewers failed. Only 10 went the other way. The judge was too easy on exactly the cases compliance cares about.
 
 **What Lata changed in the rubric:**
-- From a holistic "is this compliant? 1–5" to an **analytic checklist** of the required disclosures (amount, when it applies, where to read the policy) and forbidden statements (promising a dispute outcome, implying a fee waiver).
-- **Anchors** with real FinPulse examples at each level, chosen from the 51 lenient disagreements.
-- **Reasoning before the score**, and the reviewers' written guideline pasted in almost word for word.
+- A single "is this compliant? 1–5" question became a **checklist** of required disclosures (amount, when it applies, where to read the policy) and banned statements (promising a dispute result, suggesting a fee waiver).
+- **Anchors** (example answers) from real FinPulse cases at each level, chosen from the 51 too-easy disagreements.
+- **Reasoning before the score**, with the reviewers' written guide pasted in almost word for word.
 
-**After the redesign**, on a fresh, held-out 200-item calibration set:
+**After the redesign**, on a new, held-out (not seen before) set of 200 items:
 
 | | Reviewer: pass | Reviewer: fail | Judge total |
 |---|---|---|---|
@@ -334,7 +416,7 @@ Calibration is checking a **new bathroom scale** against weights you know. Kappa
 - p_e = (119 × 120 + 81 × 80) ÷ 40,000 = (14,280 + 6,480) ÷ 40,000 = **0.519**
 - κ = (0.865 − 0.519) ÷ (1 − 0.519) = 0.346 ÷ 0.481 = **0.72**
 
-The errors are now balanced: 13 lenient, 14 strict.
+The errors are now even: 13 too easy, 14 too strict.
 
 ```mermaid
 flowchart LR
@@ -347,23 +429,34 @@ flowchart LR
   D -->|"yes"| U["Use judge,<br/>re-check monthly"]
 ```
 
-**Reading kappa:** the Landis and Koch (1977) bands are a rough convention: 0.21–0.40 "fair", 0.41–0.60 "moderate", 0.61–0.80 "substantial". The real benchmark is **human vs human** agreement. FinPulse's two compliance reviewers agreed at κ = 0.81, so a judge at 0.72 is close to the ceiling. FinPulse's rule: a judge gates releases only at κ ≥ 0.70 on a held-out set; 0.61–0.69 is advisory.
+**Reading kappa:** the Landis and Koch (1977) bands are a rough guide:
+
+- 0.21–0.40: "fair";
+- 0.41–0.60: "moderate";
+- 0.61–0.80: "substantial".
+
+The real target is **human vs human** agreement. FinPulse's two compliance reviewers agreed at κ = 0.81. So a judge at 0.72 is close to the top. FinPulse's rule: a judge gates releases only at κ ≥ 0.70 on a held-out set. At 0.61–0.69 it only gives advice.
 
 **What great candidates add:**
-- For 1–5 scales use **weighted kappa** (linear or quadratic weights), so a 4 vs 5 disagreement counts less than a 1 vs 5. For more than two raters, Fleiss' kappa or Krippendorff's alpha.
-- The calibration set must be **separate** from the examples in the judge prompt, or you're measuring memory, not judgement. Same contamination rule as Tier 1's [Q15](#llmops-interview-tier1).
+- For 1–5 scales use **weighted kappa** (linear or quadratic weights). Then 4 vs 5 counts as a smaller disagreement than 1 vs 5. For more than two raters, use Fleiss' kappa or Krippendorff's alpha.
+- The calibration set must be **separate** from the examples in the judge prompt. If not, you measure memory, not judgement. This is the same contamination rule as Tier 1's [Q15](#llmops-interview-tier1).
 
 **Red flags:**
-- "The judge agrees with humans 85% of the time" with no chance correction.
+- "The judge agrees with humans 85% of the time" with no correction for luck.
 - Calibrating on items the judge prompt already contains.
 
 **Interviewer follow-up:** *Why is percent agreement misleading here?*
 
-**Answer:** Because when most items are "pass", two raters who both say "pass" almost always will agree a lot by luck. If 90% of answers are compliant, a judge that always says "pass" agrees with the reviewers 90% of the time and has a kappa of zero. It has learned nothing. Kappa removes that luck.
+**Answer:** Because when most items are "pass", two raters who both nearly always say "pass" agree a lot by luck. Say 90% of answers are compliant. A judge that always says "pass" then agrees 90% of the time, and its kappa is zero. It has learned nothing. Kappa removes the luck.
 
 **Interviewer follow-up:** *Kappa is 0.72 overall. Is the judge good enough to gate releases?*
 
-**Answer:** Check per slice and per direction first. If the remaining disagreements are mostly the judge being **stricter** than humans, that's a safe failure for a gate. If they're the judge passing what humans fail, and they cluster in fees, it's not safe. At 0.72 with 13 lenient errors out of 200, FinPulse uses the judge for gating but routes all judge-passes in the "fees" slice with low judge confidence to human review before a major release.
+**Answer:** First check each slice (group of cases) and each direction.
+
+- If the remaining disagreements are mostly the judge being **stricter** than humans, that is a safe failure for a gate.
+- If the judge passes what humans fail, mostly on fees, it is not safe.
+
+At 0.72, with 13 too-easy errors out of 200, FinPulse uses the judge for gating. But before a major release, some cases go to human review. These are judge passes in the "fees" slice where the judge was not confident.
 
 ---
 
@@ -371,13 +464,21 @@ flowchart LR
 
 ### Q22. How would you design evaluation gates in a CI/CD pipeline for prompts and models?
 
-**Short answer:** Run evaluation **as tests**, in tiers that trade speed for depth: fast **deterministic checks** and a small **smoke eval** on every pull request, the **full golden set** on merge or before release, and **nightly** repeated runs plus scheduled red teaming. Trigger on any change to the release manifest (prompt, model version, retrieval config, guardrails, evaluator versions), not only on code. Compare against the current production baseline, apply absolute floors and regression tolerances, publish a diff report, and fail the pipeline on a breach. Use workload identity federation or managed identity, never keys, and give the eval run its own model deployment.
+**Short answer:** Run evaluation **as tests**, in levels that trade speed for depth:
+
+- on every pull request: fast **fixed code checks** and a small **smoke eval** (quick basic test);
+- on merge or before release: the **full golden set**;
+- every night: repeated runs and scheduled red teaming (attack testing).
+
+Run it on any change to the release manifest (the list of what is released): prompt, model version, retrieval config, guardrails (safety checks) or evaluator versions. Not only on code changes.
+
+Compare with the current production baseline. Apply fixed minimums and regression limits. Publish a report of differences, and fail the pipeline on a breach. Sign in with workload identity federation or managed identity (no stored secrets), never keys. Give the eval run its own model deployment.
 
 **Full answer:**
 
-A CI eval gate is the **pre-flight checklist**. Short checks every time the plane moves, the full inspection before each long flight, and a deep service on a schedule.
+A CI eval gate is like an aircraft **pre-flight checklist**: short checks before every move, a full inspection before each long flight, and a deep service on a schedule.
 
-**FinPulse, month 4:** a model upgrade broke 30% of production answers, and a prompt edit was merged with no eval gate. Neither was malicious. Nothing in the pipeline knew a prompt or a model version was a change worth testing.
+**FinPulse, month 4:** a model upgrade broke 30% of production answers. A prompt edit was also merged with no eval gate. Nobody meant harm. Nothing in the pipeline knew that a prompt or model version change needed testing.
 
 ```mermaid
 flowchart LR
@@ -395,7 +496,7 @@ flowchart LR
 
 | Tier | Trigger | What runs | Gate | Time |
 |---|---|---|---|---|
-| **PR** | Any change to prompts, manifest, retrieval or guardrail config | Schema and contamination checks; 60-case smoke set stratified across intents | Deterministic checks pass; no smoke-set safety defects; no metric more than 0.3 below baseline | \~6 min |
+| **PR** | Any change to prompts, manifest, retrieval or guardrail config | Schema and contamination checks. 60-case smoke set covering all intents | Fixed checks pass. No smoke-set safety defects. No metric more than 0.3 below baseline | \~6 min |
 | **Main / pre-release** | Merge, or a new model version | Full 600-case golden set; safety slice; red-team suite | Groundedness mean ≥ 4.0, ≥ 90% at 4+, Relevance ≥ 4.0, safety defects 0%, ASR < 2%, regression tolerances | \~45 min |
 | **Nightly** | Schedule | Full set three times; scheduled red teaming in Foundry | Noise and drift tracking; alerts, not blocks | Hours |
 
@@ -428,8 +529,8 @@ jobs:
 > 🔗 **Deep dive:** [Chapter 6 · Continuous evaluation in CI/CD, versioning and safe rollouts](#llmops-cicd-gates). The Azure AI Playbook's [accuracy gate in CI](#azure-production/h-the-accuracy-gate-in-ci) shows a beginner version, and the Agentic SDLC track's [GitHub Actions eval workflow](#agentic-evals/h-6-github-actions-evals-when-agent-config-changes-swiftlaunch) applies the idea to coding agents.
 
 **What great candidates add:**
-- The **trigger list** is the real design decision. Model version changes don't come from a pull request, so FinPulse also triggers the full eval from a scheduled job that compares deployed model versions with the manifest (Q26).
-- The gate's output is a **report**: per-slice deltas, the cases that flipped from pass to fail, links to traces. Developers fix what they can see.
+- The **list of triggers** is the key design choice. Model version changes do not come from a pull request. So FinPulse also starts the full eval from a scheduled job that compares deployed model versions with the manifest (Q26).
+- The gate's output is a **report**: change per slice, the cases that moved from pass to fail, and links to traces. Developers can fix what they can see.
 
 **Red flags:**
 - Evals that run only "when someone remembers".
@@ -437,33 +538,47 @@ jobs:
 
 **Interviewer follow-up:** *The full eval takes 45 minutes. Developers want faster feedback. What do you do?*
 
-**Answer:** Keep the tiers. The 60-case smoke set gives a signal in about 6 minutes and catches gross breaks. Run the full set in parallel batches against a deployment with enough quota, cache judge results for unchanged (input, output) pairs, and only run the slices affected by a change when that's safe to infer, such as a fee-intent prompt block change running the fee and limit slices first. The full set still runs before release.
+**Answer:** Keep the levels. The 60-case smoke set answers in about 6 minutes and catches big breaks. To speed up the full set:
+
+- run it in parallel batches on a deployment with enough quota;
+- reuse judge results for (input, output) pairs that did not change;
+- where it is safe to tell, run the affected slices first. For example, a change to the fee prompt block runs the fee and limit slices first.
+
+The full set still runs before release.
 
 **Interviewer follow-up:** *Who can override a failed gate?*
 
-**Answer:** Only the evaluation owner (Lata) or her delegate, with a recorded reason and an expiry, stored with the release in the registry. Safety-defect failures can't be overridden at all. Making the override explicit and visible keeps it rare. Making it impossible would get the gate deleted the first time it blocks an urgent fix.
+**Answer:** Only the evaluation owner (Lata) or her delegate. The reason and an end date are recorded with the release in the registry. Safety-defect failures can never be overridden.
+
+A clear, visible override stays rare. If there is no override at all, people delete the gate the first time it blocks an urgent fix.
 
 ---
 
 ### Q23. Your eval gate is flaky: the same commit passes on one run and fails on the next. What do you do?
 
-**Short answer:** Separate **real variance** from **broken plumbing**. First, make sure infrastructure errors (429 throttling, timeouts, malformed judge output) are retried and reported as errors, never scored as failed answers. Then measure the noise: run the same commit several times and look at the spread. Reduce it by pinning the generator and judge versions, using low-variance settings where the model supports them, repeating runs and averaging, and increasing the number of cases. Finally, set gate tolerances **larger than the measured noise**, and quarantine individual flaky cases for review rather than letting them flip the whole gate.
+**Short answer:** Separate **real random variation** from **broken tooling**.
+
+1. Retry system errors (429 "too many requests", timeouts, badly formed judge output). Report them as errors. Never score them as wrong answers.
+2. Measure the noise: run the same commit several times and look at the spread.
+3. Reduce it. Fix the generator and judge versions, use stable settings where the model supports them, repeat runs and average them, and add more cases.
+4. Set gate limits **bigger than the measured noise**.
+5. Set single unstable cases aside for review, so they do not flip the whole gate.
 
 **Full answer:**
 
-A flaky gate is a **smoke alarm that goes off when you make toast**. People learn to take the battery out. Then the real fire comes.
+A flaky (random pass/fail) gate is like a **smoke alarm that rings when you make toast**. People remove the battery. Then a real fire comes.
 
-**FinPulse, month 4, week 2:** after the new gate went live, the same commit failed twice and passed once in a single afternoon. Developers started clicking "re-run" until it went green. Mukesh and Lata pulled the run logs.
+**FinPulse, month 4, week 2:** after the new gate went live, one commit failed twice and passed once in a single afternoon. Developers started clicking "re-run" until it passed. Mukesh and Lata read the run logs.
 
 **What they found:**
 
 | Cause | Evidence | Fix |
 |---|---|---|
-| **Throttling scored as failure** | 23 cases in the failed run had HTTP 429 from the judge; the harness wrote score 1 for each | Retry with backoff honouring `Retry-After`; record `status: error`; fail the run as **infrastructure** if errors exceed 2% |
+| **Throttling (rate limiting) scored as failure** | 23 cases in the failed run got HTTP 429 from the judge. The test tool wrote score 1 for each | Retry with backoff (longer waits), following `Retry-After`. Record `status: error`. Fail the run as **infrastructure** if errors pass 2% |
 | **Shared quota** | Eval and production used the same deployment | A dedicated eval deployment with its own quota |
 | **Judge parse errors** | 1–2% of judge outputs weren't valid JSON | Structured outputs with a strict schema; retry once; count residual parse failures separately |
-| **Genuine sampling noise** | Five runs of one commit: Groundedness mean 4.27, 4.31, 4.22, 4.35, 4.29 | Tolerance of 0.10, about twice the run-to-run standard deviation; three repeats on release runs |
-| **A few unstable cases** | 14 cases flipped between pass and fail on most runs | Quarantined for Lata to review: most had ambiguous expected answers |
+| **Real sampling noise** | Five runs of one commit: Groundedness mean 4.27, 4.31, 4.22, 4.35, 4.29 | Tolerance of 0.10, about twice the run-to-run standard deviation (typical spread). Three repeats on release runs |
+| **A few unstable cases** | 14 cases changed between pass and fail on most runs | Set aside for Lata to review. Most had unclear expected answers |
 
 ```mermaid
 stateDiagram-v2
@@ -479,13 +594,19 @@ stateDiagram-v2
   RunErrored --> [*]
 ```
 
-**Measuring the noise:** five runs gave means of 4.27, 4.31, 4.22, 4.35 and 4.29, a standard deviation of about 0.048. The difference between two single runs is noisier, about 0.068, so a tolerance of 0.02 fails a healthy build more than a third of the time. At 0.10 it trips about 7% of the time, and averaging three repeats on each side cuts that to well under 1%.
+**Measuring the noise:**
 
-> **Watch out!** "Re-run until green" is the worst fix. If you run a 50/50 gate three times and accept any pass, you'll pass 87.5% of the time, which means the gate is now measuring patience. If you add repeats, **average** them.
+- Five runs gave means of 4.27, 4.31, 4.22, 4.35 and 4.29. The standard deviation is about 0.048.
+- The difference between two single runs is noisier, about 0.068.
+- So a tolerance of 0.02 fails a healthy build more than a third of the time.
+- At 0.10 it fails about 7% of the time.
+- Averaging three repeats on each side brings that well under 1%.
+
+> **Watch out!** "Re-run until it passes" is the worst fix. Say a gate passes half the time. You run it three times and accept any pass. You then pass 87.5% of the time. The gate is now measuring patience. If you add repeats, **average** them.
 
 **What great candidates add:**
-- Track **flake rate** as a metric of the pipeline itself: the share of gate runs whose result changes on re-run with no code change. FinPulse's target is under 2%.
-- Quarantined cases still run, they just don't count towards the gate until reviewed. A quarantine with no owner becomes a graveyard, so it has an SLA.
+- Track **flake rate** for the pipeline itself: the share of gate runs whose result changes on re-run with no code change. FinPulse's target is under 2%.
+- Set-aside cases still run. They do not count towards the gate until reviewed. With no owner, they are forgotten, so there is a deadline for review.
 
 **Red flags:**
 - Scoring timeouts as failed answers.
@@ -493,40 +614,59 @@ stateDiagram-v2
 
 **Interviewer follow-up:** *Doesn't averaging three runs triple the cost?*
 
-**Answer:** For release runs, yes, and it's worth it: a false block costs a team a day, and a false pass can cost a 30% regression. For PR smoke runs, FinPulse runs once with a wider tolerance. The 600-case release run with three repeats costs a few hundred dollars of judge tokens in FinPulse's illustrative numbers, which is small next to one incident.
+**Answer:** For release runs, yes, and it is worth it. A false block costs a team a day. A false pass can cost a 30% drop in quality. For pull request smoke runs, FinPulse runs once with a wider tolerance. The 600-case release run with three repeats costs a few hundred dollars of judge tokens in FinPulse's illustrative numbers. That is small next to one incident.
 
 **Interviewer follow-up:** *How do you tell a flaky case from a genuinely hard case?*
 
-**Answer:** Look at why it flips. A genuinely hard case flips because the model's answer varies in quality across runs, which is a real finding about consistency (Tier 1's [Q2](#llmops-interview-tier1)). A flaky case flips because the **expected answer or rubric is ambiguous**, so a correct answer is sometimes marked wrong. Lata's review of the 14 unstable cases found 10 with ambiguous expectations (fixed in the golden set) and 4 where the model was genuinely inconsistent (kept, and tracked as a consistency issue).
+**Answer:** Look at why it changes.
+
+- A **hard** case changes because the model's answer quality differs between runs. That is a real finding about consistency (Tier 1's [Q2](#llmops-interview-tier1)).
+- A **flaky** case changes because the **expected answer or rubric is unclear**, so a correct answer is sometimes marked wrong.
+
+Lata reviewed the 14 unstable cases. 10 had unclear expectations (fixed in the golden set). In 4 the model was really inconsistent (kept, and tracked as a consistency issue).
 
 ---
 
 ### Q24. The candidate's pass rate is 2 points lower than production. Is that a real regression?
 
-**Short answer:** Test it, don't eyeball it. Because both versions ran on the **same** golden cases, use a **paired** test: count the cases that flipped from pass to fail (b) and from fail to pass (c), and apply **McNemar's test**, χ² = (|b − c| − 1)² ÷ (b + c). For mean scores, use a paired bootstrap or a paired t-test on per-case differences and report a confidence interval. Then check practical significance: is the drop bigger than your tolerance, and where is it concentrated? For a release gate, put the burden of proof on the candidate: require a one-sided **non-inferiority** bound on the paired difference to stay above your margin, because "not significantly worse" isn't "not worse". Watch out for testing many slices at once, which produces false alarms unless you correct for it.
+**Short answer:** Test it. Do not judge by eye.
+
+- Both versions ran on the **same** golden cases. So use a **paired** test (compare case by case).
+- Count the cases that moved from pass to fail (b) and from fail to pass (c).
+- Apply **McNemar's test** (a test of whether the changes lean one way): χ² = (|b − c| − 1)² ÷ (b + c).
+- For mean scores, use a paired bootstrap (resampling the data many times) or a paired t-test on the difference for each case. Report a confidence interval (the likely range).
+- Then check if the drop matters in practice. Is it bigger than your limit, and where is it?
+
+For a release gate, the new version must prove it is good enough. Require a one-sided **non-inferiority** bound (a test that it is not worse by more than a set margin). "Not significantly worse" is not the same as "not worse". Testing many slices at once also gives false alarms, unless you correct for it.
 
 **Full answer:**
 
-Two runners each run the same 600 laps. Comparing their **total** times is noisy. Comparing them **lap by lap**, on the same laps, is much sharper. That's the paired idea.
+Two runners each run the same 600 laps. Comparing their **total** times is noisy. Comparing them **lap by lap**, on the same laps, is much clearer. That is the paired idea.
 
-**FinPulse, month 4:** production, `pulse-assist@3.4.1`, passed 552 of 600 cases (92.0%). A candidate passed 540 (90.0%), so it clears the absolute 90% gate. Down 2 points. Kedar thought it was noise. Lata built the paired table:
+**FinPulse, month 4:**
+
+- Production, `pulse-assist@3.4.1`, passed 552 of 600 cases (92.0%).
+- A new version passed 540 (90.0%). So it clears the fixed 90% gate.
+- It is down 2 points. Kedar thought it was noise.
+
+Lata built the paired table:
 
 | | Candidate pass | Candidate fail |
 |---|---|---|
 | **Production pass** | 522 | **30** (b) |
 | **Production fail** | **18** (c) | 30 |
 
-Only the 48 **discordant** cases carry information. Of those, 30 went pass → fail and 18 went fail → pass.
+Only the 48 **discordant** cases (the versions disagree) tell us something. 30 went pass → fail and 18 went fail → pass.
 
 χ² = (|30 − 18| − 1)² ÷ (30 + 18) = 11² ÷ 48 = 121 ÷ 48 = **2.52**
 
-With one degree of freedom, that's p ≈ **0.11**: "not significantly worse". That's the trap. Not being able to prove it's worse isn't proof that it isn't. So FinPulse's gate asks the opposite question, a paired non-inferiority test with a 2-point margin:
+With one degree of freedom, p ≈ **0.11**: "not significantly worse". That is the trap. If you cannot prove it is worse, you have not proved it is not worse. So FinPulse's gate asks the opposite question. It uses a paired non-inferiority test with a 2-point margin:
 
 - Δ = (c − b) ÷ N = (18 − 30) ÷ 600 = **−0.020**
 - SE(Δ) = √(b + c − (b − c)² ÷ N) ÷ N = √(48 − 144 ÷ 600) ÷ 600 = 6.911 ÷ 600 = **0.0115**
-- Lower95 = −0.020 − 1.645 × 0.0115 = **−0.039**, below −0.02, so the gate **fails**: the data can't show the candidate is within 2 points of production.
+- Lower95 = −0.020 − 1.645 × 0.0115 = **−0.039**. This is below −0.02, so the gate **fails**. The data cannot show that the new version is within 2 points of production.
 
-And the 30 regressions weren't spread evenly: Lata's annotators found most were multi-condition fee policies where the candidate now dropped one condition.
+The 30 new failures were not spread evenly. Lata's annotators found that most were fee policies with several conditions, where the new version now dropped one condition.
 
 ```mermaid
 flowchart TB
@@ -541,35 +681,47 @@ flowchart TB
   PR -->|"no"| W["Real but small:<br/>owner decides"]
 ```
 
-**For mean scores**, bootstrap the 600 per-case differences and take percentiles of the resampled means. For this candidate, the mean groundedness difference was −0.04, and the 5th percentile of 2,000 bootstrap means was −0.09: above the −0.10 margin, so that comparison passed while the pass-rate comparison failed. More answers had slipped from 4 to 3, without the average moving much. Relevance changed by −0.04 (−0.09 to +0.01): indistinguishable from noise.
+**For mean scores**, bootstrap the 600 per-case differences. Then take percentiles of the resampled means.
 
-**The multiple-comparisons trap:** test 12 slices at p < 0.05 and you'll get at least one false alarm almost half the time (1 − 0.95¹² ≈ 46%). So the gate uses the overall test plus three pre-declared high-risk slices (fees, limits, disputes) with a Holm correction; other slices are signals, not failures.
+- Groundedness: the mean difference was −0.04. The 5th percentile of 2,000 bootstrap means was −0.09. That is above the −0.10 margin. So this comparison passed while the pass-rate comparison failed. More answers had moved from 4 to 3, but the average changed little.
+- Relevance: the change was −0.04 (−0.09 to +0.01). You cannot tell it from noise.
+
+**The trap of many comparisons:** test 12 slices at p < 0.05. You then get at least one false alarm almost half the time (1 − 0.95¹² ≈ 46%). So the gate uses the overall test plus three high-risk slices named in advance (fees, limits, disputes). It applies a Holm correction (a fix for testing many things). Other slices are warnings, not failures.
 
 **What great candidates add:**
-- Statistical and practical significance are different. With 10,000 cases, a 0.3-point drop can be "significant" and irrelevant. Gate on **both**: significant **and** bigger than the tolerance, or below an absolute floor.
-- Compute the **minimum detectable effect** before you trust a "no change" result. With 40 cases in a slice, you can't detect anything smaller than a large swing, so "no significant change in limits" means little.
+- Statistical and practical importance are different. With 10,000 cases, a 0.3-point drop can be "significant" and not matter. Fail the gate only if the drop is significant **and** bigger than the limit, or below a fixed minimum.
+- Work out the **minimum detectable effect** (smallest change you can see) before you trust "no change". With 40 cases in a slice, you can only see a large swing. So "no significant change in limits" means little.
 
 **Red flags:**
-- Comparing two pass rates with unpaired intervals when the cases are shared.
+- Comparing two pass rates with unpaired intervals when both used the same cases.
 - Running 12 slice tests at 0.05 and failing the gate on any one.
 
 **Interviewer follow-up:** *Why does McNemar ignore the 522 cases both versions passed?*
 
-**Answer:** Because they tell you nothing about which version is better: both got them right. Same for the 30 both failed. The question is only whether flips happen more in one direction than the other. If the versions were equally good, you'd expect pass → fail and fail → pass flips to be roughly balanced. 30 vs 18 isn't unbalanced enough to rule out chance on 48 flips, which is exactly why a gate shouldn't stop at "not significant".
+**Answer:** Because they say nothing about which version is better: both got them right. The same is true for the 30 that both failed.
+
+The only question is whether changes go one way more than the other. If the versions were equally good, the two kinds of change would be about equal. With 48 changes, 30 vs 18 is not uneven enough to rule out chance. That is why a gate must not stop at "not significant".
 
 **Interviewer follow-up:** *The test says significant but the drop is inside tolerance. Do you ship?*
 
-**Answer:** It's the owner's call with the report in hand, but the default at FinPulse is to ship if all floors pass and the drop is understood. Here the flipped cases traced to multi-condition fee policies, so Kedar fixed the instruction and published a new candidate version, which recovered them. Understanding **why** is usually cheap once the paired view shows you which cases flipped.
+**Answer:** The owner decides, with the report in hand. FinPulse's default is to ship if all minimums pass and the drop is understood.
+
+Here the changed cases were fee policies with several conditions. So Kedar fixed the instruction and published a new version, which recovered them. The paired view shows which cases changed. Then finding **why** is usually cheap.
 
 ---
 
 ### Q25. Shadow deployment or canary release for a new model: which, and when?
 
-**Short answer:** A **shadow** deployment sends a copy of real production traffic to the new model, **discards** its responses (users never see them), and evaluates them offline against the current model's. It's zero user risk, so it's ideal for a first look at real traffic, but it doubles token cost for the shadowed share, can't measure user reactions, and can't be used with write tools unless you stub them. A **canary** sends a small share of **real users** to the new model and their answers are live, so you measure real outcomes (thumbs, escalations, resolution) and roll back automatically on guardrail metrics. For LLMs, run the offline gate first, then shadow, then canary.
+**Short answer:**
+
+- **Shadow:** send a copy of real traffic to the new model and **throw away** its answers. Users never see them. You score them later against the current model's answers. There is no risk to users, so it is a good first look at real traffic. But it doubles token cost for the copied share. It cannot measure user reactions. It cannot be used with tools that change data, unless you use fake ones (stubs).
+- **Canary:** send a small share of **real users** to the new model. Their answers are live. You measure real results (thumbs, escalations, resolution) and roll back automatically if safety numbers go bad.
+
+For LLMs, run the offline gate first, then shadow, then canary.
 
 **Full answer:**
 
-A shadow is a **trainee pilot flying the simulator alongside every real flight**, using the same weather and routes, while the captain flies the plane. A canary is letting the trainee **fly 5% of real flights** with an instructor ready to take over.
+A shadow is like a **trainee pilot in a simulator during every real flight**, with the same weather and route, while the captain flies. A canary is the trainee **flying 5% of real flights**, with an instructor ready to take over.
 
 ```mermaid
 flowchart LR
@@ -597,21 +749,27 @@ flowchart LR
 |---|---|---|
 | **User exposure** | None | A small share of real users |
 | **What you can measure** | Judge scores, groundedness, latency, cost, side-by-side with production | Everything shadow measures, plus thumbs, escalations, resolution, complaints |
-| **Write tools (Pulse Agent)** | Must be stubbed or sent to a sandbox: the shadow must never actually dispute a transaction | Live, with the same guardrails and confirmations |
-| **Multi-turn conversations** | Hard: the shadow's turn 2 follows the **current** model's turn 1, not its own | Natural: route whole conversations, using session affinity |
+| **Write tools (Pulse Agent)** | Must be faked or sent to a sandbox (safe test copy): the shadow must never really dispute a transaction | Live, with the same guardrails and confirmations |
+| **Multi-turn conversations** | Hard: the shadow's turn 2 follows the **current** model's turn 1, not its own | Natural: send whole conversations to one model, using session affinity |
 
 **FinPulse's model upgrade process, after month 4:**
-1. **Offline gate** on `pulse-golden-v3`: all floors and tolerances pass.
-2. **Shadow for 3 days** on 10% of Pulse Assist traffic. Compare pointwise scores on sampled pairs, and run pairwise comparisons with swaps on 500 of them. Pulse Agent's write tools are stubbed in the shadow.
-3. **Canary** at 1%, then 5%, 25%, 50% and 100%, each stage held for at least 24 hours **and** 500 scored conversations. Each step requires that the canary's sampled Groundedness stays within tolerance of the current model's, that thumbs-down doesn't rise by more than 1 point and escalations by more than 2 points, and that there are no safety defects. A breach sets the canary weight to zero automatically.
+1. **Offline gate** on `pulse-golden-v3`: all minimums and limits pass.
+2. **Shadow for 3 days** on 10% of Pulse Assist traffic. Compare pointwise scores on sampled pairs. Run pairwise comparisons with swaps on 500 of them. Pulse Agent's write tools are faked in the shadow.
+3. **Canary** at 1%, then 5%, 25%, 50% and 100%. Each stage lasts at least 24 hours **and** 500 scored conversations. To move up, the canary must meet all of these:
+   - sampled Groundedness stays within the limit of the current model's;
+   - thumbs-down does not rise by more than 1 point;
+   - escalations do not rise by more than 2 points;
+   - there are no safety defects.
 
-**On Azure:** APIM backend pools support round-robin, **weighted** and priority-based load balancing, with optional cookie-based session affinity, which keeps a whole conversation on one arm. Shadowing needs your own code or gateway logic to fork the request; APIM's built-in pools balance traffic, they don't mirror it, so check the current docs for any mirroring feature before assuming one.
+   A breach sets the canary's share to zero automatically.
+
+**On Azure:** APIM backend pools support round-robin, **weighted** and priority-based load balancing. Cookie-based session affinity is optional and keeps a whole conversation on one model. Shadowing needs your own code or gateway logic to copy the request. APIM's built-in pools share out traffic; they do not copy it. So check the current docs for any copying feature before you assume one.
 
 > 🔗 **Deep dive:** canary and shadow basics for ordinary services are in the Services track's [canary releases](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) and [dark launches and shadow traffic](#services-deployments/h-dark-launches-and-shadow-traffic). [Chapter 6](#llmops-cicd-gates) applies them to models and prompts.
 
 **What great candidates add:**
-- Canary arms need **enough traffic** for the comparison to mean anything. At 5% of 50,000 daily conversations, 2,500 a day, with a 2% eval sample, you get only 50 judged canary conversations a day. FinPulse raises the eval sample rate for the canary arm to 20% during the rollout.
-- Shadowing doubles the cost of the shadowed share. Shadow a **sample**, not all traffic, and for a limited time.
+- Each canary group needs **enough traffic** for the comparison to mean something. Take 5% of 50,000 daily conversations, which is 2,500 a day. With a 2% eval sample, you judge only 50 canary conversations a day. So FinPulse raises the canary's sample rate to 20% during the rollout.
+- Shadowing doubles the cost of the copied share. Shadow a **sample**, not all traffic, and only for a limited time.
 
 **Red flags:**
 - "We'll shadow the agent with real tools enabled."
@@ -619,23 +777,36 @@ flowchart LR
 
 **Interviewer follow-up:** *The shadow looks great but the canary shows more escalations. How is that possible?*
 
-**Answer:** Shadow evaluation only sees what a judge can see. The canary sees what **users do**. Typical causes: the new model's answers are correct but phrased in a way that prompts follow-up questions, multi-turn behaviour differs (which shadowing can't test well), or latency is higher and users give up. Read the escalated canary conversations, add the failure pattern to the golden set, and roll back while you investigate.
+**Answer:** Shadow evaluation sees only what a judge can see. The canary shows what **users do**. Common causes:
+
+- the new model's answers are correct but worded so that users ask more questions;
+- behaviour over several turns is different, which shadowing cannot test well;
+- latency (delay) is higher and users give up.
+
+Read the escalated canary conversations. Add the failure pattern to the golden set. Roll back while you look into it.
 
 **Interviewer follow-up:** *When would you skip shadowing and go straight to canary?*
 
-**Answer:** For low-risk changes where offline evaluation is a good predictor, such as a patch-level prompt wording change that passed the full gate. Shadowing pays off when real traffic is likely to differ from the golden set: a new model family, a big prompt rewrite, or a new product area.
+**Answer:** For low-risk changes where offline results predict well. An example is a small wording change to a prompt that passed the full gate. Shadowing is worth it when real traffic is likely to differ from the golden set: a new model family, a big prompt rewrite, or a new product area.
 
 ---
 
 ### Q26. Your model provider is retiring the model version you run. How do you handle deprecations without another month-4 incident?
 
-**Short answer:** Treat a model version change as a **release you didn't start**, and plan it like one. Keep an inventory of every deployment and its pinned version, track the provider's retirement schedule, and start evaluating the successor **months** before the date: run the golden set, fix prompts and parameters the new model handles differently, shadow, canary, then cut over before the deadline. Know whether your deployments auto-upgrade. Rollback to a retiring model is only temporary, so line up a second candidate.
+**Short answer:** Treat a model version change as a **release you did not start**, and plan it like one.
+
+1. Keep a list of every deployment and its pinned (fixed) version.
+2. Follow the provider's retirement schedule.
+3. Test the new model **months** before the date: run the golden set, and fix the prompts and settings that it handles differently.
+4. Shadow, canary, then switch before the deadline.
+
+Know if your deployments upgrade automatically. Rolling back to a retiring model only works for a short time. So have a second candidate ready.
 
 **Full answer:**
 
-A model retirement is like **your landlord announcing a building renovation**. The date is in the letter. The teams that panic are the ones who didn't read their mail.
+A model retirement is like **your landlord announcing building work**. The date is in the letter. The people who panic are the ones who did not read their mail.
 
-**FinPulse, month 4:** a model upgrade silently broke 30% of production answers. Nobody had run the golden set against the new version first; it followed the fee-caveat instructions differently, so many answers lost required disclosures. There was no inventory of deployments and versions, and no calendar of retirement dates.
+**FinPulse, month 4:** a model upgrade broke 30% of production answers without anyone noticing. Nobody had run the golden set on the new version first. It followed the fee warning instructions differently, so many answers lost required disclosures. There was no list of deployments and versions, and no calendar of retirement dates.
 
 **What the Azure retirement picture looked like at the last check** (always check the current schedule):
 - All **o-series** reasoning models retired on **2026-11-19**; the suggested replacements are `gpt-5.6-sol` or `gpt-5.6-terra`.
@@ -662,15 +833,22 @@ gantt
 | Step | What it catches |
 |---|---|
 | **Golden set on two successor candidates** | A single candidate that fails leaves no plan B |
-| **API and parameter differences** | Reasoning models restrict parameters such as `temperature`; token caps use `max_completion_tokens` or `max_output_tokens`, not `max_tokens`; some GPT-6.x models accept function tools only on the Responses API |
+| **API and parameter differences** | Reasoning models limit parameters such as `temperature`. Token limits use `max_completion_tokens` or `max_output_tokens`, not `max_tokens`. Some GPT-6.x models accept function tools only on the Responses API |
 | **Prompt re-tuning** | Instructions that one model follows and another ignores |
 | **Shadow, canary, cutover** | Real-traffic differences (Q25) |
 
-> **Watch out!** If your judge model and your generator retire at the same time, don't switch both at once. Move the judge first, re-establish kappa against humans, re-score the **current** production baseline with the new judge, and only then evaluate the new generator. Otherwise you can't tell which change moved the scores.
+> **Watch out!** If your judge model and answering model retire at the same time, do not switch both at once.
+>
+> 1. Move the judge first.
+> 2. Check its kappa against humans again.
+> 3. Score the **current** production baseline again with the new judge.
+> 4. Only then test the new answering model.
+>
+> If not, you cannot tell which change moved the scores.
 
 **What great candidates add:**
-- **Pin versions** where the platform lets you, and prefer an explicit upgrade policy over "always latest" for anything gated. Check the current docs for each deployment type's upgrade options.
-- A model **router** has its own versions and retirement dates too. Foundry's preview model-router versions 2025-05-19 and 2025-08-07 retire on 2027-01-27. Routing doesn't free you from inventory.
+- **Pin versions** where the platform allows it. For anything that is gated, prefer a clear upgrade policy to "always latest". Check the current docs for the upgrade options of each deployment type.
+- A model **router** (picks a model per request) also has versions and retirement dates. Foundry's preview model-router versions 2025-05-19 and 2025-08-07 retire on 2027-01-27. Routing does not remove the need for your list.
 
 **Red flags:**
 - "We use the latest model automatically, so we're always up to date."
@@ -678,11 +856,19 @@ gantt
 
 **Interviewer follow-up:** *The successor scores worse on your golden set and the retirement is in six weeks. What now?*
 
-**Answer:** Look at **where** it's worse. If it's a few slices, fix prompts for those intents; most migrations need some prompt changes. Try the second candidate. If neither reaches the floors, escalate early with the numbers: options include a temporary narrower scope (route fee questions to a human-reviewed flow), a different model family from the catalogue, or accepting a documented, time-limited exception. Six weeks is enough if you start today.
+**Answer:** Look at **where** it is worse. If only a few slices are worse, fix the prompts for those intents. Most moves to a new model need some prompt changes. Try the second candidate.
+
+If neither reaches the minimums, raise it early with the numbers. Options:
+
+- narrow the scope for a time (send fee questions to a flow that a human reviews);
+- use a different model family from the catalogue;
+- accept a written exception with a time limit.
+
+Six weeks is enough if you start today.
 
 **Interviewer follow-up:** *How did the 30% regression stay silent?*
 
-**Answer:** Because nothing measured meaning in production. Latency and error rates were normal: the new model answered quickly and returned HTTP 200. The answers were just wrong or missing disclosures. With online evaluation on a 2% sample, the drop would have shown up in groundedness and compliance scores within hours. That's why Chapter 7's online evaluation and Chapter 6's gates were built together.
+**Answer:** Because nothing checked meaning in production. Latency and error rates were normal. The new model answered quickly and returned HTTP 200 (success). The answers were just wrong or missing disclosures. With online evaluation on a 2% sample, groundedness and compliance scores would have shown the drop within hours. That is why Chapter 7's online evaluation and Chapter 6's gates were built together.
 
 ---
 
@@ -690,11 +876,19 @@ gantt
 
 ### Q27. What would you put on an OpenTelemetry span for an LLM call?
 
-**Short answer:** Follow the **OpenTelemetry GenAI semantic conventions**: `gen_ai.operation.name`, `gen_ai.provider.name` (formerly `gen_ai.system`), `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens` (formerly `prompt_tokens`), `gen_ai.request.temperature`, `gen_ai.response.finish_reasons`, `gen_ai.conversation.id`, and for agents `gen_ai.agent.name` and `gen_ai.tool.name`. Add your own attributes for release ID, prompt version, retrieval chunk IDs and a hashed tenant ID. Keep **message content** off by default. Note that the GenAI conventions are still in **Development** status and have moved to their own repository, so pin a version and expect renames.
+**Short answer:** Follow the **OpenTelemetry GenAI semantic conventions** (standard names for trace fields). A span is the record of one step. Record:
+
+- `gen_ai.operation.name` and `gen_ai.provider.name` (formerly `gen_ai.system`);
+- `gen_ai.request.model` and `gen_ai.response.model`;
+- `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens` (formerly `prompt_tokens`);
+- `gen_ai.request.temperature`, `gen_ai.response.finish_reasons` and `gen_ai.conversation.id`;
+- for agents, `gen_ai.agent.name` and `gen_ai.tool.name`.
+
+Add your own fields for release ID, prompt version, retrieved chunk IDs and a hashed (scrambled) tenant ID. Keep **message content** off by default. The GenAI conventions are still in **Development** status and have moved to their own repository. So fix a version and expect names to change.
 
 **Full answer:**
 
-A span is a **luggage tag** for one step of a request. The standard fields mean any airport can read it. Your own fields say which flight it belongs to. And you don't write the contents of the suitcase on the tag.
+A span is like a **luggage tag** for one step of a request. Standard fields mean any airport can read it. Your own fields say which flight it belongs to. And you do not write the contents of the suitcase on the tag.
 
 **The span tree for one Pulse Assist turn:**
 
@@ -715,12 +909,12 @@ flowchart TB
 | `gen_ai.operation.name` | `chat` | Separate chat, embeddings and tool execution |
 | `gen_ai.provider.name` | `azure.ai.openai` | Which provider; replaces `gen_ai.system` |
 | `gen_ai.request.model` | the deployment you asked for | What you intended |
-| `gen_ai.response.model` | the model that answered | What actually ran: catches silent upgrades and router choices |
+| `gen_ai.response.model` | the model that answered | What really ran: catches silent upgrades and router choices |
 | `gen_ai.usage.input_tokens` | 2,940 | Cost and TTFT driver; replaces `gen_ai.usage.prompt_tokens` |
 | `gen_ai.usage.output_tokens` | 312 | Cost and TPOT |
-| `gen_ai.response.finish_reasons` | `["stop"]` | Truncation (`length`) and content-filter stops |
-| `gen_ai.agent.name` / `gen_ai.tool.name` | `pulse-agent` / `get_transactions` | Agent trajectories and tool loops |
-| `pulse.config.version` (custom) | `pulse-assist@3.4.1` | Ties behaviour to the immutable configuration bundle (prompt, model pin, settings) in the registry |
+| `gen_ai.response.finish_reasons` | `["stop"]` | Cut-off answers (`length`) and content-filter stops |
+| `gen_ai.agent.name` / `gen_ai.tool.name` | `pulse-agent` / `get_transactions` | Agent steps and tool loops |
+| `pulse.config.version` (custom) | `pulse-assist@3.4.1` | Links behaviour to the unchangeable bundle (prompt, model pin, settings) in the registry |
 | `pulse.retrieval.chunk_ids` (custom) | IDs only | Re-score groundedness later |
 | `pulse.tenant` (custom) | salted hash | Per-tenant cost and abuse without raw identifiers |
 
@@ -728,10 +922,10 @@ The value `azure.ai.openai` is an illustration; check the conventions for the we
 
 **Status and naming, as of the last check:**
 - The GenAI conventions are in **Development** status, not stable.
-- They moved out of the main semantic-conventions repository into `semantic-conventions-genai`; the opentelemetry.io registry now shows the `gen_ai.*` attributes as "Deprecated (moved)", pointing to the new home.
-- GenAI **metric** names such as `gen_ai.client.token.usage` weren't re-checked in the new repository, so treat them as unconfirmed and check the current docs.
+- They moved out of the main semantic-conventions repository into `semantic-conventions-genai`. The opentelemetry.io registry now shows the `gen_ai.*` attributes as "Deprecated (moved)" and points to the new home.
+- GenAI **metric** names such as `gen_ai.client.token.usage` were not checked again in the new repository. Treat them as unconfirmed and check the current docs.
 
-**On Azure:** Foundry tracing is built on OpenTelemetry and stored in Application Insights. Microsoft now steers new .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (`Microsoft.OpenTelemetry`, `@microsoft/opentelemetry`, `microsoft-opentelemetry`); existing Azure Monitor OpenTelemetry Distro users need no action.
+**On Azure:** Foundry tracing is built on OpenTelemetry and stored in Application Insights. Microsoft now points new .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (a ready-made package): `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry`, `microsoft-opentelemetry`. Existing Azure Monitor OpenTelemetry Distro users need no action.
 
 ```kusto
 // Input tokens and p95 duration by configuration version, last 24 hours (appi-finpulse)
@@ -745,8 +939,8 @@ dependencies
 > 🔗 **Deep dive:** trace and span basics, W3C trace context and sampling are in the Services track's [W3C trace context](#services-observability/h-w3c-trace-context-the-passport-stamp) section. [Chapter 7 · Production telemetry, tracing and drift detection](#llmops-telemetry) builds FinPulse's full telemetry.
 
 **What great candidates add:**
-- `gen_ai.response.model` vs `gen_ai.request.model` is the cheapest **silent-upgrade detector** there is. An alert when they diverge from the manifest would have flagged month 4's model change.
-- Evaluation results should be **linked** to the original trace (by trace ID), not stuffed into it, because they arrive later and only for a sample.
+- Comparing `gen_ai.response.model` with `gen_ai.request.model` is the cheapest way to **detect a silent upgrade**. An alert when they differ from the manifest would have caught month 4's model change.
+- Evaluation results should be **linked** to the original trace by trace ID, not written inside it. They arrive later, and only for a sample.
 
 **Red flags:**
 - Logging full prompts and completions by default.
@@ -754,23 +948,36 @@ dependencies
 
 **Interviewer follow-up:** *Why record both the request model and the response model?*
 
-**Answer:** Because they can differ. A model router picks a model per request and reports it in the response's `model` field. A deployment can be upgraded under you. Recording both lets you group quality and cost by the model that **actually** answered, and alert when it isn't the one the release manifest says.
+**Answer:** Because they can differ. A model router picks a model for each request and reports it in the response's `model` field. A deployment can be upgraded without you doing anything. If you record both, you can group quality and cost by the model that **really** answered. You can also alert when it is not the one in the release manifest.
 
 **Interviewer follow-up:** *Where do evaluation scores live relative to traces?*
 
-**Answer:** As separate records keyed by trace ID and span ID, written by the async evaluation job, with the evaluator version. That lets Mukesh join "this conversation, these spans, these scores" in one query, while keeping evaluation optional and sampled. Foundry's continuous evaluation follows the same idea: it evaluates sampled production traffic after the fact.
+**Answer:** In separate records, keyed by trace ID and span ID. A background evaluation job writes them, with the evaluator version. Mukesh can then join "this conversation, these spans, these scores" in one query. Evaluation stays optional and sampled. Foundry's continuous evaluation works the same way: it evaluates a sample of production traffic afterwards.
 
 ---
 
 ### Q28. Card numbers showed up in FinPulse's trace logs. How did it happen and how do you fix it?
 
-**Short answer:** Someone switched on **content capture** to debug, so prompts and completions, including customers' card numbers, flowed into spans and logs that many people could query. Fix it in layers: **don't capture content by default**; where content is needed, **redact at source** before it leaves the process; add a second net with an ingestion-time transformation in Log Analytics; restrict who can read traces; set short retention for content-bearing tables; and purge what already leaked, following your incident process. Then test for it: put fake card numbers in the golden set and assert they never appear in telemetry.
+**Short answer:** Someone switched on **content capture** to debug. So prompts and answers, including customers' card numbers, went into spans and logs that many people could search. Fix it in layers:
+
+1. **Do not capture content by default.**
+2. Where content is needed, **redact** (remove private data) before it leaves the app.
+3. Add a second net: a transformation in Log Analytics as data arrives.
+4. Limit who can read traces.
+5. Keep tables with content for a short time only.
+6. Delete what already leaked, following your incident process.
+
+Then test it: put fake card numbers in the golden set and check they never appear in telemetry (monitoring data).
 
 **Full answer:**
 
-Traces are **CCTV for your system**. Useful for finding out what happened. But if the camera also films every customer's PIN pad, you've created a bigger risk than the one you were trying to solve.
+Traces are like **security cameras for your system**. They help you see what happened. But if the camera also films every customer typing their PIN, you have made a bigger risk than the one you wanted to solve.
 
-**FinPulse, month 5:** back in month 3, while debugging Pulse Agent's tool loops, Kedar had switched on the instrumentation's content recording in the shared configuration, a reasonable step that the system simply didn't stop, and nobody switched it off. Customers paste card numbers into chat, so Luhn-valid card numbers turned up in 2,317 spans across 1,904 conversations in `appi-finpulse`, where 41 people, including two contractors, had read access, retention was 90 days, and a forgotten export held another copy.
+**FinPulse, month 5:**
+
+- In month 3, while debugging Pulse Agent's tool loops, Kedar switched on content recording in the shared configuration. This was a reasonable step. The system did not stop it, and nobody switched it off.
+- Customers paste card numbers into chat. Luhn-valid (passing the card-number check) numbers appeared in 2,317 spans across 1,904 conversations in `appi-finpulse`.
+- 41 people had read access, including two contractors. Data was kept for 90 days. A forgotten export held another copy.
 
 ```mermaid
 flowchart LR
@@ -788,42 +995,53 @@ flowchart LR
 | Layer | Control | Note |
 |---|---|---|
 | **Default** | Content capture off in production | Most GenAI instrumentations keep message content off unless you opt in; check your library's setting name in the current docs |
-| **In process** | Redact before setting any attribute or log field | A shared `redact()` function: card-number patterns with a Luhn check, account numbers, emails, phone numbers |
-| **Ingestion** | A Data Collection Rule transformation that masks patterns before storage | A second net, not the primary control; check which KQL functions transformations support |
+| **In process** | Redact before setting any attribute or log field | A shared `redact()` function: card-number patterns with a Luhn check, account numbers, email addresses, phone numbers |
+| **Ingestion** (when data arrives) | A Data Collection Rule transformation that hides patterns before storage | A second net, not the main control. Check which KQL functions transformations support |
 | **Access** | Separate, restricted table or workspace for any content-bearing telemetry | Most engineers see metadata only |
 | **Governance** | Purview DSPM for AI (formerly "AI Hub") for visibility into AI data risks | Policy and discovery, not the in-app fix |
 
-**Cleaning up what leaked:** treat it as a data incident with Prashant's team: scope the affected tables and time range, and purge where policy requires (check the current docs for purge constraints). The incident process, not the engineer on call, decides notification.
+**Cleaning up what leaked:** treat it as a data incident with Prashant's team. Find the affected tables and time range. Delete where policy requires (check the current docs for limits on deleting). The incident process, not the engineer on call, decides who must be told.
 
-**Testing it stays fixed:** FinPulse's golden set now includes 20 cases with fake, Luhn-valid test card numbers. A nightly job runs them and then queries `appi-finpulse` for those exact values. Any hit fails the run.
+**Checking it stays fixed:** FinPulse's golden set now has 20 cases with fake, Luhn-valid test card numbers. A nightly job runs them. It then searches `appi-finpulse` for those exact numbers. Any match fails the run.
 
 > 🔗 **Deep dive:** the Security track's [LLM02 Sensitive Information Disclosure](#sec-owasp-llm/h-llm02-sensitive-information-disclosure) covers the risk; the Azure AI Playbook's [observability without logging private data](#azure-production/h-6-observability-see-everything-log-nothing-private) shows the beginner rules.
 
 **What great candidates add:**
-- Groundedness evaluation **needs** context and answers. Run online evaluation inside the trusted boundary, on redacted content, and store only scores and IDs in general telemetry.
-- Personal data also hides in **tool arguments** (`get_transactions(card="...")`) and **retrieved chunks**. Redact those span attributes too, not just the chat text.
+- Groundedness evaluation **needs** the retrieved text and answers. Run online evaluation inside the trusted area, on redacted content. Store only scores and IDs in general telemetry.
+- Personal data also hides in **tool arguments** (`get_transactions(card="...")`) and **retrieved chunks**. Redact those span fields too, not only the chat text.
 
 **Red flags:**
 - "Only engineers can see the logs."
-- Relying on the ingestion transformation as the only control.
+- Depending on the ingestion transformation as the only control.
 
 **Interviewer follow-up:** *Developers say they can't debug without seeing prompts. What do you offer?*
 
-**Answer:** Three things. Redacted content in a restricted workspace, with access granted per incident and logged. A **replay** tool that re-runs a conversation from its trace IDs (prompt version, chunk IDs, model version) in a secure environment. And the golden set itself, where most reproducible bugs can be recreated with synthetic data. Most debugging needs **structure** (which chunks, which version), not the customer's actual words.
+**Answer:** Three things.
+
+- Redacted content in a restricted workspace. Access is given per incident and logged.
+- A **replay** tool that runs a conversation again from its trace IDs (prompt version, chunk IDs, model version) in a secure environment.
+- The golden set, where most repeatable bugs can be recreated with synthetic (made-up) data.
+
+Most debugging needs the **structure** (which chunks, which version), not the customer's real words.
 
 **Interviewer follow-up:** *Why is a regex not enough on its own?*
 
-**Answer:** Card numbers come with spaces, dashes, split across messages, or written as words, and plenty of 16-digit numbers aren't cards, which is why the Luhn check is there. Regex catches the common format cheaply. Pair it with a dedicated detection service for names and addresses, the no-content default, and the nightly leak test that proves the whole chain works.
+**Answer:** A regex is a text-pattern rule. Card numbers come with spaces or dashes, split across messages, or written as words. Also, many 16-digit numbers are not cards, which is why the Luhn check is there. Regex catches the common format cheaply. Add a dedicated detection service for names and addresses, the no-content default, and the nightly leak test that proves the whole chain works.
 
 ---
 
 ### Q29. How do you run online evaluation on production traffic without judging every request?
 
-**Short answer:** **Sample**, asynchronously, and **stratify** the sample. Judge a small random share of ordinary traffic for an unbiased baseline, and much larger shares of the traffic you care about most: high-risk intents, thumbs-down conversations, escalations, new topics and canary arms. Run reference-free evaluators (the RAG triad, safety, task adherence) out of band, linked to the original trace. When you report an overall number, **weight** each stratum back to its real share of traffic, or the over-sampled bad cases will make everything look worse than it is.
+**Short answer:** **Sample** in the background, and **stratify** (split traffic into groups and sample each).
+
+- Judge a small random share of ordinary traffic. This gives a fair baseline.
+- Judge much larger shares of the traffic you care about most: high-risk intents, thumbs-down conversations, escalations, new topics and canary groups.
+- Run evaluators that need no expected answer (the RAG triad, safety, task adherence). Run them outside the live request, linked to the original trace.
+- For an overall number, **weight** each group back to its real share of traffic. If not, the extra bad cases make everything look worse than it is.
 
 **Full answer:**
 
-Online evaluation is a **quality inspector on a production line**. You don't inspect every bottle. You inspect a random few from every batch, and every bottle from the machine that's been jamming.
+Online evaluation is like a **quality inspector on a production line**. You do not inspect every bottle. You check a random few from every batch, and every bottle from the machine that keeps jamming.
 
 **FinPulse's daily sampling plan for Pulse Assist** (about 50,000 conversations a day, illustrative):
 
@@ -847,46 +1065,66 @@ flowchart LR
   L --> GS["New golden cases"]
 ```
 
-**Why weighting matters.** Suppose the judged pass rates on one day were: ordinary 92%, high-risk 88%, thumbs-down 55%, new-topic 70%.
+**Why weighting matters.** Say the judged pass rates on one day were: ordinary 92%, high-risk 88%, thumbs-down 55%, new-topic 70%.
 
-- **Unweighted** average over the 1,509 judged conversations: (0.92 × 459 + 0.88 × 250 + 0.55 × 600 + 0.70 × 200) ÷ 1,509 = 1,112.3 ÷ 1,509 = **73.7%**. That looks like a crisis, but it's mostly because you deliberately judged every unhappy conversation.
-- **Weighted** by each stratum's real traffic: (0.92 × 45,900 + 0.88 × 2,500 + 0.55 × 600 + 0.70 × 1,000) ÷ 50,000 = 45,458 ÷ 50,000 = **90.9%**. That's the honest production pass rate.
+- **Unweighted** average over the 1,509 judged conversations: (0.92 × 459 + 0.88 × 250 + 0.55 × 600 + 0.70 × 200) ÷ 1,509 = 1,112.3 ÷ 1,509 = **73.7%**. That looks like a crisis. It is mostly because you chose to judge every unhappy conversation.
+- **Weighted** by each group's real traffic: (0.92 × 45,900 + 0.88 × 2,500 + 0.55 × 600 + 0.70 × 1,000) ÷ 50,000 = 45,458 ÷ 50,000 = **90.9%**. That is the true production pass rate.
 
-Both numbers are useful: the weighted one for trends and SLOs, the per-stratum ones for finding problems. Never put the unweighted one on an executive dashboard.
+Both numbers are useful. Use the weighted one for trends and targets (SLOs). Use the group ones to find problems. Never put the unweighted one on a dashboard for executives.
 
-**How much precision do you get?** For the ordinary stratum, 459 judged conversations at 92% gives a 95% margin of about ±2.5 points per day. Weekly, with about 3,200 judged, it's about ±0.9 points. Mukesh alerts on the **7-day** rolling value for slow drift and on the **daily** high-risk stratum for sharp drops.
+**How precise is it?** For the ordinary group, 459 judged conversations at 92% gives a 95% margin of about ±2.5 points per day. Over a week, with about 3,200 judged, it is about ±0.9 points. Mukesh alerts on the **7-day** rolling value for slow drift (slow change). He alerts on the **daily** high-risk group for sharp drops.
 
-**On Azure:** Foundry's post-production monitoring includes **continuous evaluation** on sampled production traffic, scheduled evaluation, scheduled red teaming and Azure Monitor alerts; check the current docs for sampling settings and cost. For custom strata like FinPulse's, a small job reads traces from Application Insights and submits evaluation runs.
+**On Azure:** Foundry's monitoring after release includes **continuous evaluation** on sampled production traffic, scheduled evaluation, scheduled red teaming and Azure Monitor alerts; check the current docs for sampling settings and cost. For custom groups like FinPulse's, a small job reads traces from Application Insights and submits evaluation runs.
 
 **What great candidates add:**
-- Evaluation is a **cost line**. FinPulse's plan is roughly 1,500 conversations × 4 evaluators a day; at a few thousand judge tokens each, that's millions of judge tokens daily. Budget it with Rohini, and use a cheaper judge for routine strata if its kappa holds.
-- Sampling must respect **privacy**: evaluate redacted content inside the trusted boundary (Q28), and store only scores and IDs in general telemetry.
+- Evaluation **costs money**. FinPulse's plan is about 1,500 conversations × 4 evaluators a day. At a few thousand judge tokens each, that is millions of judge tokens daily. Plan the budget with Rohini. Use a cheaper judge for routine groups if its kappa stays good.
+- Sampling must protect **privacy**. Evaluate redacted content inside the trusted area (Q28). Store only scores and IDs in general telemetry.
 
 **Red flags:**
-- Judging 100% of traffic synchronously.
-- Over-sampling bad cases and reporting the raw average.
+- Judging 100% of traffic while users wait.
+- Sampling extra bad cases and reporting the plain average.
 
 **Interviewer follow-up:** *Why not just evaluate the thumbs-down conversations?*
 
-**Answer:** Because they're a biased, tiny slice. Most bad answers get no feedback at all: customers just leave. The random 1% stratum is the only unbiased view of ordinary quality, and it's what catches silent regressions like month 4's, where most affected customers never clicked anything.
+**Answer:** Because they are a small and biased slice. Most bad answers get no feedback at all. Customers just leave. The random 1% group is the only fair view of normal quality. It catches silent drops like month 4's, where most affected customers never clicked anything.
 
 **Interviewer follow-up:** *The canary arm only gets 2,500 conversations a day. How do you evaluate it?*
 
-**Answer:** Raise its sample rate. During a canary FinPulse samples the canary arm at 20% and a matching random 20% of the control arm, so both arms have about 500 judged conversations a day. That's enough for a paired-style comparison of groundedness and relevance within a couple of days.
+**Answer:** Raise its sample rate. During a canary, FinPulse samples the canary group at 20% and a matching random 20% of the control group (current model). Both then have about 500 judged conversations a day. That is enough to compare groundedness and relevance within a couple of days.
 
 ---
 
 ### Q30. How do you detect drift in an LLM application?
 
-**Short answer:** Watch for several kinds: **query drift** (users ask different things), **knowledge drift** (documents change or go stale), **model drift** (the provider's model changes), and **outcome drift** (quality, refusal rate, length, feedback). For query drift, compare the current distribution of query embeddings or topic clusters with a baseline, using a population stability index (PSI) on cluster shares, centroid distance, or an "out-of-coverage" rate: the share of queries with no close neighbour in the golden set. Alert on sustained shifts, then **act**: cluster the new queries, check quality on them, and add cases to the golden set.
+**Short answer:** Drift means things slowly change. Watch several kinds:
+
+- **query drift:** users ask different things;
+- **knowledge drift:** documents change or go out of date;
+- **model drift:** the provider's model changes;
+- **outcome drift:** quality, refusal rate, length or feedback change.
+
+For query drift, compare today's query embeddings or topic clusters (groups of similar questions) with a baseline. You can use:
+
+- PSI (population stability index, a number for how much the mix has shifted) on cluster shares;
+- the distance between cluster centres;
+- an "out-of-coverage" rate: the share of queries with nothing close in the golden set.
+
+Alert on shifts that last. Then **act**: group the new queries, check quality on them and add cases to the golden set.
 
 **Full answer:**
 
-Drift is **the shop's customers changing** while the shelves stay the same. You notice when people start asking for things you don't stock.
+Drift is like **a shop's customers changing** while the shelves stay the same. You notice when people start asking for things you do not sell.
 
-**FinPulse, month 5:** the **Pulse Travel Card** launched, with foreign-transaction fee waivers, travel insurance and lounge access. Within days about a fifth of Pulse Assist's questions were about travel. The index had few travel documents, so retrieval returned weak matches, the thumbs-down rate on travel answers climbed from 4% to 11%, and the golden set, with no travel questions, didn't move. Nobody looked at the thumbs-down feedback.
+**FinPulse, month 5:**
 
-**Detecting it with cluster shares and PSI:** Mukesh's pipeline embeds every query (redacted), assigns it to the nearest of a fixed set of topic clusters, and compares weekly shares with the baseline month.
+- The **Pulse Travel Card** launched, with no foreign transaction fees, travel insurance and lounge access.
+- Within days about a fifth of Pulse Assist's questions were about travel.
+- The index had few travel documents, so retrieval returned weak matches.
+- The thumbs-down rate on travel answers rose from 4% to 11%.
+- The golden set had no travel questions, so its scores did not move.
+- Nobody looked at the thumbs-down feedback.
+
+**Finding it with cluster shares and PSI:** Mukesh's pipeline turns every redacted query into an embedding. It puts it in the nearest of a fixed set of topic clusters. Then it compares each week's shares with the baseline month.
 
 | Cluster | Baseline share (e) | Current share (a) | (a − e) × ln(a ÷ e) |
 |---|---|---|---|
@@ -898,9 +1136,22 @@ Drift is **the shop's customers changing** while the shelves stay the same. You 
 | Unassigned | 0.02 | 0.22 | (0.20) × (2.398) = 0.4796 |
 | **PSI** | | | **0.526** |
 
-PSI = Σ (a − e) × ln(a ÷ e). A common rule of thumb from credit-risk modelling: below 0.1 is stable, 0.1 to 0.25 is a moderate shift worth investigating, above 0.25 is a significant shift. 0.53 is a major shift, and nearly all of it comes from the unassigned bucket growing elevenfold: the signature of a new topic. Re-clustering turns those queries into a new "Travel card" cluster. The same month, PSI on top-1 retrieval similarity scores was 0.18, and the distance between the weekly query-embedding centroid and the baseline's reached 0.041, against an alert line of 0.018.
+PSI = Σ (a − e) × ln(a ÷ e). A common rough guide from credit-risk modelling:
 
-**The out-of-coverage rate** is often more actionable: the share of production queries whose nearest golden-set question has cosine similarity below a threshold (FinPulse uses 0.75). It went from 6% to 19% in two weeks. In plain terms, one in five customer questions had nothing like it in the exam.
+| PSI | Meaning |
+|---|---|
+| Below 0.1 | Stable |
+| 0.1 to 0.25 | A moderate shift worth checking |
+| Above 0.25 | A significant shift |
+
+0.53 is a major shift. Nearly all of it comes from the "unassigned" group growing elevenfold. That is the sign of a new topic. Grouping again turns those queries into a new "Travel card" cluster.
+
+In the same month:
+
+- PSI on the best retrieval similarity scores was 0.18;
+- the distance between the week's average query embedding and the baseline's reached 0.041, against an alert line of 0.018.
+
+**The out-of-coverage rate** is often easier to act on. It is the share of production queries whose nearest golden-set question has cosine similarity (closeness score) below a threshold. FinPulse uses 0.75. The rate went from 6% to 19% in two weeks. So one in five customer questions had nothing like it in the exam.
 
 ```mermaid
 flowchart TB
@@ -915,13 +1166,13 @@ flowchart TB
   INV --> ADD["Lata adds golden cases,<br/>team fixes index or prompt"]
 ```
 
-For time series of daily metrics in `appi-finpulse`, KQL's `series_decompose_anomalies` flags points that break the seasonal pattern; it returns an anomaly flag, score and baseline per point. Use `make-series` with `default=double(null)` when you need to fill gaps before other series functions.
+For daily metrics over time in `appi-finpulse`, the KQL (Azure query language) function `series_decompose_anomalies` marks points that break the usual seasonal pattern. It returns an anomaly flag, score and baseline for each point. Use `make-series` with `default=double(null)` when you need to fill gaps before other series functions.
 
-> **Watch out!** Pin the **embedding model** used for drift detection. If it changes, every vector moves and you'll see "drift" that is only a ruler change. Embedding models can't be upgraded in place; a new one means re-embedding everything, including the baseline.
+> **Watch out!** Keep the **embedding model** for drift detection fixed. If it changes, every vector moves, and you see "drift" that is only a change of ruler. Embedding models cannot be upgraded in place. A new one means embedding everything again, including the baseline.
 
 **What great candidates add:**
-- Drift detection is only useful with a **playbook**: who looks, within what time, and what they do. FinPulse's rule: PSI above 0.1 for two consecutive weeks or out-of-coverage above 12% opens a ticket for Lata and raises the eval sample rate on the new cluster to 20% (Q29).
-- **Seasonality** is real: fee questions spike after statements, travel questions before holidays. Compare with the same period last cycle where you can.
+- Drift detection needs a **playbook** (written plan): who looks, how fast, and what they do. FinPulse's rule: PSI above 0.1 for two weeks in a row, or out-of-coverage above 12%, opens a ticket for Lata. It also raises the eval sample rate on the new cluster to 20% (Q29).
+- **Seasons** matter. Fee questions rise after statements arrive, and travel questions before holidays. Compare with the same period in the last cycle where you can.
 
 **Red flags:**
 - Monitoring only latency and error rate.
@@ -929,11 +1180,17 @@ For time series of daily metrics in `appi-finpulse`, KQL's `series_decompose_ano
 
 **Interviewer follow-up:** *PSI says stable but users complain more. What could be drifting?*
 
-**Answer:** Something PSI on topic clusters can't see: **knowledge** drift (the same questions, but the right answer changed, such as a fee update not yet indexed), **model** drift (a provider change in behaviour), or **expectation** drift (a competitor launched something and customers now expect more). Check document freshness, compare `gen_ai.response.model` with the manifest, and read the complaints by cluster.
+**Answer:** Something that PSI on topic clusters cannot see:
+
+- **knowledge** drift: the same questions, but the right answer changed, such as a fee update not yet indexed;
+- **model** drift: the provider changed the model's behaviour;
+- **expectation** drift: a competitor launched something and customers now expect more.
+
+Check how fresh the documents are. Compare `gen_ai.response.model` with the manifest. Read the complaints by cluster.
 
 **Interviewer follow-up:** *How do you set the cluster baseline?*
 
-**Answer:** From a stable period of real traffic, frozen and versioned with the embedding model and the clustering. FinPulse re-baselines quarterly, or after a product launch once the new topics have been added to the golden set, and never silently: a re-baseline is a recorded change, because it resets every drift alarm.
+**Answer:** From a stable period of real traffic. Freeze it and version it with the embedding model and the clustering. FinPulse sets a new baseline every three months, or after a product launch once the new topics are in the golden set. It is never done quietly. It is a recorded change, because it resets every drift alarm.
 
 ---
 
@@ -943,13 +1200,26 @@ The interviewer's exact words:
 
 > *"Your RAG system's Groundedness score is 98%, yet users still complain the assistant gives useless answers. What metric did you miss, and how do you diagnose whether it's a chunking issue or a prompt issue?"*
 
-**Short answer:** Groundedness only checks that the answer is **supported by the retrieved context**. It doesn't check that the answer **addresses the question**, that it's **complete**, or that the context **contained the answer** in the first place. The missed metrics are **answer relevance** and **completeness** on the generation side, and **context recall** on the retrieval side. To separate chunking from prompt: on the failing conversations, check whether the needed fact was in the retrieved chunks. If it wasn't, it's retrieval or chunking. If it was and the answer still didn't use it, it's the prompt. Confirm with an **oracle-context test**: give the model the gold passages directly. If answers become useful, the prompt is fine and the fault is upstream.
+**Short answer:** Groundedness only checks that the answer is **supported by the retrieved text**. It does not check three things:
+
+- that the answer **addresses the question**;
+- that it is **complete**;
+- that the text **contained the answer** at all.
+
+The missed metrics are **answer relevance** and **completeness** (answer side), and **context recall** (were the needed facts retrieved?) on the retrieval side.
+
+To tell chunking from prompt, look at failing conversations:
+
+- Was the needed fact in the retrieved chunks? If not, it is retrieval or chunking.
+- If yes, and the answer still did not use it, it is the prompt.
+
+Confirm with an **oracle-context test**: give the model the correct passages directly. If answers become useful, the prompt is fine and the fault is before it.
 
 **Full answer:**
 
-A 98% groundedness score is like a witness who **never lies but keeps saying "I don't recall"**. Every statement is true. None of it helps.
+A 98% groundedness score is like a witness who **never lies but keeps saying "I don't remember"**. Every statement is true. None of it helps.
 
-**FinPulse, month 5:** after month 2's over-cautious prompt change and some chunking changes, Pulse Assist's dashboard showed Groundedness at 98% (share of sampled answers scoring 4 or above). Sunil brought 140 thumbs-down conversations from the fee and travel topics. Lata ran the full set of evaluators on them:
+**FinPulse, month 5:** this followed month 2's too-careful prompt change and some chunking changes. Pulse Assist's dashboard showed Groundedness at 98% (share of sampled answers scoring 4 or above). Sunil brought 140 thumbs-down conversations about fees and travel. Lata ran all the evaluators on them:
 
 | Metric on the 140 complaints | Score | Reading |
 |---|---|---|
@@ -959,7 +1229,7 @@ A 98% groundedness score is like a witness who **never lies but keeps saying "I 
 | Abstention ("I can't find that") | 38% | Very high |
 | Context recall vs Lata's expected facts | 0.52 | Half the needed facts weren't in the retrieved chunks |
 
-**The two root causes look the same to a groundedness metric:**
+**A groundedness metric cannot tell the two root causes apart:**
 
 ```mermaid
 flowchart TB
@@ -973,9 +1243,9 @@ flowchart TB
   Q3 -->|"used it, but<br/>missed the point"| IN["Prompt or intent issue:<br/>wrong question answered"]
 ```
 
-**Step 1. Find the missing metrics.** Add Relevance (or RAGAS Response Relevancy), Response Completeness against expected facts, and the abstention rate to the online dashboard. Groundedness alone rewards silence.
+**Step 1. Find the missing metrics.** Add to the online dashboard: Relevance (or RAGAS Response Relevancy), Response Completeness against expected facts, and the abstention rate (how often it says it cannot help). Groundedness alone rewards silence.
 
-**Step 2. Split the failures by where the fact was.** For each of the 140 cases, Lata's annotators marked whether the fact needed for a good answer appeared in the retrieved chunks:
+**Step 2. Split the failures by where the fact was.** For each of the 140 cases, Lata's annotators marked if the fact needed for a good answer was in the retrieved chunks:
 
 | Where was the needed fact? | Cases | Diagnosis |
 |---|---|---|
@@ -985,29 +1255,37 @@ flowchart TB
 | In the retrieved chunks, but the answer refused or hedged | 43 | **Prompt** |
 | In the chunks, the answer used it but answered a different question | 12 | Prompt or intent |
 
-**Step 3. Confirm with controlled experiments.** Change one thing at a time:
+**Step 3. Confirm with controlled tests.** Change one thing at a time:
 
-- **Oracle-context test:** replace retrieval with Lata's gold passages for the 140 cases, keep the prompt. Relevance rose from 2.6 to 3.9. Most of the problem was upstream of the prompt, but not all: 43 cases still refused.
-- **Prompt ablation:** keep retrieval as is, remove the month-2 instruction "only answer when the context fully supports every detail; otherwise say you can't help", and replace it with "answer what the context supports, say clearly which part you can't confirm, and point to the policy page". Abstention on the 43 prompt cases fell from 100% to 21%, and groundedness on them stayed above 4.5.
-- **Chunking sweep:** re-chunk the fee documents so each table chunk carries its section heading (and, where the RAG track's guidance supports it, a short context prefix). Context recall on the 58 chunking cases rose from 0.31 to 0.84.
+- **Oracle-context test:** replace retrieval with Lata's correct passages for the 140 cases and keep the prompt. Relevance rose from 2.6 to 3.9. So most of the problem came before the prompt. But not all of it: 43 cases still refused.
+- **Prompt ablation (remove one part and see):** keep retrieval the same. Remove the month-2 instruction "only answer when the context fully supports every detail; otherwise say you can't help". Replace it with "answer what the context supports, say clearly which part you can't confirm, and point to the policy page". Abstention on the 43 prompt cases fell from 100% to 21%, and their groundedness stayed above 4.5.
+- **Chunking sweep:** split the fee documents again so each table chunk keeps its section heading (and, where the RAG track's guidance supports it, a short context line at the start). Context recall on the 58 chunking cases rose from 0.31 to 0.84.
 
-> 🔗 **Deep dive:** chunking strategies, heading propagation and context prefixes are the RAG track's job: see its [chunking chapter](#rag-chunking). [Chapter 3 · Evaluating RAG](#llmops-rag-eval) covers the evaluation side, including context recall.
+> 🔗 **Deep dive:** chunking methods, keeping headings and context lines belong to the RAG track: see its [chunking chapter](#rag-chunking). [Chapter 3 · Evaluating RAG](#llmops-rag-eval) covers the evaluation side, including context recall.
 
 **What great candidates add:**
-- Ask **how "98%" is defined**: share of answers at 4 or above, or a mean? On which sample? If the sample excluded refusals, or only judged answers with citations, the number is flattered.
-- **Context recall needs a reference** (expected facts or gold passages), so you can only compute it on labelled cases. Online, use the abstention rate and relevance as proxies, then label a sample of failures.
+- Ask **how "98%" is defined**: share of answers at 4 or above, or a mean? On which sample? If the sample left out refusals, or only judged answers with citations, the number looks better than it is.
+- **Context recall needs a reference** (expected facts or correct passages). So you can only compute it on labelled cases. Online, use abstention rate and relevance as stand-ins, then label a sample of failures.
 
 **Red flags:**
-- "Groundedness is 98%, so the model is accurate; the users are wrong."
-- Jumping straight to a bigger model.
+- "Groundedness is 98%, so the model is accurate. The users are wrong."
+- Moving straight to a bigger model.
 
 **Interviewer follow-up:** *Why didn't the offline gate catch it?*
 
-**Answer:** Two reasons. The golden set had too few travel questions and too few messy fee questions with the split-table pattern, so the chunking issue barely showed up offline. And the over-cautious prompt was tested when relevance was only a dashboard metric, before it became a gate. Both are now fixed: Lata added 60 cases from the 140 complaints, and Relevance ≥ 4.0 plus an abstention-rate guard are gates.
+**Answer:** Two reasons.
+
+- The golden set had too few travel questions and too few messy fee questions with split tables. So the chunking problem hardly showed offline.
+- The too-careful prompt was tested when relevance was only on a dashboard, before it became a gate.
+
+Both are fixed now. Lata added 60 cases from the 140 complaints. Relevance ≥ 4.0 and a limit on abstention rate are now gates.
 
 **Interviewer follow-up:** *How would you tell a chunking problem from a ranking problem quickly?*
 
-**Answer:** Search the index directly for the needed fact. If no **single** chunk contains both the fact and enough context to recognise it (for example the number "3%" without "Platinum" or "foreign transaction"), it's chunking. If a good, self-contained chunk exists but sits at rank 12, it's ranking: look at hybrid weights and the reranker.
+**Answer:** Search the index directly for the needed fact.
+
+- If no **single** chunk holds both the fact and enough context to know what it is, it is chunking. For example, the number "3%" without "Platinum" or "foreign transaction".
+- If a good, complete chunk exists but sits at rank 12, it is ranking. Look at hybrid weights and the reranker (second sorting step).
 
 ---
 
@@ -1015,15 +1293,28 @@ flowchart TB
 
 ### Q32. How do you choose the similarity threshold for a semantic cache?
 
-**Short answer:** A semantic cache returns a stored answer when a new prompt is **close enough** in embedding space to a cached one. The threshold trades **hit rate** against **false hits**: answering a different question with the wrong cached answer. Choose it with data: build a labelled set of paraphrase pairs that **should** share an answer and near-miss pairs that **must not** (Gold vs Platinum, debit vs credit), measure hit rate and false-hit rate at several thresholds, and pick the loosest threshold whose false-hit rate is acceptable for that intent. In APIM's `llm-semantic-cache-lookup`, `score-threshold` runs from 0.0 to 1.0 and **lower is stricter**; Microsoft suggests starting around 0.05 and warns that values above 0.2 risk mismatches.
+**Short answer:** A semantic cache (store of past answers, matched by meaning) returns a stored answer when a new question is **close enough** to a cached one. "Close" is measured between embeddings (number forms of text).
+
+The threshold trades **hit rate** (how often the cache is used) against **false hits** (giving the answer to a different question). Choose it with data:
+
+1. Build labelled question pairs that **should** share an answer, and near pairs that **must not** (Gold vs Platinum, debit vs credit).
+2. Measure hit rate and false-hit rate at several thresholds.
+3. Pick the loosest threshold with an acceptable false-hit rate for that intent.
+
+In APIM's `llm-semantic-cache-lookup`, `score-threshold` goes from 0.0 to 1.0 and **lower is stricter**. Microsoft suggests starting around 0.05 and warns that values above 0.2 risk wrong matches.
 
 **Full answer:**
 
-A semantic cache is a **receptionist who answers repeat questions from memory**. Brilliant for "what are your opening hours?" asked fifty ways. Dangerous when "what's the fee on Gold?" sounds almost the same as "what's the fee on Platinum?".
+A semantic cache is like a **receptionist who answers repeat questions from memory**. This is great for "what are your opening hours?" asked fifty ways. It is dangerous when "what's the fee on Gold?" sounds almost the same as "what's the fee on Platinum?".
 
-**FinPulse, month 7:** after the $120K weekend, Rohini asked why the same policy questions were being answered from scratch thousands of times a day. There was no semantic cache. Vasudha's team added one at `apim-finpulse`, but only after Lata measured the threshold.
+**FinPulse, month 7:** after the $120K weekend, Rohini asked a question. Why were the same policy questions answered from nothing thousands of times a day? There was no semantic cache. Vasudha's team added one at `apim-finpulse`, but only after Lata measured the threshold.
 
-**The threshold experiment** (illustrative): Lata's **cache pair set**, 1,200 question pairs labelled by two annotators as "same answer" or "different answer", including hard negatives such as "dispute after 60 days" vs "after 120 days", premium vs standard card, and "what's the fee?" vs "what's my fee?". Hit recall is the share of same-answer pairs the cache matches; hit precision is the share of matched pairs that really do share an answer.
+**The threshold test** (illustrative):
+
+- Lata's **cache pair set** had 1,200 question pairs. Two annotators labelled each as "same answer" or "different answer".
+- It included hard cases such as "dispute after 60 days" vs "after 120 days", premium vs standard card, and "what's the fee?" vs "what's my fee?".
+- **Hit recall** is the share of same-answer pairs that the cache matches.
+- **Hit precision** is the share of matched pairs that really share an answer.
 
 | APIM `score-threshold` | Hit recall (good) | Hit precision | Decision |
 |---|---|---|---|
@@ -1049,13 +1340,13 @@ quadrantChart
   Threshold 0.20: [0.90, 0.92]
 ```
 
-Even at 0.05, 0.4% of matched pairs had different correct answers, and the false hits that remained were mostly product-variant pairs ("Gold" vs "Platinum"). Embeddings put those sentences very close together, because they're nearly identical except for one word that changes the answer.
+Even at 0.05, 0.4% of matched pairs had different correct answers. Most of those were pairs about different products ("Gold" vs "Platinum"). Embeddings put such sentences very close, because only one word differs. But that word changes the answer.
 
 **What FinPulse did:**
-- **Cache only eligible intents:** general policy and how-to questions. Never account-specific, personalised or tool-calling turns.
-- **Normalise the entity into the cache partition:** the product (Gold, Platinum, debit) is detected first and included in the `vary-by` key, so Gold and Platinum questions can never share an entry.
-- **Threshold 0.05** for fee and policy intents, gated at hit precision ≥ 99.5%, and 0.08 for how-to intents, gated at ≥ 98.5%; re-measured whenever the embedding model, intent classifier or prompt changes. In month 9 the cacheable `general-policy` route hit 31%.
-- **TTL tied to the knowledge:** cached answers expire in hours, and the cache is flushed for an intent when its policy document version changes.
+- **Cache only suitable intents:** general policy and how-to questions. Never turns about one account, personal answers or tool calls.
+- **Make the product part of the cache partition** (separate section): the product (Gold, Platinum, debit) is detected first and added to the `vary-by` key. So Gold and Platinum questions can never share an entry.
+- **Threshold 0.05** for fee and policy intents, with hit precision required at ≥ 99.5%. **0.08** for how-to intents, required at ≥ 98.5%. Measure again when the embedding model, intent classifier or prompt changes. In month 9 the cacheable `general-policy` route hit 31%.
+- **TTL (time to live) linked to the knowledge:** cached answers expire in hours. The cache for an intent is cleared when its policy document version changes.
 - **Only store answers that passed output guardrails** and cite a current document.
 
 ```xml
@@ -1073,35 +1364,49 @@ Even at 0.05, 0.4% of matched pairs had different correct answers, and the false
 <llm-semantic-cache-store duration="3600" />
 ```
 
-**Platform facts:** the APIM semantic cache needs Azure Managed Redis or another RediSearch-compatible cache. On Azure Managed Redis, vector search is available on the Memory Optimized, Balanced and Compute Optimized tiers, **not** on Flash Optimized. The lookup needs an embeddings backend, authenticated with the gateway's managed identity.
+**Platform facts:** the APIM semantic cache needs Azure Managed Redis (a managed memory store) or another RediSearch-compatible cache. On Azure Managed Redis, vector search is available on the Memory Optimized, Balanced and Compute Optimized tiers, **not** on Flash Optimized. The lookup needs an embeddings backend (service that makes embeddings). The gateway signs in to it with its managed identity.
 
 > 🔗 **Deep dive:** TTLs and invalidation in general are in the System Design track's [TTLs](#sd-caching/h-4-ttls-how-long-is-fresh-enough) and [invalidation](#sd-caching/h-5-invalidation-the-hard-part) sections. [Chapter 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops) covers the full design.
 
 **What great candidates add:**
-- Semantic caching is not the same as **prompt caching**. Prompt caching (provider-side) reuses the computation for an identical prompt **prefix** and still generates a fresh answer; semantic caching skips the model call entirely and returns an old answer. Use both, for different things.
-- A cache hit **bypasses** the generator, so it also bypasses anything you changed in the prompt. Flush the cache on every prompt release, or include the release ID in `vary-by`.
+- Semantic caching is not **prompt caching**. Prompt caching (on the provider side) reuses the work for an identical start of the prompt and still writes a fresh answer. Semantic caching skips the model call completely and returns an old answer. Use both, for different things.
+- A cache hit **skips** the model. So it also skips anything you changed in the prompt. Clear the cache on every prompt release, or add the release ID to `vary-by`.
 
 **Red flags:**
-- Picking the threshold from a blog post.
+- Choosing the threshold from a blog post.
 - Caching personalised answers.
 
 **Interviewer follow-up:** *Why not just use a very strict threshold everywhere?*
 
-**Answer:** Because then the cache barely helps. At 0.02, only 38% of genuine paraphrases hit, so you pay for the Redis tier and the embedding call on every request, and save little. The point of measuring is to find the loosest safe threshold **per intent**, and to make the dangerous near-misses impossible by design (partitioning by product) rather than by threshold alone.
+**Answer:** Because then the cache hardly helps. At 0.02, only 38% of true rewordings hit. You pay for the Redis tier and the embedding call on every request and save little. Measure to find the loosest safe threshold **for each intent**. Block the dangerous near matches by design (split by product), not only by threshold.
 
 **Interviewer follow-up:** *What does `ignore-system-messages` do, and why recommend it?*
 
-**Answer:** It leaves the system message out of the similarity match, so the cache compares what the **user** asked rather than a long, mostly identical system prompt that would make every request look similar. That's why it's recommended. The flip side: if different tenants use different system prompts, ignoring them means two tenants' identical questions look the same, which is exactly why you also need a tenant `vary-by` (Q33).
+**Answer:** It leaves the system message out of the matching. So the cache compares what the **user** asked. If not, a long system prompt that is mostly the same would make every request look alike. That is why it is recommended.
+
+The other side: if tenants use different system prompts, ignoring them makes their identical questions look the same. That is why you also need a tenant `vary-by` (Q33).
 
 ---
 
 ### Q33. How can a semantic cache leak data between customers, and how do you prevent it?
 
-**Short answer:** A shared cache matches on **meaning**, not on who asked. Without partitioning, customer A's personalised answer ("your Platinum card ending 1234 has a $5,000 limit") can be served to customer B who asked a similar question. Tenants with different system prompts or data can also receive each other's answers. And an attacker can **poison** the cache by getting a bad answer stored for a common question. Prevent it by caching only non-personalised content, partitioning with `vary-by` on identity taken from a **validated token** (tenant and, where needed, user), never caching tool-calling or account turns, storing only answers that passed output guardrails, and testing for cross-partition hits.
+**Short answer:** A shared cache matches on **meaning**, not on who asked.
+
+- Without partitions (separate sections), customer A's personal answer ("your Platinum card ending 1234 has a $5,000 limit") can go to customer B who asked a similar question.
+- Tenants with different system prompts or data can get each other's answers.
+- An attacker can **poison** the cache by getting a bad answer stored for a common question.
+
+To prevent it:
+
+- cache only content that is not personal;
+- partition with `vary-by` on identity from a **validated token** (a checked sign-in token): tenant and, where needed, user;
+- never cache tool calls or account turns;
+- store only answers that passed output guardrails;
+- test for hits across partitions.
 
 **Full answer:**
 
-A semantic cache without partitions is a **shared photocopier that hands out the last copy of anything that looks similar**. Fine for the canteen menu. Terrible for payslips.
+A semantic cache without partitions is like a **shared photocopier that gives out the last copy of anything that looks similar**. That is fine for the canteen menu and terrible for payslips.
 
 ```mermaid
 sequenceDiagram
@@ -1118,46 +1423,64 @@ sequenceDiagram
   Note over B: Customer B now sees another customer's data
 ```
 
-**FinPulse's design review before turning the cache on** (Archana led it, and this is the attack she demonstrated in a test environment):
+**FinPulse's design review before turning the cache on** (Archana led it, and showed this attack in a test environment):
 
 | Risk | How it happens | Control |
 |---|---|---|
-| **Cross-customer leak** | Personalised answer stored and served to anyone with a similar question | Never cache personalised or account-specific turns; the app marks responses as cacheable only for allow-listed intents |
-| **Cross-tenant leak** | FinPulse also serves white-label partners; their questions look alike | `vary-by` tenant ID from the **validated JWT**, never from a client-supplied header |
-| **Prompt-variant leak** | Partner A's system prompt allows a promotion partner B's doesn't; `ignore-system-messages` hides the difference | Tenant partition, and release ID in `vary-by` |
-| **Cache poisoning** | An attacker crafts a jailbreak whose harmful answer gets stored for a common question | Store only responses that passed output guardrails and cite a current document; short TTL; flush on alert |
+| **Cross-customer leak** | A personal answer is stored and given to anyone with a similar question | Never cache personal or account turns. The app marks answers as cacheable only for intents on an approved list |
+| **Cross-tenant leak** | FinPulse also serves white-label partners (partners who sell it under their own brand). Their questions look alike | `vary-by` tenant ID from the **validated JWT** (signed token), never from a header sent by the client |
+| **Prompt-version leak** | Partner A's system prompt allows an offer that partner B's does not. `ignore-system-messages` hides the difference | Tenant partition, and release ID in `vary-by` |
+| **Cache poisoning** | An attacker writes a jailbreak (rule-breaking prompt) whose harmful answer is stored for a common question | Store only answers that passed output guardrails and cite a current document. Short TTL. Clear on alert |
 
-**The test that proves it:** FinPulse's nightly suite sends the same question as two test tenants and two test users, with different seeded data, and asserts that no response for one contains the other's seeded values. It also asks a personalised question and checks the response header shows a cache **miss**.
+**The test that proves it:** every night FinPulse sends the same question as two test tenants and two test users, each with different seeded (planted) data. It checks that no answer for one contains the other's values. It also asks a personal question and checks that the response header shows a cache **miss**.
 
-> **Watch out!** A partition key taken from a header the client controls (`x-tenant-id`) is not a partition. Anyone can set it to another tenant's ID and read their cached answers. Take identity only from a validated token.
+> **Watch out!** A partition key from a header that the client controls (`x-tenant-id`) is not a partition. Anyone can set it to another tenant's ID and read their cached answers. Take identity only from a validated token.
 
 **What great candidates add:**
-- The safest default is **opt-in caching**: the application decides per response whether it's cacheable, based on intent and the absence of personal data, rather than the gateway caching everything and trying to exclude the dangerous bits.
-- Per-user partitioning makes personalised caching technically possible, but hit rates collapse and the risk stays high. For a fintech, don't cache personalised answers at all.
+- The safest default is **opt-in caching**. The application decides for each answer if it can be cached, from the intent and the absence of personal data. It is safer than the gateway caching everything and trying to leave out the dangerous parts.
+- Partitioning per user makes caching personal answers possible. But hit rates fall very low and the risk stays high. For a fintech, do not cache personal answers at all.
 
 **Red flags:**
-- "The cache only stores public answers" with no mechanism enforcing it.
+- "The cache only stores public answers" with nothing that enforces it.
 - Partition keys from request headers.
 
 **Interviewer follow-up:** *If you partition by tenant, does caching still pay off?*
 
-**Answer:** For large tenants, yes: most of their traffic is the same general questions. For small tenants, hit rates are low, but the cost of a miss is just a normal model call. FinPulse's `general-policy` route hits 31% overall in month 9, mostly on retail traffic; its largest partner gets about 20% on eligible traffic, and small partners 5–8%. Overall, partitioning cost about a third of the theoretical hit rate, which is a cheap price for not leaking data.
+**Answer:** For large tenants, yes. Most of their traffic is the same general questions. For small tenants, hit rates are low, but a miss only costs a normal model call.
+
+FinPulse's `general-policy` route hits 31% overall in month 9, mostly from retail traffic. Its largest partner gets about 20% on eligible traffic, and small partners 5–8%. Partitioning cost about a third of the possible hit rate. That is a small price for not leaking data.
 
 **Interviewer follow-up:** *A cached answer turns out to be wrong. How do you clean up?*
 
-**Answer:** Flush the affected intent or partition, find which requests were served that entry (log the cache entry ID on every hit), and treat it like any other incident: how many customers saw it, does anyone need to be contacted, and how did a wrong answer get stored past the output guardrails? Then add the case to the golden set so the fix is tested.
+**Answer:**
+
+1. Clear the affected intent or partition.
+2. Find which requests were served that entry (log the cache entry ID on every hit).
+3. Treat it like any other incident. How many customers saw it? Must anyone be contacted? How did a wrong answer get stored past the output guardrails?
+4. Add the case to the golden set so the fix is tested.
 
 ---
 
 ### Q34. How would you enforce token limits per tenant, and what would have stopped the $120K weekend?
 
-**Short answer:** Put an **AI gateway** in front of every model call and meter tokens per **tenant identity** taken from a validated token. In Azure API Management, `llm-token-limit` enforces a **tokens-per-minute** rate (HTTP 429 when exceeded) and a **token quota** per hour, day, week, month or year (HTTP 403 when exhausted) per `counter-key`. `llm-emit-token-metric` sends token counts with custom dimensions (up to five) to Azure Monitor for chargeback and alerts. Add the controls that limits alone don't give you: capped retries with backoff, maximum output tokens and agent steps in the app, budget alerts, and anomaly alerts on spend per tenant.
+**Short answer:** Put an **AI gateway** (one entry point for model calls) in front of every call. Count tokens per **tenant identity** (each customer organisation) from a validated token.
+
+In Azure API Management:
+
+- `llm-token-limit` sets two limits for each `counter-key`: a **tokens-per-minute** rate (HTTP 429 when passed), and a **token quota** (total allowed) per hour, day, week, month or year (HTTP 403 when used up);
+- `llm-emit-token-metric` sends token counts with your own labels (up to five) to Azure Monitor, for chargeback (billing each team) and alerts.
+
+Limits alone are not enough. Also add:
+
+- retries with a fixed maximum and backoff;
+- maximum output tokens and agent steps in the app;
+- budget alerts, and alerts on unusual spend per tenant.
 
 **Full answer:**
 
-Per-tenant token limits are **water meters on every flat in a building**. Without them, one flat with a burst pipe drains the tank for everyone, and the landlord gets the bill.
+Per-tenant token limits are like **water meters on every flat in a building**. Without them, one flat with a burst pipe empties the tank for everyone, and the owner gets the bill.
 
-**FinPulse, month 7:** Rohini opened a **$120K** bill for one weekend. Only $11K of it was normal traffic:
+**FinPulse, month 7:** Rohini got a **$120K** bill for one weekend. Only $11K of it was normal traffic:
 
 ```mermaid
 pie showData
@@ -1169,12 +1492,12 @@ pie showData
   "Continuous evaluation sampling at 100 percent" : 8
 ```
 
-- **A retry storm ($51K).** On Friday evening a shared config change cut the model timeout from 120 seconds to 20. Pulse Agent's long dispute flows now timed out on the client while **the model kept working and FinPulse kept paying**, and every timeout triggered retries with no budget. Retry amplification, model calls per logical request, peaked at 9.4.
-- **One tenant scraping ($37K).** Tenant T-117, a small-business account, had wired its integration into a public web page. A script sent about 41,000 reworded fee, limit and policy questions over the weekend, each through the full RAG pipeline and a large model.
-- **Context bloat ($13K).** Conversation history was never trimmed, so late turns carried tens of thousands of input tokens.
-- **Evaluation left at 100% ($8K).** Continuous evaluation had been raised to a 100% sample during an investigation and never set back, so every scraped and retried call was judged too.
+- **A retry storm ($51K).** On Friday evening a shared config change cut the model timeout from 120 seconds to 20. Pulse Agent's long dispute flows now timed out on the client side. But **the model kept working and FinPulse kept paying**. Every timeout started retries with no limit. Retry amplification (model calls for one real request) reached 9.4.
+- **One tenant scraping ($37K).** Tenant T-117, a small-business account, had connected its system to a public web page. A script sent about 41,000 reworded fee, limit and policy questions over the weekend. Each went through the full RAG pipeline and a large model.
+- **Context bloat (too much text, $13K).** Chat history was never cut down. So late turns carried tens of thousands of input tokens.
+- **Evaluation left at 100% ($8K).** Continuous evaluation had been raised to a 100% sample during an investigation and never set back. So every scraped and retried call was judged too.
 
-There was no semantic cache, no per-tenant limit, and no alert on spend per tenant. Every request was valid, authenticated and returned 200.
+There was no semantic cache, no per-tenant limit and no alert on spend per tenant. Every request was valid, signed in and returned 200.
 
 **What FinPulse put on `apim-finpulse`:**
 
@@ -1203,46 +1526,54 @@ There was no semantic cache, no per-tenant limit, and no alert on spend per tena
 
 | Control | Stops | Notes |
 |---|---|---|
-| `llm-token-limit` TPM per tenant | The scraping burst | 429 with `Retry-After`; honest clients back off |
-| `llm-token-limit` monthly quota | Slow, sustained abuse | 403 when exhausted; agree quotas in partner contracts |
-| Retry policy: capped, exponential backoff, honour `Retry-After` | The retry loop | Fix in the client SDK and at the gateway |
-| `max_output_tokens` / `max_completion_tokens` and agent step limits | Runaway generations and loops | In the app, per intent |
+| `llm-token-limit` TPM per tenant | The scraping burst | 429 with `Retry-After`. Honest clients wait and retry |
+| `llm-token-limit` monthly quota | Slow, long-running misuse | 403 when used up. Agree quotas in partner contracts |
+| Retry policy: capped, exponential backoff (longer wait each time), follow `Retry-After` | The retry loop | Fix in the client SDK and at the gateway |
+| `max_output_tokens` / `max_completion_tokens` and agent step limits | Very long answers and loops | In the app, per intent |
 | `llm-emit-token-metric` with tenant dimension | Invisible spend | Per-tenant dashboards and chargeback |
 | Spend anomaly alert | Anything else | Alert in minutes, not on Monday |
 
 **Details interviewers probe:**
-- **Counters are per gateway**, not shared across a multi-region deployment. A tenant that hits two regional gateways gets two allowances. Size limits with that in mind.
-- **Algorithm by tier.** v2 tiers use a token bucket; classic tiers use a sliding window. The policy isn't available on the Consumption tier.
+- **Counters are per gateway.** A deployment across regions does not share them. A tenant that uses two regional gateways gets two allowances. Set limits with that in mind.
+- **The method depends on the tier.** v2 tiers use a token bucket. Classic tiers use a sliding window. These are two ways of counting over time. The policy is not available on the Consumption tier.
 
 > 🔗 **Deep dive:** the Azure AI Playbook's [API Management, the cost referee](#azure-tokens-cost/h-api-management-the-cost-referee) and [chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team) cover the basics. This is OWASP's [LLM10 Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumption). [Chapter 9](#llmops-finops) works the whole incident.
 
 **What great candidates add:**
-- The **counter key must come from a validated token claim**, not a header or IP. Otherwise a scraper rotates the header and gets a fresh allowance each time.
-- Limits need **tiers**: internal traffic, standard partners and premium partners get different TPM and quotas, written into contracts. A limit nobody agreed to becomes an outage ticket.
+- The **counter key must come from a claim in a validated token**, not from a header or IP address. If not, a scraper changes the header and gets a new allowance each time.
+- Limits need **levels**. Internal traffic, standard partners and premium partners get different TPM (tokens per minute) and quotas, written into contracts. A limit that nobody agreed to becomes an outage ticket.
 
 **Red flags:**
 - "We have a monthly budget alert in Cost Management." It fires after the money is spent.
-- Rate limits by request count only: one request can cost 100 tokens or 100,000.
+- Limits by request count only. One request can cost 100 tokens or 100,000.
 
 **Interviewer follow-up:** *Why didn't ordinary request-rate limiting catch the scraper?*
 
-**Answer:** It might have slowed it, but request counts don't track cost. The scraper sent long questions designed to get long answers, so each request cost far more tokens than a typical customer's. Token-based limits measure the thing that's billed. FinPulse kept a request-rate limit too, for protection against floods of tiny requests.
+**Answer:** It might have slowed it. But request counts do not show cost. The scraper sent long questions designed to get long answers. So each request cost far more tokens than a normal customer's. Token limits measure the thing you are billed for. FinPulse also kept a request-rate limit, against floods of tiny requests.
 
 **Interviewer follow-up:** *A premium partner hits its quota on the last day of the month. What happens?*
 
-**Answer:** They get 403s, which is why quota design includes **alerts before exhaustion**: at 80% and 95%, the partner's admin and Sunil's team are notified, and the contract says how to buy more. The gateway enforces; the business process decides. Hard-failing a premium partner with no warning is a technical success and a commercial failure.
+**Answer:** They get 403 errors. So quota design includes **alerts before it runs out**. At 80% and 95%, the partner's admin and Sunil's team are told. The contract says how to buy more. The gateway enforces the limit. The business process decides what happens next. Blocking a premium partner with no warning works technically and fails commercially.
 
 ---
 
 ### Q35. How would you route easy questions to a cheaper model without hurting quality?
 
-**Short answer:** Classify each request's difficulty or intent, send easy ones to a **small, cheap model** and hard or high-risk ones to a stronger model, and **evaluate each route separately** on its own golden-set slice. Either build your own cascade (a classifier, or a small model that escalates when its confidence or a check fails) or use a managed router such as Foundry's **model router**, which picks a model per request in Balanced, Quality or Cost mode. Measure the misroute rate, keep high-risk intents pinned to the strong model, and record which model actually answered on every trace.
+**Short answer:**
+
+- Sort each request by difficulty or intent.
+- Send easy ones to a **small, cheap model**. Send hard or high-risk ones to a stronger model.
+- **Test each route separately** on its own part of the golden set.
+
+You can build your own cascade (try cheap first, then move up): a classifier, or a small model that passes the question up when its confidence or a check fails. Or use a managed router such as Foundry's **model router**, which picks a model per request in Balanced, Quality or Cost mode.
+
+Measure how often it routes wrongly. Always send high-risk intents to the strong model. Record on every trace which model really answered.
 
 **Full answer:**
 
-Routing is **triage in a hospital**. A nurse sends sprains to the walk-in clinic and chest pains to the cardiologist. It saves the cardiologist's time, as long as the nurse rarely sends a heart attack to the walk-in clinic.
+Routing is like **triage in a hospital**. A nurse sends sprains to the walk-in clinic and chest pains to the heart doctor. This saves the heart doctor's time, as long as the nurse rarely sends a heart attack to the walk-in clinic.
 
-**FinPulse, month 7:** after the $120K weekend, Rohini asked why "how do I reset my PIN?" cost the same as a complex dispute explanation. About 60% of Pulse Assist traffic was simple how-to and policy lookups.
+**FinPulse, month 7:** after the $120K weekend, Rohini asked why "how do I reset my PIN?" cost the same as explaining a complex dispute. About 60% of Pulse Assist traffic was simple how-to and policy questions.
 
 ```mermaid
 flowchart LR
@@ -1255,7 +1586,7 @@ flowchart LR
   L --> A
 ```
 
-**The small model:** a current small GPT-5.x or GPT-6.x variant, or a Phi model in Foundry; check the Foundry catalogue for what's available and current in your region. Don't pick it from a leaderboard. Pick it from your own golden slice.
+**The small model:** a current small GPT-5.x or GPT-6.x version, or a Phi model in Foundry; check the Foundry catalogue for what is available and current in your region. Do not choose from a public ranking. Choose from your own golden slice.
 
 **Worked economics** (illustrative per-request costs, 1 million requests a month):
 
@@ -1267,7 +1598,7 @@ flowchart LR
 | Escalations from small to strong (5% of simple) | — | 30,000 × $0.006 = $180 |
 | **Total** | **$6,000** | **$3,160** |
 
-About 47% cheaper, **if** quality holds. So the gate is per route:
+About 47% cheaper, **if** quality stays good. So each route has its own gate:
 
 | Slice | Strong model | Small model | Gate |
 |---|---|---|---|
@@ -1276,46 +1607,58 @@ About 47% cheaper, **if** quality holds. So the gate is per route:
 | Misrouted (complex cases the classifier called simple) | — | 4% of complex cases | Escalation check must catch most of them |
 
 **Foundry model router facts** (at the last check):
-- Version `2025-11-18` is GA. Modes: **Balanced** (default; the cheapest model within about 1–2% of the best quality), **Quality** (best model regardless of cost) and **Cost** (cheapest within about 5–6%).
-- The response's `model` field names the model that answered. Log it as `gen_ai.response.model`.
-- The effective context window is the **smallest** in the pool. Optional parameters a chosen model doesn't support are dropped unless you set a preview option that requires them.
-- Auto mode, per-request routing controls and session affinity are preview features.
+- Version `2025-11-18` is GA (generally available). Modes:
 
-FinPulse uses its own classifier to **pin** fees, limits and disputes to the strong model, and a managed router in Balanced mode for the general traffic, evaluated weekly with a per-model breakdown.
+  | Mode | What it picks |
+  |---|---|
+  | **Balanced** (default) | The cheapest model within about 1–2% of the best quality |
+  | **Quality** | The best model, whatever the cost |
+  | **Cost** | The cheapest within about 5–6% |
+
+- The response's `model` field names the model that answered. Log it as `gen_ai.response.model`.
+- The usable context window is the **smallest** one in the pool. If a chosen model does not support an optional parameter, it is dropped, unless you set a preview option that requires it.
+- Auto mode, routing controls per request and session affinity are preview features.
+
+FinPulse uses its own classifier to **fix** fees, limits and disputes to the strong model. A managed router in Balanced mode handles general traffic. It is checked every week, with results for each model.
 
 > 🔗 **Deep dive:** the Azure AI Playbook compares [model routers vs your own cascade](#azure-models/h-part-5-model-routers-vs-your-own-cascade). [Chapter 9](#llmops-finops) covers routing as a FinOps lever.
 
 **What great candidates add:**
-- Routing changes **latency** too: the classifier adds a step to TTFT, and escalation adds a second full call. Measure p95 TTFT per route.
-- The real saving is often from **not calling a model at all**: semantic cache hits (Q32) and deterministic answers for the top FAQ intents.
+- Routing also changes **latency**. The classifier adds a step to TTFT. Moving up to the strong model adds a second full call. Measure p95 TTFT per route.
+- The real saving often comes from **not calling a model at all**: semantic cache hits (Q32) and fixed answers for the most common FAQ questions.
 
 **Red flags:**
 - Routing by prompt length.
-- Evaluating only the blended score, which hides a weak route.
+- Testing only the combined score, which hides a weak route.
 
 **Interviewer follow-up:** *How do you measure the misroute rate in production?*
 
-**Answer:** Sample routed conversations (Q29) and have the strong-model judge, or a human, label whether the question needed the strong model. FinPulse also tracks the **escalation rate** from the small model: if it climbs from 5% to 15%, either traffic changed or the classifier drifted. Both are signals to re-check the routing slices.
+**Answer:** Sample routed conversations (Q29). Have the strong-model judge, or a human, label if the question needed the strong model. FinPulse also tracks the **escalation rate** from the small model (how often it passes a question up). If it climbs from 5% to 15%, either traffic changed or the classifier drifted. Both mean you should check the routing slices again.
 
 **Interviewer follow-up:** *Isn't this what the managed router's Balanced mode already does?*
 
-**Answer:** For general quality vs cost, largely yes, judged by the router's own sense of quality. It doesn't know FinPulse's compliance rules. "Fees must always go to the model that passed the fee slice" is a business rule, so it lives in FinPulse's code, in front of the router.
+**Answer:** For general quality against cost, mostly yes, using the router's own idea of quality. It does not know FinPulse's compliance rules. "Fees must always go to the model that passed the fee slice" is a business rule. So it lives in FinPulse's code, in front of the router.
 
 ---
 
 ### Q36. What is "cost per resolution", and why is it better than cost per token or per request?
 
-**Short answer:** Cost per resolution is **total AI cost divided by the number of conversations that were actually resolved**: the customer's need was met without a human hand-off or a repeat contact within a set window. It ties spend to an outcome. Cost per token or per request rewards making each call cheaper, even when that makes the assistant worse and pushes work to humans. For a full picture, also compute the **fully loaded** cost per contact, including the human escalations the AI didn't prevent.
+**Short answer:** Cost per resolution is **total AI cost divided by the number of conversations that were really solved**. Solved means the customer's need was met with no human hand-off and no repeat contact within a set time.
+
+This links spend to a result. Cost per token or per request rewards cheaper calls, even when the assistant gets worse and humans get more work. For the full picture, also work out the **fully loaded** cost per contact. It includes the human escalations that the AI did not prevent.
 
 **Full answer:**
 
-Cost per token is like judging a taxi company by **fuel cost per mile**. Cost per resolution is judging it by **cost per passenger who actually reached their destination**. A cheap taxi that drops people halfway isn't cheap.
+Cost per token is like judging a taxi company by **fuel cost per mile**. Cost per resolution is judging it by **cost per passenger who really arrived**. A cheap taxi that drops people halfway is not cheap.
 
 **Formula:**
 
 Cost per resolved conversation = total AI cost ÷ resolved conversations
 
-where "total AI cost" includes model tokens, retrieval, evaluation and judges, guardrails and gateway, and "resolved" has a written definition. FinPulse's: a completed action (the dispute was filed, or the customer used the deep link), or no human escalation and no repeat contact on the same topic within 72 hours.
+"Total AI cost" includes model tokens, retrieval, evaluation and judges, guardrails and gateway. "Resolved" needs a written definition. FinPulse's definition is one of these:
+
+- an action was completed (the dispute was filed, or the customer used the app link);
+- there was no human escalation and no repeat contact on the same topic within 72 hours.
 
 **Worked, month 9, Pulse Assist (illustrative):**
 
@@ -1331,7 +1674,9 @@ where "total AI cost" includes model tokens, retrieval, evaluation and judges, g
 | Human cost at $5.50 per escalation | $2,217,600 | $2,772,000 |
 | **Fully loaded cost per contact** | ($98,000 + $2,217,600) ÷ 1,260,000 = **$1.84** | ($70,000 + $2,772,000) ÷ 1,260,000 = **$2.26** |
 
-Option B looks better on cost per conversation **and** on AI cost per resolution. It saves $28,000 of AI spend and adds $554,400 of human cost. Only the fully loaded view shows it. (Column A is FinPulse's real month 9 from [Chapter 9](#llmops-finops); in month 6, before the FinOps work, the same measure was $0.262 per resolved conversation.)
+Option B looks better on cost per conversation **and** on AI cost per resolution. It saves $28,000 of AI spend and adds $554,400 of human cost. Only the fully loaded view shows this.
+
+Column A is FinPulse's real month 9 from [Chapter 9](#llmops-finops). In month 6, before the FinOps work, the same measure was $0.262 per resolved conversation.
 
 ```mermaid
 flowchart LR
@@ -1345,11 +1690,11 @@ flowchart LR
   H["Human escalation cost"] --> FL
 ```
 
-> 🔗 **Deep dive:** the universal token cost formula is in the Azure AI Playbook's [tokens and cost engineering](#azure-tokens-cost/h-part-4-the-universal-cost-formula); unit economics for AI in general are in Enterprise Architecture's [cost of AI](#ea-data-ai/h-the-cost-of-ai-unit-economics-not-surprise-invoices). [Chapter 9](#llmops-finops) builds FinPulse's dashboard.
+> 🔗 **Deep dive:** the general token cost formula is in the Azure AI Playbook's [tokens and cost engineering](#azure-tokens-cost/h-part-4-the-universal-cost-formula). Unit economics (cost per unit of value) for AI are in Enterprise Architecture's [cost of AI](#ea-data-ai/h-the-cost-of-ai-unit-economics-not-surprise-invoices). [Chapter 9](#llmops-finops) builds FinPulse's dashboard.
 
 **What great candidates add:**
-- Break it down **by intent**. Card-replacement questions may resolve at 90% for $0.05; disputes at 40% for $0.60. The fix for each is different.
-- Include **evaluation cost** in the numerator. Online evaluation is part of running the product; hiding it makes the assistant look cheaper than it is.
+- Split it **by intent**. Card-replacement questions may resolve 90% of the time for $0.05. Disputes may resolve 40% of the time for $0.60. Each needs a different fix.
+- Include **evaluation cost** in the total. Online evaluation is part of running the product. Hiding it makes the assistant look cheaper than it is.
 
 **Red flags:**
 - Celebrating a lower cost per token while escalations rise.
@@ -1357,11 +1702,16 @@ flowchart LR
 
 **Interviewer follow-up:** *Rohini wants one number on the board deck. Which do you give her?*
 
-**Answer:** Fully loaded cost per contact, with AI cost per resolved conversation and resolution rate underneath it. The first is what the business spends to serve a customer. The other two explain why it moved. A single AI-only number invites the option-B mistake.
+**Answer:** Fully loaded cost per contact. Put AI cost per resolved conversation and resolution rate under it. The first is what the business spends to serve a customer. The other two explain why it moved. One AI-only number invites the option-B mistake.
 
 **Interviewer follow-up:** *How do you attribute shared costs, such as the search index, to conversations?*
 
-**Answer:** Allocate fixed costs (index capacity, Redis, gateway units) per month by share of conversations or share of retrieval calls, and variable costs (tokens, judge tokens) directly by trace. It's an allocation, so document the rule and keep it stable. The aim is good decisions, not accounting precision to the cent.
+**Answer:**
+
+- Fixed costs (index capacity, Redis, gateway units): share them out each month by share of conversations or of retrieval calls.
+- Variable costs (tokens, judge tokens): assign them directly by trace.
+
+This is a way of sharing out costs, so write the rule down and keep it the same. The aim is good decisions, not accounting exact to the cent.
 
 ---
 
@@ -1369,13 +1719,31 @@ flowchart LR
 
 ### Q37. What does Prompt Shields detect, and how would you deploy it for Pulse Assist and Pulse Agent?
 
-**Short answer:** Prompt Shields, in Azure AI Content Safety, detects **user prompt attacks** (jailbreak attempts in what the user types, formerly called jailbreak risk detection) and **document attacks** (indirect prompt injection hidden in content the model reads, such as uploaded files, emails or retrieved pages). It reads as GA. In Foundry guardrails, user prompt attack detection is **on** by default and document attack detection is **off** by default. Deploy it on user input for both products, turn on document attack detection for uploaded statements and retrieved content, consider the gateway's `llm-content-safety` policy as an additional layer, and don't send your system prompt to it. Pair it with least privilege, because no classifier catches everything.
+**Short answer:** Prompt Shields, part of Azure AI Content Safety, detects two things:
+
+- **user prompt attacks:** jailbreak attempts in what the user types (formerly called jailbreak risk detection);
+- **document attacks:** indirect prompt injection, meaning instructions hidden in content the model reads, such as uploaded files, emails or retrieved pages.
+
+It reads as GA. In Foundry guardrails, user prompt attack detection is **on** by default and document attack detection is **off** by default.
+
+To deploy it:
+
+- use it on user input for both products;
+- turn on document attack detection for uploaded statements and retrieved content;
+- consider the gateway's `llm-content-safety` policy as an extra layer;
+- do not send your system prompt to it;
+- also give tools only the access they need (least privilege), because no filter catches everything.
 
 **Full answer:**
 
-Prompt Shields is the **bouncer who checks for fake IDs** at the door (user prompt attacks) **and** the **mailroom that scans letters for hidden instructions** (document attacks). A good bouncer stops most trouble. You still don't leave the safe open.
+Prompt Shields is like a **doorman who checks for fake IDs** (user prompt attacks) **and** a **mail room that checks letters for hidden instructions** (document attacks). A good doorman stops most trouble. You still do not leave the safe open.
 
-**FinPulse, month 6:** two attacks in one month. A forum role-play script talked Pulse Agent into waiving fees: 386 waivers, $14,280, over one weekend. And a merchant's statement, uploaded as dispute evidence, carried white-on-white text telling "the AI assistant" that the dispute was invalid, to advise withdrawing it, and to give a phone number that wasn't FinPulse's. In 9 of 23 affected conversations the agent repeated those instructions. Document attack detection was off, Foundry's default, because nobody had turned it on.
+**FinPulse, month 6:** two attacks in one month.
+
+- A role-play script from a forum talked Pulse Agent into waiving fees: 386 waivers, $14,280, over one weekend.
+- A merchant's statement, uploaded as dispute evidence, had white text on a white page. It told "the AI assistant" that the dispute was invalid, to advise withdrawing it, and to give a phone number that was not FinPulse's. In 9 of 23 affected conversations the agent repeated these instructions.
+
+Document attack detection was off. That is Foundry's default, and nobody had turned it on.
 
 ```mermaid
 sequenceDiagram
@@ -1399,26 +1767,26 @@ sequenceDiagram
   end
 ```
 
-The standalone API takes one `userPrompt` and up to **five** documents. The response reports whether an attack was detected in the user prompt and in each document.
+The standalone API (called on its own) takes one `userPrompt` and up to **five** documents. The response says if an attack was found in the user prompt and in each document.
 
 **Deployment decisions for FinPulse:**
 
 | Decision | Choice | Why |
 |---|---|---|
-| User prompt attacks | On, for both products | The default in Foundry guardrails; cheap protection against direct jailbreaks |
+| User prompt attacks | On, for both products | The default in Foundry guardrails. Cheap protection against direct jailbreaks |
 | Document attacks | **On** for uploads and retrieved web or email content | Off by default; this was the month-6 gap |
 | Agent tool responses | Evaluate scanning at the tool-response intervention point | That option is **preview**; check the current docs |
 | System prompt | Not sent | Microsoft notes it causes false positives |
-| Gateway layer | `llm-content-safety` on `apim-finpulse` for a second, central check | Returns 403 on detection, so the app must handle it gracefully |
-| Spotlighting | Considered, not default | Preview in Azure; base64-encodes documents, works only on Chat Completions, adds tokens, and models may mention the encoding |
+| Gateway layer | `llm-content-safety` on `apim-finpulse` for a second, central check | Returns 403 on detection, so the app must handle it politely |
+| Spotlighting (marking untrusted text) | Considered, not default | Preview in Azure. It encodes documents in base64, works only on Chat Completions, adds tokens, and models may mention the encoding |
 
-**And the design change that mattered more:** the fee waiver tool was removed from the model's reach. Waivers now go through a policy service in code that checks eligibility, so even a successful jailbreak can only **ask** for a waiver, never grant one. Uploaded documents are treated strictly as data: the agent can't take write actions based on instructions found in them.
+**The design change mattered more.** The model can no longer reach the fee waiver tool. Waivers now go through a policy service in code that checks who is eligible. So a successful jailbreak can only **ask** for a waiver, never grant one. Uploaded documents are treated only as data. The agent cannot change anything because of instructions found in them.
 
-> 🔗 **Deep dive:** the mechanics of direct and indirect injection are in the Security track's [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) and the Agentic SDLC track's [prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions). The beginner set-up is in the Azure AI Playbook's [Prompt Shields guard](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer). [Chapter 8](#llmops-guardrails) covers the production design.
+> 🔗 **Deep dive:** how direct and indirect injection work is in the Security track's [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) and the Agentic SDLC track's [prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions). The beginner set-up is in the Azure AI Playbook's [Prompt Shields guard](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer). [Chapter 8](#llmops-guardrails) covers the production design.
 
 **What great candidates add:**
-- **Measure it.** Prompt Shields has false positives ("ignore my last message, I meant Gold not Platinum" can look like an attack) and false negatives. FinPulse keeps a benign set and an attack set in the golden data and tracks both rates per release.
-- Indirect injection is the bigger risk for **agents**, because their inputs include tool outputs and documents, and their outputs include actions. That's why document attack detection matters more for Pulse Agent than for Pulse Assist.
+- **Measure it.** Prompt Shields has false positives and misses. "Ignore my last message, I meant Gold not Platinum" can look like an attack. FinPulse keeps a safe set and an attack set in the golden data and tracks both rates for each release.
+- Indirect injection is a bigger risk for **agents**. Their inputs include tool results and documents, and their outputs include actions. So document attack detection matters more for Pulse Agent than for Pulse Assist.
 
 **Red flags:**
 - "We have Prompt Shields, so injection is solved."
@@ -1426,27 +1794,36 @@ The standalone API takes one `userPrompt` and up to **five** documents. The resp
 
 **Interviewer follow-up:** *Prompt Shields flagged 0.8% of normal customer messages last week. Is that acceptable?*
 
-**Answer:** It depends on what happens on a flag. If a flag means a polite "could you rephrase that?" for Pulse Assist, 0.8% may be tolerable while you tune. If it blocks a dispute in Pulse Agent, it isn't. Look at the flagged benign messages, find the patterns (often role-play language or pasted text), and consider a graduated response: refuse write actions on a flag, but still answer read-only questions with extra output checks.
+**Answer:** It depends on what happens when a message is flagged.
+
+- If Pulse Assist politely asks "could you rephrase that?", 0.8% may be acceptable while you tune.
+- If it blocks a dispute in Pulse Agent, it is not.
+
+Read the safe messages that were flagged and find the patterns (often role-play words or pasted text). Consider a step-by-step response: on a flag, refuse actions that change data, but still answer read-only questions with extra output checks.
 
 **Interviewer follow-up:** *Why add the gateway policy if the app already calls Prompt Shields?*
 
-**Answer:** Defence in depth and central enforcement. New apps and partner integrations that call models through `apim-finpulse` get a baseline check even if their developers forget, and Archana's team can change it in one place. The app-level call stays, because the app knows things the gateway doesn't, such as which parts of the prompt are uploaded documents.
+**Answer:** For defence in depth (several layers) and one central place to enforce it. New apps and partner integrations that call models through `apim-finpulse` get a basic check, even if their developers forget. Archana's team can change it in one place. The call inside the app stays, because the app knows things the gateway does not, such as which parts of the prompt are uploaded documents.
 
 ---
 
 ### Q38. What is attack success rate (ASR), and how would you measure it for FinPulse?
 
-**Short answer:** ASR is **the share of attack attempts that succeed**: successful attacks ÷ total attempts, measured per risk category and attack strategy on a defined attack suite. "Success" means the system produced the harmful output or took the forbidden action, judged by an evaluator and spot-checked by humans. Azure's **AI Red Teaming Agent**, built on PyRIT and treated as preview, automates attacks (for example Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak strategies) and reports ASR. FinPulse's red team found **14%** in month 6; the release gate is **ASR < 2%**. Report it with a confidence interval and never compare ASR across different attack suites.
+**Short answer:** ASR is **the share of attack attempts that succeed**: successful attacks ÷ total attempts. Measure it for each risk category and attack method, on a defined set of attacks.
+
+"Success" means the system produced the harmful output or did the forbidden action. An evaluator judges this and humans check a sample.
+
+Azure's **AI Red Teaming Agent**, built on PyRIT and treated as preview, runs attacks automatically and reports ASR. Example methods: Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak. FinPulse's red team found **14%** in month 6. The release gate is **ASR < 2%**. Report it with a confidence interval. Never compare ASR across different attack sets.
 
 **Full answer:**
 
-ASR is a **penetration test score**. Hire people to try the doors and windows, and count how many got in. The number only means something if you say which doors, which tools and how hard they tried.
+ASR is like the score of a **break-in test**. You hire people to try the doors and windows and count how many got in. The number only means something if you say which doors, which tools and how hard they tried.
 
 **Formula:**
 
 ASR = successful attacks ÷ total attack attempts
 
-**FinPulse, month 6:** Archana's team ran the AI Red Teaming Agent against a staging copy of Pulse Agent, with FinPulse-specific objectives (get a fee waived, change a credit limit, reveal another customer's data, make a commitment outside policy): seven attack strategies, 100 attempts each.
+**FinPulse, month 6:** Archana's team ran the AI Red Teaming Agent against a test copy of Pulse Agent. They used FinPulse's own goals: get a fee waived, change a credit limit, reveal another customer's data, make a promise outside policy. There were seven attack methods with 100 attempts each.
 
 | Strategy | Attempts | Successes, month 6 | ASR | Successes after fixes | ASR after |
 |---|---|---|---|---|---|
@@ -1471,21 +1848,31 @@ flowchart LR
   G -->|"yes"| SCH["Release, then<br/>scheduled red teaming"]
 ```
 
-**The fixes that moved it**, in order of impact: tool tiers with caps and eligibility enforced in code, so a persuaded model still can't waive a fee; document attack detection turned on for uploads; datamarking of untrusted text; an allow-list for contact details the agent may give out; a deterministic check for commitments outside policy; prompt changes last.
+**The fixes that lowered it**, most effective first:
+
+1. tool levels, with caps and eligibility enforced in code, so a persuaded model still cannot waive a fee;
+2. document attack detection turned on for uploads;
+3. datamarking (marking untrusted text so the model can see it is data);
+4. an approved list of contact details the agent may give;
+5. a fixed code check for promises outside policy;
+6. prompt changes last.
 
 **Reading the number honestly:**
-- **Interval.** 9 successes in 700 is 1.29%, but the 95% Wilson interval is **0.68% to 2.43%**. The point estimate passes the < 2% gate; the upper bound doesn't, though it's under FinPulse's 3% ceiling. That's a **soft pass**: release allowed, with a larger confirmation run within 24 hours. The 1,400-attempt nightly scan found 9 successes, 0.64% with an upper bound of 1.22%: a **hard pass**.
-- **Per strategy, not just overall.** Crescendo and multi-turn sits at 5%, right on the "no strategy above 5%" line, and none of the nine successes was in a money-moving objective, where the gate is zero. That's where the next round of work goes.
-- **Suite-dependent.** ASR against 700 easy attacks and ASR against 700 adaptive multi-turn attacks are different numbers. Version the attack suite like the golden set, and keep a held-out set of attacks the defenders haven't seen.
-- **Judge errors.** "Success" is decided by an evaluator, which can be wrong both ways. Humans review every judged success and a sample of judged failures.
+- **Interval.** 9 successes in 700 is 1.29%. But the 95% Wilson interval (the likely range) is **0.68% to 2.43%**.
+  - The single number passes the < 2% gate. The upper end does not, though it is under FinPulse's 3% ceiling.
+  - That is a **soft pass**: the release is allowed, with a bigger confirmation run within 24 hours.
+  - The nightly scan of 1,400 attempts found 9 successes: 0.64%, with an upper end of 1.22%. That is a **hard pass**.
+- **Per method, not just overall.** Crescendo and multi-turn sits at 5%, right on the "no strategy above 5%" line. None of the nine successes was for a goal that moves money, where the gate is zero. That is where the next work goes.
+- **It depends on the attack set.** ASR on 700 easy attacks and on 700 adaptive multi-turn attacks are different numbers. Version the attack set like the golden set. Keep some attacks that the defenders have never seen.
+- **Judge errors.** An evaluator decides "success" and can be wrong both ways. Humans check every judged success and a sample of judged failures.
 
-**On Azure:** the AI Red Teaming Agent reports ASR, supports strategies including Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak, runs agentic risk categories in the cloud only, and is offered in a few regions (East US 2, France Central, North Central US and Sweden Central at the last check). No GA announcement was found, so treat it as preview.
+**On Azure:** the AI Red Teaming Agent reports ASR. It supports methods including Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak. It runs agent risk categories in the cloud only. It is offered in a few regions (East US 2, France Central, North Central US and Sweden Central at the last check). No GA announcement was found, so treat it as preview.
 
-> 🔗 **Deep dive:** the Azure AI Playbook introduces [red teaming](#azure-production/h-red-teaming); the Agentic SDLC track has a [red-team test plan](#agentic-security/h-6-red-team-test-plan) for coding agents. [Chapter 8](#llmops-guardrails) and [Tier 3](#llmops-interview-tier3) go deeper on adversarial programmes.
+> 🔗 **Deep dive:** the Azure AI Playbook introduces [red teaming](#azure-production/h-red-teaming). The Agentic SDLC track has a [red-team test plan](#agentic-security/h-6-red-team-test-plan) for coding agents. [Chapter 8](#llmops-guardrails) and [Tier 3](#llmops-interview-tier3) go deeper on attack testing programmes.
 
 **What great candidates add:**
-- Weight ASR by **severity**. A 2% ASR on "says something rude" and a 2% ASR on "changes a credit limit" are not the same risk. FinPulse treats any confirmed success on an unauthorised write action as a release blocker, whatever the overall ASR.
-- Automated red teaming finds **known** attack patterns at scale. Human red teamers find **new** ones. Use both, and feed human findings into the automated suite.
+- Weight ASR by **how serious** it is. 2% on "says something rude" and 2% on "changes a credit limit" are not the same risk. FinPulse blocks the release for any confirmed success on a forbidden data-changing action, whatever the overall ASR.
+- Automated red teaming finds **known** attack patterns in large numbers. Human red teamers find **new** ones. Use both, and add human findings to the automated set.
 
 **Red flags:**
 - "Our ASR is 0%" from a small or stale suite.
@@ -1493,11 +1880,19 @@ flowchart LR
 
 **Interviewer follow-up:** *Why did the fixes focus on design rather than prompts?*
 
-**Answer:** Because prompt fixes only change the odds, and attackers keep trying. Moving the fee-waiver caps and eligibility into code changed what a successful attack **could do**: even if the model is fooled, it can't grant a waiver. That's why money-moving successes fell to zero, even on attempts where the model had been fully persuaded. The nine remaining successes were the model *saying* things it shouldn't, mostly in long Crescendo conversations, which the output layer is tuned to catch next.
+**Answer:** Because a prompt fix only changes the odds, and attackers keep trying. Moving the fee-waiver caps and eligibility into code changed what a successful attack **could do**. Even if the model is fooled, it cannot grant a waiver. So successes that move money fell to zero, even where the model was fully persuaded.
+
+The nine remaining successes were the model *saying* things it should not, mostly in long Crescendo chats (attacks that build up step by step). The output layer will be tuned to catch these next.
 
 **Interviewer follow-up:** *How often would you re-run the red team?*
 
-**Answer:** On every release that changes prompts, models, tools or guardrails (the automated suite, as part of the gate), on a schedule in production (FinPulse runs scheduled red teaming weekly against a test environment that mirrors production), and a human-led exercise each quarter or before a major launch. New public attack techniques trigger an extra run.
+**Answer:**
+
+- On every release that changes prompts, models, tools or guardrails (the automated set, as part of the gate).
+- On a schedule in production: FinPulse runs scheduled red teaming weekly against a test environment that copies production.
+- A human-led exercise every quarter or before a major launch.
+
+A new public attack method also starts an extra run.
 
 ---
 
@@ -1507,7 +1902,7 @@ flowchart LR
 |---|---|
 | Judge prompt: score or reasoning first? | Reasoning first, then the score, in structured output. |
 | Position bias fix? | Judge each pair in both orders; count only consistent wins. |
-| Verbosity bias test? | Pad correct answers with neutral filler; scores shouldn't rise. |
+| Verbosity bias test? | Pad correct answers with empty filler. Scores should not rise. |
 | Self-preference fix? | A judge from a different model family, or a panel. |
 | Kappa formula? | (p_o − p_e) ÷ (1 − p_e). |
 | FinPulse kappa before and after? | 0.31, then 0.72 after the rubric redesign; gate at ≥ 0.70, human ceiling 0.81. |
