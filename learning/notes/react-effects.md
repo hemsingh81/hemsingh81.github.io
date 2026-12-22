@@ -7,19 +7,52 @@ summary: Effects as synchronisation with systems outside React — the setup and
 
 ## In short
 
-An effect keeps a component **in sync with something outside React**: a socket, a timer, a browser API, a third-party widget. It is not "run this after render", and it is not `componentDidMount`. Every effect has a **setup** and a **cleanup**, and React runs them again whenever the values the effect depends on change.
+An effect keeps a component **matching something outside React**. Examples: a socket (a live connection), a timer, a browser API, a widget from another company.
 
-This chapter fixes PulseStream's four effect bugs: a search race, a chat that reconnected on every keystroke, an effect loop that hit Sid's API with 40,000 requests a second, and an analytics event that "fired twice". Then it deletes about half the effects in the codebase, because they never needed to exist.
+It is not "run this after render". It is not `componentDidMount`. Every effect has a **setup** (start) and a **cleanup** (stop). React runs them again when the values the effect uses change.
+
+This chapter fixes PulseStream's four effect bugs:
+
+- old search results replaced newer ones;
+- chat reconnected on every key press;
+- an effect loop hit Sid's API with 40,000 requests a second;
+- an analytics event (a usage record) "fired twice".
+
+Then it deletes about half the effects in the code, because they were never needed.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Effect | Code that keeps something outside React matching the component |
+| Setup | The part of an effect that starts something |
+| Cleanup | The part of an effect that stops it |
+| Dependencies | The values an effect uses. When one changes, the effect restarts. |
+| Render | React calls your component to work out the screen |
+| Commit | React applies the changes to the page |
+| Mount / unmount | A component appears on screen / leaves the screen |
+| Race condition | The result depends on which answer arrives first |
+| Stale closure | A function that still reads old values |
+| Strict Mode | A development tool that runs things twice to find bugs |
+| Primitive | A simple value: string, number or boolean |
+| Derived data | Data you can calculate from other data |
+| Hydration | React makes server-built HTML interactive in the browser |
 
 ## The crisis
 
 **Month 6. A Thursday evening.**
 
-The office in Pune is half empty. On the wall screen, a countdown on Anushka Rathore's profile reads **22:58:00** to tomorrow's sneaker Drop, and the promo has been pinned all week. Every viewer who taps it lands on her profile, and every profile now runs a dozen effects. Nobody is watching the API graphs yet.
+The office in Pune is half empty. A big screen shows a countdown on Anushka Rathore's profile. It reads **22:58:00** until tomorrow's sneaker Drop (a timed sale). The advert has been at the top all week. Every viewer who taps it opens her profile. Every profile now runs a dozen effects. Nobody is watching the API graphs yet.
 
-Since [Chapter 4](#react-refs), PulseStream Web has grown fast. Creator profiles have a "search this creator's videos" box. Drop pages have live chat. Mihir Agarwal, the junior React developer, has just finished a "stats strip" that shows a creator's followers and weekly views. The app is still a Vite + React SPA, and almost every new feature has a `useEffect` somewhere in it.
+PulseStream Web has grown fast since [Chapter 4](#react-refs):
 
-**19:02.** Kunal, our regular viewer in Pune, opens Anushka Rathore's profile and types "red sneakers" quickly into the search box. The results are lipstick tutorials. He clears the box, types it again slowly, and gets sneakers. He posts a screenshot with the caption: "PulseStream search is drunk."
+- creator profiles have a "search this creator's videos" box;
+- Drop pages have live chat;
+- Mihir Agarwal, the junior React developer, has just finished a "stats strip". It shows a creator's followers and weekly views.
+
+The app is still a Vite + React SPA (single-page app). Almost every new feature has a `useEffect` somewhere in it.
+
+**19:02.** Kunal, our regular viewer in Pune, opens Anushka Rathore's profile. He types "red sneakers" quickly into the search box. The results are lipstick lessons. He clears the box, types it again slowly, and gets sneakers. He posts a screenshot and writes: "PulseStream search is drunk."
 
 Tejas Iyengar, the senior React developer, opens the code:
 
@@ -29,13 +62,13 @@ useEffect(() => {
 }, [creatorId, query]);
 ```
 
-Then the Network panel. The request for "red" (a broad query over 4,000 videos) took **900 ms**. The request for "red sneakers" took **120 ms**. The slow, old request arrived last, and whatever arrives last wins.
+Then he checks the Network panel. The request for "red" (a wide search over 4,000 videos) took **900 ms**. The request for "red sneakers" took **120 ms**. The slow, old request arrived last. Whatever arrives last wins.
 
-**19:20.** Siddharth Nair (Sid), who owns the APIs, posts in the incident channel:
+**19:20.** Siddharth Nair (Sid), who owns the APIs, posts in the incident (live problem) channel:
 
-> **Sid:** "Chat gateway: **1.4 million** WebSocket connects in the last hour. There are 60,000 people in chat. Is someone load-testing me?"
+> **Sid:** "Chat gateway: **1.4 million** WebSocket connects in the last hour. There are 60,000 people in chat. Is someone load-testing me?" (Load testing means sending heavy traffic on purpose.)
 
-Tejas opens a Drop page and types "hello" into chat. In the Network panel's WS tab he sees five disconnects and five connects. One per letter.
+Tejas opens a Drop page and types "hello" into chat. In the Network panel's WS tab he sees five disconnects and five connects. One for each letter.
 
 ```tsx
 const options = { serverUrl, roomId };
@@ -48,7 +81,7 @@ useEffect(() => {
 
 **20:00.** Mihir's stats strip ships.
 
-**20:04.** Nikhil Bose, the SRE lead, is paged. The creator-stats API normally serves about 300 requests a second. It's now serving **40,000**, and Sid's rate limiter is answering most of them with `429 Too Many Requests` ([retries and rate limits](#sd-resilience)). The traffic comes from about 2,000 open creator profiles, each asking for the same numbers about **20 times a second**.
+**20:04.** Nikhil Bose, the SRE (site reliability) lead, gets an urgent alert. The creator-stats API normally serves about 300 requests a second. It is now serving **40,000**. Sid's rate limiter (a cap on requests) answers most of them with `429 Too Many Requests` ([retries and rate limits](#sd-resilience)). The traffic comes from about 2,000 open creator profiles. Each one asks for the same numbers about **20 times a second**.
 
 ```tsx
 const filters = { creatorId, range: "7d" };
@@ -57,27 +90,27 @@ useEffect(() => {
 }, [filters]);
 ```
 
-The worst part: the UI looked perfect. The same follower count, re-rendered 20 times a second with identical numbers. A loop with identical data is invisible on screen.
+The worst part: the screen looked perfect. The same follower count was drawn again 20 times a second, with the same numbers. You cannot see a loop when the data never changes.
 
-**20:11.** Tejas rolls the stats strip back. The API calms down within a minute.
+**20:11.** Tejas removes the stats strip again. The API becomes calm within a minute.
 
-**Friday, 09:30.** Mihir walks over with his laptop, looking pale.
+**Friday, 09:30.** Mihir walks over with his laptop. He looks worried.
 
 > **Mihir:** "I think we've been double-counting every profile view for six months. Look." *(The console shows `track: profile_view` twice for one page load.)* "Should I add a `hasLogged` ref so it only fires once?"
 >
 > **Tejas:** "Check production first."
 
-Production logs show exactly one `profile_view` per page load. The double fire only happens in development, where `<StrictMode>` runs every effect's setup, cleanup and setup again on purpose.
+Production (live) logs show exactly one `profile_view` for each page load. It fires twice only in development. There, `<StrictMode>` runs every effect's setup, cleanup and setup again on purpose.
 
 **Friday, 11:00. The review.**
 
 > **Ira Deshpande (CTO):** "Four effect bugs in two days. Should we just ban `useEffect`?"
 >
-> **You:** "Three of them are the same misunderstanding. We've been treating `useEffect` as 'run this after render'. It's a synchronisation tool: *keep this outside thing in step with these values*. Think of it that way and the fixes almost write themselves. And the fourth bug isn't a bug. It's React testing our cleanups for us."
+> **You:** "Three of them are the same mistake. We have treated `useEffect` as 'run this after render'. It is really a tool for keeping things in step: *keep this outside thing matching these values*. If you think that way, the fixes are easy. The fourth is not a bug. React is testing our cleanups for us."
 >
 > **Sid:** "And the 40,000 requests a second?"
 >
-> **You:** "We fix the client today. But the API also needs a per-client limit. Never trust a browser to be polite."
+> **You:** "We fix the browser code today. But the API also needs a limit for each client. Never trust a browser to behave well."
 >
 > **Ishaan Kapoor (CEO):** "Will search work before Anushka's Drop tomorrow?"
 >
@@ -102,15 +135,15 @@ mindmap
       Not a bug, so fix cleanups and add no guards
 ```
 
-> **Aha!** Every one of these bugs came from asking the wrong question. "When should this code run?" leads to lifecycle thinking and bugs. "What outside system must stay in sync with which values?" leads to correct effects, or to deleting the effect entirely.
+> **Aha!** Each of these bugs came from the wrong question. "When should this code run?" makes you think about mount and unmount, and causes bugs. Ask this instead: "What outside system must match which values?" Then you write a correct effect, or you delete it.
 
 ## How it works in plain English
 
 ### 1. An effect synchronises; it doesn't "happen after"
 
-**In plain English:** an effect keeps something outside React, such as a socket, a timer or a widget, matching what your component shows right now. React starts it when the component appears, restarts it when the values it uses change, and stops it when the component goes.
+**In plain English:** an effect keeps something outside React matching what your component shows right now. It can be a socket, a timer or a widget. React starts it when the component appears. It restarts it when the values it uses change. It stops it when the component goes away.
 
-**The everyday analogy:** think of a **thermostat**. It doesn't "run after you turn the dial". It keeps the room in step with the dial. Turn the dial to 22 and it stops working towards the old target and starts working towards 22. Leave the house and switch it off, and it stops heating altogether.
+**The everyday analogy:** think of a **thermostat** (a heating control). It does not "run after you turn the dial". It keeps the room matching the dial. Turn the dial to 22, and it stops aiming for the old temperature and aims for 22. Switch it off when you leave, and it stops heating.
 
 An effect is a thermostat for something outside React:
 
@@ -118,18 +151,21 @@ An effect is a thermostat for something outside React:
 - **Start heating** is the setup function (connect to room `drop-42`).
 - **Stop heating** is the cleanup function (disconnect from room `drop-42`).
 
-Where the analogy breaks: a thermostat drifts gently towards the new target. An effect nudges nothing: it stops the old synchronisation completely and starts a fresh one.
+Where the analogy stops working: a thermostat moves slowly towards the new temperature. An effect does not move slowly. It stops the old work completely and starts again.
 
-Remember from [Chapter 1](#react-how-it-works) and [Chapter 3](#react-state) that **rendering must be pure**: given the same props and state, a component returns the same JSX and touches nothing else. So where do side effects go? There are exactly two places:
+[Chapter 1](#react-how-it-works) and [Chapter 3](#react-state) said that **rendering must be pure**. That means: with the same props and state, a component returns the same JSX and changes nothing else. So where do side effects (changes to the outside world) go? There are exactly two places:
 
 | Place | Runs because... | Example |
 |---|---|---|
 | **Event handler** | The user did something specific | Kunal taps Buy, so you place an order |
 | **Effect** | The component is on screen with certain values | While the chat panel shows room `drop-42`, stay connected to it |
 
-So before writing any effect, ask one question: **why does this code run?** If the answer is "because the user clicked, typed or submitted", it belongs in a handler. If the answer is "because this component is visible and must match something outside React", it's an effect.
+So before you write any effect, ask one question: **why does this code run?**
 
-**When does an effect run?** After React has rendered and **committed** the changes to the DOM, and usually after the browser has painted. (If the update came from a discrete interaction such as a click, React may run the effect before paint. Don't rely on either order; that's what `useLayoutEffect` is for, in section 10.)
+- If the user clicked, typed or submitted, put it in a handler (the function for that action).
+- If the component is on screen and must match something outside React, use an effect.
+
+**When does an effect run?** It runs after React has rendered and **committed** the changes to the DOM (the page). Usually the browser has already painted (drawn the screen). If the update came from a click or similar action, React may run the effect before paint. Do not depend on either order. That is what `useLayoutEffect` is for, in section 10.
 
 **A real-life worked example: three lines from Mihir's pull request.** On Friday you ask one question about each line: *why does this code run?*
 
@@ -139,20 +175,20 @@ So before writing any effect, ask one question: **why does this code run?** If t
 | `connection.connect()` for room `drop-42` | The chat panel is showing `drop-42` | Effect, with a disconnect cleanup |
 | `compact.format(stats.followers)` | It's needed to draw the screen | Render: it's pure |
 
-> **Boundary check:** an effect runs only in the browser, after commit. It never runs during server rendering, so it can't put anything into the first HTML. If something must be in the first paint, render it from props or state, or load it on the server ([Chapter 12](#react-server-components)).
+> **Boundary check:** an effect runs only in the browser, after commit. It never runs during server rendering, so it cannot put anything into the first HTML. If something must show on the first screen, render it from props or state, or load it on the server ([Chapter 12](#react-server-components)).
 
 **Edge cases and exceptions:**
 
-- **Children's effects run before their parent's.** React commits bottom-up, so a parent's effect can't assume it set something up first for a child. Pass what the child needs as props instead of relying on effect order.
-- **An effect replays when the component reappears** (remount, Back, an `<Activity>` un-hiding). A toast or purchase event that must fire once per action belongs in the handler.
+- **Children's effects run before their parent's.** React commits from the bottom up. So a parent's effect cannot prepare something first for a child. Pass what the child needs as props. Do not depend on effect order.
+- **An effect runs again when the component comes back** (a new mount, the Back button, or `<Activity>` showing it again). A message or purchase event that must fire once per action belongs in the handler.
 
 ### 2. The lifecycle of one effect: setup, cleanup, setup
 
-Components mount, update and unmount. **Effects don't think that way.** An effect only knows two things: how to **start** synchronising and how to **stop**. React may start and stop it many times while the component stays on screen.
+Components mount, update and unmount. **Effects do not think that way.** An effect only knows how to **start** and how to **stop**. React may start and stop it many times while the component stays on screen.
 
-**In plain English:** one effect is a loop of start, stop, start, stop. You write the two halves; React decides when to call them.
+**In plain English:** an effect goes start, stop, start, stop. You write the two halves. React decides when to call them.
 
-**The everyday analogy:** a hotel key card. Moving from room 214 to 318 means the desk deactivates the old card (cleanup) before cutting a new one (setup); checking out deactivates the last. Where the analogy breaks: the desk looks up today's booking, but React's cleanup always works from the booking it was created with, which is exactly what you want.
+**The everyday analogy:** a hotel key card. When you move from room 214 to 318, the desk turns off the old card (cleanup). Then it makes a new one (setup). When you leave the hotel, it turns off the last card. Where the analogy stops working: the desk looks up today's booking. React's cleanup always uses the values it was created with, which is what you want.
 
 Here's Kunal in live chat, from the chat effect's point of view:
 
@@ -179,30 +215,41 @@ sequenceDiagram
   E->>S: disconnect from sneakers
 ```
 
-Three things to notice:
+Notice three things:
 
-1. **Cleanup always runs before the next setup.** You never have two connections at once.
-2. **Cleanup sees the old values.** The cleanup for room `general` was created during the render where `roomId` was `general`. It closes over that render's snapshot, so it disconnects the right room.
-3. **Typing doesn't touch the connection**, as long as nothing in the dependency list changed.
+1. **Cleanup always runs before the next setup.** You never have two connections at the same time.
+2. **Cleanup sees the old values.** React created the cleanup for room `general` while `roomId` was `general`. It keeps those values, so it disconnects the right room.
+3. **Typing does not touch the connection**, if nothing in the dependency list changed.
 
-**A real-life worked example: counting Kunal's evening.** He opens room `general`, switches to `sneakers`, types 40 characters and leaves. In production that's 2 setups and 2 cleanups; in development, Strict Mode adds one setup and cleanup at mount, making 3 and 3. Either way, setups minus cleanups is 0 or 1 at every moment: never two open connections, never a leaked one. That invariant is what a correct effect looks like.
+**A real-life worked example: counting Kunal's evening.** He opens room `general`, switches to `sneakers`, types 40 characters and leaves.
 
-> **Boundary check:** React promises cleanup while the page is alive. It can't run cleanup when the tab is killed, the phone sleeps or the browser crashes. Anything that *must* end, such as a held Drop reservation, also needs a server-side timeout.
+- In production: 2 setups and 2 cleanups.
+- In development: Strict Mode adds one setup and one cleanup at mount. That makes 3 and 3.
+
+At every moment, setups minus cleanups is 0 or 1. So there are never two open connections, and none is left open. A correct effect always behaves like this.
+
+> **Boundary check:** React promises to run cleanup while the page is alive. It cannot run cleanup when the tab is closed by force, the phone sleeps or the browser crashes. Anything that *must* end, such as a held Drop booking, also needs a time limit on the server.
 
 **Edge cases and exceptions:**
 
-- **Cleanup can run before async setup finishes.** The socket may still be connecting; cleanup must stop it anyway. `WebSocket.close()` is safe while connecting.
-- **`ref.current` may have moved by cleanup time.** The lint rule warns about this. Copy `const node = ref.current` inside the effect and use `node` in cleanup.
+- **Cleanup can run before async setup finishes.** The socket may still be connecting. Cleanup must stop it anyway. `WebSocket.close()` is safe while connecting.
+- **`ref.current` may have changed by cleanup time.** The lint rule (an automatic code check) warns about this. Copy `const node = ref.current` inside the effect and use `node` in cleanup.
 
-> **Legacy vs modern:** A class component needed three methods for this: connect in `componentDidMount`, compare `prevProps.roomId` and reconnect in `componentDidUpdate`, and disconnect in `componentWillUnmount`. The classic bug was forgetting `componentDidUpdate`, so the chat stayed connected to the old room. An effect with `[roomId]` handles all three cases with one setup and one cleanup.
+> **Legacy vs modern:** A class component needed three methods for this:
+>
+> - connect in `componentDidMount`;
+> - compare `prevProps.roomId` and reconnect in `componentDidUpdate`;
+> - disconnect in `componentWillUnmount`.
+>
+> The common bug was forgetting `componentDidUpdate`, so chat stayed connected to the old room. An effect with `[roomId]` covers all three with one setup and one cleanup.
 
 ### 3. Dependencies: the values your effect reacts to
 
-**In plain English:** the dependency array lists every value the effect reads that can change between renders. If any of them differs from last time, React stops the effect and starts it again.
+**In plain English:** the dependency array lists every value the effect reads that can change between renders. If any of them is different from last time, React stops the effect and starts it again.
 
-**The everyday analogy:** a satnav recalculates when you change the destination, not when you turn up the radio. The dependency list tells React which inputs are part of the route. Where the analogy breaks: a satnav notices a new destination by itself; React notices only what you list, which is why the linter exists.
+**The everyday analogy:** a phone map plans a new route when you change where you are going, not when you turn up the radio. The dependency list tells React which values affect the route. Where the analogy stops working: the map notices a new place by itself. React notices only what you list. That is why the lint check exists.
 
-The second argument of `useEffect` tells React when to re-synchronise:
+The second argument of `useEffect` tells React when to start again:
 
 | You write | Setup runs | Cleanup runs |
 |---|---|---|
@@ -210,35 +257,35 @@ The second argument of `useEffect` tells React when to re-synchronise:
 | `[]` | after the first commit only | on unmount |
 | `[roomId, serverUrl]` | after the first commit, and after any commit where one of them changed | before each re-run, and on unmount |
 
-"Changed" means `Object.is(previous, next)` is `false`. For strings, numbers and booleans that's ordinary equality. For objects, arrays and functions it's **identity**: "is this the very same object in memory?"
+"Changed" means `Object.is(previous, next)` is `false`. For strings, numbers and booleans, this is normal equality. For objects, arrays and functions it checks **identity**: "is this the very same object in memory?"
 
-Here's the rule that trips everyone up: **you don't choose the dependencies. You declare them.** Every reactive value the effect reads must be in the list. "Reactive" means props, state, and anything calculated from them in the component body. The `react-hooks/exhaustive-deps` lint rule (part of `eslint-plugin-react-hooks`) reads your code and tells you what's missing.
+This rule surprises everyone: **you do not choose the dependencies. You declare them.** Every reactive value the effect reads must be in the list. "Reactive" means props, state, and anything calculated from them inside the component. The `react-hooks/exhaustive-deps` lint rule (part of `eslint-plugin-react-hooks`) reads your code and tells you what is missing.
 
-Some values never need listing, because React guarantees they are stable or they live outside the component:
+Some values never need to be listed. React promises they stay the same, or they live outside the component:
 
 - `setState` functions from `useState` and `dispatch` from `useReducer`;
 - ref objects from `useRef` (the object is stable, even though `.current` changes);
 - module-level constants and imported functions;
 - Effect Events from `useEffectEvent` (section 8).
 
-**A real-life worked example: the tab title that lagged.** Mihir sets ``document.title = `(${unread}) ${creatorName}` `` but lists only `[creatorName]`. Two mentions arrive; the tab still says "(0) Anushka". It corrects itself only when Kunal opens another creator and an unrelated value moves. Listing `unread` makes it right every time, and re-running a one-line effect costs nothing.
+**A real-life worked example: the tab title that was behind.** Mihir sets ``document.title = `(${unread}) ${creatorName}` `` but lists only `[creatorName]`. Two mentions arrive, but the tab still says "(0) Anushka". It becomes correct only when Kunal opens another creator and a different value changes. If you list `unread`, it is right every time. Running a one-line effect again costs nothing.
 
-> **Boundary check:** the comparison is shallow and by reference: React never looks inside an object. The array must also keep the same length on every render (React warns in development if it doesn't), so never spread a variable-length list into it.
+> **Boundary check:** React compares each item only by reference (is it the same object). It never looks inside an object. The array must also keep the same length on every render. React warns in development if it does not. So never spread a list of changing length into it.
 
 **Edge cases and exceptions:**
 
-- **`ref.current` in the array does nothing useful.** Changing a ref doesn't render, so React never re-checks. To react to a DOM node appearing, use a callback ref or state.
-- **Context values are reactive.** A value from `useContext` belongs in the list like any prop.
+- **`ref.current` in the array does not help.** Changing a ref does not cause a render, so React never checks again. To react when a DOM element appears, use a callback ref or state.
+- **Context values are reactive.** A value from `useContext` goes in the list, like any prop.
 
-> **Watch out!** If you dislike a dependency, don't delete it from the array and silence the linter. **Change the code so it isn't a dependency.** Move it inside the effect, move it out of the component, or turn it into an Effect Event. Suppressing `exhaustive-deps` is how stale closures get into production.
+> **Watch out!** If you do not like a dependency, do not delete it from the array and hide the lint warning. **Change the code so it is not a dependency.** Move it inside the effect, move it out of the component, or turn it into an Effect Event. Hiding `exhaustive-deps` is how stale closures reach production.
 
 ### 4. Why objects and functions in dependencies re-run effects
 
-**In plain English:** React asks "is this the same object?", not "does it look the same?". An object written in the component body is brand new on every render, so it always looks "changed".
+**In plain English:** React asks "is this the same object?", not "does it look the same?". An object written inside the component is new on every render, so it always looks "changed".
 
-**The everyday analogy:** two identical birthday cards from two different shops. Same picture, same words, different cards.
+**The everyday analogy:** two birthday cards that look the same, bought in two shops. Same picture, same words, but two different cards.
 
-Back to the chat bug. Each render runs the component function from the top, and `const options = { serverUrl, roomId }` builds a **brand new object** every time:
+Back to the chat bug. Each render runs the component function from the top. So `const options = { serverUrl, roomId }` makes a **new object** every time:
 
 ```text
 render 1         options -> object A { url, "drop-42" }
@@ -251,13 +298,13 @@ React re-syncs   cleanup: disconnect drop-42
 Kunal types "e"  ...and again
 ```
 
-Same contents, different object, so React thinks the dial moved. Every keystroke in the chat input is a state change, so every keystroke reconnects. Multiply by 60,000 people chatting and you get Sid's 1.4 million connects an hour.
+The contents are the same but the object is different, so React thinks something changed. Every key press in the chat box changes state, so every key press reconnects. With 60,000 people chatting, you get Sid's 1.4 million connects an hour.
 
-**A real-life worked example: checking Sid's number.** 1.4 million connects an hour across 60,000 chatters is about 23 reconnects per person per hour. At one reconnect per keystroke, that's a few short messages each ("hello" alone is five). The scary number isn't a load test; it's ordinary chatting multiplied by a new object per render.
+**A real-life worked example: checking Sid's number.** 1.4 million connects an hour, shared by 60,000 people, is about 23 reconnects per person per hour. With one reconnect per key press, that is only a few short messages each ("hello" alone is five). The big number is not a load test. It is normal chatting, multiplied by a new object on every render.
 
-**The fixes, in order of preference:**
+**The fixes, best first:**
 
-1. **Move the object inside the effect.** Now the effect reads two strings, and two strings are what it depends on.
+1. **Move the object inside the effect.** Now the effect reads two strings, so it depends on two strings.
 
    ```tsx
    useEffect(() => {
@@ -267,37 +314,37 @@ Same contents, different object, so React thinks the dial moved. Every keystroke
    }, [serverUrl, roomId]);
    ```
 
-2. **Move it out of the component** if it doesn't depend on props or state (`const CHAT_DEFAULTS = { heartbeatMs: 15_000 }` at module level).
-3. **Depend on primitives.** If a parent passes an `options` object, destructure it **outside** the effect (`const { roomId, serverUrl } = options;`) and rebuild the object inside.
-4. **Call a pure function outside the effect.** If a parent passes `getOptions()`, call it during render and depend on the primitive results.
-5. **`useMemo` or `useCallback`**, only when an object or function genuinely has to cross a boundary and you can't restructure. When the React Compiler is on ([Chapter 11](#react-performance)), an object built from unchanged values often keeps its identity between renders automatically. Moving the object inside the effect is still clearer, because it says exactly what the effect depends on.
+2. **Move it out of the component** if it does not use props or state (`const CHAT_DEFAULTS = { heartbeatMs: 15_000 }` at module level, outside any function).
+3. **Depend on primitives** (simple values). If a parent passes an `options` object, take the values out **outside** the effect (`const { roomId, serverUrl } = options;`). Build the object again inside.
+4. **Call a pure function outside the effect.** If a parent passes `getOptions()`, call it during render and depend on the simple results.
+5. **`useMemo` or `useCallback`.** Use these only when an object or function really must be passed between parts, and you cannot change the structure. With the React Compiler on ([Chapter 11](#react-performance)), an object built from unchanged values often stays the same object by itself. Moving it inside the effect is still clearer, because it shows exactly what the effect depends on.
 
-The same applies to functions. `function buildUrl() { ... }` declared in the component body is a new function every render. If the effect calls it, move it inside the effect.
+Functions work the same way. `function buildUrl() { ... }` inside the component is a new function on every render. If the effect calls it, move it inside the effect.
 
-> **Boundary check:** `useMemo` and `useCallback` are performance hints, not promises: react.dev says to rely on them only as an optimisation, because React may throw a cached value away. If re-running would be *wrong* (a second booking, a dropped connection), fix the dependency itself.
+> **Boundary check:** `useMemo` and `useCallback` are only speed hints, not promises. react.dev says to use them only to improve speed, because React may throw a saved value away. If running again would be *wrong* (a second booking, a dropped connection), fix the dependency itself.
 
 **Edge cases and exceptions:**
 
-- **Arrays built in render** (`picks.map((p) => p.id)`) are new every time; depend on `ids.join(",")` and split it inside the effect.
-- **A parent's inline object is your problem too.** `<Chat options={{ roomId }} />` hands the child a new object every render; destructure primitives before the effect.
+- **Arrays built during render** (`picks.map((p) => p.id)`) are new every time. Depend on `ids.join(",")` and split it inside the effect.
+- **An object written by a parent is your problem too.** `<Chat options={{ roomId }} />` gives the child a new object on every render. Take out the simple values before the effect.
 
-> **Mini-challenge:** Mihir writes `const ids = picks.map((p) => p.id); useEffect(() => subscribePrices(ids), [ids]);`. Kunal has three products picked and types a comment. How often does the price feed resubscribe?
+> **Mini-challenge:** Mihir writes `const ids = picks.map((p) => p.id); useEffect(() => subscribePrices(ids), [ids]);`. Kunal has picked three products and types a comment. How often does the price feed subscribe again?
 
 <details><summary>Answer</summary>
 
-Once per keystroke. Each render builds a new `ids` array, so React unsubscribes and resubscribes even though the IDs are identical. Depend on `const idsKey = ids.join(",")` and rebuild the array inside the effect.
+Once for every key press. Each render builds a new `ids` array. So React unsubscribes and subscribes again, even though the IDs are the same. Depend on `const idsKey = ids.join(",")` and build the array again inside the effect.
 
 </details>
 
-> **Try this yourself:** Put `console.log("connect", roomId)` in a chat effect that depends on an inline object. Type ten letters. Count the logs. Now move the object inside the effect and repeat.
+> **Try this yourself:** Put `console.log("connect", roomId)` in a chat effect that depends on an object made during render. Type ten letters. Count the logs. Now move the object inside the effect and try again.
 
 ### 5. Cleanup: undo whatever setup did
 
-**In plain English:** cleanup is the undo button for setup. Whatever setup switched on, cleanup switches off.
+**In plain English:** cleanup is the undo button for setup. Cleanup switches off whatever setup switched on.
 
-**The everyday analogy:** the campsite rule: leave the pitch as you found it. Whatever you put up, you take down before moving pitches. Where the analogy breaks: React may ask you to move pitches dozens of times an hour, so packing up must be quick and complete.
+**The everyday analogy:** the camping rule: leave the place as you found it. Whatever you put up, you take down before you move. Where the analogy stops working: React may ask you to move many times an hour, so packing must be quick and complete.
 
-A good test for any effect: **setup → cleanup → setup should look exactly like one setup to the user.** If cleanup properly stops everything setup started, re-synchronising is invisible.
+A good test for any effect: to the user, **setup → cleanup → setup should look exactly like one setup.** If cleanup stops everything setup started, restarting cannot be seen.
 
 | Setup started... | Cleanup must... |
 |---|---|
@@ -312,20 +359,20 @@ A good test for any effect: **setup → cleanup → setup should look exactly li
 
 What happens when cleanup is missing?
 
-- **Duplicate work.** Navigate between 30 creator profiles and a polling interval without cleanup becomes 30 intervals.
-- **Leaks.** Listeners hold closures, closures hold old state and DOM nodes, and memory climbs.
-- **Ghost updates.** A response for a component that's gone, or for a query that's no longer current, still calls `setState`. React 18 removed the old "can't update an unmounted component" warning, because it was usually harmless noise; but a ghost update to a *still-mounted* component, like the search race, is a real bug.
+- **Double work.** Visit 30 creator profiles, and a repeating timer without cleanup becomes 30 timers.
+- **Memory leaks** (memory that is never freed). Listeners keep functions, functions keep old state and page elements, and memory grows.
+- **Ghost updates.** An answer arrives for a component that is gone, or for an old search, and still calls `setState`. React 18 removed the old "can't update an unmounted component" warning, because it usually did no harm. But a late update to a component that is *still on screen*, like the search race, is a real bug.
 
-**A real-life worked example: the badge that multiplied.** The "live viewers" badge from war story 2 polls every 5 seconds: 0.2 requests a second. Without cleanup, each profile visit adds an interval, so after 10 profiles one idle tab sends 2 requests a second, and after 30 it sends 6. With `clearInterval` in cleanup it stays at 0.2, however far Kunal browses.
+**A real-life worked example: the badge that multiplied.** The "live viewers" badge from war story 2 asks the server every 5 seconds: 0.2 requests a second. Without cleanup, each profile visit adds a timer. After 10 profiles, one unused tab sends 2 requests a second. After 30 it sends 6. With `clearInterval` in cleanup it stays at 0.2, however much Kunal browses.
 
-> **Boundary check:** cleanup can only undo what lives in the browser. It can't un-send a request the server processed, or un-charge a card. Work that can't be undone belongs in an event handler, or on the server behind an idempotency key.
+> **Boundary check:** cleanup can only undo things inside the browser. It cannot take back a request the server has handled, or return money taken from a card. Work that cannot be undone belongs in an event handler, or on the server with an idempotency key (an ID that stops a repeat from counting twice).
 
 **Edge cases and exceptions:**
 
-- **`removeEventListener` with a different function does nothing, silently.** Pass the same reference, with the same `capture` flag.
-- **One `AbortController` can remove many listeners.** Pass `{ signal: controller.signal }` to each `addEventListener` and call `controller.abort()` in cleanup.
+- **`removeEventListener` with a different function does nothing, and shows no error.** Pass the same function, with the same `capture` flag.
+- **One `AbortController` (a browser cancel switch) can remove many listeners.** Pass `{ signal: controller.signal }` to each `addEventListener` and call `controller.abort()` in cleanup.
 
-> **Mini-challenge:** spot the bug, and say what Strict Mode shows in development.
+> **Mini-challenge:** find the bug, and say what Strict Mode shows in development.
 >
 > ```tsx
 > useEffect(() => {
@@ -336,19 +383,19 @@ What happens when cleanup is missing?
 
 <details><summary>Answer</summary>
 
-The two arrow functions are different objects, so nothing is removed and the listener leaks. Strict Mode's setup → cleanup → setup leaves **two** resize listeners on the first page, which is your clue. Declare `function onResize()` inside the effect and pass it to both calls.
+The two arrow functions are different objects, so nothing is removed and the listener stays (a leak). Strict Mode runs setup → cleanup → setup, so the first page already has **two** resize listeners. That is your clue. Write `function onResize()` inside the effect and pass it to both calls.
 
 </details>
 
-> **Aha!** Cleanup doesn't mean "unmount". It means "stop synchronising with the **old** values". It runs before every re-synchronisation, and once more at unmount.
+> **Aha!** Cleanup does not mean "unmount". It means "stop working with the **old** values". It runs before every restart, and once more at unmount.
 
 ### 6. Race conditions: the search bug
 
-**In plain English:** when you send several requests, the answers can come back in any order. A race bug is an old answer arriving last and overwriting a newer one.
+**In plain English:** when you send several requests, the answers can come back in any order. A race bug is when an old answer arrives last and replaces a newer one.
 
-**The everyday analogy:** you order a latte, change it to a flat white, and the barista makes both. Grab whichever cup comes out last and you may walk off with the latte. The ignore flag crosses the latte off your ticket; `AbortController` tells the barista to stop. Where the analogy breaks: aborting stops the *browser* waiting, but the server may already have done the work.
+**The everyday analogy:** you order one coffee, then change your order, and the café makes both. If you take the cup that comes out last, you may take the wrong one. The ignore flag crosses the old coffee off your ticket. `AbortController` tells the café to stop making it. Where the analogy stops working: cancelling stops the *browser* waiting, but the server may already have done the work.
 
-Here's what happened to Kunal, in time order:
+Here is what happened to Kunal, in time order:
 
 ```mermaid
 sequenceDiagram
@@ -366,9 +413,9 @@ sequenceDiagram
   Note over K,C: screen shows lipstick for the query red sneakers
 ```
 
-Networks don't promise order. A fast second request can finish before a slow first one. The effect re-ran correctly for each query, but **nobody told the first request it no longer mattered**. That's what cleanup is for.
+Networks do not promise order. A fast second request can finish before a slow first one. The effect ran again correctly for each search. But **nobody told the first request that it no longer mattered**. That is the job of cleanup.
 
-**Fix 1: the ignore flag.** Each run of the effect gets its own `ignore` variable in its closure. When the query changes, React runs the *old* run's cleanup, which flips the *old* run's flag:
+**Fix 1: the ignore flag.** Each run of the effect gets its own `ignore` variable. When the search changes, React runs the cleanup of the *old* run. That sets the *old* run's flag to true:
 
 ```tsx
 useEffect(() => {
@@ -382,9 +429,9 @@ useEffect(() => {
 }, [creatorId, query]);
 ```
 
-When response 1 finally lands, its `ignore` is `true`, and it's dropped. The last effect always wins.
+When response 1 arrives, its `ignore` is `true`, so it is thrown away. The latest effect always wins.
 
-**A real-life worked example: Kunal's two queries, with the flag** (one request per query; arrival times from the crisis):
+**A real-life worked example: Kunal's two searches, with the flag** (one request per search, with the times from the story):
 
 | Time | What happens | Run 1 `ignore` | Screen |
 |---|---|---|---|
@@ -393,7 +440,7 @@ When response 1 finally lands, its `ignore` is `true`, and it's dropped. The las
 | 320 ms | Response 2 lands | true | sneakers |
 | 900 ms | Response 1 lands and is dropped | true | still sneakers |
 
-**Fix 2: `AbortController`.** Instead of ignoring the old response, cancel the request itself. The browser stops downloading it, saving data on Kunal's phone, and a well-behaved server can stop working on it too:
+**Fix 2: `AbortController`.** This cancels the old request itself, so you do not just ignore the answer. The browser stops downloading it, which saves data on Kunal's phone. A well-written server can also stop working on it:
 
 ```tsx
 useEffect(() => {
@@ -408,34 +455,34 @@ useEffect(() => {
 }, [creatorId, query]);
 ```
 
-When you call `abort()`, the pending `fetch` rejects (with a `DOMException` named `AbortError` by default). Checking `controller.signal.aborted` in the catch is the most reliable way to tell "we cancelled it" from "it failed".
+When you call `abort()`, the waiting `fetch` fails (by default with a `DOMException` named `AbortError`). In the catch, check `controller.signal.aborted`. It is the most reliable way to tell "we cancelled it" from "it failed".
 
 | | Ignore flag | `AbortController` |
 |---|---|---|
-| Stops the stale `setState` | Yes | Yes |
+| Stops the old `setState` | Yes | Yes |
 | Cancels the network request | No, the response still downloads | Yes |
 | Works with any promise | Yes | Only with APIs that accept a `signal` (`fetch`, many SDKs) |
 | Extra code | 3 lines | A few more, plus handling the abort rejection |
 | Use it when | The async API can't be cancelled | You call `fetch` or an SDK with `signal` support |
 
-> **Boundary check:** cleanup fixes ordering *inside one component instance*. It doesn't deduplicate, cache for Back, or protect the server. And aborting a write doesn't undo it: never "cancel" a `POST` by aborting and assume nothing happened.
+> **Boundary check:** cleanup fixes the order *inside one copy of a component*. It does not remove duplicate requests, save results for the Back button, or protect the server. Cancelling a write does not undo it. Never cancel a `POST` and assume that nothing happened.
 
 **Edge cases and exceptions:**
 
-- **`controller.abort(reason)` changes the error.** With a reason, `fetch` rejects with that reason, not an `AbortError`. Check `signal.aborted`, not `error.name`.
-- **APIs without `signal` support.** Use the ignore flag, and accept that the response still downloads.
+- **`controller.abort(reason)` changes the error.** If you give a reason, `fetch` fails with that reason, not an `AbortError`. Check `signal.aborted`, not `error.name`.
+- **APIs that cannot take a `signal`.** Use the ignore flag. The answer will still download.
 
-> **Watch out!** Debouncing (waiting 300 ms after the last keystroke, which [Chapter 6](#react-custom-hooks) builds as `useDebounce`) reduces how many requests you send. It does **not** fix races. Two requests can still overlap after a debounce. You need cleanup either way.
+> **Watch out!** Debouncing means waiting until typing stops, for example 300 ms after the last key. [Chapter 6](#react-custom-hooks) builds it as `useDebounce`. It sends fewer requests. It does **not** fix races. Two requests can still overlap. You still need cleanup.
 
 ### 7. Stale closures: the screen says "hi", the effect reads ""
 
-**In plain English:** a function remembers the variables from when it was created. Keep an old function and it keeps reading old values.
+**In plain English:** a function remembers the variables from when it was created. If you keep an old function, it keeps reading old values.
 
-**The everyday analogy:** a photo of your fridge, stuck on the fridge door. Plan the shopping from it and you'll buy milk you already have. Where the analogy breaks: sometimes the old photo is what you want; a cleanup *should* see the values its setup used.
+**The everyday analogy:** a photo of the inside of your fridge. If you shop using the photo, you buy milk you already have. Where the analogy stops working: sometimes the old photo is what you want. A cleanup *should* see the values its setup used.
 
-[Chapter 3](#react-state) showed that every render is a **snapshot**: functions created during a render see that render's props and state forever. Effects are functions created during a render. So an effect that's never re-created keeps reading the snapshot it was born in.
+[Chapter 3](#react-state) showed that every render is a **snapshot** (a fixed copy). Functions created during a render always see that render's props and state. Effects are functions created during a render. So an effect that is never created again keeps reading its first snapshot.
 
-Mihir added a keyboard shortcut to chat: **Ctrl+Enter sends the message from anywhere on the page.** He wanted to register the listener only once:
+Mihir added a keyboard shortcut to chat: **Ctrl+Enter sends the message from anywhere on the page.** He wanted to add the listener only once:
 
 ```tsx
 const [draft, setDraft] = useState("");
@@ -465,9 +512,9 @@ The input box on screen shows "hi".
 The listener lives in render 1's world.
 ```
 
-The screen is right, because the screen comes from the latest render. The listener is wrong, because it comes from the first render. That's a **stale closure**: a function holding on to values from an old snapshot.
+The screen is right, because it comes from the latest render. The listener is wrong, because it comes from the first render. This is a **stale closure**: a function that holds values from an old snapshot.
 
-The other classic is an interval:
+The other common case is a repeating timer:
 
 ```tsx
 useEffect(() => {
@@ -476,37 +523,37 @@ useEffect(() => {
 }, []);
 ```
 
-The countdown goes from 0 to 1 and stops, because every tick computes `0 + 1`.
+The count goes from 0 to 1 and stops, because every tick calculates `0 + 1`.
 
-**Four fixes, from simplest to most specific:**
+**Four fixes, from simplest to most special:**
 
-1. **Functional updates**, when you only need the previous state to compute the next: `setSeconds((s) => s + 1)`. React hands you the current value. No dependency needed.
-2. **Correct dependencies.** Put `draft` in the array and remove the lint suppression. The listener is re-installed on each keystroke, which is cheap for a window listener. It's the right answer when re-synchronising is cheap.
-3. **A ref holding the latest value.** Before React 19.2 this was the standard trick: keep the value in a ref, update the ref in an effect (never during render), and read `ref.current` inside the listener. [Chapter 4](#react-refs) covers refs; [Chapter 6](#react-custom-hooks) uses this pattern where Effect Events aren't allowed.
-4. **`useEffectEvent`**, the modern answer when some code inside an effect must read the latest values without causing re-synchronisation.
+1. **Functional updates** (pass a function to the setter), when you only need the previous state: `setSeconds((s) => s + 1)`. React gives you the current value. You need no dependency.
+2. **Correct dependencies.** Put `draft` in the array and stop hiding the lint warning. The listener is added again on each key press. That is cheap for a window listener, so this is a good answer when restarting is cheap.
+3. **A ref that holds the latest value.** Before React 19.2 this was the usual method. Keep the value in a ref, update the ref in an effect (never during render), and read `ref.current` inside the listener. [Chapter 4](#react-refs) explains refs. [Chapter 6](#react-custom-hooks) uses this pattern where Effect Events are not allowed.
+4. **`useEffectEvent`**, the modern answer. Use it when code inside an effect must read the latest values without restarting the effect.
 
-> **Boundary check:** stale closures aren't a React invention; every JavaScript callback captures its scope. React just makes them visible, because each render creates fresh variables. Functional updates fix only the state you're setting; they can't help a callback read a prop.
+> **Boundary check:** stale closures did not start with React. Every JavaScript callback remembers the variables around it. React makes the problem easy to see, because each render creates new variables. Functional updates only help with the state you are setting. They cannot help a callback read a prop.
 
 **Edge cases and exceptions:**
 
-- **After an `await`, you're still in the old render.** `await placeOrder(); if (draft) ...` reads the draft from the click, even 5 seconds later. Read the newest value from a ref.
-- **Callbacks registered once with a library** (a ChartKit `on("hover", fn)`) go stale the same way. Route them through an Effect Event.
+- **After an `await`, you are still in the old render.** `await placeOrder(); if (draft) ...` reads the draft from the moment of the click, even 5 seconds later. Read the newest value from a ref.
+- **Functions given once to a library** (a ChartKit `on("hover", fn)`) get old in the same way. Send them through an Effect Event.
 
-> **Mini-challenge:** Why does the stale-closure bug never appear in the *cleanup* of the chat effect, even though cleanup also reads `roomId` from an old render?
+> **Mini-challenge:** The cleanup of the chat effect also reads `roomId` from an old render. Why does the stale-closure bug never appear there?
 
 <details><summary>Answer</summary>
 
-Because reading the old value is exactly what cleanup **should** do. The cleanup for room `general` must disconnect `general`, not whatever room is current now. A closure over an old snapshot is only "stale" when you wanted the latest value. In cleanup, you want the value that setup used, and the closure guarantees it.
+Because reading the old value is exactly what cleanup **should** do. The cleanup for room `general` must disconnect `general`, not the current room. An old value is only "stale" when you wanted the latest one. In cleanup, you want the value that setup used, and you get it.
 
 </details>
 
 ### 8. `useEffectEvent`: separating "react to this" from "read this"
 
-**In plain English:** some code inside an effect needs today's values but must not restart the effect when they change. `useEffectEvent` wraps that code so it reads fresh values and never counts as a dependency.
+**In plain English:** some code inside an effect needs the newest values, but changes to them must not restart the effect. `useEffectEvent` wraps that code. It reads fresh values and never counts as a dependency.
 
-**The everyday analogy:** a radio transmitter stays tuned to one frequency (the room), while the presenter reads the latest running order (the sound setting) each time a caller comes on. Rewriting the running order doesn't retune the transmitter.
+**The everyday analogy:** a radio stays tuned to one channel (the room). The presenter reads the latest list of songs (the sound setting) each time someone calls. Changing the list does not change the channel.
 
-Look at the chat effect's message handler. When a message mentions Kunal, it should play a ping, but only if he hasn't turned sounds off:
+Look at the chat effect's message handler. When a message mentions Kunal, it should play a sound, but only if he has not turned sounds off:
 
 ```tsx
 useEffect(() => {
@@ -519,14 +566,14 @@ useEffect(() => {
 }, [serverUrl, roomId, soundOn, viewerHandle]); // the linter insists
 ```
 
-The linter is right that the effect reads `soundOn`. But now toggling sound **reconnects to the chat server**. That's absurd: the connection should depend on the room, not on a sound setting.
+The lint check is right: the effect reads `soundOn`. But now turning sound on or off **reconnects to the chat server**. That makes no sense. The connection should depend on the room, not on a sound setting.
 
-The trouble is that this effect mixes two kinds of logic:
+The problem is that this effect mixes two kinds of logic:
 
-- **Reactive logic:** "connect to this room". When `roomId` changes, re-synchronise.
-- **Non-reactive logic:** "when a message arrives, check the current sound setting". When `soundOn` changes, nothing should happen; we just want the latest value at the moment a message arrives.
+- **Reactive logic:** "connect to this room". When `roomId` changes, connect again.
+- **Non-reactive logic:** "when a message arrives, check the sound setting now". When `soundOn` changes, nothing should happen. We only want the latest value when a message arrives.
 
-`useEffectEvent`, stable since **React 19.2**, extracts the non-reactive part:
+`useEffectEvent`, stable since **React 19.2**, moves out the non-reactive part:
 
 ```tsx
 import { useEffect, useEffectEvent } from "react";
@@ -543,17 +590,20 @@ useEffect(() => {
 }, [serverUrl, roomId]); // onMessage is not a dependency
 ```
 
-An **Effect Event** is a function that always sees the **latest** props and state when it's called, but isn't reactive, so it never belongs in a dependency array. A recent `eslint-plugin-react-hooks` understands this and won't ask you to list it.
+An **Effect Event** is a function that always sees the **latest** props and state when you call it. It is not reactive, so it never goes in a dependency array. A recent `eslint-plugin-react-hooks` understands this and will not ask you to list it.
 
-The rules (from react.dev's `useEffectEvent` reference):
+The rules (from the `useEffectEvent` page on react.dev):
 
-- **Only call it from inside effects**, including callbacks your effect sets up (socket handlers, timers, listeners). Calling it during render throws.
-- **Don't pass it to other components or hooks.** Declare it right next to the effect that uses it.
-- **Don't use it to hide real dependencies.** If the effect *should* re-run when a value changes, that value is reactive. `useEffectEvent` isn't a lint silencer.
+- **Only call it from inside effects**, including functions your effect sets up (socket handlers, timers, listeners). Calling it during render throws an error.
+- **Do not pass it to other components or hooks.** Declare it next to the effect that uses it.
+- **Do not use it to hide real dependencies.** If the effect *should* run again when a value changes, that value is reactive. `useEffectEvent` is not a way to silence the lint check.
 
-> **Aha!** The question to ask about every value in an effect: "If this changes, should the external system re-synchronise?" `roomId` changes → yes, reconnect. `soundOn` changes → no, just use the new value next time. Yes means dependency; no means Effect Event.
+> **Aha!** Ask this about every value in an effect: "If this changes, should the outside system start again?"
+>
+> - `roomId` changes: yes, reconnect. So it is a dependency.
+> - `soundOn` changes: no, just use the new value next time. So it goes in an Effect Event.
 
-Here's the split at work: muting leaves the connection alone, switching rooms doesn't.
+Here you can see the split working. Muting leaves the connection alone. Switching rooms does not.
 
 ```mermaid
 sequenceDiagram
@@ -573,45 +623,54 @@ sequenceDiagram
   E->>S: disconnect from the old room, connect to the new one
 ```
 
-**A real-life worked example: one Drop, before and after.** During a Drop, Kunal mutes and unmutes four times and switches room twice (illustrative). With `soundOn` in the deps, that's six reconnects, six "Connecting to chat…" flashes and six gaps where messages can be missed. With the Effect Event, it's two: only the real room switches.
+**A real-life worked example: one Drop, before and after.** During a Drop, Kunal turns sound off and on four times and changes room twice (illustrative).
 
-> **Boundary check:** `useEffectEvent` is for *non-reactive reads*, not for making an effect run less. If the external system should re-synchronise when a value changes, that value is a dependency. It needs React 19.2 or later; before that, the latest-value ref from section 7 does the job.
+- With `soundOn` in the dependencies: six reconnects, six "Connecting to chat…" flashes, and six gaps where messages can be lost.
+- With the Effect Event: two reconnects, only for the real room changes.
+
+> **Boundary check:** `useEffectEvent` is for *reading values without reacting to them*. It is not for making an effect run less often. If the outside system should start again when a value changes, that value is a dependency. It needs React 19.2 or later. Before that, use the latest-value ref from section 7.
 
 **Edge cases and exceptions:**
 
-- **It reads the latest values, even when called from cleanup.** Logging "left room" from cleanup would see the *new* room. Pass reactive values in as arguments: `onLeave(roomId)`.
-- **Timers and `await` are fine.** Calling it 10 seconds later reads the values at that moment, which is usually the point.
+- **It reads the latest values, even when called from cleanup.** A "left room" log from cleanup would see the *new* room. Pass reactive values in as arguments: `onLeave(roomId)`.
+- **Timers and `await` are fine.** If you call it 10 seconds later, it reads the values at that moment. That is usually what you want.
 
-> **Mini-challenge:** Mihir logs `track("profile_view", { creatorId, cartSize })` in an effect with `[creatorId, cartSize]`. Adding a product to the cart logs another view. Fix it with `useEffectEvent`: which value is passed as an argument?
+> **Mini-challenge:** Mihir logs `track("profile_view", { creatorId, cartSize })` in an effect with `[creatorId, cartSize]`. Adding a product to the cart logs another view. Fix it with `useEffectEvent`: which value do you pass as an argument?
 
 <details><summary>Answer</summary>
 
-`const onView = useEffectEvent((id: string) => track("profile_view", { creatorId: id, cartSize }));` and `useEffect(() => { onView(creatorId); }, [creatorId]);`. A new profile is a new view, so `creatorId` stays reactive and is passed in, guaranteeing the event logs the ID this run was for. `cartSize` is only read.
+`const onView = useEffectEvent((id: string) => track("profile_view", { creatorId: id, cartSize }));` and `useEffect(() => { onView(creatorId); }, [creatorId]);`. A new profile is a new view, so `creatorId` stays reactive and is passed in. This makes sure the event logs the ID for this run. `cartSize` is only read.
 
 </details>
 
-> **Watch out!** Effect Events are for code that runs **from an effect**. A debounced function you call from an `onChange` handler is not that. For those, keep the latest-callback ref pattern, which [Chapter 6](#react-custom-hooks) builds into `useDebouncedCallback`.
+> **Watch out!** Effect Events are for code that runs **from an effect**. A delayed (debounced) function that you call from `onChange` is not that. For those, keep the latest-callback ref pattern, which [Chapter 6](#react-custom-hooks) builds into `useDebouncedCallback`.
 
 ### 9. Strict Mode's double run is a feature
 
-**In plain English:** in development only, React starts, stops and restarts each effect once on mount, to flush out forgotten cleanups.
+**In plain English:** only in development, React starts, stops and starts each effect again when the component appears. This finds missing cleanups.
 
-**The everyday analogy:** a fire drill. A building that empties cleanly in a drill will empty cleanly in a fire. Where the analogy breaks: drills are rare; Strict Mode drills every mount in development, so read the double run as information, not noise.
+**The everyday analogy:** a fire drill (a practice). If a building empties well in practice, it will empty well in a real fire. Where the analogy stops working: drills are rare. Strict Mode drills every mount in development. So treat the double run as useful information.
 
-In development, `<StrictMode>` deliberately does extra work to surface bugs. For components that mount, React:
+In development, `<StrictMode>` does extra work on purpose to find bugs. When a component mounts, React:
 
-1. calls the component function **twice** and throws one result away (impure render code shows up as inconsistent output);
-2. runs every effect's **setup → cleanup → setup** before carrying on.
+1. calls the component function **twice** and throws one result away (impure render code then gives results that do not match);
+2. runs every effect's **setup → cleanup → setup** before it continues.
 
-It never does this in production builds.
+It never does this in production.
 
-Why the extra cycle? Because a correct effect can survive being stopped and started at any time. Users navigate away and back. Fast Refresh remounts components while you edit. And `<Activity mode="hidden">` (React 19.2, covered in [Chapter 11](#react-performance)) keeps a hidden component's state but **cleans up its effects**, then sets them up again when it becomes visible. Strict Mode is a free rehearsal for all of that. If setup → cleanup → setup breaks something, your cleanup is incomplete, and production would break eventually too.
+Why the extra cycle? A correct effect can be stopped and started at any time. This happens in real life:
+
+- users leave a page and come back;
+- Fast Refresh (live reload) mounts components again while you edit;
+- `<Activity mode="hidden">` (React 19.2, see [Chapter 11](#react-performance)) keeps a hidden component's state but **runs the cleanup of its effects**. It sets them up again when the component shows.
+
+Strict Mode is a free practice run for all of these. If setup → cleanup → setup breaks something, your cleanup is not complete. Production would break one day too.
 
 So what about Mihir's "double" `profile_view`?
 
-- **In production** it fires once. Nothing was ever double-counted.
-- **In development**, either ignore it or skip sending analytics in dev builds. react.dev recommends leaving such code alone.
-- **Don't add a `hasLogged` ref guard.** A ref guard doesn't fix a missing cleanup; it hides it. It also breaks the moment a component is legitimately shown again (by `<Activity>`, or by navigation that reuses the component).
+- **In production** it fires once. Nothing was ever counted twice.
+- **In development**, ignore it, or do not send analytics from development builds. react.dev advises leaving such code as it is.
+- **Do not add a `hasLogged` ref guard** (a flag that blocks the second run). It does not fix a missing cleanup. It hides it. It also breaks when a component is correctly shown again (by `<Activity>`, or when navigation reuses the component).
 
 **A real-life worked example: the same page, two builds.** When Tejas opens Anushka's profile:
 
@@ -621,24 +680,24 @@ So what about Mihir's "double" `profile_view`?
 | Chat socket | connect, disconnect, connect | connect |
 | `profile_view` in the console | 2 | 1 |
 
-> **Boundary check:** Strict Mode rehearses one thing: stop-and-start on mount. It doesn't simulate slow networks, races or re-synchronisation with new values. Passing it proves your cleanup mirrors your setup, not that the effect is correct.
+> **Boundary check:** Strict Mode practises one thing only: stop and start at mount. It does not copy slow networks, races or restarts with new values. Passing it proves your cleanup matches your setup. It does not prove the effect is correct.
 
 **Edge cases and exceptions:**
 
-- **Setups that cost money or start server jobs** run twice in development. Move them to the handler the user triggers, or make the server deduplicate by key.
-- **Two connects and no disconnect in the console** means the cleanup is missing, not that Strict Mode is weird. Production would leak one connection per room switch.
+- **Setups that cost money or start server jobs** run twice in development. Move them to the handler the user triggers, or let the server drop repeats by using a key.
+- **Two connects and no disconnect in the console** means cleanup is missing. It is not Strict Mode being strange. Production would leave one connection open for every room change.
 
-If you see two requests in the Network panel in development, and the first one is marked as cancelled, **celebrate**: your `AbortController` cleanup works.
+In development you may see two requests in the Network panel, with the first one marked cancelled. **Be happy**: your `AbortController` cleanup works.
 
-> **Watch out!** One legitimate "run once" case exists: true application start-up (reading a config, initialising an SDK). That doesn't belong in a component effect at all. Do it at module level in your entry file, or behind a module-level `let didInit = false` flag. Not in a ref.
+> **Watch out!** There is one real "run once" case: starting the whole app (reading settings, starting an SDK). That does not belong in a component effect. Do it at module level in your entry file, or behind a module-level `let didInit = false` flag. Not in a ref.
 
 ### 10. `useLayoutEffect` and `useInsertionEffect`, briefly
 
-**In plain English:** same shape as `useEffect`, earlier moment: before the screen is painted.
+**In plain English:** they look like `useEffect` but run earlier: before the screen is drawn.
 
-**The everyday analogy:** a theatre. `useLayoutEffect` is the stagehand moving a prop while the curtain is still down; `useEffect` is the usher handing out programmes after it rises. Where the analogy breaks: the curtain waits for the stagehand, so a slow layout effect holds up the whole audience.
+**The everyday analogy:** a theatre. `useLayoutEffect` is the stage worker who moves a chair while the curtain is still closed. `useEffect` is the worker who hands out leaflets after the curtain opens. Where the analogy stops working: the curtain waits for the stage worker, so a slow layout effect makes the whole audience wait.
 
-React has two more effect hooks with the same shape and different timing:
+React has two more effect hooks. They look the same but run at different times:
 
 ```mermaid
 flowchart LR
@@ -649,26 +708,29 @@ flowchart LR
   I["useInsertionEffect<br/>inject style tags"] -.->|"runs during commit, before layout effects"| C
 ```
 
-- **`useLayoutEffect`** runs synchronously after the DOM is updated and **before the browser paints**. Use it when you must measure layout and adjust before the user sees anything: positioning a tooltip, or the comment panel measuring its height in [Chapter 4](#react-refs). It blocks painting, so keep it short. It doesn't run on the server.
-- **`useInsertionEffect`** exists for CSS-in-JS **library authors**, to insert `<style>` tags before any layout effect reads layout. It can't update state, and refs aren't attached yet when it runs. If you're not writing a styling library, you don't need it.
+- **`useLayoutEffect`** runs right after the page is updated and **before the browser draws it**. Use it when you must measure the layout and adjust it before the user sees it. Examples: placing a tooltip (a small pop-up hint), or the comment panel measuring its height in [Chapter 4](#react-refs). It delays drawing, so keep it short. It does not run on the server.
+- **`useInsertionEffect`** is for **writers of CSS-in-JS libraries**. It adds `<style>` tags before any layout effect reads the layout. It cannot update state, and refs are not ready when it runs. If you are not writing a styling library, you do not need it.
 
-**A real-life worked example: the follower-count tooltip.** Its position depends on the count's measured width. With `useEffect`, the browser paints the tooltip at its default spot, then the effect measures and moves it: a one-frame jump. With `useLayoutEffect`, React measures before the first paint and the jump disappears, at the cost of a slightly later paint.
+**A real-life worked example: the follower-count tooltip.** Its position depends on the measured width of the count.
 
-> **Boundary check:** a layout effect blocks painting while it runs, so a 50 ms layout effect is 50 ms of frozen screen. Setting state inside it forces a synchronous re-render before paint: fine once, expensive in a loop.
+- With `useEffect`, the browser draws the tooltip in its default place. Then the effect measures and moves it. You see a small jump.
+- With `useLayoutEffect`, React measures before the first draw, so there is no jump. The draw happens slightly later.
+
+> **Boundary check:** a layout effect stops the screen from drawing while it runs. So a 50 ms layout effect means 50 ms of frozen screen. Setting state inside it forces another render before drawing: fine once, expensive in a loop.
 
 **Edge cases and exceptions:**
 
-- **Server rendering.** Layout effects don't run on the server, so the HTML shows the unmeasured position until hydration. Render a sensible default, or the tooltip only on the client.
+- **Server rendering.** Layout effects do not run on the server. The HTML shows the unmeasured position until hydration. Render a sensible default, or show the tooltip only in the browser.
 
-Default to `useEffect`. Reach for `useLayoutEffect` only when you see a visible flicker that measurement-before-paint would fix.
+Use `useEffect` by default. Use `useLayoutEffect` only when you see a flicker that measuring before drawing would fix.
 
 ### 11. Subscribing to external stores: `useSyncExternalStore`
 
-**In plain English:** when data lives outside React and changes on its own, this hook lets every component read the same value and re-render when it changes.
+**In plain English:** some data lives outside React and changes by itself. This hook lets every component read the same value and draw again when it changes.
 
-**The everyday analogy:** a departure board at a station. Everyone reads the same board and sees a platform change together. Copying it into your notebook (state set by an effect) means your notes can be out of date, and two passengers can disagree.
+**The everyday analogy:** a train times board at a station. Everyone reads the same board and sees a platform change together. If you copy it into your notebook (state set by an effect), your notes can be old. Then two travellers can disagree.
 
-Some "outside systems" are really **data sources** your UI reads: `navigator.onLine`, a media query, `localStorage`, a store from a library. The tempting way:
+Some "outside systems" are really **data sources** that your screen reads: `navigator.onLine`, a media query, `localStorage`, a store from a library. The tempting way:
 
 ```tsx
 const [isOnline, setIsOnline] = useState(true);
@@ -681,32 +743,32 @@ useEffect(() => {
 }, []);
 ```
 
-It works, mostly. But it shows a wrong value for one render, and during concurrent rendering ([Chapter 11](#react-performance)) different components could read the store at different moments and show inconsistent values, a glitch called **tearing**.
+It mostly works. But it shows a wrong value for one render. Also, during concurrent rendering (React can pause and continue drawing, [Chapter 11](#react-performance)), components could read the store at different moments. They would show different values. This problem is called **tearing**.
 
 `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)` is built for exactly this:
 
-- **`subscribe(callback)`** starts listening and returns an unsubscribe function. Define it outside the component (or memoise it), or React resubscribes on every render.
-- **`getSnapshot()`** returns the current value. It must return the **same value** if nothing changed. Returning a new object every call (`return { online: navigator.onLine }`) makes React think the store changed constantly; React detects this and errors. Return primitives or cached objects.
-- **`getServerSnapshot()`** returns the value to use during server rendering and hydration, so the server HTML and the first client render match.
+- **`subscribe(callback)`** starts listening and returns a function that stops listening. Define it outside the component (or memoise it), or React subscribes again on every render.
+- **`getSnapshot()`** returns the current value. It must return the **same value** if nothing changed. A new object on every call (`return { online: navigator.onLine }`) makes React think the store always changes. React detects this and shows an error. Return simple values or saved objects.
+- **`getServerSnapshot()`** returns the value used during server rendering and hydration. This makes the server HTML and the first browser render match.
 
-**A real-life worked example: the banner and the Send button.** Both read connectivity. Kunal's train enters a tunnel during a slow transition render. With the effect version, the banner could show "online" while the button acts "offline". With `useSyncExternalStore`, React re-checks the snapshot before committing, sees it changed, and re-renders synchronously, so both agree.
+**A real-life worked example: the banner and the Send button.** Both read whether the phone is online. Kunal's train enters a tunnel during a slow transition (low-priority) render. With the effect version, the banner could say "online" while the button acts "offline". With `useSyncExternalStore`, React checks the value again before committing. It sees the change and renders again at once, so both agree.
 
-> **Boundary check:** react.dev notes that if the store changes during a non-blocking transition, React falls back to a blocking update. A store that changes 60 times a second re-renders its readers 60 times a second, so throttle fast data such as viewer counts at the source.
+> **Boundary check:** react.dev says: if the store changes during a non-blocking transition, React switches to a blocking update. A store that changes 60 times a second makes its readers render 60 times a second. So slow down fast data, such as viewer counts, at the source.
 
 **Edge cases and exceptions:**
 
-- **No `getServerSnapshot` when server rendering** throws. Give one that matches the client's first render.
-- **`localStorage`'s `storage` event fires only in *other* tabs.** A `useLocalStorage` hook must notify its own tab when it writes ([Chapter 6](#react-custom-hooks)).
+- **Server rendering without `getServerSnapshot`** throws an error. Give one that matches the first browser render.
+- **The `storage` event of `localStorage` fires only in *other* tabs.** A `useLocalStorage` hook must tell its own tab when it writes ([Chapter 6](#react-custom-hooks)).
 
-The production code below includes `useOnlineStatus`, and [Chapter 6](#react-custom-hooks) builds `useLocalStorage` and `useMediaQuery` the same way.
+The production code below includes `useOnlineStatus`. [Chapter 6](#react-custom-hooks) builds `useLocalStorage` and `useMediaQuery` the same way.
 
 ### 12. You might not need an effect
 
-This is the most important section in the chapter. On the Friday afternoon, you and Tejas grep the codebase: **212 `useEffect` calls**. You go through them one by one and ask, "What external system does this synchronise with?" For **118** of them, the honest answer is "none". They were moving data from one piece of React state to another, which React already does for free by re-rendering.
+This is the most important section in the chapter. On Friday afternoon, you and Tejas search the code and find **212 `useEffect` calls**. You check them one by one and ask, "What outside system does this keep in step?" For **118** of them, the honest answer is "none". They only moved data from one piece of React state to another. React already does that for free by rendering again.
 
-**In plain English:** you need an effect only when React must talk to something outside itself. Moving data between pieces of React state, or reacting to a click, needs no effect.
+**In plain English:** you need an effect only when React must talk to something outside itself. Moving data between pieces of state, or reacting to a click, needs no effect.
 
-**The everyday analogy:** a recipe step that says "every five minutes, copy the oven temperature onto this card". You don't need the card; look at the oven.
+**The everyday analogy:** a recipe that says "every five minutes, copy the oven temperature onto this card". You do not need the card. Just look at the oven.
 
 **A real-life worked example: sorting the 118** (split illustrative):
 
@@ -719,27 +781,27 @@ This is the most important section in the chapter. On the Friday afternoon, you 
 | Copied a browser store into state | 8 | `useSyncExternalStore` (k) |
 | Chained into another effect | 4 | One handler or reducer (f) |
 
-The other 94 talk to real systems (sockets, fetches, observers) and stay, with their cleanups checked.
+The other 94 talk to real systems (sockets, fetches, observers). They stay, and their cleanups are checked.
 
-> **Boundary check:** "compute during render" assumes the computation is pure: `Date.now()` or `Math.random()` in render gives different answers on server and client. And fetching in an effect isn't wrong, just laborious; it moves to TanStack Query for caching.
+> **Boundary check:** "calculate during render" assumes the calculation is pure. `Date.now()` or `Math.random()` in render gives different answers on the server and in the browser. Fetching in an effect is not wrong, just a lot of work. TanStack Query does it with caching.
 
 **Edge cases and exceptions:**
 
-- **A `key` resets the DOM too.** Focus, scroll position and uncontrolled inputs inside are lost. Use it only when you want everything fresh.
-- **Adjusting state during render must be guarded** by a comparison with the previous value, or React stops with "Too many re-renders".
+- **A `key` also resets the page elements.** Focus, scroll position and uncontrolled inputs inside are lost. Use it only when you want everything new.
+- **Changing state during render must be guarded** by comparing with the previous value. Without that, React stops with "Too many re-renders".
 
-> **Mini-challenge:** which case is each, and where does the code go?
+> **Mini-challenge:** which case is each one, and where does the code go?
 >
 > 1. `useEffect(() => { setTotal(items.reduce((sum, i) => sum + i.price * i.qty, 0)); }, [items]);`
 > 2. `useEffect(() => { if (submitted) createDrop(form); }, [submitted]);`
 
 <details><summary>Answer</summary>
 
-1 is derived data (case a): compute `total` during render. 2 is event logic (case e): call `createDrop(form)` in the submit handler. As an effect, it fires again if the component remounts with `submitted` still true, creating a second Drop.
+1 is derived data (case a): calculate `total` during render. 2 is event logic (case e): call `createDrop(form)` in the submit handler. As an effect, it runs again if the component mounts again while `submitted` is still true. That creates a second Drop.
 
 </details>
 
-Here are the cases, in the order you'll meet them.
+Here are the cases, in the order you will meet them.
 
 #### a. Data you can calculate from props or state
 
@@ -754,27 +816,29 @@ useEffect(() => {
 const visible = products.filter((p) => p.category === category);
 ```
 
-The "before" renders with stale `visible`, commits it to the screen, runs the effect, then renders again. The "after" is one line and can never be wrong. **If you can compute it from what you have, compute it during render.**
+The "before" version draws the old `visible` list, runs the effect, then renders again. The "after" version is one line and can never be wrong. **If you can calculate it from what you have, calculate it during render.**
 
 #### b. Expensive calculations
 
-If the filter really is slow (measure first, as Tejas would say), wrap it in `useMemo(() => ..., [products, category])`. With the React Compiler on, it does this memoisation for you ([Chapter 11](#react-performance)). Either way, not an effect.
+If the filter really is slow (measure first, as Tejas would say), wrap it in `useMemo(() => ..., [products, category])`. With the React Compiler on, it does this saving for you ([Chapter 11](#react-performance)). In both cases, do not use an effect.
 
 #### c. Resetting all state when an identity changes
 
-When Kunal moves from one video to another, the comment draft should clear. Don't watch `videoId` in an effect and reset state by hand. Give the component a **key**: `<CommentComposer key={videoId} videoId={videoId} />`. A new key means React treats it as a different component, so all its state (and its children's state) starts fresh. [Chapter 3](#react-state) introduced this; refactor 2 below applies it.
+When Kunal moves to another video, the comment draft should become empty. Do not watch `videoId` in an effect and reset state by hand. Give the component a **key**: `<CommentComposer key={videoId} videoId={videoId} />`. A new key means React treats it as a different component. So all its state (and its children's state) starts fresh. [Chapter 3](#react-state) introduced this, and refactor 2 below uses it.
 
 #### d. Adjusting some state when a prop changes
 
-Usually the answer is **store less**. Instead of storing the selected variant **object** and patching it when the product changes, store its **ID** and derive the object during render. Refactor 3 below shows this. In the rare case you truly need to adjust state based on a previous prop, you can do it during render by keeping the previous value in state and comparing (react.dev shows the pattern). It's still better than an effect, which would render the wrong thing first.
+Usually the answer is **store less**. Do not store the chosen variant **object** and then repair it when the product changes. Store its **ID** and find the object during render. Refactor 3 below shows this.
+
+Sometimes you really must change state because a prop changed. You can do it during render: keep the previous value in state and compare (react.dev shows the pattern). It is still better than an effect, which would draw the wrong thing first.
 
 #### e. Logic caused by a specific event
 
-"After the order is placed, show a toast and log `purchase_completed`." That logic is caused by the **Buy click**, not by the component displaying an order. Put it in the handler, right after the `await`. In an effect, it re-fires whenever the component remounts with an order already in state. Refactor 4 below.
+"After the order is placed, show a small message and log `purchase_completed`." The **Buy click** causes this, not the order being on screen. Put it in the handler, right after the `await`. In an effect, it runs again each time the component mounts with an order already in state. See refactor 4 below.
 
 #### f. Chains of effects
 
-Effect A sets state that triggers effect B, which sets state that triggers effect C. Each link is a separate render and commit, and the logic is spread across the file. Compute the whole next state in the event handler (or in a reducer) in one go.
+Effect A sets state that starts effect B. B sets state that starts effect C. Each step is a separate render and commit, and the logic is spread across the file. Calculate the whole next state in the event handler (or in a reducer) at once.
 
 #### g. Notifying a parent about a change
 
@@ -783,42 +847,48 @@ Effect A sets state that triggers effect B, which sets state that triggers effec
 useEffect(() => { onFollowChange(isFollowing); }, [isFollowing, onFollowChange]);
 ```
 
-This fires on mount (the parent hears about a follow that never happened) and whenever the parent passes a new inline `onFollowChange`. Call `onFollowChange` **in the same handler that changes the state**, or lift the state into the parent and make the child controlled. Refactor 5 below.
+This runs on mount, so the parent hears about a follow that never happened. It also runs when the parent passes a new `onFollowChange` function. Call `onFollowChange` **in the same handler that changes the state**. Or move the state into the parent, so the parent controls the child. See refactor 5 below.
 
 #### h. Passing data up to a parent
 
-A child fetches data and pushes it to the parent through an effect. Data in React flows down. Let the parent fetch and pass it down.
+A child fetches data and sends it up to the parent through an effect. But in React, data flows down. Let the parent fetch it and pass it down.
 
 #### i. Initialising the application
 
-Covered in section 9: module level, not a component effect.
+See section 9: do it at module level, not in a component effect.
 
 #### j. Fetching data
 
-Fetching in an effect is legal and, with cleanup, correct. But it's the hard way:
+Fetching in an effect is allowed, and correct if you add cleanup. But it is the hard way:
 
-- effects don't run on the server, so the first HTML is empty;
-- parent and child effects fetch in **waterfalls**;
-- there's no cache, so Back refetches everything;
-- there's no deduplication, retrying or background refresh;
-- you write the race handling yourself, every time.
+- effects do not run on the server, so the first HTML is empty;
+- parent and child effects fetch one after another (a **waterfall**);
+- there is no cache, so the Back button fetches everything again;
+- there is no removal of duplicate requests, no retry and no background update;
+- you handle races yourself, every time.
 
-Prefer, in order: your **framework's data loading** (route loaders, Server Components in [Chapter 12](#react-server-components)), a **client cache** such as TanStack Query ([Chapter 8](#react-server-state)), or `use()` with a promise that's created outside render and cached. If you do fetch in an effect, always clean up.
+Choose in this order:
+
+1. your **framework's data loading** (route loaders, or Server Components in [Chapter 12](#react-server-components));
+2. a **browser cache library** such as TanStack Query ([Chapter 8](#react-server-state));
+3. `use()` with a promise that is created outside render and cached.
+
+If you do fetch in an effect, always clean up.
 
 #### k. Subscribing to an external store
 
-Use `useSyncExternalStore` (section 11), not an effect that copies the store into state.
+Use `useSyncExternalStore` (section 11). Do not use an effect that copies the store into state.
 
 #### Where analytics events belong
 
-The "fires twice" panic taught PulseStream a simple placement rule:
+The "fires twice" panic taught PulseStream a simple rule for where to put events:
 
 | Event | Where it goes | Why |
 |---|---|---|
 | `profile_view` | One effect keyed on the profile ID, or the router's page-view hook | It's caused by the page being shown |
 | `buy_clicked` | The click handler | It's caused by a click |
 | `purchase_completed` | The handler, after the order succeeds; ideally also server-side | It's caused by a successful action, and the server knows for sure |
-| `video_impression` | An IntersectionObserver hook ([Chapter 6](#react-custom-hooks)) | It's caused by the video becoming visible |
+| `video_impression` | An IntersectionObserver hook ([Chapter 6](#react-custom-hooks)) | It is caused by the video becoming visible |
 
 #### The decision flowchart
 
@@ -845,26 +915,26 @@ flowchart TB
 
 | Tool | Why it exists | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
-| `useEffect` | Synchronise with outside systems after commit | Sockets, timers, browser APIs, widgets, analytics page views | Derived data, event logic, resetting state, notifying parents | Doesn't block paint; one place for setup and cleanup | Easy to misuse; deps and closures need care |
-| `useLayoutEffect` | Read layout and adjust before paint | Measuring, positioning tooltips, avoiding visible flicker | Anything that doesn't need layout before paint | No flicker | Blocks painting; doesn't run on the server |
+| `useEffect` | Keep outside systems in step after commit | Sockets, timers, browser APIs, widgets, analytics page views | Derived data, event logic, resetting state, telling parents | Does not delay drawing; one place for setup and cleanup | Easy to misuse. Dependencies and closures need care. |
+| `useLayoutEffect` | Read layout and adjust before drawing | Measuring, placing tooltips, avoiding flicker | Anything that does not need layout before drawing | No flicker | Delays drawing. Does not run on the server. |
 | `useInsertionEffect` | Insert styles before layout is read | CSS-in-JS library internals | Application code | Correct style ordering | Can't set state; no refs yet |
-| `useEffectEvent` | Read latest values inside effects without re-syncing | Socket and timer callbacks that read settings or props | Calling from handlers or render; hiding real deps | Fewer reconnects; honest dependency lists | Only callable from effects; needs React 19.2 |
-| `useSyncExternalStore` | Read external mutable data without tearing | Browser APIs, storage, third-party stores | React state you own | Consistent under concurrency; SSR snapshot | Snapshot must be stable; subscribe must be stable |
-| Fetch in `useEffect` | It's the primitive everything else is built on | Small apps, one-off widgets, learning | Most production data loading | No dependencies | Races, waterfalls, no cache; empty SSR |
+| `useEffectEvent` | Read latest values inside effects without restarting | Socket and timer functions that read settings or props | Calling from handlers or render; hiding real dependencies | Fewer reconnects; honest dependency lists | Only callable from effects. Needs React 19.2. |
+| `useSyncExternalStore` | Read changing outside data without tearing | Browser APIs, storage, third-party stores | React state you own | Same values under concurrent rendering; server value | The value and `subscribe` must be stable |
+| Fetch in `useEffect` | It is the basic tool that other tools are built on | Small apps, single widgets, learning | Most data loading in live apps | No extra libraries | Races, waterfalls, no cache; empty server HTML |
 
 ### Common mistakes
 
-1. **Lifecycle thinking.** "Run on mount" with `[]` and a suppressed lint rule. Ask what the effect syncs with instead.
-2. **Suppressing `exhaustive-deps`.** It's the number-one source of stale closures. Fix the code, not the warning.
-3. **Objects, arrays or functions created in render, used as dependencies.** The effect re-runs every render; with a `setState` inside, it loops.
+1. **Thinking in mount and unmount.** "Run on mount" with `[]` and a hidden lint warning. Ask what outside thing the effect matches.
+2. **Hiding `exhaustive-deps`.** This is the biggest cause of stale closures. Fix the code, not the warning.
+3. **Using objects, arrays or functions made during render as dependencies.** The effect runs on every render. With a `setState` inside, it loops.
 4. **No cleanup** for listeners, timers, sockets, observers or fetches.
 5. **Ignoring races.** Any effect that fetches by a changing key needs an ignore flag or `AbortController`.
-6. **Treating an `AbortError` as a failure** and showing "Something went wrong" while the user is just typing.
-7. **Mirroring props into state with an effect** instead of computing during render.
+6. **Treating an `AbortError` as a failure** and showing "Something went wrong" while the user is only typing.
+7. **Copying props into state with an effect**, when you could calculate during render.
 8. **Ref guards against Strict Mode** (`if (ran.current) return`). They hide missing cleanups.
-9. **`setState` in an effect with no dependency array.** Instant loop. React's dev warning ("Maximum update depth exceeded") catches synchronous loops, but an async loop through the network, like Mihir's, slips past it, because each update arrives later in a fresh task.
+9. **`setState` in an effect with no dependency array.** This loops at once. React's development warning ("Maximum update depth exceeded") catches direct loops. It misses a loop through the network, like Mihir's, because each update arrives later, as a new task.
 10. **`async` effect functions.** `useEffect(async () => ...)` returns a promise, not a cleanup. Define an async function inside and call it, or use `.then`.
-11. **Using `useLayoutEffect` "to be safe".** It blocks paint. Use it only for measurement.
+11. **Using `useLayoutEffect` "to be safe".** It delays drawing. Use it only for measuring.
 
 ### Legacy vs modern
 
@@ -873,11 +943,11 @@ flowchart TB
 | `componentDidMount` + `componentDidUpdate` + `componentWillUnmount` for one subscription | One `useEffect` with setup, cleanup and deps |
 | Comparing `prevProps.roomId !== this.props.roomId` by hand | The dependency array (and the linter checks it) |
 | `getDerivedStateFromProps` | Calculate during render; `key` to reset; store IDs not objects |
-| `this.state` read in a callback (always latest, so no stale closures, but racy) | Snapshots plus functional updates, Effect Events or refs |
+| `this.state` read in a callback (always latest, so no stale closures, but open to races) | Snapshots plus functional updates, Effect Events or refs |
 | Subscriptions in `componentDidMount` with tearing risk | `useSyncExternalStore` |
 | `shouldComponentUpdate` to stop effect-like work | Not needed: effects are skipped when deps are unchanged |
 
-> **Legacy vs modern:** Classes read `this.props` and `this.state`, which always point at the *latest* values. That avoided stale closures, but it caused the opposite bug: an async callback reading props that had changed underneath it (the "follow the wrong user" bug from Dan Abramov's post "How Are Function Components Different from Classes?"). Function components chose snapshots, and gave us explicit tools for when we really want the latest value.
+> **Legacy vs modern:** Classes read `this.props` and `this.state`, which always hold the *latest* values. That avoided stale closures, but caused the opposite bug. A slow callback could read props that had changed in the meantime. This is the "follow the wrong user" bug from Dan Abramov's post "How Are Function Components Different from Classes?". Function components chose snapshots. They give clear tools for when you really want the latest value.
 
 ### Other frameworks
 
@@ -889,15 +959,23 @@ flowchart TB
 | Solid | `createEffect` | Tracked automatically from signals read |
 | Angular | `effect()` with signals | Tracked automatically from signals read (the Angular track covers it) |
 
-Signal-based frameworks track dependencies automatically, so you can't "forget" one. The trade-off is that a dependency can be picked up by accident, and each needs an escape hatch (`untracked`, `untrack`) for reads that shouldn't subscribe: the same problem `useEffectEvent` solves in React. React chose explicit lists and tooling that checks them.
+Frameworks based on signals (values that track who reads them) find dependencies by themselves, so you cannot "forget" one. The problem is that a dependency can be added by accident. So each one needs a way out (`untracked`, `untrack`) for reads that should not subscribe. `useEffectEvent` solves the same problem in React. React chose written lists and tools that check them.
 
 ### How to choose
 
-> **Rule:** Before writing `useEffect`, name the external system. If you can't, you don't need an effect: calculate during render, use a key, or move the code to an event handler. If you can, write setup and cleanup as a pair, list every reactive value, move objects inside, split non-reactive reads into an Effect Event, and prefer a library (TanStack Query, `useSyncExternalStore`) when one already solves your case.
+> **Rule:** Before you write `useEffect`, name the outside system. If you cannot, you do not need an effect. Calculate during render, use a key, or move the code to an event handler.
+>
+> If you can name it:
+>
+> - write setup and cleanup as a pair;
+> - list every reactive value;
+> - move objects inside;
+> - put reads that should not restart it into an Effect Event;
+> - use a library (TanStack Query, `useSyncExternalStore`) when one already solves your case.
 
 ## The production code
 
-All files are TypeScript in strict mode for a Vite + React 19.3 SPA. Components are named-export function components with typed props and parameter defaults. There's no `React.FC`: it adds nothing that typed props don't already give you, and it used to add an implicit `children` prop ([Chapter 2](#react-components) has the full story).
+All files are TypeScript in strict mode for a Vite + React 19.3 SPA. Components are functions with named exports, typed props and default values for parameters. There is no `React.FC`. It adds nothing that typed props do not give you. It also used to add a hidden `children` prop ([Chapter 2](#react-components) explains this).
 
 ### Fix 1: search without races
 
@@ -1033,11 +1111,11 @@ export function CreatorVideoSearch({ creatorId, minLength = 2 }: CreatorVideoSea
 }
 ```
 
-The profile page renders `<CreatorVideoSearch key={creatorId} creatorId={creatorId} />`, so moving to another creator starts with an empty box. Every keystroke still sends a request (the previous one is cancelled); [Chapter 6](#react-custom-hooks) adds `useDebounce`, and [Chapter 8](#react-server-state) moves the whole thing to TanStack Query with caching.
+The profile page renders `<CreatorVideoSearch key={creatorId} creatorId={creatorId} />`. So a new creator starts with an empty box. Every key press still sends a request (the previous one is cancelled). [Chapter 6](#react-custom-hooks) adds `useDebounce`. [Chapter 8](#react-server-state) moves it all to TanStack Query with caching.
 
-> **Aha!** There's no `isLoading` state and no `setIsLoading(true)` at the top of the effect. Loading is **derived**: "the latest result isn't for the current query". That removes a synchronous `setState` in the effect (which the compiler-powered lint rules flag) and a whole class of "spinner stuck on" bugs.
+> **Aha!** There is no `isLoading` state and no `setIsLoading(true)` at the start of the effect. Loading is **calculated**: "the latest result is not for the current search". This removes a direct `setState` in the effect (which the compiler-based lint rules flag). It also removes all "spinner never stops" bugs.
 
-The search box's states, all derived from `text` and `result` rather than stored:
+The states of the search box. All are calculated from `text` and `result`, not stored:
 
 ```mermaid
 stateDiagram-v2
@@ -1119,9 +1197,9 @@ export function createChatConnection({ serverUrl, roomId }: ConnectionOptions): 
 }
 ```
 
-Production adds reconnection with exponential backoff and jitter ([retries and rate limits](#sd-resilience)), and the server side of chat is in the [chat case study](#sd-case-chat).
+The production version also reconnects with growing, slightly random delays ([retries and rate limits](#sd-resilience)). The server side of chat is in the [chat case study](#sd-case-chat).
 
-> **Watch out!** A closed socket fires its `close` event later, in a new task. Without the two lines that empty the listener arrays, the *first* socket's late `close` from Strict Mode's re-run could mark the *second* connection "Chat disconnected" and disable Send. Cleanup must silence the old connection, not just close it.
+> **Watch out!** A closed socket fires its `close` event later, as a new task. Without the two lines that empty the listener lists, the *first* socket's late `close` could mark the *second* connection "Chat disconnected" and turn Send off. This happens during Strict Mode's second run. Cleanup must silence the old connection, not only close it.
 
 **src/features/chat/LiveChatPanel.tsx**
 
@@ -1216,7 +1294,7 @@ export function LiveChatPanel({ roomId, viewerHandle, soundOn }: LiveChatPanelPr
 }
 ```
 
-Notice what's in the dependency array: `roomId`. Nothing else. `setStatus` is stable, `CHAT_URL` is a module constant, `connectionRef` is a ref, and `onMessage` is an Effect Event. The appended message uses a functional update, so it never reads a stale `messages` array (war story 1 below is what happens otherwise).
+Look at the dependency array: only `roomId`. `setStatus` never changes, `CHAT_URL` is a module constant, `connectionRef` is a ref, and `onMessage` is an Effect Event. The new message is added with a functional update, so it never reads an old `messages` array (war story 1 below shows what happens without it).
 
 ### Fix 3: the 40,000-requests-a-second loop
 
@@ -1244,7 +1322,7 @@ flowchart LR
   S --> R
 ```
 
-Each loop takes one API round trip, about 50 ms, so each tab sends about 20 requests a second. Two thousand open profiles make 40,000. The lint rule had warned that `filters` "makes the dependencies of useEffect change on every render". It was warning number 87 of 140, and nobody read it.
+Each loop takes one trip to the API, about 50 ms. So each tab sends about 20 requests a second. Two thousand open profiles make 40,000. The lint rule had warned that `filters` "makes the dependencies of useEffect change on every render". It was warning number 87 of 140, and nobody read it.
 
 **After:**
 
@@ -1357,9 +1435,9 @@ export function CreatorStatsStrip({ creatorId, range = "7d" }: CreatorStatsStrip
 }
 ```
 
-Sid's side of the fix shipped the same night: a per-client token-bucket limit on the stats endpoint and a `Cache-Control: max-age=30` header, because follower counts don't need to be fresher than that.
+Sid released his part of the fix the same night: a limit for each client on the stats address. It is a token bucket: a fixed number of allowed requests that refills. He also added a `Cache-Control: max-age=30` header. Follower counts do not need to be fresher than that.
 
-> **Boundary check:** the request-budget tripwire runs in development, per tab. It catches one tab's 20 requests a second, but it can never see 2,000 tabs each sending 20 (2,000 × 20 = 40,000 a second). Only the server-side limit protects against the fleet.
+> **Boundary check:** the request-budget alarm runs only in development, for one tab. It catches one tab sending 20 requests a second. It can never see 2,000 tabs each sending 20 (2,000 × 20 = 40,000 a second). Only the server limit protects against all the tabs together.
 
 ### Fix 4: reading a browser store with `useSyncExternalStore`
 
@@ -1423,7 +1501,7 @@ sequenceDiagram
   Note over R,O: every component reading the store sees the same value in the same render
 ```
 
-> **Watch out!** `navigator.onLine === true` only means the device has *a* network connection, not that PulseStream is reachable (MDN says so explicitly). Use it for a hint banner, and let failed requests tell you the truth.
+> **Watch out!** `navigator.onLine === true` only means the device has *a* network connection. It does not mean PulseStream can be reached (MDN says so clearly). Use it for a hint message, and let failed requests tell you the truth.
 
 ### Five refactors that delete effects
 
@@ -1472,7 +1550,7 @@ export function DropProductGrid({ products, filter }: DropProductGridProps) {
 }
 ```
 
-(`filter` returns a new array, so sorting it doesn't mutate the `products` prop.)
+(`filter` returns a new array, so sorting it does not change the `products` prop.)
 
 #### Refactor 2: reset state with a key
 
@@ -1606,7 +1684,7 @@ export function BuyNowButton({ cartId, onPlaced }: BuyNowButtonProps) {
 }
 ```
 
-[Chapter 10](#react-forms) and [Chapter 12](#react-server-components) turn this into a React 19 Action with `useActionState`, but the principle stays: the click causes the work, so the click's handler (or Action) does it.
+[Chapter 10](#react-forms) and [Chapter 12](#react-server-components) turn this into a React 19 Action with `useActionState`. The idea stays the same: the click causes the work, so the click's handler (or Action) does it.
 
 #### Refactor 5: notify the parent from the handler
 
@@ -1638,47 +1716,51 @@ export function FollowButton({ creatorName, isFollowing, onFollowChange }: Follo
 }
 ```
 
-If the button must keep its own state (say, in a design-system package), call `setFollowing(next)` **and** `onFollowChange(next)` together in the click handler. Both updates are batched into one render.
+The button may need to keep its own state (for example in a shared design package). Then call `setFollowing(next)` **and** `onFollowChange(next)` together in the click handler. React joins both updates into one render.
 
 ### Production guardrails
 
-- [ ] **`eslint-plugin-react-hooks` recommended preset is on, and CI fails on warnings** (`eslint --max-warnings 0`). Warning number 87 of 140 is a warning nobody reads.
-- [ ] **No `eslint-disable` for `exhaustive-deps`** without a code-review comment saying which external system the effect syncs with and why the dependency is safe to omit. Prefer `useEffectEvent`.
-- [ ] **Every effect names its external system** in a short comment or in the custom hook's name. "None" means delete it.
+- [ ] **The recommended `eslint-plugin-react-hooks` settings are on, and CI (the automatic build) fails on warnings** (`eslint --max-warnings 0`). Nobody reads warning number 87 of 140.
+- [ ] **No `eslint-disable` for `exhaustive-deps`** without a review comment. It must say which outside system the effect matches, and why leaving out the dependency is safe. Prefer `useEffectEvent`.
+- [ ] **Every effect names its outside system** in a short comment or in the custom hook's name. "None" means delete it.
 - [ ] **Every setup has a cleanup**: timers cleared, listeners removed with the same function, sockets closed, observers disconnected.
-- [ ] **Every fetch in an effect has `AbortController` or an ignore flag**, and abort rejections are never reported as errors.
-- [ ] **Dependencies are primitives or known-stable references.** Objects and functions are built inside the effect.
-- [ ] **Loading states are derived**, not set synchronously at the top of an effect.
-- [ ] **`<StrictMode>` wraps the app in development.** Double runs are fixed with cleanup, never with ref guards.
-- [ ] **Analytics placement rule**: user actions in handlers, page views in one keyed effect or the router, purchases confirmed server-side.
-- [ ] **The dev request-budget tripwire** is in the shared fetch layer.
-- [ ] **Every public API has a server-side rate limit** ([retries and rate limits](#sd-resilience)). The client is not a safety control.
-- [ ] **New data fetching uses TanStack Query** ([Chapter 8](#react-server-state)); effect-based fetching is legacy to migrate.
+- [ ] **Every fetch in an effect has `AbortController` or an ignore flag**, and cancelled requests are never reported as errors.
+- [ ] **Dependencies are simple values or references known to be stable.** Objects and functions are built inside the effect.
+- [ ] **Loading states are calculated**, not set directly at the start of an effect.
+- [ ] **`<StrictMode>` wraps the app in development.** Fix double runs with cleanup, never with ref guards.
+- [ ] **Where analytics go**: user actions in handlers, page views in one keyed effect or the router, purchases confirmed on the server.
+- [ ] **The development request-budget alarm** is in the shared fetch code.
+- [ ] **Every public API has a rate limit on the server** ([retries and rate limits](#sd-resilience)). The browser cannot be trusted to protect you.
+- [ ] **New data fetching uses TanStack Query** ([Chapter 8](#react-server-state)). Fetching in effects is old code to move over.
 
 ## War stories
 
-> **Production war story:** *The chat that forgot.* In month 4, before this chapter's fixes, live chat showed only **one message at a time**. Each new message replaced the last. The socket handler was registered once in an effect and did `setMessages([...messages, incoming])`. That closure captured `messages` from the first render, which was an empty array, so every message produced `[incoming]`. Locally it looked fine because test rooms were quiet. The fix was one line: `setMessages((previous) => [...previous, incoming])`. A functional update always gets the current state, so it can't go stale.
+> **Production war story:** *The chat that forgot.* In month 4, before these fixes, live chat showed only **one message at a time**. Each new message replaced the last one. The socket handler was added once in an effect and did `setMessages([...messages, incoming])`. It remembered `messages` from the first render, which was an empty array. So every message produced `[incoming]`. On a developer laptop it looked fine, because test rooms were quiet. The fix was one line: `setMessages((previous) => [...previous, incoming])`. A functional update always gets the current state, so it cannot be old.
 
-> **Production war story:** *Thirty intervals.* A "live viewers" badge on creator profiles polled every 5 seconds with `setInterval` in an effect, with no cleanup. React Router kept the badge's parent mounted between profiles, but the effect depended on `creatorId`, so each profile visit added another interval, and none was ever removed. A viewer who browsed 30 profiles had 30 intervals polling 30 creators, six requests a second from one idle tab. Battery complaints arrived before the API alerts did. One `return () => clearInterval(id)` fixed it. Strict Mode would have shown two polls on the very first page in development, if anyone had looked.
+> **Production war story:** *Thirty timers.* A "live viewers" badge on creator profiles asked the server every 5 seconds with `setInterval` in an effect, with no cleanup. React Router kept the badge's parent on screen between profiles. The effect depended on `creatorId`, so each profile visit added one more timer, and none was removed. A viewer who saw 30 profiles had 30 timers for 30 creators: six requests a second from one unused tab. Users complained about battery life before the API alerts fired. One `return () => clearInterval(id)` fixed it. Strict Mode would have shown two requests on the first page in development, if anyone had looked.
 
-> **Production war story:** *The "run once" guard epidemic (a common public pattern).* When React 18 made Strict Mode run effects twice in development, many teams saw duplicate requests and added `const ran = useRef(false); if (ran.current) return; ran.current = true;` to their effects. It silenced the dev duplicates, and it hid real missing cleanups. Those cleanups bit later, when navigation reused mounted components, when Fast Refresh remounted them, and when hidden UI was kept alive. The React team's guidance has been consistent: fix the cleanup, and for analytics, accept the dev-only double call.
+> **Production war story:** *The "run once" guard everywhere (a common public pattern).* React 18 made Strict Mode run effects twice in development. Many teams saw double requests and added `const ran = useRef(false); if (ran.current) return; ran.current = true;` to their effects. The double requests stopped, but real missing cleanups were now hidden. They caused problems later: when navigation reused components, when Fast Refresh mounted them again, and when hidden screens were kept alive. The React team has always advised: fix the cleanup, and for analytics, accept the double call in development.
 
 ## Interview corner
 
 **Q: What is `useEffect` for, in one sentence?**
-Synchronising a component with an external system (network, browser APIs, third-party widgets) while it's on screen, with a setup that starts the synchronisation and a cleanup that stops it. It's not a lifecycle method and not for transforming data. More in [Tier 1](#react-interview-tier1).
+It keeps a component in step with an outside system (network, browser APIs, third-party widgets) while it is on screen. Setup starts the work and cleanup stops it. It is not a mount/unmount method and not for changing data shapes. More in [Tier 1](#react-interview-tier1).
 
 **Q: A search box sometimes shows results for an older query. Why, and how do you fix it?**
-A race: responses can arrive out of order, and the last `setState` wins. Clean up each run: an ignore flag set in cleanup, or an `AbortController` aborted in cleanup, which also cancels the request. Better still, use a data library that keys requests by query. More in [Tier 2](#react-interview-tier2).
+This is a race: answers can arrive out of order, and the last `setState` wins. Clean up each run. Use an ignore flag set in cleanup, or an `AbortController` cancelled in cleanup, which also stops the request. Even better, use a data library that stores requests by search text. More in [Tier 2](#react-interview-tier2).
 
 **Q: Explain a stale closure in an effect, and three ways to fix it.**
-A function created during an old render keeps reading that render's snapshot, for example an interval set up once that reads `count`. Fixes: functional updates (`setCount((c) => c + 1)`), correct dependencies so the effect re-subscribes, or `useEffectEvent` (or a latest-value ref) when the code should read the latest values without re-synchronising.
+A function created during an old render keeps reading that render's values. An example is a timer set up once that reads `count`. Three fixes:
+
+- functional updates (`setCount((c) => c + 1)`);
+- correct dependencies, so the effect sets up again;
+- `useEffectEvent` (or a latest-value ref), when the code should read new values without restarting.
 
 **Q: Why does my effect run twice in development? Should I stop it?**
-Strict Mode runs setup, cleanup and setup once more in development to prove your cleanup is correct. It never happens in production. Don't block it with a ref; make cleanup mirror setup.
+In development, Strict Mode runs setup, cleanup and setup again to prove your cleanup is correct. It never happens in production. Do not block it with a ref. Make cleanup match setup.
 
 **Q: When would you use `useSyncExternalStore` instead of `useEffect` plus `useState`?**
-When reading a mutable source outside React (browser APIs, storage, a third-party store). It avoids tearing under concurrent rendering, gives the correct value on the first render, and supports a server snapshot for hydration. The snapshot must be stable and `subscribe` must not change every render. The [practical round](#react-interview-practical) has a live-coding version, and [Tier 3](#react-interview-tier3) asks how it relates to concurrent rendering.
+Use it to read a changing source outside React (browser APIs, storage, a third-party store). It avoids tearing during concurrent rendering. It gives the correct value on the first render. It supports a server value for hydration. The value must be stable, and `subscribe` must not change every render. The [practical round](#react-interview-practical) has a coding version, and [Tier 3](#react-interview-tier3) asks how it relates to concurrent rendering.
 
 ## Check your understanding
 
@@ -1686,7 +1768,7 @@ When reading a mutable source outside React (browser APIs, storage, a third-part
 
 <details><summary>Answer</summary>
 
-Zero. Typing changes `draft`, not `roomId`. If the count is 40, something in the list is a new object or function every render.
+Zero. Typing changes `draft`, not `roomId`. If the count is 40, something in the list is a new object or function on every render.
 
 </details>
 
@@ -1694,7 +1776,7 @@ Zero. Typing changes `draft`, not `roomId`. If the count is 40, something in the
 
 <details><summary>Answer</summary>
 
-The render that created it. That's why the cleanup for room `general` disconnects `general` after Kunal has moved to `sneakers`.
+The values from the render that created it. That is why the cleanup for room `general` disconnects `general` after Kunal has moved to `sneakers`.
 
 </details>
 
@@ -1702,7 +1784,7 @@ The render that created it. That's why the cleanup for room `general` disconnect
 
 <details><summary>Answer</summary>
 
-Yes. If two requests escape the debounce, a slow older one can still land last. Debounce reduces requests; cleanup fixes ordering.
+Yes. If two requests get past the debounce, a slow older one can still arrive last. Debounce sends fewer requests. Cleanup fixes the order.
 
 </details>
 
@@ -1710,7 +1792,7 @@ Yes. If two requests escape the debounce, a slow older one can still land last. 
 
 <details><summary>Answer</summary>
 
-Not a bug: Strict Mode ran setup, cleanup, setup, and your abort worked. Production sends one.
+Not a bug: Strict Mode ran setup, cleanup, setup, and your cancel worked. Production sends one.
 
 </details>
 
@@ -1718,7 +1800,7 @@ Not a bug: Strict Mode ran setup, cleanup, setup, and your abort worked. Product
 
 <details><summary>Answer</summary>
 
-`useEffectEvent` on 19.2 and later. On 19.1, keep `soundOn` in a ref updated by an effect and read `ref.current` in the handler.
+`useEffectEvent` on 19.2 and later. On 19.1, keep `soundOn` in a ref that an effect updates, and read `ref.current` in the handler.
 
 </details>
 
@@ -1726,20 +1808,20 @@ Not a bug: Strict Mode ran setup, cleanup, setup, and your abort worked. Product
 
 <details><summary>Answer</summary>
 
-`useSyncExternalStore`: correct on the first render, no tearing under concurrent rendering, and a server snapshot for hydration.
+`useSyncExternalStore`: correct on the first render, no tearing during concurrent rendering, and a server value for hydration.
 
 </details>
 
 ## Key takeaways
 
-1. **An effect synchronises with an external system.** If you can't name the system, you don't need the effect.
-2. **Think setup and cleanup, not mount and unmount.** Cleanup runs before every re-synchronisation and at unmount, with the old values.
-3. **Dependencies are declared, not chosen.** Never suppress the linter; change the code so the dependency disappears.
-4. **Objects and functions created in render are new every time.** Build them inside the effect and depend on primitives.
-5. **Every async effect needs race protection**: an ignore flag or `AbortController`. Debouncing alone doesn't fix races.
-6. **Stale closures** come from old snapshots. Fix them with functional updates, honest dependencies, or `useEffectEvent` (19.2) for non-reactive reads.
-7. **Strict Mode's double run is a free test**, only in development. Fix cleanups; don't add guards.
-8. **Most effects should be deleted**: compute during render, reset with `key`, store IDs, put event logic in handlers, notify parents from handlers, fetch with a library, and read stores with `useSyncExternalStore`.
+1. **An effect keeps an outside system in step.** If you cannot name the system, you do not need the effect.
+2. **Think setup and cleanup, not mount and unmount.** Cleanup runs before every restart and at unmount, with the old values.
+3. **You declare dependencies; you do not choose them.** Never hide the lint warning. Change the code so the dependency goes away.
+4. **Objects and functions made during render are new every time.** Build them inside the effect and depend on simple values.
+5. **Every async effect needs race protection**: an ignore flag or `AbortController`. Debouncing alone does not fix races.
+6. **Stale closures** come from old snapshots. Fix them with functional updates, honest dependencies, or `useEffectEvent` (19.2) for reads that should not restart.
+7. **Strict Mode's double run is a free test**, only in development. Fix cleanups. Do not add guards.
+8. **Delete most effects.** Calculate during render, reset with `key` and store IDs. Put event logic and parent updates in handlers. Fetch with a library. Read stores with `useSyncExternalStore`.
 
 ## Sources
 
