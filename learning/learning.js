@@ -751,7 +751,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261233a";
+  const V = "20261234a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -2002,6 +2002,48 @@ const OVERLAPS = [
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600);
   };
 
+  // A bulb beside each topic that has a hidden, spoken explanation. Hover shows it as a tooltip, a click plays it
+  const tip = document.createElement("div");
+  tip.className = "ex-tip"; tip.hidden = true; tip.setAttribute("role", "tooltip"); tip.id = "ex-tip";
+  document.body.append(tip);
+  let tipT;
+  const hideTip = (ms = 0) => { clearTimeout(tipT); tipT = setTimeout(() => { tip.hidden = true; }, ms); };
+  tip.addEventListener("pointerenter", () => clearTimeout(tipT));
+  tip.addEventListener("pointerleave", () => hideTip(200));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") tip.hidden = true; });
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".ex-tip, .sec-ex")) tip.hidden = true; });
+  detail.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
+  const explainLayer = async (x, prose) => {
+    tip.hidden = true;
+    if (!window.LabReader || x.slug.startsWith("cv-")) return;
+    const why = await fetch(`explain/${x.slug}.json?v=${V}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!why || !prose.isConnected) return;
+    prose.why = why;
+    LabReader.explains(prose.parentElement).forEach((text, h) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "sec-ex"; b.setAttribute("aria-label", "Listen to an explanation of this topic"); b.setAttribute("aria-describedby", "ex-tip");
+      const play = () => { tip.hidden = true; LabReader.explain(h); };
+      const show = () => {
+        clearTimeout(tipT);
+        tip.innerHTML = `<b>💡 Explanation</b><button type="button">🎧 Listen</button>${text.split("\n").map((p) => `<p>${esc(p)}</p>`).join("")}`;
+        tip.querySelector("button").addEventListener("click", play);
+        tip.hidden = false;
+        const r = b.getBoundingClientRect(), w = tip.offsetWidth, t = tip.offsetHeight;
+        tip.style.left = Math.min(Math.max(10, r.left - 20), innerWidth - w - 10) + "px";
+        tip.style.top = (r.bottom + 8 + t < innerHeight ? r.bottom + 8 : Math.max(10, r.top - t - 8)) + "px";
+      };
+      let touch = false;
+      b.addEventListener("pointerdown", (e) => { touch = e.pointerType !== "mouse"; });
+      b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(tipT); tipT = setTimeout(show, 250); } });
+      b.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hideTip(300); });
+      b.addEventListener("focus", () => { if (b.matches(":focus-visible")) show(); });
+      b.addEventListener("blur", () => hideTip(200));
+      b.addEventListener("click", (e) => { e.preventDefault(); if (touch) show(); else { clearTimeout(tipT); play(); } });
+      h.append(b);
+    });
+    LabReader.sync();
+  };
+
   // Called once a note has rendered: paint saved marks, wire selection, section asks and the rating
   const learnLayer = (x, pane, prose) => {
     hideBar();
@@ -2023,6 +2065,7 @@ const OVERLAPS = [
       });
       h.append(b);
     });
+    explainLayer(x, prose);
     // How well did this page land?
     const rate = document.createElement("div");
     rate.className = "learn-box";

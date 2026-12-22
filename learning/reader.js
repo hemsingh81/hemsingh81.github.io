@@ -63,6 +63,7 @@
     answer: turn(["What do you think? Take a moment. Okay, here's the answer.", "Think about it before I tell you. Right, let's check.", "Have a guess first. Okay, here's what I would say.", "Pause me if you need more time. Now, the answer."]),
     about: turn(["Now, let's talk about", "Next, let's look at", "Okay, let's move on to", "Now I want to show you"]),
     next: turn(["Okay, next.", "Now, the next point.", "Let's keep going.", "Alright."]),
+    explain: turn(["Okay, let me explain that with an example.", "Let me put that in my own words.", "Let's stop here for a moment, and I'll explain.", "So, what does that really mean? Let me show you.", "Let me make that easier with an example."]),
     goal: turn(["You'll be able to", "You'll know how to", "You'll also be able to"]),
   });
   const HEADS = [
@@ -123,6 +124,24 @@
       out.push([s, e]); return out;
     });
   };
+  // Heading → its explanation. learning.js loads the texts and leaves them on .prose as { key: text }
+  const explains = (pane) => {
+    const map = new Map(), prose = pane.querySelector(".prose"), seen = {};
+    if (prose && prose.why) prose.querySelectorAll("h2, h3").forEach((h) => {
+      const n = seen[h.id] = (seen[h.id] || 0) + 1, t = prose.why[h.id.replace(/^h-/, "") + (n > 1 ? "~" + n : "")];
+      if (t) map.set(h, t);
+    });
+    return map;
+  };
+  const explanation = (el, text, first) => {
+    const list = [{ el, say: first, gap: 0.3, ex: true, top: true, brk: true }];
+    text.split("\n").forEach((p) => cut(p).forEach(([s, e], k, all) => {
+      const say = tidy(speak(p.slice(s, e)));
+      if (say) list.push({ el, say, gap: k === all.length - 1 ? 0.5 : 0.18, ex: true, top: !k });
+    }));
+    list[list.length - 1].gap = 0.9;
+    return list;
+  };
   const build = (pane) => {
     const items = [], T = teacher(); let section = "", nList = 0;
     const add = (el, gap, { before = "", from = null, as = null, brk = false } = {}) => {
@@ -145,10 +164,19 @@
       if (n < 3 || n > 6 || nList % 2 || ul.parentElement.closest("li") || /^\s*(first|then|next|finally|and|step|q?\d|\()/i.test(li.textContent)) return "";
       return last ? "And finally, " : k ? (k % 2 ? "Then, " : "") : "First, ";
     };
+    // The hidden explanation of a topic (explain/<page>.json) comes when the topic is finished:
+    // at the next heading of the same level, or the next heading with an explanation of its own
+    const why = explains(pane); let due = null;
+    const flush = (h) => {
+      if (!due || (h && !why.has(h) && +h.tagName[1] > +due.tagName[1])) return;
+      items.push(...explanation(due, why.get(due), T.explain())); due = null;
+    };
     const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";
     const walk = (el) => {
       if (el.matches(NOT_TEXT) || el.hidden) return;
       const t = el.tagName;
+      if (/^H[1-6]$/.test(t)) flush(el);
+      if (why.has(el)) due = el;
       if (/^H[1-6]$/.test(t)) return add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) });
       if (t === "P") return el.querySelector("figure") ? [...el.children].forEach(walk) : add(el, 0.45);
       if (t === "PRE") return void items.push({ el, say: T.code(), gap: 1.2, solo: true });
@@ -192,9 +220,10 @@
     }
     let skip = false;
     [...pane.querySelector(".prose").children].forEach((e) => {
-      if (e.tagName === "H2") { section = e.textContent.trim().toLowerCase(); skip = /^(sources|references)$/.test(section); }
+      if (e.tagName === "H2") { section = e.textContent.trim().toLowerCase(); skip = /^(sources|references)$/.test(section); if (skip) flush(); }
       if (!skip) walk(e);
     });
+    flush();
     items.forEach((x) => { x.say = tidy(x.say); });
     const end = pane.querySelector(".done-box");
     if (end) items.push({ el: end, say: "And that's the end of this chapter. Well done! If it's clear to you, mark it as done, and I'll see you in the next one.", gap: 0.3, brk: true });
@@ -216,14 +245,15 @@
   /* ---------- 3. Highlight and keep it in view ---------- */
   let lit = null, hold = 0;                         // hold: you scrolled, so leave the page alone until then
   ["wheel", "touchmove"].forEach((ev) => detail.addEventListener(ev, () => { hold = Date.now() + 5000; }, { passive: true }));
-  const unlight = () => { if (window.CSS && CSS.highlights) CSS.highlights.delete("reading"); if (lit) lit.classList.remove("reading-now"); lit = null; };
+  const unlight = () => { if (window.CSS && CSS.highlights) CSS.highlights.delete("reading"); if (lit) lit.classList.remove("reading-now", "explaining"); lit = null; };
   const light = (it, force) => {
     unlight();
     for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
     const r = rangeOf(it);
     if ((it.s != null || it.el.tagName === "TR") && window.CSS && CSS.highlights) CSS.highlights.set("reading", new Highlight(r));
     else { lit = it.el; lit.classList.add("reading-now"); }
-    if (!force && Date.now() < hold) return;
+    if (it.ex) lit.classList.add("explaining");
+    if (!force && (it.ex || Date.now() < hold)) return;         // an explanation doesn't move the page
     const b = r.getBoundingClientRect(), box = detail.getBoundingClientRect();
     // The lowest line that is comfortable to read, and not hidden behind the player
     const pl = player.getBoundingClientRect(), mid = box.top + box.height * 0.45;
@@ -371,7 +401,7 @@
     token++; early = false; clearTimeout(gapT); audio.pause();
     if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cutAt = performance.now(); }
   };
-  const next = () => { if (i + 1 < items.length) go(i + 1); else { stop(); note = "End of the chapter."; draw(); } };
+  const next = () => { if (i + 1 < items.length) go(i + 1); else { stop(); note = solo ? "That was the explanation." : "End of the chapter."; draw(); } };
   const sound = (resume) => {
     const m = here();
     if (!m) return draw();
@@ -453,11 +483,32 @@
     forget(); regroup();
     return k + 1;
   };
+  // solo: only one explanation is played, started from the bulb beside a heading
+  let solo = false, startEx = null;
+  const load = (p) => {
+    quiet(); forget(); pane = p; solo = false; state = "stop";
+    items = build(p).filter((x) => cfg.ex !== false || !x.ex); regroup();
+  };
+  // Explanations were switched on or off (or have just arrived): keep the place
+  const sync = () => {
+    if (!pane || solo) return draw();
+    const was = state, cur = items.slice(i).find((x) => !x.ex) || items[items.length - 1];
+    load(pane);
+    if (was === "stop" || !cur) return draw();
+    i = Math.max(0, items.findIndex((x) => !x.ex && x.el === cur.el && (cur.s == null || x.e > cur.s)));
+    if (was === "play") go(i); else { state = "pause"; draw(); }
+  };
   const play = () => {
     const p = detail.querySelector(".pane");
     if (!p || !p.querySelector(".prose > :not(.note-loading)")) return;
     note = "";
-    if (p !== pane) { quiet(); forget(); pane = p; items = build(p); regroup(); state = "stop"; }
+    if (startEx) {
+      const h = startEx, text = explains(p).get(h); startEx = null;
+      if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one."); regroup(); }
+      if (mode === "natural" && !worker) startWorker();
+      return text ? go(0) : draw();
+    }
+    if (p !== pane || (solo && (state === "stop" || startAt))) load(p);
     if (!items.length) return;
     if (mode === "natural" && !worker) startWorker();
     hold = 0;
@@ -493,7 +544,7 @@
       <button type="button" data-p="play" class="pl-pri"></button>
       <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button>
       <button type="button" data-p="fwd" aria-label="Forward one sentence" title="Forward one sentence">${ICO.fwd}</button></div>
-      <div class="pl-opts"><select data-s="speed" aria-label="Reading speed">${[0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2].map((n) => `<option value="${n}">${n}×</option>`).join("")}</select><select data-s="voice" aria-label="Voice"></select></div></div>`;
+      <div class="pl-opts"><select data-s="speed" aria-label="Reading speed">${[0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2].map((n) => `<option value="${n}">${n}×</option>`).join("")}</select><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button></div></div>`;
   document.body.append(box);
   const $ = (s) => box.querySelector(s);
   const draw = () => {
@@ -501,9 +552,12 @@
     const b = $('[data-p="play"]'), want = on ? "pause" : "play";
     if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = ICO[want]; b.title = on ? "Pause" : "Play"; b.setAttribute("aria-label", b.title); }
     const asking = canNatural && !cfg.asked;
+    const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && pr.why);
+    ex.disabled = !some; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
+    ex.title = some ? "Explain each topic with an example after reading it" : "This page has no spoken explanations yet";
     $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
     $('[data-p="stop"]').disabled = $('[data-p="back"]').disabled = $('[data-p="fwd"]').disabled = state === "stop";
-    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${on ? "Reading" : "Paused"} · ${i + 1} of ${items.length}`);
+    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${!on ? "Paused" : items[i] && items[i].ex ? "💡 Explaining" : "Reading"} · ${i + 1} of ${items.length}`);
     if ($(".pl-msg").textContent !== msg) $(".pl-msg").textContent = msg;
     $(".pl-bar span").style.width = `${loading ? prog * 100 : state === "stop" || !items.length ? 0 : ((i + 1) / items.length) * 100}%`;
     document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on));
@@ -559,7 +613,8 @@
     if (!canNatural || cfg.asked) play();
   };
   const from = (range) => { unlock(); startAt = range; open(); };
-  const close = () => { stop(); startAt = null; box.hidden = true; place(cfg.x, cfg.y); };
+  const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
+  const close = () => { stop(); startAt = startEx = null; box.hidden = true; place(cfg.x, cfg.y); };
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]"); if (!b) return;
     unlock();
@@ -569,6 +624,7 @@
     else if (p === "back") jump(-1);
     else if (p === "fwd") jump(1);
     else if (p === "close") close();
+    else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
     else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
     else { cfg.asked = true; mode = cfg.mode = p === "get" ? "natural" : "device"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
   });
@@ -589,5 +645,5 @@
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
   $('[data-s="speed"]').value = cfg.speed;
   checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; });
-  window.LabReader = { from, build, speak, splits };       // from: used by the text selection bar; the rest: checks from the console
+  window.LabReader = { from, explain, sync, explains, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
 })();
