@@ -113,8 +113,6 @@ timeline
 
 Here you learn about zones, regions, service level agreements and recovery designs. An **SLA** is a promise about how often a service works.
 
-**Think of it like this:** a spare tyre protects you from a flat. It doesn't help if the whole car is stolen.
-
 ### Failure domains: rack, datacentre, zone, region, geography
 
 **In plain English:** every resilience feature answers one question. What is the biggest thing that can break and you still want to survive? A server, a building, a region, or your own team's mistakes? Name that thing first, then choose the feature.

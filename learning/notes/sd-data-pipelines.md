@@ -104,8 +104,6 @@ Ira Deshpande (CTO) sums up the review: "We have three different kinds of work (
 
 This section has three parts, one for each problem: big files, search and data processing.
 
-**Think of it like this:** a post office doesn't ask the manager to carry every parcel. The manager gives you a slip, and you take the parcel straight to the loading bay.
-
 ### Part A: big files belong in blob storage, not in your API
 
 **In plain English:** your API should decide *who* may upload *what*. Then it should step aside. The bytes go from the phone straight to storage. The phone carries a small, short-lived permission slip that the API signed.

@@ -128,8 +128,6 @@ The pull request (code change) touched 11 files, eight of them only to pass `cur
 
 This section starts by sorting state into kinds. Then it works from the simplest tool to the larger ones.
 
-**Think of it like this:** where you keep things at home. Keys go by the door and pans go in the kitchen. One big box for everything makes each item hard to reach.
-
 > [!IMPORTANT]
 > Context passes a value down the tree. It does not let a component watch only one part of that value.
 

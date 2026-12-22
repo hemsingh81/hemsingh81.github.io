@@ -137,8 +137,6 @@ timeline
 
 Here you learn what you pay for and how to pay less.
 
-**Think of it like this:** a home electricity bill. You can buy a better tariff, but first switch off what nobody uses.
-
 > [!WARNING]
 > A budget only warns you. It doesn't stop spending. Connect it to actions if you want something to happen.
 

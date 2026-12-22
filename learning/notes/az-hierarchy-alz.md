@@ -146,8 +146,6 @@ It is a freeze, not a guardrail. First, turn off anonymous access on `aetherpoc`
 
 Here you learn the levels of the tree and what passes down them. You then see Microsoft's landing zone design.
 
-**Think of it like this:** a company building. A rule at the front door applies to every floor and room inside.
-
 ### The control plane: one front door for every change
 
 **In plain English:** Azure has two kinds of request.

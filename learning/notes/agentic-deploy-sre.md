@@ -137,8 +137,6 @@ At the leadership meeting, each leader sets a condition:
 
 The main idea is a clear split of work, and the parts below apply it. A **canary** is a new version that gets a small share of users first.
 
-**Think of it like this:** a junior helper can read the warning lights and write a report. A fixed rule decides if the car is safe, and only the driver takes the wheel.
-
 > [!IMPORTANT]
 > Agents read, code decides and humans change production. Put every operations job into one of these three before you automate it.
 

@@ -149,8 +149,6 @@ Madhav turns to you. "So: no data in prompts, no hidden servers. But Sachin's ag
 
 First you learn how one agent should work, then how it connects to tools, then how several agents share a job.
 
-**Think of it like this:** MCP is like a standard wall socket. Any device with the right plug can use it, so you don't wire each device by hand.
-
 > [!IMPORTANT]
 > Ask for a plan before any code, and have a person approve it. A mistake is cheapest to fix while it is still a plan.
 

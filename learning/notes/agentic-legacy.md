@@ -164,8 +164,6 @@ There is also a deadline. Within 18 months, the infrastructure team will shut do
 
 You follow one loop through several steps, from reading the code to sharing what people know. A **characterisation test** records what the code does today.
 
-**Think of it like this:** before you repair an old house, you photograph every room. If something changes that you didn't plan, the photos show it.
-
 > [!IMPORTANT]
 > Don't change old code before tests record how it behaves now. Without them, a mistake can pass in silence.
 

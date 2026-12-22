@@ -189,8 +189,6 @@ flowchart LR
 
 You build the model's input piece by piece, then check what comes out. **Grounding** means the given sources support the answer, and nothing else does.
 
-**Think of it like this:** you hand a temporary worker one folder for each job. What is in the folder, and in what order, decides how well the job goes.
-
 > [!IMPORTANT]
 > Check citations with code after the model answers. An instruction alone cannot prove that a source is real.
 

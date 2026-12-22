@@ -163,8 +163,6 @@ These are the findings, in the order you'll fix them:
 
 Here you work through new kinds of content, then speed, cost and failures. **Latency** means the time a person waits for an answer.
 
-**Think of it like this:** if everyone arrives at a shop at nine, one till cannot cope. You add tills, serve quick questions first and tell people when to come back.
-
 > [!IMPORTANT]
 > Let only one layer retry. Retries at several layers multiply each other and make an overload worse.
 

@@ -90,8 +90,6 @@ The server knew exactly what was wrong, field by field. The screen threw that aw
 
 This section starts with who holds each value. Then it covers Actions, React Hook Form, validation, server errors and harder cases.
 
-**Think of it like this:** a paper form at an office. You fill it in, and a clerk checks it. The clerk has the final say, just as the server does.
-
 > [!IMPORTANT]
 > Checks in the browser help the user. The server must still check everything.
 

@@ -149,8 +149,6 @@ mindmap
 
 You combine keyword search with vector search, then rerank the best results. **Reranking** means a second, more careful model sorts a short list again.
 
-**Think of it like this:** one helper finds books by the exact words on the cover. Another finds books on the same subject. You ask both, then read the best ones closely.
-
 > [!IMPORTANT]
 > Reranking can't fix what search never found. Check that the right chunk is in the first list.
 

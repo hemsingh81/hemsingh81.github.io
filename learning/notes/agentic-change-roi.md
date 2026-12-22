@@ -166,8 +166,6 @@ Girish frowns. Bhavna, at the end of the table, slowly nods. She can tell the bo
 
 Here you handle people, review, measures and money, in that order. A list of common mistakes closes the section.
 
-**Think of it like this:** if a kitchen cooks twice as fast but has one waiter, plates pile up. You have to fix the serving step too.
-
 > [!IMPORTANT]
 > Plan review capacity before each new rollout wave. Faster writing only moves the queue to the reviewers.
 

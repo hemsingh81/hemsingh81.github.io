@@ -161,8 +161,6 @@ The marketing row. Sending a 40-million-follower reminder in one second means te
 
 This step estimates reads, posts, delivery work, memory and notifications. One number, the delivery work, grows much faster than the others.
 
-**Think of it like this:** writing one letter is easy. Making a copy for every person who follows you is the hard part.
-
 We show every assumption, so you can change it in an interview. See [Numbers every engineer should know](#sd-numbers) for the method.
 
 **The everyday analogy:** before a Diwali party, you do not count grains of rice. You count guests, guess plates for each, then check the fridge. The fridge is usually the surprise. Here, reads are the food and Redis memory is the fridge.

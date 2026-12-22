@@ -151,8 +151,6 @@ Your Monday note starts with a sentence that sets the tone for this whole track:
 
 Here you follow your text from the moment it is cut into tokens to the moment the answer reaches the screen. A **token** is a small piece of text.
 
-**Think of it like this:** a model is like a very fast reader who only sees numbered word pieces. That is why counting letters is hard for it.
-
 > [!IMPORTANT]
 > Count tokens with the model's own tokenizer. A guess from the number of words can be badly wrong, especially in other languages.
 

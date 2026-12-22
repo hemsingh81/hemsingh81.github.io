@@ -122,8 +122,6 @@ This chapter is about that.
 
 This section covers copying first and splitting second. You learn about leaders, lag, failover, shard keys, hotspots and resharding.
 
-**Think of it like this:** copying is like giving several people the same book. Splitting is like giving each person different chapters.
-
 > [!IMPORTANT]
 > The shard key is very hard to change later. Choose it with care.
 

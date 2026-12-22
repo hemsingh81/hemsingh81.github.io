@@ -107,8 +107,6 @@ It was meant to be "debounced". Someone wrote `const search = debounce(runSearch
 
 This section explains the idea of a custom hook and the rules behind it. Then it walks through useful hooks one at a time and ends with testing.
 
-**Think of it like this:** a recipe card. Two cooks can follow the same card, but each one has their own pot of food. Two components can use the same hook, but each gets its own state.
-
 > [!IMPORTANT]
 > A custom hook shares logic, not state. To share one value between components, use Context or a store.
 

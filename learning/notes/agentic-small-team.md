@@ -86,8 +86,6 @@ Madhav admits that Girish's real question is not "why are we slow". It is "**wha
 
 Here is the plan, week by week, followed by month two. A **baseline** is a record of how the team works today, taken before anything changes.
 
-**Think of it like this:** before a fitness plan, you write down your weight and how far you can walk. Without that note, you can't tell if the plan helped.
-
 > [!IMPORTANT]
 > Take the baseline in week 1, before anyone changes how they work. You can't rebuild the "before" picture later.
 

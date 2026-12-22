@@ -227,8 +227,6 @@ By the end of this chapter, you can answer all three.
 
 This section starts with who can run code on your page. Then it covers each defence, from cleaning HTML to safe packages and headers.
 
-**Think of it like this:** a house with several locks. If one door is left open, another lock still protects you. Security needs several layers.
-
 > [!WARNING]
 > `dangerouslySetInnerHTML` can run an attacker's code. Never pass user HTML to it without cleaning it first.
 

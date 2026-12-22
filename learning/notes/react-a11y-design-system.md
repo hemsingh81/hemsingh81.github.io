@@ -100,8 +100,6 @@ Seven weeks is 35 working days. On Monday morning, that sounds like a lot.
 
 This section starts with who needs accessibility and what a screen reader sees. Then it covers keyboard use, design tokens, themes, languages and testing.
 
-**Think of it like this:** a public building with a ramp, clear signs and lifts. These help many people, and they work best when planned from the start.
-
 > [!IMPORTANT]
 > ARIA tells assistive tools what something is. It does not make it work with a keyboard.
 

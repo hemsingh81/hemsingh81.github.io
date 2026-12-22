@@ -168,8 +168,6 @@ Luckily, the audit log recorded chunk IDs for every answer. It shows that three 
 
 Here you build memory first, then access control. A **tenant** is one customer organisation that shares your system with others.
 
-**Think of it like this:** a good hotel key opens only your own room. It is not enough to open every door and then ask guests not to look.
-
 > [!IMPORTANT]
 > Apply permissions before search returns anything. Removing results afterwards can still leak.
 

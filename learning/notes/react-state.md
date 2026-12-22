@@ -113,8 +113,6 @@ Bug 3, checkout, had nine `useState` booleans (`isLoading`, `isSubmitting`, `isS
 
 This section explains what state is and what happens when you set it. Then it shows how to shape state, where to put it and when to use a reducer.
 
-**Think of it like this:** a printed bus ticket. The details on it do not change after printing. If you need new details, you get a new ticket.
-
 > [!IMPORTANT]
 > Setting state does not change the variable in your current code. It asks React for a new render with a new value.
 

@@ -124,8 +124,6 @@ You match each finding with a pattern:
 
 A **gatekeeper** is a separate front layer that checks requests before they reach your backends. Backends accept traffic only from it.
 
-**Think of it like this:** a guard at a building's front desk checks visitors but holds no office keys.
-
 ### The core mechanics
 
 **In plain English:** a **gatekeeper** is a separate, strongly protected server. It sits between clients you do not trust and services you do trust. It **checks and cleans every request** before passing it on.

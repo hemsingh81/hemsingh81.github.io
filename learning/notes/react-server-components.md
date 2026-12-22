@@ -89,8 +89,6 @@ Nikhil Bose (SRE lead) shares data from real users. On creator profile pages, **
 
 This section begins with ways to render a page. Then it covers hydration, streaming, Server Components, Server Functions, the Action hooks and Next.js.
 
-**Think of it like this:** a restaurant meal and a meal kit. A cooked meal arrives ready to eat. A kit arrives with parts that you must cook yourself.
-
 > [!IMPORTANT]
 > A Server Function can be called from outside your app. Check who the user is and what they send, every time.
 

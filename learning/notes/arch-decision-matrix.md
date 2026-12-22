@@ -48,8 +48,6 @@ The ratings here are **opinions based on experience**, not measurements. They co
 
 This section compares every pattern in two tables. The first gives ratings. The second gives Azure tools and when to use each one.
 
-**Think of it like this:** a car showroom chart helps you pick three cars to try. It doesn't pick the car for you.
-
 The matrix is split into two tables, so you can still read it on a phone. The first table gives the ratings. The second gives the best Azure tools, and "use it when" and "avoid it when" in one line each. Each pattern name links to the exact section of the chapter that teaches it.
 
 **The everyday analogy:** a car comparison chart in a car showroom. It shows fuel use, luggage space and insurance side by side, so you can pick three cars to try. Where the analogy is not the same: luggage space never changes, but a pattern's ratings change with your size and team.

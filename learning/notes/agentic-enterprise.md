@@ -166,8 +166,6 @@ mindmap
 
 Here you follow one request from a laptop to the model and back. Then you add controls around it. **Zero trust** means nothing is trusted because of where it is.
 
-**Think of it like this:** a secure office checks your pass at every important door. Being inside the building is not enough.
-
 > [!IMPORTANT]
 > Make the approved way easy to use. If it is slow and hard, people go back to personal accounts.
 

@@ -155,8 +155,6 @@ mindmap
 
 This section explains what an effect is for and how it starts and stops. Then it covers common bugs and the many cases where you don't need an effect.
 
-**Think of it like this:** a tap and a bucket. When you open the tap, you also plan to close it. An effect starts something, and its cleanup stops it.
-
 > [!IMPORTANT]
 > If you cannot name the outside system that your effect talks to, you probably don't need the effect.
 

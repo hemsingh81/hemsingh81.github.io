@@ -124,8 +124,6 @@ The targets are one request for each piece of data and at most two waves. Also c
 
 This section explains why hand-written fetching goes wrong. Then it builds up one shared cache, from reading data to changing it.
 
-**Think of it like this:** a printed timetable. It is a copy, so it can be out of date. You use it, but you check again when the time matters.
-
 > [!IMPORTANT]
 > Server data is a copy of someone else's data. Always decide when it is too old.
 

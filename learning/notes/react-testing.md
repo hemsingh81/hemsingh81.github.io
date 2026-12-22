@@ -106,8 +106,6 @@ The decision: Kriti owns the testing plan and the E2E platform. Tejas's team own
 
 This section starts with why we test. Then it covers the tools, how to query like a user and how to handle slow or unstable tests.
 
-**Think of it like this:** a fire alarm. It should ring when there is a fire, and stay quiet when you only move a chair. A good test works the same way.
-
 > [!IMPORTANT]
 > Test what the user sees and does. A test tied to class names or inner functions breaks when you tidy code.
 

@@ -130,8 +130,6 @@ Only a process fixes this: add the hotfix to the code, or undo it, through a PR 
 
 Here you see how every tool ends at Azure Resource Manager, the service that handles changes. Then you look at state, modules and pipelines.
 
-**Think of it like this:** a recipe. Anyone can follow it and get the same dish, and you can see what changed.
-
 ### Imperative, declarative and idempotent
 
 Interviewers love these three words, and people often mix them up:

@@ -176,8 +176,6 @@ Rekha answers: "Every hand-off rewrote it a little. Nobody could remember the wh
 
 Here you learn how an idea becomes an approved spec, and how Claude helps you find gaps. The spec then guides both the agent and the reviewer.
 
-**Think of it like this:** ordering a cake by saying "something nice" leaves the baker to guess. Writing the size, the flavour and the date gives both of you something to check.
-
 > [!IMPORTANT]
 > Ask Claude to interview you, not to write the spec straight away. If it writes first, it fills the gaps with guesses that look complete.
 

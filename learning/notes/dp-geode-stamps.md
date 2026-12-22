@@ -129,8 +129,6 @@ You draw three boxes:
 
 A **stamp** is a complete copy of the app that serves its own group of customers. When one stamp is full, you add another from the same template.
 
-**Think of it like this:** a shop chain opens a new branch instead of making one shop bigger.
-
 ### The core mechanics
 
 **In plain English:** a **deployment stamp** is also called a **scale unit** or a **cell**. It is a complete, independent copy of your application stack: compute, databases, queues, caches, secrets and monitoring. Each stamp serves a fixed group of **tenants**. A tenant is a customer organisation, here a buyer or supplier company. To grow, you do not make the one stack bigger. You **add another stamp**.

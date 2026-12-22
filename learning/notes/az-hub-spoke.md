@@ -159,8 +159,6 @@ A proper fix for the single point of failure (ExpressRoute plus an active-active
 
 Here you learn how Azure networks really behave. You start with addresses and peering, then routes, firewalls and links to your datacentre.
 
-**Think of it like this:** the hub is a central station. Traffic between two branch lines must change there, and someone must show it the way.
-
 ### The VNet is a policy, not a wire
 
 **In plain English:** a VNet is a set of rules about which addresses may talk to which. Azure stores these rules and enforces them on every server where your VMs run. You have no physical network to plug into.

@@ -202,8 +202,6 @@ Nobody had a clear answer. Madhav Srinivasan, Head of Platform Engineering, turn
 
 You start by naming what could go wrong and who would do it. Then you add controls, layer by layer.
 
-**Think of it like this:** a new assistant might obey a note slipped into the post, as if the boss wrote it. So you limit what the assistant is able to do.
-
 > [!IMPORTANT]
 > Don't rely on the prompt to keep secrets safe. Use controls that work even when the model is fooled.
 

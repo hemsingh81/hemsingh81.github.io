@@ -143,8 +143,6 @@ Vaibhav wrote three questions, one for each failure:
 
 You store the large data in storage and send only a reference in the message. The receiver uses the reference to fetch the data.
 
-**Think of it like this:** you leave a coat at a cloakroom and carry only the ticket.
-
 ### The core mechanics
 
 **In plain English:** do not send the big thing through the message channel. Store it in a place made for big things. Then send a small message. The message says where the thing is and how to check it is the right one. The receiver uses the message to get the payload itself.

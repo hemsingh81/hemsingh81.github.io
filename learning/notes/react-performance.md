@@ -113,8 +113,6 @@ In the studio, Anushka shows pair #0001 to the camera. On a million phones, fire
 
 This section starts with measuring. Then it moves from free structural fixes to the compiler, concurrent rendering and loading less code.
 
-**Think of it like this:** a doctor tests before giving medicine. In the same way, profile first and then choose the fix.
-
 > [!IMPORTANT]
 > A transition lets React pause heavy work. It does not make that work smaller.
 

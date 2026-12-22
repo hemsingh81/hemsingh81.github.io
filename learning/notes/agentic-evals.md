@@ -104,8 +104,6 @@ Rekha writes one line in her review notes: *"Configuration changes to the agent 
 
 Here you choose what to measure, build the test set and grade the runs. An **eval** is a test of how well an agent does its work.
 
-**Think of it like this:** you test students with questions from past exams. The questions are real, and you already know what a good answer looks like.
-
 > [!IMPORTANT]
 > Run each task several times. One pass or one fail can be luck, because the agent behaves a little differently each time.
 

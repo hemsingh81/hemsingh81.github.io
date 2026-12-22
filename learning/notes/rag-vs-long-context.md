@@ -142,8 +142,6 @@ Look at the whiteboard again. Every limit is a **veto** (it can rule an option o
 
 Here you test each option against cost, speed, freshness, proof and privacy. **Fine-tuning** means changing the model itself by training it on your examples.
 
-**Think of it like this:** RAG is an exam with a book you may look in. Fine-tuning is practice that changes how you write your answers.
-
 > [!IMPORTANT]
 > Keep knowledge and behaviour apart. Put facts in an index or the prompt, and use fine-tuning for format, tone and habits.
 

@@ -163,8 +163,6 @@ Girish Venkatesan, the CIO, asks you directly: "Is the agent just not very good?
 
 Here you learn what the model sees, what that costs and how to keep it true. **Context** means all the text the model reads for a request.
 
-**Think of it like this:** you don't hand a new colleague every company document on day one. You give a short welcome page, and tell them where to look for the rest.
-
 > [!IMPORTANT]
 > Check that your instruction files are still true. An agent trusts a false line and follows it with confidence.
 

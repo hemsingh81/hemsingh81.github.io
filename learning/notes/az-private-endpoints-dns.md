@@ -164,8 +164,6 @@ flowchart LR
 
 Here you follow a name as it turns into an IP address. You see what changes depending on who asks.
 
-**Think of it like this:** a phone book with two editions. People inside the office get the internal number, and everyone else gets the public one.
-
 ### Three ways to make PaaS private, and why they're not the same thing
 
 **In plain English:** Azure has three ways to reach a platform service privately:

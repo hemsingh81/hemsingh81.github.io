@@ -165,8 +165,6 @@ The Security track covers each in [LLM06 Excessive agency](#sec-owasp-llm/h-llm0
 
 The model asks for a tool, and your program decides whether to run it. A **schema** is the description of what a tool accepts.
 
-**Think of it like this:** a diner orders from a waiter but never walks into the kitchen. The kitchen checks the order before anyone cooks it.
-
 > [!IMPORTANT]
 > Put safety in your code and your permissions, not in the prompt. The database user should only be able to do safe things.
 

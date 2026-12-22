@@ -96,8 +96,6 @@ Likes can be different for two minutes. Stock cannot be wrong even for a millise
 
 This section explains the words behind the trade-off. You start with network partitions, then CAP and PACELC, and then the levels in between.
 
-**Think of it like this:** two shop assistants each keep their own note of the stock. If they can't talk, they can stop selling, or sell and risk selling the same item twice.
-
 > [!IMPORTANT]
 > Shown data can be old. Decisions, such as selling the last item, must be strong.
 

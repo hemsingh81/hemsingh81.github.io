@@ -110,8 +110,6 @@ Avni Chaturvedi (product designer) records the screen in slow motion. For **one 
 
 This section starts with the idea of a ref. Then it moves to real elements, measuring, focus, portals and outside libraries.
 
-**Think of it like this:** a note in your pocket. You can change it at any time, and nobody around you notices. A ref is like that note.
-
 > [!IMPORTANT]
 > Changing a ref does not update the screen. If the viewer must see a value, keep it in state.
 

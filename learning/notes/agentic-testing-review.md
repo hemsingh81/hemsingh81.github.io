@@ -131,8 +131,6 @@ Shalini adds the practical limit: "Whatever you build runs in **Azure Pipelines*
 
 Here you turn checks into feedback the agent can use. Then you add AI review, secret scanning and a limited repair loop.
 
-**Think of it like this:** a spell checker underlines a wrong word while you type. A fast typecheck does the same for the agent, seconds after each edit.
-
 > [!IMPORTANT]
 > Treat AI review as a first pass, not a final decision. A person still has to judge the change.
 

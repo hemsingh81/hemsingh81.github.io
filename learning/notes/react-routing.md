@@ -99,8 +99,6 @@ It takes **2.4 seconds** before a number appears.
 
 This section explains what a router does and how the browser helps. Then it covers data loading, safety, speed and accessibility.
 
-**Think of it like this:** a postal address. Anyone who has the address can find the same house. A URL should lead to the same view.
-
 > [!IMPORTANT]
 > Users can change a URL by hand. Check every value from it and use a safe default.
 
