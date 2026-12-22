@@ -2,20 +2,47 @@
 title: Chapter 15 · Monorepos, micro-frontends and many teams
 track: Angular
 date: 2026-12-01
-summary: How QuickCart went from nine teams fighting over one repo and 28-minute builds to an Nx workspace with enforced boundaries and cached affected builds, and then, only where it paid off, a shell with Checkout and Catalog micro-frontends.
+summary: Nine teams fought over one code repository and builds took 28 minutes. QuickCart moved to an Nx workspace with strict boundaries and cached builds of only what changed. Then, only where it paid off, it used a shell with Checkout and Catalog micro-frontends.
 ---
 
 ## In short
 
-Nine teams in one Angular app is an **organisation problem wearing a build-tool costume**. In this chapter you'll fix **boundaries** first (an Nx workspace, library types, tags and the module-boundary lint rule), then **speed** (affected commands and computation caching), and only then ask whether you need **micro-frontends**. For QuickCart the answer turns out to be "two of them": a shell plus Checkout and Catalog remotes loaded with Native Federation. For most teams, the honest answer is "not yet".
+Nine teams in one Angular app is really a **problem of how people are organised**, although it looks like a build tool problem.
+
+In this chapter you will:
+
+- fix **boundaries** first (an Nx workspace, library types, tags and the module boundary lint rule);
+- then fix **speed** (affected commands and saving build results);
+- only then ask if you need **micro-frontends** (one frontend split into apps that are released separately).
+
+For QuickCart the answer is "two of them": a shell plus Checkout and Catalog remotes loaded with Native Federation. For most teams, the honest answer is "not yet".
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Monorepo | Many projects in one code repository |
+| Nx | A tool that manages and speeds up a monorepo |
+| Library | A folder of shared code with a clear purpose |
+| Barrel (`index.ts`) | The one file that says what a library shares |
+| Tag | A label on a project, such as its type or owner |
+| Lint rule | An automatic code check |
+| Affected | Only the projects that your change touches |
+| Cache | Saved results, reused when nothing changed |
+| CI | The build pipeline that runs checks |
+| Micro-frontend | A part of the frontend released on its own |
+| Shell | The main app that loads the other parts |
+| Remote | A separate part that the shell loads |
+| Native Federation | A way to load remotes using browser standards |
+| Coupling | Parts that depend on each other |
 
 ## The crisis
 
 **Year 4, week 11. Monday, 09:12.**
 
-QuickCart now has **nine frontend teams**, about 60 engineers, one Git repository and one Angular workspace that still has the bones of Tarun's launch-month prototype. Manav Sethi, the platform engineer on Chetan's team who owns frontend builds and deploys, opens the CI dashboard.
+QuickCart now has **nine frontend teams**, about 60 engineers, one Git repository and one Angular workspace that still has the structure of Tarun's launch-month prototype (first trial version). Manav Sethi, the platform engineer on Chetan's team who owns frontend builds and releases, opens the CI screen.
 
-His coffee has gone cold beside a progress bar that has sat at 71% for six minutes. In the build channel, a developer from the Catalog team has posted a single emoji: a skeleton. Nobody laughs, because everyone has been that skeleton this week.
+His coffee has gone cold next to a progress bar that has stayed at 71% for six minutes. In the build channel, a developer from the Catalog team posts one emoji: a skeleton. Nobody laughs, because everyone has been that skeleton this week.
 
 | Number | Value |
 |---|---|
@@ -23,36 +50,36 @@ His coffee has gone cold beside a progress bar that has sat at 71% for six minut
 | What every PR runs | lint, tests and builds for **everything**: Storefront, Admin, 2,600 spec files |
 | Open pull requests | 47, with 11 in the merge queue |
 
-**09:20.** `app.routes.ts` is 640 lines long. 23 PRs touched it last week; 9 hit a merge conflict. On Friday at 18:05, someone resolved one by keeping "their" side and quietly deleted the `returns` route. For **3 hours and 10 minutes**, customers who clicked "Return an item" in their order emails got "Page not found". Ishita, trying to return the headphones from order **QC-20417**, gave up and emailed support.
+**09:20.** `app.routes.ts` is 640 lines long. 23 PRs (pull requests) changed it last week, and 9 had a merge conflict. On Friday at 18:05, someone fixed one by keeping "their" side and, without noticing, deleted the `returns` route. For **3 hours and 10 minutes**, customers who clicked "Return an item" in their order emails got "Page not found". Ishita tried to return the headphones from order **QC-20417**, gave up and emailed support.
 
-**09:41.** The release channel:
+**09:41.** In the release channel:
 
-> **Tarun:** PayGate changed their 3-D Secure redirect. About 4% of card payments now fail at the challenge step. The fix is four lines and tested. When can it ship?
+> **Tarun:** PayGate changed their 3-D Secure redirect (the extra card check). About 4% of card payments now fail at that step. The fix is four lines and tested. When can we release it?
 >
-> **Manav:** Thursday's release train. Main has Catalog's half-finished filter panel, and QA hasn't signed it off. If I release main today, that goes too.
+> **Manav:** On Thursday's release train (the fixed release time). Main has Catalog's half-finished filter panel, and QA has not approved it. If I release main today, that goes too.
 >
-> **Pallavi:** Please, not another hand-built hotfix branch at midnight. Last time it missed a commit and the order summary showed the wrong total for an hour.
+> **Pallavi:** Please, not another hand-built hotfix (urgent fix) branch at midnight. Last time it missed a commit, and the order summary showed the wrong total for an hour.
 
-**10:05.** Admin's seller-commission export breaks. Yash had fixed a storefront rounding bug in `shared/utils/price.ts`. His IDE updated every call site and all 2,600 tests passed. Nobody told him Admin's export relied on the old four-decimal output, because nobody *knew*: the `shared/` folder has 412 files and no owner. Yash broke no rules. There were no rules.
+**10:05.** Admin's export of seller commission breaks. Yash had fixed a rounding bug for the shop in `shared/utils/price.ts`. His editor updated every place that used it, and all 2,600 tests passed. Nobody told him that Admin's export needed the old output with four decimals, because nobody *knew*. The `shared/` folder has 412 files and no owner. Yash broke no rules. There were no rules.
 
-**11:00.** War room: Naina, Riya, Tarun, Manav, Chetan, the Catalog team lead and you.
+**11:00.** Crisis meeting: Naina, Riya, Tarun, Manav, Chetan, the Catalog team lead and you.
 
-> **Catalog lead:** Everyone does micro-frontends now. Give each team its own app and its own deploy.
+> **Catalog lead:** Everyone does micro-frontends now. Give each team its own app and its own release.
 >
-> **Riya:** Nine apps, nine copies of Angular, nine almost-identical headers. Asha downloads all of it on patchy mobile data. I've seen that film.
+> **Riya:** Nine apps, nine copies of Angular, nine almost identical headers. Asha downloads all of it on weak mobile data. I have seen that film.
 >
 > **Naina:** What does it cost? And what happens at 3 a.m. when one of those apps doesn't load?
 >
 > **Chetan:** And who gets paged?
 
 You draw three boxes on the whiteboard:
-1. **Builds are slow.** A build problem.
-2. **Anyone can import anything.** A boundaries problem.
-3. **Checkout must ship daily, Catalog weekly, and everybody waits for everybody.** A deployment-coupling problem.
+1. **Builds are slow.** This is a build problem.
+2. **Anyone can import anything.** This is a boundaries problem.
+3. **Checkout must release daily and Catalog weekly, and everybody waits for everybody.** This is a release coupling problem.
 
-"Only the third box *might* need micro-frontends," you say. "We fix the first two this month, measure, then decide the third with numbers."
+You say, "Only the third box *might* need micro-frontends. We fix the first two this month, measure, then decide the third one with numbers."
 
-Here's the whiteboard as a plan, with each problem matched to its cheapest fix:
+This is the whiteboard as a plan, with each problem matched to its cheapest fix:
 
 ```mermaid
 flowchart LR
@@ -63,13 +90,13 @@ flowchart LR
   q3 -->|"no"| f4["Stay a modular monolith"]
 ```
 
-> **Aha!** "Micro-frontends" is often the answer to a question nobody asked precisely. Write each problem down separately. Most have a far cheaper fix than turning your frontend into a distributed system.
+> **Aha!** "Micro-frontends" is often the answer to a question that nobody asked clearly. Write each problem down separately. Most have a much cheaper fix than turning your frontend into a distributed system (many parts that talk over a network).
 
-> **Mini-challenge:** The Catalog lead says micro-frontends would have prevented both Friday's missing `returns` route and Yash's rounding bug. Would they?
+> **Mini-challenge:** The Catalog lead says micro-frontends would have stopped both Friday's missing `returns` route and Yash's rounding bug. Would they?
 
 <details><summary>Answer</summary>
 
-Only one, and not in the way he means. The deleted route came from nine teams editing one hot file; one routes file per domain fixes that, with or without separate deploys. Yash's bug came from an ownerless shared helper with two consumers who didn't know about each other. Split into remotes, each would still use `price.ts`, or worse, each would carry its own copy and quietly disagree. Boundaries and ownership fix that, not runtime composition.
+Only one of them, and not in the way he means. The route was deleted because nine teams edit one busy file. One routes file for each domain (business area) fixes that, with or without separate releases. Yash's bug came from a shared helper with no owner and two users who did not know about each other. If you split into remotes, each would still use `price.ts`. Or worse, each would have its own copy and they would quietly disagree. Boundaries and ownership fix this, not joining apps at run time.
 
 </details>
 
@@ -77,20 +104,20 @@ Only one, and not in the way he means. The deleted route came from nine teams ed
 
 ### Conway's law: the codebase copies the org chart
 
-In 1968, Melvin Conway observed that organisations tend to design systems that mirror their own communication structures. That's **Conway's law**. QuickCart has nine teams but one tangled codebase, so the code doesn't match the org and every team steps on the others' toes.
+In 1968, Melvin Conway saw that organisations tend to design systems that copy how their own people communicate. That is **Conway's law**. QuickCart has nine teams but one tangled codebase. So the code does not match the organisation, and every team gets in the others' way.
 
-Picture a restaurant kitchen:
-- **Today:** nine chefs, one counter, one unlabelled fridge. Someone uses the pastry chef's butter for garlic bread.
-- **A brigade kitchen (a modular monolith):** each chef owns a **station**, the shared pantry has **labelled shelves** with rules, and every plate still leaves through **one pass**.
-- **Micro-frontends:** nine **food trucks** side by side. Great for the cooks; the customer queues nine times and gets nine different napkins.
+Think of a restaurant kitchen:
+- **Today:** nine chefs, one table, one fridge with no labels. Someone uses the pastry chef's butter for garlic bread.
+- **A kitchen with stations (a modular monolith: one app with clear parts inside):** each chef owns a **station**, the shared store has **labelled shelves** with rules, and every plate still leaves through **one window**.
+- **Micro-frontends:** nine **food trucks** side by side. Great for the cooks. The customer queues nine times and gets nine different napkins.
 
-The fix has a name: the **inverse Conway manoeuvre**. Choose team boundaries on purpose, draw code boundaries along the same lines, and let a tool enforce them.
+The fix has a name: the **inverse Conway manoeuvre** (turning Conway's law around). Choose team boundaries on purpose, draw code boundaries along the same lines, and let a tool enforce them.
 
-Where the kitchen analogy breaks: chefs stay at their stations for years, but teams reorganise. Name boundaries after **business domains** (checkout, catalog), not after today's team names, so a reorganisation moves ownership lines in CODEOWNERS rather than moving code.
+The kitchen example is not perfect: chefs stay at their stations for years, but teams change. So name boundaries after **business domains** (checkout, catalog), not after today's team names. Then a team change only moves ownership lines in CODEOWNERS (a file that says who reviews what), not code.
 
-**A worked example.** QuickCart's nine teams don't get nine tags. They get one `scope:` per business domain: `checkout`, `catalog`, `storefront` for the shell and the libraries it hosts, `admin`, and `shared` for the few things everyone needs. Several Admin teams share `scope:admin` because they ship together and sit together; that's Conway's law working *for* you.
+**A worked example.** QuickCart's nine teams do not get nine tags. They get one `scope:` for each business domain: `checkout`, `catalog`, `storefront` (the shell and the libraries it holds), `admin`, and `shared` for the few things everyone needs. Several Admin teams share `scope:admin` because they release together and sit together. That is Conway's law working *for* you.
 
-> **Boundary check:** Conway's law is a strong tendency, not a physical law. It tells you the code will drift towards the org chart; it doesn't tell you the org chart is right. If two teams constantly need each other's changes, fix the team boundary before you encode it in tooling ([Services: Conway's Law](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart)).
+> **Boundary check:** Conway's law is a strong tendency, not a law of nature. It says that the code will drift towards the company chart. It does not say the chart is right. If two teams always need each other's changes, fix the team boundary before you put it into tools ([Services: Conway's Law](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart)).
 
 ### Monorepo, polyrepo and the "monolith" confusion
 
@@ -98,31 +125,31 @@ Where the kitchen analogy breaks: chefs stay at their stations for years, but te
 - **Polyrepo:** each project in **its own repository**.
 - **Monolith:** the app is **one deployable unit**.
 
-Repo layout and deploy layout are **separate** choices. A monorepo is not a monolith, and eight repos that must release together are a monolith with extra steps.
+Repository layout and release layout are **separate** choices. A monorepo is not a monolith. And eight repositories that must release together are a monolith with extra steps.
 
-**The everyday analogy:** one big central library versus a dozen branch libraries. In the central one, a new edition replaces the old on every shelf at once. With branches, each one updates when it gets round to it, and a reader can find three editions of the same book across town.
+**The everyday analogy:** one large central library or twelve small branch libraries. In the central one, a new edition replaces the old on every shelf at once. With branches, each one updates when it has time. So a reader can find three editions of the same book across town.
 
 | | Monorepo | Polyrepo |
 |---|---|---|
-| **Atomic changes** | One PR changes a library and all its consumers | A release, then N upgrade PRs |
-| **Version drift** | Everyone on one version by construction | Every repo drifts at its own pace |
-| **Tooling** | **Needs** a smart build tool or CI time explodes | Plain CLI per repo is fine |
-| **Access control** | Coarser; use CODEOWNERS and boundary rules | Natural per-repo permissions |
-| **Failure mode** | Slow, tangled builds without boundaries | Stale copies and diamond-dependency pain |
+| **Atomic changes** (all at once) | One PR changes a library and everything that uses it | A release, then N upgrade PRs |
+| **Version drift** (different versions) | Everyone is on one version automatically | Every repo falls behind at its own speed |
+| **Tooling** | **Needs** a smart build tool, or CI time grows very fast | Plain CLI for each repo is fine |
+| **Access control** | Less fine-grained. Use CODEOWNERS and boundary rules | Natural permissions for each repo |
+| **Failure mode** | Slow, tangled builds without boundaries | Old copies and clashing dependency versions |
 
-QuickCart's pain wasn't the monorepo. It was a monorepo **with no boundaries and a dumb build**.
+QuickCart's problem was not the monorepo. It was a monorepo **with no boundaries and a simple-minded build**.
 
 **Edge cases and exceptions:**
 
-- **Code you must share outside the company.** A library that partners install from npm, or open-source code, still needs a published package, a changelog and semantic versions. Keep it in the monorepo if you like, but release it like a polyrepo.
-- **Very large repositories.** At hundreds of thousands of files, plain `git clone` and `git status` slow down. Sparse checkout and partial clone help; QuickCart is nowhere near that size.
-- **Access you can't share.** If a contractor may see Admin but not Checkout's payment code, one repository makes that hard. Split that code out, or accept the coarser model knowingly.
+- **Code you must share outside the company.** A library that partners install from npm, or open source code, still needs a published package, a changelog and semantic versions. You can keep it in the monorepo, but release it as a separate repo would.
+- **Very large repositories.** With hundreds of thousands of files, plain `git clone` and `git status` get slow. Sparse checkout and partial clone help. QuickCart is nowhere near that size.
+- **Access you cannot share.** A contractor may be allowed to see Admin but not Checkout's payment code. One repository makes that hard. Move that code out, or accept the weaker control on purpose.
 
 ### An Nx workspace: apps, libs and the project graph
 
-**Nx** is an open-source build system and monorepo toolkit with deep Angular support. Three ideas do most of the work.
+**Nx** is an open-source build system and monorepo toolkit with strong Angular support. Three ideas do most of the work.
 
-**1. Apps are thin, libraries are thick.** An **app** is something you deploy: bootstrap, top-level routes, config. Everything else lives in **libraries** with a clear purpose and a public API.
+**1. Apps are thin, libraries are thick.** An **app** is something you release: start-up code, top-level routes and config. Everything else lives in **libraries** with a clear purpose and a public API.
 
 ```plaintext
 quickcart/
@@ -139,11 +166,11 @@ quickcart/
 └─ eslint.config.mjs
 ```
 
-**2. Every project has a `project.json`** with its name, type and **tags**. Modern Nx workspaces often **infer** tasks like `build`, `test` and `lint` from config files, so the file can be tiny.
+**2. Every project has a `project.json`** with its name, type and **tags**. Modern Nx workspaces often **work out** tasks such as `build`, `test` and `lint` from config files. So this file can be very small.
 
-**3. Nx builds a project graph** from every `import` and every project config. `nx graph` draws it. The first time QuickCart ran it, the room went quiet: `shared` was connected to everything, in both directions.
+**3. Nx builds a project graph** (a map of who uses what) from every `import` and every project config. `nx graph` draws it. The first time QuickCart ran it, the room went quiet. `shared` was connected to everything, in both directions.
 
-**In plain English:** Nx reads your code, works out which project uses which, and uses that map to decide what to lint, test, build and cache.
+**In plain English:** Nx reads your code, works out which project uses which, and uses that map to decide what to lint, test, build and save.
 
 ```mermaid
 flowchart TB
@@ -171,43 +198,48 @@ flowchart TB
   ADMIN --> MONEY
 ```
 
-Now Yash's bug is visible **before** it happens: `util-money` has consumers in two scopes, so changing it affects both Storefront and Admin.
+Now you can see Yash's bug **before** it happens. `util-money` is used in two scopes, so a change to it affects both Storefront and Admin.
 
-> **Boundary check:** the graph is built from what Nx can *see*: static imports, project configuration and declared dependencies. A dynamic `import()` built from a variable, a JSON file read at runtime or a URL fetched over HTTP doesn't appear in it.
+> **Boundary check:** the graph is built from what Nx can *see*: static imports, project settings and declared dependencies. A dynamic `import()` built from a variable, a JSON file read while running or a URL fetched over HTTP does not appear in it.
 
-> **Try this yourself:** In any Angular CLI workspace, run `npx nx@latest init` (it adds Nx without moving files), then `npx nx graph`. Count the arrows pointing into your biggest shared folder. That's your blast radius.
+> **Try this yourself:** In any Angular CLI workspace, run `npx nx@latest init` (it adds Nx without moving files), then `npx nx graph`. Count the arrows that point into your biggest shared folder. That is your blast radius (how much can break).
 
 ### Four library types, and who may depend on whom
 
 | Type | What's inside | May depend on | Example |
 |---|---|---|---|
 | **feature** | Smart, routed components for one use case | feature, ui, data-access, util | `checkout/feature-cart` |
-| **ui** | Presentational components: inputs in, outputs out, no HTTP | ui, util | `checkout/ui` |
-| **data-access** | HTTP, `httpResource` wrappers, signal stores, DTOs | data-access, util | `checkout/data-access` |
-| **util** | Pure functions and types | util | `shared/util-money` |
+| **ui** | Display components: inputs in, outputs out, no HTTP | ui, util | `checkout/ui` |
+| **data-access** | HTTP, `httpResource` wrappers, signal stores, DTOs (data shapes) | data-access, util | `checkout/data-access` |
+| **util** | Pure functions (no side effects) and types | util | `shared/util-money` |
 
-Think **Lego**: util libraries are bricks, ui and data-access are small builds, features are finished models, apps are the display shelf. A brick never depends on a finished model.
+Think of **Lego**: util libraries are bricks, ui and data-access are small builds, features are finished models, and apps are the display shelf. A brick never depends on a finished model.
 
-Every library also gets a **scope**: the team or domain that owns it (`scope:checkout`, `scope:admin`, `scope:shared`). **Type** keeps layers clean; **scope** keeps teams out of each other's kitchens. You may depend on your own scope and on `shared`, nothing else.
+Every library also gets a **scope**: the team or domain that owns it (`scope:checkout`, `scope:admin`, `scope:shared`). **Type** keeps layers clean. **Scope** keeps teams out of each other's work. You may depend on your own scope and on `shared`, nothing else.
 
-**A worked example: sorting Checkout's code.** `CartPage` reads the store and handles routing: **feature**. `CartLineRow` takes a line as an input and emits "remove": **ui**. `CartStore` calls the cart API and holds signals: **data-access**. `toMinorUnits(amount)` is a pure function: **util**, and since Admin needs it too, it lives in `shared/util-money`.
+**A worked example: sorting Checkout's code.**
+
+- `CartPage` reads the store and handles routing: **feature**.
+- `CartLineRow` takes a line as an input and sends "remove": **ui**.
+- `CartStore` calls the cart API and holds signals: **data-access**.
+- `toMinorUnits(amount)` is a pure function: **util**. Admin needs it too, so it lives in `shared/util-money`.
 
 **Edge cases and exceptions:**
 
-- **A ui component that wants data.** The moment `CartLineRow` calls `inject(CartStore)`, it has become a feature component. Either move it, or keep it presentational and pass the data in.
-- **Too many tiny libraries.** One library per component makes navigation miserable and the graph unreadable. Start with one library per type per domain and split when a library gets two clear purposes.
+- **A ui component that wants data.** The moment `CartLineRow` calls `inject(CartStore)`, it becomes a feature component. Either move it, or keep it for display only and pass the data in.
+- **Too many tiny libraries.** One library for each component makes moving around painful and the graph unreadable. Start with one library for each type in each domain. Split a library when it gets two clear purposes.
 
-> **Mini-challenge:** Checkout's new `DeliveryEstimate` component shows "Arrives Thursday" on the cart page. It calls a delivery API and formats the date. Which library type, and is there a better split?
+> **Mini-challenge:** Checkout's new `DeliveryEstimate` component shows "Arrives Thursday" on the cart page. It calls a delivery API and formats the date. Which library type is it, and is there a better split?
 
 <details><summary>Answer</summary>
 
-As written it's a **feature** component, because it fetches data. A cleaner split: the HTTP call goes into `checkout/data-access`, the date formatting into a **util** function, and the component becomes **ui**, taking the estimate as an input. Then Admin can reuse the formatter without touching Checkout's API.
+As written, it is a **feature** component, because it fetches data. A cleaner split: put the HTTP call in `checkout/data-access`, put the date formatting in a **util** function, and make the component **ui**, which takes the estimate as an input. Then Admin can reuse the formatter without touching Checkout's API.
 
 </details>
 
 ### Public APIs: `index.ts` is the shop counter
 
-Each library exports what others may use from one file, `src/index.ts`. Customers buy at the **counter**; they don't walk into the **stockroom**, so the shop can reorganise the stockroom freely.
+Each library shares what others may use from one file, `src/index.ts`. Customers buy at the **counter**. They do not walk into the **storeroom**, so the shop can reorganise the storeroom freely.
 
 ```ts
 // libs/checkout/data-access/src/index.ts
@@ -216,20 +248,24 @@ export type { CartLine } from './lib/cart-models';
 // Not exported: DTOs, the HTTP mapper, the retry helper. They're stockroom.
 ```
 
-The path alias `@quickcart/checkout/data-access` points at that one file, so a deep import into `src/lib/...` doesn't even resolve.
+The short path name `@quickcart/checkout/data-access` points at that one file. So a deep import into `src/lib/...` does not even work.
 
-> **Watch out!** Keep barrels **small**. An `index.ts` re-exporting 200 files invites circular imports, slows test runs and hides what the library is for. A huge public API usually means two libraries.
+> **Watch out!** Keep barrels **small**. An `index.ts` that exports 200 files invites circular imports (A needs B, and B needs A), slows test runs and hides what the library is for. A huge public API usually means two libraries.
 
 **Edge cases and exceptions:**
 
-- **`export *` leaks the stockroom.** A wildcard export from a file that later grows a helper publishes that helper too. Name what you export.
-- **Relative deep imports.** A path alias can't stop `../../checkout/data-access/src/lib/dto`. The boundary rule below catches relative imports that cross a project boundary.
+- **`export *` opens the storeroom.** A wildcard export from a file that later gets a helper shares that helper too. Name what you export.
+- **Relative deep imports.** A short path name cannot stop `../../checkout/data-access/src/lib/dto`. The boundary rule below catches relative imports that cross a project boundary.
 
 ### Tags and the module-boundary rule
 
-Tags are just labels until the ESLint rule **`@nx/enforce-module-boundaries`** (from `@nx/eslint-plugin`) enforces them. On every import it looks up the source and target projects in the graph, reads their tags and checks your `depConstraints`.
+Tags are just labels until the ESLint rule **`@nx/enforce-module-boundaries`** (from `@nx/eslint-plugin`) enforces them. On every import, it finds the source and target projects in the graph, reads their tags and checks your `depConstraints`.
 
-When Yash, working in an Admin feature, imports from `@quickcart/checkout/ui`, lint fails with a message along the lines of *"A project tagged with scope:admin can only depend on libs tagged with scope:admin, scope:shared"*. The PR goes red before a reviewer opens it. The rule also flags **circular dependencies** between projects, **relative imports** that cross a project boundary, and **banned external packages** per tag (for example, no `@angular/common/http` in `type:util`).
+Say Yash, working in an Admin feature, imports from `@quickcart/checkout/ui`. Lint fails with a message like *"A project tagged with scope:admin can only depend on libs tagged with scope:admin, scope:shared"*. The PR fails before a reviewer opens it. The rule also flags:
+
+- **circular dependencies** between projects;
+- **relative imports** that cross a project boundary;
+- **banned outside packages** for each tag (for example, no `@angular/common/http` in `type:util`).
 
 ```mermaid
 flowchart LR
@@ -242,19 +278,19 @@ flowchart LR
   UT -.->|"lint error"| F
 ```
 
-> **Aha!** Boundaries turn a **code review opinion** ("please don't import that from there") into a **build fact**. Reviewers stop being border guards.
+> **Aha!** Boundaries turn a **code review opinion** ("please don't import that from there") into a **build fact**. Reviewers no longer have to guard the borders.
 
 **Edge cases and exceptions:**
 
-- **Constraints combine.** A project tagged `scope:checkout` and `type:feature` must satisfy **every** constraint that matches one of its tags, so a feature in Checkout can import only libraries that are both an allowed type and an allowed scope.
-- **Exceptions creep.** The `allow` list exists for genuine one-offs. Treat each entry like a database migration: reviewed by the platform team, with a reason in the pull request and a date to remove it.
-- **Untagged projects.** A new library without tags may be rejected or ignored depending on your configuration. Make the generator add tags, and fail CI on untagged projects.
+- **Rules add up.** A project tagged `scope:checkout` and `type:feature` must pass **every** rule that matches one of its tags. So a Checkout feature can only import libraries that are both an allowed type and an allowed scope.
+- **Exceptions grow.** The `allow` list is for real one-off cases. Treat each entry like a database migration: reviewed by the platform team, with a reason in the pull request and a date to remove it.
+- **Untagged projects.** A new library with no tags may be rejected or ignored, depending on your settings. Make the code generator add tags, and fail CI on untagged projects.
 
-> **Boundary check:** the rule sees **imports**. It can't see a runtime federation load, a copied file, an HTTP call to another team's API, or a CSS selector that reaches into another team's markup. Those need contracts, CODEOWNERS and review.
+> **Boundary check:** the rule sees **imports**. It cannot see a remote loaded while running, a copied file, an HTTP call to another team's API, or a CSS selector that reaches into another team's HTML. Those need contracts, CODEOWNERS and review.
 
 ### Affected: only check what your change can break
 
-`nx affected` finds the **base** commit (where your branch left `main`) and the **head** commit, lists the changed files, maps them to projects, then walks the graph **upwards** to every dependent project. Only those get linted, tested and built.
+`nx affected` finds the **base** commit (where your branch left `main`) and the **head** commit (your latest). It lists the changed files and links them to projects. Then it walks the graph **upwards** to every project that depends on them. Only those are linted, tested and built.
 
 ```mermaid
 flowchart LR
@@ -270,23 +306,30 @@ flowchart LR
   end
 ```
 
-A Checkout-only change now touches 4 projects instead of 31. A change to `util-money` still lights up half the graph, which is right: that change *is* risky, and now everyone can see it.
+A change only in Checkout now touches 4 projects, not 31. A change to `util-money` still affects half the graph. That is right: that change *is* risky, and now everyone can see it.
 
-**The everyday analogy:** after a plumber changes one pipe, the building inspector checks that pipe and every flat downstream of it, not the whole tower block. Where the analogy breaks: change the water main itself (the lockfile, `tsconfig.base.json`, `nx.json`) and every flat is downstream.
+**The everyday analogy:** after a plumber changes one pipe, the building inspector checks that pipe and every flat below it, not the whole block. The example is not perfect: if you change the main water pipe (the lockfile, `tsconfig.base.json`, `nx.json`), every flat is below it.
 
 **Edge cases and exceptions:**
 
-- **Workspace-wide files.** Editing `nx.json` or the root TypeScript config marks everything affected. That's correct, not a bug; batch those changes.
-- **A dependency bump.** Changing one package in `package.json` affects the projects that use it; recent Nx versions work this out from the graph rather than rebuilding everything (check your version's behaviour).
-- **The wrong base on `main`.** If the base is "the previous commit" and the previous pipeline failed, its changes are never re-checked. `nx-set-shas` uses the last **successful** run as the base for exactly this reason.
+- **Workspace-wide files.** Editing `nx.json` or the root TypeScript config marks everything as affected. That is correct, not a bug. Group those changes.
+- **A dependency update.** Changing one package in `package.json` affects the projects that use it. Recent Nx versions work this out from the graph and do not rebuild everything (check your version's behaviour).
+- **The wrong base on `main`.** Say the base is "the previous commit" and the previous pipeline failed. Then its changes are never checked again. That is why `nx-set-shas` uses the last **successful** run as the base.
 
-> **Watch out!** `affected` is only as smart as your graph. If a project reads a JSON file at runtime or depends on something Nx can't see through an import, declare an **implicit dependency** or a task **input**, or Nx will skip a project your change actually breaks.
+> **Watch out!** `affected` is only as smart as your graph. A project may read a JSON file while running, or depend on something Nx cannot see through an import. Then declare an **implicit dependency** or a task **input**. If not, Nx will skip a project that your change really breaks.
 
 ### Computation caching: never build the same thing twice
 
-Before running a task, Nx **hashes** everything that could change its result: the project's sources and its dependencies' sources, relevant config and the lockfile, declared environment variables, and the command itself. If it has seen that hash before, it **restores the outputs** and **replays the logs** instead of running anything. It's a teacher who recognises the exact same homework and hands back the marked copy.
+Before it runs a task, Nx **hashes** (makes a fingerprint of) everything that could change the result:
 
-**A worked example: the re-run that mostly didn't run.** A Checkout pull request fails one flaky test. Tarun's team fixes the test and pushes. Spec files aren't build inputs, so all four builds hash to values the remote cache already holds and restore in seconds; only lint and tests for the one changed project actually run. The six-minute pipeline drops to about two (illustrative), most of it installing dependencies.
+- the project's source files and those of its dependencies;
+- related config and the lockfile;
+- declared environment variables;
+- the command itself.
+
+If it has seen that fingerprint before, it **brings back the outputs** and **shows the old logs** and does not run anything. It is like a teacher who sees exactly the same homework again and returns the marked copy.
+
+**A worked example: the rerun that mostly did not run.** A Checkout pull request fails one flaky test (a test that fails at random). Tarun's team fixes the test and pushes again. Test files are not build inputs. So all four builds have fingerprints that are already in the remote cache, and come back in seconds. Only lint and tests for the one changed project really run. The six-minute pipeline drops to about two (illustrative), and most of that is installing dependencies.
 
 ```mermaid
 sequenceDiagram
@@ -303,64 +346,74 @@ sequenceDiagram
   N-->>D: restore dist and replay logs in seconds
 ```
 
-The **local cache** helps when you switch branches. The **remote cache** is shared by every CI agent and, optionally, every laptop. Nx's hosted product, **Nx Cloud**, offers remote caching and distributed task execution; Nx also documents self-hosted options. Packaging and licensing have changed over time, so check the Nx remote-cache docs for what's current.
+The **local cache** helps when you switch branches. The **remote cache** is shared by every CI machine and, if you want, every laptop. Nx's hosted product, **Nx Cloud**, offers remote caching and sharing tasks across machines. Nx also documents options you host yourself. The packages and licences have changed over time, so check the Nx remote cache docs for the current ones.
 
 **Edge cases and exceptions:**
 
-- **An undeclared environment variable.** If the build reads `API_BASE_URL` but the task inputs don't list it, a staging build and a production build hash the same. The cache can hand production the staging artefact. Declare every variable a task reads.
-- **Non-deterministic outputs.** A build that stamps the current time into a file never produces the same output twice, which confuses anyone comparing artefacts. Stamp versions from the commit, not the clock.
-- **Cache misses that should be hits.** If the hash includes the absolute path or an untracked generated file, every agent misses. `nx show project <name>` and the task's hash details show what went in.
+- **An environment variable you did not declare.** The build reads `API_BASE_URL` but the task inputs do not list it. Then a staging build and a production build get the same fingerprint. The cache can give production the staging files. Declare every variable a task reads.
+- **Outputs that are different each time.** A build that writes the current time into a file never gives the same output twice. This confuses anyone who compares files. Take version stamps from the commit, not the clock.
+- **Missing the cache when you should not.** If the fingerprint includes the full folder path or an untracked generated file, every machine misses. `nx show project <name>` and the task's fingerprint details show what went in.
 
-> **Watch out!** A remote cache is a **supply-chain surface**: whoever can write to it can ship code. Let only trusted CI write, give developers read-only access, and read Nx's guidance on cache security first.
+> **Watch out!** A remote cache is a **supply chain risk**: anyone who can write to it can release code. Let only trusted CI write, give developers read-only access, and read Nx's advice on cache security first.
 
 ### Where the 28 minutes went
 
-Here's a typical single-team pull request before and after. The numbers are illustrative but realistic for a workspace this size.
+This is a normal pull request from one team, before and after. The numbers are illustrative but realistic for a workspace of this size.
 
 | Step | Before (everything, no cache) | After (affected + cache) |
 |---|---|---|
-| Install dependencies | 3 min | 1 min |
+| Install packages | 3 min | 1 min |
 | Lint | 6 min, all projects | under 1 min, 4 projects |
 | Unit tests | 11 min, 2,600 spec files | 2 min, 180 spec files, many cached |
 | Production builds | 8 min, both apps | 2 min, one app, libraries cached |
 | **Total median** | **28 min** | **about 6 min** |
 
-Same tests, same safety. CI just stopped redoing work whose answer it already knew.
+Same tests, same safety. CI simply stopped redoing work when it already knew the answer.
 
-The `app.routes.ts` conflicts vanished for a different reason. The shell's route file shrank from 640 lines to 31: **one line per domain**, each lazy-loading that domain's own routes file, owned by that team in CODEOWNERS. Nine teams stopped sharing one hot file.
+The `app.routes.ts` conflicts disappeared for a different reason. The shell's route file shrank from 640 lines to 31: **one line per domain**. Each line lazy-loads that domain's own routes file, which that team owns in CODEOWNERS. Nine teams stopped sharing one busy file.
 
-> **Boundary check:** affected plus caching shrinks the work per pull request; it doesn't shrink the work per **release**. Release pipelines still build every deployable from scratch or from a trusted cache, and a change to `util-money` still costs most of the original time, because most of the graph really is affected.
+> **Boundary check:** affected plus caching reduces the work for each pull request. It does not reduce the work for each **release**. Release pipelines still build every releasable app from the start, or from a trusted cache. A change to `util-money` still costs most of the old time, because most of the graph really is affected.
 
 ### What a micro-frontend really is
 
-Six weeks later, builds are fast and boundaries are enforced. But Tarun's 4-line fix would *still* wait for Thursday, because the storefront is still **one deployable**.
+Six weeks later, builds are fast and boundaries are enforced. But Tarun's 4-line fix would *still* wait for Thursday, because the shop is still **one deployable** (one unit that is released).
 
-A **micro-frontend** is a piece of UI that is **built, tested and deployed independently** by the team that owns it, then **composed** with other pieces into what feels like one app. The key word is *deployed*: if two pieces always ship together, they aren't micro-frontends.
+A **micro-frontend** is a part of the screen that is **built, tested and released on its own** by the team that owns it. It is then **joined** with other parts into what feels like one app. The key word is *released*: if two parts are always released together, they are not micro-frontends.
 
-Vocabulary:
-- **Shell** (or **host**): the app the user loads. It owns layout, navigation, auth and top-level routes.
-- **Remote:** an independently deployed piece the shell loads, such as Checkout.
-- **Exposed module:** what a remote offers, typically its route list.
+Words used here:
+- **Shell** (or **host**): the app the user loads. It owns layout, navigation, login and top-level routes.
+- **Remote:** a part released on its own that the shell loads, such as Checkout.
+- **Exposed module:** what a remote offers, usually its route list.
 - **Shared dependencies:** packages loaded **once** and used by everyone (Angular, RxJS, the design system).
 
-Here's Tarun's PayGate fix from 09:41, before and after Checkout became a remote:
+This is Tarun's PayGate fix from 09:41, before and after Checkout became a remote:
 
 | Step | One deployable | Checkout as a remote |
 |---|---|---|
 | Fix ready and tested | Monday 09:41 | Monday 09:41 |
-| Waits for | Thursday's train and Catalog's QA sign-off | Checkout's own pipeline |
+| Waits for | Thursday's train and Catalog's QA approval | Checkout's own pipeline |
 | Reaches customers | Thursday's release | Monday, within two hours |
 | Payments failing at the challenge step meanwhile | About 4%, for three more days | About 4%, for under two more hours |
 
-**Good reasons** to pay for them: **independent deploys** (Checkout's hotfix shouldn't wait for Catalog's QA), **team autonomy** for a domain owned end to end including on-call, **incremental migration** of a legacy app ([Chapter 17](#ng-migration)), and **embedding** in hosts you don't control.
+**Good reasons** to pay the price:
 
-**Fake reasons:** "builds are slow" (use affected and caching), "the code is a mess" (use boundaries; a distributed mess is worse), "teams break each other" (boundaries, CODEOWNERS, contract tests) and "we want three frameworks on one page" (Asha downloads all three).
+- **independent releases** (Checkout's urgent fix should not wait for Catalog's testing);
+- **team freedom** for a domain that one team owns completely, including being on call;
+- **moving an old app step by step** ([Chapter 17](#ng-migration));
+- **placing parts inside** host sites that you do not control.
 
-> **Mini-challenge:** Two of QuickCart's hypothetical remotes, Reviews and Product Details, have been deployed together in every release for six months because Product Details reads Reviews' internal store. What are they, really?
+**Fake reasons:**
+
+- "builds are slow" (use affected and caching);
+- "the code is a mess" (use boundaries; a spread-out mess is worse);
+- "teams break each other" (use boundaries, CODEOWNERS and contract tests);
+- "we want three frameworks on one page" (Asha downloads all three).
+
+> **Mini-challenge:** QuickCart might have two remotes, Reviews and Product Details. They have been released together in every release for six months, because Product Details reads Reviews' internal store. What are they, really?
 
 <details><summary>Answer</summary>
 
-One micro-frontend split across two pipelines: a distributed monolith in miniature. Either merge them into one remote or library, or give them a real contract (an API or a versioned event) so they can genuinely ship apart. Separate pipelines alone don't make independent deploys.
+One micro-frontend split across two pipelines: a small distributed monolith. Either join them into one remote or library, or give them a real contract (an API or a versioned event) so they can really be released apart. Separate pipelines alone do not give independent releases.
 
 </details>
 
@@ -368,30 +421,30 @@ One micro-frontend split across two pipelines: a distributed monolith in miniatu
 
 | Cost | What it looks like |
 |---|---|
-| **Version skew** | Shell on Angular 22.2, Checkout on 22.3, Catalog still on 21. Shared singletons can't satisfy everyone. |
-| **Duplicate framework bytes** | A misconfigured remote ships its own Angular; Asha downloads it twice. |
-| **UX drift** | Three slightly different buttons, two date formats, focus styles that change between routes. |
-| **Runtime integration failures** | Everything built and tested fine, but in production a remote's metadata returns 404 and the page is blank. |
-| **Harder debugging** | One stack trace, two builds, two source maps, two pipelines. "Which Checkout was this user on?" |
-| **Duplicated cross-cutting work** | Auth, analytics, i18n, error handling and flags must behave the same everywhere. |
-| **Testing the composition** | Each remote's tests pass; nobody tests shell plus remotes together until production does. |
+| **Version skew** (different versions) | Shell on Angular 22.2, Checkout on 22.3, Catalog still on 21. Shared single copies cannot satisfy everyone. |
+| **Framework downloaded twice** | A wrongly set remote ships its own Angular. Asha downloads it twice. |
+| **Look and feel drifts** | Three slightly different buttons, two date formats, focus styles that change between routes. |
+| **Failures while running** | Everything built and tested fine. But in production a remote's metadata returns 404 and the page is blank. |
+| **Harder debugging** | One error trace, two builds, two source maps, two pipelines. "Which Checkout was this user on?" |
+| **Shared work done twice** | Login, analytics, translation, error handling and feature flags must behave the same everywhere. |
+| **Testing the joined app** | Each remote's tests pass. Nobody tests shell plus remotes together until production does. |
 
-**A worked example: the cost that hides in the network tab.** Say a remote's federation config forgets to share `@angular/core`. Everything works. But Asha's phone now downloads, parses and runs a second copy of the framework before Checkout appears, on mobile data, and the composition also has two injector worlds. No test fails; the only signal is a slower checkout in real-user metrics. That's why the guardrails ask someone to *look* at the network tab.
+**A worked example: the cost that hides in the network tab.** Say a remote's federation config forgets to share `@angular/core`. Everything works. But Asha's phone now downloads, reads and runs a second copy of the framework before Checkout appears, on mobile data. The joined app also has two separate dependency injection worlds. No test fails. The only sign is a slower checkout in real user measures. So the guardrails ask someone to *look* at the network tab.
 
-> **Boundary check:** most of these costs don't show up on day one. They grow with every remote, every release and every year the remotes drift apart, which is why "it worked in the spike" proves very little.
+> **Boundary check:** most of these costs do not show on the first day. They grow with every remote, every release and every year that remotes drift apart. So "it worked in the trial" proves very little.
 
 ### Run-time integration with Native Federation
 
-There are five ways to stitch frontends together (build-time packages, run-time federation, web components, iframes, and server or edge composition; compared in the trade-offs section). Run-time federation is the one QuickCart needed.
+There are five ways to join frontends together: packages at build time, federation at run time, web components, iframes, and joining at the server or edge. The trade-offs section compares them. Run-time federation is the one QuickCart needed.
 
-**Native Federation** (`@angular-architects/native-federation`) is a community library from the Angular Architects team. It brings the Module Federation *mental model* to Angular's **esbuild-based application builder**, using web standards: **ES modules** and **import maps**. An import map is a JSON object the browser understands natively: "when code imports `@angular/core`, fetch it from *this* URL". If everyone resolves through the same entry, Angular loads **once**.
+**Native Federation** (`@angular-architects/native-federation`) is a community library from the Angular Architects team. It brings the Module Federation *way of thinking* to Angular's **esbuild-based application builder**. It uses web standards: **ES modules** and **import maps**. An import map is a JSON object that the browser understands by itself: "when code imports `@angular/core`, fetch it from *this* URL". If everyone uses the same entry, Angular loads **once**.
 
-**The everyday analogy:** a hotel concierge with one printed list of addresses. Every guest who asks for "the station" gets sent to the same station, so nobody wanders off to a different one. Where the analogy breaks: if two guests insist on different stations (incompatible versions), the concierge must either refuse one (`strictVersion`) or quietly send them to two places (a second copy).
+**The everyday analogy:** a hotel desk with one printed list of addresses. Every guest who asks for "the station" is sent to the same station, so nobody goes to a different one. The example is not perfect: if two guests insist on different stations (versions that do not fit), the desk must refuse one (`strictVersion`) or quietly send them to two places (a second copy).
 
-1. **Build.** Each project has a `federation.config.js` listing what it **exposes** (a remote's routes) and what it **shares**. The build emits normal bundles plus `remoteEntry.json`, describing exposed modules and shared package versions.
-2. **Startup.** The shell's `main.ts` calls `initFederation('federation.manifest.json')` **before** bootstrapping Angular. The manifest maps remote names to `remoteEntry.json` URLs.
-3. **Negotiation.** Native Federation reads the remotes' metadata and builds an import map. Compatible shared packages resolve to a **single** copy.
-4. **Navigation.** On `/checkout`, `loadChildren` calls `loadRemoteModule('checkout', './routes')` and the remote's routes render inside the shell's `<router-outlet>`.
+1. **Build.** Each project has a `federation.config.js` that lists what it **exposes** (a remote's routes) and what it **shares**. The build creates normal bundles plus `remoteEntry.json`, which describes the exposed modules and shared package versions.
+2. **Start-up.** The shell's `main.ts` calls `initFederation('federation.manifest.json')` **before** it starts Angular. The manifest links remote names to `remoteEntry.json` URLs.
+3. **Matching.** Native Federation reads the remotes' metadata and builds an import map. Shared packages that fit together become a **single** copy.
+4. **Navigation.** On `/checkout`, `loadChildren` calls `loadRemoteModule('checkout', './routes')`, and the remote's routes render inside the shell's `<router-outlet>`.
 
 ```mermaid
 sequenceDiagram
@@ -413,64 +466,73 @@ sequenceDiagram
 ```
 
 Three settings matter:
-- **`shareAll` vs `share`.** `shareAll({ singleton: true, strictVersion: true, requiredVersion: 'auto' })` shares every dependency in `package.json`; `share({...})` lists packages one by one. Start with `shareAll` plus a `skip` list.
-- **`singleton: true`**: exactly one runtime copy. Essential for `@angular/*`, `rxjs` and your shared contracts library. Two copies of Angular mean two DI worlds and `inject()` errors that make no sense.
-- **`strictVersion: true`**: on a mismatch, fail **loudly** instead of quietly loading a second copy.
+- **`shareAll` or `share`.** `shareAll({ singleton: true, strictVersion: true, requiredVersion: 'auto' })` shares every dependency in `package.json`. `share({...})` lists packages one by one. Start with `shareAll` plus a `skip` list.
+- **`singleton: true`**: exactly one copy while running. It is essential for `@angular/*`, `rxjs` and your shared contracts library. Two copies of Angular mean two dependency injection worlds and confusing `inject()` errors.
+- **`strictVersion: true`**: if versions do not match, fail **loudly**. Do not quietly load a second copy.
 
-The **manifest** is plain JSON, so each environment gets its own without a rebuild. Deploying Checkout means uploading new files under `/remotes/checkout/` with `remoteEntry.json` served **uncached**. The shell doesn't change: that's Tarun's independent deploy. ([Chapter 16](#ng-azure-deploy) covers hosting and caching on Azure.)
+The **manifest** is plain JSON, so each environment gets its own without a new build. Releasing Checkout means uploading new files under `/remotes/checkout/`, with `remoteEntry.json` served **without caching**. The shell does not change: that is Tarun's independent release. ([Chapter 16](#ng-azure-deploy) covers hosting and caching on Azure.)
 
-> **Try this yourself:** Point one manifest entry at a URL that returns 404 and reload the shell. Depending on the version and settings, that remote is either skipped with a console error or breaks startup. Find out **which** in staging, before 3 a.m. finds out for you.
+> **Try this yourself:** Point one manifest entry at a URL that returns 404 and reload the shell. Depending on the version and settings, that remote is either skipped with a console error or stops the start-up. Find out **which** in staging, before 3 a.m. finds out for you.
 
 **Edge cases and exceptions:**
 
-- **A cached `remoteEntry.json`.** If a CDN caches the metadata, the shell keeps loading last week's Checkout after a deploy, or worse, metadata pointing at chunks that no longer exist. Serve metadata `no-cache` and keep old hashed chunks for a while after each deploy.
-- **Packages that shouldn't be shared.** `shareAll` also tries to share Node-only or test-only packages. Put them in `skip`, and check the build's shared list once per upgrade.
-- **Content Security Policy.** The shell injects an import map at runtime, so a strict CSP must allow it (a nonce or hash, depending on how your version injects it; check the README). Test the composed app under the production CSP, not a relaxed staging one.
+- **A cached `remoteEntry.json`.** If a CDN saves this file, the shell keeps loading last week's Checkout after a release. Worse, the file may point at chunks that no longer exist. Serve it with `no-cache`, and keep old hashed chunks for a while after each release.
+- **Packages that should not be shared.** `shareAll` also tries to share packages for Node only or tests only. Put them in `skip`, and check the build's shared list once for each upgrade.
+- **Content Security Policy** (rules on what the page may run). The shell adds an import map while running, so a strict CSP must allow it (a nonce or hash, depending on how your version adds it; check the README). Test the joined app under the production CSP, not a looser staging one.
 
 ### Module Federation, Angular Elements, iframes and edge composition
 
-**Module Federation** is the original idea from webpack 5: a host loads remote bundles at runtime and negotiates shared dependencies. It also runs on **Rspack**, a fast webpack-compatible bundler. Angular's default builder is esbuild, so for Angular you get Module Federation **through Nx**, which provides host and remote generators, a dev server that serves them together, and webpack- or Rspack-based builds (check the Nx docs for current generator names). Choose it if you already live in webpack or Rspack, or have React remotes using Module Federation. Choose Native Federation to stay on the CLI's default builder.
+**Module Federation** is the original idea from webpack 5 (a build tool). A host loads remote bundles while running and agrees shared dependencies. It also runs on **Rspack**, a fast bundler that works like webpack.
 
-**Angular Elements** (`@angular/elements`) wraps a component as a **custom element**, a real browser tag like `<qc-mini-cart>`. Inputs become properties and dash-case attributes (`itemCount` becomes `item-count`); outputs become DOM `CustomEvent`s with the value in `event.detail`. It's ideal when the **host isn't Angular**: marketing's CMS pages want the live mini-cart, and [Chapter 17](#ng-migration) drops Angular 22 widgets into NorthStar's old portal. As a main Angular-in-Angular strategy it's weak: each element bundle usually ships **its own Angular runtime**, attributes are strings, and the host owns the URL. Signal inputs and outputs work with Elements in current versions; check the Elements guide if you're on an older release.
+Angular's default builder is esbuild. So for Angular you get Module Federation **through Nx**. Nx gives host and remote generators, a development server that serves them together, and builds based on webpack or Rspack (check the Nx docs for current generator names). Choose it if you already use webpack or Rspack, or have React remotes that use Module Federation. Choose Native Federation to stay on the CLI's default builder.
 
-Think of an Angular Element as a vending machine placed in someone else's lobby: self-contained, with its own power supply (its own Angular runtime), and the building only has to provide a plug. Where the analogy breaks: every extra machine brings its own power supply, so three Angular widgets on one CMS page can mean three runtimes, unless they're bundled into one element build.
+**Angular Elements** (`@angular/elements`) wraps a component as a **custom element**: a real browser tag like `<qc-mini-cart>`. Inputs become properties and attributes with dashes (`itemCount` becomes `item-count`). Outputs become DOM `CustomEvent`s with the value in `event.detail`.
 
-**Iframes** give the strongest isolation: separate document, JavaScript, CSS, even origin. Perfect for **untrusted or third-party** UI such as PayGate's hosted card fields, where QuickCart must never touch the card number. Painful for your own UI: unknown content height, hand-synced deep links and Back button, harder focus and screen-reader flow, and `postMessage` with origin checks on every message.
+It is best when the **host is not Angular**. Marketing's CMS pages want the live mini-cart, and [Chapter 17](#ng-migration) puts Angular 22 parts into NorthStar's old website. It is weak as the main way to put Angular inside Angular: each element bundle usually includes **its own copy of Angular**, attributes are strings, and the host owns the URL. Signal inputs and outputs work with Elements in current versions. Check the Elements guide if you use an older release.
 
-**Server or edge composition** splits the site **by URL** before JavaScript runs: a CDN sends `/checkout/*` to one app and everything else to another. There's no runtime integration at all, which makes it the simplest option. The price is a full page load between sections and duplicated header and footer.
+Think of an Angular Element as a vending machine in someone else's lobby. It is complete in itself, with its own power supply (its own copy of Angular). The building only gives a plug. The example is not perfect: every extra machine brings its own power supply. So three Angular parts on one CMS page can mean three copies of Angular, unless they are built into one element bundle.
 
-> **Boundary check:** iframes isolate code, not consequences. A slow or broken iframe still makes the page feel broken, and an iframe can't show a dialog over the host page. Edge composition shares cookies across paths on one hostname, so a session cookie set by one app is visible to the other; scope cookies by path or keep both apps equally trusted.
+**Iframes** (a page inside a page) give the strongest separation: a separate document, JavaScript, CSS and even origin. They are perfect for **untrusted or outside** screens such as PayGate's hosted card fields, where QuickCart must never touch the card number. They are painful for your own screens:
+
+- unknown content height;
+- direct links and the Back button must be kept in step by hand;
+- harder focus and screen reader flow;
+- every `postMessage` needs an origin check.
+
+**Server or edge composition** splits the site **by URL** before JavaScript runs: a CDN sends `/checkout/*` to one app and everything else to another. There is no joining while running, so it is the simplest choice. The price is a full page load between sections and a header and footer built twice.
+
+> **Boundary check:** iframes separate code, not results. A slow or broken iframe still makes the page feel broken, and an iframe cannot show a dialog on top of the host page. Edge composition shares cookies across paths on one hostname. So a session cookie set by one app is visible to the other. Limit cookies by path, or trust both apps equally.
 
 ### Routing across remotes
 
-Think of a shopping mall. The **mall** (shell) owns entrances, corridors and the directory board. Each **shop** (remote) owns its floor plan. The directory says "Checkout: second floor", not where every shelf is.
+Think of a shopping mall. The **mall** (shell) owns the entrances, halls and direction board. Each **shop** (remote) owns its own floor plan. The board says "Checkout: second floor", not where every shelf is.
 
 - The **shell** owns `provideRouter(...)` and top-level paths: `catalog`, `checkout`, `account`.
-- Each **remote** exposes a `Routes` array (`CHECKOUT_ROUTES`) and never calls `provideRouter` when mounted; only its standalone dev bootstrap does.
-- Cross-remote links use **absolute** URLs (`routerLink="/checkout"`).
-- Route-level `providers` give a remote its own **environment injector** ([Chapter 4](#ng-di)). Services shared with the shell come from a shared **singleton** library.
+- Each **remote** offers a `Routes` array (`CHECKOUT_ROUTES`). It never calls `provideRouter` when loaded inside the shell. Only its own stand-alone start-up does.
+- Links between remotes use **absolute** URLs (`routerLink="/checkout"`).
+- `providers` on a route give a remote its own **environment injector** ([Chapter 4](#ng-di)). Services shared with the shell come from a shared **singleton** library.
 
-When `loadChildren` returns fallback routes (as QuickCart's loader does when a remote fails), the router **caches** that result for the session. If Checkout was down on the first click, the shopper keeps seeing the fallback until a full reload, so the fallback page's "Try again" button should reload the page.
+QuickCart's loader returns backup routes when a remote fails. When `loadChildren` does this, the router **saves** that result for the session. If Checkout was down on the first click, the shopper keeps seeing the backup page until a full reload. So the "Try again" button on that page should reload the page.
 
 **Edge cases and exceptions:**
 
-- **A loader that throws** instead of returning fallback routes leaves the router free to try again on the next navigation, but the browser may remember the failed module download, and the shopper sees a navigation error in the meantime. Catching and returning a fallback, then reloading, is the predictable path.
-- **Relative links inside a remote.** `routerLink="payment"` inside Checkout resolves against Checkout's own mount point, which is what you want. A remote should never hard-code the shell's prefix (`/checkout/payment`) for its own pages, or remounting it at `/basket` breaks every link.
-- **Guards live in the shell** for anything that protects a whole area (signed-in only). A remote can add guards for its own steps, but it must never be the only line of defence; the API is.
+- **A loader that throws an error** and returns no backup routes lets the router try again on the next navigation. But the browser may remember the failed download, and the shopper sees a navigation error meanwhile. Catching the error, returning a backup and then reloading is the path you can predict.
+- **Relative links inside a remote.** `routerLink="payment"` inside Checkout is worked out from Checkout's own mount point, which is what you want. A remote should never write the shell's prefix (`/checkout/payment`) into links to its own pages. If it does, moving it to `/basket` breaks every link.
+- **Guards live in the shell** for anything that protects a whole area (signed-in users only). A remote can add guards for its own steps. But it must never be the only protection: the API is.
 
 ### Talking across remotes: share contracts, not state
 
-The shell, Checkout and Catalog share a few facts: cart count, signed-in user, locale, currency. Three good channels, in order:
+The shell, Checkout and Catalog share a few facts: cart count, signed-in user, locale and currency. There are three good ways to share them, in this order:
 
-1. **The URL.** Filters, selected product, flow step. Shareable, survives reloads, needs no shared code.
-2. **DOM custom events.** Checkout dispatches `qc:cart-changed` on `window`; the shell's header badge listens. Version the payload.
-3. **A tiny shared singleton library** (`@quickcart/shared/contracts`): event names, typed payloads and **read-only** signals the shell provides.
+1. **The URL.** Filters, selected product, step in a flow. It can be shared, survives reloads and needs no shared code.
+2. **DOM custom events.** Checkout sends `qc:cart-changed` on `window`, and the shell's header badge listens. Give the data a version number.
+3. **A very small shared singleton library** (`@quickcart/shared/contracts`): event names, typed data and **read-only** signals that the shell provides.
 
-Avoid **shared mutable state**: a global store the shell and three remotes all write to. It becomes [Chapter 10](#ng-state)'s god service, except the writers now deploy on **different days**. Catalog changes the store's shape on Tuesday; Checkout, on last week's build, writes the old shape on Wednesday. That bug exists only in production, only between two specific deploys.
+Avoid **shared state that can be changed**: a global store that the shell and three remotes all write to. It becomes the god service from [Chapter 10](#ng-state), but now the writers are released on **different days**. Catalog changes the store's shape on Tuesday. Checkout, on last week's build, writes the old shape on Wednesday. That bug exists only in production, only between two particular releases.
 
-**The everyday analogy:** a noticeboard versus a shared diary. Anyone can pin a notice in an agreed format, and readers decide what to do with it. A shared diary that everyone writes in ends up with three people's handwriting on one line, and nobody can tell which entry is current.
+**The everyday analogy:** a notice board or a shared diary. Anyone can pin a notice in an agreed form, and readers decide what to do with it. A diary that everyone writes in ends up with three people's handwriting on one line, and nobody can tell which entry is current.
 
-Here's the race the first bullet below describes, and the fix: one long-lived listener that remembers.
+This is the race that the first point below describes, and the fix: one long-living listener that remembers.
 
 ```mermaid
 sequenceDiagram
@@ -488,45 +550,45 @@ sequenceDiagram
 
 **Edge cases and exceptions:**
 
-- **Events aren't remembered.** A DOM event reaches only listeners that exist **at that moment**. A component created later, such as a lazily loaded mini-cart drawer, misses everything before it. Use events for "something happened", and let one long-lived shell service listen from startup and hold "what's true now" in a read-only signal.
-- **Changing a payload.** Adding a field to `CartChangedDetail` is safe. Renaming `itemCount` breaks every listener on an older build. Ship `version: 2` alongside version 1 for one release cycle, then retire the old one.
-- **Events on the server.** During SSR there's no `window`, which is why `dispatchQuickCartEvent` checks for it and does nothing.
+- **Events are not remembered.** A DOM event reaches only listeners that exist **at that moment**. A component created later, such as a mini-cart drawer loaded late, misses everything before it. Use events for "something happened". Let one long-living shell service listen from start-up and keep "what is true now" in a read-only signal.
+- **Changing the data shape.** Adding a field to `CartChangedDetail` is safe. Renaming `itemCount` breaks every listener on an older build. Release `version: 2` alongside version 1 for one release cycle, then remove the old one.
+- **Events on the server.** During SSR there is no `window`. So `dispatchQuickCartEvent` checks for it and does nothing.
 
-> **Aha!** **Share contracts, not state.** A versioned event can be tested. A shared mutable object can only be argued about.
+> **Aha!** **Share contracts, not state.** You can test a versioned event. A shared object that anyone can change can only be argued about.
 
 ### Dependency and version policy
 
-QuickCart's policy fits on one card:
-- **One Angular major** across shell and remotes, upgraded in **lockstep** within one release window; the shell releases last.
-- Shared singletons match in production; `strictVersion` makes mismatches fail in staging.
-- The contracts library changes **additively** only. Removing a field takes two releases.
+QuickCart's rules fit on one card:
+- **One Angular major version** across shell and remotes, upgraded **together** within one release window. The shell releases last.
+- Shared singletons match in production. `strictVersion` makes differences fail in staging.
+- The contracts library only **adds** things. Removing a field takes two releases.
 - Dependency bots group all `@angular/*` packages into one update.
-- Each remote publishes its build version, and the shell logs it with every error.
+- Each remote publishes its build version, and the shell records it with every error.
 
-**The everyday analogy:** an orchestra tunes to one note before the concert. Each player can practise alone all week, but on the night everyone plays at the same pitch, and the leader tunes last.
+**The everyday analogy:** an orchestra tunes to one note before the concert. Each player can practise alone all week. But on the night everyone plays at the same pitch, and the leader tunes last.
 
-Angular's annual major cadence (one major every 12 months since v22) makes lockstep upgrades far less painful.
+Angular releases a major version once a year (every 12 months since v22). This makes upgrading together much less painful.
 
-> **Mini-challenge:** Angular 23 ships. Checkout's team wants to upgrade straight away to use a new forms feature; the shell team can't start for three weeks. With `singleton` and `strictVersion` on, what happens if Checkout deploys first?
+> **Mini-challenge:** Angular 23 is released. Checkout's team wants to upgrade at once to use a new forms feature. The shell team cannot start for three weeks. With `singleton` and `strictVersion` on, what happens if Checkout releases first?
 
 <details><summary>Answer</summary>
 
-The versions no longer match, so `strictVersion` makes the mismatch fail loudly instead of loading a second Angular. Depending on version and settings, that means a startup error or Checkout falling back to its "unavailable" route, in production. That's why the policy says the shell releases **last** and everyone upgrades within one window: Checkout waits, or the upgrade is done together.
+The versions no longer match, so `strictVersion` makes it fail loudly and does not load a second Angular. Depending on version and settings, that means a start-up error, or Checkout showing its "unavailable" route, in production. So the rule says the shell releases **last** and everyone upgrades in one window. Checkout waits, or the teams do the upgrade together.
 
 </details>
 
 ### Micro-frontends and SSR
 
-The storefront is server-rendered ([Chapter 12](#ng-ssr)), and SSR plus run-time federation is one of the sharpest edges here: the server must load remote code too, and hydration must find identical markup. Native Federation documents SSR and hydration support, but the mechanics have changed between versions, so treat the README for your version as the source of truth and **spike it**. QuickCart spiked one Catalog route for two weeks, measured LCP on Asha's phone profile, and kept a fallback: Catalog only ships weekly, so it can be compiled back into the shell if needed.
+The shop is rendered on the server ([Chapter 12](#ng-ssr)). SSR plus run-time federation is one of the hardest areas here: the server must load remote code too, and hydration must find the same HTML. Native Federation documents SSR and hydration support, but the details have changed between versions. So trust the README for your version and **do a short trial (spike)**. QuickCart tried one Catalog route for two weeks and measured LCP on a phone like Asha's. It kept a backup plan: Catalog only releases weekly, so it can be built back into the shell if needed.
 
-> **Boundary check:** a successful spike proves one route on one version. Re-run the measurement after every Angular or Native Federation upgrade, because SSR plus federation is exactly where versions change behaviour.
+> **Boundary check:** a successful trial proves one route on one version. Measure again after every Angular or Native Federation upgrade, because SSR plus federation is exactly where versions change behaviour.
 
 ### QuickCart's final shape
 
-- **One Nx monorepo**; nine teams as tagged libraries.
-- **A storefront shell** owned by Riya's Storefront Core team: layout, header, auth, home, search and accounts, compiled in.
-- **Two remotes** via Native Federation: **Checkout** (Tarun's team) deploys **daily** with its own pipeline and on-call; **Catalog** deploys **weekly** with merchandising sign-off and no longer blocks anyone.
-- **Seven teams stay as libraries.** No remote, no extra pipeline, no runtime risk.
+- **One Nx monorepo**, with nine teams as tagged libraries.
+- **A shop shell** owned by Riya's Storefront Core team: layout, header, login, home, search and accounts, all built in.
+- **Two remotes** with Native Federation. **Checkout** (Tarun's team) releases **daily** with its own pipeline and on-call person. **Catalog** releases **weekly** with approval from the product team (merchandising), and no longer blocks anyone.
+- **Seven teams stay as libraries.** No remote, no extra pipeline, no risk while running.
 - **One Angular element**, `qc-mini-cart`, for marketing's CMS pages.
 
 ```mermaid
@@ -556,18 +618,18 @@ flowchart TB
 | Tested Checkout fix to customers | up to 4 days | under 2 hours |
 | Copies of Angular per page | 1 | still 1 |
 
-Naina's 3 a.m. question now has a written answer: if Checkout's remote fails, the shell shows "Checkout is temporarily unavailable, your cart is saved", logs the remote's version, and pages **Checkout's** on-call, not the shell team's.
+Naina's 3 a.m. question now has a written answer. If Checkout's remote fails, the shell shows "Checkout is temporarily unavailable, your cart is saved". It records the remote's version and pages **Checkout's** on-call person, not the shell team's.
 
-> **Mini-challenge:** Catalog wants a "recently viewed" strip inside Checkout's confirmation page, and proposes that Checkout import Catalog's remote module at runtime. What's wrong with that, and what would you do instead?
+> **Mini-challenge:** Catalog wants a "recently viewed" strip inside Checkout's confirmation page. It suggests that Checkout imports Catalog's remote module while running. What is wrong with that, and what would you do instead?
 
 <details><summary>Answer</summary>
 
-A remote-to-remote runtime import creates a **hidden deploy dependency**: Checkout's confirmation page breaks whenever Catalog is down or changes its exposed API, and neither team's tests cover the combination.
+An import from one remote to another while running creates a **hidden release dependency**. Checkout's confirmation page breaks whenever Catalog is down or changes what it offers. Neither team's tests cover the two together.
 
-Better, in order:
-1. Make it a **build-time** library (for example `catalog/ui-recently-viewed`, with a reviewed boundary exception) that Checkout compiles in and upgrades when it chooses.
-2. If it must update independently, let the **shell** own that slot around the confirmation route, so Checkout never knows Catalog exists.
-3. Either way, data flows through a contract (an API or the contracts library), never through Catalog's internal store.
+Better options, in order:
+1. Make it a **build-time** library (for example `catalog/ui-recently-viewed`, with a reviewed boundary exception). Checkout builds it in and upgrades when it chooses.
+2. If it must update on its own, let the **shell** own that space around the confirmation route, so Checkout never knows Catalog exists.
+3. Either way, data passes through a contract (an API or the contracts library), never through Catalog's internal store.
 
 </details>
 
@@ -577,23 +639,23 @@ Better, in order:
 
 | | Nx workspace with boundaries | Affected plus caching |
 |---|---|---|
-| **Why** | Ownership, layers and public APIs become enforced facts | CI time grows with the size of the change, not the repo |
-| **When to use** | Two or more teams, or several apps sharing code | Any monorepo with more than a handful of projects |
-| **When NOT to use** | One team, one app, fast builds: the Angular CLI alone is simpler (add Nx later with `nx init`) | Never skip a full build of a deployable at release time (it'll mostly hit the cache anyway) |
-| **Pros** | Lint-time errors instead of review fights; safe refactors behind `index.ts`; generators keep structure consistent | Minutes instead of half-hours; local reuse of CI results |
-| **Cons** | Another tool to learn and upgrade; boundary exceptions need governance; too many tiny libraries hurt navigation | Depends on honest inputs; a remote cache needs a trust model |
+| **Why** | Ownership, layers and public APIs are enforced by tools | CI time grows with the size of the change, not the size of the repo |
+| **When to use** | Two or more teams, or several apps that share code | Any monorepo with more than a few projects |
+| **When NOT to use** | One team, one app, fast builds: the Angular CLI alone is simpler (add Nx later with `nx init`) | Never skip a full build of a releasable app at release time (it will mostly come from the cache anyway) |
+| **Pros** | Errors at lint time and not arguments in review. Safe code changes behind `index.ts`. Generators keep structure the same. | Minutes and not half hours. Reuse of CI results on your machine. |
+| **Cons** | Another tool to learn and upgrade. Boundary exceptions need rules. Too many tiny libraries make moving around hard. | Depends on honest inputs. A remote cache needs rules on who to trust. |
 
-> **Legacy vs modern:** Older Angular monorepos used a CLI workspace with **ng-packagr** libraries published to a private registry ("publish, then bump the version in N apps"), and a `SharedModule` declaring 140 things that everything imported ([Chapter 1](#ng-mental-model)). Nx libraries are consumed **from source**, so a change and all its consumers move in one PR, and standalone imports pull exactly one symbol from one public API. Turborepo, Bazel, Rush and npm workspaces are alternatives; Nx has the deepest Angular integration.
+> **Legacy vs modern:** Older Angular monorepos used a CLI workspace with **ng-packagr** libraries published to a private registry ("publish, then raise the version in N apps"). There was also a `SharedModule` that declared 140 things, and everything imported it ([Chapter 1](#ng-mental-model)). Nx libraries are used **from source**, so a change and all its users move in one PR. Standalone imports take exactly one thing from one public API. Turborepo, Bazel, Rush and npm workspaces are other options. Nx has the strongest Angular support.
 
 ### Micro-frontends vs a modular monolith
 
 | | |
 |---|---|
-| **Why** | Independent deploys and team autonomy for domains with genuinely different release needs |
-| **When to use** | Several teams; at least one domain needs its own cadence; a platform team owns the shell, shared dependencies and manifest |
-| **When NOT to use** | One or two teams; problems that are really slow builds or missing boundaries; SEO-critical pages without a proven SSR spike; nobody to own the platform |
-| **Pros** | Ship on your own schedule; smaller blast radius per deploy; incremental migrations |
-| **Cons** | Version skew, duplicate bytes, UX drift, runtime failures, harder debugging, more pipelines |
+| **Why** | Independent releases and team freedom for domains that really need different release times |
+| **When to use** | Several teams. At least one domain needs its own release rhythm. A platform team owns the shell, shared dependencies and manifest |
+| **When NOT to use** | One or two teams. Problems that are really slow builds or missing boundaries. Search-critical pages without a proven SSR trial. Nobody to own the platform |
+| **Pros** | Release on your own schedule. Less damage from each release. Move old apps step by step |
+| **Cons** | Version skew, files downloaded twice, look drifts apart, failures while running, harder debugging, more pipelines |
 
 ### Integration options compared
 
@@ -603,10 +665,10 @@ Better, in order:
 | **One copy of Angular** | Yes, import maps | Yes, federation runtime | Not by default | No | No |
 | **Isolation** | Low | Low | Medium (Shadow DOM) | High | High |
 | **Routing** | Shell mounts remote routes | Shell mounts remote routes | Host owns the URL | Manual sync | Separate pages |
-| **Best for** | Angular shell, Angular remotes | webpack or Rspack estates | Non-Angular hosts | Untrusted UI | Whole-path splits |
-| **Main risk** | Shared-version skew | Same, plus bundler config | Bundle size, string attributes | UX and a11y | Full page loads |
+| **Best for** | Angular shell, Angular remotes | Companies already on webpack or Rspack | Hosts that are not Angular | Untrusted screens | Splits by whole path |
+| **Main risk** | Shared version differences | Same, plus bundler settings | Bundle size, string attributes | User experience and accessibility | Full page loads |
 
-The same options on two axes, with plain build-time libraries added for comparison. The placements are judgement calls:
+The same options on two scales, with plain build-time libraries added to compare. The positions are judgement calls:
 
 ```mermaid
 quadrantChart
@@ -625,9 +687,9 @@ quadrantChart
   Edge composition: [0.82, 0.12]
 ```
 
-> **Legacy vs modern:** Before the esbuild builder became the default in Angular 17, Angular micro-frontends meant webpack Module Federation and remotes exposing NgModules. Today a remote exposes a plain `Routes` array of standalone components, and Native Federation keeps you on the default builder. The **costs** are about distribution, not tooling, so they haven't changed.
+> **Legacy vs modern:** Before the esbuild builder became the default in Angular 17, Angular micro-frontends meant webpack Module Federation and remotes that exposed NgModules. Today a remote exposes a plain `Routes` array of standalone components, and Native Federation keeps you on the default builder. The **costs** come from splitting things apart, not from the tools, so they have not changed.
 
-**Other frameworks:** React teams commonly use Module Federation (webpack or Rspack) or the framework-agnostic orchestrator single-spa; the trade-offs are identical. Vue has `defineCustomElement`. Svelte and Solid compile to tiny runtimes, so their web components are cheap to embed, while Angular Elements carry Angular's runtime and are heavier per widget.
+**Other frameworks:** React teams often use Module Federation (webpack or Rspack) or single-spa, a tool that works with any framework to run several apps together. The trade-offs are the same. Vue has `defineCustomElement`. Svelte and Solid compile to very small runtimes, so their web components are cheap to include. Angular Elements carry Angular's runtime and are heavier for each part.
 
 ### When NOT to use micro-frontends: the decision table
 
@@ -637,26 +699,32 @@ quadrantChart
 | CI is slow | Nx affected plus caching |
 | Teams break each other's code | Library types, tags, the boundary rule, CODEOWNERS |
 | Merge conflicts in shared route files | One routes file per domain; one line per domain in the shell |
-| Everyone can share one train if unfinished work hides behind flags | Trunk-based development and feature flags (see [zero-downtime deployments](#services-deployments)) |
-| One domain truly needs its own cadence, owner and on-call | Promote **that one domain** to a remote |
-| Migrating a legacy app route by route | Federation or Elements, temporarily, with an end date |
+| Everyone can share one release time if unfinished work is hidden behind flags | Trunk-based development (everyone merges into main often) and feature flags (see [zero-downtime deployments](#services-deployments)) |
+| One domain really needs its own release rhythm, owner and on-call | Move **only that domain** to a remote |
+| Moving an old app route by route | Federation or Elements, for a while, with an end date |
 | A non-Angular host needs one widget | Angular Elements |
 | Untrusted or third-party UI | Iframe |
-| SEO-critical pages, no proven SSR-with-federation spike | Keep them in the shell |
+| Pages where search matters, with no proven SSR and federation trial | Keep them in the shell |
 
-> **Mini-challenge:** Admin's sellers team asks for its own remote "so we can move faster". They ship with the rest of Admin every week, have no separate on-call, and their real complaint is a 20-minute Admin pipeline. What do you recommend?
+> **Mini-challenge:** Admin's sellers team asks for its own remote "so we can move faster". They release with the rest of Admin every week and have no separate on-call. Their real complaint is a 20-minute Admin pipeline. What do you suggest?
 
 <details><summary>Answer</summary>
 
-Stay a library. Every row of the decision table points that way: the pain is CI time (affected plus caching), there's no different cadence and no end-to-end owner for an extra runtime. Revisit if they later need to ship daily while the rest of Admin can't.
+Stay a library. Every row of the table points that way. The problem is CI time (use affected and caching). They have no different release rhythm and nobody to own an extra runtime from end to end. Look again if they later need to release daily while the rest of Admin cannot.
 
 </details>
 
-> **How to choose:** Start with a **modular monolith in Nx**. Promote a domain to a **remote** only when it has a different release cadence **and** an end-to-end owner **and** someone owns the shell and shared dependencies. Use **Native Federation** on the esbuild builder, **Module Federation via Nx** if you live in webpack or Rspack, **Elements** for non-Angular hosts, **iframes** for untrusted UI and **edge composition** for whole-path splits. Every year, ask whether each remote still earns its keep.
+> **How to choose:**
+>
+> 1. Start with a **modular monolith in Nx**.
+> 2. Move a domain to a **remote** only when it has a different release rhythm **and** an owner for the whole of it **and** someone owns the shell and shared dependencies.
+> 3. Use **Native Federation** on the esbuild builder, or **Module Federation via Nx** if you use webpack or Rspack.
+> 4. Use **Elements** for hosts that are not Angular, **iframes** for untrusted screens and **edge composition** for splits by whole path.
+> 5. Every year, ask if each remote is still worth having.
 
 ## The production code
 
-All code targets Angular 22 and uses the CLI's v20+ file naming (`cart-page.ts`, not `cart-page.component.ts`; older projects use `.component.ts`). Nx and Native Federation config is marked **shape only** where options vary between versions; generate the real files with the official generators, then compare.
+All code targets Angular 22 and uses the CLI's v20+ file names (`cart-page.ts`, not `cart-page.component.ts`; older projects use `.component.ts`). Nx and Native Federation config is marked **shape only** where options change between versions. Create the real files with the official generators, then compare.
 
 ### 1. Workspace config: `nx.json`
 
@@ -695,7 +763,7 @@ All code targets Angular 22 and uses the CLI's v20+ file naming (`cart-page.ts`,
 }
 ```
 
-`production` inputs exclude spec files, so editing a test doesn't invalidate the **build** cache; `^production` means "my dependencies' production inputs". Remote caching is configured separately, with its token in a CI secret, never in this file.
+`production` inputs leave out test files, so editing a test does not throw away the **build** cache. `^production` means "the production inputs of the things I depend on". Remote caching is set up separately, with its token in a CI secret, never in this file.
 
 ### 2. Project tags: `project.json`
 
@@ -736,7 +804,7 @@ All code targets Angular 22 and uses the CLI's v20+ file naming (`cart-page.ts`,
 }
 ```
 
-Native Federation's builder **wraps** the normal esbuild application build (here a target called `esbuild`) and adds the federation metadata. Generate libraries with `nx g @nx/angular:library` and pass `--tags`; flags differ between Nx versions, so use `--dry-run` first.
+Native Federation's builder **wraps** the normal esbuild application build (here a target called `esbuild`) and adds the federation metadata. Create libraries with `nx g @nx/angular:library` and pass `--tags`. The flags differ between Nx versions, so try `--dry-run` first.
 
 ### 3. The boundary rule: `eslint.config.mjs`
 
@@ -784,7 +852,7 @@ export default [
 ];
 ```
 
-Notice there's no rule letting `scope:storefront` import `scope:checkout`. The shell reaches Checkout only through **federation at runtime**, never through an `import`. That's what keeps Checkout independently deployable: if the shell could import Checkout's code, Checkout changes would be baked into shell builds again.
+Notice that no rule lets `scope:storefront` import `scope:checkout`. The shell reaches Checkout only through **federation at run time**, never through an `import`. That keeps Checkout releasable on its own. If the shell could import Checkout's code, Checkout changes would be built into shell builds again.
 
 ### 4. Ownership: CODEOWNERS
 
@@ -802,7 +870,7 @@ Notice there's no rule letting `scope:storefront` import `scope:checkout`. The s
 /nx.json                                @quickcart/platform
 ```
 
-`util-money` now has two owning teams, one per consumer scope. Yash's rounding fix would have pulled in an Admin reviewer automatically.
+`util-money` now has two owning teams, one for each scope that uses it. Yash's rounding fix would have added an Admin reviewer automatically.
 
 ### 5. CI: affected tasks with caching
 
@@ -844,7 +912,7 @@ jobs:
 
 ### 6. The shared contracts library
 
-This is the **only** thing that every remote and the shell agree on at runtime. It's tagged `scope:shared, type:util`, and it's shared as a **singleton** through federation. That matters: an `InjectionToken` is matched by **object identity**, so if two copies of this library load, the shell's provider and the remote's `inject()` won't find each other.
+This is the **only** thing that every remote and the shell agree on while running. It is tagged `scope:shared, type:util`, and federation shares it as a **singleton**. That matters: an `InjectionToken` is matched by **object identity** (the very same object). So if two copies of this library load, the shell's provider and the remote's `inject()` will not find each other.
 
 **libs/shared/contracts/src/lib/events.ts**
 
@@ -942,7 +1010,7 @@ export * from './lib/event-bus';
 export * from './lib/session-context';
 ```
 
-Remotes get **read-only** signals. There's no `set` method to call, because the shell keeps the writable signals private.
+Remotes get **read-only** signals. There is no `set` method to call, because the shell keeps the writable signals private.
 
 **apps/storefront-shell/src/app/session/shell-session.ts**
 
@@ -977,7 +1045,7 @@ export class ShellSession implements SessionContext {
 
 <details><summary>Answer</summary>
 
-`useClass` creates a **new** `ShellSession` for the token, separate from the root `ShellSession` that the shell's auth flow calls `signIn` on. The shell writes to one instance; remotes read the other, which never changes. `useExisting` makes the token an alias for the same instance, so there's exactly one session.
+`useClass` creates a **new** `ShellSession` for the token. It is separate from the root `ShellSession` on which the shell's login flow calls `signIn`. The shell writes to one copy, and remotes read the other, which never changes. `useExisting` makes the token another name for the same copy, so there is exactly one session.
 
 </details>
 
@@ -1006,7 +1074,7 @@ module.exports = withNativeFederation({
 });
 ```
 
-The shell's `federation.config.js` is the same minus `name` and `exposes`: it consumes remotes and shares the same packages with the same settings. Monorepo libraries like `@quickcart/shared/contracts` come from TypeScript path mappings; Native Federation can share those too (check the README on shared mappings).
+The shell's `federation.config.js` is the same, without `name` and `exposes`. It uses remotes and shares the same packages with the same settings. Monorepo libraries such as `@quickcart/shared/contracts` come from TypeScript path mappings. Native Federation can share those too (check the README on shared mappings).
 
 ### 8. The manifest, per environment
 
@@ -1019,7 +1087,7 @@ The shell's `federation.config.js` is the same minus `name` and `exposes`: it co
 }
 ```
 
-The pipeline writes a different manifest per environment (staging points at staging remotes) **without rebuilding** the shell. It must be served with `Cache-Control: no-cache`, like `index.html`.
+The pipeline writes a different manifest for each environment (staging points at staging remotes) **without building** the shell again. It must be served with `Cache-Control: no-cache`, like `index.html`.
 
 ### 9. The shell: startup and routes
 
@@ -1035,7 +1103,7 @@ initFederation('federation.manifest.json')
   .catch((error: unknown) => console.error('Shell bootstrap failed', error));
 ```
 
-`bootstrap.ts` is the usual `bootstrapApplication(App, appConfig)`. Keeping it in a separate file lets federation finish before Angular's code is even imported.
+`bootstrap.ts` is the normal `bootstrapApplication(App, appConfig)`. It is in a separate file so federation can finish before Angular's code is even imported.
 
 **apps/storefront-shell/src/app/app.config.ts**
 
@@ -1145,9 +1213,9 @@ export class RemoteUnavailable {
 }
 ```
 
-The shell's header badge calls `listenToQuickCartEvent('qc:cart-changed', (detail) => this.count.set(detail.itemCount))` in its constructor, and the listener is removed automatically when the badge is destroyed.
+The shell's header badge calls `listenToQuickCartEvent('qc:cart-changed', (detail) => this.count.set(detail.itemCount))` in its constructor. The listener is removed automatically when the badge is destroyed.
 
-Put together, here's what a shopper sees when a remote is down, the path the 3 a.m. war story below made the team build:
+Put together, this is what a shopper sees when a remote is down. The 3 a.m. war story below made the team build this path:
 
 ```mermaid
 sequenceDiagram
@@ -1227,7 +1295,7 @@ export class CartStore {
 }
 ```
 
-For local development the remote also boots on its own: its `main.ts` calls `initFederation()` with no manifest, and its `bootstrap.ts` calls `bootstrapApplication(DevShell, ...)` with `provideRouter(CHECKOUT_ROUTES)`, `provideHttpClient()` and a fake `SESSION_CONTEXT` built from `signal(...).asReadonly()` values. `DevShell` is a tiny component with a fake header and a `<router-outlet>`. None of it ships: the remote's production artefact is the exposed `./routes`.
+For local development the remote also starts on its own. Its `main.ts` calls `initFederation()` with no manifest. Its `bootstrap.ts` calls `bootstrapApplication(DevShell, ...)` with `provideRouter(CHECKOUT_ROUTES)`, `provideHttpClient()` and a fake `SESSION_CONTEXT` built from `signal(...).asReadonly()` values. `DevShell` is a tiny component with a fake header and a `<router-outlet>`. None of it is released: what the remote releases is the shared `./routes`.
 
 ### 11. An Angular Element for the marketing CMS
 
@@ -1298,55 +1366,59 @@ createApplication({
 </script>
 ```
 
-The CLI emits hashed file names, so publish the element under a **versioned folder** (`/elements/mini-cart/v3/`) with a small stable entry file, and let marketing move from `v3` to `v4` on purpose. Never hot-swap a widget under a page you don't control.
+The CLI creates file names with a hash. So publish the element in a **versioned folder** (`/elements/mini-cart/v3/`) with a small, fixed entry file. Let marketing move from `v3` to `v4` on purpose. Never swap a widget under a page you do not control.
 
 ### Production guardrails
 
-- [ ] Every project has one `type:` and one `scope:` tag; `@nx/enforce-module-boundaries` runs as an **error**, and exceptions need platform review.
-- [ ] Every library has a small `index.ts`; CODEOWNERS covers every app, library and workspace config file.
-- [ ] CI runs `nx affected` with correct base and head commits; release builds build the whole deployable.
-- [ ] Task inputs are honest (env vars, generated files, implicit dependencies); only trusted CI writes to the remote cache.
-- [ ] Each remote has a named owner, a written reason (cadence or autonomy) and a yearly "does it still earn its keep?" review.
-- [ ] `@angular/*`, `rxjs` and the contracts library are `singleton` with `strictVersion`; the network tab shows **one** copy of Angular.
-- [ ] Angular upgrades happen in lockstep across shell and remotes.
-- [ ] `federation.manifest.json` and every `remoteEntry.json` are served `no-cache`; hashed chunks are immutable.
-- [ ] Every remote route has a fallback; failures are logged with the remote's name and version and alert the **owning** team.
-- [ ] A composed E2E smoke test (shell plus that environment's real remotes) runs before production ([Chapter 14](#ng-testing)).
-- [ ] Cross-remote communication uses the URL, versioned events or read-only signals. No shared mutable store.
-- [ ] SSR plus federation is proven by a spike with real LCP numbers before an SEO-critical page becomes a remote.
+- [ ] Every project has one `type:` and one `scope:` tag. `@nx/enforce-module-boundaries` runs as an **error**, and exceptions need platform review.
+- [ ] Every library has a small `index.ts`. CODEOWNERS covers every app, library and workspace config file.
+- [ ] CI runs `nx affected` with the correct base and head commits. Release builds build the whole releasable app.
+- [ ] Task inputs are honest (environment variables, generated files, implicit dependencies). Only trusted CI writes to the remote cache.
+- [ ] Each remote has a named owner, a written reason (release rhythm or team freedom) and a yearly "is it still worth having?" review.
+- [ ] `@angular/*`, `rxjs` and the contracts library are `singleton` with `strictVersion`. The network tab shows **one** copy of Angular.
+- [ ] Angular upgrades happen together across the shell and remotes.
+- [ ] `federation.manifest.json` and every `remoteEntry.json` are served `no-cache`. Hashed chunks never change.
+- [ ] Every remote route has a backup. Failures are logged with the remote's name and version and alert the **owning** team.
+- [ ] A quick E2E test of the joined app (shell plus that environment's real remotes) runs before production ([Chapter 14](#ng-testing)).
+- [ ] Remotes talk through the URL, versioned events or read-only signals. No shared store that can be changed.
+- [ ] SSR plus federation is proven by a trial with real LCP numbers before a search-critical page becomes a remote.
 
 ## War stories
 
-> **Production war story:** **One token, two identities.** In week 19, Aditi's staging E2E run failed on the first checkout page: `NullInjectorError: No provider for InjectionToken SESSION_CONTEXT`, although the shell clearly provided it. The Checkout remote had an older hand-written `share({...})` list that left out `@quickcart/shared/contracts`, so it loaded its **own** copy of the library and with it a second token object. Injection tokens match by **identity**, not by name ([Chapter 4](#ng-di)'s lesson in a new costume). Fix: `shareAll` in both configs, plus a shell startup check that logs an error if the contracts library is evaluated twice. In federation, "shared" is a **runtime** fact: check the network tab, not just the config.
+> **Production war story:** **One token, two identities.** In week 19, Aditi's E2E run on staging failed on the first checkout page: `NullInjectorError: No provider for InjectionToken SESSION_CONTEXT`, although the shell clearly provided it. The Checkout remote had an older hand-written `share({...})` list that left out `@quickcart/shared/contracts`. So it loaded its **own** copy of the library, and with it a second token object. Injection tokens match by **identity**, not by name ([Chapter 4](#ng-di)'s lesson in a new form).
+>
+> Fix: `shareAll` in both configs, plus a start-up check in the shell that logs an error if the contracts library is run twice. In federation, "shared" is a fact **while running**: check the network tab, not only the config.
 
-> **Production war story:** **The 3 a.m. blank page.** Two weeks after go-live, a storage permission change made Checkout's `remoteEntry.json` return 403 at 02:50. The shell's route still used a bare `loadRemoteModule(...)` with no `catch`, so every click on "Checkout" left a blank main area. Chetan's dashboards were green, because no server was failing. The fallback route and the `qc:remote-failed` event above came out of that retro, along with a synthetic check that fetches every remote's metadata each minute and pages the owning team.
+> **Production war story:** **The 3 a.m. blank page.** Two weeks after going live, a change to storage permissions made Checkout's `remoteEntry.json` return 403 at 02:50. The shell's route still used a plain `loadRemoteModule(...)` with no `catch`. So every click on "Checkout" left the main area blank. Chetan's dashboards were green, because no server was failing.
+>
+> The backup route and the `qc:remote-failed` event above came from that review meeting. So did an automatic check that fetches every remote's metadata each minute and pages the owning team.
 
-> **Production war story:** **The distributed monolith (a well-known public pattern).** A company splits its frontend into a dozen micro-frontends, one per team. A year later every release still needs four of them deployed in a set order, because they share a global store, import each other's exposed modules and depend on each other's CSS. All the costs of distribution, none of the independence. The usual cure is to merge most remotes back into monorepo libraries and keep only the one or two that need their own cadence. QuickCart started there.
+> **Production war story:** **The distributed monolith (a well-known public pattern).** A company splits its frontend into twelve micro-frontends, one for each team. A year later every release still needs four of them released in a fixed order. They share a global store, import each other's exposed modules and depend on each other's CSS. They pay all the costs of splitting and get none of the independence. The usual cure is to merge most remotes back into monorepo libraries, and keep only the one or two that need their own release rhythm. QuickCart started there.
 
 ## Interview corner
 
-**Q: What's the difference between a monorepo and a monolith?**
-A monorepo is where code **lives** (one repository); a monolith is how it **deploys** (one unit). QuickCart runs a monorepo with one shell and two independently deployed remotes. More in [Interview bank, Tier 3](#ng-interview-tier3).
+**Q: What is the difference between a monorepo and a monolith?**
+A monorepo is where code **lives** (one repository). A monolith is how it is **released** (one unit). QuickCart runs a monorepo with one shell and two remotes that are released on their own. More in [Interview bank, Tier 3](#ng-interview-tier3).
 
 **Q: How does `nx affected` decide what to run, and what can make it wrong?**
-It diffs base and head commits, maps changed files to projects and walks the graph to every dependent. It goes wrong when dependencies are invisible to imports (runtime JSON, generated code, env vars); declare implicit dependencies or task inputs. More in [Tier 3](#ng-interview-tier3).
+It compares the base and head commits, links changed files to projects, and walks the graph to every project that depends on them. It goes wrong when a dependency cannot be seen in imports (JSON read while running, generated code, environment variables). Then declare implicit dependencies or task inputs. More in [Tier 3](#ng-interview-tier3).
 
-**Q: Leadership wants micro-frontends "because builds are slow". What do you say?**
-Slow builds are a build problem: fix with affected and caching, then measure. Micro-frontends solve deployment coupling and team autonomy, at the cost of version skew, duplicate bytes, UX drift and runtime failures. Start with a modular monolith; promote one domain when it needs its own cadence. Practise it in [Live coding and frontend system design](#ng-interview-practical).
+**Q: Managers want micro-frontends "because builds are slow". What do you say?**
+Slow builds are a build problem. Fix it with affected and caching, then measure. Micro-frontends solve release coupling and team freedom. Their costs are version skew, files downloaded twice, look drifting apart and failures while running. Start with a modular monolith, and move one domain out when it needs its own release rhythm. Practise it in [Live coding and frontend system design](#ng-interview-practical).
 
 **Q: Why must Angular be a singleton in Native Federation, and what does `strictVersion` do?**
-Two copies of `@angular/core` mean two DI and change-detection worlds, so tokens and services don't match. `singleton` asks for one runtime copy; `strictVersion` makes a mismatch fail loudly instead of loading a second copy. More in [Tier 3](#ng-interview-tier3).
+Two copies of `@angular/core` mean two separate worlds of dependency injection and change detection, so tokens and services do not match. `singleton` asks for one copy while running. `strictVersion` makes a version difference fail loudly and not load a second copy. More in [Tier 3](#ng-interview-tier3).
 
 **Q: How should two micro-frontends communicate?**
-URL first, then versioned DOM custom events, then a tiny shared library of contracts and read-only signals provided by the shell. Never a shared mutable store. Signals background in [Tier 2](#ng-interview-tier2).
+Use the URL first. Then versioned DOM custom events. Then a very small shared library of contracts and read-only signals that the shell provides. Never a shared store that can be changed. Signals background is in [Tier 2](#ng-interview-tier2).
 
 ## Check your understanding
 
-1. What's the difference between a monorepo and a monolith?
+1. What is the difference between a monorepo and a monolith?
 
 <details><summary>Answer</summary>
 
-A monorepo is where code lives (one repository); a monolith is how it deploys (one unit). You can have either without the other.
+A monorepo is where code lives (one repository). A monolith is how it is released (one unit). You can have one without the other.
 
 </details>
 
@@ -1354,7 +1426,7 @@ A monorepo is where code lives (one repository); a monolith is how it deploys (o
 
 <details><summary>Answer</summary>
 
-`@nx/enforce-module-boundaries`, at lint time on his pull request: `scope:admin` may depend only on `scope:admin` and `scope:shared`.
+`@nx/enforce-module-boundaries` stops him, at lint time on his pull request: `scope:admin` may depend only on `scope:admin` and `scope:shared`.
 
 </details>
 
@@ -1362,7 +1434,7 @@ A monorepo is where code lives (one repository); a monolith is how it deploys (o
 
 <details><summary>Answer</summary>
 
-Staging and production builds hash the same, so the cache can serve one environment's artefact to the other. Declare every environment variable a task reads.
+Staging and production builds get the same fingerprint. So the cache can give the files of one environment to the other. Declare every environment variable a task reads.
 
 </details>
 
@@ -1370,35 +1442,35 @@ Staging and production builds hash the same, so the cache can serve one environm
 
 <details><summary>Answer</summary>
 
-The fallback page ("Checkout is temporarily unavailable, your cart is saved"), with a "Try again" that reloads. The synthetic check pages Checkout's on-call.
+The backup page ("Checkout is temporarily unavailable, your cart is saved"), with a "Try again" button that reloads. The automatic check pages Checkout's on-call person.
 
 </details>
 
-5. Which would you choose for marketing's CMS pages, which aren't Angular: a federated remote, an iframe or an Angular Element?
+5. Which would you choose for marketing's CMS pages, which are not Angular: a federated remote, an iframe or an Angular Element?
 
 <details><summary>Answer</summary>
 
-An Angular Element: a real custom element the CMS can drop in, versioned under its own folder. Federation needs an Angular shell; an iframe is for untrusted UI.
+An Angular Element: a real custom element that the CMS can drop in, with versions in its own folder. Federation needs an Angular shell, and an iframe is for untrusted screens.
 
 </details>
 
-6. Checkout dispatches `qc:cart-changed` before a lazily created mini-cart drawer has started listening. What happens, and what's the better source for the current count?
+6. Checkout sends `qc:cart-changed` before a late-created mini-cart drawer has started listening. What happens, and what is the better source for the current count?
 
 <details><summary>Answer</summary>
 
-The drawer misses it; DOM events aren't replayed. Let a long-lived shell service listen from startup and expose the count as a read-only signal, and use events only for notifications.
+The drawer misses it, because DOM events are not played again. Let a long-living shell service listen from start-up and offer the count as a read-only signal. Use events only for notices.
 
 </details>
 
 ## Key takeaways
 
 - **Conway's law is real.** Draw team and code boundaries together, then let tools enforce them.
-- A **monorepo is not a monolith**: repo layout and deploy units are separate choices.
+- A **monorepo is not a monolith**: repository layout and release units are separate choices.
 - In Nx, **apps are thin, libraries are thick**: four types (feature, ui, data-access, util) plus a scope per team, each with a small `index.ts`.
-- **`@nx/enforce-module-boundaries`** turns "please don't import that" into a failing lint.
-- **Affected plus caching** cut QuickCart's PR pipeline from 28 minutes to about 6 without dropping a test.
-- **Micro-frontends buy independent deploys and autonomy**, and cost version skew, duplicate bytes, UX drift, runtime failures and harder debugging.
-- **Native Federation** composes at runtime on the esbuild builder via import maps; share Angular as a **strict singleton** and give every remote a fallback.
+- **`@nx/enforce-module-boundaries`** turns "please don't import that" into a failing lint check.
+- **Affected plus caching** cut QuickCart's PR pipeline from 28 minutes to about 6 without removing a test.
+- **Micro-frontends buy independent releases and team freedom**, and cost version skew, files downloaded twice, look drifting apart, failures while running and harder debugging.
+- **Native Federation** joins apps at run time on the esbuild builder through import maps. Share Angular as a **strict singleton**, and give every remote a backup.
 - **Share contracts, not state.**
 - Most teams should stop at a **modular monolith in Nx**. QuickCart stopped at two remotes, on purpose.
 

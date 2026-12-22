@@ -2,83 +2,102 @@
 title: Chapter 11 · Change detection internals and zoneless Angular
 track: Angular
 date: 2026-12-01
-summary: How a Black Friday countdown timer re-checked the whole storefront dozens of times a second, why CarouselKit froze after the v22 OnPush default, how signals give targeted refresh, and how QuickCart moved to zoneless Angular without breaking code that waited on NgZone.onStable.
+summary: A Black Friday countdown timer checked the whole shop page dozens of times a second, and CarouselKit froze after the v22 OnPush default. Signals give targeted refresh. See how QuickCart moved to zoneless Angular without breaking code that waited on NgZone.onStable.
 ---
 
 ## In short
 
-Change detection is Angular asking one question: "has anything my templates show changed since last time?" Wherever the answer is yes, it patches the DOM.
+Change detection is Angular asking one question: "has anything shown on screen changed since last time?" Where the answer is yes, it updates the DOM (the page in the browser).
 
-For years, Zone.js asked that question after every timer, click and HTTP response, and it asked about the whole app. Angular 22 changes three defaults:
-- Components are **OnPush** unless they say otherwise.
+For years, Zone.js (a library that watches async work) made Angular ask that question. It asked after every timer, click and HTTP response, and it checked the whole app. Angular 22 changes three defaults:
+- Components are **OnPush** unless they say something else.
 - New apps have **no Zone.js**.
 - **Signals** tell Angular exactly which views to refresh.
 
-This chapter shows the machinery and what breaks when the defaults flip. It also follows QuickCart's Black Friday storefront from about 70 full-app checks a second down to one small, targeted one.
+This chapter shows how it works inside, and what breaks when the defaults change. It also follows QuickCart's Black Friday shop page. It goes from about 70 full-app checks a second down to one small, targeted check.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Change detection | Angular checking if the screen needs an update |
+| Binding | A place in a template that shows a value |
+| View | One piece of rendered template |
+| Pass | One full round of checking |
+| Zone.js | A library that tells Angular when async work finishes |
+| Zoneless | Angular without Zone.js |
+| OnPush | Check a component only when it is marked |
+| Eager | Check a component on every pass |
+| Dirty | Marked as "needs a refresh" |
+| Signal | A value that tells Angular when it changes |
+| `markForCheck()` | Mark this view and its parents for a check |
+| INP | How long the page takes to react to a tap |
+| SSE | A server sends a stream of updates to the browser |
+| Scheduler | The part that decides when a pass runs |
 
 ## The crisis
 
 ### Black Friday year 3, nine days out
 
-Monday, 11:28. Yash's laptop is on the big screen in the third-floor meeting room, and forty-eight countdowns tick down in perfect unison. Someone from marketing actually claps. On the screen, everything looks calm. Underneath, the browser is doing a full stock-take of the whole storefront more than seventy times a second.
+Monday, 11:28. Yash's laptop is on the big screen in the third-floor meeting room. Forty-eight countdowns tick down together. Someone from marketing even claps. On the screen, everything looks calm. But underneath, the browser checks the whole shop page more than seventy times a second.
 
-The big new page this year is the **Doorbuster Wall**: 48 deal tiles on one screen. Each tile has a photo, a price, a countdown ("Ends in 2h 14m 09s") and a live stock counter ("Only 7 left"). Above the tiles sits the homepage hero, a CarouselKit slider that marketing bought in year 2. Around them are the header, mega-menu, mini-cart, recommendation rails and footer.
+The big new page this year is the **Doorbuster Wall** (a wall of special deals): 48 deal tiles on one screen. Each tile has a photo, a price, a countdown ("Ends in 2h 14m 09s") and a live stock counter ("Only 7 left"). Above the tiles is the home page hero (the large top banner). It is a CarouselKit slider that marketing bought in year 2. Around them are the header, big menu, mini-cart, rows of suggestions and footer.
 
-**Monday 11:30.** Yash Saxena demos the wall. He built it in two days and it looks fantastic. Riya Malhotra, who leads the Storefront team, asks her usual question: "How does each tile know to update?"
+**Monday 11:30.** Yash Saxena shows the wall. He built it in two days and it looks great. Riya Malhotra, who leads the Storefront team, asks her usual question: "How does each tile know when to update?"
 
-"Each tile has its own `setInterval`," Yash says. "One for the countdown, every second. One that polls the stock API, every two seconds. And I clear them both in `ngOnDestroy`, like you taught me."
+Yash says, "Each tile has its own `setInterval`. One for the countdown, every second. One asks the stock API for news, every two seconds. And I clear both in `ngOnDestroy`, like you taught me."
 
-It's tidy code. By Friday it will be a small disaster.
+The code is neat. By Friday it will be a small disaster.
 
-**Tuesday 10:40.** The wall goes out to a 5% canary.
+**Tuesday 10:40.** The wall is released to a 5% canary (a small group of users first).
 
-**Tuesday 11:15.** Chetan Mehta, the SRE lead, posts a screenshot from the real-user monitoring dashboard. On mobile, **INP** for `/deals` at the 75th percentile has jumped from **170 ms to 610 ms**. INP (Interaction to Next Paint) measures how long a page takes to visibly respond to a tap; over 500 ms counts as "poor". Long tasks per minute are up about **9×**.
+**Tuesday 11:15.** Chetan Mehta leads SRE (keeping the site running). He posts a screenshot from the real-user monitoring screen. On mobile, **INP** for `/deals` at the 75th percentile has gone up from **170 ms to 610 ms**. INP (Interaction to Next Paint) measures how long a page takes to visibly react to a tap. Over 500 ms counts as "poor". Long tasks per minute are up about **9×**.
 
-**Tuesday 11:20.** Vivek Chauhan, who owns the APIs, is next. "The stock endpoint is getting **24 requests a second per open tab**. Marketing expects 40,000 people on that page at midnight. That's nearly a million requests a second."
+**Tuesday 11:20.** Vivek Chauhan owns the APIs. He says, "The stock API is getting **24 requests a second for each open tab**. Marketing expects 40,000 people on that page at midnight. That is nearly a million requests a second."
 
-**Tuesday 13:50.** A support agent forwards a message from Asha, a shopper who uses QuickCart on a budget Android phone over patchy mobile data:
+**Tuesday 13:50.** A support agent forwards a message from Asha. She shops on QuickCart with a cheap Android phone and weak mobile data:
 
 > "I pressed Add to cart on the TV and nothing happened, so I pressed again. Now I have two TVs in my cart and the timer jumped from 41 seconds to 38."
 
-**Tuesday 14:05.** You open the page in Chrome's Performance panel with the CPU throttled 4×, to behave like Asha's phone. The main thread is a wall of tasks, and every one ends in `ApplicationRef.tick()`.
+**Tuesday 14:05.** You open the page in Chrome's Performance panel. You slow the CPU 4× to act like Asha's phone. The main thread is full of tasks, and every one ends in `ApplicationRef.tick()`.
 
-Angular DevTools fills in the rest:
-- **71 change-detection passes in one second.**
+Angular DevTools shows the rest:
+- **71 change detection passes in one second.**
 - Each pass checks **all 312 components** and about **6,100 bindings**.
-- In almost every pass, the only thing that changed was **one countdown label**.
-- Each pass costs about **11 ms** on the throttled CPU. That's about **780 ms of every second** spent asking "did anything change?"
+- In almost every pass, only **one countdown label** had changed.
+- Each pass costs about **11 ms** on the slowed CPU. That is about **780 ms of every second** spent asking "did anything change?"
 
-Asha's taps waited in line behind all that work.
+Asha's taps waited in a queue behind all that work.
 
-**Wednesday 09:30.** At the go/no-go meeting, Naina Oberoi, the CTO, asks her two questions: "What does the fix cost? And what happens at 3 a.m. on Black Friday if it's wrong?"
+**Wednesday 09:30.** At the go/no-go meeting, Naina Oberoi, the CTO (technology head), asks her two questions: "What does the fix cost? And what happens at 3 a.m. on Black Friday if the fix is wrong?"
 
 Riya's plan has four steps:
 1. Replace 48 timers with **one shared clock signal**.
-2. Replace polling with **one server-sent events stream** for stock.
-3. **Take the Angular 22 upgrade now.** `ng update` marks every existing component `Eager`, so nothing changes until the team chooses to change it.
-4. **Trial zoneless** on a branch.
+2. Replace repeated asking (polling) with **one server-sent events stream** for stock.
+3. **Do the Angular 22 upgrade now.** `ng update` marks every old component `Eager`. So nothing changes until the team chooses to change it.
+4. **Try zoneless** on a branch.
 
-**Thursday 16:20.** v22 reaches staging and every test is green. Then a marketing manager walks over: "The Black Friday hero has five banners. Customers can see one." The CarouselKit hero is frozen on slide 1, and a slide published from the CMS an hour ago doesn't appear at all.
+**Thursday 16:20.** v22 reaches staging (the test copy of production), and every test passes. Then a marketing manager walks over. "The Black Friday top area has five banners. Customers can see only one." The CarouselKit slider is frozen on slide 1. A slide published from the CMS (content system) an hour ago does not appear at all.
 
-"But `ng update` added `Eager` everywhere!" says Yash.
+Yash says, "But `ng update` added `Eager` everywhere!"
 
-"Everywhere in **our** code," says Riya. "CarouselKit lives in `node_modules`."
+"Everywhere in **our** code," says Riya. "CarouselKit lives in `node_modules` (downloaded libraries)."
 
 Yash adds a `markForCheck()` call to the parent component. Nothing happens.
 
-**Friday 15:00.** Riya's zoneless branch is up. Most of the storefront just works. Two things don't:
-- **"Back to results"** drops shoppers at the top of a 2,000-item category.
-- QuickCart Admin's **sticky table header** has zero-width columns.
+**Friday 15:00.** Riya's zoneless branch is ready. Most of the shop just works. Two things do not:
+- **"Back to results"** sends shoppers to the top of a category with 2,000 items.
+- The **fixed table header** in QuickCart Admin has columns with zero width.
 
 Both waited for `NgZone.onStable` before touching the DOM. Without Zone.js, `onStable` never fires.
 
-**Friday 17:45.** "Nine days," says Naina. "Can we ship this?"
+**Friday 17:45.** "Nine days left," says Naina. "Can we release this?"
 
-"Yes," says Riya, "but only if we stop guessing and understand exactly what Angular is doing."
+"Yes," says Riya. "But only if we stop guessing and understand exactly what Angular is doing."
 
-That's this chapter.
+That is this chapter.
 
-Here's the week at a glance:
+Here is the week at a glance:
 
 ```mermaid
 timeline
@@ -94,16 +113,21 @@ timeline
 
 ### What change detection actually is: the stock-take
 
-**In plain English:** change detection is how Angular keeps the screen in step with your data. It doesn't get told what changed; it goes and looks.
+**In plain English:** change detection is how Angular keeps the screen matching your data. Nothing tells it what changed. It goes and looks.
 
-Picture a shop assistant doing a stock-take with a clipboard. Every shelf has a label: "Headphones, 12 left". At each label, the assistant checks the real number in the stockroom. If it matches the label, they move on. If it doesn't, they print a new label and note the new number. Where the analogy breaks: a real assistant gets faster with practice and skips shelves that never change. Angular's assistant checks every label on every shelf it visits, every time, unless you tell it which shelves to skip.
+Think of a shop worker counting stock with a list. Every shelf has a label: "Headphones, 12 left". At each label, the worker checks the real number in the storeroom.
 
-That's change detection:
+- If it matches the label, the worker moves on.
+- If not, the worker prints a new label and writes down the new number.
+
+The example is not perfect. A real worker learns to skip shelves that never change. Angular's worker checks every label on every shelf it visits, every time, unless you tell it what to skip.
+
+That is change detection:
 - The **labels** are your template **bindings**, such as `{{ deal.title }}` or `[disabled]="soldOut"`.
-- The **stockroom** is your component's state.
-- The **clipboard** is the previous value Angular remembers for each binding.
+- The **storeroom** is your component's state.
+- The **list** is the last value Angular remembers for each binding.
 
-Angular compiles every template into plain JavaScript. One function creates the DOM. Another, the **update function**, runs on every check. In spirit, it looks like this (simplified pseudo-code, not real compiler output):
+Angular turns every template into plain JavaScript. One function creates the DOM. Another, the **update function**, runs on every check. It looks roughly like this (simplified example code, not real compiler output):
 
 ```ts
 function dealTileUpdate(ctx: DealTile, previous: unknown[]): void {
@@ -112,7 +136,7 @@ function dealTileUpdate(ctx: DealTile, previous: unknown[]): void {
 }
 ```
 
-**A worked example: one tick of one old tile.** Here's Yash's `DealTile` (the "before" version in the production code) during two consecutive passes, one second apart:
+**A worked example: one tick of one old tile.** Here is Yash's `DealTile` (the "before" version in the production code) in two passes, one second apart:
 
 | Binding | Previous value | New value | Work done |
 |---|---|---|---|
@@ -120,20 +144,20 @@ function dealTileUpdate(ctx: DealTile, previous: unknown[]): void {
 | `remaining` | "2h 14m 09s" | "2h 14m 08s" | Compare, write one text node |
 | `stockLeft ?? 'Checking stock…'` | 7 | 7 | Compare, skip |
 
-Three comparisons, one DOM write. Multiply by 312 components and you get the crisis: about 6,100 comparisons per pass to find one or two changed labels.
+Three comparisons and one DOM write. Multiply by 312 components and you get the crisis: about 6,100 comparisons in each pass to find one or two changed labels.
 
-> **Boundary check:** the comparison itself is cheap. The expensive part is producing the value: a getter that filters 2,000 products, or a method call in a template, runs on **every** pass that reaches that view. Move that work into a `computed`, which only recalculates when its inputs change.
+> **Boundary check:** comparing is cheap. The costly part is making the value. A getter that filters 2,000 products, or a method call in a template, runs on **every** pass that reaches that view. Move that work into a `computed`. It works it out again only when its inputs change.
 
 **Edge cases and exceptions:**
 
-- **`NaN` is safe.** `Object.is(NaN, NaN)` is `true`, so a `NaN` price doesn't cause endless rewrites. (`+0` and `-0` do count as different, which you'll almost never notice.)
-- **Object literals in templates** such as `[options]="{ autoplay: false }"` are memoised by the compiler, so they don't create a new object every pass. A method that *returns* a new object does, which defeats OnPush inputs downstream.
+- **`NaN` is safe.** `Object.is(NaN, NaN)` is `true`. So a `NaN` price does not cause endless updates. (`+0` and `-0` do count as different, which you will almost never notice.)
+- **Object literals in templates** such as `[options]="{ autoplay: false }"` are saved and reused by the compiler. So they do not create a new object in every pass. A method that *returns* a new object does create one. That breaks OnPush inputs further down.
 
-> **Aha!** Angular never watches your objects. It *re-reads* them and compares the result with last time. So the cost is simple: **bindings checked × how often you check**. Every technique in this chapter cuts one of those two numbers.
+> **Aha!** Angular never watches your objects. It *reads them again* and compares with last time. So the cost is simple: **bindings checked × how often you check**. Every technique in this chapter reduces one of those two numbers.
 
 ### The view tree, and what Angular keeps for each view
 
-Each component instance gets a **view**: its own chunk of rendered template. Each `@if` branch and each `@for` row gets an **embedded view**. Views nest the way your templates nest, so together they form a tree, like an organisation chart where every manager passes news down to their own reports and nobody skips a level:
+Each component instance gets a **view**: its own piece of rendered template. Each `@if` branch and each `@for` row gets an **embedded view** (a view inside a view). Views are nested like your templates, so together they form a tree. It is like a company chart. Every manager passes news down to their own team, and nobody skips a level:
 
 ```text
 App (root view)
@@ -147,33 +171,33 @@ App (root view)
 +-- Footer
 ```
 
-For each view, Angular keeps a compact array of bookkeeping. Internally it's called an **`LView`** ("logical view"). In plain words, it holds:
-- the DOM nodes the view created;
-- the previous value of every binding (the clipboard);
-- a pointer to the component instance;
-- a few **flags**: attached? dirty? which strategy?
+For each view, Angular keeps a short list of records. Inside Angular it is called an **`LView`** ("logical view"). In plain words, it holds:
+- the DOM nodes that the view created;
+- the last value of every binding (the list);
+- a link to the component instance;
+- a few **flags** (yes/no marks): attached? dirty? which strategy?
 - links to the parent and child views.
 
-> **Watch out!** `LView` and its flags are internal and change between versions. You'll never touch them. They're only worth knowing because they explain what you see: views are checked one at a time, and flags decide which ones are skipped.
+> **Watch out!** `LView` and its flags are internal and change between versions. You will never touch them. Know them only because they explain what you see. Views are checked one at a time, and flags decide which ones are skipped.
 
-A **pass** starts at the root view. Angular runs the root's update function, then visits each child view in order and asks, "should I refresh this one?" Data flows **down**, parent before child, in one direction. That's why a child that changes its parent's state halfway through a pass causes trouble (NG0100, later in this chapter).
+A **pass** starts at the root (top) view. Angular runs the root's update function. Then it visits each child view in order and asks, "should I refresh this one?" Data flows **down**, parent before child, in one direction. So a child that changes its parent's state in the middle of a pass causes trouble (NG0100, later in this chapter).
 
 **Edge cases and exceptions:**
 
-- **Projected content belongs to its author.** Content passed into a component through `<ng-content>` is part of the view that *declared* it, and is checked with that view, not with the component that displays it. An OnPush card won't stop its projected content refreshing, and won't refresh it either.
-- **Every `@for` row is a view.** The Doorbuster Wall is 48 embedded row views plus 48 `DealTile` views, each with its own bookkeeping. `track` decides whether a row's view is reused or destroyed and rebuilt ([Chapter 2](#ng-templates)).
+- **Projected content belongs to its author.** You can pass content into a component through `<ng-content>`. That content is part of the view that *declared* it, and is checked with that view. It is not checked with the component that shows it. An OnPush card does not stop this content refreshing, and does not refresh it either.
+- **Every `@for` row is a view.** The Doorbuster Wall has 48 row views plus 48 `DealTile` views, each with its own records. `track` decides if a row's view is reused, or destroyed and built again ([Chapter 2](#ng-templates)).
 
 ### Zone.js: a doorbell wired to every door
 
 So what starts a pass? For most of Angular's life, the answer was **Zone.js**.
 
-**In plain English:** Zone.js decided *when* Angular checks. It watched every piece of async work in the browser and, after each one, told Angular "something might have changed, go and look".
+**In plain English:** Zone.js decided *when* Angular checks. It watched every piece of async work in the browser. After each one, it told Angular "something may have changed, go and look".
 
-When your app starts, Zone.js **monkey-patches** the browser: it replaces async APIs with wrapped versions of themselves. That includes `setTimeout`, `setInterval`, `Promise.then`, `addEventListener`, `XMLHttpRequest`, `fetch` and `requestAnimationFrame`.
+When your app starts, Zone.js **monkey-patches** the browser. This means it replaces async functions with wrapped copies. These include `setTimeout`, `setInterval`, `Promise.then`, `addEventListener`, `XMLHttpRequest`, `fetch` and `requestAnimationFrame`.
 
-Each wrapper runs your callback and then tells Angular that async work just finished. Once the microtask queue is empty, Angular calls `ApplicationRef.tick()`, which runs a pass from the root.
+Each wrapper runs your callback and then tells Angular that async work has finished. When the microtask queue (short follow-up tasks) is empty, Angular calls `ApplicationRef.tick()`. This runs a pass from the root.
 
-It's like a building where **every door has a doorbell wired to the shop assistant**. Any door opens, and the assistant does a full stock-take, even if it was only the cleaner's cupboard. Zone.js can't tell whether your callback changed anything on screen, so it assumes it might have.
+Imagine a building where **every door has a bell that calls the shop worker**. Any door opens, and the worker counts all the stock, even if it was only the cleaner's cupboard. Zone.js cannot tell if your callback changed anything on screen. So it assumes it may have.
 
 ```mermaid
 sequenceDiagram
@@ -191,79 +215,79 @@ sequenceDiagram
   A-->>N: pass done, emit onStable
 ```
 
-Now count Yash's doorbells:
-- 48 countdown timers, each firing every second: **48 passes a second**.
-- 48 stock polls every two seconds: **24 more** when the responses land.
+Now count Yash's door bells:
+- 48 countdown timers, each ringing every second: **48 passes a second**.
+- 48 stock requests every two seconds: **24 more** when the answers arrive.
 
-That's 72 bells a second, and 72 passes. The profiler's one-second window, which never lines up exactly with 96 independent timers, caught 71 of them.
+That is 72 bells a second, and 72 passes. The profiler measured one second. That never matches 96 separate timers exactly, so it caught 71 of them.
 
-> **Boundary check:** Zone.js can only ring for doors it patched. Native `async`/`await` can't be patched, which is why the Angular CLI downlevels it for Zone.js apps (check your builder's behaviour), and a script that grabbed a browser API before Zone.js loaded keeps the unpatched one. Event coalescing (`provideZoneChangeDetection({ eventCoalescing: true })`) merges passes for events in the same frame, but it can't merge 96 independent timers.
+> **Boundary check:** Zone.js can only react to things it patched. Native `async`/`await` cannot be patched. So the Angular CLI rewrites it into older code for Zone.js apps (check your builder's behaviour). And a script that took a browser function before Zone.js loaded keeps the unpatched one. Event coalescing (`provideZoneChangeDetection({ eventCoalescing: true })`) joins passes for events in the same frame. But it cannot join 96 separate timers.
 
-> **Legacy vs modern:** `NgZone.runOutsideAngular()` was the classic escape hatch, because code run inside it doesn't ring the bell. Teams wrapped maps, charts and analytics scripts in it to stop **zone pollution**: async work that triggers passes for no reason. It worked, but only if everyone remembered to do it.
+> **Legacy vs modern:** `NgZone.runOutsideAngular()` was the usual way out, because code run inside it does not ring the bell. Teams wrapped maps, charts and analytics scripts in it. This stopped **zone pollution**: async work that starts passes for no reason. It worked, but only if everyone remembered to do it.
 
 ### Eager and OnPush: two house rules
 
-Each component tells the assistant how to treat its aisle:
+Each component tells the worker how to treat its own area:
 
 | Strategy | House rule | What a pass does |
 |---|---|---|
-| **Eager** (check-always, the old default) | "Check me every time you walk past." | Refreshes the view on every pass that reaches it |
-| **OnPush** (the v22 default) | "Skip my aisle unless someone flagged it." | Skips the view **and its whole subtree** unless it's flagged |
+| **Eager** (always check, the old default) | "Check me every time you walk past." | Refreshes the view on every pass that reaches it |
+| **OnPush** (the v22 default) | "Skip my area unless someone marked it." | Skips the view **and its whole subtree** unless it is marked |
 
-Notice "whole subtree". If an OnPush parent is skipped, the pass never reaches its children, so even an Eager child inside it isn't checked.
+Notice "whole subtree" (all the views below). If an OnPush parent is skipped, the pass never reaches its children. So even an Eager child inside it is not checked.
 
-> **Mini-challenge:** Before the v22 upgrade, Riya tries a quick win: she makes `DoorbusterWall` OnPush and leaves Yash's 48 tiles as they were, with their own timers setting plain fields. Zone.js is still on. What does the wall look like after ten seconds?
+> **Mini-challenge:** Before the v22 upgrade, Riya tries a quick fix. She makes `DoorbusterWall` OnPush. She leaves Yash's 48 tiles as they were, with their own timers setting plain fields. Zone.js is still on. What does the wall look like after ten seconds?
 
 <details><summary>Answer</summary>
 
-Frozen, mostly. Every timer still rings the bell, and every pass starts at the root, but the pass skips the clean OnPush wall **and its whole subtree**, so the Eager tiles inside are never reached. The countdowns only jump forward when something flags the wall, such as a click on an **Add to cart** button inside it, which flags the tile and all its ancestors. Making a parent OnPush is only safe once its children notify Angular properly.
+Mostly frozen. Every timer still rings the bell, and every pass starts at the root. But the pass skips the clean OnPush wall **and everything below it**. So the Eager tiles inside are never reached. The countdowns jump forward only when something marks the wall. A click on an **Add to cart** button inside it does that, because it marks the tile and all its parents. Making a parent OnPush is only safe after its children tell Angular about changes correctly.
 
 </details>
 
-> **Boundary check:** OnPush decides **when** a view is checked, not how much DOM it renders. A slow OnPush component is still slow every time it's refreshed; it's just refreshed less often.
+> **Boundary check:** OnPush decides **when** a view is checked, not how much DOM it renders. A slow OnPush component is still slow every time it refreshes. It just refreshes less often.
 
-> **Legacy vs modern:** Before v22, check-always was `ChangeDetectionStrategy.Default`, and you got it by writing nothing. In v22 it's spelled `ChangeDetectionStrategy.Eager`, and writing nothing gives you OnPush. Check the API docs for your version for the status of the old `Default` name.
+> **Legacy vs modern:** Before v22, "always check" was `ChangeDetectionStrategy.Default`, and you got it by writing nothing. In v22 it is written `ChangeDetectionStrategy.Eager`, and writing nothing gives you OnPush. Check the API docs for your version to see the status of the old `Default` name.
 
 ### Exactly what flags an OnPush view
 
 Learn this list by heart. An OnPush view is refreshed on the next pass when:
 
-1. **An input changes through a template binding**, or through `ComponentRef.setInput`. Angular compares old and new with `Object.is`. For objects and arrays, that means the **reference**: a new array counts as a change, but pushing into the old one doesn't.
-2. **An event is handled by a listener in its template or `host` bindings.** The view **and every ancestor** up to the root are flagged.
-3. **`markForCheck()` is called.** Again, the view and all its ancestors are flagged. The `async` pipe calls it on every emission.
-4. **A signal read in its template changes.** The view is flagged; its ancestors only get a breadcrumb (more on that below).
+1. **An input changes through a template binding**, or through `ComponentRef.setInput`. Angular compares old and new with `Object.is`. For objects and arrays, that means the **reference** (the address in memory). A new array counts as a change. Adding to the old one does not.
+2. **An event is handled by a listener in its template or `host` bindings.** The view **and every parent above it**, up to the root, are marked.
+3. **`markForCheck()` is called.** Again, the view and all its parents are marked. The `async` pipe calls it every time a new value arrives.
+4. **A signal read in its template changes.** The view is marked. Its parents get only a small trail marker (more on that below).
 
-There are smaller cases too, such as a `@defer` block changing state, or attaching a view that's already dirty.
+There are smaller cases too. For example, a `@defer` block changes state, or you attach a view that is already dirty.
 
-Just as important is what does **not** flag an OnPush view:
-- **Mutating an input in place**, such as `deal.price = 99` or `slides.push(s)`.
-- **Setting a plain field** from a `setTimeout`, a `Promise` or a `subscribe()` callback. This is true **even with Zone.js**: Zone.js starts a pass, and the pass skips the clean view.
-- **Calling `markForCheck()` in the parent.** It flags *upward*, never down into children.
-- **Calling `detectChanges()` on the parent.** It runs from the parent down, but it still respects each child's OnPush rules.
+It is just as important to know what does **not** mark an OnPush view:
+- **Changing an input where it is**, such as `deal.price = 99` or `slides.push(s)`.
+- **Setting a plain field** from a `setTimeout`, a `Promise` or a `subscribe()` callback. This is true **even with Zone.js**. Zone.js starts a pass, and the pass skips the clean view.
+- **Calling `markForCheck()` in the parent.** It marks *upward*, never down into children.
+- **Calling `detectChanges()` on the parent.** It runs from the parent down, but it still follows each child's OnPush rules.
 
 **Edge cases and exceptions:**
 
-- **Setting an input by assignment.** `componentRef.instance.deal = newDeal` bypasses the input machinery and flags nothing. Use `componentRef.setInput('deal', newDeal)`.
-- **Global host listeners.** `host: { '(window:resize)': 'onResize()' }` is a template-level listener, so every resize event flags the view and its ancestors. For high-frequency events, see the scroll example later in this chapter.
+- **Setting an input by assignment.** `componentRef.instance.deal = newDeal` goes around the input system and marks nothing. Use `componentRef.setInput('deal', newDeal)`.
+- **Global host listeners.** `host: { '(window:resize)': 'onResize()' }` is a template-level listener. So every resize event marks the view and its parents. For events that fire very often, see the scroll example later in this chapter.
 
 > **Mini-challenge:** `ProductCard` is OnPush and has `readonly product = input.required<Product>()`. Its parent binds `[product]="products[3]"`. Which of these update the card on screen?
 > 1. The parent runs `this.products[3].price = 79`.
 > 2. The parent runs `this.products = this.products.map(p => p.id === id ? { ...p, price: 79 } : p)`.
-> 3. A button inside the card is clicked, and its handler sets a plain field on the card.
-> 4. The card subscribes to a WebSocket and sets a plain field, `liveViewers`.
+> 3. A button inside the card is clicked, and its code sets a plain field on the card.
+> 4. The card subscribes to a WebSocket (a live connection) and sets a plain field, `liveViewers`.
 
 <details><summary>Answer</summary>
 
 1. **No.** The input still points to the same object.
 2. **Yes.** Product 3 is a new object, so the input reference changed.
-3. **Yes.** A template listener inside the card flags the card and its ancestors.
-4. **No.** A raw subscription flags nothing. Make `liveViewers` a signal (for example with `toSignal()`), or call `markForCheck()` after setting it.
+3. **Yes.** A template listener inside the card marks the card and its parents.
+4. **No.** A plain subscription marks nothing. Make `liveViewers` a signal (for example with `toSignal()`), or call `markForCheck()` after setting it.
 
 </details>
 
 ### Angular 22 flips the default, and why CarouselKit broke
 
-From v22, a component with no `changeDetection` setting is **OnPush**. Flipping that for millions of existing components would break apps. So `ng update` runs a migration that adds `Eager` to every existing component that didn't choose a strategy:
+From v22, a component with no `changeDetection` setting is **OnPush**. Changing that for millions of old components would break apps. So `ng update` runs a migration (an automatic code change). It adds `Eager` to every old component that did not choose a strategy:
 
 ```ts
 @Component({
@@ -274,11 +298,11 @@ From v22, a component with no `changeDetection` setting is **OnPush**. Flipping 
 export class OrderHistory { /* ... */ }
 ```
 
-After the migration, you remove `Eager` one component at a time, as each one becomes OnPush-safe.
+After the migration, you remove `Eager` one component at a time, when each one is safe for OnPush.
 
-**But the migration only edits your source code.** Libraries arrive in `node_modules` already compiled, and nobody migrates them. If a library component never stated a strategy, it was relying on the old default. When your v22 app compiles it, nothing says `Eager`, so it gets OnPush.
+**But the migration only edits your own source code.** Libraries arrive in `node_modules` already compiled, and nobody migrates them. If a library component never named a strategy, it was using the old default. When your v22 app compiles it, nothing says `Eager`, so it gets OnPush.
 
-It's like new building rules that exempt every existing tenant by letter. CarouselKit moved in with its furniture already packed in sealed boxes from abroad, so it never got the letter.
+It is like a new building rule that sends a letter of exception to every current tenant. CarouselKit moved in with its furniture in sealed boxes from another country, so it never got the letter.
 
 CarouselKit 3.x advanced its slides like this:
 
@@ -289,9 +313,9 @@ this.autoplayTimer = setInterval(() => {
 }, 5000);
 ```
 
-On top of that, QuickCart's CMS service pushed new slides into the array it had already passed in. Under OnPush, neither change flags the carousel's view. Zone.js still rang the bell every five seconds, and every pass politely skipped the clean carousel. Yash's `markForCheck()` flagged the parent and its ancestors, but never the child.
+On top of that, QuickCart's CMS service added new slides into the array it had already passed in. Under OnPush, neither change marks the carousel's view. Zone.js still rang the bell every five seconds, and every pass skipped the clean carousel. Yash's `markForCheck()` marked the parent and the views above it, but never the child.
 
-> **Watch out!** Whether a given library breaks depends on how, and with which Angular version, it was compiled. Its release notes for v22 are the authority. After every major upgrade, smoke-test any third-party component that updates itself: carousels, tickers, charts and date pickers.
+> **Watch out!** Whether a library breaks depends on how, and with which Angular version, it was compiled. Its release notes for v22 give the true answer. After every major upgrade, quickly test any outside component that updates itself: carousels, tickers, charts and date pickers.
 
 There are three real fixes, from best to worst. The production code shows each one:
 1. **Upgrade** to a release that declares its strategy or uses signals.
@@ -300,19 +324,19 @@ There are three real fixes, from best to worst. The production code shows each o
 
 ### Signals: targeted refresh
 
-[Chapter 5](#ng-signals) introduced signals. Here's what they do for change detection.
+[Chapter 5](#ng-signals) introduced signals. This is what they do for change detection.
 
-**The everyday analogy:** the old way is a caretaker knocking on every flat in the building whenever any parcel arrives. Signals are a parcel locker that texts only the person whose parcel it is; the caretaker walks the corridors only to reach that one door.
+**The everyday analogy:** in the old way, a caretaker knocks on every flat in the building when any parcel arrives. Signals are like a parcel box that texts only the owner of the parcel. The caretaker walks the halls only to reach that one door.
 
-When Angular runs a view's update function, it records **which signals the template read**, using a small reactive "consumer" attached to that view. When one of those signals changes:
+When Angular runs a view's update function, it records **which signals the template read**. It does this with a small "consumer" (listener) attached to that view. When one of those signals changes:
 
-1. Angular flags **that view** for refresh.
-2. It leaves a **breadcrumb** on each ancestor: "a descendant needs a visit". The ancestors themselves are *not* flagged dirty.
+1. Angular marks **that view** for refresh.
+2. It leaves a **trail marker** on each parent: "a view below needs a visit". The parents themselves are *not* marked dirty.
 3. It asks the scheduler for a pass.
-4. The pass follows the breadcrumbs down from the root. It walks *through* clean OnPush ancestors without re-running their bindings, and refreshes the flagged view.
-5. Before refreshing, Angular can check whether any signal the view read really produced a new value. A `computed` that recalculates to the same value causes no re-render.
+4. The pass follows the trail down from the root. It walks *through* clean OnPush parents without running their bindings again, and refreshes the marked view.
+5. Before refreshing, Angular can check if any signal the view read really gave a new value. If a `computed` works out the same value again, nothing renders again.
 
-`markForCheck()` is different: it flags the view **and every ancestor**, so they all re-run their bindings.
+`markForCheck()` is different. It marks the view **and every parent**, so they all run their bindings again.
 
 ```mermaid
 flowchart TB
@@ -328,41 +352,41 @@ flowchart TB
   end
 ```
 
-**A worked example: one clock tick after the fix.** The shared clock changes once a second. Here's what the pass does:
+**A worked example: one clock tick after the fix.** The shared clock changes once a second. This is what the pass does:
 
 | Views | What happens | Bindings re-run |
 |---|---|---|
-| `App`, header, footer, rails | Clean, no breadcrumb: skipped | 0 |
-| `DoorbusterWall` and 48 `DealTile`s | Breadcrumb only: walked through | 0 |
-| 48 `DealCountdown`s | Flagged: refreshed | About 3 each, about 150 in all |
+| `App`, header, footer, rows of suggestions | Clean, no trail marker: skipped | 0 |
+| `DoorbusterWall` and 48 `DealTile`s | Trail marker only: walked through | 0 |
+| 48 `DealCountdown`s | Marked: refreshed | About 3 each, about 150 in all |
 
-About 150 bindings instead of 6,100: that's the "work per clock tick" row in the INP table at the end of this section.
+About 150 bindings instead of 6,100. That is the "work per clock tick" row in the INP table at the end of this section.
 
-> **Aha!** With signals, the cost of a change is "the views that read it", not "the path from the root". So **read fast-changing signals as low in the tree as you can**. If the `DealTile` template reads `clock.now()`, the whole tile refreshes every second. If only a tiny `DealCountdown` child reads it, only that child does.
+> **Aha!** With signals, the cost of a change is "the views that read it", not "the path from the root". So **read fast-changing signals as low in the tree as you can**. If the `DealTile` template reads `clock.now()`, the whole tile refreshes every second. If only a tiny `DealCountdown` child reads it, only that child refreshes.
 
-> **Watch out!** The Angular docs describe the *outcome*: since roughly v17, a signal change refreshes only the views that read it. The flags behind it are internal. Which ancestors still get re-checked depends on your version, and on whether something else (an event, `markForCheck()` or a Zone.js tick) asked for a broader pass in the same frame. Treat targeted refresh as an optimisation, not a contract.
+> **Watch out!** The Angular docs describe the *result*: since about v17, a signal change refreshes only the views that read it. The flags behind this are internal. Which parents are still checked again depends on your version. It also depends on whether something else (an event, `markForCheck()` or a Zone.js tick) asked for a wider pass in the same frame. Treat targeted refresh as a speed-up, not a promise.
 
 **Edge cases and exceptions:**
 
-- **New objects always count as changes.** `signal.set({ ...state })` notifies readers even if every field is the same. Return primitives from `computed`, or give the signal an `equal` function.
-- **Reads through functions are tracked.** A template that calls `formatLabel()`, which reads `clock.now()` inside, depends on the clock just as if it read it directly. "I don't read the clock in this template" is only true if nothing it calls does.
+- **New objects always count as changes.** `signal.set({ ...state })` tells readers even if every field is the same. Return simple values from `computed`, or give the signal an `equal` function.
+- **Reads through functions are tracked.** A template calls `formatLabel()`, which reads `clock.now()` inside. Then the template depends on the clock, just as if it read it directly. "I don't read the clock in this template" is only true if nothing it calls reads it.
 
 ### Zoneless: who rings the bell now?
 
-**In plain English:** zoneless Angular drops the watcher. Instead of checking after every async event, it checks only when its own building blocks (signals, template events, `markForCheck()`) say something on screen may have changed.
+**In plain English:** zoneless Angular removes the watcher. It no longer checks after every async event. It checks only when its own tools (signals, template events, `markForCheck()`) say something on screen may have changed.
 
 Without Zone.js, nothing patches the browser. A `setTimeout` is just a `setTimeout`. So how does Angular know when to check?
 
-**The everyday analogy:** the building removes every doorbell. Instead, each tenant phones reception when something changes in their flat. It's quieter and cheaper, and it works perfectly as long as everyone remembers to phone.
+**The everyday analogy:** the building removes every door bell. Instead, each person in a flat phones the front desk when something changes there. It is quieter and cheaper. It works well as long as everyone remembers to phone.
 
-**Angular tells itself.** Every place in the framework that can change the screen sends a notification to a **scheduler**:
+**Angular tells itself.** Every place in the framework that can change the screen sends a message to a **scheduler**:
 - `markForCheck()`, which is also what the `async` pipe calls;
 - `ComponentRef.setInput()`;
 - a change to a signal that a template reads;
 - a template or host listener running;
-- attaching a view that's already dirty.
+- attaching a view that is already dirty.
 
-The scheduler coalesces these into **one pass**. Two hundred stock updates landing together cause one pass, not two hundred. (Exactly when that pass runs is an internal detail.)
+The scheduler joins these into **one pass**. Two hundred stock updates arriving together cause one pass, not two hundred. (Exactly when that pass runs is an internal detail.)
 
 ```mermaid
 flowchart LR
@@ -379,62 +403,68 @@ flowchart LR
   P --> R["Render hooks run"]
 ```
 
-Some things **no longer** trigger a pass by themselves:
+Some things **no longer** start a pass on their own:
 - `setTimeout`, `setInterval` or `Promise` callbacks that set plain fields;
 - `subscribe()` callbacks that set plain fields;
-- reactive forms' `setValue()` and `patchValue()`. The input's own DOM value still updates, but other bindings that depend on the form wait for something else to schedule a pass.
+- reactive forms' `setValue()` and `patchValue()`. The input's own DOM value still updates. But other bindings that depend on the form wait until something else starts a pass.
 
-> **Aha!** Zoneless is OnPush thinking applied to the whole app. If your components already follow OnPush rules, zoneless mostly just works.
+> **Aha!** Zoneless means using OnPush thinking for the whole app. If your components already follow OnPush rules, zoneless mostly just works.
 
-**A worked example: one second on `/deals`, zoneless.** The shared clock ticks once: one pass. An SSE batch updates 48 stock levels in one `update()` call: one notification burst, one pass. Asha taps **Add to cart**: the template listener schedules one pass. Three passes in that second, each touching only flagged views, instead of 72 full stock-takes.
+**A worked example: one second on `/deals`, zoneless.**
 
-> **Mini-challenge:** On Riya's zoneless branch, one forgotten copy of the old `DealTile` (Eager, plain fields set from `setInterval`) survives on a promo page. Does its countdown update?
+- The shared clock ticks once: one pass.
+- An SSE (server stream) batch updates 48 stock levels in one `update()` call: one set of messages, one pass.
+- Asha taps **Add to cart**: the template listener asks for one pass.
+
+That is three passes in the second. Each one touches only marked views. Before, there were 72 full checks.
+
+> **Mini-challenge:** On Riya's zoneless branch, one forgotten copy of the old `DealTile` is left on a promo page (Eager, plain fields set from `setInterval`). Does its countdown update?
 
 <details><summary>Answer</summary>
 
-Sometimes, which is worse than never. Its timer no longer schedules anything, so the label only moves when some *other* notification happens to cause a pass that reaches it: a click, a signal elsewhere on the page. In testing it looks "a bit laggy"; in production it's wrong. Make `remaining` a signal (or read the shared clock) and the bug disappears.
+Sometimes, which is worse than never. Its timer no longer asks for a pass. So the label only moves when some *other* message happens to cause a pass that reaches it, such as a click or a signal elsewhere on the page. In testing it looks "a bit slow". In production it is wrong. Make `remaining` a signal (or read the shared clock) and the bug is gone.
 
 </details>
 
-> **Boundary check:** zoneless reduces how often Angular checks; it doesn't make each check cheaper. Eager components are still re-checked whenever a pass reaches them, and a slow `computed` is still slow.
+> **Boundary check:** zoneless makes Angular check less often. It does not make each check cheaper. Eager components are still checked again whenever a pass reaches them. A slow `computed` is still slow.
 
 Here are the facts to remember:
-- **The provider.** It's `provideZonelessChangeDetection()`, stable since v20.2 (it was a developer preview in v20.0).
-- **The default.** New apps have been zoneless since **v21**.
-- **The way back.** `provideZoneChangeDetection()`, with `zone.js` in the polyfills, keeps or restores Zone.js.
-- **Zone.js apps listen too.** Since around v18, they also respond to these notifications, so a signal set outside the zone still refreshes the screen. Check the API docs for the options.
+- **The provider.** It is `provideZonelessChangeDetection()`, stable since v20.2 (it was a developer preview in v20.0).
+- **The default.** New apps are zoneless since **v21**.
+- **The way back.** `provideZoneChangeDetection()`, with `zone.js` in the polyfills (extra browser code), keeps or brings back Zone.js.
+- **Zone.js apps listen too.** Since about v18, they also react to these messages. So a signal set outside the zone still refreshes the screen. Check the API docs for the options.
 
 What you gain:
 - fewer and smaller passes;
 - one less polyfill to download;
-- stack traces without Zone.js frames;
-- no zone pollution from third-party scripts.
+- error traces without Zone.js lines;
+- no zone pollution from outside scripts.
 
 ### Life after NgZone.onStable: render hooks
 
-Lots of older code used `NgZone.onStable` to mean "rendering is done, now I can measure the DOM". In a zoneless app, `NgZone` is a no-op. `onStable`, `onMicrotaskEmpty` and `onUnstable` never emit, and `isStable` tells you nothing. That's what broke "Back to results" and the sticky header.
+A lot of older code used `NgZone.onStable` to mean "rendering is done, now I can measure the DOM". In a zoneless app, `NgZone` does nothing. `onStable`, `onMicrotaskEmpty` and `onUnstable` never emit, and `isStable` tells you nothing. That is what broke "Back to results" and the fixed table header.
 
-Think of a decorator measuring for curtains: they wait until the plaster has dried, not until the builders' van has left the street. `onStable` was the van; render hooks are the dry plaster.
+Think of a decorator who measures for curtains. They wait until the wall plaster is dry, not until the builders' van has left. `onStable` was the van. Render hooks are the dry plaster.
 
-The replacements are the **render hooks**:
+The replacements are the **render hooks** (functions Angular runs after drawing the screen):
 
 | Hook | When it runs | Use it for |
 |---|---|---|
-| `afterNextRender(fn)` | Once, after the next render | One-time DOM setup: start a widget, focus a field, measure once |
+| `afterNextRender(fn)` | Once, after the next render | One-time DOM setup: start a widget, focus a box, measure once |
 | `afterEveryRender(fn)` | After **every** render | Rarely. It must be very cheap |
-| `afterRenderEffect(fn)` | After a render, whenever the signals it reads change | "When the new list is on screen, restore the scroll position" |
+| `afterRenderEffect(fn)` | After a render, whenever the signals it reads change | "When the new list is on screen, put the scroll position back" |
 
 > **Legacy vs modern:** `afterEveryRender` was called `afterRender` until v20.
 
-Render hooks accept **phases**, which stop reads and writes from interleaving and forcing repeated layout ("layout thrashing"). In order, they are:
+Render hooks accept **phases** (stages). They stop reads and writes from mixing and forcing the page to work out the layout again and again ("layout thrashing"). In order, they are:
 1. `earlyRead`
 2. `write`
 3. `mixedReadWrite`, the default for a plain function
 4. `read`
 
-Render hooks **never run on the server**. That makes them the safe home for `window`, `localStorage` and DOM measurement in an SSR app ([Chapter 12](#ng-ssr)).
+Render hooks **never run on the server**. So in an SSR app, they are the safe place for `window`, `localStorage` and DOM measurement ([Chapter 12](#ng-ssr)).
 
-**A worked example: "Back to results", fixed.** Ishita opens **TVs** (2,000 items), scrolls to the 55-inch model at position 1,412, opens it, then presses Back:
+**A worked example: "Back to results", fixed.** Ishita opens **TVs** (2,000 items). She scrolls to the 55-inch model at position 1,412, opens it, then presses Back:
 
 | Step | With `onStable`, zoneless | With `afterRenderEffect` |
 |---|---|---|
@@ -442,7 +472,7 @@ Render hooks **never run on the server**. That makes them the safe home for `win
 | Products arrive, list renders | `onStable` never fires | Effect runs after this render |
 | Scroll position | Top of the page | Item 1,412, centred |
 
-The fix didn't add a delay or a timer. It tied the scroll to the one moment that matters: the new list is on screen.
+The fix did not add a delay or a timer. It tied the scroll to the one moment that matters: the new list is on screen.
 
 Two other jobs now have their own tools:
 - In **tests**, wait with `await fixture.whenStable()`.
@@ -450,16 +480,16 @@ Two other jobs now have their own tools:
 
 **Edge cases and exceptions:**
 
-- **No render, no hook.** Render hooks run after Angular renders. If nothing schedules a pass, `afterNextRender` waits, so don't use it as a general "run this soon" timer.
-- **Destroyed first.** If the component is destroyed before the next render, its `afterNextRender` callback never runs. Put cleanup in `DestroyRef.onDestroy`, not in a render hook.
+- **No render, no hook.** Render hooks run after Angular renders. If nothing asks for a pass, `afterNextRender` waits. So do not use it as a general "run this soon" timer.
+- **Destroyed first.** If the component is destroyed before the next render, its `afterNextRender` callback never runs. Put clean-up in `DestroyRef.onDestroy`, not in a render hook.
 
 ### runOutsideAngular in a zoneless world
 
-In a zoneless app, `NgZone` can still be injected, but `runOutsideAngular(fn)` just calls `fn`. There's no zone to escape. Leaving existing calls in place is harmless, which helps libraries that support both modes.
+In a zoneless app, you can still inject `NgZone`. But `runOutsideAngular(fn)` just calls `fn`, because there is no zone to leave. Old calls are harmless if you keep them. This helps libraries that support both modes.
 
-The hot-path rule changes shape, though:
-- **Template and host listeners schedule a pass on every event.** A `(scroll)` or `(mousemove)` listener in a template schedules dozens of passes a second.
-- **For high-frequency events, use a plain `addEventListener`** inside `afterNextRender`, and write a signal only when the visible value changes.
+The rule for very frequent events changes, though:
+- **Template and host listeners ask for a pass on every event.** A `(scroll)` or `(mousemove)` listener in a template asks for dozens of passes a second.
+- **For events that fire very often, use a plain `addEventListener`** inside `afterNextRender`. Write a signal only when the visible value changes.
 
 ```ts
 // back-to-top.ts: a zoneless-friendly scroll listener
@@ -485,19 +515,19 @@ export class BackToTop {
 }
 ```
 
-> **Aha!** Setting a signal to a value equal to its current one does nothing: no notification and no pass. So this listener schedules work only twice, when the user crosses 800 px going down and again coming back up.
+> **Aha!** Setting a signal to a value equal to its current one does nothing: no message and no pass. So this listener asks for work only twice: when the user scrolls down past 800 px, and again when they come back up.
 
-> **Boundary check:** a plain `addEventListener` is invisible to Angular in both directions: it won't schedule passes, and Angular won't remove it for you. The `DestroyRef.onDestroy` line isn't optional; without it, every visit to the page leaves another scroll listener behind.
+> **Boundary check:** Angular cannot see a plain `addEventListener`, in either direction. It will not ask for passes, and Angular will not remove it for you. The `DestroyRef.onDestroy` line is required. Without it, every visit to the page leaves another scroll listener behind.
 
 ### ExpressionChangedAfterItHasBeenChecked (NG0100)
 
-In development mode, Angular follows every pass with a second, verifying pass. It re-evaluates each binding and compares the result with what it just wrote. If anything differs, it throws **NG0100**.
+In development mode, Angular follows every pass with a second, checking pass. It works out each binding again and compares it with what it just wrote. If anything is different, it throws **NG0100**.
 
-**The everyday analogy:** a proofreader reads each page twice before it goes to print. If the words changed between the two readings, someone is editing while the presses run.
+**The everyday analogy:** a checker reads each page twice before printing. If the words changed between the two readings, someone is editing while the printer is running.
 
-Why? Data is meant to flow down once per pass. A value that changes *after* its binding was checked leaves stale data on screen. Production builds skip the verifying pass, so there the bug doesn't throw. It just quietly shows the wrong thing.
+Why? Data should flow down once in each pass. A value that changes *after* its binding was checked leaves old data on screen. Production builds skip the checking pass, so there the bug does not throw. It just quietly shows the wrong thing.
 
-Yash hit NG0100 during Black Friday week, and at first it looked random:
+Yash hit NG0100 during Black Friday week, and at first it seemed random:
 
 ```ts
 // deal-banner.ts: the getter that throws NG0100 "sometimes" (do not copy)
@@ -515,9 +545,9 @@ export class DealBanner {
 }
 ```
 
-Usually both passes land in the same second. But every few hundred passes, a second boundary falls between them, and you get `Previous value: '42'. Current value: '41'.`
+Usually both passes happen in the same second. But every few hundred passes, a new second starts between them. Then you get `Previous value: '42'. Current value: '41'.`
 
-Here's that unlucky pass in slow motion:
+This is that unlucky pass, step by step:
 
 ```mermaid
 sequenceDiagram
@@ -534,39 +564,39 @@ sequenceDiagram
   CD->>CD: 42 is not 41, throw NG0100
 ```
 
-The classic cause is different, though. A child pushes state into its parent from `ngAfterViewInit`, after the parent's header has already rendered "Showing 0 products".
+The usual cause is different, though. A child pushes state into its parent from `ngAfterViewInit`. By then, the parent's header has already shown "Showing 0 products".
 
-**The real fixes** make the value derived from one source of truth:
-- **Derive it with `computed`.** For example, `shownCount = computed(() => this.filters.visibleProducts().length)`, read by both the header and the grid. Nobody pushes anything, so the order of the pass doesn't matter.
-- **Make time a signal.** Don't call `Date.now()` in a getter. The shared `Clock` below changes between passes, never during one.
-- **Move the change to an event.** A child emits an output in response to a user action, not from a lifecycle hook.
+**The real fixes** make the value come from one source of truth:
+- **Work it out with `computed`.** For example, `shownCount = computed(() => this.filters.visibleProducts().length)`, read by both the header and the grid. Nobody pushes anything, so the order of the pass does not matter.
+- **Make time a signal.** Do not call `Date.now()` in a getter. The shared `Clock` below changes between passes, never during one.
+- **Move the change to an event.** A child sends an output after a user action, not from a lifecycle hook (a method Angular calls at set times).
 
-**The non-fixes**, still popular on old forum threads, are `setTimeout(() => …)` or `detectChanges()` inside `ngAfterViewInit`. Both trigger an extra pass to hide the error, and both cause flicker.
+**The wrong fixes** are still common in old forum posts: `setTimeout(() => …)` or `detectChanges()` inside `ngAfterViewInit`. Both start an extra pass to hide the error, and both make the screen flicker.
 
-> **Mini-challenge:** Yash "fixes" the "Showing 0 products" NG0100 by wrapping the child's assignment in `setTimeout(() => (this.header.count = n))`. The error disappears. What did that cost under Zone.js, and what happens on Riya's zoneless branch?
+> **Mini-challenge:** Yash "fixes" the "Showing 0 products" NG0100. He puts the child's assignment in `setTimeout(() => (this.header.count = n))`. The error goes away. What did that cost under Zone.js, and what happens on Riya's zoneless branch?
 
 <details><summary>Answer</summary>
 
-Under Zone.js, the timer rings the bell for a second full pass, and the header visibly flickers from "Showing 0" to "Showing 48". On the zoneless branch, a plain field set from a `setTimeout` schedules nothing, so the header can stay at "Showing 0" until some unrelated pass happens. The real fix is a `computed` count that both the header and the grid read.
+Under Zone.js, the timer rings the bell for a second full pass. The header visibly jumps from "Showing 0" to "Showing 48". On the zoneless branch, setting a plain field from a `setTimeout` asks for nothing. So the header can stay at "Showing 0" until some unrelated pass happens. The real fix is a `computed` count that both the header and the grid read.
 
 </details>
 
-> **Try this yourself:** Zoneless apps have a new failure mode: state that changes without telling Angular, so the screen silently goes stale. Recent versions offer an optional exhaustive check through `provideCheckNoChangesConfig()`. Turn it on in development for a day after going zoneless and see what it finds. Check the zoneless guide for its options.
+> **Try this yourself:** Zoneless apps can fail in a new way: state changes without telling Angular, so the screen quietly becomes old. Recent versions offer an optional full check through `provideCheckNoChangesConfig()`. After going zoneless, turn it on in development for a day and see what it finds. Check the zoneless guide for its options.
 
 ### The manual levers: markForCheck, detectChanges, detach, reattach
 
-`ChangeDetectorRef` gives you direct control. You'll need it less every year, but know what each lever does. Think of them as the handbrake and the manual gearbox: useful in a skid, a liability in daily traffic.
+`ChangeDetectorRef` gives you direct control. You will need it less every year, but know what each control does. Think of the hand brake and manual gears in a car. They help in a skid, but cause trouble in daily traffic.
 
 | Method | What it does | Use it for |
 |---|---|---|
-| `markForCheck()` | Flags this view and its ancestors. In zoneless apps it also schedules a pass | Non-signal state in OnPush code: legacy code, libraries |
-| `detectChanges()` | Runs a pass on this view and its children, synchronously, right now | Rarely: synchronous DOM measurement, some old tests |
-| `detach()` | Removes the view from passes. Its bindings freeze, **even if signals it reads change** | A very busy widget rendered at a fixed rate, by hand |
-| `reattach()` | Puts a detached view back | When the frozen panel is needed again |
+| `markForCheck()` | Marks this view and its parents. In zoneless apps it also asks for a pass | State that is not in signals, in OnPush code: old code, libraries |
+| `detectChanges()` | Runs a pass on this view and its children, right now | Rarely: measuring the DOM at once, some old tests |
+| `detach()` | Removes the view from passes. Its bindings freeze, **even if signals it reads change** | A very busy widget that you draw by hand at a fixed rate |
+| `reattach()` | Puts a removed view back | When the frozen panel is needed again |
 
-> **Boundary check:** every manual lever is a promise to keep by hand. `detach()` freezes a view even against signals, and `detectChanges()` runs synchronously in the middle of whatever you're doing. If a lever fixes a bug, ask which notification was missing, and fix that instead.
+> **Boundary check:** every manual control is something you must remember to manage yourself. `detach()` freezes a view even against signals. `detectChanges()` runs at once, in the middle of whatever you are doing. If a control fixes a bug, ask which message was missing, and fix that instead.
 
-Direction is what trips people up. Here's which way the first two levers travel from the carousel's parent, the drawing that finally made it click for Yash:
+Direction is what confuses people. This is which way the first two controls travel from the carousel's parent. This drawing finally made it clear for Yash:
 
 ```mermaid
 flowchart TB
@@ -580,7 +610,7 @@ flowchart TB
   end
 ```
 
-Gopal keeps a live "orders per minute" ticker open in QuickCart Admin all day. Its feed updates about 50 times a second, and nobody can read 50 numbers a second. The old answer was `detach()` plus a `setInterval` calling `detectChanges()` four times a second. The modern answer says what you want, not how to do it:
+Gopal keeps a live "orders per minute" counter open in QuickCart Admin all day. Its feed updates about 50 times a second, and nobody can read 50 numbers a second. The old answer was `detach()` plus a `setInterval` calling `detectChanges()` four times a second. The modern answer says what you want, not how to do it:
 
 ```ts
 // order-ticker.ts
@@ -596,56 +626,56 @@ export class OrderTicker {
 
 ### Profiling: Angular DevTools and the Chrome Performance panel
 
-You need two tools, because they answer different questions. Angular DevTools is the assistant's clipboard: which shelves were checked, and why. The Performance panel is the stopwatch: how long the aisle was blocked while they checked.
+You need two tools, because they answer different questions. Angular DevTools is the worker's list: which shelves were checked, and why. The Performance panel is the stopwatch: how long the area was blocked while they were checked.
 
 **Angular DevTools** is a browser extension for Chrome and Firefox. It works with development builds. Its **Profiler** answers "what did Angular do, and why?":
 1. Open the **Angular** tab, then **Profiler**, then start recording.
 2. Do the slow thing, or wait ten seconds without touching anything.
-3. Stop. Each bar is **one change-detection pass**; taller bars took longer.
-4. Click a bar to see which components were refreshed and how long each took, as a list or a flame graph.
+3. Stop. Each bar is **one change detection pass**. Taller bars took longer.
+4. Click a bar to see which components were refreshed and how long each took, as a list or a flame graph (a chart of time spent).
 
 What to look for:
-- **Passes when nothing visible changed.** That points to zone pollution or chatty timers.
+- **Passes when nothing visible changed.** That suggests zone pollution or busy timers.
 - **Components refreshed for no reason.** Usually Eager components, or `markForCheck()` where a signal belongs.
-- **One component that dominates every pass.** Usually an expensive getter in a template, which should be a `computed`.
+- **One component that takes most of every pass.** Usually a costly getter in a template, which should be a `computed`.
 
 **The Chrome Performance panel** answers "what did the browser spend its time on?":
-1. Set CPU throttling to 4× or 6× to imitate a mid-range phone.
+1. Set CPU throttling to 4× or 6× to act like a mid-range phone.
 2. Record while you interact.
 3. Look for **long tasks** (over 50 ms, marked with a red corner) on the **Main** track.
 4. Check the **Interactions** track to see how long each tap took to paint.
-5. Use the **Bottom-up** view to see which functions ate the time.
+5. Use the **Bottom-up** view to see which functions used the time.
 
-Recent Angular versions can also add an Angular-specific track to this panel; you turn it on by calling `ng.enableProfiling()` in the console. Check the profiling docs for your version.
+Recent Angular versions can also add an Angular track to this panel. You turn it on by calling `ng.enableProfiling()` in the console. Check the profiling docs for your version.
 
 > **Try this yourself:** Record ten idle seconds of your busiest page in the Angular DevTools profiler. In a healthy zoneless app, an idle page shows almost no bars. Every bar is something waking Angular up, so find out what.
 
-**A worked example: ten idle seconds on `/deals`.** Before the fix, the Angular profiler recorded about 710 bars in ten untouched seconds, every one the full height of the tree. After, it recorded 10: one per clock tick, each a sliver. The Performance panel agreed: long tasks on the Main track went from a solid wall to none.
+**A worked example: ten idle seconds on `/deals`.** Before the fix, the Angular profiler recorded about 710 bars in ten seconds without any touch, each as tall as the whole tree. After the fix, it recorded 10: one for each clock tick, each very thin. The Performance panel agreed: long tasks on the Main track went from a solid wall to none.
 
-> **Boundary check:** Angular DevTools needs a development build, and development builds run the extra NG0100 verifying pass, so every pass costs roughly double. Compare counts and shapes in DevTools; take timings from a production build in the Performance panel, and confirm with field data, because CPU throttling only approximates a real budget phone.
+> **Boundary check:** Angular DevTools needs a development build. Development builds run the extra NG0100 checking pass, so every pass costs about double. In DevTools, compare counts and shapes. Take timings from a production build in the Performance panel. Then confirm with real user data, because CPU throttling only roughly copies a real cheap phone.
 
 ### What this has to do with INP
 
-INP is the Core Web Vital for responsiveness. "Good" means **200 ms or less** at the 75th percentile of real visits. [Chapter 12](#ng-ssr) covers all three vitals. An interaction's latency has three parts, and needless passes hurt every one of them:
+INP is the Core Web Vital (a main Google speed score) for response time. "Good" means **200 ms or less** at the 75th percentile of real visits. [Chapter 12](#ng-ssr) covers all three scores. The delay of one action has three parts, and extra passes make every one worse:
 
 | INP part | Meaning | How needless passes hurt |
 |---|---|---|
-| **Input delay** | The tap waits for work that's already running | Asha's tap queued behind 71 passes a second |
-| **Processing time** | Your handlers run, plus the pass they trigger | A pass over 6,100 bindings instead of 30 |
+| **Input delay** | The tap waits for work that is already running | Asha's tap waited behind 71 passes a second |
+| **Processing time** | Your code runs, plus the pass it causes | A pass over 6,100 bindings instead of 30 |
 | **Presentation delay** | Style, layout and paint | Large DOM updates from passes that rewrote too much |
 
-**A worked example: Asha's tap, taken apart.** Illustrative numbers for one tap on **Add to cart** at the 75th percentile:
+**A worked example: Asha's tap, step by step.** Example numbers for one tap on **Add to cart** at the 75th percentile:
 
 | INP part | Before | After |
 |---|---|---|
-| Input delay | 380 ms, queued behind passes already running | 40 ms |
-| Processing time | 160 ms, the handler plus a full-tree pass | 80 ms |
+| Input delay | 380 ms, waiting behind passes already running | 40 ms |
+| Processing time | 160 ms, the code plus a full-tree pass | 80 ms |
 | Presentation delay | 70 ms | 40 ms |
 | **Total** | **610 ms** | **160 ms** |
 
-The biggest win wasn't making the handler faster; it was emptying the queue in front of it.
+The biggest win was not a faster click handler. It was emptying the queue in front of it.
 
-Here's where the Doorbuster Wall ended up. The numbers are illustrative but realistic, and before and after were measured the same way:
+This is where the Doorbuster Wall ended up. The numbers are illustrative but realistic, and before and after were measured the same way:
 
 | On `/deals` | Before: Zone.js, Eager, 96 timers | After: zoneless, OnPush, signals |
 |---|---|---|
@@ -661,21 +691,21 @@ Here's where the Doorbuster Wall ended up. The numbers are illustrative but real
 
 | | Eager (check-always) | OnPush (v22 default) |
 |---|---|---|
-| **Why** | Simple model: "the screen will catch up" | Skips subtrees that can't have changed |
-| **When to use** | Legacy components mid-migration | Everything new: anything using signals, signal inputs or the `async` pipe |
-| **When NOT to use** | New code, big lists, pages with frequent passes | Components that set plain fields from timers or subscriptions (fix them first) |
-| **Pros** | Forgiving of mutation | Fast, predictable, forces explicit state and immutable inputs |
-| **Cons** | Cost grows with app size × pass frequency; hides data-flow bugs | Silent staleness when someone mutates state or forgets to notify Angular |
+| **Why** | Simple model: "the screen will catch up" | Skips subtrees that cannot have changed |
+| **When to use** | Old components in the middle of migration | Everything new: anything using signals, signal inputs or the `async` pipe |
+| **When NOT to use** | New code, big lists, pages with many passes | Components that set plain fields from timers or subscriptions (fix them first) |
+| **Pros** | Works even if you edit data where it is | Fast, predictable, forces clear state and immutable inputs |
+| **Cons** | Cost grows with app size × pass frequency. Hides data flow bugs. | The screen can quietly be old if someone edits state where it is, or forgets to tell Angular |
 
 ### Zone.js vs zoneless
 
 | | Zone.js | Zoneless (default for new apps since v21) |
 |---|---|---|
-| **Why** | Any async callback triggers a pass automatically | Angular is told exactly when something changed |
-| **When to use** | Large legacy apps mid-migration | New apps; any app whose components are OnPush-safe |
-| **When NOT to use** | New code; pages with heavy third-party async noise | Before removing `onStable` usage and plain-field updates |
-| **Pros** | Old code keeps working | Fewer passes, smaller startup, clean stack traces, no patched browser |
-| **Cons** | Zone pollution, `runOutsideAngular` discipline | Code that relied on "Zone.js will notice" goes stale until it's fixed |
+| **Why** | Any async callback starts a pass by itself | Angular is told exactly when something changed |
+| **When to use** | Large old apps in the middle of migration | New apps. Any app whose components are safe for OnPush. |
+| **When NOT to use** | New code. Pages with a lot of async noise from outside code. | Before you remove `onStable` use and plain-field updates |
+| **Pros** | Old code keeps working | Fewer passes, faster startup, clean error traces, no patched browser |
+| **Cons** | Zone pollution. You must remember `runOutsideAngular`. | Code that relied on "Zone.js will notice" shows old data until you fix it |
 
 The version history behind these defaults, one step per release:
 
@@ -694,42 +724,42 @@ timeline
 | Approach | How it notifies | What gets refreshed | Use it for |
 |---|---|---|---|
 | **Signals** in templates | Automatically, on read | Only views that read the signal | All component and service state |
-| **`async` pipe** | `markForCheck()` on each emission | The view and every ancestor | Template-level Observables ([Chapter 6](#ng-rxjs)) |
-| **`markForCheck()`** | Explicitly | The view and every ancestor | Legacy code, libraries, callback APIs |
-| **`detectChanges()`** | A synchronous pass, now | The view and its children | Rare edge cases |
+| **`async` pipe** | `markForCheck()` on each new value | The view and every parent | Observables in templates ([Chapter 6](#ng-rxjs)) |
+| **`markForCheck()`** | You call it | The view and every parent | Old code, libraries, callback APIs |
+| **`detectChanges()`** | A pass right now | The view and its children | Rare special cases |
 | `NgZone.onStable` | n/a | n/a | Replace with `afterNextRender` or `afterRenderEffect` |
 
 ### Other frameworks
 
 | Framework | How it finds what changed | Granularity |
 |---|---|---|
-| **Angular (legacy)** | Zone.js notices async work; dirty-check the tree | Whole app per pass |
-| **Angular 22** | Signals and explicit notifications; OnPush skips subtrees | Per view |
-| **React** | State updates re-render a component subtree and diff a virtual DOM; the React Compiler memoises for you | Per component subtree |
-| **Vue 3** | Reactive proxies track each component's render; re-render that component and diff | Per component |
-| **Svelte 5** | Runes compile to fine-grained signals | Per DOM update |
-| **Solid** | Components run once; signals update DOM nodes directly | Per DOM node |
+| **Angular (legacy)** | Zone.js notices async work. Check the whole tree. | Whole app for each pass |
+| **Angular 22** | Signals and direct messages. OnPush skips subtrees. | For each view |
+| **React** | A state update renders a component subtree again and compares a virtual DOM. The React Compiler saves results for you. | For each component subtree |
+| **Vue 3** | Reactive proxies track what each component reads. It renders that component again and compares. | For each component |
+| **Svelte 5** | Runes compile to small, precise signals | For each DOM update |
+| **Solid** | Components run once. Signals update DOM nodes directly. | For each DOM node |
 
-Angular now sits close to Vue: dependency tracking decides *which* views refresh. It's coarser than Solid's per-node updates, but it needs no virtual DOM diff.
+Angular is now close to Vue: tracking what is read decides *which* views refresh. It is less precise than Solid, which updates single nodes. But it needs no virtual DOM comparison.
 
 > **How to choose:** New component? **OnPush (the default) plus signals.** New app? **Zoneless (the default).** Existing app?
 > 1. Run `ng update` and keep `Eager` wherever the migration put it.
-> 2. Work leaf-first: make a component OnPush-safe, remove its `Eager`, and repeat.
-> 3. When no code relies on "Zone.js will notice" or on `onStable`, switch to `provideZonelessChangeDetection()` behind a canary.
+> 2. Start with the lowest components. Make one safe for OnPush, remove its `Eager`, and repeat.
+> 3. When no code relies on "Zone.js will notice" or on `onStable`, switch to `provideZonelessChangeDetection()` with a canary release.
 >
-> Use `markForCheck()` only at the edges, and `detectChanges()` and `detach()` almost never.
+> Use `markForCheck()` only at the edges of your app. Use `detectChanges()` and `detach()` almost never.
 
-> **Mini-challenge:** QuickCart Admin's order grid is six years old: about 400 Eager components, six `NgZone.onStable` calls, and a big release three weeks before Black Friday. Do you switch it to zoneless now?
+> **Mini-challenge:** QuickCart Admin's order grid (table) is six years old. It has about 400 Eager components and six `NgZone.onStable` calls. A big release is three weeks before Black Friday. Do you switch it to zoneless now?
 
 <details><summary>Answer</summary>
 
-No. Keep Zone.js for now, turn on event coalescing, and work leaf-first: make the busiest components OnPush-safe and replace the six `onStable` calls with render hooks. Switch to zoneless after Black Friday, behind a canary ([Services · Strategy 4: Canary releases](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting)), with `provideZoneChangeDetection()` as the rollback. The default is a destination, not a deadline.
+No. Keep Zone.js for now and turn on event coalescing. Start with the lowest components: make the busiest ones safe for OnPush, and replace the six `onStable` calls with render hooks. Switch to zoneless after Black Friday, with a canary release ([Services · Strategy 4: Canary releases](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting)). Use `provideZoneChangeDetection()` to roll back. The default is a goal, not a deadline.
 
 </details>
 
 ## The production code
 
-This is the code QuickCart shipped for Black Friday, written for Angular 22. It uses the CLI's v20+ file names, such as `deal-countdown.ts`; older projects use `deal-countdown.component.ts`. Components omit `changeDetection` because OnPush is the v22 default. On v21 or earlier, add `ChangeDetectionStrategy.OnPush` explicitly.
+This is the code QuickCart released for Black Friday, written for Angular 22. It uses the CLI's v20+ file names, such as `deal-countdown.ts`. Older projects use `deal-countdown.component.ts`. The components have no `changeDetection` setting, because OnPush is the v22 default. On v21 or earlier, add `ChangeDetectionStrategy.OnPush` yourself.
 
 ### Before: the tile that rang the bell 72 times a second
 
@@ -770,7 +800,7 @@ export class DealTileComponent implements OnInit, OnDestroy {
 }
 ```
 
-It cleans up after itself and it reads well. Its only real flaw is that it depends on Zone.js ringing the bell and the whole tree being checked. Under OnPush or zoneless rules, `remaining` and `stockLeft` would never reach the screen.
+It cleans up after itself and it is easy to read. Its only real fault is that it needs Zone.js to ring the bell and the whole tree to be checked. Under OnPush or zoneless rules, `remaining` and `stockLeft` would never reach the screen.
 
 ### After: one clock for the whole app
 
@@ -847,13 +877,13 @@ export class DealCountdown {
 }
 ```
 
-This little leaf is the only component that reads the clock. Each second, 48 countdown views refresh and nothing else is re-checked.
+This small component at the bottom of the tree is the only one that reads the clock. Each second, 48 countdown views refresh and nothing else is checked again.
 
-> **Boundary check:** browsers throttle timers in background tabs, sometimes to once a minute. Because the clock re-reads `Date.now()` on each tick rather than counting ticks, a countdown in a tab that comes back to the front jumps straight to the right time instead of drifting. Never derive time by counting intervals.
+> **Boundary check:** browsers slow down timers in background tabs, sometimes to once a minute. The clock reads `Date.now()` again on each tick. It does not count ticks. So when a tab comes back to the front, the countdown jumps straight to the right time and does not fall behind. Never work out time by counting intervals.
 
 ### A stock badge that only re-renders when its words change
 
-Vivek replaced 24 polls a second per tab with one **server-sent events** (SSE) stream: a long-lived HTTP response the server keeps writing to. The backend batches stock changes every 500 ms. [The Messaging track](#messaging-story) tells how the backend gets them.
+Vivek replaced 24 requests a second for each tab with one **server-sent events** (SSE) stream. This is one long HTTP response that the server keeps writing to. The backend groups stock changes every 500 ms. [The Messaging track](#messaging-story) explains how the backend gets them.
 
 **`src/app/deals/stock-feed.ts`**
 
@@ -934,12 +964,12 @@ export class StockBadge {
 }
 ```
 
-> **Aha!** Each batch replaces the whole map, so all 48 badges' `left` computeds re-run. That costs microseconds. But a TV going from 214 to 213 units still says "In stock". The badge's `label` and `tone` are equal strings, so its view isn't refreshed. A `computed` that returns a primitive is a free filter.
+> **Aha!** Each batch replaces the whole map. So the `left` computed values for all 48 badges run again. That costs microseconds. But a TV going from 214 to 213 units still says "In stock". The badge's `label` and `tone` are equal strings, so its view is not refreshed. A `computed` that returns a simple value is a free filter.
 
 **Edge cases and exceptions:**
 
-- **Proxies and idle timeouts.** An SSE response is a long-lived HTTP response. Anything in the path that buffers responses or closes idle connections breaks it; have the server send a comment line every few seconds as a heartbeat, and check your gateway's timeout settings.
-- **Reconnects lose the gap.** `EventSource` reconnects by itself, but updates sent while it was disconnected are gone unless the server supports resuming from the `Last-Event-ID` it sends. Fetch a fresh snapshot after each reconnect.
+- **Proxies and idle timeouts.** An SSE response is a long HTTP response. Anything on the way that holds back responses, or closes quiet connections, breaks it. Have the server send a comment line every few seconds as a heartbeat (sign of life). Check your gateway's timeout settings.
+- **Reconnecting loses the gap.** `EventSource` reconnects by itself. But updates sent while it was disconnected are lost, unless the server can continue from the `Last-Event-ID` that it sends. Fetch a fresh copy after each reconnect.
 
 **`src/app/deals/deal-tile.ts`**
 
@@ -979,13 +1009,13 @@ export class DealTile {
 }
 ```
 
-The tile itself reads no fast-changing signal. It refreshes only when its `deal` input changes reference or its button is clicked.
+The tile itself reads no fast-changing signal. It refreshes only when its `deal` input changes reference, or when its button is clicked.
 
 ### The CarouselKit fixes
 
-**Fix 1: upgrade.** CarouselKit 4.x declares its strategy and drives autoplay with a signal. If an upgrade exists, take it, and test it like any other dependency bump.
+**Fix 1: upgrade.** CarouselKit 4.x names its strategy and runs autoplay with a signal. If an upgrade exists, take it. Test it like any other library update.
 
-**Fix 2: wrap it.** CarouselKit 3.x had no v22-ready release before Black Friday, so the team wrapped it in an **anti-corruption layer**: QuickCart code talks only to the wrapper, and only the wrapper talks to CarouselKit. CarouselKit is made up for this story, but its `slides`, `activeIndex`, `autoplay` and `activeIndexChange` API is typical of carousel libraries.
+**Fix 2: wrap it.** CarouselKit 3.x had no version ready for v22 before Black Friday. So the team wrapped it in an **anti-corruption layer** (a shield around outside code). QuickCart code talks only to the wrapper, and only the wrapper talks to CarouselKit. CarouselKit is made up for this story. But its `slides`, `activeIndex`, `autoplay` and `activeIndexChange` API is normal for carousel libraries.
 
 **`src/app/home/hero-carousel.ts`**
 
@@ -1056,11 +1086,11 @@ export class HeroCarousel {
 }
 ```
 
-Every change now reaches CarouselKit as a **new input value**, which is one of the OnPush triggers. The parent loads slides with a resource, which produces a new array on every load: `<qc-hero-carousel [slides]="heroSlides.value() ?? []" />`.
+Every change now reaches CarouselKit as a **new input value**, which is one of the OnPush triggers. The parent loads slides with a resource, which gives a new array on every load: `<qc-hero-carousel [slides]="heroSlides.value() ?? []" />`.
 
-**Fix 3: replace it.** After Black Friday, Riya's team replaced CarouselKit with about 80 lines of their own: a CSS `scroll-snap` track, previous and next buttons, and the same signal-driven autoplay. That's one less dependency to audit at every upgrade.
+**Fix 3: replace it.** After Black Friday, Riya's team replaced CarouselKit with about 80 lines of their own. They used a CSS `scroll-snap` track, previous and next buttons, and the same signal-driven autoplay. That is one less library to check at every upgrade.
 
-> **Watch out!** Some teams patch the compiled library in `node_modules` to add `Eager`. Treat that as a two-week bandage with an owner and a ticket. It disappears silently at the next version bump.
+> **Watch out!** Some teams edit the compiled library in `node_modules` to add `Eager`. Treat that as a two-week temporary fix, with an owner and a ticket. It disappears without warning at the next version update.
 
 ### Going zoneless
 
@@ -1092,20 +1122,20 @@ Then remove Zone.js from the build. In `angular.json`, the build target's `polyf
 { "build": { "options": { "polyfills": [] } } }
 ```
 
-Finally, uninstall the package and hunt down the leftovers:
+Last, uninstall the package and find the remaining uses:
 
 ```bash
 npm uninstall zone.js
 grep -rn "zone.js\|NgZone" src/   # every hit is a decision to make
 ```
 
-**To back out**, put `zone.js` back in the polyfills and swap the provider:
+**To undo it**, put `zone.js` back in the polyfills and change the provider back:
 
 ```ts
 provideZoneChangeDetection({ eventCoalescing: true }), // instead of provideZonelessChangeDetection()
 ```
 
-> **Try this yourself:** The Angular CLI ships an MCP server for AI coding assistants (`npx @angular/cli mcp`). Its `onpush_zoneless_migration` tool analyses a project and plans this migration. Run it on a branch and compare its plan with your own `grep` results.
+> **Try this yourself:** The Angular CLI includes an MCP server (a tool connection) for AI coding helpers (`npx @angular/cli mcp`). Its `onpush_zoneless_migration` tool studies a project and plans this change. Run it on a branch and compare its plan with your own `grep` results.
 
 ### Replacing NgZone.onStable
 
@@ -1179,7 +1209,7 @@ export class ProductList {
 }
 ```
 
-For one-off setup that used `onStable`, such as the Admin's sticky header, the swap is one line:
+For one-time setup that used `onStable`, such as the Admin's fixed header, the change is one line:
 
 ```ts
 afterNextRender({ read: () => this.measureColumns() }); // was: zone.onStable.pipe(first()).subscribe(...)
@@ -1189,7 +1219,7 @@ afterNextRender({ read: () => this.measureColumns() }); // was: zone.onStable.pi
 
 ### Holding the server render with PendingTasks
 
-With SSR ([Chapter 12](#ng-ssr)), the server has to know when the page is finished before it sends the HTML. `HttpClient` and the router register their work automatically. Any other async work the page needs, such as a vendor SDK that does its own networking, must register itself:
+With SSR ([Chapter 12](#ng-ssr)), the server must know when the page is finished before it sends the HTML. `HttpClient` and the router report their work automatically. Any other async work the page needs must report itself. An example is an outside SDK that does its own network calls:
 
 **`src/app/home/promo-banners.ts`**
 
@@ -1224,7 +1254,7 @@ For Observables, the `pendingUntilEvent()` operator from `@angular/core/rxjs-int
 
 ### Testing it without Zone.js
 
-In v22, TestBed is zoneless by default and Vitest is the default runner for new projects ([Chapter 14](#ng-testing)). The pattern is: change some state, `await fixture.whenStable()`, then assert. There's no `fakeAsync`, no `tick()`, and no `detectChanges()` sprinkled between lines.
+In v22, TestBed is zoneless by default, and Vitest is the default test runner for new projects ([Chapter 14](#ng-testing)). The pattern is: change some state, `await fixture.whenStable()`, then check the result. There is no `fakeAsync`, no `tick()`, and no `detectChanges()` spread between lines.
 
 **`src/app/deals/deal-countdown.spec.ts`**
 
@@ -1261,69 +1291,69 @@ describe('DealCountdown', () => {
 });
 ```
 
-> **Aha!** This test doubles as a design check. If you can't drive a component by setting a signal and awaiting `whenStable()`, it's probably updating plain fields from callbacks, and it will go stale in production too.
+> **Aha!** This test also checks your design. Sometimes you cannot drive a component by setting a signal and awaiting `whenStable()`. Then it is probably updating plain fields from callbacks, and it will show old data in production too.
 
 ### Production guardrails
 
-- [ ] **No new `Eager`.** Review flags any new `ChangeDetectionStrategy.Eager`; the ones the migration added are tracked on a burn-down list.
-- [ ] **One timer per concern, not per component.** Shared clocks and feeds live in root services and expose signals.
-- [ ] **Fast-changing signals are read in small leaf components**, and the `computed`s that drive templates return primitives.
-- [ ] **Inputs are immutable.** Pass new arrays and objects, never `push` or edit in place, and type them `readonly`.
+- [ ] **No new `Eager`.** Code review flags any new `ChangeDetectionStrategy.Eager`. The ones added by the migration are on a list, to remove over time.
+- [ ] **One timer for each job, not for each component.** Shared clocks and feeds live in root services and offer signals.
+- [ ] **Fast-changing signals are read in small components at the bottom of the tree.** The `computed`s used by templates return simple values.
+- [ ] **Inputs are immutable.** Pass new arrays and objects. Never `push` or edit where it is. Type them `readonly`.
 - [ ] **No `NgZone.onStable`, `onMicrotaskEmpty` or `isStable`** in app code. Use render hooks, `whenStable()` in tests and `PendingTasks` for SSR.
-- [ ] **High-frequency DOM events** (scroll, pointer moves, resize) use `addEventListener` in `afterNextRender`, not template listeners.
-- [ ] **Self-updating third-party components** are smoke-tested after every Angular major.
-- [ ] **No live regions on ticking counters.** Screen readers would announce every second ([Chapter 13](#ng-a11y-i18n)).
-- [ ] **Performance pull requests include proof**: an Angular DevTools recording and a throttled Performance-panel trace.
-- [ ] **INP is watched in the field.** Chetan's dashboard alerts when INP p75 on a top-20 route goes over 200 ms ([Chapter 16](#ng-azure-deploy)).
-- [ ] **Zoneless ships as a canary**, with the same rollout controls as any risky change ([Services: deployments](#services-deployments)).
+- [ ] **Very frequent DOM events** (scroll, pointer moves, resize) use `addEventListener` in `afterNextRender`, not template listeners.
+- [ ] **Outside components that update themselves** are quickly tested after every major Angular version.
+- [ ] **No live regions on ticking counters.** Screen readers would speak every second ([Chapter 13](#ng-a11y-i18n)).
+- [ ] **Speed pull requests include proof**: an Angular DevTools recording and a Performance panel recording with a slowed CPU.
+- [ ] **INP is watched with real users.** Chetan's dashboard sends an alert when INP p75 on a top-20 route goes over 200 ms ([Chapter 16](#ng-azure-deploy)).
+- [ ] **Zoneless is released as a canary**, with the same release controls as any risky change ([Services: deployments](#services-deployments)).
 
 ## War stories
 
-> **Production war story: the analytics script that never slept.** For weeks, QuickCart Admin felt sluggish all day on Gopal's warehouse PC. Angular DevTools showed about ten passes a second on a page where nothing was happening. The culprit was a session-analytics script, loaded inside the Angular zone, that polled the DOM every 100 ms, so Zone.js rang the bell every time. The quick fix was to load the script inside `runOutsideAngular()`. The lasting fix was zoneless, where nobody can ring the bell by accident. This kind of zone pollution is a well-known pattern with maps, chart libraries, chat widgets and analytics SDKs.
+> **Production war story: the analytics script that never slept.** For weeks, QuickCart Admin felt slow all day on Gopal's warehouse PC. Angular DevTools showed about ten passes a second on a page where nothing was happening. The cause was a session analytics script. It was loaded inside the Angular zone and checked the DOM every 100 ms, so Zone.js rang the bell every time. The quick fix was to load the script inside `runOutsideAngular()`. The lasting fix was zoneless, where nobody can ring the bell by accident. This kind of zone pollution is well known with maps, chart libraries, chat windows and analytics SDKs.
 
-> **Production war story: the `markForCheck()` that went nowhere.** Yash's first CarouselKit fix called `markForCheck()` in the hero's parent every five seconds. It compiled and ran, and it did nothing. `markForCheck()` flags *ancestors*, never children. Next he tried `detectChanges()` on the parent; that runs downward, but it still skips a clean OnPush child. It took a whiteboard drawing of the view tree for "upward, not downward" to click. The wrapper in this chapter is his.
+> **Production war story: the `markForCheck()` that did nothing.** Yash's first CarouselKit fix called `markForCheck()` in the parent of the top banner every five seconds. It compiled and ran, and it did nothing. `markForCheck()` marks *parents*, never children. Next he tried `detectChanges()` on the parent. That runs downward, but it still skips a clean OnPush child. Only a whiteboard drawing of the view tree made "upward, not downward" clear to him. The wrapper in this chapter is his.
 
-> **Production war story: the detached price panel.** Earlier that year, an engineer sped up the Admin pricing screen by calling `detach()` on a side panel and refreshing it by hand whenever the selected product changed. Months later, someone else added a signal-driven "bulk discount applied" banner to the same panel. Signals don't refresh a detached view. For 40 minutes on a sale day, sellers saw pre-discount prices in the panel, while the table beside it showed the discounted ones. The fix was to delete the `detach()`: with OnPush and signals, the panel was already cheap. `detach()` is a promise to manage a view by hand **forever**, including on behalf of people who never knew the promise existed.
+> **Production war story: the removed price panel.** Earlier that year, an engineer made the Admin pricing screen faster. They called `detach()` on a side panel and refreshed it by hand when the selected product changed. Months later, someone else added a signal-driven "bulk discount applied" banner to the same panel. Signals do not refresh a detached view. For 40 minutes on a sale day, sellers saw old prices (before discount) in the panel. The table next to it showed the new, discounted ones. The fix was to delete the `detach()`. With OnPush and signals, the panel was already cheap. `detach()` is a promise to manage a view by hand **forever**, also for people who never knew about the promise.
 
 ## Interview corner
 
 **Q: What is change detection in Angular, in one minute?**
-Angular compiles templates into update functions. Each one re-reads its bindings, compares them with the previous values and patches the DOM where they differ. A pass walks the view tree from the root down. The cost depends on two things: what starts a pass (Zone.js, or explicit notifications in zoneless apps) and which views a pass skips (OnPush and signals). More fundamentals are in [Tier 1](#ng-interview-tier1).
+Angular turns templates into update functions. Each one reads its bindings again, compares them with the old values and updates the DOM where they differ. A pass walks the view tree from the root down. The cost depends on two things. First, what starts a pass (Zone.js, or direct messages in zoneless apps). Second, which views a pass skips (OnPush and signals). More basics are in [Tier 1](#ng-interview-tier1).
 
 **Q: Exactly what makes Angular re-check an OnPush component?**
-Four things do:
+Four things do this:
 - an input reference changes, through a template binding or `ComponentRef.setInput`;
-- one of its own template or host listeners handles an event (this flags its ancestors too);
-- `markForCheck()` is called, including by the `async` pipe;
+- one of its own template or host listeners handles an event (this marks its parents too);
+- `markForCheck()` is called, also by the `async` pipe;
 - a signal read in its template changes.
 
-Mutating an input, or setting a plain field from a timer, does nothing. See [Tier 2](#ng-interview-tier2).
+Changing an input where it is, or setting a plain field from a timer, does nothing. See [Tier 2](#ng-interview-tier2).
 
-**Q: After upgrading to v22, a third-party component stops updating. Why, and what do you do?**
-OnPush became the default. `ng update` added `Eager` to your own components, but not to compiled library code. Upgrade the library, wrap it so its state flows through new input references, or replace it. `markForCheck()` in the parent won't help, because it flags upward.
+**Q: After upgrading to v22, an outside component stops updating. Why, and what do you do?**
+OnPush became the default. `ng update` added `Eager` to your own components, but not to compiled library code. Upgrade the library, or wrap it so its state flows through new input references, or replace it. `markForCheck()` in the parent will not help, because it marks upward.
 
 **Q: How do you migrate a large app to zoneless safely?**
-1. Work leaf-first, moving components to OnPush and signals.
+1. Start with the lowest components. Move them to OnPush and signals.
 2. Replace `NgZone` events with render hooks.
 3. Use `PendingTasks` for SSR and `whenStable()` in tests.
-4. Switch to `provideZonelessChangeDetection()` behind a canary, with `provideZoneChangeDetection()` as the rollback.
+4. Switch to `provideZonelessChangeDetection()` with a canary, and use `provideZoneChangeDetection()` to roll back.
 
-The principal-level version of this question is in [Tier 3](#ng-interview-tier3).
+The senior (principal) form of this question is in [Tier 3](#ng-interview-tier3).
 
 **Q: A page has an INP of 600 ms. How do you investigate?**
-1. Use field data to find the route and device class.
-2. Reproduce with a throttled Performance-panel recording and look for long tasks around interactions.
-3. Count passes in the Angular DevTools profiler and find the components that dominate them.
+1. Use real user data to find the route and the type of device.
+2. Repeat it with a slowed Performance panel recording and look for long tasks around taps and clicks.
+3. Count passes in the Angular DevTools profiler and find the components that take most of the time.
 
-The usual suspects are zone pollution, per-component timers, Eager components in big lists and expensive template getters. Practise this in [the practical round](#ng-interview-practical).
+The usual causes are zone pollution, a timer in each component, Eager components in big lists and costly template getters. Practise this in [the practical round](#ng-interview-practical).
 
 ## Check your understanding
 
-1. What two numbers decide the cost of change detection, and which ones do OnPush and zoneless each cut?
+1. Which two numbers decide the cost of change detection? Which one does OnPush reduce, and which one does zoneless reduce?
 
 <details><summary>Answer</summary>
 
-Bindings checked per pass, and passes per second. OnPush and signals cut the bindings checked; zoneless cuts the passes.
+Bindings checked in each pass, and passes per second. OnPush and signals reduce the bindings checked. Zoneless reduces the passes.
 
 </details>
 
@@ -1331,15 +1361,15 @@ Bindings checked per pass, and passes per second. OnPush and signals cut the bin
 
 <details><summary>Answer</summary>
 
-No: the input reference didn't change. Pass a new array, such as `this.slides = [...this.slides, newSlide]`, or hold the list in a signal and `update` it with a new array.
+No, because the input reference did not change. Pass a new array, such as `this.slides = [...this.slides, newSlide]`. Or keep the list in a signal and `update` it with a new array.
 
 </details>
 
-3. Why didn't Yash's `markForCheck()` in the carousel's parent unfreeze CarouselKit?
+3. Why did Yash's `markForCheck()` in the carousel's parent not fix the frozen CarouselKit?
 
 <details><summary>Answer</summary>
 
-`markForCheck()` flags the view and its **ancestors**, never its children. The clean OnPush carousel below it was still skipped.
+`markForCheck()` marks the view and its **parents**, never its children. The clean OnPush carousel below it was still skipped.
 
 </details>
 
@@ -1347,15 +1377,15 @@ No: the input reference didn't change. Pass a new array, such as `this.slides = 
 
 <details><summary>Answer</summary>
 
-Only when something else happens to schedule a pass that reaches the view. Convert the stream with `toSignal()`, or use the `async` pipe.
+Only when something else happens to ask for a pass that reaches the view. Change the stream with `toSignal()`, or use the `async` pipe.
 
 </details>
 
-5. Which render hook would you use to restore the scroll position each time a new product list is on screen?
+5. Which render hook would you use to put the scroll position back each time a new product list is on screen?
 
 <details><summary>Answer</summary>
 
-`afterRenderEffect`, reading the list signal, so it runs after the render that shows each new list and never on the server.
+`afterRenderEffect`, reading the list signal. It runs after the render that shows each new list, and never on the server.
 
 </details>
 
@@ -1363,24 +1393,24 @@ Only when something else happens to schedule a pass that reaches the view. Conve
 
 <details><summary>Answer</summary>
 
-No. Production skips the verifying pass, so it silently shows a stale value. Fix the data flow: derive with `computed`, make time a signal, or move the change to an event.
+No. Production skips the checking pass, so it silently shows an old value. Fix the data flow: work the value out with `computed`, make time a signal, or move the change to an event.
 
 </details>
 
 ## Key takeaways
 
-- Change detection re-reads bindings and compares them with their previous values. **The cost is bindings × passes.**
-- **Zone.js** starts a full pass after every async callback it patched. That's convenient, and expensive at scale.
+- Change detection reads bindings again and compares them with their old values. **The cost is bindings × passes.**
+- **Zone.js** starts a full pass after every async callback it patched. This is easy, but costly at large scale.
 - **OnPush is the v22 default.** An OnPush view refreshes only on:
   - a new input reference;
   - its own events;
-  - `markForCheck()`, including via the `async` pipe;
+  - `markForCheck()`, also through the `async` pipe;
   - a change to a signal its template reads.
-- **`ng update` marks your components `Eager`, but compiled libraries aren't migrated.** Upgrade, wrap or replace them.
-- **Signals give targeted refresh.** Read fast-changing signals in small leaf components, and return primitives from `computed`.
-- **New apps have been zoneless since v21.** `NgZone` events never fire, so use render hooks, `PendingTasks` and `whenStable()` instead.
-- **NG0100 means data changed after it was checked.** Fix the data flow. Don't hide it with `setTimeout`.
-- **Profile with both tools, and judge by INP in the field.**
+- **`ng update` marks your components `Eager`, but compiled libraries are not changed.** Upgrade, wrap or replace them.
+- **Signals give targeted refresh.** Read fast-changing signals in small bottom components, and return simple values from `computed`.
+- **New apps are zoneless since v21.** `NgZone` events never fire, so use render hooks, `PendingTasks` and `whenStable()` instead.
+- **NG0100 means data changed after it was checked.** Fix the data flow. Do not hide it with `setTimeout`.
+- **Measure with both tools, and judge by INP from real users.**
 
 ## Sources
 

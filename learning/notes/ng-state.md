@@ -2,33 +2,68 @@
 title: Chapter 10 · State management architecture
 track: Angular
 date: 2026-12-01
-summary: Why QuickCart's cart badge, cart page and mini-cart showed three different numbers, and how kinds of state, a single source of truth, service-with-signals, NgRx SignalStore, classic NgRx, optimistic updates, cross-tab sync and the URL as state fixed it in Angular 22.
+summary: Why QuickCart's cart badge, cart page and mini-cart showed three different numbers. The fix in Angular 22 used kinds of state, a single source of truth, service-with-signals, NgRx SignalStore, classic NgRx, optimistic updates, cross-tab sync and the URL as state.
 ---
 
 ## In short
 
-State bugs are rarely about the *library*. They're about **how many copies of the truth you keep, and who is allowed to change them**. This chapter sorts state into five kinds, gives each one a home, and builds QuickCart's cart three ways: a **service with signals**, an **NgRx SignalStore**, and (where it genuinely helps) **classic NgRx Store**. Along the way: optimistic updates that roll back safely, persistence that survives SSR, sync across tabs, normalised entities, and the most underrated state container in the browser, the URL.
+State bugs are rarely caused by the *library*. They come from two questions: **how many copies of the truth do you keep, and who may change them?**
+
+This chapter sorts state (what the app remembers) into five kinds. Each kind gets its own home.
+
+It builds QuickCart's cart in three ways:
+
+- a **service with signals**;
+- an **NgRx SignalStore**;
+- **classic NgRx Store**, only where it really helps.
+
+It also covers:
+
+- optimistic updates (show the result first) that undo safely;
+- saving data in the browser in a way that works with SSR (server-side rendering);
+- keeping browser tabs in step;
+- normalised entities (each item stored once);
+- the URL, a very useful place for state that people often forget.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| State | What the app remembers right now |
+| Signal | A value that tells Angular when it changes |
+| `computed` | A value worked out from other signals |
+| Store | One object that holds state and controls changes to it |
+| Single source of truth | One copy of each fact, with one owner |
+| Immutable | You never edit the data. You make a new copy. |
+| `OnPush` | A component is checked only when something it uses changes |
+| Facade | One front door to several stores |
+| Cache | A saved copy of data from somewhere else |
+| Optimistic update | Show success now, and undo it if the server says no |
+| Rollback | Undoing a change that failed |
+| Normalised | Each item is stored once, under its id |
+| SSR | The server builds the page HTML before the browser gets it |
+| Effect | Code that runs again when a signal it reads changes |
 
 ## The crisis
 
 ### Saturday 10:12, year 3: three numbers, one cart
 
-It's the first weekend of the EU launch sale. Ishita, one of QuickCart's most loyal customers, adds a USB-C cable from the product page. The **header badge says 2**. She adds another from the "Frequently bought together" widget, then opens the **mini-cart drawer: 1**. She clicks **View cart: 3**.
+It is the first weekend of the EU launch sale. Ishita is one of QuickCart's most loyal customers. She adds a USB-C cable from the product page. The **header badge says 2**. She adds another from the "Frequently bought together" box. Then she opens the **mini-cart drawer: 1**. She clicks **View cart: 3**.
 
-She checks out anyway, is charged for three cables, and emails support three screenshots: *"Your cart said 2, then 1, then 3. Which one is real?"*
+She still checks out and pays for three cables. Then she emails support three screenshots: *"Your cart said 2, then 1, then 3. Which one is real?"*
 
-By Monday, support has tagged **214 tickets** "cart count wrong", and Hema Wadhwa, the CFO, has noticed that cart abandonment on the EU sale is **11 points** higher than at home. "We charged correctly," Pallavi Shah, the payments lead, tells her. "The cart page was the only screen telling the truth. The other two were guessing."
+By Monday, support has marked **214 tickets** as "cart count wrong". Hema Wadhwa, the CFO (finance head), sees another problem. Cart abandonment (people leaving without buying) on the EU sale is **11 points** higher than at home. Pallavi Shah leads payments. She tells Hema, "We charged correctly. Only the cart page showed the truth. The other two screens were guessing."
 
 ### Four copies, four bugs
 
-Riya Malhotra, the Storefront lead, spends Monday morning finding out why. There are four reasons, and none of them is a typo:
+Riya Malhotra leads the Storefront team. She spends Monday morning finding the cause. There are four reasons, and none is a spelling mistake:
 
-1. **The badge** reads `cartCount$`, a counter that the product card increments after it posts to the API. The "Frequently bought together" widget, built by another team, posts directly and never touches the counter.
-2. **The mini-cart** is a new component, so in Angular 22 it's `OnPush` by default. Its parent pushes the new line into the *same* cart object and emits it again. Same reference, so the mini-cart decides nothing changed.
-3. **The cart page** ignores all of that and fetches `/api/cart` itself. It's right, but only because it doesn't trust anyone.
-4. **A second tab.** Ishita had the product open in another tab, and nothing tells one tab what the other did.
+1. **The badge** reads `cartCount$`, a counter. The product card adds to it after it posts to the API. Another team built the "Frequently bought together" box. It posts directly and never changes the counter.
+2. **The mini-cart** is a new component. So in Angular 22 it is `OnPush` by default. Its parent adds the new line into the *same* cart object and sends it again. The reference (the object's address in memory) is the same. So the mini-cart thinks nothing changed.
+3. **The cart page** ignores all of that and calls `/api/cart` itself. It is correct, but only because it does not rely on the other copies.
+4. **A second tab.** Ishita had the product open in another tab. Nothing tells one tab what the other tab did.
 
-All of it flows through one service everyone calls "the god service":
+All of it goes through one service. Everyone calls it "the god service" (one service that does everything):
 
 ```ts
 // app-state.service.ts, year 3 (abridged: 40 subjects in total)
@@ -50,11 +85,11 @@ cart.items.push(line);              // mutates the object every subscriber alrea
 this.appState.cart$.next(cart);     // same reference: "nothing changed"
 ```
 
-A search finds `.next(` called on this service from **61 files, 212 times**. Nobody can say who changed the currency to USD for one German shopper last Tuesday.
+A search shows that **61 files** call `.next(` on this service, **212 times** in total. Nobody can say who changed the currency to USD for one German shopper last Tuesday.
 
 ### Six levels of props
 
-Meanwhile, Yash Saxena, the junior developer, has just shipped "loyalty price" on the category page. To get one boolean to the price tag, he added an input to five components that don't use it:
+At the same time, Yash Saxena, the junior developer, has just released "loyalty price" on the category page. He had to get one true/false value to the price tag. To do that, he added an input to five components that do not use it:
 
 ```text
 StorefrontShell   currency, cart, isSignedIn, onAddToCart
@@ -66,53 +101,61 @@ StorefrontShell   currency, cart, isSignedIn, onAddToCart
             `- AddToCartButton  uses cart, onAddToCart
 ```
 
-"It works," Yash says, "but I'm scared to rename anything." He's right to be. That's **prop drilling**: passing data through layers that only forward it.
+Yash says, "It works, but I am scared to rename anything." He is right to be scared. This is **prop drilling**: passing data through layers that only pass it on.
 
 ### The whiteboard
 
-Naina Oberoi, the CTO, asks one question: "How many places does the cart live?"
+Naina Oberoi, the CTO (technology head), asks one question: "How many places hold the cart?"
 
-Riya counts on the whiteboard: `cartCount$`, `cart$`, the cart page's own field, the mini-cart's input copy, `localStorage`, and the server. **Six.**
+Riya counts on the whiteboard: `cartCount$`, `cart$`, the cart page's own field, the mini-cart's input copy, `localStorage`, and the server. That is **six**.
 
 "Which one is right?"
 
 "The server."
 
-"Then the browser keeps **one** copy of it, everyone reads that copy, and only that copy's owner changes it. What does it cost?"
+"Then the browser keeps **one** copy of it. Everyone reads that copy. Only the owner of that copy changes it. What does it cost?"
 
-"Three days for the cart," you say. "The pattern is the real fix. After that, every new feature asks the same question first: *what kind of state is this, and where does it live?*"
+"Three days for the cart," you say. "The pattern is the real fix. After that, every new feature asks one question first: *what kind of state is this, and where does it live?*"
 
 ## How it works in plain English
 
 ### Five kinds of state
 
-**In plain English:** "state" is what the app remembers. Different things have different owners, and each owner needs a different home.
+**In plain English:** "state" is what the app remembers. Different things have different owners. Each owner needs a different home.
 
-**The everyday analogy:** a hotel stay. The booking system owns your reservation (server). Your curtains are up to you (client UI). The registration card is yours until you hand it in (form). The room number on your key card lets anyone find the room (URL). Your loyalty tier follows you all stay (session). Nobody stores the curtains in the booking system.
+**The everyday analogy:** a hotel stay.
 
-Most state arguments end once you notice that "state" is five different things, each with a different owner:
+- The booking system owns your reservation (server).
+- You decide if your curtains are open (client UI).
+- The registration card is yours until you hand it in (form).
+- The room number on your key card helps anyone find the room (URL).
+- Your loyalty level stays with you for the whole visit (session).
+
+Nobody saves the curtains in the booking system.
+
+Most arguments about state stop when you see that "state" means five different things. Each has a different owner:
 
 | Kind | QuickCart examples | Who owns the truth | Where it belongs |
 |---|---|---|---|
 | **Server state** | Products, cart, orders, stock | The backend | `httpResource` in a component, or a store wrapping an API |
-| **Client UI state** | Mini-cart open, selected image, expanded rows | This browser tab | A signal in the component; a small service if shared |
-| **Form state** | Checkout address, seller onboarding draft | The user, until submit | Signal Forms or reactive forms ([Chapter 8](#ng-forms)) |
+| **Client UI state** | Mini-cart open, selected image, opened rows | This browser tab | A signal in the component. A small service if shared. |
+| **Form state** | Checkout address, draft of a new seller's form | The user, until they submit | Signal Forms or reactive forms ([Chapter 8](#ng-forms)) |
 | **URL state** | Category, search text, filters, sort, page | The address bar | Route and query params, bound to inputs |
-| **Session state** | Signed-in user, currency, locale, feature flags | Auth and preferences | A root service with signals: set rarely, read everywhere |
+| **Session state** | Signed-in user, currency, locale (language and region), feature flags (on/off switches) | Login and preferences | A root service with signals: set rarely, read everywhere |
 
-The god service mixed all five. Filters are **URL state**: they belong in the address bar so they survive a refresh and can be shared. Only "is the mini-cart open?" was ever truly client state.
+The god service mixed all five. Filters are **URL state**. They belong in the address bar. Then they survive a refresh and you can share them. Only "is the mini-cart open?" was ever really client state.
 
-> **Aha!** The cart is **server state** wearing a client costume. The browser never *owns* it; it holds a *cache* of it. Once you see that, the question stops being "which store library?" and becomes "how do I keep one cache honest?"
+> **Aha!** The cart is **server state** that only looks like client state. The browser never *owns* it. It holds a *cache* (saved copy) of it. So do not ask "which store library?" Ask "how do I keep one copy correct?"
 
-> **Boundary check:** the five kinds are a thinking tool, not a law. Some state changes kind over its life: a checkout draft is form state until it's autosaved, and then it's server state with a draft flag. Ask the question again whenever the owner changes.
+> **Boundary check:** the five kinds help you think. They are not a law. Some state changes kind during its life. A checkout draft is form state until it is autosaved. Then it is server state with a "draft" mark. Ask the question again when the owner changes.
 
 ### Single source of truth: the departures board
 
-**In plain English:** keep exactly one copy of each fact in the browser, give it one owner, and let every screen read that copy.
+**In plain English:** keep exactly one copy of each fact in the browser. Give it one owner. Let every screen read that copy.
 
-At an airport, the departures screens at gate 3, gate 40 and baggage claim never disagree. They don't each phone the airline. They all show **one system**, and only the airline's operations desk changes it.
+At an airport, the departure screens at gate 3, gate 40 and baggage claim never disagree. They do not each phone the airline. They all show **one system**. Only the airline's operations desk changes it.
 
-That's a **single source of truth**: one owner per piece of state, many readers.
+That is a **single source of truth**: one owner for each piece of state, and many readers.
 
 ```mermaid
 flowchart TB
@@ -125,17 +168,21 @@ flowchart TB
   STORE -.->|"snapshot"| LS["localStorage"]
 ```
 
-Where the analogy breaks: airport screens may lag a few seconds; a badge that lags the cart page looks like a lie, so every reader must update in the same render.
+The airport example is not perfect. Airport screens may be a few seconds late. A badge that is later than the cart page looks like a lie. So every reader must update in the same render (screen update).
 
-> **Boundary check:** "single source of truth" is **per piece of state**, not "one global store": `CartStore`, `SessionStore` and `OrdersStore` each own their own facts. Across tabs and devices the browser copy is only a cache of the server.
+> **Boundary check:** "single source of truth" is **for each piece of state**. It does not mean "one global store". `CartStore`, `SessionStore` and `OrdersStore` each own their own facts. Across tabs and devices, the browser copy is only a cache of the server.
 
 ### Unidirectional data flow
 
-**In plain English:** data travels down to the screen; requests to change it travel back up to the one place allowed to change it. Never sideways.
+**In plain English:** data goes down to the screen. Requests to change it go back up to the one place that may change it. They never go sideways.
 
-**The everyday analogy:** a restaurant. Menus go out to the tables; orders come back through the waiter. Diners don't walk into the kitchen and adjust the soup, so the chef always knows what's on the stove.
+**The everyday analogy:** a restaurant. Menus go out to the tables. Orders come back through the waiter. Guests do not walk into the kitchen and change the soup. So the chef always knows what is on the stove.
 
-Truth flows **one way**. State goes down to the templates as read-only signals. Events come back up as **calls to intention-revealing methods** (`add`, `setQuantity`, `remove`). Only those methods change state, and always by replacing it, never by editing it in place.
+Truth flows **one way**:
+
+- State goes down to the templates as read-only signals.
+- Events come back up as **calls to methods with clear names** (`add`, `setQuantity`, `remove`).
+- Only those methods change state. They always replace it. They never edit it where it is.
 
 ```mermaid
 flowchart LR
@@ -146,15 +193,15 @@ flowchart LR
   SERVER -->|"new cart"| METHODS
 ```
 
-There's no `setCart()` and no public `.next()`. If you want to know who can change the cart, you read one file.
+There is no `setCart()` and no public `.next()`. To know who can change the cart, you read one file.
 
-> **Boundary check:** one-way flow is about **shared** state. A text box bound with `model()` or a form control inside one component can be two-way; nothing else depends on it. Lift it into a store and it plays by the one-way rules.
+> **Boundary check:** one-way flow is about **shared** state. A text box can be two-way inside one component, using `model()` or a form control. Nothing else depends on it. If you move it into a store, it follows the one-way rules.
 
 ### Immutability: a new box, not a repacked box
 
-**In plain English:** never edit shared data where it sits. Make a new copy with the change in it, and swap the copy in.
+**In plain English:** never edit shared data where it is. Make a new copy with the change, and put the new copy in its place.
 
-Signals and `OnPush` both decide "did it change?" by **reference** (`Object.is`). Push an item into the existing array and the reference is the same, so as far as Angular knows nothing happened. That's exactly the mini-cart bug. Always produce a new object:
+Signals and `OnPush` both check "did it change?" by **reference** (`Object.is`). If you add an item into the old array, the reference is the same. So Angular thinks nothing happened. That is exactly the mini-cart bug. Always create a new object:
 
 ```ts
 // Wrong: same box, repacked. Signals and OnPush see "no change".
@@ -164,61 +211,74 @@ cart.items.push(line);
 this.state.update((s) => ({ ...s, lines: [...s.lines, line] }));
 ```
 
-Mark your models `readonly` (`readonly lines: readonly CartLine[]`) and the compiler rejects the first version.
+Mark your models `readonly` (`readonly lines: readonly CartLine[]`). Then the compiler rejects the first version.
 
-> **Boundary check:** immutability copies the **path to the change**, not everything. `[...s.lines, line]` is a new array, but existing lines keep their references, so `OnPush` line components skip them. That structural sharing keeps copying cheap.
+> **Boundary check:** immutability copies only the **path to the change**, not everything. `[...s.lines, line]` is a new array. The old lines keep their references. So `OnPush` line components skip them. This sharing keeps copying cheap.
 
-> **Mini-challenge:** Why does `cart.items.push(line); cart$.next(cart)` fail to update an `OnPush` child, while the same mistake *seems* to work in an old `Eager` component?
+> **Mini-challenge:** `cart.items.push(line); cart$.next(cart)` does not update an `OnPush` child. Why does the same mistake *seem* to work in an old `Eager` component?
 
 <details><summary>Answer</summary>
 
-An `OnPush` child re-checks only when an input **reference** changes (or a signal it reads changes, or an event fires inside it). The pushed array is the same reference, so it's skipped. An `Eager` (old default) component is checked on every change-detection pass anyway, so it re-reads the mutated array and *looks* fine. The bug was always there; v22's `OnPush` default just made it visible. [Chapter 11](#ng-change-detection) goes deeper.
+An `OnPush` child checks itself again only in three cases:
+
+- an input **reference** changes;
+- a signal it reads changes;
+- an event fires inside it.
+
+The array after `push` has the same reference, so the child is skipped. An `Eager` (the old default) component is checked on every change-detection pass (Angular's check for changes). So it reads the changed array again and *looks* fine. The bug was always there. The `OnPush` default in v22 only made you see it. [Chapter 11](#ng-change-detection) explains more.
 
 </details>
 
 ### Start local
 
-**In plain English:** if only one component cares about a value, keep it inside that component.
+**In plain English:** if only one component needs a value, keep it inside that component.
 
-**The everyday analogy:** keep your own pen in your pocket. Put it in the office cupboard and you'll need a sign-out sheet and an argument when it goes missing.
+**The everyday analogy:** keep your own pen in your pocket. If you put it in the office cupboard, you need a sign-out sheet. And there is an argument when it gets lost.
 
-The cheapest state is state nobody else can see. The product gallery's selected image is a signal *in the gallery component*:
+The cheapest state is state that nobody else can see. The selected image in the product gallery is a signal *in the gallery component*:
 
 ```ts
 protected readonly selected = signal(0);
 protected readonly current = computed(() => this.images()[this.selected()]);
 ```
 
-Lift state up only when a **second** component needs it, and lift it only as far as it needs to go. "Might be shared one day" isn't a reason.
+Move state higher only when a **second** component needs it. Move it only as high as needed. "It might be shared one day" is not a reason.
 
-> **Boundary check:** local state dies with its component. That's usually the point, but it's also how Admin's product manager lost 40 minutes of edits in [Chapter 7](#ng-routing). Anything that must survive navigation belongs in a service, the URL or the server.
+> **Boundary check:** local state is deleted with its component. Usually that is what you want. But it is also how Admin's product manager lost 40 minutes of edits in [Chapter 7](#ng-routing). Data that must survive page changes belongs in a service, the URL or the server.
 
 ### Service with a signal: the shop counter
 
-**In plain English:** a service that owns one piece of shared state, shows it to everyone, and only lets it change through a few named methods.
+**In plain English:** a service owns one piece of shared state. It shows it to everyone. It can be changed only through a few named methods.
 
-When several components need the same state, put it in a service built like a shop counter:
+When several components need the same state, put it in a service. Build it like a shop counter:
 
-- **The stockroom is private.** A `private readonly` writable signal that only the service touches.
-- **The shelf is public and read-only.** Expose `asReadonly()` signals and `computed` values like `count` and `subtotal`.
-- **The till is the only way to change stock.** Public methods named after *intentions* (`add`, `remove`), not setters.
+- **The stockroom is private.** A `private readonly` writable signal. Only the service touches it.
+- **The shelf is public and read-only.** Offer `asReadonly()` signals and `computed` values such as `count` and `subtotal`.
+- **The till is the only way to change stock.** Public methods named after what you *want to do* (`add`, `remove`), not setters.
 - **Every change is a new object**, through `update()`.
 
-That's the whole pattern, and for most Angular apps it's enough. It has no dependencies, it's easy to test, and it reads like plain TypeScript. The production code below builds QuickCart's `CartStore` this way.
+That is the whole pattern. For most Angular apps it is enough. It needs no extra library, it is easy to test, and it reads like plain TypeScript. The production code below builds QuickCart's `CartStore` this way.
 
-> **Legacy vs modern:** The `BehaviorSubject` version of this pattern needed `asObservable()` to hide `.next()`, `.value` for snapshots (an open invitation to mutate), `async` pipes or manual subscriptions, and `takeUntil(destroy$)` in `ngOnDestroy`. Signals give you `asReadonly()`, synchronous reads, template tracking and no cleanup.
+> **Legacy vs modern:** the old `BehaviorSubject` version of this pattern needed:
+>
+> - `asObservable()` to hide `.next()`;
+> - `.value` to read the current value (which invites people to edit it);
+> - `async` pipes or manual subscriptions;
+> - `takeUntil(destroy$)` in `ngOnDestroy`.
+>
+> Signals give you `asReadonly()`, direct reads, automatic tracking in templates and no clean-up.
 
-> **Boundary check:** the pattern is a convention, not a guarantee. Nothing stops a teammate adding `setCart()` next year, so make it a code-review rule: no public writable signals or setters in stores.
+> **Boundary check:** the pattern is an agreement, not a guarantee. A teammate can still add `setCart()` next year. So make it a code review rule: no public writable signals or setters in stores.
 
 **Edge cases and exceptions:**
 
-- **A root store lives as long as the tab.** On the server it's per request, which is safe. In the browser, anything it subscribes to must be cleaned up or scoped to a page, as `OrdersStore` is.
+- **A root store lives as long as the tab.** On the server there is one for each request, which is safe. In the browser, clean up anything it subscribes to, or limit the store to one page, as `OrdersStore` does.
 
 ### The facade: one reception desk
 
-**In plain English:** a facade is one front door for a page. The page talks only to it, and it talks to whichever stores sit behind.
+**In plain English:** a facade is one front door for a page. The page talks only to it. It talks to the stores behind it.
 
-As features grow, a page may need the cart, the session and shipping options together. A **facade** is a service that gives a page one front door and hides which stores sit behind it:
+As features grow, one page may need the cart, the session and shipping options together. A **facade** is a service that gives the page one front door. It hides which stores are behind it:
 
 ```ts
 @Injectable({ providedIn: 'root' })
@@ -230,17 +290,17 @@ export class CheckoutFacade {
 }
 ```
 
-Facades make migrations painless, because you can swap a service for a SignalStore behind one without touching a single component. Keep them **per feature**, though. A facade for "the whole app" is the god service again, with better manners.
+Facades make migration (moving to new code) easy. You can change a service into a SignalStore behind a facade without touching any component. But keep **one facade per feature**. A facade for "the whole app" is the god service again, only more polite.
 
-> **Boundary check:** a facade that only forwards calls one-to-one is a layer with no job. It earns its place when it **combines** stores (like `canCheckout`) or **coordinates** them (like `placeOrder`).
+> **Boundary check:** a facade that only passes calls on one-to-one does no useful work. It is worth having when it **combines** stores (like `canCheckout`) or **coordinates** them (like `placeOrder`).
 
 ### DI kills prop drilling
 
-**In plain English:** instead of passing a value hand to hand through five components that don't need it, let the one component that does need it ask for it directly.
+**In plain English:** do not pass a value through five components that do not need it. Let the component that needs it ask for it directly.
 
-**The everyday analogy:** a note passed through five pupils gets read and smudged on the way; the teacher's intercom reaches the one desk that needs it.
+**The everyday analogy:** a note passed through five pupils gets read and dirty on the way. The teacher's intercom reaches the one desk that needs the message.
 
-Angular already has a way to hand something to any component, however deep: **dependency injection** ([Chapter 4](#ng-di)). `PriceTag` doesn't need `currency` passed through five parents. It asks for the session:
+Angular already has a way to give something to any component, however deep: **dependency injection** (DI: the component asks, Angular supplies) ([Chapter 4](#ng-di)). `PriceTag` does not need `currency` passed through five parents. It asks for the session:
 
 ```ts
 @Component({
@@ -254,63 +314,70 @@ export class PriceTag {
 }
 ```
 
-The rule: **inputs for data that belongs to this instance; injection for context.** Need one store instance per subtree, such as one comparison panel each? Put the store in that component's `providers`, and every child inside gets the same instance.
+The rule: **use inputs for data that belongs to this instance (this one copy). Use injection for context (the surroundings).** Sometimes you need one store for each part of the page, such as one for each comparison panel. Then put the store in that component's `providers`. Every child inside gets the same instance.
 
-> **Boundary check:** injection hides a dependency inside the component, which makes it harder to reuse somewhere the store doesn't exist. Design-system components shared with Admin, or shown in isolation in a component catalogue, should usually take **inputs**; app-specific components can inject.
+> **Boundary check:** injection hides a dependency inside the component. That makes it harder to reuse where the store does not exist. Some components are shared with Admin, or shown alone in a component catalogue. These should usually take **inputs**. Components used only in this app can inject.
 
-> **Mini-challenge:** The design-system team wants a `PriceTag` that both the Storefront and Admin use. Admin has no `SessionStore`. Input or inject for the currency?
+> **Mini-challenge:** The design system team wants a `PriceTag` that both the Storefront and Admin use. Admin has no `SessionStore`. Should the currency come by input or by inject?
 
 <details><summary>Answer</summary>
 
-Input. A shared component shouldn't depend on one app's store. The Storefront injects `SessionStore` at its edge and passes the currency in; the shared piece stays portable.
+Input. A shared component should not depend on one app's store. The Storefront injects `SessionStore` in its own component and passes the currency in. The shared part stays easy to move.
 
 </details>
 
 ### NgRx SignalStore in depth
 
-**In plain English:** the service-with-signals pattern, assembled from ready-made parts.
+**In plain English:** this is the service-with-signals pattern, built from ready-made parts.
 
-**The everyday analogy:** flat-pack furniture with standard fittings: the same hinges and shelf pegs in every wardrobe, so you add a drawer unit without a carpenter. `withState`, `withEntities` and `withRequestStatus()` are the fittings.
+**The everyday analogy:** flat-pack furniture with standard parts. Every wardrobe has the same hinges and shelf pegs. So you can add a drawer unit without a carpenter. `withState`, `withEntities` and `withRequestStatus()` are those parts.
 
-Hand-written services are great until you write the same "loading, error, entities, load with `switchMap`" code for the twentieth time. **NgRx SignalStore** (`@ngrx/signals`; NgRx 22 requires Angular 22) is the same service-with-signals idea, built from small composable **features**:
+Hand-written services are great at first. Then you write the same "loading, error, entities, load with `switchMap`" code for the twentieth time. **NgRx SignalStore** (`@ngrx/signals`; NgRx 22 requires Angular 22) is the same service-with-signals idea. You build it from small **features** that fit together:
 
-- **`signalStore(...)`** creates an injectable class. Pass `{ providedIn: 'root' }` for a singleton, or list it in a component's `providers` for one instance per subtree.
-- **`withState({...})`** declares state. Each top-level key becomes a read-only signal (and nested objects get deep signals).
-- **`withComputed(store => ({...}))`** adds derived signals.
-- **`withMethods(store => ({...}))`** adds methods. State changes go through **`patchState(store, partial or updater, ...)`**, which is immutable by design; state isn't writable from outside unless you opt in.
-- **`rxMethod<T>(pipe(...))`** (from `@ngrx/signals/rxjs-interop`) turns an RxJS pipeline into a method you can call with a value, a signal or an observable. Call it with a **signal** and it re-runs whenever the signal changes.
-- **`signalMethod<T>(fn)`** is the same idea without RxJS, for simple side effects driven by a value or a signal.
-- **`withEntities<T>()`** (from `@ngrx/signals/entities`) adds normalised `ids`, `entityMap` and `entities`, with updaters such as `setAllEntities`, `setEntity`, `updateEntity` and `removeEntity`.
-- **`withHooks({ onInit, onDestroy })`** runs code when the store is created or destroyed. The factory form `withHooks(store => {...})` lets you call `inject()` first.
-- **`withProps(() => ({...}))`** attaches non-state properties, such as injected services. Members whose names start with `_` stay private to the store.
-- **`withLinkedState`** derives writable state from other state, like `linkedSignal`.
-- **`signalStoreFeature(...)`** bundles features into your own **custom feature**, so "request status" is written once and reused everywhere (`withRequestStatus()` below).
-- **`getState(store)`** and **`watchState(store, fn)`** are handy for logging and debugging.
-- **The Events plugin** (`@ngrx/signals/events`) adds Redux-style events and reducers to SignalStore. It appeared as experimental in NgRx 19.2/20, so check its current status before betting a team on it.
+- **`signalStore(...)`** creates a class you can inject. Pass `{ providedIn: 'root' }` for one shared copy. Or list it in a component's `providers` for one copy per part of the page.
+- **`withState({...})`** declares state. Each top-level key becomes a read-only signal (nested objects get signals inside them too).
+- **`withComputed(store => ({...}))`** adds signals worked out from other signals.
+- **`withMethods(store => ({...}))`** adds methods. You change state with **`patchState(store, partial or updater, ...)`**. It always makes new copies. Outside code cannot write the state unless you allow it.
+- **`rxMethod<T>(pipe(...))`** (from `@ngrx/signals/rxjs-interop`) turns an RxJS pipeline into a method. You can call it with a value, a signal or an observable. Call it with a **signal** and it runs again whenever the signal changes.
+- **`signalMethod<T>(fn)`** is the same idea without RxJS. Use it for simple side effects driven by a value or a signal.
+- **`withEntities<T>()`** (from `@ngrx/signals/entities`) adds normalised `ids`, `entityMap` and `entities`. It has helpers such as `setAllEntities`, `setEntity`, `updateEntity` and `removeEntity`.
+- **`withHooks({ onInit, onDestroy })`** runs code when the store is created or destroyed. The function form `withHooks(store => {...})` lets you call `inject()` first.
+- **`withProps(() => ({...}))`** adds things that are not state, such as injected services. Names that start with `_` stay private to the store.
+- **`withLinkedState`** makes state you can write, based on other state, like `linkedSignal`.
+- **`signalStoreFeature(...)`** joins features into your own **custom feature**. So you write "request status" once and reuse it everywhere (`withRequestStatus()` below).
+- **`getState(store)`** and **`watchState(store, fn)`** are useful for logging and debugging.
+- **The Events plugin** (`@ngrx/signals/events`) adds Redux-style events and reducers to SignalStore. It first appeared as experimental in NgRx 19.2/20. Check its current status before your team depends on it.
 
-Choosing the operator inside `rxMethod` is the real skill ([Chapter 6](#ng-rxjs)):
+The real skill is choosing the operator inside `rxMethod` ([Chapter 6](#ng-rxjs)):
 
 | Job | Operator | Why |
 |---|---|---|
-| Load, search, filter (latest wins) | `switchMap` | Cancels stale reads |
-| Add to cart, autosave | `mergeMap` or `concatMap` | Every write must reach the server, and cancelling doesn't un-send a request |
-| Refund, pay | `exhaustMap` per order, plus an idempotency key | Ignores double clicks without dropping other orders |
+| Load, search, filter (latest wins) | `switchMap` | Cancels old reads |
+| Add to cart, autosave | `mergeMap` or `concatMap` | Every write must reach the server. Cancelling does not take back a sent request. |
+| Refund, pay | `exhaustMap` for each order, plus an idempotency key (stops doing it twice) | Ignores double clicks without losing other orders |
 
-**A worked example.** By year 3, QuickCart has six SignalStores, each once with its own differently named `loading` and `error` signals. `withRequestStatus()` replaced all six with one feature and one set of tests.
+**A worked example.** By year 3, QuickCart has six SignalStores. Each one once had its own `loading` and `error` signals, with different names. `withRequestStatus()` replaced all six with one feature and one set of tests.
 
-> **Boundary check:** SignalStore removes boilerplate, not decisions. You still choose the operator per method, decide what's server state, and keep stores small. A SignalStore with forty methods is a god service with better types.
+> **Boundary check:** SignalStore removes repeated code, not decisions. You still choose the operator for each method. You still decide what is server state, and keep stores small. A SignalStore with forty methods is a god service with better types.
 
 **Edge cases and exceptions:**
 
-- **`rxMethod` called with a signal keeps watching it** until its injector is destroyed. In a root store, that's the whole session, so call it from a component's injection context, or pass a plain value, when the watch should end with the page. Check the NgRx docs for the exact lifetime rules in your version.
+- **If you call `rxMethod` with a signal, it keeps watching the signal** until its injector is destroyed. In a root store, that is the whole session. If watching should end with the page, call it from a component's injection context, or pass a plain value. Check the NgRx docs for the exact lifetime rules in your version.
 
 ### Classic NgRx: when you genuinely need it
 
-**In plain English:** every change is written down as a named event first, and the current state is worked out from the list of events. You get a full history, at the cost of more code.
+**In plain English:** every change is first written down as a named event. The current state is then worked out from the list of events. You get a full history, but you write more code.
 
-**The everyday analogy:** a bank ledger. Nobody edits the balance; tellers write entries, and the balance is calculated from them. An auditor can replay the day line by line, as Store DevTools does.
+**The everyday analogy:** a bank's account book. Nobody edits the balance. Bank staff write entries, and the balance is worked out from them. An auditor can go through the day line by line. Store DevTools does the same.
 
-Classic **NgRx Store** is Redux for Angular. Components **dispatch actions** (events like "Refund Requested"), pure **reducers** compute the next state, **selectors** read it, and **effects** listen for actions to do async work and dispatch new ones. Every change is a named, serialisable event, which makes **Store DevTools** time travel possible.
+Classic **NgRx Store** is Redux for Angular.
+
+- Components **dispatch actions** (send events such as "Refund Requested").
+- Pure **reducers** (functions with no side effects) work out the next state.
+- **Selectors** read the state.
+- **Effects** listen for actions, do async work and send new actions.
+
+Every change is a named event that can be saved as text. This makes time travel (stepping back through changes) possible in **Store DevTools**.
 
 ```mermaid
 flowchart LR
@@ -351,28 +418,39 @@ export const requestRefund = createEffect(
 );
 ```
 
-You wire it up with `provideStore()`, `provideState(...)`, `provideEffects(...)` and `provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() })`, and components read with `store.selectSignal(selector)`. **NgRx Entity** (`createEntityAdapter`) normalises collections.
+You set it up with `provideStore()`, `provideState(...)`, `provideEffects(...)` and `provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() })`. Components read with `store.selectSignal(selector)`. **NgRx Entity** (`createEntityAdapter`) normalises lists of items.
 
-You genuinely need it when you have:
+You really need it when you have:
 
-- **many teams** that need one strict, enforced pattern;
-- an **audit or event history** where "what happened, in what order" is a requirement (Pallavi would love that for refunds);
+- **many teams** that need one strict pattern that everyone must follow;
+- an **audit or event history**, where you must know "what happened, in what order" (Pallavi would love that for refunds);
 - **time-travel debugging** of complex flows;
-- **many cross-cutting effects** reacting to the same events, such as analytics, undo/redo and websocket sync.
+- **many effects** across the app that react to the same events, such as analytics, undo/redo and websocket sync.
 
-QuickCart uses it for exactly one area: Admin's refunds and disputes workflow.
+QuickCart uses it for exactly one area: Admin's refunds and disputes process.
 
-> **Boundary check:** the history is only as good as your actions. `Set Refund Status` describes *how*, not *what happened*, and is useless to an auditor. Name actions as events, and keep them serialisable.
+> **Boundary check:** the history is only as good as your actions. `Set Refund Status` says *how* the data changed, not *what happened*. It is useless to an auditor. Name actions as events, and keep them easy to save as text.
 
 ### Server state is a cache, not your state
 
-**In plain English:** most of what you call "global state" is a copy of something the server knows. The questions are how old a copy may get and when to fetch a fresh one.
+**In plain English:** most of what you call "global state" is a copy of something the server knows. The questions are: how old may a copy get? When do you fetch a fresh one?
 
-**The everyday analogy:** the morning newspaper is a cache of the world: fine at 9 a.m., stale by lunchtime, and useless for checking whether a train is running right now.
+**The everyday analogy:** the morning newspaper is a saved copy of the world. It is fine at 9 a.m. and old by lunchtime. You cannot use it to check if a train is running right now.
 
-Here's the uncomfortable truth: most "global state" is a **cache of the server**. Caches need things you'd otherwise hand-write: de-duplicating identical requests, *stale-while-revalidate* (show cached data, refresh in the background), invalidation after writes, retries and background refetch.
+Most "global state" is really a **cache of the server**. A cache needs extra work that you would otherwise write yourself:
 
-Angular's `httpResource` covers per-component reads beautifully ([Chapter 9](#ng-http)), but it doesn't share a cache between components by key. When many screens read the same server data, you have three choices: a **store that wraps the API** (what QuickCart does for the cart and orders); the small HTTP cache interceptor from Chapter 9; or a **query library**. **TanStack Query for Angular** brings `injectQuery` and `injectMutation`, with keyed caching and invalidation. Its Angular adapter has long been published as `@tanstack/angular-query-experimental`, so check its current status first.
+- joining identical requests into one;
+- *stale-while-revalidate* (show the saved data, and refresh it in the background);
+- throwing away old copies after writes;
+- retries and refetching in the background.
+
+Angular's `httpResource` handles reads inside one component very well ([Chapter 9](#ng-http)). But it does not share a cache between components by key. When many screens read the same server data, you have three choices:
+
+- a **store that wraps the API** (QuickCart does this for the cart and orders);
+- the small HTTP cache interceptor from Chapter 9;
+- a **query library**.
+
+**TanStack Query for Angular** gives you `injectQuery` and `injectMutation`, with caching by key and clearing old data. Its Angular adapter was published for a long time as `@tanstack/angular-query-experimental`. So check its current status first.
 
 ```ts
 // Shape only: check the TanStack Query Angular docs for your version.
@@ -383,19 +461,19 @@ protected readonly orders = injectQuery(() => ({
 }));
 ```
 
-**A worked example.** With `staleTime: 60_000`, Gopal's orders are fetched at 07:00:00. Back at 07:00:40, the cached list shows instantly with no request. Back at 07:01:30, it shows instantly and a background refetch swaps in the new list.
+**A worked example.** With `staleTime: 60_000`, Gopal's orders are fetched at 07:00:00. He returns at 07:00:40. The saved list shows at once, with no request. He returns at 07:01:30. The list shows at once, and a background request swaps in the new list.
 
-> **Boundary check:** stale-while-revalidate shows old data on purpose. Fine for a product list; not for the last unit in stock or a price at payment, which the server must re-check.
+> **Boundary check:** stale-while-revalidate shows old data on purpose. That is fine for a product list. It is not fine for the last item in stock, or a price at payment. The server must check those again.
 
-**Edge case:** **after a write, invalidate.** Marking an order packed should refresh or patch every cached list that contains it, or the list shows "picking" until its stale time runs out.
+**Edge case:** **after a write, mark the old data invalid.** When you mark an order as packed, refresh or update every saved list that contains it. If not, the list shows "picking" until its stale time ends.
 
 ### Optimistic updates with rollback
 
-**In plain English:** show the result of a change straight away, assume it worked, and quietly undo just that change if the server says no.
+**In plain English:** show the result of a change at once and assume it worked. If the server says no, quietly undo only that change.
 
-**The everyday analogy:** a waiter writes your order on the kitchen board before the chef has checked the fridge. If the fish has run out, the waiter rubs out **your fish**, not every order at the table.
+**The everyday analogy:** a waiter writes your order on the kitchen board before the chef checks the fridge. If there is no more fish, the waiter removes **your fish**, not every order at the table.
 
-Asha's phone takes 1.8 seconds to answer an add-to-cart. An **optimistic update** changes the screen *now*, assuming success, then reconciles with the server's answer:
+Asha's phone takes 1.8 seconds to get an answer for add-to-cart. An **optimistic update** changes the screen *now*, expecting success. Then it matches the screen with the server's answer:
 
 ```mermaid
 sequenceDiagram
@@ -417,58 +495,61 @@ sequenceDiagram
   end
 ```
 
-Two subtleties separate a demo from production:
+Two small points separate a demo from real production code:
 
-1. **Roll back with the inverse, not a snapshot.** Restoring "the cart before this add" also wipes out a *second* add that happened meanwhile. Undo *only this change* (subtract the quantity you added), and rollbacks stay correct even when changes overlap.
-2. **Don't snap to a stale server answer.** If two adds are in flight and the first response arrives, it doesn't include the second add yet. Snap to the server's cart now and the badge flickers 3, 2, 3. Instead, **count in-flight writes**, keep the newest server cart (by `version`), and apply it when the count reaches zero.
+1. **Undo by doing the opposite, not by restoring an old copy.** Restoring "the cart before this add" also removes a *second* add made in the meantime. Undo *only this change* (subtract the quantity you added). Then undo stays correct even when changes overlap.
+2. **Do not jump to an old server answer.** Two adds are on the way, and the first answer arrives. It does not include the second add yet. If you show the server's cart now, the badge jumps 3, 2, 3. Instead, **count the writes still on the way**. Keep the newest server cart (by `version`). Apply it when the count reaches zero.
 
-**A worked example**, using `settle` from the production code. Ishita's cart is version 17 with one cable; she taps Add twice, quickly.
+**A worked example**, using `settle` from the production code. Ishita's cart is version 17 with one cable. She taps Add twice, quickly.
 
 | Event | Badge | In flight | Newest server cart |
 |---|---|---|---|
 | Tap 1: begin | 2 | 1 | none |
 | Tap 2: begin | 3 | 2 | none |
-| Tap 1 succeeds: server cart v18, 2 cables | 3 (parked, no flicker) | 1 | v18 |
-| Tap 2 succeeds: server cart v19, 3 cables | 3 (snaps to v19) | 0 | none |
+| Tap 1 succeeds: server cart v18, 2 cables | 3 (saved for later, no jump) | 1 | v18 |
+| Tap 2 succeeds: server cart v19, 3 cables | 3 (changes to v19) | 0 | none |
 
-> **Boundary check:** optimism suits changes that almost always succeed and are cheap to undo, like cart quantities. It's wrong for payments and refunds: Pallavi wants "processing" until the money has really moved.
+> **Boundary check:** show success early only for changes that almost always work and are cheap to undo, like cart quantities. It is wrong for payments and refunds. Pallavi wants "processing" until the money has really moved.
 
-**Edge case:** **editing a line that doesn't exist on the server yet.** A temporary `tmp-` line has no server id, so the cart page disables its buttons until the server answers. Without that, "remove" would send a `DELETE` for an id the server has never seen.
+**Edge case:** **editing a line that does not exist on the server yet.** A temporary `tmp-` line has no server id. So the cart page disables its buttons until the server answers. Without that, "remove" would send a `DELETE` for an id the server has never seen.
 
-> **Mini-challenge:** same start (version 17, one cable, two quick taps), but tap 1 **fails** after tap 2 has started, and tap 2 then succeeds with server cart v18, 2 cables. Walk the badge through each event.
+> **Mini-challenge:** same start (version 17, one cable, two quick taps). This time tap 1 **fails** after tap 2 has started. Then tap 2 succeeds with server cart v18, 2 cables. What does the badge show after each event?
 
 <details><summary>Answer</summary>
 
-2, then 3 after the two begins. Tap 1 fails: `settle` applies the undo, so the badge drops to 2, with one write still in flight. Tap 2 succeeds with v18: nothing else is in flight, so the store snaps to v18 and the badge stays at 2. The failed add was undone without touching the successful one, which a snapshot restore would have wiped out.
+2, then 3 after the two taps start. Tap 1 fails: `settle` applies the undo, so the badge goes down to 2. One write is still on the way. Tap 2 succeeds with v18. Nothing else is on the way, so the store changes to v18 and the badge stays at 2. The failed add was undone without touching the good one. Restoring an old copy would have removed both.
 
 </details>
 
 ### Persistence and cross-tab sync
 
-**In plain English:** remember the cart between visits so the badge appears instantly, and let other open tabs know something changed so they can catch up.
+**In plain English:** remember the cart between visits, so the badge shows at once. Tell other open tabs that something changed, so they can catch up.
 
-**The everyday analogy:** a note on the fridge saying "bought milk". It doesn't contain the milk; it tells the next person to go and look. A version-number message is that note.
+**The everyday analogy:** a note on the fridge says "bought milk". The note does not contain the milk. It tells the next person to go and look. A version number message is that note.
 
-QuickCart keeps a snapshot of the cart in `localStorage` so the badge appears instantly on the next visit, then revalidates from the server. Four rules:
+QuickCart keeps a copy of the cart in `localStorage`. So the badge shows at once on the next visit. Then it checks again with the server. Four rules:
 
-- **Never on the server.** SSR has no `localStorage`. Check the platform; Node even has a global `BroadcastChannel`, so feature detection alone isn't enough.
-- **Restore after the first render** (`afterNextRender`), so the first client render matches the server's HTML ([Chapter 12](#ng-ssr)).
-- **Persist with an `effect`** (syncing to a non-signal API is exactly what effects are for), but don't let its first run save the empty cart over the snapshot you haven't restored yet.
-- **Never trust persisted prices.** The server recalculates at checkout.
+- **Never on the server.** SSR has no `localStorage`. Check the platform. Node even has a global `BroadcastChannel`, so checking for the feature alone is not enough.
+- **Restore after the first render** (`afterNextRender`). Then the first browser render matches the server's HTML ([Chapter 12](#ng-ssr)).
+- **Save with an `effect`** (effects exist to keep a non-signal API in step). But its first run must not save the empty cart over the copy you have not restored yet.
+- **Never trust saved prices.** The server calculates them again at checkout.
 
-For other tabs, the **`BroadcastChannel`** API lets same-origin tabs message each other (the `storage` event, which fires in *other* tabs when `localStorage` changes, is a fallback). Send a **hint, not data**: "cart is now version 18". A tab that's behind simply reloads from the server. Versions make echoes harmless: when tab B reloads to 18 and announces 18, tab A ignores it because it isn't newer.
+For other tabs, the **`BroadcastChannel`** API lets tabs from the same origin (same website address) send messages. The `storage` event is a backup. It fires in *other* tabs when `localStorage` changes. Send a **hint, not data**: "cart is now version 18". A tab that is behind reloads from the server. Versions make repeated messages harmless. Tab B reloads to 18 and announces 18. Tab A ignores it, because it is not newer.
 
-> **Boundary check:** `BroadcastChannel` only reaches tabs of the **same origin in the same browser profile**. Ishita's phone and laptop never hear each other; the server is the only thing that syncs devices.
+> **Boundary check:** `BroadcastChannel` only reaches tabs of the **same origin in the same browser profile**. Ishita's phone and laptop never hear each other. Only the server keeps devices in step.
 
-**Edge case:** **the tab that writes `localStorage` doesn't get its own `storage` event.** Only other tabs do, which is right for sync but confuses people testing in one tab.
+**Edge case:** **the tab that writes `localStorage` does not get its own `storage` event.** Only other tabs get it. That is right for keeping tabs in step, but it confuses people who test in one tab.
 
 ### Normalisation: one copy of each thing
 
-**In plain English:** store each real-world thing once, under its id, and have everything else point to it by id.
+**In plain English:** store each real thing once, under its id. Everything else points to it by id.
 
-**The everyday analogy:** your phone's contacts. Messages don't each store a copy of your friend's name; they store a link to the contact. Rename the contact once and every conversation shows the new name.
+**The everyday analogy:** the contacts in your phone. Messages do not each save a copy of your friend's name. They keep a link to the contact. Rename the contact once, and every chat shows the new name.
 
-Gopal, an operations manager, watches Admin's live orders dashboard for ten hours a day. The same customer and the same product appear in dozens of orders. Store them **nested**, and updating a product's stock means hunting through every order. Store them **normalised** (each entity once, by ID) and an update touches one place:
+Gopal, an operations manager, watches Admin's live orders screen for ten hours a day. The same customer and the same product appear in dozens of orders.
+
+- If you store them **nested** (one inside another), updating a product's stock means searching every order.
+- If you store them **normalised** (each item once, by ID), an update changes one place:
 
 ```text
 Nested: copies everywhere
@@ -485,32 +566,40 @@ products:  { p-42: { name: 'USB-C cable',
                      stock: 18 } }
 ```
 
-`withEntities` gives you this per collection. But don't normalise by reflex. If the server returns a view model shaped for one screen and nothing else shares it, keep it as it is.
+`withEntities` gives you this for each list. But do not normalise without thinking. Sometimes the server returns data shaped for one screen, and nothing else shares it. Then keep it as it is.
 
-**Edge case:** **dangling ids.** Remove a customer entity and any order still pointing at `c-7` now points at nothing. Handle the `undefined` in your `computed` joins, or remove dependents in the same update.
+**Edge case:** **ids that point to nothing.** If you remove a customer, an order may still point at `c-7`. That now points at nothing. Handle the `undefined` where your `computed` joins the data. Or remove the dependent items in the same update.
 
 ### The URL is state
 
-**In plain English:** anything a user would want to bookmark, share or get back to with the Back button goes in the address bar.
+**In plain English:** put in the address bar anything a user may want to bookmark, share or get back with the Back button.
 
-**The everyday analogy:** a page number in a recipe book. Tell a friend "page 112" and they see exactly what you see. Keep your place in your head instead, and the moment you close the book it's gone.
+**The everyday analogy:** a page number in a recipe book. Tell a friend "page 112" and they see exactly what you see. If you only remember your place in your head, it is lost when you close the book.
 
-Filters, sort order, search text and page number belong in the **URL**. Then refresh keeps them, Back works, links are shareable, and crawlers can see them. With `withComponentInputBinding()` ([Chapter 7](#ng-routing)), query params arrive as **signal inputs**. Feed those into `httpResource` and you have a complete, reactive search page **with no store at all**: URL to input, input to resource, resource to view. Change a filter by *navigating*, not by setting state.
+Filters, sort order, search text and page number belong in the **URL**. Then refresh keeps them, Back works, you can share links, and search engines can see them.
 
-> **Watch out!** With component input binding, a query param that's missing binds `undefined`, overriding your input's default. Type such inputs as optional, or normalise them with a `transform`.
+With `withComponentInputBinding()` ([Chapter 7](#ng-routing)), query params arrive as **signal inputs**. Pass those into `httpResource`. You then have a complete search page that reacts to changes, **with no store at all**: URL to input, input to resource, resource to view. Change a filter by *navigating*, not by setting state.
 
-> **Boundary check:** never put secrets or personal data in the URL. Addresses end up in browser history, server logs, analytics and the `Referer` header.
+> **Watch out!** With component input binding, a missing query param binds `undefined`. That replaces your input's default value. Mark such inputs as optional, or fix the value with a `transform`.
+
+> **Boundary check:** never put secrets or personal data in the URL. Addresses are kept in browser history, server logs, analytics and the `Referer` header.
 
 **Edge cases and exceptions:**
 
-- **Hand-edited URLs.** `?sort=cheapest&page=-3` must not break the page. The `toSort` and `toPage` transforms in the production code turn nonsense into defaults.
-- **Typing floods history.** Navigating on every keystroke in a search box adds a history entry per letter. Debounce, and pass `replaceUrl: true` for typing so Back goes to the previous page, not the previous letter.
+- **URLs edited by hand.** `?sort=cheapest&page=-3` must not break the page. The `toSort` and `toPage` transforms in the production code turn bad values into defaults.
+- **Typing fills the history.** If you navigate on every key press in a search box, each letter adds a history entry. Debounce (wait until typing pauses). Pass `replaceUrl: true` while typing, so Back goes to the previous page, not the previous letter.
 
-> **Mini-challenge:** where does each live: (a) the sort order on the TVs category page; (b) whether the mini-cart drawer is open; (c) the shopper's chosen currency; (d) a half-filled seller onboarding form; (e) the list of the shopper's orders?
+> **Mini-challenge:** where does each one live?
+>
+> - (a) the sort order on the TVs category page;
+> - (b) whether the mini-cart drawer is open;
+> - (c) the shopper's chosen currency;
+> - (d) a half-filled form for a new seller;
+> - (e) the list of the shopper's orders.
 
 <details><summary>Answer</summary>
 
-(a) The URL. (b) A local signal, or a small service if two components toggle it. (c) Session state in a root service. (d) Form state, autosaved if losing it would hurt. (e) Server state, behind `httpResource` or a store over the API.
+(a) The URL. (b) A local signal, or a small service if two components open and close it. (c) Session state in a root service. (d) Form state, autosaved if losing it would hurt. (e) Server state, behind `httpResource` or a store over the API.
 
 </details>
 
@@ -518,19 +607,19 @@ Filters, sort order, search text and page number belong in the **URL**. Then ref
 
 | Approach | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
-| **Local signal** | Cheapest state | One component's UI | Shared data | Zero ceremony | Not shareable |
-| **Service with signals** | One owner, readonly views | Most shared app state | Many teams needing a strict pattern | No dependencies, plain TypeScript | Conventions are on you |
-| **Facade** | One door per feature | Pages that combine stores | As an app-wide "everything" service | Swap stores without touching components | Can grow back into a god service |
-| **NgRx SignalStore** | Composable, typed features | Entities, async flows, shared custom features | Two signals and a method | Less boilerplate than Store; `rxMethod`, entities | A dependency and API to learn |
-| **Classic NgRx Store** | Events, reducers, DevTools | Big teams, audit trails, time travel, many cross-cutting effects | Small or medium apps | Strict, traceable, great tooling | Most boilerplate; indirection |
-| **Query library** | Server-cache features built in | Many screens reading the same server data | Mostly client state | Dedupe, stale-while-revalidate, invalidation | Another dependency; check maturity |
-| **URL state** | Shareable, survives refresh | Filters, sort, search, paging | Secrets, large or private data | Back button and deep links for free | Strings only, so parse and validate |
+| **Local signal** | Cheapest state | One component's UI | Shared data | No extra code | Cannot be shared |
+| **Service with signals** | One owner, readonly views | Most shared app state | Many teams needing a strict pattern | No libraries, plain TypeScript | You must keep the rules yourself |
+| **Facade** | One door per feature | Pages that combine stores | As one "everything" service for the app | Change stores without touching components | Can grow back into a god service |
+| **NgRx SignalStore** | Typed features that fit together | Entities, async flows, shared custom features | Two signals and a method | Less repeated code than Store; `rxMethod`, entities | A library and API to learn |
+| **Classic NgRx Store** | Events, reducers, DevTools | Big teams, audit history, time travel, many effects across the app | Small or medium apps | Strict, easy to trace, great tools | Most repeated code; extra layers |
+| **Query library** | Server cache features built in | Many screens reading the same server data | Mostly client state | Joins duplicate requests, stale-while-revalidate, clears old data | Another library; check it is mature |
+| **URL state** | Can be shared, survives refresh | Filters, sort, search, paging | Secrets, large or private data | Back button and direct links for free | Text only, so read and check the values |
 
 | Legacy | Modern Angular 22 |
 |---|---|
 | Public `BehaviorSubject`s in a god service | Private writable signals, public readonly signals and `computed` |
 | `cart$.value.items.push(...)` | `update()` with a new object; `readonly` models |
-| `@Input()` drilled through six levels | Inputs for instance data; `inject()` for context |
+| `@Input()` passed down six levels | Inputs for instance data; `inject()` for context |
 | `subscribe` + `ngOnDestroy` + `Subject` | Signals in templates; `rxMethod` and `takeUntilDestroyed` clean up for you |
 | `StoreModule.forRoot` / `EffectsModule` | `provideStore()`, `provideEffects()`, or SignalStore |
 | Filters in a service | Query params bound to signal inputs |
@@ -538,7 +627,7 @@ Filters, sort order, search text and page number belong in the **URL**. Then ref
 | Other ecosystems | Closest Angular equivalent |
 |---|---|
 | **Redux Toolkit** (React): slices, actions, thunks; RTK Query for server data | Classic NgRx Store and Effects |
-| **Zustand** (React): a tiny hook-based store with `set()` | Service with signals |
+| **Zustand** (React): a tiny store based on hooks, with `set()` | Service with signals |
 | **Pinia** (Vue): `defineStore` with state, getters, actions | NgRx SignalStore: `withState`, `withComputed`, `withMethods` |
 | **TanStack Query** (React, Vue, Solid, Svelte) | `httpResource` per component, or TanStack Query's Angular adapter |
 | **Svelte runes, Solid stores**: fine-grained signals | Angular signals themselves |
@@ -557,19 +646,26 @@ flowchart TB
   Q3 -->|"many teams, audit, time travel"| G3["Classic NgRx Store"]
 ```
 
-> **How to choose:** First ask *who owns the truth*. The server's data is a cache, the URL's data lives in the URL, and forms own drafts. For what's left, start with a local signal, lift it into a service with signals when it's shared, reach for SignalStore when the same patterns repeat, and choose classic NgRx Store only when you can name the audit, team or tooling requirement that justifies it.
+> **How to choose:**
+>
+> 1. First ask *who owns the truth*.
+> 2. The server's data is a cache. The URL's data lives in the URL. Forms own drafts.
+> 3. For what is left, start with a local signal.
+> 4. When it is shared, move it into a service with signals.
+> 5. When the same patterns repeat, use SignalStore.
+> 6. Choose classic NgRx Store only when you can name the audit, team or tool need for it.
 
-> **Mini-challenge:** Admin's new "returns" screen needs a list of returns from the API, filters, a selected row and an "approve" button. Two developers will work on it. Which approach from the table?
+> **Mini-challenge:** Admin's new "returns" screen needs a list of returns from the API, filters, a selected row and an "approve" button. Two developers will work on it. Which approach from the table would you use?
 
 <details><summary>Answer</summary>
 
-Filters in the URL; the selected row as a local signal or a `linkedSignal`; the list and "approve" in a page-provided SignalStore with `withEntities` and `withRequestStatus()`, because that's the entity-plus-async pattern it was built for. Classic Store would need a named reason, and two developers isn't one.
+Put filters in the URL. Keep the selected row as a local signal or a `linkedSignal`. Put the list and "approve" in a SignalStore provided by the page, with `withEntities` and `withRequestStatus()`. That is the items-plus-async pattern it was built for. Classic Store needs a named reason, and "two developers" is not one.
 
 </details>
 
 ## The production code
 
-The cart three ways, one shared set of rules, and three screens reading one source. File names use the CLI's v20+ style (`cart-store.ts`); older projects use suffixes like `.service.ts` and `.component.ts`.
+The code shows the cart in three ways, with one shared set of rules and three screens reading one source. File names use the CLI's v20+ style (`cart-store.ts`). Older projects use endings like `.service.ts` and `.component.ts`.
 
 **`src/app/cart/cart-models.ts`**
 
@@ -593,7 +689,7 @@ export interface ProductSummary { readonly id: string; readonly name: string; re
 export const EMPTY_CART: Cart = { version: 0, currency: 'EUR', lines: [] };
 ```
 
-**`src/app/cart/cart-logic.ts`**: pure functions with no Angular, shared by both store versions and trivially testable.
+**`src/app/cart/cart-logic.ts`**: pure functions with no Angular. Both store versions share them, and they are very easy to test.
 
 ```ts
 import { Cart, CartLine, EMPTY_CART, ProductSummary } from './cart-models';
@@ -657,7 +753,7 @@ export const received = (s: CartState, server: Cart): CartState =>
   s.inFlight > 0 ? { ...s, newest: newer(s.newest, server) } : { ...s, cart: server };
 ```
 
-**`src/app/cart/cart-api.ts`**: every write returns the whole cart, so the client can reconcile.
+**`src/app/cart/cart-api.ts`**: every write returns the whole cart, so the browser can match it with the server.
 
 ```ts
 import { HttpClient } from '@angular/common/http';
@@ -761,7 +857,7 @@ export class CartStore {
 }
 ```
 
-**`src/app/shared/with-request-status.ts`**: a custom SignalStore feature, written once and reused by every store.
+**`src/app/shared/with-request-status.ts`**: a custom SignalStore feature. You write it once and every store reuses it.
 
 ```ts
 import { computed } from '@angular/core';
@@ -787,7 +883,7 @@ export const setFulfilled = () => ({ requestStatus: 'fulfilled' as const });
 export const setError = (error: string) => ({ requestStatus: { error } });
 ```
 
-**`src/app/cart/cart-signal-store.ts`**: version 2, the same cart as an NgRx SignalStore, built on the same pure functions. Pick one version per app; the widgets below inject version 1, and swapping is a one-line change per component (or none, behind a facade).
+**`src/app/cart/cart-signal-store.ts`**: version 2, the same cart as an NgRx SignalStore, built on the same pure functions. Pick one version for each app. The widgets below inject version 1. To swap, you change one line in each component (or none, if there is a facade).
 
 ```ts
 import { isPlatformBrowser } from '@angular/common';
@@ -839,7 +935,7 @@ export const CartSignalStore = signalStore(
 );
 ```
 
-**`src/app/admin/orders/orders-store.ts`**: Gopal's live dashboard, with entities, `rxMethod`, `signalMethod` and a live feed. It's provided by the orders page, so leaving the page destroys the store and closes the feed. No more six-hour leaks.
+**`src/app/admin/orders/orders-store.ts`**: Gopal's live screen, with entities, `rxMethod`, `signalMethod` and a live feed. The orders page provides it. So leaving the page destroys the store and closes the feed. No more six-hour leaks.
 
 ```ts
 import { computed, inject } from '@angular/core';
@@ -933,7 +1029,7 @@ export class OrderFeed {
 }
 ```
 
-**`src/app/cart/cart-sync.ts`**: persistence and cross-tab sync, SSR-safe.
+**`src/app/cart/cart-sync.ts`**: saving the data and keeping tabs in step, safe for SSR.
 
 ```ts
 import { isPlatformBrowser } from '@angular/common';
@@ -989,7 +1085,7 @@ function write(cart: Cart): void {
 
 Start it once in `app.config.ts`: `provideAppInitializer(() => { inject(CartSync); })`.
 
-Here's what `CartSync` does when a shopper comes back, and how a second tab hears about it without an echo loop:
+This is what `CartSync` does when a shopper comes back. It also shows how a second tab hears about it without an endless echo:
 
 ```mermaid
 sequenceDiagram
@@ -1150,35 +1246,43 @@ export class CategoryPage {
 }
 ```
 
-> **Try this yourself:** Because `cart-logic.ts` has no Angular in it, you can test the hard cases without `TestBed`. Begin two adds of the same cable, settle the first with a server cart of quantity 1, and assert the count is still 2 (no flicker). Then fail the second add with its undo, settle the first, and assert the count is 1. Five lines each, run in milliseconds ([Chapter 14](#ng-testing)).
+> **Try this yourself:** `cart-logic.ts` has no Angular in it. So you can test the hard cases without `TestBed`.
+>
+> 1. Start two adds of the same cable.
+> 2. Settle the first with a server cart of quantity 1. Check that the count is still 2 (no jump).
+> 3. Then fail the second add with its undo, settle the first, and check that the count is 1.
+>
+> Each test is five lines and runs in milliseconds ([Chapter 14](#ng-testing)).
 
-> **Mini-challenge:** to "share it with the reports page", Yash changes `OrdersStore` to `signalStore({ providedIn: 'root' }, ...)`. Everything still works. What has quietly come back?
+> **Mini-challenge:** Yash wants to "share it with the reports page". He changes `OrdersStore` to `signalStore({ providedIn: 'root' }, ...)`. Everything still works. What problem has quietly returned?
 
 <details><summary>Answer</summary>
 
-The six-hour leak. A root store is never destroyed, so the `EventSource` feed opened in `onInit` stays open for the life of the tab, long after Gopal leaves the page. Keep it page-provided, and give the reports page its own instance.
+The six-hour leak. A root store is never destroyed. So the `EventSource` feed opened in `onInit` stays open for as long as the tab is open, long after Gopal leaves the page. Keep it provided by the page, and give the reports page its own copy.
 
 </details>
 
 ### Production guardrails
 
-- [ ] **Every piece of state has one owner.** Name it before writing code: server, client UI, form, URL or session.
-- [ ] **No public writable state.** Private writable signals, public `asReadonly()` and `computed`; no `setX()` methods, no public subjects.
-- [ ] **Immutable updates only**, with `readonly` models so the compiler rejects `push`.
-- [ ] **Inputs for instance data, `inject()` for context.** More than two levels of pass-through is a smell.
-- [ ] **Writes never use `switchMap`.** Use `mergeMap` or `concatMap`, plus idempotency keys; `exhaustMap` only per order for payments and refunds.
-- [ ] **Optimistic updates roll back by inverse**, count in-flight writes, and reconcile with the newest server version.
-- [ ] **Persistence is browser-only**, restored after first render, guarded against the first-run overwrite, versioned, size-capped, wrapped in `try`/`catch`, and never trusted for prices.
-- [ ] **Cross-tab messages are version hints**, not data.
-- [ ] **Filters, sort, search and paging live in the URL**; pagination uses links, not buttons.
-- [ ] **Feature stores are provided by their page** when they hold live subscriptions, so they're destroyed on exit.
-- [ ] **Classic NgRx Store only with a named reason**: team scale, audit history, time travel or cross-cutting effects.
+- [ ] **Every piece of state has one owner.** Name the owner before writing code: server, client UI, form, URL or session.
+- [ ] **No public writable state.** Private writable signals, public `asReadonly()` and `computed`. No `setX()` methods, no public subjects.
+- [ ] **Immutable updates only**, with `readonly` models, so the compiler rejects `push`.
+- [ ] **Inputs for instance data, `inject()` for context.** Passing through more than two levels is a warning sign.
+- [ ] **Writes never use `switchMap`.** Use `mergeMap` or `concatMap`, plus idempotency keys. Use `exhaustMap` only per order, for payments and refunds.
+- [ ] **Optimistic updates undo by doing the opposite.** Count the writes on the way, and match with the newest server version.
+- [ ] **Saved data is for the browser only.** Restore it after the first render. Do not let the first run overwrite it. Give it a version and a size limit, wrap it in `try`/`catch`, and never trust it for prices.
+- [ ] **Messages between tabs carry only a version number**, not data.
+- [ ] **Filters, sort, search and paging live in the URL.** Paging uses links, not buttons.
+- [ ] **A page provides its own feature store** when the store holds live subscriptions. Then it is destroyed when you leave.
+- [ ] **Use classic NgRx Store only with a named reason**: team size, audit history, time travel or effects across the app.
 
 ## War stories
 
-> **Production war story:** *The cart that cancelled itself.* Before the rewrite, Yash's first SignalStore draft used `switchMap` for add-to-cart. Ishita tapped "+" three times quickly; `switchMap` cancelled the first two requests in the browser, but the server had already received and processed them. The UI showed 1 and the server had 3, which was the same bug the chapter started with, in a new costume. Yash spotted it himself in the network tab, and the operator table above is his. **Lesson:** cancelling an HTTP request stops you *listening*; it doesn't un-send it. Writes use `mergeMap` or `concatMap`, and the client reconciles with the server.
+> **Production war story:** *The cart that cancelled itself.* Before the rewrite, Yash's first SignalStore draft used `switchMap` for add-to-cart. Ishita tapped "+" three times quickly. `switchMap` cancelled the first two requests in the browser. But the server had already received and handled them. The screen showed 1 and the server had 3. It was the same bug the chapter started with, in a new form. Yash found it himself in the network tab, and the operator table above is his.
+>
+> **Lesson:** cancelling an HTTP request stops you *listening*. It does not take the request back. Writes use `mergeMap` or `concatMap`, and the browser matches its data with the server.
 
-Here's what Yash saw in the network tab:
+This is what Yash saw in the network tab:
 
 ```mermaid
 sequenceDiagram
@@ -1197,30 +1301,34 @@ sequenceDiagram
   Note over I,API: the UI shows 1, the server cart has 3
 ```
 
-> **Production war story:** *The effect that ate the cart.* The first version of `CartSync` persisted with a plain `effect(() => write(store.cart()))`. Its first run happened before the snapshot was restored, so it saved an empty cart over every returning shopper's saved one. Badges showed 0 until the API answered, and on Asha's slow connection that was three seconds of "your cart is empty". **Lesson:** effects run once immediately. Gate persistence on a `restored` signal, and read the gate *first* so the effect tracks it.
+> **Production war story:** *The effect that ate the cart.* The first version of `CartSync` saved the cart with a plain `effect(() => write(store.cart()))`. The effect first ran before the saved copy was restored. So it saved an empty cart over every returning shopper's saved one. Badges showed 0 until the API answered. On Asha's slow connection, she saw "your cart is empty" for three seconds.
+>
+> **Lesson:** effects run once at once. Only save after a `restored` signal is true. Read that signal *first*, so the effect tracks it.
 
-> **Production war story:** *The store that became a database.* A pattern many teams report: a Redux-style store grows to hold every server response "so components can share it". Two years later it has hundreds of actions, hand-rolled loading flags for each, cache invalidation bugs everywhere, and a normalisation layer nobody fully understands. Teams that migrate usually move server data to a query library or resource-based reads, and the global store shrinks to a small slice of genuine client state. **Lesson:** server state is a cache. Treat it like one, and keep your global store for what the server doesn't know.
+> **Production war story:** *The store that became a database.* Many teams report this pattern. A Redux-style store grows to hold every server answer "so components can share it". Two years later it has hundreds of actions, a hand-made loading flag for each one, cache bugs everywhere, and a normalising layer that nobody fully understands. Teams that move away usually read server data with a query library or resources. The global store then shrinks to a small amount of real client state.
+>
+> **Lesson:** server state is a cache. Treat it like one. Keep your global store for what the server does not know.
 
 ## Interview corner
 
 **Q: What are the different kinds of state in a frontend app, and where should each live?**
-Server state (a cache: resources, an API-backed store or a query library), client UI state (local signals), form state (forms), URL state (route and query params) and session state (a root service). Most bugs come from storing one kind as another. More in the [Tier 2 bank](#ng-interview-tier2).
+Server state (a cache: use resources, a store over the API, or a query library), client UI state (local signals), form state (forms), URL state (route and query params) and session state (a root service). Most bugs come from storing one kind as if it were another. More in the [Tier 2 bank](#ng-interview-tier2).
 
 **Q: Service with signals, NgRx SignalStore, or classic NgRx Store?**
-Start with a service with signals: private writable, public readonly, intention methods, immutable updates. Move to SignalStore when you repeat entity and async patterns and want composable features. Choose classic Store when you can name the need: many teams, an audit trail, time travel or many cross-cutting effects. See the [Tier 3 bank](#ng-interview-tier3).
+Start with a service with signals: private writable, public read-only, methods with clear names, immutable updates. Move to SignalStore when you repeat the same item and async patterns and want ready features. Choose classic Store when you can name the need: many teams, audit history, time travel or many effects across the app. See the [Tier 3 bank](#ng-interview-tier3).
 
 **Q: How do you implement an optimistic update safely?**
-Apply the change immediately, send the request with an idempotency key, and on failure apply the *inverse* of that one change rather than restoring a snapshot. Count in-flight writes and reconcile with the newest server version only when none remain. Use `mergeMap` or `concatMap`, never `switchMap`. A good [live-coding exercise](#ng-interview-practical).
+Show the change at once. Send the request with an idempotency key. If it fails, do the *opposite* of that one change. Do not restore an old copy. Count the writes on the way. Match with the newest server version only when none are left. Use `mergeMap` or `concatMap`, never `switchMap`. This is a good [live-coding exercise](#ng-interview-practical).
 
 **Q: What's wrong with a service full of public `BehaviorSubject`s?**
-Anyone can call `.next()` from anywhere, so there's no single owner and no traceability. `.value` invites in-place mutation that `OnPush` and signals can't see, and every subscriber needs manual cleanup. Signals with private writers fix all three. See the [Tier 1 bank](#ng-interview-tier1).
+Anyone can call `.next()` from anywhere. So there is no single owner, and you cannot trace who changed it. `.value` invites people to edit data where it is, which `OnPush` and signals cannot see. Every listener must also clean up by hand. Signals with private writers fix all three. See the [Tier 1 bank](#ng-interview-tier1).
 
 **Q: Why should filters live in the URL?**
-Refresh, Back, bookmarks, sharing and crawlers all work for free, and with component input binding they become signal inputs that drive `httpResource` directly, with no store needed.
+Refresh, Back, bookmarks, sharing and search engines all work for free. With component input binding, the filters become signal inputs that feed `httpResource` directly. You need no store.
 
 ## Check your understanding
 
-1. The badge shows 2 and the cart page 3. What's the first question to ask?
+1. The badge shows 2 and the cart page shows 3. What is the first question to ask?
 
 <details><summary>Answer</summary>
 
@@ -1228,27 +1336,27 @@ Refresh, Back, bookmarks, sharing and crawlers all work for free, and with compo
 
 </details>
 
-2. Why does a `switchMap` on add-to-cart leave the server with more items than the screen?
+2. Why can `switchMap` on add-to-cart leave the server with more items than the screen shows?
 
 <details><summary>Answer</summary>
 
-Cancelling stops the browser **listening**; the server has already processed the earlier requests. Writes use `mergeMap` or `concatMap`.
+Cancelling only stops the browser **listening**. The server has already handled the earlier requests. Writes use `mergeMap` or `concatMap`.
 
 </details>
 
-3. An add fails while another add is in flight. Why undo by inverse rather than restoring the snapshot from before the add?
+3. An add fails while another add is still on the way. Why undo by doing the opposite, and not restore the copy from before the add?
 
 <details><summary>Answer</summary>
 
-The snapshot predates the second add too, so restoring it would wipe out a change that's still on its way to succeeding.
+That old copy was made before the second add too. Restoring it would remove a change that is still on its way to success.
 
 </details>
 
-4. Filters for Gopal's order list: a service signal or query params?
+4. Filters for Gopal's order list: a signal in a service, or query params?
 
 <details><summary>Answer</summary>
 
-Query params. They survive a refresh, work with Back and can be shared with a colleague, and they bind straight to signal inputs.
+Query params. They survive a refresh, work with Back, can be shared with a colleague, and bind straight to signal inputs.
 
 </details>
 
@@ -1256,7 +1364,7 @@ Query params. They survive a refresh, work with Back and can be shared with a co
 
 <details><summary>Answer</summary>
 
-When you can name the need: an audit trail, time travel, many teams needing one pattern, or many cross-cutting effects. QuickCart's refunds workflow is the example.
+When you can name the need: audit history, time travel, many teams needing one pattern, or many effects across the app. QuickCart's refunds process is the example.
 
 </details>
 
@@ -1264,16 +1372,16 @@ When you can name the need: an audit trail, time travel, many teams needing one 
 
 1. **Ask "who owns the truth?" first.** Server, client UI, form, URL or session: each has a different home.
 2. **One copy, one owner, many readers.** The badge, mini-cart and cart page read the same signals.
-3. **State flows down, intentions flow up.** No public setters, no public subjects.
-4. **New box, not repacked box.** Immutability is what makes signals and `OnPush` see changes.
-5. **Start local; lift only when shared; inject context instead of drilling it.**
-6. **A service with signals is enough for most apps.** SignalStore adds composable features; classic NgRx earns its place with audit, scale and tooling needs.
-7. **Pick the flattening operator by job**: `switchMap` for reads, `mergeMap` or `concatMap` for writes.
-8. **Optimistic updates roll back by inverse and reconcile by version.**
-9. **Persist in the browser only, after hydration, and never trust persisted prices.** Sync tabs with version hints.
+3. **State goes down, requests for change go up.** No public setters, no public subjects.
+4. **Make a new copy, do not edit the old one.** Immutability lets signals and `OnPush` see changes.
+5. **Start local. Move state up only when it is shared. Inject context instead of passing it down.**
+6. **A service with signals is enough for most apps.** SignalStore adds ready features. Classic NgRx is worth it for audit, team size and tool needs.
+7. **Pick the flattening operator by the job**: `switchMap` for reads, `mergeMap` or `concatMap` for writes.
+8. **Optimistic updates undo by doing the opposite, and match by version.**
+9. **Save only in the browser, after hydration, and never trust saved prices.** Keep tabs in step with version messages.
 10. **The URL is state.** Filters in query params plus `httpResource` need no store at all.
 
-Next: Black Friday arrives, the storefront refreshes every second, and a carousel stops updating after the v22 upgrade. On to [Chapter 11: Change detection internals and zoneless Angular](#ng-change-detection).
+Next: Black Friday arrives. The shop page refreshes every second, and a picture slider stops updating after the v22 upgrade. Go to [Chapter 11: Change detection internals and zoneless Angular](#ng-change-detection).
 
 ## Sources
 
