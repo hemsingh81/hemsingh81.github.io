@@ -2,51 +2,72 @@
 title: Module 18 answers · Identity Protocols (Q851–Q900)
 track: Solution Architect Interview Encyclopedia
 date: 2026-12-11
-summary: Full architectural answers to the Module 18 scenarios on making identity work at production scale: OAuth 2.0 and OpenID Connect flows for each kind of client, token validation, signing-key rollover, caching, lifetimes and revocation, authorisation with claims, policies, RBAC, ABAC and ReBAC, Microsoft Entra Conditional Access, token protection, consent and break-glass, SAML federation, External ID, B2B and SCIM, and managed identities and workload identity federation, each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
+summary: Full architectural answers to the Module 18 scenarios about making identity work at production scale. They cover OAuth 2.0 and OpenID Connect flows for each kind of client, token checks, signing key changes, caching, lifetimes and cancelling tokens, access rules with claims, policies, RBAC, ABAC and ReBAC, Microsoft Entra Conditional Access, token protection, consent and break-glass, SAML federation, External ID, B2B and SCIM, and managed identities and workload identity federation. Each answer gives the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
 ---
 
 ## In short
 
-This page holds the full answers to Module 18 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The questions ask you to run identity as critical infrastructure: OAuth 2.0 grant flows, OpenID Connect and browser sessions; token validation, signing keys, lifetimes and revocation; authorisation models; Microsoft Entra ID controls; federation and external identities; and workload identities.
+This page has the full answers to Module 18 of the [Solution Architect Interview Encyclopedia](#sa-index-4). The questions ask you to treat identity (sign-in and access) as a critical system. The topics are:
+
+- OAuth 2.0 grant flows (ways to get a token), OpenID Connect (sign-in built on OAuth) and browser sessions.
+- Token checks, signing keys, lifetimes and revocation (cancelling a token).
+- Authorisation models (ways to decide who may do what).
+- Microsoft Entra ID controls.
+- Federation (trusting another system's sign-in) and external identities.
+- Workload identities (identities for apps and jobs, not people).
 
 **All 50 answers are here: Q851–Q900.** The next module continues in [Module 19 answers](#sa-m19). The titles are also listed in [Index Part 4](#sa-index-4/h-module-18-authentication-authorization-identity-protocols-q851-q900). Earlier modules: [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers), [Module 3 answers](#sa-m03) (cloud networking and hybrid), [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns), [Module 6 answers](#sa-m06) (messaging and event streaming), [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI), [Module 9 answers](#sa-m09) (.NET runtime and concurrency), [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale), [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases), [Module 15 answers](#sa-m15) (cloud data warehouses, Snowflake and analytics), [Module 16 answers](#sa-m16) (vector databases and hybrid search) and [Module 17 answers](#sa-m17) (data engineering and lakehouse pipelines).
 
-Product behaviour, defaults, limits, versions and dates were checked against Microsoft Learn, the IETF RFCs and the GitHub documentation in December 2026, and the pages relied on are listed under Sources. Where a scenario assumes something the documentation does not confirm, the answer says so. Anything that could not be confirmed is marked "check the current docs", and C#, JSON, HTTP or shell snippets marked "shape only" show the idea rather than a tested script. The security answers describe attacks only as far as needed to defend against them. Timings and volumes not in a scenario are illustrative. No prices are given. All companies and numbers in the scenarios are invented.
+We checked product behaviour, defaults, limits, versions and dates in December 2026. We used Microsoft Learn, the IETF RFCs (internet standard documents) and the GitHub documentation. The pages we used are listed under Sources.
+
+- Some scenarios assume something the documentation does not confirm. The answer says so.
+- Anything we could not confirm is marked "check the current docs".
+- C#, JSON, HTTP or shell snippets marked "shape only" show the idea. They are not tested scripts.
+- The security answers describe attacks only as far as you need to defend against them.
+- Timings and volumes that are not in a scenario are illustrative.
+- No prices are given.
+- All companies and numbers in the scenarios are invented.
 
 ## How each answer is built
 
 | Part | What you get |
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
-| **1. Root cause / core challenge** | What is really happening, the hidden limit or coupling, and how to prove it with a metric, log or query. |
-| **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail, with the exact Azure settings and a short snippet where it helps. |
-| **3. Key trade-offs** | What the fix costs and when you would choose differently. |
-| **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+| **1. Root cause / core challenge** | What is really happening. The hidden limit or link between parts. How to prove it with a metric, log or query. |
+| **2. Production architectural fix** | First reduce the harm, then the lasting fix, then the guardrail (a check that stops it happening again). It gives the exact Azure settings, and a short snippet where it helps. |
+| **3. Key trade-offs** | What the fix costs, and when you would choose differently. |
+| **Follow-up** | The bar-raiser's (strict senior interviewer's) next question, with a 2–3 sentence answer. |
 
-> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
+> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it. Spend two minutes on the fix, in order. Spend 30 seconds on trade-offs. Interviewers notice when you choose a bigger SKU (size or price level) before you name the real limit.
 
 ## OAuth 2.0 grant flows, OpenID Connect and browser sessions (Q851–Q859)
 
 ### Q851. PKCE verifier lost to Android process death
 
-> **Scenario.** A UK retail bank's Android app moved to authorisation code with PKCE through the system browser. Since then 6% of sign-ins fail with invalid_grant, almost all from users who switch to a password manager mid-flow on low-memory phones. What is the root cause, and how do you make the flow survive process death?
+> **Scenario.** A UK retail bank's Android app moved to authorisation code with PKCE through the system browser. Since then, 6% of sign-ins fail with invalid_grant, mostly users who switch to a password manager mid-way on low-memory phones. What is the root cause, and how do you make sign-in survive the app being closed?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Before it opens the Custom Tab, the app creates a `code_verifier` (43 to 128 characters, RFC 7636) and sends only its S256 hash as `code_challenge`. When the redirect comes back, it must send the same verifier with the code.
+The app opens a Custom Tab (a browser window inside the app). Before that, it creates a `code_verifier` (a random secret of 43 to 128 characters, RFC 7636). It sends only the S256 hash (SHA-256 fingerprint) of it, called `code_challenge`. When the browser redirects back, the app must send the same verifier with the code. This method is called PKCE (proof key for code exchange).
 
-The team kept the verifier, `state` and `nonce` in memory, in a singleton or ViewModel. While the user is in the browser and then the password manager, the bank app sits in the background. On a low-memory phone Android kills that process. The App Link then starts a **new process**. Here, either nothing is pending and the app generates a fresh PKCE pair, or the app sends no verifier. RFC 7636 §4.6 says a mismatch MUST return `invalid_grant`, which is exactly the 6%.
+The team kept the verifier, `state` and `nonce` (two other one-time values) only in memory. They used a singleton or ViewModel (objects that live inside the app process).
 
-A second cause can hide behind the first. A retry that resends the same code fails too, because RFC 9700 says codes MUST be invalidated after first use.
+- The user goes to the browser and then the password manager. The bank app now waits in the background.
+- On a low-memory phone, Android kills that process.
+- The App Link (a web link that opens the app) then starts a **new process**.
+- The new process has nothing saved. So the app either creates a new PKCE pair, or sends no verifier.
+- RFC 7636 §4.6 says a mismatch MUST return `invalid_grant`. That is exactly the 6%.
+
+A second cause can hide behind the first. A retry that sends the same code also fails. RFC 9700 says codes MUST stop working after first use.
 
 **How to prove it:**
 
-- **Exit reasons:** log `ActivityManager.getHistoricalProcessExitReasons` (Android 11+) at start-up. Failed sign-ins should line up with low-memory kills.
-- **Process tag:** put the process start time in the flow telemetry. If the process that redeemed the code is not the one that started the flow, the verifier was lost.
+- **Exit reasons:** at start-up, log `ActivityManager.getHistoricalProcessExitReasons` (Android 11+). Failed sign-ins should happen at the same times as low-memory kills.
+- **Process tag:** add the process start time to the sign-in logs. One process may start the sign-in and another may redeem (swap) the code. Then the verifier was lost.
 - **Server side:** logs should show PKCE mismatches, not expired codes.
-- **Repro:** start sign-in, background the app, run `adb shell am kill` on the package, then finish in the browser.
+- **Reproduce it:** start sign-in and put the app in the background. Run `adb shell am kill` on the package. Then finish in the browser.
 
 ```mermaid
 sequenceDiagram
@@ -65,19 +86,26 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Stop the bleeding.** Before redeeming, look the returning `state` up in persisted storage. If no pending flow matches, never redeem the code. Restart the flow once, automatically. The browser's SSO session usually makes the second trip a single tap.
-2. **Persist the pending request.**
-   - Write `state`, `code_verifier`, `nonce`, `redirect_uri` and a timestamp to disk **before** launching the browser.
-   - Encrypt them with a non-exportable Android Keystore key and key the record by `state`.
-   - Give it a 10-minute TTL, which matches RFC 6749's recommended maximum code lifetime, and delete it on first use.
-3. **Use a maintained library, then test it.** AppAuth for Android generates PKCE and receives redirects through `RedirectUriReceiverActivity`. Its README says `AuthState` is the one object you must persist (via `jsonSerializeString`), and the app has to store it. If the identity provider is Entra, MSAL Android is the equivalent. Don't assume either survives process death in your configuration. Prove it with the `am kill` test.
-4. **Harden the redirect.**
-   - Use a verified HTTPS App Link (`assetlinks.json`), not a custom scheme any app can claim.
-   - Route it to one single-task handler activity, so a double tap or relaunch cannot start two redemptions.
-   - Make that handler idempotent per `state`.
-5. **Make retries clean.** On `invalid_grant`, discard the code, clear the pending record, start a fresh flow and say "Let's finish signing you in". Never resubmit a used code.
+1. **Stop the harm now.** Before you redeem a code, look for the returned `state` in saved storage. If no waiting sign-in matches, never redeem the code. Restart the sign-in once, automatically. The browser still has its single sign-on session, so the second try is usually one tap.
+2. **Save the waiting request.**
+   - Write `state`, `code_verifier`, `nonce`, `redirect_uri` and a timestamp to disk **before** you open the browser.
+   - Encrypt them with an Android Keystore key that cannot be exported. Store the record under `state`.
+   - Keep it for 10 minutes. RFC 6749 recommends that as the longest code lifetime. Delete it on first use.
+3. **Use a maintained library, then test it.**
+   - AppAuth for Android creates the PKCE values. It receives redirects through `RedirectUriReceiverActivity`.
+   - Its README says `AuthState` is the one object you must save (with `jsonSerializeString`). Your app has to store it.
+   - If the identity provider (sign-in service) is Entra, MSAL Android does the same job.
+   - Don't assume either one survives a killed process with your settings. Prove it with the `am kill` test.
+4. **Make the redirect safer.**
+   - Use a verified HTTPS App Link (`assetlinks.json`). Do not use a custom scheme, because any app can claim it.
+   - Send it to one single-task handler activity (one screen that only has one copy). Then a double tap or relaunch cannot redeem twice.
+   - Make that handler idempotent (safe to run twice) for each `state`.
+5. **Make retries clean.** On `invalid_grant`:
+   - Throw away the code and clear the saved record.
+   - Start a new sign-in and say "Let's finish signing you in".
+   - Never send a used code again.
 6. **Add guardrails.**
-   - A UI test in CI kills the process mid-flow on a low-RAM emulator profile.
+   - A screen test in CI (the automatic build) kills the process in the middle of sign-in. It runs on a low-memory emulator (virtual phone).
    - A dashboard splits failures by reason.
    - Alert above 1% (an illustrative threshold).
 
@@ -95,70 +123,78 @@ fun onRedirect(state: String, code: String) {
 
 **3. Key trade-offs**
 
-- **Persisting the verifier on disk** widens exposure slightly. It is one-time, short-lived and useless without the code, so Keystore encryption and a TTL are proportionate.
-- **An automatic restart** hides a real cause if it loops. Allow one restart, then show an error with a support code.
-- **App Links** need `assetlinks.json` hosted and verified. Keep a fallback page.
+- **Saving the verifier on disk** adds a little risk. It works only once, lives a short time and is useless without the code. So Keystore encryption and a time limit are enough.
+- **An automatic restart** can hide a real problem if it repeats again and again. Allow one restart. Then show an error with a support code.
+- **App Links** need the `assetlinks.json` file to be hosted and verified. Keep a backup web page.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not drop PKCE for these phones and rely on `state` alone?
+> **Follow-up:** Why not remove PKCE for these phones and use only `state`?
 >
-> **Quick answer:** `state` stops CSRF, not an intercepted code redeemed by another app, and RFC 9700 says public clients MUST use PKCE. Persist the verifier; don't weaken the binding.
+> **Quick answer:** `state` stops CSRF (a fake request from another site). It does not stop another app that steals the code and redeems it. RFC 9700 says public clients (apps that cannot keep a secret) MUST use PKCE, so save the verifier.
 
 > 🔗 **Go deeper:** [Mobile apps: the system browser, claimed links and the broker](#sec-oauth-flows/h-mobile-apps-the-system-browser-claimed-links-and-the-broker) · [Authorization Code with PKCE, step by step](#sec-oauth-flows/h-authorization-code-with-pkce-step-by-step)
 
 ### Q852. Stolen code injected past a client secret
 
-> **Scenario.** A pen tester lifts an authorisation code from a mortgage lender's proxy logs, injects it into their own browser session, and lands in a broker's account. The broker portal is a confidential client with a client secret, so the team skipped PKCE. Why was the secret not enough, and what does RFC 9700 expect instead?
+> **Scenario.** A security tester takes an authorisation code from a home loan company's proxy logs, puts it into their own browser session. They enter a broker's account. The broker website is a confidential client with a client secret, so the team skipped PKCE. Why was the secret not enough, and what does RFC 9700 expect?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-This is **authorisation code injection** (RFC 9700 §4.5). The attacker never needs the client secret, because the attacker never calls the token endpoint. The legitimate portal does:
+This is **authorisation code injection** (RFC 9700 §4.5). The attacker puts a stolen code into their own session. The attacker never needs the client secret, because the attacker never calls the token endpoint (the address that gives out tokens). The real portal does it for them:
 
-- The attacker starts a normal sign-in in their own browser, so the portal sets a `state` cookie bound to the attacker's session.
-- At the callback, the attacker swaps in the stolen code.
-- The portal checks `state` (valid, because it is the attacker's own), then redeems the code with **its own secret**.
+- The attacker starts a normal sign-in in their own browser. The portal sets a `state` cookie for the attacker's session.
+- At the callback (the return address), the attacker swaps in the stolen code.
+- The portal checks `state`. It is valid, because it is the attacker's own.
+- The portal then redeems the code with **its own secret**.
 - The portal gets the broker's tokens and creates a session for the attacker.
 
-The secret proves **which client** is redeeming. It does not prove that this code belongs to **this browser transaction**. RFC 9700 notes that even asymmetric client authentication does not stop the attack, because the legitimate client is the one authenticating. `state` doesn't help either. It protects the victim from CSRF, not the client from a swapped code.
+The secret proves **which client** is redeeming. It does not prove that this code belongs to **this browser's sign-in**.
 
-RFC 9700 expects a per-transaction binding:
+- RFC 9700 says even client authentication with a key pair does not stop the attack. The real client is the one signing in to the server.
+- `state` does not help either. It protects the user from CSRF. It does not protect the client from a swapped code.
 
-- Public clients MUST use PKCE. For confidential clients PKCE is RECOMMENDED. Confidential OpenID Connect clients MAY use `nonce` instead, with the extra precautions in §4.5.3.2.
-- Authorisation servers MUST support PKCE, MUST enforce `code_verifier` when a challenge was sent, and must reject a verifier when no challenge was sent (downgrade protection).
-- With PKCE, the stolen code is bound to the broker's `code_challenge`. The attacker's session holds a different verifier, so redemption fails.
+RFC 9700 expects something that ties the code to one sign-in attempt:
 
-Also check one-time use and code lifetime: the code was still redeemable after it reached a log.
+- Public clients MUST use PKCE. For confidential clients (server apps that can keep a secret), PKCE is RECOMMENDED. Confidential OpenID Connect clients MAY use `nonce` instead, with the extra care in §4.5.3.2.
+- Authorisation servers (token services) MUST support PKCE. They MUST require `code_verifier` when a challenge was sent. They must reject a verifier when no challenge was sent. This stops a downgrade (someone switching the protection off).
+- With PKCE, the stolen code is tied to the broker's `code_challenge`. The attacker's session has a different verifier. So the swap fails.
+
+Also check that a code works only once, and how long it lives. This code still worked after it reached a log.
 
 **How to prove it:**
 
-- **Sign-in logs:** find redemptions where the client IP or user agent at the callback differs from the one at `/authorize` for the same code.
-- **Proxy logs:** grep them for `code=` in callback URLs.
-- **Configuration:** confirm that `UsePkce` was turned off, or that a hand-rolled client never sent `code_challenge`.
+- **Sign-in logs:** for the same code, compare `/authorize` and the callback. Find cases where the client IP or user agent (browser name) is different.
+- **Proxy logs:** search them for `code=` in callback addresses.
+- **Settings:** check if `UsePkce` was turned off. Or check if a home-made client never sent `code_challenge`.
 
 **2. Production architectural fix**
 
-1. **Contain.**
-   - Revoke the broker's sessions and refresh tokens, and review other accounts seen in the same logs.
-   - Purge or restrict the proxy logs that hold codes.
+1. **Limit the harm.**
+   - Cancel the broker's sessions and refresh tokens (long-life tokens that get new ones).
+   - Check other accounts seen in the same logs.
+   - Delete the proxy logs that hold codes, or limit who can read them.
    - Treat it as a security incident.
-2. **Turn PKCE on for the confidential client.** ASP.NET Core's `OpenIdConnectOptions.UsePkce` defaults to `true` for code flow, so find out who disabled it and why. Keep the secret: client authentication and PKCE solve different problems. Better still, replace the secret with a certificate or a federated credential.
-3. **Validate `nonce` as well**, since this is an OIDC sign-in. Check it against the session that started the flow.
-4. **Harden the authorisation server**, as RFC 9700 and RFC 6749 require:
-   - exact redirect URI matching;
-   - codes invalidated on first use, and tokens already issued from a replayed code revoked (a SHOULD in RFC 9700);
+2. **Turn PKCE on for the confidential client.**
+   - In ASP.NET Core, `OpenIdConnectOptions.UsePkce` is `true` by default for code flow. So find out who turned it off and why.
+   - Keep the secret. Client authentication and PKCE solve different problems.
+   - Even better, replace the secret with a certificate or a federated credential (trust with no stored secret).
+3. **Check `nonce` as well**, because this is an OIDC sign-in. Compare it with the session that started the sign-in.
+4. **Make the authorisation server stronger**, as RFC 9700 and RFC 6749 require:
+   - redirect addresses must match exactly;
+   - a code stops working on first use. If a code is used again, cancel the tokens already given for it (a SHOULD in RFC 9700);
    - short code lifetimes (RFC 6749 recommends 10 minutes at most);
-   - PKCE downgrade checks.
+   - checks against PKCE downgrade.
 5. **Keep codes out of logs.**
-   - Prefer `response_mode=form_post`, so the code travels in a POST body rather than the URL (RFC 9700 §4.3).
+   - Prefer `response_mode=form_post`. Then the code travels in the body of a POST request, not in the address (RFC 9700 §4.3).
    - Set `Referrer-Policy: no-referrer` on the callback.
-   - Redact `code`, `state`, `id_token` and `access_token` in proxy, WAF and APM logs.
+   - Hide `code`, `state`, `id_token` and `access_token` in proxy, WAF (web firewall) and APM (app monitoring) logs.
 6. **Add guardrails.**
-   - An integration test confirms that a code from session A fails in session B.
-   - A config policy fails the build if `UsePkce = false`.
-   - A log-scanning rule alerts on `code=` patterns.
+   - A test confirms that a code from session A fails in session B.
+   - A settings rule fails the build if `UsePkce = false`.
+   - A log search rule alerts when it sees `code=`.
 
 ```csharp
 // shape only - check the current docs
@@ -176,125 +212,160 @@ builder.Services.Configure<OpenIdConnectOptions>(
 
 | Control | Stops injection? | Cost |
 |---|---|---|
-| Client secret or certificate | No | Proves the client only |
-| PKCE | Yes, checked by the server | One parameter; almost free |
-| `nonce` only | Yes, but only after redemption, and only if the client checks it | Tokens are issued before the check fails |
-| `form_post` and log redaction | Reduces leaks | Proxy and WAF rule work |
+| Client secret or certificate | No | Only proves who the client is |
+| PKCE | Yes. The server checks it | One extra value. Almost free |
+| `nonce` only | Yes, but only after the code is redeemed, and only if the client checks it | Tokens are given out before the check fails |
+| `form_post` and hiding values in logs | Fewer leaks | Work on proxy and WAF rules |
 
-Choose `nonce` alone only where the authorisation server cannot do PKCE. Otherwise use both.
+Use `nonce` alone only when the authorisation server cannot do PKCE. In all other cases use both.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Does sender-constraining the tokens with DPoP make PKCE redundant here?
+> **Follow-up:** DPoP ties a token to the client's key. Does that make PKCE unnecessary here?
 >
-> **Quick answer:** No. In this attack the portal itself redeems the code, so any DPoP key would be the portal's key and the tokens would be validly bound. PKCE binds the code to the transaction. DPoP binds the token to a key. They address different steps.
+> **Quick answer:** No. In this attack the portal itself redeems the code, so the DPoP key would be the portal's key and the tokens would be valid. PKCE ties the code to one sign-in, and DPoP ties the token to a key.
 
 > 🔗 **Go deeper:** [Authorization Code with PKCE, step by step](#sec-oauth-flows/h-authorization-code-with-pkce-step-by-step) · [Q497. SignalR access tokens leaking into logs](#sa-m10/h-q497-signalr-access-tokens-leaking-into-logs)
 
 ### Q853. Implicit grant tokens leaking from a partner SPA
 
-> **Scenario.** A travel marketplace's partner SPA still uses the implicit grant, and a review finds access tokens in browser history and an analytics vendor's logs. RFC 9700 says SHOULD NOT, and RFC 10017 now ranks the alternatives. Do you move to authorisation code with PKCE in the browser, a token-mediating backend or a full BFF?
+> **Scenario.** A travel marketplace's partner web app still uses the implicit grant. A review finds access tokens in browser history and an analytics supplier's logs. RFC 9700 says SHOULD NOT, and RFC 10017 ranks the other options. Do you use code with PKCE in the browser, a backend that hands out tokens, or a full BFF?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The implicit grant returns the access token in the redirect URL's fragment, so the token lands wherever the URL goes:
+The implicit grant (an old flow) returns the access token in the fragment (the part after `#`) of the redirect address. So the token goes wherever the address goes:
 
-- **Browser history.** RFC 9700 §4.3 lists history as a leak path.
-- **Analytics scripts.** The tag reads `location.href`, fragment included. Browsers strip fragments from `Referer`, so the vendor leak points to the script, not the header.
-- **Any third-party script** on the page.
+- **Browser history.** RFC 9700 §4.3 lists history as a way tokens leak.
+- **Analytics scripts.** The script reads `location.href`, and that includes the fragment. Browsers remove fragments from the `Referer` header. So the supplier leak comes from the script, not the header.
+- **Any script from another company** on the page.
 
-The rules have caught up:
+The rules now say this clearly:
 
-- **RFC 9700** (January 2025) says clients SHOULD NOT use the implicit grant and SHOULD use response type `code`.
-- **RFC 10017** (BCP 212, August 2026) is now published. It says browser-based clients MUST use the authorisation code grant and that servers MUST issue access tokens only from the token endpoint.
-- RFC 10017 presents three patterns "in decreasing order of security": **BFF**, then **token-mediating backend**, then **browser-based OAuth client**. It strongly recommends the BFF for business and sensitive applications.
+- **RFC 9700** (January 2025) says clients SHOULD NOT use the implicit grant. They SHOULD use response type `code`.
+- **RFC 10017** (BCP 212, August 2026) is now published. It says apps in a browser MUST use the authorisation code grant. Servers MUST give out access tokens only from the token endpoint.
+- RFC 10017 shows three patterns "in decreasing order of security" (safest first):
+  1. **BFF** (backend for frontend): your own server keeps the tokens and makes the calls.
+  2. **Token-mediating backend:** your server gets the tokens and passes access tokens to the browser.
+  3. **Browser-based OAuth client:** the browser does everything.
+- It strongly recommends the BFF for business and sensitive apps.
 
-The core trade-off is what an XSS attacker can do. RFC 10017 §8 concludes that no browser storage option fully prevents token theft once attacker code runs. A browser-only client can also be made to run a fresh flow. Only a BFF keeps tokens out of reach.
+The main question is what an XSS attacker (someone who runs their script on your page) can do.
+
+- RFC 10017 §8 says no browser storage fully stops token theft once attacker code runs.
+- A browser-only app can also be made to start a new sign-in for the attacker.
+- Only a BFF keeps tokens out of reach.
 
 **How to prove it:**
 
-- Search the analytics exports and browser-history samples for `access_token=`.
-- Decode a few tokens: check `aud`, `scp` and `exp`, and whether they carry personal data.
-- Confirm in the app registration that implicit issuance of access tokens is enabled.
+- Search the analytics exports and browser history samples for `access_token=`.
+- Decode a few tokens. Check `aud` (who it is for), `scp` (permissions) and `exp` (end time). Check if they hold personal data.
+- Check in the app registration that the implicit grant may issue access tokens.
 
 **2. Production architectural fix**
 
-1. **Contain.**
-   - Have the vendor purge the affected logs.
-   - Strip fragments and query strings from the analytics configuration.
-   - Assess any personal data in the token claims as a data incident.
-   - Implicit flow issues no refresh tokens, and Entra access tokens last 60–90 minutes by default, so old copies are already expired. The exposure is the claims and the live window, not long-term access.
-2. **Recommend a BFF.** A partner portal moves bookings and commercial data, which is RFC 10017's "business application" case.
-   - A small ASP.NET Core or YARP backend on App Service or Container Apps becomes the confidential client. It uses code flow with PKCE, a certificate credential, and a distributed token cache through Microsoft.Identity.Web.
-   - The SPA gets a `__Host-` cookie: `HttpOnly`, `Secure`, `SameSite=Strict` or `Lax`. All API calls go through same-origin `/api/*`.
-   - Add CSRF protection on state-changing calls (a custom header plus an origin check).
-3. **Cut over safely.**
-   - Ship the BFF beside the old flow and move partners in cohorts.
-   - Then **turn off implicit access-token issuance** in the app registration. If the SPA keeps a `spa` redirect URI for the transition, remove it at the end.
-4. **Fallbacks.**
-   - Choose a **token-mediating backend** only if a hard constraint blocks proxying, for example partner APIs that must be called cross-origin from the browser at high volume. RFC 10017 says it exposes access tokens to theft.
-   - Choose a **browser-only client** (MSAL.js, code flow with PKCE) only for low-risk, read-only apps. Entra limits `spa` refresh tokens to 24 hours. Add DPoP where the server supports it.
+1. **Limit the harm.**
+   - Ask the supplier to delete the affected logs.
+   - Remove fragments and query strings in the analytics settings.
+   - If the token claims (facts inside the token) hold personal data, handle it as a data incident.
+   - Implicit flow gives no refresh tokens. Entra access tokens last 60–90 minutes by default, so old copies have already expired. The risk is the data in the claims and the short live time, not long-term access.
+2. **Recommend a BFF.** A partner portal moves bookings and business data. That is RFC 10017's "business application" case.
+   - A small ASP.NET Core or YARP backend runs on App Service or Container Apps. It becomes the confidential client.
+   - It uses code flow with PKCE, a certificate, and a shared token cache through Microsoft.Identity.Web.
+   - The SPA (single-page app) gets a `__Host-` cookie: `HttpOnly`, `Secure`, `SameSite=Strict` or `Lax`.
+   - All API calls go through `/api/*` on the same site.
+   - Add CSRF protection on calls that change data (a custom header plus a check of the origin, the calling site).
+3. **Switch over safely.**
+   - Release the BFF next to the old flow. Move partners in small groups.
+   - Then **turn off implicit access tokens** in the app registration.
+   - If the SPA keeps a `spa` redirect address during the move, remove it at the end.
+4. **Other options.**
+   - Choose a **token-mediating backend** only if something truly stops you from passing calls through your server. One example is partner APIs that the browser must call directly, at high volume. RFC 10017 says it leaves access tokens open to theft.
+   - Choose a **browser-only client** (MSAL.js, code flow with PKCE) only for low-risk, read-only apps. Entra limits `spa` refresh tokens to 24 hours. Add DPoP (tokens tied to a key) where the server supports it.
 5. **Add guardrails.**
-   - A strict CSP, `Referrer-Policy: no-referrer` and a third-party script allow-list.
-   - A scheduled Microsoft Graph query that alerts on any app registration with implicit access-token issuance enabled.
+   - A strict CSP (content security policy), `Referrer-Policy: no-referrer` and a list of allowed outside scripts.
+   - A scheduled Microsoft Graph query. It alerts when any app registration allows implicit access tokens.
 
 **3. Key trade-offs**
 
-| Pattern | XSS consequence | Cost |
+| Pattern | What an XSS attack can do | Cost |
 |---|---|---|
-| BFF | Attacker acts through the session while the tab is open; no tokens leave | A backend to run and scale; one extra hop |
-| Token-mediating backend | Access tokens can be stolen; refresh tokens stay server-side | A backend plus token exposure |
-| Browser-only client | Tokens stolen, or a new flow run | Cheapest; weakest |
+| BFF | The attacker can act through the session while the tab is open. No tokens leave | A backend to run and scale. One extra network step |
+| Token-mediating backend | Access tokens can be stolen. Refresh tokens stay on the server | A backend, and tokens still exposed |
+| Browser-only client | Tokens are stolen, or a new sign-in is run | Cheapest. Weakest |
 
-The BFF's latency and hosting cost are small next to a partner-data breach. Stay with browser-only only when the API is low value and the team cannot run a backend.
+The BFF adds some delay and hosting cost. That is small next to a leak of partner data. Stay with browser-only only when the API has low value and the team cannot run a backend.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The partners want to call your API from their own backends too. Does the BFF block that?
+> **Follow-up:** The partners also want to call your API from their own servers. Does the BFF block that?
 >
-> **Quick answer:** No. The BFF serves your SPA only. Partner servers use client credentials with their own app registrations, or federated credentials, against the same API. Validate the token's `azp` or `appid` claim so each channel gets its own permissions.
+> **Quick answer:** No, the BFF serves only your SPA. Partner servers use client credentials (app sign-in with no user) with their own app registrations, or federated credentials, against the same API. Check the token's `azp` or `appid` claim, so each caller gets its own permissions.
 
 > 🔗 **Go deeper:** [Why the implicit grant is dead](#sec-oauth-flows/h-why-the-implicit-grant-is-dead) · [The BFF and token-handler pattern](#sec-oauth-flows/h-the-bff-and-token-handler-pattern-tokens-never-reach-the-browser) · [Q231. Token theft from local storage and the BFF fix](#sa-m05/h-q231-token-theft-from-local-storage-and-the-bff-fix)
 
 ### Q854. New confidential client per call throttles token requests
 
-> **Scenario.** A logistics firm's 2,000 AKS pods use client-credentials tokens, and every outbound call builds a new confidential client and fetches a fresh token. At the 08:00 dispatch peak, token requests start being throttled and dispatch APIs fail. What is the root cause, and how do you design token acquisition and caching across the estate?
+> **Scenario.** A delivery company's 2,000 AKS pods use client credentials tokens, and every outgoing call builds a new client and gets a new token. At the 08:00 peak, token requests are limited and dispatch APIs fail. What is the root cause, and how do you design getting and caching tokens across all services?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-MSAL's token cache lives **inside** the `ConfidentialClientApplication` instance. Build a new one per call and every `AcquireTokenForClient` is a cache miss and a round trip to Entra. The MSAL docs say plainly: keep the app as a singleton, or customise cache serialisation if you must re-create it. Azure Identity gives the same warning: a high-volume app that doesn't reuse credentials may get HTTP 429s from Entra.
+MSAL is Microsoft's sign-in library. Its token cache lives **inside** the `ConfidentialClientApplication` object. If you build a new one for each call, every `AcquireTokenForClient` misses the cache. It then makes a network trip to Entra.
 
-The arithmetic (illustrative):
+- The MSAL docs say clearly: keep one copy of the app object (a singleton). If you must create it again, set up your own cache storage.
+- Azure Identity gives the same warning. A busy app that does not reuse credential objects may get HTTP 429 (too many requests) from Entra.
 
-- **Per call:** 2,000 pods × 15 outbound calls per second = 30,000 token requests per second at peak.
-- **Cached:** with one token per pod per downstream API (say 3), each lasting 60–90 minutes, that becomes about 6,000 requests an hour, under 2 per second.
+The maths (illustrative), first with no cache:
 
-The peak makes it worse. If pods scale out or roll at 08:00, they all start cold together. Entra randomises token lifetimes to spread demand, but a per-call pattern defeats that.
+- 2,000 pods × 15 outbound calls per second = 30,000 token requests per second at peak.
+
+With a cache:
+
+- Each pod keeps one token for each API it calls (say 3).
+- Each token lasts 60–90 minutes.
+- That is about 6,000 requests an hour, under 2 per second.
+
+The peak makes it worse. Pods may be added or restarted at 08:00. Then they all start with an empty cache at the same time. Entra gives tokens slightly random lifetimes to spread the load. Getting a new token on every call removes that benefit.
 
 **How to prove it:**
 
-- Log `AuthenticationResultMetadata.TokenSource` and `DurationInHttpInMs`. Cache hits will be near zero.
-- Entra sign-in logs for the service principal will show requests in line with call volume, not pod count.
-- The 429 responses carry `Retry-After`.
+- Log `AuthenticationResultMetadata.TokenSource` and `DurationInHttpInMs`. You will see almost no cache hits.
+- Entra sign-in logs for the service principal (the app's identity) will show requests that grow with call volume, not with pod count.
+- The 429 responses have a `Retry-After` header (how long to wait).
 
 **2. Production architectural fix**
 
-1. **Mitigate today.**
-   - Hot-fix the client into a DI singleton.
-   - Honour `Retry-After` on 429. MSAL itself only retries once on 5xx; 429 handling is yours. Add full jitter and a circuit breaker so callers fail fast instead of stampeding.
-   - Pause the 08:00 scale-out burst or stagger it.
-2. **One credential per identity per process.** Use Microsoft.Identity.Web (`IAuthorizationHeaderProvider` or `IDownstreamApi`) with `AddInMemoryTokenCaches`. The docs call that suitable for production for app-only tokens. If you use plain MSAL, use `WithCacheOptions(CacheOptions.EnableSharedCacheOptions)`. Use a tenant-specific authority, never `common`.
-3. **A per-pod cache is usually enough.** Client-credential tokens are small and few: one per client ID, tenant and resource. A distributed L2 (Azure Managed Redis) cuts cold starts when KEDA churns pods, but it adds a dependency and puts bearer tokens in a shared store. Add it only if cold-start bursts still throttle after step 2, and encrypt the entries.
-4. **Refresh ahead, with jitter.** Azure SDK clients and the MSAL cache refresh proactively at the token's `RefreshOn` time. For hand-rolled callers, refresh at a random point in the last 10–20% of the lifetime (illustrative). Warm the token before the readiness probe passes, so no request waits on Entra.
-5. **Move to AKS Workload ID.** Swap client secrets for federated credentials: label pods `azure.workload.identity/use: "true"` and annotate the service account with the client ID. The webhook injects `AZURE_FEDERATED_TOKEN_FILE`. Kubernetes refreshes that file in place, so re-read it on each exchange, which the libraries do for you. Token caching still matters, because each exchange is still a call to Entra.
+1. **Reduce the harm today.**
+   - Quickly fix the code so the client is a DI (dependency injection) singleton.
+   - Obey `Retry-After` on 429. MSAL itself retries only once on 5xx errors. You must handle 429 yourself.
+   - Add full jitter (random wait times) and a circuit breaker (stop calling for a while). Then callers fail fast and do not all retry together.
+   - Pause the 08:00 scale-out, or add pods a few at a time.
+2. **Use one credential object per identity in each process.**
+   - Use Microsoft.Identity.Web (`IAuthorizationHeaderProvider` or `IDownstreamApi`) with `AddInMemoryTokenCaches`. The docs say this is fine for production for app-only tokens.
+   - If you use plain MSAL, use `WithCacheOptions(CacheOptions.EnableSharedCacheOptions)`.
+   - Use an authority (sign-in address) for your own tenant, never `common`.
+3. **A cache in each pod is usually enough.**
+   - Client credential tokens are small and few: one per client ID, tenant and resource.
+   - A shared second-level (L2) cache, Azure Managed Redis, helps when KEDA (autoscaler) adds and removes pods often.
+   - But it adds another system to depend on. It also puts bearer tokens (anyone holding one can use it) in a shared store.
+   - Add it only if new pods still get throttled after step 2. Encrypt the entries.
+4. **Renew early, at random times.**
+   - Azure SDK clients and the MSAL cache renew a token early, at its `RefreshOn` time.
+   - For your own code, renew at a random point in the last 10–20% of the lifetime (illustrative).
+   - Get the token before the pod says it is ready. Then no request waits for Entra.
+5. **Move to AKS Workload ID** (pods sign in with no secret).
+   - Replace client secrets with federated credentials.
+   - Label pods `azure.workload.identity/use: "true"`. Add the client ID as a note on the service account.
+   - The webhook (automatic step in AKS) sets `AZURE_FEDERATED_TOKEN_FILE`.
+   - Kubernetes updates that file while the pod runs. So read it again on each token exchange. The libraries do this for you.
+   - You still need token caching, because each exchange is still a call to Entra.
 6. **Add guardrails.**
-   - An analyser or code-review rule bans `ConfidentialClientApplicationBuilder.Create` outside the composition root.
-   - A dashboard tracks cache-hit ratio per service, with an alert below 95% (illustrative).
-   - Load-test 2× the dispatch peak with cold pods.
+   - A code check or review rule bans `ConfidentialClientApplicationBuilder.Create` outside the app's set-up code.
+   - A dashboard shows the cache hit rate for each service. Alert below 95% (illustrative).
+   - Load test with 2× the dispatch peak, with new, empty pods.
 
 ```csharp
 // shape only - check the current docs
@@ -311,45 +382,52 @@ var r = await cca.AcquireTokenForClient(new[] { "api://dispatch/.default" })
 
 **3. Key trade-offs**
 
-- **Per-pod memory cache:** simplest and no new dependency. The cost is one fetch per pod per resource per lifetime, which is fine for 2,000 pods.
-- **Distributed cache:** fewer cold-start calls, but Redis latency, a single point of failure and shared bearer tokens. Use an L1/L2 design if you need it.
-- **Long `Retry-After` waits:** these protect Entra but stall dispatch. Pair them with refresh-ahead so a valid token is already in hand.
-- **Workload ID:** removes the secrets. It is limited to 20 federated credentials per managed identity, and AKS identity bindings help at multi-cluster scale.
+- **Memory cache in each pod:** the simplest, with nothing new to depend on. The cost is one fetch per pod, per API, per token lifetime. That is fine for 2,000 pods.
+- **Shared cache:** fewer calls when pods start. But you add Redis delay, one point that can fail for everyone, and shared bearer tokens. If you need it, use L1/L2 (memory first, then Redis).
+- **Long `Retry-After` waits:** these protect Entra but stop dispatch. Renew early too, so you already have a valid token.
+- **Workload ID:** removes the secrets. The limit is 20 federated credentials per managed identity. AKS identity bindings help when you have many clusters.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just ask Microsoft to raise the throttling limit?
+> **Follow-up:** Why not just ask Microsoft to raise the request limit?
 >
-> **Quick answer:** Entra limits protect a shared service, and the docs treat "call too often" as a caching bug, not a quota problem. With a cache you need a few thousand tokens an hour, not tens of thousands a second. Fix the pattern, then load-test it.
+> **Quick answer:** Entra limits protect a shared service, and the docs treat "calls too often" as a caching bug, not a limit problem. With a cache you need a few thousand tokens an hour, not tens of thousands a second. Fix the code, then load test it.
 
 > 🔗 **Go deeper:** [Client credentials: when there's no user](#sec-oauth-flows/h-client-credentials-when-there-s-no-user) · [7. AKS: Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod) · [Q465. HttpClient per call exhausts sockets on AKS](#sa-m10/h-q465-httpclient-per-call-exhausts-sockets-on-aks)
 
 ### Q855. On-behalf-of interaction required surfacing as a 500
 
-> **Scenario.** A health insurer's claims SPA calls a middle-tier API, which uses on-behalf-of to reach a payments API. After a new Conditional Access policy requires MFA for the payments API only, the OBO call fails with interaction_required and users see a generic 500. Walk me through the error and how the claims challenge reaches the browser.
+> **Scenario.** A health insurer's claims web app calls a middle API, which uses on-behalf-of (acting for the user) to call a payments API. A new Conditional Access rule requires MFA only for payments. The call fails with interaction_required, and users see a plain 500 error. Explain the error and how the claims challenge reaches the browser.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The user signed in to the SPA without MFA, so token A (audience: the middle tier) carries no MFA claim. The middle tier exchanges token A for a payments token through OBO. At that moment Entra evaluates the new policy for the **payments** resource.
+The user signed in to the SPA without MFA (a second proof step). So token A carries no MFA claim. Token A's audience (who it is for) is the middle API. The middle API swaps token A for a payments token through on-behalf-of (OBO). At that moment Entra checks the new policy for the **payments** resource.
 
-- The middle tier cannot prompt anyone.
-- Entra returns `interaction_required` (for example `AADSTS50079`) plus a `claims` value naming what is missing. Learn's example carries a `polids` claim.
-- MSAL.NET throws `MsalUiRequiredException`, and its `Claims` property holds that JSON.
-- The API's catch-all turns it into a 500, so the SPA never learns that a step-up would fix it.
+- The middle API cannot show the user any prompt.
+- Entra returns `interaction_required` (for example `AADSTS50079`). It adds a `claims` value that says what is missing. Learn's example carries a `polids` claim.
+- MSAL.NET throws `MsalUiRequiredException`. Its `Claims` property holds that JSON.
+- The API's catch-all error handler turns it into a 500. So the SPA never learns that a step-up (one more proof step) would fix it.
 
-Microsoft's contract is explicit. The middle tier should reply **401** with a `WWW-Authenticate` header carrying the error and the claims challenge. The client clears its cached token, gets a new one with the `claims` parameter, and does not retry with the old token. The claims-challenge format is:
+Microsoft states clearly what should happen:
+
+- The middle API should reply **401** with a `WWW-Authenticate` header. The header carries the error and the claims challenge (the list of what is missing).
+- The client removes its cached token.
+- It gets a new one with the `claims` parameter.
+- It does not retry with the old token.
+
+The claims challenge has this format:
 
 - `Bearer` scheme;
 - `error="insufficient_claims"`;
-- `claims` as base64 of the claims JSON;
+- `claims` as base64 text of the claims JSON;
 - an `authorization_uri`.
 
 **How to prove it:**
 
 - The API logs show `MsalUiRequiredException` with a non-empty `Claims` on the OBO call.
-- The Entra sign-in logs show the payments resource failing with a Conditional Access interrupt for the same correlation ID.
+- The Entra sign-in logs show the payments resource failing with a Conditional Access stop, for the same correlation ID (request tracking ID).
 
 ```mermaid
 sequenceDiagram
@@ -371,18 +449,24 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Map the exception, don't swallow it.** Catch `MsalUiRequiredException` around OBO and return 401 with the challenge. Microsoft.Identity.Web has `ReplyForbiddenWithWwwAuthenticateHeader`, but its API docs say it sends a **403**, while the claims-challenge doc requires 401. Pick one contract, document it and test it from the SPA.
-2. **Expose the header across origins.** If the SPA and API are on different origins, add `Access-Control-Expose-Headers: WWW-Authenticate`. Otherwise the SPA's JavaScript cannot read the header and will see a bare 401.
+1. **Turn the exception into a clear reply. Do not hide it.**
+   - Catch `MsalUiRequiredException` around the OBO call and return 401 with the challenge.
+   - Microsoft.Identity.Web has `ReplyForbiddenWithWwwAuthenticateHeader`. But its API docs say it sends a **403**, while the claims challenge document requires 401.
+   - Pick one rule, write it down and test it from the SPA.
+2. **Let the SPA read the header from another origin.** The SPA and API may be on different origins (site addresses). Then add `Access-Control-Expose-Headers: WWW-Authenticate`. If you don't, the SPA's JavaScript cannot read the header and sees only a plain 401.
 3. **Handle it in the SPA.**
-   - Parse the header and base64-decode the claims.
-   - Call `acquireTokenPopup` or `acquireTokenRedirect` for **the middle tier's scope** with `claims` set.
+   - Read the header and decode the base64 claims.
+   - Call `acquireTokenPopup` or `acquireTokenRedirect` for **the middle API's scope** (permission), with `claims` set.
    - Retry once.
-   - Popups must start from a user gesture, so show a "Verify to continue" button. Use redirect when the page state can be restored.
-4. **Declare capability.** Set `clientCapabilities: ["CP1"]` in MSAL.js and request `xms_cc` as an optional claim on the API. The API can then send challenges only to clients that understand them, and CAE challenges follow the same path.
-5. **Step up only where needed.** Consider a Conditional Access **authentication context** on the payment action instead of the whole payments resource. The API then checks the `acrs` claim and challenges only for "pay".
+   - A popup must start from a user click. So show a "Verify to continue" button. Use a redirect when the page can be restored.
+4. **Say what the client can handle.**
+   - Set `clientCapabilities: ["CP1"]` in MSAL.js.
+   - Ask for `xms_cc` as an optional claim on the API.
+   - Then the API sends challenges only to clients that understand them. CAE (continuous access evaluation, live token cancelling) challenges work the same way.
+5. **Ask for more proof only where needed.** Think about a Conditional Access **authentication context** (a label on one action) on the payment action, not on the whole payments resource. The API then checks the `acrs` claim and challenges only for "pay".
 6. **Add guardrails.**
-   - A contract test checks that the middle tier never turns `MsalUiRequiredException` into a 5xx.
-   - A synthetic user without MFA runs the payment journey every hour.
+   - A test checks that the middle API never turns `MsalUiRequiredException` into a 5xx error.
+   - A test user without MFA runs the payment steps every hour.
    - Run new CA policies in report-only mode first.
 
 ```csharp
@@ -399,34 +483,41 @@ catch (MsalUiRequiredException ex) when (!string.IsNullOrEmpty(ex.Claims))
 
 **3. Key trade-offs**
 
-- **Popup:** keeps the SPA's state, but it is blocked without a user gesture. **Redirect:** always works, but the app must save and restore its state.
-- **MFA at sign-in for everyone:** no challenge plumbing, but friction for users who never pay.
-- **Authentication context:** the most precise option, but it needs claim checks in the API and policy work in Entra.
-- **401 versus the library's 403:** 401 matches Microsoft's claims-challenge contract and RFC 6750. Be consistent so the SPA has one code path.
+- **Popup:** keeps the SPA's state, but the browser blocks it without a user click. **Redirect:** always works, but the app must save and restore its state.
+- **MFA at sign-in for everyone:** no challenge code to build, but it annoys users who never pay.
+- **Authentication context:** the most exact choice. But it needs claim checks in the API and policy work in Entra.
+- **401 or the library's 403:** 401 matches Microsoft's claims challenge rules and RFC 6750. Use one, so the SPA has one code path.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not have the middle tier return the payments token to the SPA so it can call payments directly?
+> **Follow-up:** Why not let the middle API send the payments token back to the SPA, so it can call payments directly?
 >
-> **Quick answer:** Microsoft's OBO guidance warns against relaying middle-tier tokens to clients. It breaks token binding and CA step-up, and the token's audience is not the SPA's to use. The SPA should only ever get tokens for its own API and satisfy challenges through its own MSAL calls.
+> **Quick answer:** Microsoft's OBO guidance warns against passing middle API tokens to clients. It breaks token binding (tying a token to one caller) and Conditional Access step-up, and the token is not meant for the SPA. The SPA should only get tokens for its own API, and answer challenges with its own MSAL calls.
 
 > 🔗 **Go deeper:** [On-Behalf-Of: APIs calling APIs for a user](#sec-oauth-flows/h-on-behalf-of-apis-calling-apis-for-a-user) · [Q372. Token passthrough lets a foreign token read salaries](#sa-m08/h-q372-token-passthrough-lets-a-foreign-token-read-salaries)
 
 ### Q856. Chained on-behalf-of across five hops
 
-> **Scenario.** A telecom's order flow passes the user's token through five microservices, each doing its own on-behalf-of exchange for the next hop. Token exchange now adds 400 ms at p95, and in an incident review nobody can say which hop really acted for the user. When do you stop chaining OBO, and what replaces it?
+> **Scenario.** A telecom's order flow passes the user's token through five microservices, each doing its own on-behalf-of exchange for the next step. Token exchange now adds 400 ms at p95, and in an incident review nobody can say which step acted for the user. When do you stop chaining OBO, and what replaces it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-On-behalf-of (OBO) exists so a middle tier can call a downstream API **as the user**, letting that API apply the user's own permissions and Conditional Access. Chained five times, it costs on every hop.
+On-behalf-of (OBO) lets a middle service call the next API **as the user**. Then that API can apply the user's own permissions and Conditional Access. But in a chain of five, you pay at every step.
 
-- **Latency.** Each hop trades its inbound token at the Entra token endpoint. The OBO cache is keyed by the incoming assertion, and every hop receives a *new* one, so a fresh session misses at every level. Five sequential misses at about 80 ms each (illustrative) gives you the 400 ms at p95.
-- **Lost provenance.** OBO passes the user's identity down the chain, not the chain itself. The token at hop 5 names the user (`oid`) and only the *immediate* caller (`azp` in v2 tokens, `appid` in v1). Hops 1 to 3 have vanished. Entra does not add an RFC 8693 `act` chain to OBO tokens (check the current claims reference), so the audit trail depends on logs that nobody correlated.
-- **Consent sprawl.** Every hop needs delegated permission to the next one. A compromised hop can therefore mint user tokens for everything after it.
+- **Delay.**
+  - At each step, the service swaps the token it received at the Entra token endpoint.
+  - The OBO cache is keyed by the incoming token, and every step receives a *new* one. So a new session misses the cache at every level.
+  - Five misses one after another, at about 80 ms each (illustrative), give you the 400 ms at p95 (95% of requests are faster).
+- **Lost history.**
+  - OBO passes the user's identity down the chain, but not the chain itself.
+  - The token at step 5 names the user (`oid`) and only the *last* caller (`azp` in v2 tokens, `appid` in v1). Steps 1 to 3 are gone.
+  - Entra does not add an RFC 8693 `act` chain (a list of who acted) to OBO tokens (check the current claims reference).
+  - So the audit history depends on logs that nobody linked together.
+- **Too many permissions.** Every step needs delegated permission (the right to act for the user) to the next one. So an attacker who controls one step can create user tokens for every step after it.
 
-**How to prove it:** trace one order and chart the token-endpoint spans and MSAL cache misses per hop; decode the token at hop 5 and show it names only hop 4.
+**How to prove it:** follow one order. Chart the time spent at the token endpoint and the MSAL cache misses at each step. Decode the token at step 5 and show that it names only step 4.
 
 ```mermaid
 flowchart LR
@@ -440,72 +531,89 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Stop the bleeding.**
-   - Make sure every hop uses Microsoft.Identity.Web or MSAL with a shared distributed token cache, not a new client per call.
-   - Propagate W3C `traceparent` and log `oid`, `azp` and the order ID at every hop.
-2. **Classify each hop.** Ask one question: does the downstream service enforce *user-level* authorisation or Conditional Access of its own?
-   - Yes (Microsoft Graph, SharePoint, a partner API in another trust domain): keep OBO.
-   - No (internal pricing, inventory, billing): drop it.
-3. **Use OBO once, at the edge.** The first API (or the gateway) validates the user's token and becomes the boundary of the trust domain.
-4. **Inside the domain, send two credentials on every call.**
-   - **Who is calling:** the service's own workload identity (managed identity, or workload identity federation on AKS). It sends an app-only token with app roles, and each receiver allow-lists its callers.
-   - **For whom, and for what:** a short-lived, signed transaction context. It is minted once at the edge and forwarded unchanged.
-   - This is the IETF **transaction tokens** pattern. A Transaction Token Service issues the JWT through RFC 8693 token exchange. The token lives "minutes or less", is valid only inside the trust domain, and travels in a `Txn-Token` header, never in `Authorization`.
-   - It is still an Internet-Draft (-11, July 2026), not an RFC, so you run a small issuing service yourself.
-5. **Crossing trust domains with a real chain.** Use RFC 8693 token exchange with nested `act` claims, on an authorisation server that supports it. The outermost `act` is the current actor. The nested ones are prior actors and "informational only", so they serve audit, not access decisions.
-6. **Guardrails:** receivers reject an expired token, a wrong `aud` or an unknown `req_wl`; a build check fails any internal service that requests a delegated scope; audit logs are keyed on `txn`.
+1. **Stop the harm now.**
+   - Make sure every step uses Microsoft.Identity.Web or MSAL with a shared token cache, not a new client for each call.
+   - Pass the W3C `traceparent` header (tracking ID) along. Log `oid`, `azp` and the order ID at every step.
+2. **Sort each step.** Ask one question: does the next service check *what this user* may do, or apply its own Conditional Access?
+   - Yes (Microsoft Graph, SharePoint, a partner API owned by another organisation): keep OBO.
+   - No (internal pricing, inventory, billing): remove it.
+3. **Use OBO once, at the front.** The first API (or the gateway) checks the user's token. It becomes the border of the trust domain (the group of services that trust each other).
+4. **Inside the domain, send two proofs on every call.**
+   - **Who is calling:** the service's own workload identity (managed identity, or workload identity federation on AKS). It sends an app-only token with app roles. Each receiver keeps a list of allowed callers.
+   - **For whom, and for what:** a short-lived, signed note about the transaction. It is created once at the front and passed on unchanged.
+   - This is the IETF **transaction tokens** pattern. A Transaction Token Service issues the JWT (signed token) through RFC 8693 token exchange.
+   - The token lives "minutes or less". It is valid only inside the trust domain. It travels in a `Txn-Token` header, never in `Authorization`.
+   - It is still an Internet-Draft (-11, July 2026), not an RFC. So you run a small token service yourself.
+5. **To cross into another organisation with a real chain,** use RFC 8693 token exchange with nested `act` claims (one inside another). You need an authorisation server that supports it. The outer `act` is the current caller. The inner ones are earlier callers and are "informational only". So use them for audit, not for access decisions.
+6. **Guardrails:**
+   - receivers reject an expired token, a wrong `aud` or an unknown `req_wl`;
+   - a build check fails any internal service that asks for a delegated scope;
+   - audit logs are keyed on `txn`.
 
-Draft -11 claims to carry: `txn`, `sub`, `aud` (the trust domain), `scope`, `req_wl` (requesting workload), and `tctx` for immutable transaction details such as the order ID; the header `typ` is `txntoken+jwt`. Check the draft before you freeze it.
+Draft -11 lists these claims to carry:
+
+- `txn` and `sub`;
+- `aud` (the trust domain);
+- `scope`;
+- `req_wl` (the service that asked for the token);
+- `tctx` for transaction details that do not change, such as the order ID.
+
+The header `typ` is `txntoken+jwt`. Check the draft before you fix your design on it.
 
 **3. Key trade-offs**
 
-| Option | Gains | Costs |
+| Option | What you gain | What it costs |
 |---|---|---|
-| Chained OBO | Every hop sees the user, and Conditional Access applies everywhere | One exchange per hop, a lost chain, consent sprawl |
-| Edge OBO, app tokens and a transaction token | One exchange, clear provenance, least privilege per service | You run and protect a token service; internal services trust the edge's decision |
-| RFC 8693 with `act` | A standard delegation chain across domains | Needs an authorisation server that supports it; only the current actor is enforceable |
+| Chained OBO | Every step sees the user. Conditional Access applies everywhere | One exchange at each step. The chain is lost. Permissions spread too far |
+| OBO at the front, app tokens and a transaction token | One exchange. Clear history. Each service gets only the access it needs | You run and protect a token service. Internal services trust the front's decision |
+| RFC 8693 with `act` | A standard chain of callers across domains | Needs an authorisation server that supports it. Only the current caller can be enforced |
 
-Keep OBO wherever the downstream service must make its own user-level decision, including Conditional Access step-up through a claims challenge.
+Keep OBO wherever the next service must make its own decision about the user. That includes Conditional Access step-up through a claims challenge.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Isn't the transaction token just a bearer token that any compromised internal service can replay?
+> **Follow-up:** Isn't the transaction token just a bearer token that any hacked internal service can send again?
 >
-> **Quick answer:** Yes, within its lifetime and trust domain. That is why it lasts minutes and must arrive with the caller's own app token, so a receiver checks both. Add mesh mTLS and a stolen token is useless from another workload.
+> **Quick answer:** Yes, during its short life and inside its trust domain. That is why it lasts minutes and must arrive with the caller's own app token, so a receiver checks both. Add mesh mTLS (both sides prove identity with certificates), and a stolen token is useless from another service.
 
 > 🔗 **Go deeper:** [On-Behalf-Of: APIs calling APIs for a user](#sec-oauth-flows/h-on-behalf-of-apis-calling-apis-for-a-user) · [Q390. One identity per agent, not a shared principal](#sa-m08/h-q390-one-identity-per-agent-not-a-shared-principal) · [Q855. On-behalf-of interaction required surfacing as a 500](#sa-m18/h-q855-on-behalf-of-interaction-required-surfacing-as-a-500)
 
 ### Q857. Device code polling storm at a console launch
 
-> **Scenario.** A games studio's console app signs players in with the device code flow. At a major launch 300,000 consoles poll the token endpoint every second, ignore slow_down responses, and the identity tier rejects legitimate sign-ins for 40 minutes. What is wrong with the client, and how do you design the flow for launch-day scale?
+> **Scenario.** A game company's console app signs players in with the device code flow. At a big launch, 300,000 consoles ask for a token every second, ignore slow_down replies, and the identity service refuses real sign-ins for 40 minutes. What is wrong with the client, and how do you design for launch day?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The client breaks RFC 8628's polling contract in two ways.
+The console app uses the device code flow. The console shows a short code, the player types it on a phone or computer, and the console keeps asking (polling) if this is done. RFC 8628 gives rules for polling. The client breaks them in two ways.
 
-- **It ignores `interval`.** The device authorisation response says how long to wait between polls. If it is missing, "clients MUST use 5 as the default".
+- **It ignores `interval`.** The first reply says how long to wait between polls. If it is missing, "clients MUST use 5 as the default".
 - **It ignores `slow_down`.** On that error, "the interval MUST be increased by 5 seconds for this and all subsequent requests".
 
-The arithmetic shows the damage:
+The maths shows the damage:
 
 - At 1 s, 300,000 consoles send **300,000 polls a second**.
-- Honouring a 5 s interval gives 60,000 a second.
+- With a 5 s wait, it is 60,000 a second.
 - After one `slow_down` (10 s), it falls to 30,000.
 
-Almost every poll returns `authorization_pending`: pure load. Polls share token-endpoint capacity with the step that matters, the player entering the code and the console redeeming it. The tier sheds load at random, so real sign-ins fail, and failed consoles restart the flow, adding new device code requests.
+Almost every poll returns `authorization_pending` (not done yet). This is load with no value.
+
+- Polls use the same token endpoint capacity as the step that matters: the player enters the code and the console redeems it.
+- The service drops requests at random when it is overloaded. So real sign-ins fail.
+- Failed consoles restart the flow. That adds new device code requests.
 
 **How to prove it:**
 
-- Plot token requests by grant type and by outcome. `authorization_pending` and `slow_down` will dominate.
-- Show the per-`device_code` poll rate. A median near 1 a second proves the client ignored the interval.
+- Plot token requests by grant type and by result. `authorization_pending` and `slow_down` will be most of them.
+- Show how often each `device_code` polls. A middle value near 1 a second proves the client ignored the wait time.
 
 **2. Production architectural fix**
 
-1. **Mitigate now.**
-   - Push a server-side config flag the client already reads, or a hotfix, to raise its polling floor.
-   - At the edge, rate-limit per `device_code`, not per IP. Consoles share carrier-grade NAT addresses. Return `slow_down` cheaply, before the request reaches the user directory.
+1. **Reduce the harm now.**
+   - Raise the client's minimum wait. Use a server-side setting that the client already reads, or a quick fix release.
+   - At the edge (the front servers), limit the rate for each `device_code`, not for each IP address. Many consoles share one address through the mobile or internet provider (carrier-grade NAT).
+   - Return `slow_down` at low cost, before the request reaches the user directory.
 2. **Fix the client**, as the RFC requires (shape only):
 
 ```csharp
@@ -527,86 +635,101 @@ while (DateTimeOffset.UtcNow < deadline)
 }
 ```
 
-   - Request a device code only when the player chooses "Sign in", as Learn advises, never at boot.
-   - Add jitter so consoles that powered on together don't poll in lockstep.
+   - Ask for a device code only when the player chooses "Sign in", as Learn advises. Never ask at start-up.
+   - Add jitter (small random delays), so consoles that started together do not poll at the same moment.
    - Never restart the flow automatically after `expired_token`.
 3. **Make polling cheap on the server.**
-   - Keep pending state in a cache keyed by a hash of `device_code`. A poll then costs one cache read until the user completes.
-   - Put polling and code redemption in **separate capacity pools**, a bulkhead. When load rises, shed polls first, with `slow_down`, and protect the verification page.
-4. **Shorten the human step.**
-   - Show a QR code so the player doesn't type a URL. RFC 8628's `verification_uri_complete` lets the QR carry the user code too, with the code still shown on screen for the player to confirm.
-   - Entra's device code endpoint does **not** return `verification_uri_complete`. If you use Entra or External ID, the QR can only carry the plain URL, and the player still types the code.
-   - Offer a companion-app or platform account-link path that skips typing altogether.
-5. **Launch-day guardrails.**
-   - Load-test at the expected peak.
-   - Allow offline or guest play while sign-in is pending.
-   - Queue sign-ins behind a waiting room if capacity is exceeded.
-   - Alert on the `slow_down` ratio and the median poll gap.
-   - Keep `expires_in` sensible. Entra defaults to 15 minutes; long codes hold state and widen the phishing window.
+   - Keep the waiting state in a cache, keyed by a hash of `device_code`. Then a poll costs one cache read until the user finishes.
+   - Give polling and code redemption **separate capacity pools** (a bulkhead: one part cannot use up the other's capacity). When load rises, drop polls first, with `slow_down`, and protect the code entry page.
+4. **Make the human step shorter.**
+   - Show a QR code so the player does not type a web address. RFC 8628's `verification_uri_complete` lets the QR code carry the user code too. Still show the code on screen, so the player can check it.
+   - Entra's device code endpoint does **not** return `verification_uri_complete`. With Entra or External ID, the QR code can carry only the plain address, and the player still types the code.
+   - Offer a way to link accounts through a companion app or the console platform, with no typing at all.
+5. **Launch day guardrails.**
+   - Load test at the expected peak.
+   - Allow offline or guest play while sign-in is waiting.
+   - If there is not enough capacity, put sign-ins in a waiting room queue.
+   - Alert on the share of `slow_down` replies and the middle value of the gap between polls.
+   - Keep `expires_in` (code lifetime) sensible. Entra's default is 15 minutes. Long-lived codes hold state and give attackers more time to trick people.
 
 **3. Key trade-offs**
 
-- **Longer intervals** cut load in proportion, but add up to one interval of perceived delay after the player finishes. 5 to 10 s is fine for a console.
-- **Per-`device_code` limits** need state at the edge. Per-IP limits are cheaper but punish whole households behind one NAT address.
-- **A bulkhead for polls** adds operational complexity, but it is what keeps the sign-ins that matter alive.
-- **A companion app** removes typing, but you then build and run account linking.
-- **Device code is a phishing target.** RFC 8628 warns about remote phishing, and Microsoft recommends blocking device code flow in workforce tenants. Keep this client in its own app registration, with its own policies.
+- **Longer waits** cut load by the same ratio. But the player may wait up to one more interval after finishing. 5 to 10 s is fine for a console.
+- **Limits per `device_code`** need stored state at the edge. Limits per IP are cheaper, but they punish whole homes behind one address.
+- **A separate pool for polls** is more work to run. But it keeps the important sign-ins working.
+- **A companion app** removes typing. But then you must build and run account linking.
+- **Device code is a target for phishing** (tricking people into giving access). RFC 8628 warns about remote phishing. Microsoft recommends blocking device code flow in staff tenants. Keep this client in its own app registration, with its own policies.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Patch uptake is slow and half the consoles keep the 1 s loop for a week. What do you do server-side?
+> **Follow-up:** Players update slowly, and half the consoles keep the 1 s loop for a week. What do you do on the server?
 >
-> **Quick answer:** Treat old builds as hostile clients. Identify them by client version, send them a hard `slow_down` from the edge cache, and if they ignore that, answer with HTTP 429 and `Retry-After`, never touching the identity store. Make the store's pending-state read idempotent and cheap, so the noise can't crowd out redemptions.
+> **Quick answer:** Treat old versions as harmful clients. Find them by client version and send them `slow_down` from the edge cache, and if they ignore it, reply with HTTP 429 and `Retry-After`. These requests must never reach the identity store, and the read of waiting state must be cheap and safe to repeat.
 
 > 🔗 **Go deeper:** [Device code: sign in on another device](#sec-oauth-flows/h-device-code-sign-in-on-another-device) · [Q240. Jittered reconnects for 50,000 IoT gateways](#sa-m05/h-q240-jittered-reconnects-for-50-000-iot-gateways) · [Q197. Rate-limit keys behind CGNAT and rotating proxies](#sa-m04/h-q197-rate-limit-keys-behind-cgnat-and-rotating-proxies)
 
 ### Q858. Form post correlation failures on Safari
 
-> **Scenario.** A university moves its OpenID Connect sign-in to the form_post response mode on a new domain. Afterwards 15% of sign-ins fail with "correlation failed", almost all on Safari and in the embedded browser inside the student mobile app. What cookie behaviour explains it, and how do you fix it without weakening CSRF protection?
+> **Scenario.** A university moves its OpenID Connect sign-in to the form_post response mode on a new domain. Then 15% of sign-ins fail with "correlation failed", almost all on Safari and the browser inside the student mobile app. Which cookie behaviour explains it? How do you fix it without weakening CSRF protection?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-`form_post` changes how the response travels. In query mode the identity provider redirects the browser with a GET. In `form_post` mode it returns a page that auto-submits a **POST** to `/signin-oidc`. On the new domain the identity provider sits on a different site from the portal, so that request is a **cross-site, top-level POST**. On the old domain both probably sat under the university's registrable domain, so the request was same-site and cookie policy never mattered.
+`form_post` changes how the reply travels.
 
-Browsers attach the app's cookies to a cross-site POST only when the cookie is `SameSite=None; Secure`.
+- In query mode, the identity provider redirects the browser with a GET.
+- In `form_post` mode, it returns a page that automatically sends a **POST** to `/signin-oidc`.
+- On the new domain, the identity provider is on a different site from the portal. So this is a **cross-site, top-level POST** (a full-page form sent from another site).
+- On the old domain, both were probably under the university's own main domain. So the request was same-site, and cookie rules never mattered.
 
-- `Lax` and `Strict` cookies stay behind.
-- Cookies with no attribute depend on each browser's default, which varies by browser and version.
+Browsers send the app's cookies with a cross-site POST only when the cookie is `SameSite=None; Secure`.
 
-Two cookies carry the CSRF check:
+- `Lax` and `Strict` cookies are not sent.
+- For cookies with no setting, each browser chooses its own default. It differs by browser and version.
 
-- the correlation cookie (`.AspNetCore.Correlation.*`), which pairs with `state`;
+Two cookies do the CSRF check:
+
+- the correlation cookie (`.AspNetCore.Correlation.*`), which matches `state`;
 - the nonce cookie.
 
-ASP.NET Core sets both to `SameSite=None` by default, so a correctly configured app works. A failure means something changed what the browser receives or keeps. Look for:
+ASP.NET Core sets both to `SameSite=None` by default. So a correctly set-up app works. A failure means something changed what the browser receives or keeps. Look for:
 
-- a global "hardening" with `CookiePolicyOptions.MinimumSameSitePolicy = SameSiteMode.Lax`, which raises them to Lax;
-- TLS ending at a proxy without forwarded headers, so cookies and the redirect URI are built for the wrong scheme or host;
-- cookies set on the old host, or on `www` while the callback lands on the apex domain.
+- a global "security hardening" with `CookiePolicyOptions.MinimumSameSitePolicy = SameSiteMode.Lax`, which raises them to Lax;
+- TLS (HTTPS) ending at a proxy without forwarded headers, so cookies and the redirect address are built for the wrong scheme or host;
+- cookies set on the old host, or on `www` while the callback arrives at the bare domain (without `www`).
 
-**Why Safari and the app?** WebKit browsers and in-app web views handle cookies more strictly and differently. They have tracking prevention, separate cookie stores per web view, and, historically, Safari 12 treated `None` as Strict. Edge cases that Chromium tolerates fail there first.
+**Why Safari and the app?** WebKit is Safari's browser engine. WebKit browsers and in-app web views (browsers built into an app) treat cookies more strictly, and differently.
 
-The embedded browser is also an embedded user agent, and RFC 8252 says native apps "MUST NOT use embedded user-agents to perform authorization requests". A flow that starts in one cookie store and returns in another always fails correlation.
+- They block tracking.
+- Each web view may have its own cookie store.
+- In the past, Safari 12 treated `None` as Strict.
+
+Some cases that Chromium (Chrome's engine) accepts fail there first.
+
+The browser built into the app is also an embedded user agent. RFC 8252 says native apps "MUST NOT use embedded user-agents to perform authorization requests". If a sign-in starts in one cookie store and returns in another, the correlation check always fails.
 
 **How to prove it:**
 
-- From a failing Safari session, capture the `Set-Cookie` attributes on the challenge and the `Cookie` header on the POST to `/signin-oidc`.
-- In `OnRemoteFailure`, log the user-agent family and which cookie *names* arrived. Never log the values.
+- From a failing Safari session, record the `Set-Cookie` settings on the sign-in request. Record the `Cookie` header on the POST to `/signin-oidc`.
+- In `OnRemoteFailure`, log the browser type and which cookie *names* arrived. Never log the values.
 
 **2. Production architectural fix**
 
-1. **Restore the right attributes.** Correlation and nonce cookies must be `None`, `Secure` and `HttpOnly`. Remove the global Lax minimum, or exempt those two cookies. Add forwarded headers, and make sure the challenge and the callback use one host.
-2. **For the web portal, prefer query mode with code and PKCE.** The callback becomes a top-level GET, which Lax cookies survive. The code then appears in the URL, but it is single-use, short-lived and bound to PKCE. Set a strict `Referrer-Policy`, and don't log query strings.
-3. **For the mobile app, use the system browser.** That means `ASWebAuthenticationSession` on iOS or Custom Tabs on Android, with code and PKCE and a claimed HTTPS redirect. The whole flow then completes in one cookie store.
-4. **Keep CSRF protection intact.**
-   - Never bypass the correlation check.
+1. **Set the right cookie settings again.**
+   - Correlation and nonce cookies must be `None`, `Secure` and `HttpOnly`.
+   - Remove the global Lax minimum, or leave out those two cookies from it.
+   - Add forwarded headers.
+   - Make sure the sign-in request and the callback use one host.
+2. **For the web portal, prefer query mode with code and PKCE.** The callback becomes a top-level GET, and Lax cookies are sent with it. The code then appears in the address. But it works once, lives a short time and is tied to PKCE. Set a strict `Referrer-Policy`, and do not log query strings.
+3. **For the mobile app, use the system browser.** That means `ASWebAuthenticationSession` on iOS or Custom Tabs on Android, with code and PKCE and a claimed HTTPS redirect (an address only your app can open). Then the whole sign-in happens in one cookie store.
+4. **Keep CSRF protection.**
+   - Never skip the correlation check.
    - Keep `state`, `nonce` and PKCE.
    - Only the short-lived sign-in cookies get `None`. The session cookie stays Lax.
 5. **Guardrails.**
-   - Run synthetic sign-ins on WebKit (Playwright WebKit) and on real iOS devices for every release.
-   - Alert on the correlation-failure rate, by browser family.
+   - For every release, run automatic test sign-ins on WebKit (Playwright WebKit) and on real iOS devices.
+   - Alert on the correlation failure rate, for each browser type.
 
 ```csharp
 // shape only - check the current docs
@@ -628,36 +751,38 @@ app.UseForwardedHeaders(); // before authentication
 
 **3. Key trade-offs**
 
-- **Keep `form_post` and use None cookies.** The code stays out of URLs and logs, but you depend on every browser honouring `None` on a cross-site POST.
-- **Query mode.** It is robust across browsers, but the code sits in history and server logs until it is redeemed. PKCE and single use make it worthless to a thief.
-- **System browser for the app.** It is standards-compliant and gives single sign-on with Safari, but the app loses control of the look of the sign-in page.
-- **Browser sniffing for old WebKit.** It is the documented ASP.NET Core escape hatch, but user-agent strings are fragile. Use it only if the logs show old devices.
+- **Keep `form_post` and use None cookies.** The code stays out of addresses and logs. But you depend on every browser accepting `None` on a cross-site POST.
+- **Query mode.** It works well in all browsers. But the code stays in history and server logs until it is redeemed. PKCE and single use make it useless to a thief.
+- **System browser for the app.** It follows the standards and shares single sign-on with Safari. But the app cannot control how the sign-in page looks.
+- **Checking the browser name for old WebKit.** ASP.NET Core documents this as a last option, but browser name strings are unreliable. Use it only if the logs show old devices.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not set the session cookie to `SameSite=None` as well and be done?
+> **Follow-up:** Why not set the session cookie to `SameSite=None` too, and finish with it?
 >
-> **Quick answer:** It would then ride on every cross-site request and reopen CSRF on state-changing endpoints. Only the transient correlation and nonce cookies need `None`. They are useless to an attacker without the matching `state` and `nonce`, and they are deleted after the callback.
+> **Quick answer:** Then it would go with every cross-site request and open CSRF again on calls that change data. Only the short-lived correlation and nonce cookies need `None`. They are useless to an attacker without the matching `state` and `nonce`, and they are deleted after the callback.
 
 > 🔗 **Go deeper:** [OpenID Connect: who signed in](#sec-oauth-flows/h-openid-connect-who-signed-in) · [Mobile apps: the system browser, claimed links and the broker](#sec-oauth-flows/h-mobile-apps-the-system-browser-claimed-links-and-the-broker) · [Template 3: cookie and session policy for BFFs](#sec-oauth-flows/h-template-3-cookie-and-session-policy-for-bffs)
 
 ### Q859. Refresh token rotation race across tabs
 
-> **Scenario.** An online grocer's BFF holds refresh tokens server-side, with refresh-token rotation turned on at its CIAM provider. About 3% of sessions are logged out at random, mostly customers with the site open in several tabs. What race is the BFF losing, and how do you serialise refresh without adding latency to every request?
+> **Scenario.** An online grocer's BFF keeps refresh tokens on the server, with refresh token rotation (a new one each use) at its customer sign-in provider. About 3% of sessions are logged out at random, mostly customers with many tabs open. What race is the BFF losing, and how do you refresh one at a time without slowing every request?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-With rotation, every refresh returns a new refresh token and invalidates the old one. RFC 9700 describes the defence. If an invalidated token is presented again, the server cannot tell the thief from the client, so "it will revoke the active refresh token". The whole token family dies.
+With rotation, every refresh returns a new refresh token and cancels the old one. RFC 9700 describes the protection. An old, cancelled token may be sent again. The server cannot tell if the sender is the thief or the real client. So "it will revoke the active refresh token". The whole token family (all tokens from that sign-in) stops working.
 
-Several tabs mean several concurrent requests for one session. When the access token expires, each request independently sees "expired" and refreshes:
+Several tabs mean several requests at the same time for one session. When the access token expires, each request sees "expired" and refreshes:
 
-- Request A presents RT1 and receives RT2.
-- Request B, a few milliseconds later, also presents RT1. The provider sees reuse and revokes the family, RT2 included.
+- Request A sends RT1 (refresh token 1) and receives RT2.
+- Request B, a few milliseconds later, also sends RT1. The provider sees reuse and cancels the family, including RT2.
 - The next refresh fails with `invalid_grant`, and the customer is logged out.
 
-Multiple BFF pods make it worse, as tabs land on different pods. A lost write does the same: if the slower of two refreshes overwrites the store with an older token, the next refresh presents a revoked one.
+More BFF pods make it worse, because tabs reach different pods. A lost write does the same. Two refreshes may run. If the slower one saves an older token over the newer one, the next refresh sends a cancelled token.
+
+This is a race: the result depends on which request gets there first.
 
 ```mermaid
 sequenceDiagram
@@ -674,23 +799,23 @@ sequenceDiagram
 
 **How to prove it:**
 
-- In the provider's logs, find reuse-detection or family-revocation events.
-- Join them to BFF logs by session ID. You will see two refresh calls with the same token hash, a few milliseconds apart.
+- In the provider's logs, find events for reuse detection or cancelled token families.
+- Match them to BFF logs by session ID. You will see two refresh calls with the same token hash, a few milliseconds apart.
 
 **2. Production architectural fix**
 
-1. **Refresh ahead of expiry, off the hot path.** Most requests read the access token from the store and go. When under about 2 minutes remain (illustrative), the first request to notice triggers the refresh while others keep using the still-valid token.
-2. **Single-flight per session inside a pod.** Concurrent callers for one session await the same in-flight task. Hold a `ConcurrentDictionary` of `Lazy<Task<Tokens>>` so the factory runs once.
-3. **A distributed lock across pods.**
+1. **Refresh before expiry, away from the normal request path.** Most requests read the access token from the store and continue. When less than about 2 minutes remain (illustrative), the first request to notice starts the refresh. The others keep using the token that is still valid.
+2. **One refresh at a time per session, inside a pod.** Callers for the same session wait for the same running task. Keep a `ConcurrentDictionary` of `Lazy<Task<Tokens>>`, so the refresh code runs once.
+3. **A shared lock across pods.**
    - Take a short Redis lock (`SET NX PX`) on the session ID.
-   - **Re-read the store after you get the lock.** Another pod may already have refreshed.
-   - Write the new pair with a version check, a compare-and-swap, so an older token can never overwrite a newer one.
-   - Waiters read the stored result; they don't refresh again.
-4. **Use the provider's grace setting if it has one.** Some CIAM products accept the previous refresh token for a short leeway after rotation. That absorbs network retries, but it is not a substitute for serialising. Check whether your provider has it, and keep the window to seconds.
-5. **Persist before you use.** If the pod crashes after rotation but before saving, the new token is lost. Save first, then return.
+   - **Read the store again after you get the lock.** Another pod may have already refreshed.
+   - Save the new pair with a version check (compare-and-swap: write only if nothing changed). Then an older token can never replace a newer one.
+   - Waiting requests read the saved result. They do not refresh again.
+4. **Use the provider's grace setting if it has one.** Some CIAM (customer sign-in) products accept the previous refresh token for a short time after rotation. That handles network retries. It does not replace doing refreshes one at a time. Check if your provider has it, and keep the time to seconds.
+5. **Save before you use.** The pod may crash after rotation but before saving. Then the new token is lost. Save first, then return.
 6. **Guardrails.**
-   - Alert on reuse-detection events per thousand sessions.
-   - Run a chaos test that fires 10 parallel requests at an expiring session.
+   - Alert on reuse detection events per thousand sessions.
+   - Run a failure test that sends 10 requests at the same time to a session that is about to expire.
 
 ```csharp
 // shape only - check the current docs
@@ -714,23 +839,23 @@ async Task<Tokens> RefreshOnceAsync(string sid)
 }
 ```
 
-If you are on Microsoft Entra rather than a third-party provider, note that Entra issues a new refresh token on every use but "doesn't revoke old refresh tokens". There is no reuse detection, so this race shows up there as stale tokens, not logouts.
+You may use Microsoft Entra, not another provider. Note that Entra issues a new refresh token on every use but "doesn't revoke old refresh tokens". It has no reuse detection. So in Entra this race shows up as old tokens, not as logouts.
 
 **3. Key trade-offs**
 
 | Choice | Benefit | Cost |
 |---|---|---|
-| Refresh ahead of expiry | Removes waiting from almost all requests | Slightly more token-endpoint calls |
-| In-pod single-flight | Free, and fixes most of the race | Does nothing across pods |
-| Redis lock with CAS | Correct across pods | Redis on the refresh path; you must handle lock expiry |
-| Provider grace window | Absorbs retries | Weakens replay detection for its duration |
-| Sticky sessions instead | Simple | Fails on scale-in and deploys; not a guarantee |
+| Refresh before expiry | Almost no request has to wait | A few more token endpoint calls |
+| One refresh at a time in a pod | Free, and fixes most of the race | Does nothing across pods |
+| Redis lock with compare-and-swap (CAS) | Correct across pods | Redis is needed during refresh. You must handle lock expiry |
+| Provider grace window | Handles retries | Weaker detection of reused tokens during that time |
+| Sticky sessions (same user, same pod) instead | Simple | Fails when pods are removed or deployed. Not a promise |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Redis is down. Do you refresh without the lock or log users out?
+> **Follow-up:** Redis is down. Do you refresh without the lock, or log users out?
 >
-> **Quick answer:** Fall back to in-pod single-flight with session affinity, accept a small cross-pod risk, and alert. Logging everyone out is worse than a few reuse revocations. Never retry a refresh blindly after a timeout; re-read the store first.
+> **Quick answer:** Fall back to one refresh at a time in each pod, keep each user on the same pod, accept a small risk across pods, and alert. Logging everyone out is worse than a few reuse cancellations. Never blindly retry a refresh after a timeout, but read the store first.
 
 > 🔗 **Go deeper:** [Refresh tokens: rotation and reuse detection](#sec-oauth-flows/h-refresh-tokens-rotation-and-reuse-detection) · [Q518. HybridCache stampede protection stops at the pod](#sa-m11/h-q518-hybridcache-stampede-protection-stops-at-the-pod) · [Q538. Two tabs lose basket items in Redis session](#sa-m11/h-q538-two-tabs-lose-basket-items-in-redis-session)
 
@@ -738,45 +863,48 @@ If you are on Microsoft Entra rather than a third-party provider, note that Entr
 
 ### Q860. Signing keys loaded once at start-up
 
-> **Scenario.** An airline's 30 home-grown .NET 6 APIs load Entra signing keys once at start-up. After a key rollover, about 40% of pods reject every token until they are restarted, and a move to Microsoft.Identity.Web 4.x is blocked by the old runtime. Why did only some pods fail, and how do you make key refresh safe?
+> **Scenario.** An airline's 30 own .NET 6 APIs load Entra signing keys once at start-up. After a key change, about 40% of pods reject every token until restarted. Moving to Microsoft.Identity.Web 4.x is blocked by the old runtime. Why did only some pods fail, and how do you make key refresh safe?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Entra's signing keys roll "on a periodic basis" and, in an emergency, immediately, with "no set or guaranteed time" between rolls. The metadata always lists **more than one** valid key, so a replacement can appear before it is used.
+Entra signs tokens with a private key. APIs check them with public keys, published as a JWKS (public key list). Entra changes these keys "on a periodic basis", and in an emergency at once. There is "no set or guaranteed time" between changes. The metadata (published settings document) always lists **more than one** valid key. So a new key can appear before it is used.
 
-A pod that reads the JWKS once holds a frozen snapshot.
+A pod that reads the JWKS only once keeps a fixed copy.
 
-- **Pods started after the new key appeared in the metadata** cached both keys. When Entra switched signing, they carried on.
-- **Pods started before that moment** had only the old key. Every new token carried an unknown `kid`, and they failed with signature-key-not-found errors until a restart re-read the metadata.
+- **Pods that started after the new key appeared in the metadata** stored both keys. When Entra switched to the new key, they kept working.
+- **Pods that started before that moment** had only the old key. Every new token carried an unknown `kid` (key ID). So they failed with signature-key-not-found errors until a restart read the metadata again.
 
-The 40% are simply the pods older than the publication time. They belong to services that had not been redeployed recently.
+The 40% are just the pods older than the time the key was published. They belong to services that had not been deployed again recently.
 
-A second smell: code that keeps only the first key in the list. Learn says the order of keys is not meaningful.
+A second warning sign is code that keeps only the first key in the list. Learn says the order of keys means nothing.
 
 **How to prove it:**
 
-- Plot 401s by pod against pod start time. The failures cut off sharply at one timestamp.
-- Compare the failing tokens' `kid` with the keys each pod logged at start-up.
+- Plot 401 errors for each pod against the pod's start time. Pods fail or work depending on one exact time.
+- Compare the `kid` of the failing tokens with the keys each pod logged at start-up.
 
 **2. Production architectural fix**
 
-1. **Mitigate now.** Rolling-restart every deployment (`kubectl rollout restart`), behind its PodDisruptionBudget. This is a repair, not a fix: the next roll repeats it.
-2. **Fix without waiting for the upgrade.** ASP.NET Core 6's JwtBearer handler already does the right thing:
-   - set `Authority` to the **tenant-specific** endpoint;
+1. **Reduce the harm now.** Restart every deployment a few pods at a time (`kubectl rollout restart`). Keep to its PodDisruptionBudget (the minimum number of pods that must stay up). This repairs things but does not fix them. The next key change will repeat it.
+2. **Fix it without waiting for the upgrade.** The JwtBearer handler in ASP.NET Core 6 already does the right thing:
+   - set `Authority` to the address of **your own tenant**;
    - it uses `ConfigurationManager<OpenIdConnectConfiguration>`;
-   - `RefreshOnIssuerKeyNotFound` is on by default, which recovers from an unknown `kid`.
-   Put it in one shared package used by all 30 APIs, and delete the home-grown loader.
-3. **Know the refresh behaviour.**
+   - `RefreshOnIssuerKeyNotFound` is on by default, so it recovers from an unknown `kid`.
+   Put this in one shared package for all 30 APIs, and delete your own key loader.
+3. **Know how refresh works.**
    - `ConfigurationManager` refreshes automatically every 12 hours by default (`AutomaticRefreshInterval`).
-   - On an unknown `kid` it calls `RequestRefresh`, throttled by `RefreshInterval`, which defaults to 5 minutes.
-   - Learn's algorithm for custom code is to refresh hourly, cache each key by `kid` for 24 hours, refresh at most once every 5 minutes on an unknown key, and keep the last known good set if a fetch fails.
-4. **Upgrade the runtime.** .NET 6 left support on **12 November 2024**. Note that .NET 8 also left support on **10 November 2026**. So go straight to **.NET 10** (LTS, supported to 14 November 2028), then adopt Microsoft.Identity.Web 4.x. The current 4.19.0 targets net8.0, net9.0, net10.0, netstandard2.0 and .NET Framework 4.6.2/4.7.2, and has no net6.0 build of its own.
+   - On an unknown `kid` it calls `RequestRefresh`. `RefreshInterval` limits how often, and it is 5 minutes by default.
+   - For your own code, Learn's method is this. Refresh every hour. Store each key by `kid` for 24 hours. On an unknown key, refresh at most once every 5 minutes. If a fetch fails, keep the last good set.
+4. **Upgrade the runtime.**
+   - Support for .NET 6 ended on **12 November 2024**. Support for .NET 8 also ended on **10 November 2026**.
+   - So go straight to **.NET 10** (LTS, long-term support, until 14 November 2028). Then use Microsoft.Identity.Web 4.x.
+   - The current 4.19.0 targets net8.0, net9.0, net10.0, netstandard2.0 and .NET Framework 4.6.2/4.7.2. It has no net6.0 build of its own.
 5. **Guardrails.**
-   - In staging, use MSIdentityTools (`Update-MsIdApplicationSigningKeyThumbprint`) to force each available key, and run sign-in tests.
+   - In staging (the test copy), use MSIdentityTools (`Update-MsIdApplicationSigningKeyThumbprint`) to force each available key, and run sign-in tests.
    - Alert on the rate of signature-key-not-found errors.
-   - Allow pod egress to `login.microsoftonline.com`, or refresh fails silently.
+   - Allow pods to reach `login.microsoftonline.com`. If they cannot, refresh fails with no error you notice.
 
 ```csharp
 // shape only - .NET 6 JwtBearer, no Microsoft.Identity.Web
@@ -793,35 +921,47 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 **3. Key trade-offs**
 
-- **JwtBearer on .NET 6 now** fixes rollover in days, but leaves you on an unpatched runtime. Treat it as a bridge with a deadline.
-- **Straight to .NET 10** is the real fix, but 30 services need regression testing. Stage them behind the shared package.
-- **Refreshing on an unknown `kid`** adds a synchronous fetch for one request per pod, capped by `RefreshInterval`. That is cheaper than an outage.
-- **Shorter automatic refresh** picks up new keys sooner but adds metadata calls. Hourly is Learn's suggestion for custom caches; the library default is fine once the unknown-`kid` refresh works.
+- **JwtBearer on .NET 6 now** fixes key changes in days. But you stay on a runtime with no security patches. Use it as a short bridge with a deadline.
+- **Straight to .NET 10** is the real fix. But 30 services need regression testing (checking that old features still work). Move them in stages, behind the shared package.
+- **Refreshing on an unknown `kid`** makes one request per pod wait for a fetch, limited by `RefreshInterval`. That is cheaper than an outage.
+- **Shorter automatic refresh** finds new keys sooner, but adds metadata calls. Learn suggests every hour for your own caches. The library default is fine once refresh on unknown `kid` works.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** An attacker sends tokens with random `kid` values. Does refresh-on-unknown-key become a denial-of-service lever?
+> **Follow-up:** An attacker sends tokens with random `kid` values. Can refresh-on-unknown-key then be used to overload the service?
 >
-> **Quick answer:** Not with the library. `RequestRefresh` is throttled by `RefreshInterval`, five minutes by default, so random `kid`s cause at most one metadata fetch per pod per window, and the rest fail fast. Custom code must copy that throttle, or every forged token triggers an outbound call.
+> **Quick answer:** Not with the library. `RefreshInterval` limits `RequestRefresh` to once in five minutes by default, so random `kid`s cause at most one fetch per pod in that time, and the rest fail fast. Your own code must copy that limit, or every fake token causes an outbound call.
 
 > 🔗 **Go deeper:** [JWKS: where the public keys live, and how they rotate](#sec-tokens/h-jwks-where-the-public-keys-live-and-how-they-rotate) · [A minimal JWKS cache, to understand what the library does](#sec-tokens/h-4-a-minimal-jwks-cache-to-understand-what-the-library-does) · [Q861. Zero-downtime signing key rollover with cached JWKS](#sa-m18/h-q861-zero-downtime-signing-key-rollover-with-cached-jwks)
 
 ### Q861. Zero-downtime signing key rollover with cached JWKS
 
-> **Scenario.** A payments SaaS runs its own token service and rotates its single RSA signing key in one step. Every live session breaks, and partners that cache the JWKS for 24 hours reject the new tokens for a day. Design a key rollover that no client notices, and say how long each phase must last.
+> **Scenario.** A payments software company runs its own token service and changes its single RSA signing key in one step. Every live session breaks, and partners that cache the JWKS (public key list) for 24 hours reject new tokens for a day. Design a key change no client notices, and say how long each stage lasts.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A one-step rotation removes K1, adds K2 and signs with K2 at the same moment. That breaks trust in both directions.
+The company changes the key in one step. It removes K1 (the old key), adds K2 (the new key) and signs with K2 at the same moment. That breaks trust in both directions.
 
-- **Old tokens lose their key.** Every live token carries `kid` = K1 in its header. Verifiers find no K1, so every session fails signature validation, and so do any JWT refresh tokens or cookies checked against the same set.
-- **New tokens arrive before their key does.** A partner that cached the JWKS 23 hours ago holds only K1. It sees `kid` = K2, has no such key, and rejects the token until its cache expires.
+- **Old tokens lose their key.** Every live token has `kid` = K1 in its header. The verifiers (services that check tokens) find no K1. So every session fails the signature check. So do any JWT refresh tokens or cookies checked against the same keys.
+- **New tokens arrive before their key does.** A partner may have stored the JWKS 23 hours ago, with only K1. It sees `kid` = K2 and has no such key. It rejects the token until its cache expires.
 
-The protocol already has the answer. OpenID Connect Core's key rotation section says to add new keys to the JWK Set ahead of use, to signal the switch through `kid`, and to keep recently retired keys for a while. Verifiers should go back to `jwks_uri` when they see an unfamiliar `kid`. Microsoft's guidance for its own keys is a good partner contract to copy: cache keys by `kid` for 24 hours, refresh every hour, refresh on an unknown `kid`, but no more than once every 5 minutes.
+The standard already has the answer. The key rotation (key change) section of OpenID Connect Core says:
 
-**How to prove it:** count signature failures by `kid` in each verifier's logs. K1 failures start the instant K1 disappears. For each partner, K2 failures stop at the moment its next JWKS fetch shows up in your CDN or gateway logs.
+- add new keys to the JWK Set before you use them;
+- show the switch through `kid`;
+- keep recently removed keys for a while.
+
+Verifiers should read `jwks_uri` (the key list address) again when they see a `kid` they do not know.
+
+Microsoft's advice for its own keys is a good partner agreement to copy:
+
+- store keys by `kid` for 24 hours;
+- refresh every hour;
+- refresh on an unknown `kid`, but not more than once every 5 minutes.
+
+**How to prove it:** count signature failures by `kid` in each verifier's logs. K1 failures start the moment K1 is removed. For each partner, K2 failures stop when its next JWKS fetch appears in your CDN (content delivery network) or gateway logs.
 
 ```mermaid
 flowchart LR
@@ -832,13 +972,27 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Prepare.** Create K2 as a non-exportable key in Key Vault or Managed HSM, so the token service signs through the vault's sign operation and never holds private key material. Give K2 a unique, never-reused `kid`, such as its RFC 7638 thumbprint. Key Vault throttles cryptographic operations per vault, so load-test signing at peak (check the current limits).
-2. **Phase 1: publish K2 without using it.** The JWKS now holds both keys, and you still sign with K1. The **minimum duration** is the longest JWKS cache among your verifiers, plus your CDN cache, plus clock skew. Here that is 24 h + edge TTL + 5 min, so run 48 hours (illustrative margin). Before you move on, confirm in the CDN logs that every active partner has fetched the new set.
-3. **Phase 2: switch signing to K2.** Every verifier already holds K2, so this is instant and can be rolled back: flip back to K1, which is still published.
-4. **Phase 3: overlap.** Keep K1 in the JWKS until every token it signed has expired, plus skew. With 60-minute access and ID tokens (illustrative), that is 65 minutes; keep 24 hours for comfort. Refresh tokens should be opaque, or validated only by your own token service against its private list of keys. That way a 14-day refresh token never forces K1 to stay in the public JWKS.
-5. **Phase 4: retire.** Remove K1 from the JWKS and disable its key version in Key Vault. A partner that still caches K1 is harmless, because nothing new is signed with it.
-6. **Steady state.** At every switch, publish the *next* key (K3) immediately. A standby key is then always pre-distributed, and an emergency rotation never waits 24 hours.
-7. **Partner contract.** Publish the rules: select keys by `kid` and never take the "first key"; refetch on an unknown `kid`, rate-limited; honour `Cache-Control`; and never cache keys for longer than 24 hours.
+1. **Prepare.**
+   - Create K2 as a key that cannot be exported, in Key Vault or Managed HSM (hardware security module). Then the token service signs through the vault's sign call and never holds the private key.
+   - Give K2 a unique `kid` that is never reused, such as its RFC 7638 thumbprint (a fingerprint of the key).
+   - Key Vault limits the number of signing operations for each vault. So load test signing at peak (check the current limits).
+2. **Phase 1: publish K2 but do not use it.**
+   - The JWKS now holds both keys, and you still sign with K1.
+   - The **shortest time** for this phase is: the longest JWKS cache of any verifier, plus your CDN cache, plus clock differences.
+   - Here that is 24 h + edge cache time + 5 min. So run it for 48 hours (an illustrative safety margin).
+   - Before you go on, check the CDN logs to see that every active partner has fetched the new set.
+3. **Phase 2: start signing with K2.** Every verifier already has K2, so this works at once. You can also go back: switch to K1, which is still published.
+4. **Phase 3: both keys stay.**
+   - Keep K1 in the JWKS until every token it signed has expired, plus clock differences.
+   - With 60-minute access and ID tokens (illustrative), that is 65 minutes. Keep 24 hours to be safe.
+   - Refresh tokens should be opaque (random text with no readable content), or checked only by your own token service with its private key list. Then a 14-day refresh token never forces K1 to stay in the public JWKS.
+5. **Phase 4: remove the old key.** Remove K1 from the JWKS and turn off its key version in Key Vault. A partner that still has K1 stored does no harm, because nothing new is signed with it.
+6. **Normal running.** At every switch, publish the *next* key (K3) at once. Then a spare key is always shared in advance. An emergency change never waits 24 hours.
+7. **Partner agreement.** Publish these rules:
+   - choose keys by `kid`, and never take the "first key";
+   - fetch again on an unknown `kid`, with a rate limit;
+   - obey `Cache-Control`;
+   - never store keys for longer than 24 hours.
 
 ```http
 HTTP/1.1 200 OK
@@ -854,51 +1008,69 @@ Shape only: the `kid` values and `max-age` are illustrative.
 
 **3. Key trade-offs**
 
-| Choice | Upside | Cost |
+| Choice | Good side | Cost |
 |---|---|---|
-| Long Phase 1 (48 h) | Survives 24-hour partner caches | Rotation takes days, so automate it |
-| Short JWKS `max-age` | Faster emergency rotation | More fetches; partners may ignore it |
-| Signing in Key Vault or Managed HSM | Key never leaves the HSM boundary | A network call per token; vault throttling |
-| Standby key always published | Instant emergency switch | One extra public key to manage |
+| Long Phase 1 (48 h) | Works with 24-hour partner caches | A key change takes days, so automate it |
+| Short JWKS `max-age` | Faster emergency change | More fetches. Partners may ignore it |
+| Signing in Key Vault or Managed HSM | The key never leaves the HSM | A network call for each token. The vault limits requests |
+| A spare key always published | Instant emergency switch | One more public key to manage |
 
-Shorten Phase 1 only when every verifier refetches on an unknown `kid`.
+Make Phase 1 shorter only when every verifier fetches again on an unknown `kid`.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** K2's private key leaks. What changes in the plan?
 >
-> **Quick answer:** Switch signing to the pre-published standby key at once, and remove K2 from the JWKS immediately, accepting that K2 sessions break. The dangerous part is the partners. A partner that caches for 24 hours keeps accepting forged K2 tokens until its cache expires, so call them to purge out of band. That risk is the real argument for a short `max-age`.
+> **Quick answer:** Switch signing to the spare key, which is already published, and remove K2 from the JWKS at once, accepting that K2 sessions break. The danger is the partners: one that stores keys for 24 hours still accepts fake K2 tokens, so call them and ask them to clear their cache. That risk is the real reason for a short `max-age`.
 
 > 🔗 **Go deeper:** [JWKS: where the public keys live, and how they rotate](#sec-tokens/h-jwks-where-the-public-keys-live-and-how-they-rotate) · [A minimal JWKS cache, to understand what the library does](#sec-tokens/h-4-a-minimal-jwks-cache-to-understand-what-the-library-does)
 
 ### Q862. Prefix-matched issuer lets a stranger tenant in
 
-> **Scenario.** A multi-tenant HR SaaS validates Entra tokens against the "common" metadata and accepts any issuer that starts with the Microsoft sign-in host. A researcher signs in from a free tenant of their own and reads a customer's payroll data. Which validation was missing, and how do you bind each tenant ID to exactly one customer?
+> **Scenario.** A shared HR software service checks Entra tokens against the "common" metadata and accepts any issuer that starts with the Microsoft sign-in address. A researcher signs in from their own free tenant and reads a customer's payroll data. Which check was missing, and how do you link each tenant ID to one customer only?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The tenant-independent metadata returns an issuer **template**, `https://login.microsoftonline.com/{tenantid}/v2.0`. A prefix match on the host accepts tokens from **every** Entra tenant in existence, including one created ten minutes ago. Every other check passed honestly:
+The HR service is multi-tenant (one app used by many organisations). The shared "common" metadata returns an issuer (who created the token) **template**: `https://login.microsoftonline.com/{tenantid}/v2.0`. A check that only matches the start of the host accepts tokens from **every** Entra tenant (organisation directory) in existence. That includes one created ten minutes ago.
 
-- **Signature:** Entra signs for all tenants, and the token was genuine.
-- **Audience:** the app is multi-tenant, so the researcher's tenant consented to it. That created a service principal, and the tenant could get tokens for the API.
-- **Lifetime:** the token was current.
+Every other check passed correctly:
+
+- **Signature:** Entra signs for all tenants, and the token was real.
+- **Audience:** the app is multi-tenant, so the researcher's tenant agreed to it (consent). That created a service principal (the app's identity in that tenant). So the tenant could get tokens for the API.
+- **Lifetime:** the token had not expired.
 
 Two things were missing:
 
-1. **Exact, tenant-bound issuer validation.** Learn says to substitute the token's `tid` (which must be a GUID) into the template and require an exact match. It also says to check the signing key's own `issuer` property. When the authority is `common`, the personal-account tenant (`9188040d-…`) is a valid issuer too.
-2. **An authorisation decision about the tenant.** A valid token proves the caller is *someone in some tenant*. It does not prove the tenant is a customer, or which customer. The API probably took the customer from the route or a header, which is broken object-level authorisation. Learn is explicit: the `tid` claim "must be part of the key used to access the user's data".
+1. **An exact issuer check tied to the tenant.**
+   - Learn says to put the token's `tid` (tenant ID, which must be a GUID) into the template, and require an exact match.
+   - It also says to check the signing key's own `issuer` property.
+   - With the `common` authority, the personal account tenant (`9188040d-…`) is also a valid issuer.
+2. **A decision about whether this tenant may get in.**
+   - A valid token proves the caller is *someone in some tenant*. It does not prove the tenant is a customer, or which customer.
+   - The API probably took the customer from the address or a header. That is broken object-level authorisation (no check that you may see this item).
+   - Learn says clearly that the `tid` claim "must be part of the key used to access the user's data".
 
-**How to prove it:** group the API's accepted requests by `tid` and compare them with the list of onboarded tenants. Any `tid` that isn't a customer and still got a 200 on a payroll route is the breach and its scope.
+**How to prove it:** group the API's accepted requests by `tid`. Compare them with the list of signed-up tenants. Any `tid` that is not a customer and still got a 200 on a payroll address shows the leak and how big it is.
 
 **2. Production architectural fix**
 
-1. **Contain today.** Hot-fix a deny-by-default check: reject any `tid` that isn't in a hard-coded list of onboarded tenant IDs. Run the log query above over the full retention period and start your breach-response process.
-2. **Delete the custom issuer validator.** Use Microsoft.Identity.Web. For multi-tenant authorities it validates the issuer template against `tid`. Set the authority to `organizations`, not `common`, unless you really serve personal accounts. Validate `aud` exactly, and require the expected `scp` or `roles`.
-3. **Build a tenant registry** as the only source of truth: `tenants(tid PRIMARY KEY, customer_id, status, consented_by, consented_at)`. The primary key enforces one `tid` to exactly one customer. A customer may own several tenants, but never the reverse.
-4. **Onboard by contract, never by self-service sign-in.** Sales creates an onboarding record. The customer's admin then follows an admin-consent link whose `state` is bound to that record. The callback writes the returned `tid`. A tenant that merely consents is not a customer.
-5. **Resolve the customer from the token, after validation:**
+1. **Limit the harm today.**
+   - Quickly add a "deny unless listed" check: reject any `tid` that is not in a fixed list of signed-up tenant IDs.
+   - Run the log search above over all the logs you keep.
+   - Start your process for a data breach.
+2. **Delete your own issuer check.**
+   - Use Microsoft.Identity.Web. For multi-tenant authorities, it checks the issuer template against `tid`.
+   - Set the authority to `organizations`, not `common`, unless you really serve personal accounts.
+   - Check `aud` exactly, and require the expected `scp` or `roles`.
+3. **Build a list of tenants** as the only source of truth: `tenants(tid PRIMARY KEY, customer_id, status, consented_by, consented_at)`. The primary key makes sure one `tid` belongs to exactly one customer. A customer may own several tenants, but never the other way round.
+4. **Add customers through an agreed process, never by just signing in.**
+   - Sales creates a sign-up record.
+   - The customer's admin then follows an admin consent link. Its `state` value is tied to that record.
+   - The callback saves the returned `tid`.
+   - A tenant that only gives consent is not a customer.
+5. **Find the customer from the token, after the token is checked:**
 
 ```csharp
 // Shape only - check the current docs
@@ -914,36 +1086,39 @@ o.Events.OnTokenValidated = async ctx =>
 };
 ```
 
-   Chain this after Microsoft.Identity.Web's own handler; don't replace it.
-6. **Bind data access to that claim.** Every query filters on `customer_id` from the claim, through an EF Core global query filter or SQL row-level security. A customer ID in the route is only compared with the claim, and a mismatch returns 404. Users are keyed by `oid` plus `tid`, never by email or UPN.
+   Run this after Microsoft.Identity.Web's own handler. Do not replace it.
+6. **Tie data access to that claim.**
+   - Every query filters on `customer_id` from the claim. Use an EF Core global query filter or SQL row-level security.
+   - A customer ID in the address is only compared with the claim. If they differ, return 404.
+   - Identify users by `oid` plus `tid`, never by email or UPN (sign-in name).
 7. **Guardrails.**
-   - A CI test signs in from a test tenant that is not onboarded and expects 403 on every route.
-   - Alert on spikes of "tenant not onboarded" rejections.
-   - Offboarding flips `status`, and the short registry cache makes it take effect within a minute.
+   - A test in CI signs in from a test tenant that is not signed up, and expects 403 on every address.
+   - Alert on sudden rises of "tenant not signed up" rejections.
+   - When a customer leaves, change `status`. The short list cache makes it apply within a minute.
 
 **3. Key trade-offs**
 
-- **Registry lookup per request:** an in-memory cache with a short TTL makes it effectively free, at the cost of an offboarding delay equal to the TTL.
-- **A static `ValidIssuers` list** (or an APIM `issuers` list) is simpler for a few tenants. It doesn't scale to hundreds, and it doesn't give you a `customer_id`.
-- **Requiring admin consent** adds onboarding friction for customers, but it is the only point where a person vouches for the tenant-to-customer mapping.
+- **List lookup on each request:** an in-memory cache with a short lifetime makes it almost free. The cost is that removing a tenant takes as long as the cache lifetime.
+- **A fixed `ValidIssuers` list** (or an `issuers` list in APIM, API Management) is simpler for a few tenants. It does not work well for hundreds, and it gives you no `customer_id`.
+- **Requiring admin consent** makes joining a bit harder for customers. But it is the only point where a person confirms which customer the tenant belongs to.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A customer invites B2B guests from a supplier's tenant. Do they break the one-tenant, one-customer rule?
+> **Follow-up:** A customer invites B2B guests (outside users) from a supplier's tenant. Do they break the rule of one tenant, one customer?
 >
-> **Quick answer:** No. When a guest signs in through the customer's tenant, `tid` is the tenant they are signing in to, which is the customer's. The home tenant appears only in claims such as `idp`. Make sure the client uses the customer's tenant-specific authority, not `common`, or the guest gets a token from their home tenant, which you will rightly reject.
+> **Quick answer:** No. A guest who signs in through the customer's tenant gets that tenant in `tid`, and the guest's home tenant appears only in claims such as `idp`. Make sure the client uses the customer's own tenant authority, not `common`, or the guest gets a token from their home tenant, which you will correctly reject.
 
 > 🔗 **Go deeper:** [Single-tenant vs multi-tenant, and why tid matters](#sec-entra-authz/h-single-tenant-vs-multi-tenant-and-why-tid-matters) · [Template 2: multi-tenant token validation checklist](#sec-entra-authz/h-template-2-multi-tenant-token-validation-checklist) · [APIM: validate at the edge with an explicit issuer allow list](#sec-entra-authz/h-7-apim-validate-at-the-edge-with-an-explicit-issuer-allow-list)
 
 ### Q863. Token version flip breaks 60 older clients
 
-> **Scenario.** A platform team at a ticketing company sets the access-token version to 2 on a shared API registration to unblock one new client. Within minutes 60 older clients get 401s, although none of their code changed. What changed inside every token the API receives, and how should such a change be rolled out?
+> **Scenario.** A platform team at a ticket company sets the access token version to 2 on a shared API registration, to help one new client. Within minutes, 60 older clients get 401 errors, though none changed code. What changed inside every token the API receives, and how should this change be rolled out?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The token version belongs to the **resource**, not the client. `requestedAccessTokenVersion` (shown as `accessTokenAcceptedVersion` in the older Azure AD Graph manifest format) changes the format of every access token issued for this API, whichever endpoint or client asks for it. One flag changed the contract for all 61 clients at once.
+The token version is a setting of the **resource** (the API), not of the client (the caller). `requestedAccessTokenVersion` is the setting. The older Azure AD Graph manifest format shows it as `accessTokenAcceptedVersion`. It changes the format of every access token issued for this API, whatever endpoint or client asks. One setting changed the rules for all 61 clients at once.
 
 What changed in each token:
 
@@ -952,29 +1127,36 @@ What changed in each token:
 | `iss` | `https://sts.windows.net/{tid}/` | `https://login.microsoftonline.com/{tid}/v2.0` |
 | `aud` | App ID URI or client ID, depending on the request | always the API's client ID |
 | caller app | `appid`, `appidacr` | `azp`, `azpacr` |
-| user names | `unique_name`, `upn` | `preferred_username` only; `upn` is optional |
+| user names | `unique_name`, `upn` | `preferred_username` only. `upn` is optional |
 | header | `kid` and `x5t` | `kid` only |
 | `ver` | `1.0` | `2.0` |
 
-Validators pinned to the v1 issuer, or to the App ID URI as audience, now reject every token, which gives a 401. Code that identifies callers by `appid` fails too. Learn also says to validate a v2 token against the v2 metadata document.
+Some token checks expect the v1 issuer, or the App ID URI as audience. They now reject every token, which gives a 401. Code that identifies callers by `appid` fails too. Learn also says to check a v2 token against the v2 metadata document.
 
-**Why "within minutes", and why it kept spreading:** clients hold cached v1 tokens that are valid for 60–90 minutes. Each client failed when its cache next renewed, so the 401s ramped up over roughly 90 minutes. The same lag hits a rollback. Setting the value back to 1 stops new v2 tokens, but v2 tokens already issued keep arriving until they expire.
+**Why "within minutes", and why did it keep spreading?**
 
-The change was probably unnecessary. A client calling the v2.0 endpoint still receives whatever version the API asks for. Version 2 is mandatory only when the registration's `signInAudience` includes personal Microsoft accounts.
+- Clients store v1 tokens that are valid for 60–90 minutes.
+- Each client failed when it next got a new token. So the 401 errors grew over about 90 minutes.
+- Going back has the same delay. Setting the value back to 1 stops new v2 tokens. But v2 tokens already issued keep arriving until they expire.
 
-**How to prove it:** decode a failing token locally. Its `ver`, `iss` and `aud` will be the v2 values, and the API logs will show issuer or audience validation failures (`IDX10205` or `IDX10214` in .NET).
+The change was probably not needed. A client that calls the v2.0 endpoint still gets whatever version the API asks for. Version 2 is required only when the registration's `signInAudience` includes personal Microsoft accounts.
+
+**How to prove it:** decode a failing token on your own machine. Its `ver`, `iss` and `aud` will be the v2 values. The API logs will show issuer or audience check failures (`IDX10205` or `IDX10214` in .NET).
 
 **2. Production architectural fix**
 
-1. **Mitigate on both sides.** Set the version back to 1 to stop the bleeding. At the same time, ship the dual-accept configuration from step 3, because v2 tokens already in client caches stay valid for up to 90 minutes. Clients that can force a token refresh should do so.
-2. **Inventory every validator of this registration:**
+1. **Reduce the harm on both sides.**
+   - Set the version back to 1 to stop the damage.
+   - At the same time, release the settings from step 3 that accept both. This is needed because v2 tokens already stored by clients stay valid for up to 90 minutes.
+   - Clients that can force a new token should do so.
+2. **List everything that checks tokens for this registration:**
    - service code;
    - APIM `validate-jwt` policies;
-   - App Service or Functions authentication "allowed token audiences";
-   - sidecars and non-.NET libraries.
+   - "allowed token audiences" in App Service or Functions authentication;
+   - sidecars (helper containers) and non-.NET libraries.
 
-   A shared registration means this list *is* the blast radius.
-3. **Release dual acceptance first:**
+   With a shared registration, this list *is* the blast radius (everything that can break).
+3. **First, release checks that accept both versions:**
 
 ```csharp
 // Shape only - check the current docs
@@ -992,44 +1174,47 @@ static string? CallerApp(ClaimsPrincipal u) =>
     u.FindFirst("azp")?.Value ?? u.FindFirst("appid")?.Value;
 ```
 
-   Key users on `oid` plus `tid`, not on `upn`.
-4. **Test v2 before the flip.** Clone the registration in a test tenant with version 2. Run every client's contract tests against it, using real v2 tokens.
-5. **Flip, then watch.** Plot the `ver` claim mix and 401s by failure reason. The change is complete only when v1 tokens reach zero, about 90 minutes later. Remove v1 acceptance in a later release.
-6. **Guardrail.** Manage app registrations as code, with the API owner as a required reviewer. Alert on Entra audit-log "Update application" events for shared registrations.
+   Identify users by `oid` plus `tid`, not by `upn`.
+4. **Test v2 before the switch.** Copy the registration into a test tenant with version 2. Run every client's contract tests (tests of the agreed request and reply) against it, with real v2 tokens.
+5. **Switch, then watch.** Plot the mix of `ver` values and the 401 errors by failure reason. The change is complete only when v1 tokens reach zero, about 90 minutes later. Remove v1 support in a later release.
+6. **Guardrail.** Manage app registrations as code, and require the API owner to review changes. Alert on "Update application" events in the Entra audit log for shared registrations.
 
 **3. Key trade-offs**
 
-- **Dual acceptance** briefly widens what you accept (two issuers and two audiences). Both are still exact values for one tenant, so the risk is small. Time-box it.
-- **Splitting the registration** (one per API or per audience) shrinks the blast radius, but costs more consent and scope management.
-- **Staying on v1** is legitimate for workforce-only APIs, but v1 tokens can't serve personal accounts.
+- **Accepting both** means you accept a bit more for a short time (two issuers and two audiences). Both are still exact values for one tenant, so the risk is small. Set an end date.
+- **Splitting the registration** (one per API or per audience) makes the blast radius smaller. But you must manage more consent and permissions.
+- **Staying on v1** is fine for APIs used only by staff. But v1 tokens cannot serve personal accounts.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can you give only the new client v2 tokens and leave the other 60 on v1?
+> **Follow-up:** Can you give only the new client v2 tokens and keep the other 60 on v1?
 >
-> **Quick answer:** No. The version is one setting per resource. Either the new client accepts v1 tokens (it gets them even from the v2.0 endpoint), or you expose a separate API registration with version 2 for it. Usually the first option is the whole fix.
+> **Quick answer:** No. There is one version setting for each API. Either the new client accepts v1 tokens (it gets them even from the v2.0 endpoint), or you create a separate API registration with version 2 for it. Usually the first choice is the whole fix.
 
 > 🔗 **Go deeper:** [The app registration: v2 tokens, scopes and app roles](#sec-tokens/h-1-the-app-registration-v2-tokens-scopes-and-app-roles) · [The validation order, step by step](#sec-tokens/h-the-validation-order-step-by-step)
 
 ### Q864. Scope-only OBO cache key mixes recruiters
 
-> **Scenario.** A recruitment platform's middle-tier API caches on-behalf-of tokens in Azure Managed Redis, keyed by downstream scope. Under load, a recruiter briefly sees another recruiter's candidate list right after signing in. What was wrong with the cache key, and how do you design token caching for a multi-user middle tier?
+> **Scenario.** A hiring platform's middle API caches on-behalf-of tokens in Azure Managed Redis, keyed by the target permission scope. Under load, a recruiter briefly sees another recruiter's candidate list right after sign-in. What was wrong with the cache key, and how do you design token caching for many users?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-An OBO token is **a user's** delegated token for a downstream API. Its identity sits inside it as `oid` and `tid`. A key such as `obo:api://candidates/.default` names only *what* the token is for, never *whose* it is. So the cache returned recruiter A's token to recruiter B. The candidates API did nothing wrong: it authorised the token it was given, which said "recruiter A". The middle tier swapped the identity. That is a confused-deputy bug and a data breach, not a caching glitch.
+An OBO token is **one user's** token to call the next API for that user. The user's identity is inside it, as `oid` (user ID) and `tid` (tenant ID). A cache key such as `obo:api://candidates/.default` says only *what* the token is for, never *whose* it is. So the cache gave recruiter A's token to recruiter B.
 
-Why only under load, and right after sign-in:
+The candidates API did nothing wrong. It accepted the token it was given, and that token said "recruiter A". The middle API changed the identity. This is a confused deputy bug (a trusted service acts for the wrong person). It is a data breach, not just a caching problem.
 
-- The custom code checks the cache, calls OBO on a miss, then writes the result.
-- At low traffic, the entry is usually gone, or was written by the same user.
-- Under load, many recruiters land within one entry's TTL, often on the first call after sign-in. A newly signed-in recruiter's first candidate-list call reads the entry another recruiter wrote seconds earlier.
+Why did it happen only under load, and right after sign-in?
 
-MSAL avoids this by design. `AcquireTokenOnBehalfOf` looks in the cache itself, and by default it partitions the cache by a **hash of the incoming user assertion**. A lookup by scope only ever happens inside one caller's partition.
+- The custom code checks the cache. If nothing is there, it calls OBO and writes the result.
+- With little traffic, the entry has usually expired, or was written by the same user.
+- Under load, many recruiters arrive while one entry is still alive, often on their first call after sign-in.
+- So a new recruiter's first candidate list call reads an entry another recruiter wrote seconds before.
 
-**How to prove it:** log the `oid` of the incoming token next to the `oid` of the downstream token you are about to send (decode it locally; don't log the token). Any mismatch is the bug in progress. Then replay two concurrent test users against a staging cache.
+MSAL prevents this by design. `AcquireTokenOnBehalfOf` checks the cache itself. By default it splits the cache by a **hash of the incoming user token**. A search by scope only happens inside one caller's own section.
+
+**How to prove it:** log the `oid` of the incoming token next to the `oid` of the token you are about to send. Decode it locally, and do not log the token itself. Any difference is the bug happening. Then run two test users at the same time against a test cache.
 
 ```mermaid
 sequenceDiagram
@@ -1051,10 +1236,10 @@ sequenceDiagram
 
 1. **Stop the leak.**
    - Deploy with the custom cache turned off.
-   - Delete its keys with `SCAN` plus `UNLINK` on the prefix. Don't flush the whole database.
-   - Treat the incident as a personal-data breach and size it from the downstream API's logs: requests where the token's `oid` didn't match the session's user.
-2. **Delete the hand-written cache.** Let Microsoft.Identity.Web do OBO, using `EnableTokenAcquisitionToCallDownstreamApi()` and `AddDistributedTokenCaches()`, backed by `AddStackExchangeRedisCache` against Azure Managed Redis. Prefer Entra authentication to Redis over access keys.
-3. **Configure the L1/L2 cache deliberately (shape only):**
+   - Delete its keys with `SCAN` plus `UNLINK` on the key prefix. Do not empty the whole database.
+   - Treat this as a personal data breach. Measure it from the next API's logs: requests where the token's `oid` did not match the session's user.
+2. **Delete your own cache code.** Let Microsoft.Identity.Web do OBO. Use `EnableTokenAcquisitionToCallDownstreamApi()` and `AddDistributedTokenCaches()`, with `AddStackExchangeRedisCache` to Azure Managed Redis. Prefer Entra authentication to Redis over access keys.
+3. **Set up the two cache levels on purpose** (L1 is in memory, L2 is Redis; shape only):
 
 ```csharp
 builder.Services.Configure<MsalDistributedTokenCacheAdapterOptions>(o =>
@@ -1065,123 +1250,143 @@ builder.Services.Configure<MsalDistributedTokenCacheAdapterOptions>(o =>
 });
 ```
 
-   - **Encryption** depends on Data Protection, so its key ring must live in durable storage, never in the evictable cache.
-   - **Eviction:** an evicted token entry just costs one more OBO call. Losing the key ring breaks every entry at once.
-4. **Use the tenant-specific authority** built from the incoming `tid` for OBO, never `common`. Learn warns that `common` breaks OBO for guests.
-5. **Size it.** Each user session has its own partition. MSAL's own estimate is about 7 KB per user entry. 5,000 active recruiters × 7 KB ≈ 35 MB (illustrative), which is small. Watch `DurationInCacheInMs` and the `TokenSource` hit ratio.
-6. **Long-running jobs** use `InitiateLongRunningProcessInWebApi` with an explicit session key, such as the `sid` claim, so the key still identifies one user session.
+   - **Encryption** depends on Data Protection (the .NET encryption feature). So its key ring (set of keys) must be in lasting storage, never in a cache that can drop items.
+   - **Eviction** (the cache drops an item): a dropped token only costs one more OBO call. A lost key ring breaks every entry at once.
+4. **For OBO, use the authority for the specific tenant**, built from the incoming `tid`, never `common`. Learn warns that `common` breaks OBO for guests.
+5. **Size it.**
+   - Each user session has its own section.
+   - MSAL estimates about 7 KB for each user entry.
+   - 5,000 active recruiters × 7 KB ≈ 35 MB (illustrative), which is small.
+   - Watch `DurationInCacheInMs` and the `TokenSource` cache hit rate.
+6. **For long-running jobs,** use `InitiateLongRunningProcessInWebApi` with your own session key, such as the `sid` claim. Then the key still points to one user session.
 7. **Guardrails.**
-   - A cheap assertion before each downstream call: the downstream token's `oid` must equal the caller's `oid`, or fail closed.
-   - A concurrent two-user integration test in CI.
-   - A code-review rule: no `IDistributedCache` writes of tokens outside MSAL.
+   - A cheap check before each outgoing call: the `oid` in the token you send must equal the caller's `oid`. If not, refuse the request.
+   - A test in CI with two users at the same time.
+   - A code review rule: nobody writes tokens to `IDistributedCache` outside MSAL.
 
 **3. Key trade-offs**
 
-- **More cache entries.** Per-assertion partitions duplicate tokens across a user's renewals. That costs memory, which sliding expiry bounds, but buys correctness by construction.
-- **Encryption** adds CPU and a dependency on the key ring. Skip it only if Redis is private, Entra-authenticated and holds nothing else.
-- **No L1** (`DisableL1Cache`) avoids stale per-pod copies without session affinity, but every lookup becomes a network hop.
-- **No distributed cache at all** is fine for app-only tokens. For OBO at scale it means repeated OBO calls and throttling risk.
+- **More cache entries.** One section per incoming token means copies when a user's token is renewed. That costs memory, which sliding expiry (removal after no use) limits. But the design is then correct by itself.
+- **Encryption** adds CPU work and needs the key ring. Skip it only if Redis is private, uses Entra authentication and holds nothing else.
+- **No L1** (`DisableL1Cache`) avoids old copies in pods when users move between pods. But every lookup then needs a network call.
+- **No shared cache at all** is fine for app-only tokens. For OBO at large scale, it means repeated OBO calls and a risk of throttling (limiting requests).
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just fix the key to `scope + oid` and keep your own cache?
+> **Follow-up:** Why not just change the key to `scope + oid` and keep your own cache?
 >
-> **Quick answer:** It closes this leak, but you now own `tid` (the same `oid` in different tenants), claims challenges, Conditional Access token variants, refresh timing and serialisation, all of which MSAL already handles. Hand-rolled token caches tend to repeat the same bug in a new form. Configure MSAL's cache instead of reimplementing it.
+> **Quick answer:** It closes this leak, but then you must handle much more. That includes `tid` (the same `oid` in different tenants), claims challenges, Conditional Access token versions, refresh timing and saving. MSAL already handles all of these. Home-made token caches often repeat the same bug in a new form. Set up MSAL's cache instead of writing it again.
 
 > 🔗 **Go deeper:** [On-Behalf-Of in Microsoft.Identity.Web](#sec-oauth-flows/h-4-on-behalf-of-in-microsoft-identity-web) · [Q193. Cached quotes leak between brokers](#sa-m04/h-q193-cached-quotes-leak-between-brokers) · [Q513. allkeys-lru evicts the Data Protection key ring](#sa-m11/h-q513-allkeys-lru-evicts-the-data-protection-key-ring)
 
 ### Q865. Shrinking the revocation window for a disabled trader
 
-> **Scenario.** A brokerage disables a rogue trader's account at 09:00, yet trades keep flowing from that session until 09:50. The trading APIs are custom and not CAE-aware. What can and cannot be revoked in this design, and how do you shrink the window without putting the identity provider on every request's hot path?
+> **Scenario.** A stock broker disables a rogue trader's account at 09:00, but trades keep coming from that session until 09:50. The trading APIs are custom and do not support CAE (live token cancelling). What can and cannot be cancelled here? How do you shorten the gap without calling the identity provider on every request?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Disabling the account worked. It just doesn't reach tokens that have already been issued.
+Turning off (disabling) the account worked. It just does not reach tokens that were already issued.
 
-| Credential | Revoked by disable plus "Revoke sessions"? |
+| Credential | Cancelled by disable plus "Revoke sessions"? |
 |---|---|
-| New sign-ins | Yes, immediately |
-| Refresh tokens and the Entra SSO session | Yes. The next refresh fails |
-| Access tokens already issued to the trading API | **No.** Valid until `exp` |
-| OBO tokens cached in middle tiers | **No.** Valid until `exp` |
-| The app's own session cookie | **No.** Entra can't revoke it; the app must |
+| New sign-ins | Yes, at once |
+| Refresh tokens and the Entra SSO (single sign-on) session | Yes. The next refresh fails |
+| Access tokens already issued to the trading API | **No.** Valid until `exp` (end time) |
+| OBO tokens stored in middle services | **No.** Valid until `exp` |
+| The app's own session cookie | **No.** Entra cannot cancel it. The app must |
 
-Entra assigns access tokens a random default lifetime of **60–90 minutes**. A token issued between 08:20 and 08:50 explains the tail to 09:50. .NET's default `ClockSkew` of **5 minutes** can add a little more past `exp`.
+Entra gives access tokens a random default lifetime of **60–90 minutes**. A token issued between 08:20 and 08:50 explains why trades continued to 09:50. .NET's default `ClockSkew` (allowed clock difference) of **5 minutes** can add a little more after `exp`.
 
-**CAE won't save this design.** Learn says Entra sends critical events, user disabled among them, to **CAE-enabled Microsoft resources** (Exchange, SharePoint, Teams; Graph for Conditional Access sync). I found no documented way for a custom API to subscribe to that event stream. What a custom API *can* do is issue claims challenges for step-up, using Conditional Access authentication context.
+**CAE will not save this design.** CAE is continuous access evaluation (live token cancelling).
 
-**How to prove it:** for the trades after 09:00, log each token's `iat`, `exp` and `uti`. Expect one or two tokens issued before 09:00, each still inside its lifetime.
+- Learn says Entra sends critical events, including user disabled, to **CAE-enabled Microsoft resources** (Exchange, SharePoint, Teams, and Graph for Conditional Access sync).
+- I found no documented way for your own API to subscribe to those events.
+- What your own API *can* do is send claims challenges to ask for more proof (step-up), using Conditional Access authentication context.
+
+**How to prove it:** for the trades after 09:00, log each token's `iat` (issue time), `exp` and `uti` (token ID). Expect one or two tokens issued before 09:00, each still inside its lifetime.
 
 **2. Production architectural fix**
 
-1. **Put a deny list on the call path, not the identity provider.**
-   - The trading API (or APIM in front of it) keeps an in-memory map of `oid` to `revoked_at`.
+1. **Put a deny list on the request path, not a call to the identity provider.**
+   - The trading API (or APIM in front of it) keeps a map in memory of `oid` to `revoked_at`.
    - It rejects any token whose `iat` is before `revoked_at`.
-   - The check costs microseconds. It also lets a re-enabled user work again once they get a fresh token, with no manual clean-up.
-2. **Distribute revocations by push, with a pull backstop.**
-   - Writes go to a small store, such as an Azure SQL table.
-   - Changes fan out through Redis pub/sub or Event Grid to every instance.
-   - Instances also poll every few seconds (illustrative).
-   - Trade endpoints **fail closed** if the local copy is older than a set staleness bound. Read-only endpoints may fail open.
-   - An entry can expire after the maximum token lifetime plus skew, because by then Entra blocks the user on its own.
-3. **One button for the SOC.** The insider-threat runbook does three things in one step:
+   - The check takes microseconds.
+   - It also lets an enabled-again user work once they get a new token, with no manual clean-up.
+2. **Send cancellations by push, and also pull as a backup.**
+   - Write them to a small store, such as an Azure SQL table.
+   - Send changes to every instance through Redis pub/sub (publish and subscribe) or Event Grid.
+   - Instances also check the store every few seconds (illustrative).
+   - Trade endpoints **fail closed** (refuse) if the local copy is older than a set limit. Read-only endpoints may fail open (allow).
+   - An entry can expire after the longest token lifetime plus clock difference. By then Entra blocks the user itself.
+3. **One button for the SOC (security operations team).** The plan for insider threats does three things in one step:
    - disables the user;
    - calls `Revoke-MgUserSignInSession`;
    - writes the deny entry.
 
-   Detecting changes is only a backstop: a Sentinel rule on Entra audit "Disable account" events, or a Graph change-notification subscription on `/users`. Graph lists user-notification latency as "Unknown", so don't rely on it.
-4. **Shorten the token lifetime for this API only.** Attach a token lifetime policy to the trading API's service principal; the minimum is 10 minutes. The worst case then falls from about 95 minutes to about 15 without the deny list. Check that no organisation-level policy exists, because that policy takes precedence. Note that the same `AccessTokenLifetime` property also sets ID and SAML token lifetimes for that app.
-5. **Step-up for orders.** Map "place order above a threshold" to an authentication context, such as C2, backed by Conditional Access with a short sign-in frequency.
-   - The API checks the `acrs` claim and returns a 401 claims challenge when the claim is missing.
-   - A disabled user can never satisfy it.
-   - Entra is involved per sensitive action, not per request.
-6. **Kill the app's own sessions.** The BFF or OMS session store honours the same deny list, so cookies die with the tokens.
-7. **Keep a business-layer backstop.** Pre-trade risk checks read the trader's entitlement from the order management system's own database. Compliance can suspend a trader there in seconds, independently of identity.
+   Watching for changes is only a backup. Use a Sentinel rule on Entra audit "Disable account" events, or a Graph change notification on `/users`. Graph lists the delay for user notifications as "Unknown", so do not depend on it.
+4. **Make tokens shorter for this API only.**
+   - Add a token lifetime policy to the trading API's service principal. The shortest is 10 minutes.
+   - Without the deny list, the worst case then falls from about 95 minutes to about 15.
+   - Check that no organisation-level policy exists, because that one wins.
+   - The same `AccessTokenLifetime` property also sets ID and SAML token lifetimes for that app.
+5. **Ask for more proof on orders.** Link "place an order above a limit" to an authentication context, such as C2. Back it with Conditional Access and a short sign-in frequency.
+   - The API checks the `acrs` claim. If it is missing, it returns a 401 claims challenge.
+   - A disabled user can never pass it.
+   - Entra is called for each sensitive action, not for each request.
+6. **End the app's own sessions.** The BFF or OMS (order management system) session store uses the same deny list. Then cookies stop working when tokens do.
+7. **Keep a backup check in the business layer.** Risk checks before each trade read the trader's rights from the order system's own database. The compliance team can suspend a trader there in seconds, without any identity system.
 
 **3. Key trade-offs**
 
-| Control | Worst-case window | Cost |
+| Control | Longest gap | Cost |
 |---|---|---|
 | Default tokens only | About 95 min | None |
-| 10-minute token lifetime | About 15 min | Roughly 6–9 times more token refreshes |
-| Deny list, push plus poll | Seconds | A store, fan-out, and fail-closed engineering |
-| Auth-context step-up | The next sensitive action | Extra MFA prompts; the client must handle claims challenges |
+| 10-minute token lifetime | About 15 min | About 6–9 times more token refreshes |
+| Deny list, push plus pull | Seconds | A store, sending changes, and fail-closed code |
+| Step-up with authentication context | The next sensitive action | Extra MFA prompts. The client must handle claims challenges |
 
-Sender-constrained tokens (DPoP or mTLS, see [Q868](#sa-m18/h-q868-mtls-bound-tokens-or-dpop-for-merchants)) don't help here. The rogue trader is the legitimate key holder.
+Sender-constrained tokens (tied to the caller's key: DPoP or mTLS, see [Q868](#sa-m18/h-q868-mtls-bound-tokens-or-dpop-for-merchants)) do not help here. The rogue trader really holds the key.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not call Entra or Graph per request to check `accountEnabled`?
+> **Follow-up:** Why not call Entra or Graph on each request to check `accountEnabled`?
 >
-> **Quick answer:** It puts a throttled, remote dependency on every trade's latency and availability path. Graph throttling or an outage would then stop trading. A pushed deny list gives seconds-level revocation at memory speed, and the identity provider stays off the hot path.
+> **Quick answer:** Every trade would then depend on a remote service with request limits, which adds delay and can stop trading if Graph throttles or fails. A pushed deny list cancels access in seconds, at memory speed. The identity provider stays off the busy path.
 
 > 🔗 **Go deeper:** [Revocation: the hard truth about self-contained tokens](#sec-tokens/h-revocation-the-hard-truth-about-self-contained-tokens) · [The leaver runbook: revoke, don't wait](#sec-tokens/h-6-the-leaver-runbook-revoke-don-t-wait) · [Q375. Revocation lag and a seconds-fast tool kill switch](#sa-m08/h-q375-revocation-lag-and-a-seconds-fast-tool-kill-switch)
 
 ### Q866. CAE IP mismatch under split-tunnel egress
 
-> **Scenario.** After continuous access evaluation is turned on, staff in 40 building-society branches are thrown out of Outlook and Teams every few minutes. The branches use split-tunnel egress, and named locations are IP-based. Why does CAE see two different IP addresses, and how do you fix it without dropping location enforcement?
+> **Scenario.** After continuous access evaluation is turned on, staff in 40 building society branches are thrown out of Outlook and Teams every few minutes. Branches use split-tunnel internet access, and named locations are based on IP. Why does CAE see two different IP addresses, and how do you fix it and keep location rules?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-With CAE, location is checked twice: by **Microsoft Entra ID** when it issues the token, and by **the resource provider** (Exchange Online, SharePoint Online, Teams) on every request, where Learn says IP enforcement is instant.
+With CAE, location is checked twice:
 
-Split tunnelling routes them differently. Sign-in traffic leaves through the head-office VPN egress, which is in the named location. Microsoft 365 "Optimize" traffic leaves through each branch's local line, so Exchange and Teams see 40 branch addresses that no policy lists. Branches with IPv6 add a second unlisted address family.
+- by **Microsoft Entra ID** when it issues the token;
+- by **the resource provider** (Exchange Online, SharePoint Online, Teams) on every request. Learn says this IP check is instant.
+
+Split tunnelling (only some traffic goes through the VPN) sends the two along different routes.
+
+- Sign-in traffic leaves through the head office VPN exit. That address is in the named location (a list of trusted IP ranges).
+- Microsoft 365 "Optimize" traffic leaves through each branch's local internet line. So Exchange and Teams see 40 branch addresses that no policy lists.
+- Branches with IPv6 add a second kind of unlisted address.
 
 So the resource rejects a valid token with a 401 and a claims challenge, and the client goes back to Entra. What happens next depends on the enforcement mode:
 
-- **Standard mode (the default).** Entra sees an allowed IP and issues a **one-hour token that suspends IP checks at the resource**. Users stay productive, at worst with a bounce about once an hour.
-- **Strict location enforcement (still Public Preview).** Access is blocked whenever the resource sees an IP that isn't allowed. Clients loop through challenge and reauthentication every few minutes.
+- **Standard mode (the default).** Entra sees an allowed IP. It issues a **one-hour token that stops IP checks at the resource**. Users keep working. At worst they are sent back about once an hour.
+- **Strict location enforcement (still Public Preview).** Access is blocked whenever the resource sees an IP that is not allowed. Clients repeat challenge and sign-in every few minutes.
 
-Ejections every few minutes therefore suggest strict mode went on in the same change. The cause is the network paths, not CAE.
+Being thrown out every few minutes suggests strict mode was turned on in the same change. The cause is the network routes, not CAE.
 
 **How to prove it:**
 
-- In the sign-in logs, add the **IP address (seen by resource)** column. It is blank when both sides saw the same IP.
-- Open the **Continuous Access Evaluation Insights** workbook and read its IP-mismatch table.
+- In the sign-in logs, add the column **IP address (seen by resource)**. It is empty when both sides saw the same IP.
+- Open the **Continuous Access Evaluation Insights** workbook (report) and read its table of IP differences.
 - Look for `insufficient_claims` or "Instant IP Enforcement check failed" errors.
 
 ```kusto
@@ -1205,143 +1410,166 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Mitigate today.** Clear **Strictly enforce location policies** in the session control, or move that policy to report-only. Keep CAE on. Its critical events work without any Conditional Access policy: disabled user, password reset, revoked refresh tokens and high user risk. Turning CAE off would remove those and bring back hour-long blind spots.
-2. **Inventory every egress.** Export the mismatched pairs from the workbook for two weeks, per branch, for both IPv4 and IPv6.
-3. **Apply Learn's network table.**
-   - **Dedicated, enumerable branch IPs** (static lines, SD-WAN with fixed public IPs): add them to the named location. Learn says the location must contain every egress seen by Entra and by each resource. The arithmetic is safe: 40 branches × 2 links × (IPv4 + IPv6 prefix) = 160 ranges, far below the **5,000**-range limit. Above that limit CAE stops real-time location checks and issues one-hour tokens.
-   - **Shared or dynamic breakout** (consumer broadband, a shared cloud-proxy egress): **don't** add them; Learn says it weakens security. Instead, align egress. Route the Optimize ranges through the trusted tunnel (Learn notes this may be required), or give branches fixed egress.
-4. **If you use Global Secure Access**, source IP restoration passes the user's original egress IP to Entra ID and Microsoft Graph for Microsoft traffic. It is on by default for new tenants; tenants that enabled Global Secure Access before June 2025 may need to switch it on. It doesn't cover non-Microsoft 365 resources, and strict mode with Global Secure Access blocks those even from trusted locations, so test it per app.
-5. **Re-enable strict mode in rings.** Use only populations whose paths show no mismatches for two weeks, and exclude break-glass accounts.
+1. **Reduce the harm today.**
+   - Turn off **Strictly enforce location policies** in the session control, or set that policy to report-only.
+   - Keep CAE on. Its critical events work with no Conditional Access policy: disabled user, password reset, cancelled refresh tokens and high user risk.
+   - Turning CAE off would remove those, and bring back gaps of up to an hour.
+2. **List every internet exit.** Export the mismatched address pairs from the workbook for two weeks, for each branch, for both IPv4 and IPv6.
+3. **Follow Learn's network table.**
+   - **Fixed branch IPs that you can list** (static lines, SD-WAN, a managed branch network, with fixed public IPs): add them to the named location.
+     - Learn says the location must contain every exit address that Entra and each resource see.
+     - The maths is safe: 40 branches × 2 links × (IPv4 + IPv6 prefix) = 160 ranges. That is far below the limit of **5,000** ranges.
+     - Above that limit, CAE stops live location checks and issues one-hour tokens.
+   - **Shared or changing exits** (home-type broadband, a shared cloud proxy exit): **do not** add them. Learn says it weakens security.
+     - Instead, make the exits match. Send the Optimize ranges through the trusted tunnel (Learn notes this may be required), or give branches fixed exits.
+4. **If you use Global Secure Access** (Microsoft's secure network service):
+   - Source IP restoration passes the user's original exit IP to Entra ID and Microsoft Graph, for Microsoft traffic.
+   - It is on by default for new tenants. Tenants that turned on Global Secure Access before June 2025 may need to switch it on.
+   - It does not cover resources outside Microsoft 365. Strict mode with Global Secure Access blocks those, even from trusted locations. So test it for each app.
+5. **Turn strict mode on again in stages.** Use only groups whose routes show no mismatches for two weeks. Leave out break-glass (emergency) accounts.
 6. **Guardrails.**
-   - Keep named locations as code, and tie every egress change to a named-location update.
+   - Keep named locations as code. Every change of internet exit must update the named location.
    - Alert when a new `IPAddressFromResourceProvider` value appears for a branch.
 
 **3. Key trade-offs**
 
-- **Listing branch IPs** keeps local breakout and Teams quality, but the list must follow every ISP change.
-- **Hairpinning Microsoft 365 through the VPN** gives one clean egress, at the latency and bandwidth cost split tunnelling was meant to avoid.
-- **Standard mode** suits any topology, but a stolen token works off-network for up to an hour after a mismatch.
-- **Strict mode** is strongest, but only for dedicated, known egress; otherwise it is a self-inflicted outage.
+- **Listing branch IPs** keeps local internet exits and Teams quality. But the list must follow every change by the internet provider.
+- **Sending Microsoft 365 through the VPN** gives one clean exit. But it adds the delay and bandwidth cost that split tunnelling was meant to avoid.
+- **Standard mode** works with any network design. But after a mismatch, a stolen token works outside the network for up to an hour.
+- **Strict mode** is the strongest. Use it only with fixed, known exits. Otherwise you cause your own outage.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Couldn't you just use a country-based named location for "UK only"?
+> **Follow-up:** Could you just use a country-based named location for "UK only"?
 >
-> **Quick answer:** CAE only understands IP-based named locations. With country or region conditions, or MFA trusted IPs, CAE doesn't enforce location changes after sign-in and Entra issues a one-hour token instead. You keep revocation events but lose instant location enforcement.
+> **Quick answer:** CAE only understands named locations made of IP ranges. With country or region conditions, or MFA trusted IPs, CAE does not check location changes after sign-in, and Entra issues a one-hour token instead. You keep cancellation events but lose instant location checks.
 
 > 🔗 **Go deeper:** [Continuous Access Evaluation](#sec-entra-authz/h-continuous-access-evaluation) · [Conditional Access: the sign-in policy engine](#sec-entra-authz/h-conditional-access-the-sign-in-policy-engine)
 
 ### Q867. Shared tablets, short tokens and lost rosters
 
-> **Scenario.** A care-home group's shift-scheduling app runs on shared tablets, and after a stolen-tablet incident security demands 10-minute access tokens. Carers start losing half-entered rosters mid-shift. Weigh token lifetime, Conditional Access sign-in frequency, continuous access evaluation and device-bound sessions. What do you actually configure, and what risk remains?
+> **Scenario.** A care home group's shift app runs on shared tablets. After a tablet was stolen, security demands 10-minute access tokens, and carers lose half-entered staff schedules mid-shift. Compare token lifetime, sign-in frequency, continuous access evaluation and device-bound sessions. What do you set up, and what risk remains?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The demand was implemented with a configurable token lifetime (CTL) policy set to `AccessTokenLifetime = 00:10:00`, which is the minimum. Despite its name, that one property also sets **ID token** and SAML token lifetimes. The roster web app ties its session to the ID token. So every ten minutes a "save" arrives on an expired session, the middleware redirects to Entra, and the POST body of the half-entered roster is lost.
+The team met the demand with a configurable token lifetime (CTL) policy: `AccessTokenLifetime = 00:10:00`, the shortest possible.
 
-Assigned at **organisation** level, it also overrides app-level policies and changes every app.
+- Despite its name, that one property also sets the lifetime of **ID tokens** (proof of who signed in) and SAML tokens.
+- The staff schedule (roster) web app ties its session to the ID token.
+- So every ten minutes a "save" arrives on an expired session.
+- The app sends the user to Entra, and the half-entered schedule in the POST body is lost.
 
-Worse, it misses the threat. A thief holding the tablet also holds the refresh token and device session, which silently mint fresh access tokens; their lifetimes aren't configurable (90-day inactivity window, valid until revoked). Microsoft itself says reduced token lifetimes "degrade user experiences and reliability without eliminating risks". Also, CTL isn't honoured for CAE-aware sessions.
+If the policy is set at **organisation** level, it also overrides app-level policies and changes every app.
+
+Worse, it does not stop the threat. A thief with the tablet also has the refresh token and the device session. These quietly create new access tokens. Their lifetimes cannot be set (they end after 90 days of no use, and are valid until cancelled). Microsoft itself says shorter token lifetimes "degrade user experiences and reliability without eliminating risks". Also, CTL is not applied to CAE-aware sessions.
 
 **How to prove it:**
 
 - Decode a token: `exp − iat` is 600.
-- `Get-MgPolicyTokenLifetimePolicy` shows the policy and where it is assigned.
-- App logs show 302s on POSTs at about 10-minute intervals.
+- `Get-MgPolicyTokenLifetimePolicy` shows the policy and where it is applied.
+- App logs show 302 redirects on POST requests about every 10 minutes.
 
 **2. Production architectural fix**
 
-The real controls are "the device stops working for the wrong person" and "nothing typed is lost".
+The real goals are "the device stops working for the wrong person" and "nothing typed is lost".
 
-1. **Stop the data loss today.**
-   - Remove the org-wide CTL policy.
-   - Add server-side **draft autosave** (every 30 seconds, illustrative) and client state that survives a redirect.
-   - Before submit, call MSAL silently; on `interaction_required`, keep the draft, reauthenticate and resume.
+1. **Stop losing data today.**
+   - Remove the organisation-wide CTL policy.
+   - Save a **draft automatically** on the server (every 30 seconds, illustrative). Keep what the user typed even if the page redirects.
+   - Before sending, ask MSAL for a token without a prompt. On `interaction_required`, keep the draft, sign in again and continue.
 2. **Put the tablets in shared device mode.**
-   - Enrol them through Intune: Android Enterprise dedicated devices, or iOS/iPadOS automated enrolment in shared device mode.
-   - Authenticator runs in shared device mode. On iOS, the Enterprise SSO plug-in is also needed.
-   - The app uses MSAL in **single-account mode**. On each resume it checks the current account and wipes cached data when the user changes.
-   - A carer signs in once per shift, and one sign-out at handover signs them out of every supported app.
-3. **Conditional Access for the shared-device population.**
-   - Require a **compliant device**, so a wiped or retired tablet loses access.
-   - Set **sign-in frequency** to the shift length, for example 12 hours (illustrative). Sign-in frequency takes hours or days. Learn warns that the real interval can stretch by up to one token lifetime (60–90 minutes) beyond the setting.
-   - Require MFA at shift start, not every ten minutes.
-4. **Make the device lock the first barrier.** Set a short screen-lock timeout with a PIN through Intune, and use Intune app protection with selective wipe for cached resident data.
-5. **Write a stolen-tablet runbook, measured in minutes:**
+   - Manage them with Intune (Microsoft's device management): Android Enterprise dedicated devices, or iOS/iPadOS automated enrolment in shared device mode.
+   - The Authenticator app runs in shared device mode. On iOS, you also need the Enterprise SSO plug-in.
+   - The app uses MSAL in **single-account mode**. Each time it comes back to the screen, it checks the current account. When the user changes, it deletes stored data.
+   - A carer signs in once per shift. One sign-out at handover signs them out of every supported app.
+3. **Set Conditional Access for shared devices.**
+   - Require a **compliant device** (one that meets your rules), so a wiped or retired tablet loses access.
+   - Set **sign-in frequency** to the shift length, for example 12 hours (illustrative). It is set in hours or days. Learn warns that the real time can be longer by up to one token lifetime (60–90 minutes).
+   - Require MFA at the start of the shift, not every ten minutes.
+4. **Make the screen lock the first barrier.** Set a short screen lock time and a PIN through Intune. Use Intune app protection with selective wipe (delete only work data) for stored resident data.
+5. **Write a plan for a stolen tablet, with times in minutes:**
    - Retire or wipe the device in Intune.
-   - **Disable the device in Entra**, which revokes the PRT and every refresh token on it.
-   - Revoke the user's sessions (`Revoke-MgUserSignInSession`).
-6. **Bound the remaining window on the custom API only.** CAE revocation reaches Exchange, SharePoint and Teams within minutes, but not your roster API. If you need a tighter window there, assign an app-level CTL to the roster API's service principal, for example 30 minutes (illustrative). Never assign it org-wide.
-7. **Token protection** is not the control here. It stops a token being *exported*, not a thief using the original device. It covers native apps on Windows, iOS/iPadOS and macOS (Android isn't listed), against Exchange, SharePoint, Teams and, on Windows, AVD and Windows 365; not the roster API.
+   - **Disable the device in Entra.** This cancels the PRT (the device's main sign-in token) and every refresh token on it.
+   - Cancel the user's sessions (`Revoke-MgUserSignInSession`).
+6. **Limit the remaining gap on your own API only.** CAE cancellation reaches Exchange, SharePoint and Teams within minutes, but not your schedule API. If you need a shorter gap there, give the schedule API's service principal an app-level CTL, for example 30 minutes (illustrative). Never apply it to the whole organisation.
+7. **Token protection does not solve this.**
+   - It stops a token being *copied away*. It does not stop a thief who uses the original device.
+   - It covers native apps on Windows, iOS/iPadOS and macOS (Android is not listed).
+   - It works with Exchange, SharePoint, Teams and, on Windows, AVD (Azure Virtual Desktop) and Windows 365. It does not cover the schedule API.
 
-**Residual risk to state plainly:**
+**State the remaining risk clearly:**
 
-- A thief who gets past the device PIN before the theft is reported can use the app until the runbook runs.
-- The roster API then accepts the last access token until it expires.
-- Cached data is protected only by device encryption and app protection.
+- A thief who gets past the PIN before the theft is reported can use the app until the plan runs.
+- The schedule API then accepts the last access token until it expires.
+- Stored data is protected only by device encryption and app protection.
 
 **3. Key trade-offs**
 
-| Control | What it buys | Cost |
+| Control | What you get | Cost |
 |---|---|---|
-| 10-minute CTL, org-wide | Little: refresh tokens keep minting | Lost work, more token traffic, every app affected |
-| Shared device mode + sign-in frequency per shift | Clean handover, one sign-in per shift | MDM enrolment and MSAL work in the app |
-| Device disable + session revoke | Kills refresh tokens and the PRT | Only as fast as the theft is reported |
-| App-level CTL on the roster API | Shorter tail after revocation | Silent refreshes every 30 minutes |
+| 10-minute CTL, whole organisation | Little, because refresh tokens keep making new tokens | Lost work, more token traffic, every app affected |
+| Shared device mode + sign-in frequency per shift | Clean handover, one sign-in per shift | MDM (mobile device management) setup and MSAL work in the app |
+| Disable device + cancel sessions | Ends refresh tokens and the PRT | Only as fast as the theft is reported |
+| App-level CTL on the schedule API | Shorter gap after cancelling | Silent refreshes every 30 minutes |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not set sign-in frequency to "Every time" on the roster app?
+> **Follow-up:** Why not set sign-in frequency to "Every time" on the schedule app?
 >
-> **Quick answer:** "Every time" forces full reauthentication whenever the session is evaluated, with only a five-minute skew tolerance. Carers would be prompted constantly, inviting MFA fatigue. Use authentication context to step up only the sensitive action, such as publishing the roster.
+> **Quick answer:** "Every time" forces a full sign-in each time the session is checked, allowing only five minutes of difference. So carers would be asked all the time, and may start approving MFA without looking. Use authentication context to ask only for the sensitive action, such as publishing the schedule.
 
 > 🔗 **Go deeper:** [Revocation: the hard truth about self-contained tokens](#sec-tokens/h-revocation-the-hard-truth-about-self-contained-tokens) · [Template 2: token lifetime and revocation policy](#sec-tokens/h-template-2-token-lifetime-and-revocation-policy)
 
 ### Q868. mTLS-bound tokens or DPoP for merchants
 
-> **Scenario.** A payments API serving 2,000 merchants wants stolen bearer tokens to be useless. Some merchants sit behind TLS-inspecting proxies, and others are browser and mobile apps. Compare certificate-bound tokens over mutual TLS with DPoP (RFC 9449). Which do you require for whom, and what must the resource server validate on every call?
+> **Scenario.** A payments API serving 2,000 merchants wants stolen bearer tokens (anyone holding them can use them) to be useless. Some merchants sit behind proxies that inspect TLS; others use browser and mobile apps. Compare certificate-bound tokens over mutual TLS with DPoP (RFC 9449). Which do you require for whom, and what must the API check on every call?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A bearer token works for whoever holds it; sender-constraining binds it to a key the thief lacks.
+A bearer token works for anyone who holds it. A sender-constrained token is tied to a key that the thief does not have.
 
-- **RFC 8705 (mutual TLS).** The authorisation server puts `cnf` with `x5t#S256`, the SHA-256 hash of the client certificate, into the token. The resource server compares it with the certificate presented on the mutual-TLS connection.
-  - A merchant behind a **TLS-inspecting proxy** breaks this. The proxy ends the merchant's TLS session and opens its own, and it can't present the merchant's certificate because it doesn't hold the private key.
-  - Browsers are a poor fit: the RFC notes intrusive certificate prompts.
-- **RFC 9449 (DPoP).** The client holds a key pair and sends a signed proof JWT in a `DPoP` header on every request. The token carries `cnf.jkt`, the SHA-256 thumbprint of that public key (RFC 7638). Being application-layer, it survives any TLS path, and suits browsers (non-extractable WebCrypto keys) and mobile apps (hardware keystores).
+- **RFC 8705 (mutual TLS: both sides show a certificate).**
+  - The authorisation server puts `cnf` with `x5t#S256` into the token. That is the SHA-256 hash of the client certificate.
+  - The API compares it with the certificate shown on the mutual TLS connection.
+  - A merchant behind a **TLS-inspecting proxy** breaks this. The proxy ends the merchant's TLS session and opens its own. It cannot show the merchant's certificate, because it does not have the private key.
+  - Browsers are a poor fit. The RFC notes they show annoying certificate prompts.
+- **RFC 9449 (DPoP: demonstrating proof of possession).**
+  - The client holds a key pair. It sends a signed proof JWT in a `DPoP` header on every request.
+  - The token carries `cnf.jkt`, the SHA-256 thumbprint (fingerprint) of that public key (RFC 7638).
+  - It works at the application level, so any TLS path is fine. It suits browsers (WebCrypto keys that cannot be exported) and mobile apps (keys in hardware).
 
-**The Entra caveat.** Microsoft's MSAL documentation says Entra "aims to support" both mTLS PoP and DPoP. The proof-of-possession form documented today for public clients is the older signed-HTTP-request scheme through WAM on Windows, which is being phased out. So don't design the merchant API around Entra issuing DPoP-bound tokens. Use an authorisation server that returns `token_type: DPoP`, and check the current docs.
+**The Entra limit.** Microsoft's MSAL documentation says Entra "aims to support" both mTLS proof of possession (PoP) and DPoP. The only form documented today for public clients is the older signed HTTP request method, through WAM (the Windows sign-in broker), and it is being phased out. So do not design the merchant API around Entra issuing DPoP tokens. Use an authorisation server that returns `token_type: DPoP`, and check the current docs.
 
 **2. Production architectural fix**
 
-1. **Choose the binding per client type.** Record it in the client registration, and reject bearer tokens from bound clients.
+1. **Choose the method for each type of client.** Write it in the client registration, and reject plain bearer tokens from these clients.
 
-| Merchant type | Binding | Why |
+| Merchant type | Method | Why |
 |---|---|---|
-| Server-to-server, direct egress | mTLS (RFC 8705) | TLS-layer replay protection; certificates already managed |
-| Server-to-server behind TLS inspection | DPoP, or mTLS with an inspection bypass for your host | Inspection breaks certificate binding |
-| Mobile apps | DPoP, key in Secure Enclave or Android Keystore | No client certificate UX |
-| Browser apps | BFF first (RFC 10017); DPoP if the browser must hold tokens | Keeps tokens out of JavaScript |
+| Server-to-server, direct internet exit | mTLS (RFC 8705) | Replay protection at the TLS level. Certificates are already managed |
+| Server-to-server behind TLS inspection | DPoP, or mTLS with no inspection for your host | Inspection breaks the certificate tie |
+| Mobile apps | DPoP, key in Secure Enclave or Android Keystore | No client certificate screens for users |
+| Browser apps | BFF first (RFC 10017). DPoP if the browser must hold tokens | Keeps tokens away from JavaScript |
 
-2. **Protect the mTLS path at your edge.** If Application Gateway terminates TLS, forward the client certificate in a header that the gateway always overwrites, and accept it only from the gateway's address.
-3. **Validate DPoP on every call.** RFC 9449 sections 4.3 and 7.1 list the checks:
-   - exactly one `DPoP` header, holding a well-formed JWT;
+2. **Protect the mTLS path at your front server.** Application Gateway may end TLS. Then pass the client certificate on in a header that the gateway always overwrites. Accept that header only from the gateway's address.
+3. **Check DPoP on every call.** RFC 9449 sections 4.3 and 7.1 list the checks:
+   - exactly one `DPoP` header, holding a correctly formed JWT;
    - `typ` is `dpop+jwt`;
-   - `alg` is asymmetric and not `none`;
-   - the signature verifies with the `jwk` in the header, and that JWK holds no private key;
+   - `alg` is a public-key method and not `none`;
+   - the signature checks out with the `jwk` (public key) in the header, and that JWK holds no private key;
    - `htm` equals the request method;
-   - `htu` equals the request URI, ignoring query and fragment;
-   - `iat` is within seconds to minutes;
-   - `jti` hasn't been seen within that window;
+   - `htu` equals the request address, ignoring query and fragment;
+   - `iat` is within seconds to minutes of now;
+   - `jti` (proof ID) has not been seen in that time;
    - the `nonce` matches, if you issued one;
    - `ath` equals the base64url SHA-256 of the access token;
-   - the proof key's thumbprint equals `cnf.jkt`.
+   - the thumbprint of the proof key equals `cnf.jkt`.
 
-   Then run the normal JWT checks: signature, `iss`, `aud`, `exp` and scopes. The scheme is `Authorization: DPoP`, and a DPoP-bound token sent as `Bearer` **must** be rejected.
+   Then run the normal JWT checks: signature, `iss`, `aud`, `exp` and scopes. The header is `Authorization: DPoP`. A DPoP token sent as `Bearer` **must** be rejected.
 
 ```csharp
 // shape only - check the current docs and use a maintained DPoP library
@@ -1357,22 +1585,24 @@ Require(proof.Claim("ath") == B64Url(Sha256(accessToken)));
 Require(JwkThumbprint(jwk) == token.Cnf.Jkt);
 ```
 
-4. **For mTLS clients**, compare the SHA-256 of the presented certificate with `cnf.x5t#S256`. On mismatch, return 401 `invalid_token`.
-5. **Use server nonces for high-value calls.** Return 401 with `WWW-Authenticate: DPoP` and a `DPoP-Nonce` header, so a proof generated earlier can't be replayed later.
-6. **Guardrails:** CI tests replay a token with no proof, a wrong `htu` and a reused `jti`; track the bound-token share per merchant until bearer access is off.
+4. **For mTLS clients**, compare the SHA-256 of the shown certificate with `cnf.x5t#S256`. If they differ, return 401 `invalid_token`.
+5. **Use server nonces for high-value calls.** A nonce is a one-time value from the server. Return 401 with `WWW-Authenticate: DPoP` and a `DPoP-Nonce` header. Then a proof made earlier cannot be used later.
+6. **Guardrails:**
+   - CI tests send a token with no proof, a wrong `htu` and a reused `jti`;
+   - track the share of bound tokens for each merchant, until bearer access is off.
 
 **3. Key trade-offs**
 
-- **mTLS** gives TLS-layer replay protection with no per-request crypto in the app, but you run certificates for up to 2,000 merchants, and it breaks under inspection.
-- **DPoP** costs one signature verification per call plus a shared `jti` cache across API instances. Size the cache's TTL to the `iat` window.
-- **Nonces** close the pre-generated-proof gap, at the cost of a round trip when one rotates.
-- Neither binding stops malware *on* the merchant's host using the key in place.
+- **mTLS** gives replay protection at the TLS level, with no extra crypto work per request in the app. But you manage certificates for up to 2,000 merchants, and it breaks under inspection.
+- **DPoP** costs one signature check per call. It also needs a `jti` cache shared by all API instances. Set the cache lifetime to match the `iat` time window.
+- **Nonces** stop proofs made in advance. The cost is one extra round trip when a nonce changes.
+- Neither method stops malware *on* the merchant's server that uses the key where it is.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Does DPoP stop an XSS attacker in the merchant's SPA?
 >
-> **Quick answer:** It stops them taking the token elsewhere. RFC 9449 notes that a non-exportable key can't be stolen, but script on the page can still create proofs while the page is open. Nonces shorten that window, and a BFF removes tokens from the browser altogether.
+> **Quick answer:** It stops them using the token somewhere else. RFC 9449 notes that a key that cannot be exported cannot be stolen, but a script on the page can still create proofs while the page is open. Nonces make that time shorter, and a BFF removes tokens from the browser completely.
 
 > 🔗 **Go deeper:** [Sender-constrained tokens: DPoP and mTLS](#sec-tokens/h-sender-constrained-tokens-dpop-and-mtls) · [Q166. Mutual TLS for 200 partners without header spoofing](#sa-m04/h-q166-mutual-tls-for-200-partners-without-header-spoofing) · [Q145. TLS inspection and IDPS with pinned partner SDKs](#sa-m03/h-q145-tls-inspection-and-idps-with-pinned-partner-sdks)
 
@@ -1380,44 +1610,50 @@ Require(JwkThumbprint(jwk) == token.Cnf.Jkt);
 
 ### Q869. Groups overage for senior adjusters
 
-> **Scenario.** An insurer's claims portal authorises by reading the groups claim. Senior adjusters, who belong to the most groups, suddenly get 403s, and their tokens carry no group IDs at all. What happened, and do you call Microsoft Graph, limit the claim to groups assigned to the app, or switch to app roles?
+> **Scenario.** An insurer's claims website decides access by reading the groups claim in the token. Senior staff, who are in the most groups, suddenly get 403 errors, and their tokens carry no group IDs. What happened? Do you call Microsoft Graph, limit the claim to groups assigned to the app, or use app roles?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Entra caps the `groups` claim at **200 for JWTs and 150 for SAML**, and the count **includes nested groups**. Above the cap, Entra doesn't truncate the list; it **omits the claim entirely**. Instead the token carries an overage indicator:
+Entra limits the `groups` claim to **200 groups for JWTs and 150 for SAML**. The count **includes nested groups** (groups inside groups). Above the limit, Entra does not cut the list short. It **leaves out the claim completely**. This is called groups overage. The token then carries a marker:
 
-- `_claim_names` maps `groups` to `src1`;
-- `_claim_sources` holds an endpoint to fetch the list from.
+- `_claim_names` links `groups` to `src1`;
+- `_claim_sources` holds an address to fetch the list from.
 
-Learn warns that the endpoint may be an old Azure AD Graph URL, so build a Microsoft Graph call yourself rather than following it. Tokens from the implicit flow have a much lower limit and use `hasgroups: true`.
+Learn warns that the address may be an old Azure AD Graph one. So build a Microsoft Graph call yourself, and do not follow it. Tokens from the implicit flow have a much lower limit and use `hasgroups: true`.
 
-Senior adjusters sit in the most regional, product and approval groups, so they cross 200 first. "Suddenly" usually means one of two changes:
+Senior adjusters (people who judge claims) are in the most region, product and approval groups. So they pass 200 first. "Suddenly" usually means one of two changes:
 
-- a reorganisation added a group layer;
-- someone changed `groupMembershipClaims` from `SecurityGroup` to `All`, which adds distribution lists and Microsoft 365 groups.
+- a reorganisation added a new layer of groups;
+- someone changed `groupMembershipClaims` from `SecurityGroup` to `All`, which adds email lists and Microsoft 365 groups.
 
-The portal's policy finds no matching group ID and returns 403. That is a fail-closed error, which is correct, but nobody gets told why.
+The portal's rule finds no matching group ID and returns 403. It refuses, which is correct, but nobody is told why.
 
 **How to prove it:**
 
-- Decode an affected token: there is no `groups` claim, and `_claim_names` is present.
-- Count the transitive memberships in Graph for two affected adjusters.
-- Check the `groupMembershipClaims` value in the manifest and its audit history.
+- Decode an affected token: there is no `groups` claim, and `_claim_names` is there.
+- Count the direct and nested memberships in Graph for two affected adjusters.
+- Check the `groupMembershipClaims` value in the manifest (app settings file) and its change history.
 
 **2. Production architectural fix**
 
-1. **Mitigate today with groups assigned to the application.**
+1. **Reduce the harm today with groups assigned to the app.**
    - Set `groupMembershipClaims` to `ApplicationGroup`, or choose **Groups assigned to the application** in the enterprise app.
-   - Only the groups assigned to the portal, and that the user belongs to, are emitted. That is a handful of IDs.
-   - The catches: **nested membership isn't included**, so an adjuster who is only an indirect member loses access unless you assign the inner group; and group-based assignment needs **Entra ID P1 or P2**.
-2. **Durable fix: app roles.**
+   - Then the token lists only groups that are assigned to the portal and that the user belongs to. That is only a few IDs.
+   - Limit one: **nested membership is not included**. An adjuster who is only an indirect member loses access unless you assign the inner group.
+   - Limit two: assigning by group needs **Entra ID P1 or P2** (paid licence levels).
+2. **Lasting fix: app roles** (role names defined by the app).
    - Define roles on the portal's API registration: `Claims.Handle`, `Claims.ApproveUpTo50k`, `Claims.ApproveUnlimited`, `Claims.Audit`.
    - Assign the business groups to them in **Enterprise apps > Users and groups**.
-   - The token carries a short `roles` claim whatever the group count.
-   - Learn recommends app roles over groups for new apps when nested groups aren't required. Roles also separate "who is in which team" from "what the portal allows".
-3. **Keep Graph only as a fallback** during the migration. If an overage indicator arrives, call `checkMemberGroups` for the 20 or fewer group IDs the portal cares about. It is transitive, and needs only `User.Read` delegated for `/me`, reached through on-behalf-of. Cache the result per `oid` for minutes. This adds a network hop, a dependency and Graph throttling to the sign-in path.
+   - The token carries a short `roles` claim, whatever the number of groups.
+   - Learn recommends app roles over groups for new apps, when nested groups are not needed.
+   - Roles also keep "who is in which team" apart from "what the portal allows".
+3. **Use Graph only as a backup** during the move.
+   - If an overage marker arrives, call `checkMemberGroups` for the 20 or fewer group IDs the portal cares about.
+   - It includes nested groups. For `/me` it needs only the `User.Read` delegated permission, reached through on-behalf-of.
+   - Cache the result for each `oid` for some minutes.
+   - This adds a network step, a dependency and Graph throttling to sign-in.
 4. **Change the code.**
 
 ```csharp
@@ -1439,53 +1675,53 @@ app.Use(async (ctx, next) =>
 ```
 
 5. **Guardrails.**
-   - Track a per-user group-count metric and alert when anyone with portal access passes 150.
-   - Block manifest changes to `groupMembershipClaims` without review.
-   - Add a test user with 250 groups to the release suite.
+   - Track how many groups each user has. Alert when anyone with portal access passes 150.
+   - Block changes to `groupMembershipClaims` in the manifest without review.
+   - Add a test user with 250 groups to the release tests.
 
 **3. Key trade-offs**
 
-| Option | Upside | Cost |
+| Option | Good side | Cost |
 |---|---|---|
-| Graph on overage | Complete, transitive, no admin change | Latency, permissions, throttling, a new failure mode |
-| Groups assigned to the app | Hours to ship, still group IDs | Direct membership only; P1; IDs remain tenant-specific |
-| App roles | Small token, stable names, app-owned meaning | Role design and assignment work; no nested groups |
+| Graph when overage happens | Complete, includes nested groups, no admin change | Delay, permissions, throttling, a new way to fail |
+| Groups assigned to the app | Ready in hours, still uses group IDs | Direct members only. Needs P1. IDs differ in each tenant |
+| App roles | Small token, stable names, meaning owned by the app | Work to design and assign roles. No nested groups |
 
-Choose Graph only when authorisation truly depends on hundreds of dynamic groups. Then treat it as a cached PIP, not a per-request call.
+Choose Graph only when access really depends on hundreds of changing groups. Then treat it as a cached PIP (policy information point, a source of facts for decisions), not a call on each request.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** After you move an adjuster's group into the approver role, when does it take effect?
+> **Follow-up:** You move an adjuster's group into the approver role. When does it take effect?
 >
-> **Quick answer:** On the next token issuance. Default access tokens last 60–90 minutes, so allow up to that. To force it, revoke the user's sessions so the client must sign in again, and plan role changes with that delay in mind.
+> **Quick answer:** When the next token is issued, so allow up to 60–90 minutes, the default access token lifetime. To force it, cancel the user's sessions so the client must sign in again. Plan role changes with that delay in mind.
 
 > 🔗 **Go deeper:** [Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat) · [Scopes, app roles and groups: three different questions](#sec-entra-authz/h-scopes-app-roles-and-groups-three-different-questions) · [Q168. Oversized SSO cookies and group overage 400s](#sa-m04/h-q168-oversized-sso-cookies-and-group-overage-400s)
 
 ### Q870. Tenant-specific group IDs in a SaaS ERP
 
-> **Scenario.** A SaaS ERP checks Entra group object IDs from its own tenant in code. It worked in the pilot, but every new customer tenant's users get 403s on day one, and engineers patch IDs per customer by hand. What is the design error, and how do app roles and per-tenant mapping fix it?
+> **Scenario.** A business software service checks Entra group IDs from its own tenant in code. It worked in the trial, but every new customer's users get 403 errors on day one, and engineers fix IDs per customer by hand. What is the design mistake, and how do app roles and mapping per tenant fix it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A group object ID is a directory object in **one** tenant. The pilot ran in the vendor's own tenant, so the constants matched. A customer's "Finance Approvers" group is a different object with a different ID, and possibly a different name. Learn says it directly: an app that authorises on groups "will break in the next tenant", while app roles remain safe.
+A group object ID names an object in **one** tenant's directory. The trial ran in the vendor's own tenant, so the fixed IDs matched. A customer's "Finance Approvers" group is a different object with a different ID, and maybe a different name. Learn says clearly: an app that authorises on groups "will break in the next tenant", while app roles remain safe.
 
-The hand patches make it worse:
+The hand fixes make it worse:
 
 - Every new customer means a code change and a deployment.
-- The ID list grows into a cross-tenant pile with no `tid` attached.
+- The ID list grows into a mix of many tenants, with no `tid` recorded.
 - Nobody on the customer's side can see or change who has which access.
 
 **How to prove it:**
 
-- A customer user's token has a `tid` different from the vendor's.
-- Its `groups` values match none of the constants.
-- `git log` on the authorisation file shows one commit per customer.
+- A customer user's token has a different `tid` from the vendor's.
+- Its `groups` values match none of the fixed IDs.
+- `git log` on the authorisation file shows one commit for each customer.
 
 **2. Production architectural fix**
 
-1. **Define app roles on the multi-tenant app registration.** Use stable `value` strings such as `Erp.Admin`, `Ap.Clerk`, `Ap.Approver` and `Gl.Reader`. When a customer admin consents, Entra creates a service principal in their tenant, and the roles appear on it.
+1. **Define app roles on the multi-tenant app registration.** Use stable `value` names such as `Erp.Admin`, `Ap.Clerk`, `Ap.Approver` and `Gl.Reader`. When a customer admin consents, Entra creates a service principal in their tenant, and the roles appear on it.
 
 ```json
 "appRoles": [
@@ -1495,23 +1731,24 @@ The hand patches make it worse:
 ]
 ```
 
-2. **Hand the assignment to the customer.** In onboarding:
-   - The customer admin grants admin consent.
-   - They assign **their own** users or groups to the roles under **Enterprise apps > Users and groups**. Group assignment needs P1 or P2, and nested membership isn't followed.
-   - They turn on **Assignment required**, so unassigned users can't get tokens at all.
-3. **Authorise on `roles`, partition on `tid`.**
-   - Policies check the `roles` claim.
-   - Every data access is keyed by `tid` plus `oid`.
-   - Issuer validation binds `iss` to `tid` and to an allow-list of onboarded tenants.
-4. **Add a per-tenant mapping table where roles aren't enough.** Some customers want rules that are their own, such as approval limits per cost centre. Keep a table of `(tid, group object ID) → ERP permission set` and expose it in a customer-admin screen.
-   - Key it by object ID, **never display name**. Names aren't unique, which is why Entra emits cloud group names only for groups assigned to the app.
-   - Have the customer's groups emitted as **groups assigned to the application**, to stay below the overage limit.
-   - App roles are capped at 700 definitions per app, shared with scopes, so roles hold the stable categories and the table holds the per-customer detail.
-5. **Migrate the pilot customers.** Convert each patched ID into a role assignment or a mapping row in the right tenant, then delete the constants.
+2. **Let the customer do the assigning.** During sign-up:
+   - The customer admin gives admin consent.
+   - They assign **their own** users or groups to the roles under **Enterprise apps > Users and groups**. Assigning groups needs P1 or P2, and nested membership is not followed.
+   - They turn on **Assignment required**. Then users with no role cannot get tokens at all.
+3. **Authorise on `roles`, separate data by `tid`.**
+   - Policies (access rules) check the `roles` claim.
+   - Every data read or write is keyed by `tid` plus `oid`.
+   - The issuer check ties `iss` to `tid`, and to a list of signed-up tenants.
+4. **Add a mapping table for each tenant where roles are not enough.** Some customers want their own rules, such as approval limits for each cost centre.
+   - Keep a table of `(tid, group object ID) → ERP permission set`. Show it on a screen for the customer's admin.
+   - Key it by object ID, **never by display name**. Names are not unique. That is why Entra sends cloud group names only for groups assigned to the app.
+   - Send the customer's groups as **groups assigned to the application**, to stay under the overage limit.
+   - An app can define at most 700 app roles and scopes together. So roles hold the stable categories, and the table holds the details for each customer.
+5. **Move the trial customers over.** Turn each hand-added ID into a role assignment or a mapping row in the right tenant. Then delete the fixed IDs.
 6. **Guardrails.**
-   - A CI rule fails the build on GUID literals in authorisation code.
-   - The onboarding checklist verifies at least one `Erp.Admin` assignment before go-live.
-   - Alert on a high 403 rate per `tid` on day one.
+   - A CI rule fails the build when authorisation code contains a fixed GUID.
+   - The sign-up checklist checks for at least one `Erp.Admin` assignment before go-live.
+   - On day one, alert when one `tid` has many 403 errors.
 
 ```mermaid
 flowchart LR
@@ -1526,43 +1763,43 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **App roles only** give zero per-customer code and customer-owned assignment. But the role catalogue is yours, so changing it is a release, and customers lose nested groups.
-- **The mapping table** adds flexibility per customer. It costs an admin UI, auditing, and the group-overage risk if customers map hundreds of groups.
-- **Assignment required** blocks stray users, but forgotten assignments become support tickets at go-live. Script them into onboarding.
-- **Graph lookups in each customer tenant** would need broad directory permissions in every tenant. Avoid them unless the product truly needs live directory data.
+- **App roles only** need no code for each customer, and the customer controls assignments. But you own the list of roles, so a change to it is a release. Customers also lose nested groups.
+- **The mapping table** gives flexibility for each customer. The cost is an admin screen, audit records, and the risk of group overage if customers map hundreds of groups.
+- **Assignment required** blocks users who should not be there. But a forgotten assignment becomes a support ticket at go-live. Add it to the sign-up steps.
+- **Graph lookups in each customer tenant** would need wide directory permissions in every tenant. Avoid them unless the product really needs live directory data.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A customer offboards and later rejoins with a new tenant after a merger. What breaks?
+> **Follow-up:** A customer leaves, and later comes back with a new tenant after a merger. What breaks?
 >
-> **Quick answer:** Everything keyed by the old `tid` and `oid`: data, mappings and role assignments. Treat it as a tenant migration with an explicit old-to-new `tid` and user mapping, run by the vendor and approved by the customer. Never auto-match users on UPN or email.
+> **Quick answer:** Everything keyed by the old `tid` and `oid`: data, mappings and role assignments. Treat it as a tenant move, with a clear map from old to new `tid` and users, run by the vendor and approved by the customer. Never match users automatically on UPN or email.
 
 > 🔗 **Go deeper:** [Single-tenant vs multi-tenant, and why tid matters](#sec-entra-authz/h-single-tenant-vs-multi-tenant-and-why-tid-matters) · [1. App roles and scopes on the API registration](#sec-entra-authz/h-1-app-roles-and-scopes-on-the-api-registration) · [Template 2: multi-tenant token validation checklist](#sec-entra-authz/h-template-2-multi-tenant-token-validation-checklist)
 
 ### Q871. Social sign-up takes over accounts linked by email
 
-> **Scenario.** A fashion retailer on Microsoft Entra External ID links social and local accounts by the email claim. An attacker registers with a customer's address at a social provider that does not verify email, then lands in that customer's account with saved cards. Which claim should key an identity, and how do you link accounts safely?
+> **Scenario.** A clothing shop on Microsoft Entra External ID links social and local accounts by the email claim. An attacker registers a customer's email at a social provider that does not check email. They then enter the customer's account with saved cards. Which claim should identify a user, and how do you link accounts safely?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-External ID did its job. The social sign-up created a **new user object** in the external tenant, with its own `oid` and a federated entry in its `identities` collection. The retailer's own code then joined that new identity to the old customer because the `email` claims matched.
+External ID did its job. The social sign-up created a **new user object** in the external tenant (the tenant for customers). It had its own `oid`, and an entry for the social login in its `identities` list. Then the shop's own code joined that new identity to the old customer, because the `email` claims matched.
 
-The email claim proves nothing about who controls the mailbox:
+The email claim does not prove who controls the mailbox:
 
-- **OpenID Connect Core, section 5.7:** `iss` plus `sub` is the only guaranteed unique identifier. Email "MUST NOT" be used as one, and an issuer may reuse an address across users.
-- **Microsoft identity platform:** the `email` claim "isn't guaranteed to be correct" and is mutable, so never use it for authorisation.
-- **`xms_edov`:** the docs say Facebook and SAML/WS-Fed accounts **do not** have verified domains.
-- **Custom OIDC providers:** External ID needs `email_verified` = true to create the account. But that is the upstream provider's own word, and a lax provider can still say it.
+- **OpenID Connect Core, section 5.7:** `iss` plus `sub` (the issuer and its user ID) is the only unique ID you can rely on. Email "MUST NOT" be used as one. An issuer may give the same address to a different user later.
+- **Microsoft identity platform:** the `email` claim "isn't guaranteed to be correct" and can change. So never use it for authorisation.
+- **`xms_edov`** (a claim meaning the email domain owner is verified): the docs say Facebook and SAML/WS-Fed accounts **do not** have verified domains.
+- **Custom OIDC providers:** External ID needs `email_verified` = true to create the account. But that is only the social provider's own claim, and a careless provider can still send it.
 
-This is a known account-takeover class: the attacker never touches the victim's password.
+This is a known kind of account takeover. The attacker never touches the victim's password.
 
 **How to prove it:**
 
-- **Duplicate users:** in Graph, find addresses held by more than one user object, where one has a federated identity.
+- **Duplicate users:** in Graph, find addresses used by more than one user object, where one has a social login.
 - **App links:** in the app database, find customers linked to more than one `oid`.
-- **Fast takeovers:** look for a link made within minutes of the second identity's creation, followed by a card use or an address change.
+- **Quick takeovers:** look for a link made within minutes of creating the second identity, followed by card use or an address change.
 
 ```mermaid
 sequenceDiagram
@@ -1580,71 +1817,75 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Contain.**
-   - Switch off email-based auto-linking behind a flag today.
-   - For every link made by email, revoke sessions and refresh tokens, and force a step-up before any saved card is used.
-   - Treat it as a fraud incident and notify affected customers.
-2. **Re-key every customer on the token's stable identifier.**
-   - The External ID tenant issues the token, so the key is `tid` plus `oid`. Store it as a mapping table from (`tid`, `oid`) to `customer_id`.
-   - Each upstream identity is an `identities` entry (`issuer`, `issuerAssignedId`), and that pair must be unique within the tenant. Email stays as a contact attribute only.
-3. **Link only after proving control of both accounts** (the diagram).
-   - The customer signs in to the existing account first, with password plus MFA or an email OTP.
-   - From account settings, they start a second sign-in with the social provider. Bind the `state` and nonce to the live session.
-   - The backend checks that `oid` B is not already linked, records the link, and emails the account's address.
-4. **Handle collisions without linking.** When a social sign-up carries an existing customer's email, touch nothing of theirs. Show a neutral "sign in to your existing account to connect this one" that doesn't reveal whether an account exists.
-5. **Allow automatic linking only for a trusted, verified signal.** Use an allow-list of issuers that are authoritative for the address. One example is an Entra tenant whose token carries `xms_edov` = true; check whether your external tenant emits it. Even then, require an OTP to the mailbox before you link any account that holds payment methods.
+1. **Limit the harm.**
+   - Turn off automatic linking by email today, with a feature flag (on/off setting).
+   - For every link made by email, cancel sessions and refresh tokens. Require a step-up (extra proof) before any saved card is used.
+   - Treat it as a fraud incident and tell affected customers.
+2. **Key every customer on the token's stable ID.**
+   - The External ID tenant issues the token, so the key is `tid` plus `oid`. Keep a table from (`tid`, `oid`) to `customer_id`.
+   - Each social identity is an `identities` entry (`issuer`, `issuerAssignedId`). That pair must be unique in the tenant.
+   - Email stays only as contact data.
+3. **Link only after the person proves control of both accounts** (see the diagram).
+   - The customer first signs in to the existing account, with password plus MFA or an email OTP (one-time passcode).
+   - From account settings, they start a second sign-in with the social provider. Tie the `state` and nonce to the current session.
+   - The backend checks that `oid` B is not already linked. It records the link and emails the account's address.
+4. **Handle matches without linking.** A social sign-up may use an existing customer's email. Then change nothing on the old account. Show a neutral message: "sign in to your existing account to connect this one". It must not reveal whether an account exists.
+5. **Link automatically only with a trusted, verified signal.**
+   - Keep a list of allowed issuers that really control the address.
+   - One example is an Entra tenant whose token has `xms_edov` = true. Check that your external tenant sends it.
+   - Even then, require an OTP sent to the mailbox before you link any account with saved payment methods.
 6. **Guardrails:**
-   - Step-up MFA before using a saved card, changing the delivery address or adding a payee. Check the MFA methods External ID currently supports.
+   - Require step-up MFA before using a saved card, changing the delivery address or adding a payee. Check which MFA methods External ID supports now.
    - Alert on "identity linked, new address, order" within 24 hours.
-   - Add a CI test: a token with a matching email but an unknown `oid` must never resolve to an existing customer.
+   - Add a CI test: a token with a matching email but an unknown `oid` must never match an existing customer.
 
 **3. Key trade-offs**
 
-- **Explicit linking** adds friction: some customers will end up with two accounts and phone support.
-- **Verified-email auto-linking** is smoother, but it trusts every allow-listed issuer's verification forever. One weak issuer reopens the hole.
-- **Step-up at checkout** costs conversion. Scope it with risk signals (new device, new identity, new address) rather than asking every time.
-- **Re-keying** is a data migration across orders and loyalty records; run both keys side by side.
+- **Linking by hand** makes things a bit harder. Some customers will have two accounts and will call support.
+- **Automatic linking on verified email** is smoother. But you then trust every listed issuer's checks forever. One weak issuer opens the hole again.
+- **Step-up at checkout** loses some sales. Use it only on risk signs (new device, new identity, new address), not every time.
+- **Changing the key** means moving data in orders and loyalty records. Run both keys side by side.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Customers now have duplicate accounts after you stopped auto-linking. How do you merge them safely?
+> **Follow-up:** You stopped automatic linking, and now customers have two accounts. How do you merge them safely?
 >
-> **Quick answer:** Offer a self-service merge that needs a fresh sign-in to both accounts in one session. Move orders and points to the survivor, ask for the card security code before a stored card's first reuse, then disable the losing user object and audit the merge.
+> **Quick answer:** Offer a merge that the customer does alone, after a new sign-in to both accounts in one session. Move orders and points to the account you keep, and ask for the card security code before a saved card is used again. Then disable the other user object and record the merge.
 
 > 🔗 **Go deeper:** [Workforce vs customers: Entra ID and Entra External ID](#sec-entra-authz/h-workforce-vs-customers-entra-id-and-entra-external-id) · [Hard boundaries and security traps](#sec-entra-authz/h-hard-boundaries-and-security-traps) · [Template 4: the claims contract for a new API](#sec-tokens/h-template-4-the-claims-contract-for-a-new-api)
 
 ### Q872. Approval limits that role attributes cannot express
 
-> **Scenario.** A procurement SaaS has `[Authorize(Roles = "...")]` on 900 endpoints. A new rule says approvers may approve up to their own limit, never their own requests, and only for their cost centre, and nobody can express it. How do you move to policy-based and resource-based authorisation, and where do the checks live?
+> **Scenario.** A buying software company has `[Authorize(Roles = "...")]` on 900 endpoints. A new rule lets approvers approve only up to their limit, never their own requests, and only for their cost centre. Nobody can express it. How do you move to policy-based and resource-based checks, and where do the checks live?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A role attribute answers one question: is the caller an approver? The new rule asks a different one: may **this** caller approve **this** request? That needs three facts a role cannot hold:
+A role attribute answers one question: is the caller an approver? The new rule asks another one: may **this** caller approve **this** request? That needs three facts that a role cannot hold:
 
 - the request's amount, requester and cost centre;
 - the approver's own limit;
 - the approver's cost centres.
 
-ASP.NET Core evaluates attributes before model binding and before any code loads the resource. So `[Authorize]` can never see the purchase request. Learn calls the alternative **imperative authorisation**.
+ASP.NET Core checks attributes before it reads the request data and before any code loads the item. So `[Authorize]` can never see the purchase request. Learn calls the other method **imperative authorisation** (checking in code, after you load the item).
 
-Encoding it as roles recreates role explosion; hard-coding it in 900 controllers scatters it.
+If you put these facts into roles, you get role explosion (far too many roles). If you write the rule in 900 controllers, it is spread everywhere.
 
-The second-order problem is that controllers are not the only way in. Bulk approve, approve-by-email links, imports and message handlers all change approval state, and none of them carries the attribute.
+A second problem: controllers are not the only way in. Bulk approve, approve-by-email links, imports and message handlers all change approval state. None of them has the attribute.
 
 **How to prove it:**
 
-- **Inventory the attributes:** count the distinct role strings and the endpoints per string.
+- **List the attributes:** count the different role names, and the endpoints for each name.
 - **Find every writer:** list every code path that writes `ApprovalStatus`.
-- **Measure today's violations:** query for approvals where the approver equals the requester, the amount exceeds the approver's recorded limit, or the cost centres differ.
+- **Measure rule breaks today:** search for approvals where the approver is the requester, the amount is over the approver's limit, or the cost centres differ.
 
 **2. Production architectural fix**
 
-1. **A behaviour-neutral first step.**
-   - Set a **fallback policy** that requires an authenticated user, so new endpoints are protected by default.
-   - Codemod each role string into a named policy (`[Authorize(Policy = "Approver")]`) with the same semantics. You now have one place to change each rule.
-2. **A resource-based requirement and handler.** The handler gets the loaded request, and the limits come from a data source through dependency injection.
+1. **A first step that changes no behaviour.**
+   - Set a **fallback policy** that requires a signed-in user. Then new endpoints are protected by default.
+   - Use an automatic code change (codemod) to turn each role name into a named policy (`[Authorize(Policy = "Approver")]`) with the same meaning. Now each rule is changed in one place.
+2. **A rule that uses the item itself (resource-based).** You write a requirement and a handler. The handler receives the loaded request. It gets the limits from a data source through dependency injection.
 
 ```csharp
 // API names checked against Learn; domain types are illustrative
@@ -1669,80 +1910,81 @@ public sealed class ApproveHandler(IApproverProfiles profiles)
 // builder.Services.AddScoped<IAuthorizationHandler, ApproveHandler>();
 ```
 
-   `context.Fail()` guarantees a deny even if another handler succeeds. Handlers run in any order, so never depend on ordering. Make it scoped because it depends on a scoped data store.
+   `context.Fail()` makes sure the answer is deny, even if another handler succeeds. Handlers run in any order, so never depend on the order. Make the handler scoped (one for each request), because it depends on a scoped data store.
 3. **Where the checks live.**
-   - Controllers keep the coarse policy (is the caller an approver at all).
-   - The **application service** that handles the `ApproveRequest` command is the single choke point. It loads the request and calls `AuthorizeAsync(user, request, "CanApprove")`. The API, bulk endpoint, email link and queue handler all go through it.
-   - The domain entity enforces the invariant too: `Approve(approverKey)` throws on self-approval. That is defence in depth, not the primary check.
-   - Return 404 rather than 403 for requests outside the caller's cost centres, so the API doesn't reveal that they exist.
-4. **Make limits real data.**
-   - Hold effective-dated limits sourced from the finance system, and cache them for seconds, not hours.
-   - Write the limit version and the policy version into the approval audit row.
-5. **Migrate in shadow.**
-   - For two weeks, run the handler beside the old roles and log every disagreement without enforcing.
-   - Then enforce one endpoint group at a time behind a flag.
+   - Controllers keep the broad policy (is the caller an approver at all).
+   - The **application service** that handles the `ApproveRequest` command is the single gate. It loads the request and calls `AuthorizeAsync(user, request, "CanApprove")`.
+   - The API, the bulk endpoint, the email link and the queue handler all go through it.
+   - The domain object also enforces the rule: `Approve(approverKey)` throws an error on self-approval. That is a second layer of defence, not the main check.
+   - For requests outside the caller's cost centres, return 404, not 403. Then the API does not reveal that they exist.
+4. **Keep limits as real data.**
+   - Take limits from the finance system, with start dates. Cache them for seconds, not hours.
+   - Write the limit version and the policy version into the approval audit record.
+5. **Move over in shadow mode** (the new check runs but does not block).
+   - For two weeks, run the handler next to the old roles. Log every difference, but do not enforce it.
+   - Then enforce one group of endpoints at a time, behind a feature flag.
 6. **Test it.**
-   - Table-driven handler tests: at the limit, one unit over, self, wrong cost centre, delegated approver.
-   - An integration test that calls every state-changing route.
+   - Handler tests from a table of cases: at the limit, one unit over, self, wrong cost centre, delegated approver.
+   - A test that calls every endpoint that changes data.
    - An architecture test that fails the build if an endpoint has no policy, or if `Approve` is called outside the service.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Policies plus resource handlers in-process | Typed, testable, fast | Rules ship with app releases |
-| External PDP (OPA, a policy service) | One rule set across services | A network hop and a new failure mode; decide fail-closed |
-| Checks in the application service | Every path covered | Controllers no longer show the whole story |
-| Limits read live | Never stale | A lookup on every approval; cache briefly |
+| Policies and resource handlers inside the app | Typed, testable, fast | Rules change only with app releases |
+| External PDP (policy decision point, a service that decides; for example OPA) | One rule set across services | A network step and a new way to fail. Decide to fail closed |
+| Checks in the application service | Every path is covered | Controllers no longer show the full picture |
+| Limits read live | Never out of date | A lookup on every approval. Cache briefly |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The approver's inbox must list only requests they may approve. Do you call `AuthorizeAsync` for every row?
 >
-> **Quick answer:** No. That is N data lookups and it breaks paging. Express the same rule as a query predicate (cost centre in my set, amount up to my limit, requester not me) from one shared specification, and keep the handler as the final check when they click Approve. Add a property test that the predicate and the handler agree.
+> **Quick answer:** No, that means one lookup for each row and it breaks paging. Write the same rule as a query filter (my cost centres, amount up to my limit, requester is not me) from one shared definition. Keep the handler as the final check on Approve. Add a test with many random inputs that the filter and the handler agree.
 
 > 🔗 **Go deeper:** [4. A resource-based authorisation handler (the PDP)](#sec-entra-authz/h-4-a-resource-based-authorisation-handler-the-pdp) · [Where decisions are made: PEP, PDP, PIP and PAP](#sec-entra-authz/h-where-decisions-are-made-pep-pdp-pip-and-pap) · [Q238. Fail-open authorisation fallback exposes bookings](#sa-m05/h-q238-fail-open-authorisation-fallback-exposes-bookings)
 
 ### Q873. Role explosion at a bank, RBAC plus ABAC
 
-> **Scenario.** A retail bank has 4,200 roles for 9,000 staff, one for each mix of branch, product and approval limit; a joiner waits five days for access, and audit cannot say why anyone holds a role. Do you move to ABAC, prune RBAC, or combine them, and how do you migrate without a big bang?
+> **Scenario.** A retail bank has 4,200 roles for 9,000 staff, one per mix of branch, product and approval limit. A new joiner waits five days for access, and audit cannot say why anyone has a role. Do you move to ABAC, cut down RBAC or combine them? How do you move step by step?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-RBAC is being used to store **attributes**. Each role is a cross product. For example, 140 branches × 6 products × 5 limit bands = 4,200 roles (illustrative). Every new branch adds 30 roles, and nothing ties a role back to the fact that justified it.
+The bank uses RBAC (role-based access control) to store **attributes** (facts about people and things). Each role is one combination of them. For example, 140 branches × 6 products × 5 limit bands = 4,200 roles (illustrative). Every new branch adds 30 roles. Nothing links a role back to the fact that justified it.
 
-Three symptoms follow:
+Three problems follow:
 
-- **Joiners wait** because each role needs its own manual request and approval.
-- **Movers accumulate.** Nothing removes the old branch's roles when someone moves.
-- **Audit cannot answer "why".** The real reason ("lending officer at branch 042, certified for mortgages") lives in HR, not in the role.
+- **New joiners wait**, because each role needs its own manual request and approval.
+- **Movers collect roles.** Nothing removes the old branch's roles when someone moves.
+- **Audit cannot answer "why".** The real reason ("lending officer at branch 042, certified for mortgages") is in HR, not in the role.
 
-Pure ABAC is not the answer either. Auditors and managers reason in duties ("credit approver"), and segregation-of-duties rules are written against duties.
+Pure ABAC (attribute-based access control) is not the answer either. Auditors and managers think in duties ("credit approver"). Segregation of duties rules (one person must not do both steps) are written for duties.
 
 **How to prove it:**
 
-- **Role mining:** split each role name into its parts and count roles with two or fewer members.
-- **Movers:** measure how many users hold roles whose branch differs from their HR branch.
-- **Joiner delay:** measure the time from the HR hire date to the first successful sign-in to each core app.
+- **Study the roles:** split each role name into its parts. Count roles with two or fewer members.
+- **Movers:** measure how many users hold roles for a branch that is not their HR branch.
+- **Joiner delay:** measure the time from the HR hire date to the first successful sign-in to each main app.
 
 **2. Production architectural fix**
 
-**Combine them.** Use RBAC for coarse duties and ABAC for the fine-grained context.
+**Combine them.** Use RBAC for broad duties and ABAC for the detailed facts.
 
-1. **Prune to duties.** Collapse the 4,200 roles into a few dozen job-function roles, such as Teller, Lending Officer, Credit Approver and Branch Manager. Publish them as Entra **app roles**, so they arrive in the `roles` claim.
-2. **Name an authoritative source for each attribute:**
-   - **HR:** branch, cost centre and grade, flowing into Entra through HR-driven provisioning.
+1. **Cut roles down to duties.** Turn the 4,200 roles into a few dozen job roles, such as Teller, Lending Officer, Credit Approver and Branch Manager. Publish them as Entra **app roles**, so they arrive in the `roles` claim.
+2. **Name one trusted source for each attribute:**
+   - **HR:** branch, cost centre and grade. They flow into Entra through HR-driven provisioning (account set-up from HR data).
    - **Certification register:** product certifications.
-   - **Credit-limit register:** approval limits.
-3. **Decide attributes at run time, in a policy decision point.** The rule reads like `role == CreditApprover AND user.branch == loan.branch AND loan.amount <= user.limit AND loan.product in user.products`.
-   - Put the PDP in-process or in a shared policy service, and fetch limits from the register (the PIP), not from the token. A limit in a token is stale for the token's whole lifetime.
-   - Note that Entra **custom security attributes are not emitted in JWT or SAML tokens**. They feed Azure ABAC conditions only. If an attribute must ride in the token, use a directory extension attribute.
-4. **Automate joiner, mover and leaver.**
-   - In Entra ID Governance, create **access packages with automatic assignment policies**. They add and remove assignments as attributes change, with up to 15,000 identities per policy and an optional grace period after someone leaves scope.
+   - **Credit limit register:** approval limits.
+3. **Check attributes at run time, in a policy decision point.** The rule reads like `role == CreditApprover AND user.branch == loan.branch AND loan.amount <= user.limit AND loan.product in user.products`.
+   - Put the PDP inside the app or in a shared policy service. Fetch limits from the register (the PIP, policy information point), not from the token. A limit in a token stays old for the token's whole lifetime.
+   - Note that Entra **custom security attributes are not sent in JWT or SAML tokens**. They are used only in Azure ABAC conditions. If an attribute must be in the token, use a directory extension attribute.
+4. **Automate joiners, movers and leavers.**
+   - In Entra ID Governance, create **access packages with automatic assignment policies**. They add and remove access as attributes change. They allow up to 15,000 identities for each policy, and an optional grace period after someone no longer matches.
    - Add **lifecycle workflows** for joiner and leaver tasks.
-   - Don't build rules on `memberOf`. From 3 November 2026, auto-assignment policies that use it are quarantined.
+   - Don't build rules on `memberOf`. From 3 November 2026, automatic assignment policies that use it are quarantined (paused).
    - Both features need Entra ID Governance or Entra Suite licences.
 
 ```text
@@ -1751,76 +1993,79 @@ Auto-assignment rule, shape only:
   -and (user.employeeType -eq "Employee")
 ```
 
-5. **Keep exceptions visible.** Anything that doesn't fit a rule becomes a time-boxed access package with an approver. Quarterly access reviews cover only these exceptions.
-6. **Migrate without a big bang, one application at a time:**
-   - **Shadow-evaluate.** Compute the attribute decision beside the existing role check and log every disagreement.
-   - **Old grants, new denies:** usually leftover mover access. Send it to review and remove it.
-   - **Old denies, new grants:** attribute gaps or rule bugs. Fix them before you cut over.
-   - **Cut over** when disagreements are explained, and retire a legacy role once its sign-in usage reaches zero for 30 days (illustrative).
+5. **Keep exceptions visible.** Anything that does not fit a rule becomes an access package with an end date and an approver. Quarterly access reviews cover only these exceptions.
+6. **Move step by step, one app at a time:**
+   - **Shadow check.** Work out the attribute decision next to the old role check, and log every difference.
+   - **Old allows, new denies:** usually left-over access from a move. Review it and remove it.
+   - **Old denies, new allows:** missing attributes or rule bugs. Fix them before you switch.
+   - **Switch** when all differences are explained. Remove an old role once nobody has used it to sign in for 30 days (illustrative).
 
 **3. Key trade-offs**
 
 | Option | Works when | Breaks when |
 |---|---|---|
-| Prune RBAC only | Few dimensions, stable organisation | Every new branch or product multiplies roles |
-| Pure ABAC | Clean, trusted attribute sources | Auditors need duty-level answers; SoD is hard to express |
-| RBAC duties plus ABAC context | Duties are stable and context varies | HR data quality is poor, since every error becomes an access error |
+| Only reduce RBAC roles | Few factors, stable organisation | Every new branch or product multiplies roles |
+| Pure ABAC | Attribute sources are clean and trusted | Auditors need answers about duties. Segregation of duties is hard to write |
+| RBAC duties plus ABAC facts | Duties are stable and the facts change | HR data is poor, because every data error becomes an access error |
 
-The combined model moves risk into **data quality**. Fund HR data cleansing before cut-over. A wrong branch code now grants the wrong branch.
+With the combined model, the risk moves to **data quality**. Pay for HR data cleaning before the switch. A wrong branch code now gives access to the wrong branch.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The regulator asks who could approve a loan above the top limit band at branch 042 on 3 March. How do you answer in ABAC?
+> **Follow-up:** The regulator asks who could approve a loan above the top limit band at branch 042 on 3 March. How do you answer with ABAC?
 >
-> **Quick answer:** Version both the policies and the attribute values with effective dates, and log every decision with the inputs used. Then replay the policy for that date against the attribute snapshot. Without versioned attributes, ABAC can say who can approve today, not who could then.
+> **Quick answer:** Keep dated versions of both the policies and the attribute values, and log every decision with its inputs. Then run the policy of that date against the saved attribute values. Without saved versions, ABAC can say who can approve today, but not who could then.
 
 > 🔗 **Go deeper:** [Authorisation models: RBAC, ABAC and ReBAC](#sec-entra-authz/h-authorisation-models-rbac-abac-and-rebac) · [RBAC, ABAC or ReBAC: the chooser](#sec-cheatsheet/h-rbac-abac-or-rebac-the-chooser) · [Q559. Shared SQL admin to Entra-only and just-in-time access](#sa-m12/h-q559-shared-sql-admin-to-entra-only-and-just-in-time-access)
 
 ### Q874. Retagging blobs to escalate ABAC read access
 
-> **Scenario.** A data platform uses Azure ABAC conditions on blob index tags so tenants' analysts read only their own files. A pen test shows that anyone who can write index tags can retag another tenant's blobs and read them. Where is the escalation path, and how do you separate setting attributes from being granted by them?
+> **Scenario.** A data platform uses Azure ABAC conditions on blob index tags, so each customer's analysts read only their files. A security test shows anyone who can write index tags can retag another customer's blobs and read them. Where is the path to more rights, and how do you separate setting tags from getting access by them?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The read condition compares the analyst's custom security attribute with the blob's `tenant` index tag. That makes the tag a **grant**. Anyone who can write the tag can grant themselves access.
+The read rule compares the analyst's custom security attribute with the blob's `tenant` index tag (a searchable label on a file). So the tag **gives access**. Anyone who can write the tag can give themselves access.
 
 Who can write tags:
 
 - **Storage Blob Data Owner.** Its data action is `blobs/*`, which includes `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/tags/write`.
-- **Any custom role** that carries that data action.
-- **A SAS with the `t` permission, and Shared Key callers.** Neither is evaluated against role conditions at all.
+- **Any custom role** that has that data action.
+- **A SAS (signed access link) with the `t` permission, and Shared Key callers.** Role conditions are not checked for these at all.
 
-Storage Blob Data Contributor lacks `tags/write`. But it can create or replace blobs with an `x-ms-tags` header (the `Blob.Write.WithTagHeaders` suboperation), so it can label data into another tenant.
+Storage Blob Data Contributor does not have `tags/write`. But it can create or replace blobs with an `x-ms-tags` header (the `Blob.Write.WithTagHeaders` sub-action). So it can label data into another tenant.
 
-`Set Blob Tags` needs no read permission. It also doesn't change the blob's last-modified time or eTag, so the retag is quiet. Learn's ABAC security guidance says exactly this: if conditions use index tags, you must protect the tags themselves.
+`Set Blob Tags` needs no read permission. It also does not change the blob's last-changed time or eTag (version marker). So the retag is quiet. Learn's ABAC security advice says exactly this: if conditions use index tags, you must protect the tags.
 
 Two more gaps:
 
-- **Inherited assignments.** Conditions live on individual role assignments. An unconditioned data role at the resource group or subscription bypasses them.
-- **Hierarchical namespace.** On HNS accounts, ACLs bypass conditions, and request tag attributes aren't available.
+- **Inherited assignments.** A condition sits on one role assignment. A data role with no condition at the resource group or subscription goes around it.
+- **Hierarchical namespace (HNS: real folders).** On HNS accounts, ACLs (access lists on files and folders) go around conditions. Request tag attributes are also not available.
 
 **How to prove it:**
 
 - In `StorageBlobLogs`, find `SetBlobTags` followed by `GetBlob` on the same blob by the same caller.
-- List every role assignment that includes `tags/write`, at every scope.
+- List every role assignment that includes `tags/write`, at every scope (level).
 - Check `allowSharedKeyAccess` on the account.
 
 **2. Production architectural fix**
 
-1. **Contain.**
+1. **Limit the harm.**
    - Remove `tags/write` from analysts.
-   - Restore tags from the logs and from the ingestion manifest.
-   - Disable Shared Key, which also kills account and service SAS. User delegation SAS still honours conditions.
+   - Restore tags from the logs and from the data loading list (manifest).
+   - Turn off Shared Key. This also ends account and service SAS. User delegation SAS still follows conditions.
    - Treat every retag-then-read pair as a data breach.
-2. **Make the tenant boundary structural, not writable.** Use one container per tenant, or one account for each large tenant. Scope role assignments to that container, or condition them on the container name. Nobody with data rights can rename a container, so no data-plane attribute decides tenancy.
-3. **Keep tags for classification within a tenant only**, such as `sensitivity`. Then a mistaken retag can only move data within the tenant's own boundary.
-4. **Separate setting attributes from being granted by them:**
+2. **Build the tenant border into the structure, not into something writable.**
+   - Use one container for each tenant, or one account for each large tenant.
+   - Limit role assignments to that container, or add a condition on the container name.
+   - Nobody with data rights can rename a container. So no data attribute decides which tenant it is.
+3. **Use tags only to classify data inside one tenant**, such as `sensitivity`. Then a wrong retag can only move data inside that tenant's own border.
+4. **Keep setting attributes apart from getting access by them:**
    - **Analysts** get Storage Blob Data Reader with the read condition only: no write, no tags.
-   - **Ingestion managed identity** is the only principal that sets tags. Give it a custom role with `blobs/write`, `add/action` and `tags/write`. Use `@Request` conditions so tags must be set in the same write as the data. Learn recommends this to avoid a window where data and tags disagree.
-   - **Tenant data stewards** may retag, but only within their own tenant (snippet).
-   - **The principal side.** Only the **Attribute Assignment Administrator**, scoped to the attribute set, can change an analyst's tenant attribute. Global Administrator can't by default. Put that role behind PIM.
+   - **The loading managed identity** is the only one that sets tags. Give it a custom role with `blobs/write`, `add/action` and `tags/write`. Use `@Request` conditions, so tags must be set in the same write as the data. Learn recommends this, so there is no moment when data and tags disagree.
+   - **Tenant data stewards** (data owners for one tenant) may retag, but only inside their own tenant (snippet).
+   - **On the user side,** only the **Attribute Assignment Administrator**, limited to that attribute set, can change an analyst's tenant attribute. Global Administrator cannot by default. Put that role behind PIM (Privileged Identity Management: admin rights only when needed).
 
 ```text
 Shape only - check the current docs
@@ -1840,58 +2085,67 @@ Shape only - check the current docs
 )
 ```
 
-   Both the new and the existing `tenant` tag must equal the steward's own attribute. So untagged blobs and other tenants' blobs cannot be claimed.
+   Both the new and the existing `tenant` tag must equal the steward's own attribute. So nobody can claim untagged blobs or other tenants' blobs.
 5. **Guardrails:**
-   - An Azure Policy or scheduled audit that flags any storage data role assignment without a condition, at any scope.
-   - Alerts on `SetBlobTags` that changes a `tenant` key.
-   - Tags aren't copied by Copy Blob and differ per version and snapshot, so set them explicitly on every write path.
+   - An Azure Policy or a scheduled audit that flags any storage data role assignment with no condition, at any scope.
+   - Alerts on `SetBlobTags` calls that change a `tenant` key.
+   - Copy Blob does not copy tags, and each version and snapshot has its own. So set them on purpose on every write path.
 
 **3. Key trade-offs**
 
-- **Containers per tenant** are simple and auditable, but they multiply role assignments. Use groups per tenant and watch the subscription's role assignment limit.
-- **Accounts per tenant** give the strongest isolation, with separate keys, networking and logs, at a higher operational cost. Keep them for regulated or large tenants.
-- **Tag-only isolation** stays attractive for cross-tenant analytics. Choose it only if tag writers are a tiny, monitored set of pipelines.
-- **Disabling Shared Key** breaks legacy tools. Inventory them first.
+- **A container for each tenant** is simple and easy to audit. But it means many more role assignments. Use a group for each tenant, and watch the subscription's limit on role assignments.
+- **An account for each tenant** separates tenants best, with separate keys, networking and logs. It costs more to run. Keep it for regulated or large tenants.
+- **Separation by tags only** is still attractive for analysis across tenants. Choose it only if a very small, watched set of pipelines can write tags.
+- **Turning off Shared Key** breaks old tools. List them first.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can a tenant's analyst still read another tenant's blob if both are in one container and the steward condition is in place?
+> **Follow-up:** Both tenants' blobs are in one container, and the steward condition is in place. Can an analyst still read another tenant's blob?
 >
-> **Quick answer:** Not through retagging. But check every other assignment that analyst holds: an unconditioned Reader at the resource group, a leftover SAS or HNS ACLs would each bypass the condition. That's why the boundary should be the container, with tags only as a second layer.
+> **Quick answer:** Not by retagging, but check every other assignment the analyst holds. A Reader role with no condition at the resource group, an old SAS or HNS ACLs would each go around the condition. That is why the border should be the container, with tags only as a second layer.
 
 > 🔗 **Go deeper:** [6. Azure ABAC: receipt images readable only within the merchant](#sec-entra-authz/h-6-azure-abac-receipt-images-readable-only-within-the-merchant) · [Q845. ABAC GA masks data behind owner-rights views](#sa-m17/h-q845-abac-ga-masks-data-behind-owner-rights-views)
 
 ### Q875. Zanzibar ReBAC versus ACLs for 30 million documents
 
-> **Scenario.** A legal collaboration SaaS checks document access with a recursive SQL query over folders, shares, groups and matters. At 30 million documents, permission checks take 800 ms at p95 and list pages time out. Do you adopt a Zanzibar-style ReBAC engine, denormalise into ACLs, or flatten the rules into ABAC?
+> **Scenario.** A legal team software checks document access with a repeating SQL query over folders, shares, groups and cases. At 30 million documents, access checks take 800 ms at p95 and list pages time out. Do you use a relationship-based (ReBAC) engine like Google's Zanzibar, copy into access lists or simplify into ABAC?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The permission model is a **graph**: document to folder chain to matter, with grants to users and nested groups. The recursive CTE walks that graph for each request.
+The permissions form a **graph** (items connected by links): document to folder chain to case (matter). Users and nested groups get access at points in it. The SQL query is a recursive CTE (a query that repeats itself to follow links). It walks the graph on every request.
 
-That gives two different queries with different costs:
+That means two different queries with different costs:
 
-- **Check: "can user U see document D?"** This is a walk upward from D. Its cost grows with folder depth, the number of shares per level and group nesting. The 800 ms p95 lives in the deep tails: long folder chains and groups nested inside groups.
-- **List: "which of 30 million documents can U see?"** This reverse query has no index; walking every candidate row, or expanding all U can reach, times out.
+- **Check: "can user U see document D?"** This walks upward from D. It costs more with deeper folders, more shares at each level and more nested groups. The slow 800 ms p95 comes from the worst cases: long folder chains and groups inside groups.
+- **List: "which of 30 million documents can U see?"** There is no index for this reverse question. Checking every row, or expanding everything U can reach, times out.
 
 **How to prove it:**
 
-- `EXPLAIN (ANALYZE, BUFFERS)` on slow checks, bucketed by recursion depth.
-- Histograms of folder depth, group nesting and documents visible per user.
+- Run `EXPLAIN (ANALYZE, BUFFERS)` on slow checks, grouped by how deep the recursion goes.
+- Chart folder depth, group nesting and visible documents for each user.
 
 **2. Production architectural fix**
 
-**The options, judged:**
+**The options, compared:**
 
-- **Denormalised ACLs** (a materialised user-to-document table). Reads are fast, but sharing a folder of 2 million documents writes millions of rows, and revocation lags while the fan-out runs (the failure in Q335).
-- **ABAC flattening** (a matter id on each document, matched against the user's matters). Cheap for the common case, but ad hoc shares, folder inheritance and ethical walls are **relationships**, so flattening loses them or reinvents the graph.
-- **Zanzibar-style ReBAC** (OpenFGA, a CNCF incubating project, or SpiceDB, which is open source). Relationship tuples plus rewrite rules, with cached graph walks. Zanzibar's zookies stop a stale cache granting access just after a revoke (the "new enemy" problem). SpiceDB has the equivalent ZedTokens with `at_least_as_fresh`. OpenFGA has no such tokens yet (its docs call them future work); it offers a per-query `HIGHER_CONSISTENCY` option that skips the cache.
+- **Copied access lists (denormalised ACLs)**, a stored table of which user can see which document.
+  - Reads are fast.
+  - But sharing a folder of 2 million documents writes millions of rows.
+  - Removing access is delayed while the copies are updated (the failure in Q335).
+- **ABAC flattening** (put a matter id on each document and match it to the user's matters).
+  - It is cheap for the common case.
+  - But one-off shares, folder inheritance and ethical walls (rules that stop conflicts of interest) are **relationships**. Flattening loses them, or builds the graph again.
+- **Zanzibar-style ReBAC** (relationship-based access control). Examples are OpenFGA (a CNCF incubating project) and SpiceDB (open source).
+  - It stores relationship tuples (facts such as "user U is a member of matter M") and rules, and caches the graph walks.
+  - Zanzibar's zookies (version tokens) stop an old cache from giving access just after it was removed (the "new enemy" problem).
+  - SpiceDB has the same idea, called ZedTokens, with `at_least_as_fresh`.
+  - OpenFGA has no such tokens yet (its docs say it is future work). It has a `HIGHER_CONSISTENCY` option for one query, which skips the cache.
 
-**Recommendation: ReBAC for checks, plus a coarse index for lists.**
+**Recommendation: ReBAC for checks, plus a rough index for lists.**
 
-1. **Model it** (shape only, OpenFGA-style DSL):
+1. **Model it** (shape only, in the style of the OpenFGA modelling language):
 
 ```text
 type user
@@ -1914,18 +2168,18 @@ type document
       or viewer from parent
 ```
 
-   Lines are wrapped for width; check the current OpenFGA syntax.
+   Lines are wrapped to fit. Check the current OpenFGA syntax.
 
-2. **Migrate behind the existing API.**
-   - Dual-write tuples from SQL through the transactional outbox or CDC, then backfill.
-   - Shadow-compare the engine with the CTE on live traffic; cut over when disagreements reach zero.
-   - After an access change, read fresh. On SpiceDB, store the ZedToken on the document row and pass it with `at_least_as_fresh`. On OpenFGA, use `HIGHER_CONSISTENCY` when the row's last access change is younger than the cache TTL.
-3. **Fix lists separately.** OpenFGA's own guidance gives three patterns:
-   - **ListObjects:** suits users with a small number of accessible objects (in the low thousands).
-   - **Search, then check:** suits pages where most candidates are visible.
-   - **A local index built from the change stream:** suits users with low visibility in a large corpus.
+2. **Move over behind the same API.**
+   - Write tuples from SQL to both places, through a transactional outbox (a table of changes saved in the same transaction) or CDC (change data capture). Then load the old data.
+   - Run the engine next to the CTE on live traffic and compare. Switch when there are no more differences.
+   - After an access change, read fresh data. On SpiceDB, store the ZedToken on the document row and send it with `at_least_as_fresh`. On OpenFGA, use `HIGHER_CONSISTENCY` when the row's last access change is newer than the cache lifetime.
+3. **Fix lists separately.** OpenFGA's own advice gives three patterns:
+   - **ListObjects:** good for users who can see few objects (low thousands).
+   - **Search, then check:** good for pages where most results are visible.
+   - **A local index built from the change stream:** good for users who can see few items in a large set.
 
-   Here, index each document with its **matter id plus principal ids at group granularity** (not per user). Filter by the user's expanded matters and groups, a small set, then batch-check only the 50 rows on the page to catch index lag and revocations.
+   Here, index each document with its **matter id plus the ids of groups that have access** (not each user). Filter by the user's matters and groups, which is a small set. Then check only the 50 rows on the page, to catch a late index and removed access.
 
 ```mermaid
 flowchart LR
@@ -1938,32 +2192,32 @@ flowchart LR
 ```
 
 4. **Guardrails:**
-   - **SLOs:** check p95 under 20 ms; list p95 under 400 ms (both illustrative).
-   - **Revocation:** time from revoke to "denied everywhere" is alerted.
+   - **Targets (SLOs):** check p95 under 20 ms, list p95 under 400 ms (both illustrative).
+   - **Removing access:** measure the time from removal to "denied everywhere", and alert on it.
    - **Model tests:** known access cases run in CI.
 
 **3. Key trade-offs**
 
-| Option | Check latency | List | Revocation | Cost |
+| Option | Check speed | List | Removing access | Cost |
 |---|---|---|---|---|
-| Recursive SQL | Slow tails | Times out | Immediate | None new |
-| Denormalised ACLs | Fast | Fast | Lags behind fan-out | Write amplification |
+| Recursive SQL | Slow in worst cases | Times out | At once | Nothing new |
+| Copied access lists | Fast | Fast | Late while copies update | Many extra writes |
 | ABAC flattening | Fast | Fast | Fast | Loses shares and walls |
-| ReBAC plus index | Fast, cached | Fast with post-check | Fresh reads after changes | A new critical service to run |
+| ReBAC plus index | Fast, cached | Fast with a check after | Fresh reads after changes | A new critical service to run |
 
-Choose ABAC only if shares are rare and walls are matter-wide.
+Choose ABAC only if shares are rare and ethical walls apply to whole matters.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** An ethical wall must block a lawyer from one matter even though a firm-wide group grants access. How does ReBAC express that?
+> **Follow-up:** An ethical wall must block a lawyer from one matter, though a group for the whole firm gives access. How does ReBAC say that?
 >
-> **Quick answer:** Add an exclusion relation, such as `define viewer: (...) but not blocked`, with `blocked` tuples written by the conflicts team. Exclusions cost more to evaluate than unions, so test latency. The search index must honour blocks too, and an index hit never skips the final check.
+> **Quick answer:** Add an exclusion rule, such as `define viewer: (...) but not blocked`, with `blocked` facts written by the team that checks conflicts. Exclusions cost more to work out than simple "or" rules, so test the speed. The search index must also respect blocks, and an index match never skips the final check.
 
 > 🔗 **Go deeper:** [5. A ReBAC check sketch (OpenFGA-style)](#sec-entra-authz/h-5-a-rebac-check-sketch-openfga-style) · [Q876. New enemy problem and consistency tokens](#sa-m18/h-q876-new-enemy-problem-and-consistency-tokens) · [Q335. Matter revocation lags behind indexed ACLs](#sa-m07/h-q335-matter-revocation-lags-behind-indexed-acls)
 
 ### Q876. New enemy problem and consistency tokens
 
-> **Scenario.** After moving to a ReBAC service with a permission cache in each region, a media company finds that a freelancer removed from a project could still open a script added minutes after the removal. Which consistency guarantee was missing, and how do consistency tokens fix it without losing the cache?
+> **Scenario.** A media company moves to a ReBAC service (access by relationships) with a permission cache in each region. A freelancer removed from a project could still open a script added minutes later. Which consistency guarantee was missing, and how do consistency tokens fix it without losing the cache?
 
 #### Architectural answer
 
@@ -1971,16 +2225,24 @@ Choose ABAC only if shares are rare and walls are matter-wide.
 
 This is the **"new enemy" problem** from Google's Zanzibar paper (USENIX ATC 2019). The paper gives two forms:
 
-- **Update order ignored:** a user is removed from a folder, then new content is added that inherits the folder's ACL. A check that ignores the order of the two changes lets the removed user see the new content.
-- **Old ACL on new content:** a check is evaluated against a snapshot taken before the removal.
+- **Order of changes ignored:** a user is removed from a folder. Then new content is added that gets the folder's ACL. A check that ignores the order of the two changes lets the removed user see the new content.
+- **Old ACL on new content:** a check is made against a saved state from before the removal.
 
-The regional cache did both. A check on `script:new#view@freelancer` breaks down into the sub-question `project#member@freelancer`. That answer was cached before the removal, so it was still "true" minutes later. The script was new, but the cached subproblem was not. Engines cache subproblems on purpose; OpenFGA's docs describe exactly this kind of Check subproblem cache. The missing guarantee is that **any check that can see the content must also see every ACL change made before that content** (Zanzibar calls this external consistency, plus "at least as fresh" snapshot reads).
+The regional cache did both.
+
+- A check on `script:new#view@freelancer` splits into a smaller question: `project#member@freelancer`.
+- That answer was cached before the removal. So it still said "true" minutes later.
+- The script was new, but the cached smaller answer was not.
+
+Engines cache smaller answers on purpose. OpenFGA's docs describe exactly this kind of Check subproblem cache.
+
+The missing promise is this: **any check that can see the content must also see every ACL change made before that content**. Zanzibar calls this external consistency, plus reads that are "at least as fresh" as a given point.
 
 **How to prove it:**
 
 - Each check ran in "minimise latency" mode, from the cache.
-- Its evaluated revision is older than the ZedToken the removal write returned.
-- Replayed with full consistency, the check denies.
+- The version it used is older than the ZedToken returned when the removal was written.
+- Run again with full consistency, the check denies.
 
 ```mermaid
 sequenceDiagram
@@ -1999,9 +2261,13 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Contain.** Flush the affected regional caches. Join every removal from the engine's change stream (SpiceDB's Watch API) to access logs to find reads after a removal.
-2. **Write path: store the token with the content.** Every content change, and every change to who can reach it, writes relationships first, then saves the returned ZedToken in the same database transaction as the content row. SpiceDB's docs say to refresh the stored token when the resource is created, deleted or changed, or when access to it is added or removed. For hierarchies, also reference the parent's token, so a project membership change raises the floor for every script in it.
-3. **Read path: pass the token on the check.** Ask for `at_least_as_fresh` with the newer of the script's and the project's tokens. The engine serves any cached answer whose revision is at least that fresh, and recomputes the rest. Most scripts haven't changed recently, so most checks still hit the cache.
+1. **Limit the harm.** Empty the affected regional caches. Match every removal from the engine's change stream (SpiceDB's Watch API) against access logs, to find reads after a removal.
+2. **On writes, store the token with the content.**
+   - Every change to content, or to who can reach it, writes the relationships first.
+   - Then it saves the returned ZedToken in the same database transaction as the content row.
+   - SpiceDB's docs say to update the stored token when the item is created, deleted or changed, or when access to it is added or removed.
+   - For folders and projects, also keep the parent's token. Then a change of project members sets a new minimum for every script in it.
+3. **On reads, send the token with the check.** Ask for `at_least_as_fresh` with the newer of the script's token and the project's token. The engine uses any cached answer that is at least that new, and works out the rest again. Most scripts have not changed recently, so most checks still use the cache.
 
 ```python
 # shape only - check the current authzed client docs
@@ -2015,55 +2281,59 @@ resp = client.CheckPermission(CheckPermissionRequest(
 ))
 ```
 
-4. **Key any application-level cache by revision.** A gateway cache keyed only by (user, resource, permission) brings the bug back. Store the revision with each entry, and serve it only if that revision is at least the required token. Treat Watch-driven eviction of removals as defence in depth.
-5. **Mind the datastore.** SpiceDB's `fully_consistent` bypasses caches, and on CockroachDB it does not guarantee read-after-write. Its docs say to use `at_least_as_fresh` with a ZedToken there instead.
-6. **On OpenFGA,** there are no zookie-style tokens yet. Its docs describe them as future work. Instead, use `HIGHER_CONSISTENCY`, which skips the cache, only when the resource or its parent changed within the cache TTL. Its docs suggest choosing the mode at runtime from a last-modified timestamp.
-7. **Guardrail:** a synthetic test removes a user, adds a script and checks from the other region within a second, expecting a deny.
+4. **Include the version in the key of any app cache.** A gateway cache keyed only by (user, resource, permission) brings the bug back. Store the version with each entry. Use the entry only if its version is at least the required token. Treat removing entries after Watch events as a second layer of defence.
+5. **Know your database.** SpiceDB's `fully_consistent` skips caches. On CockroachDB it does not guarantee that you read your own write. Its docs say to use `at_least_as_fresh` with a ZedToken there instead.
+6. **On OpenFGA,** there are no tokens like zookies yet. Its docs call them future work. Instead, use `HIGHER_CONSISTENCY`, which skips the cache, only when the item or its parent changed within the cache lifetime. Its docs suggest choosing the mode at run time, using a last-changed time.
+7. **Guardrail:** an automatic test removes a user, adds a script, and checks from the other region within a second. It expects a deny.
 
 **3. Key trade-offs**
 
 | Option | Cost | When |
 |---|---|---|
-| Tokens stored with content | A schema column plus write-path discipline | Default for documents and scripts |
-| Full consistency everywhere | Cache bypassed, higher latency and datastore load | Rare admin screens only |
-| Revision quantisation (SpiceDB default window is a few seconds; check your version) | Larger windows mean more hits but more staleness | Tune with load tests |
-| Watch-driven eviction only | Fast, but event lag still leaves a window | Never as the only control |
+| Tokens stored with content | One database column plus care on every write | Default for documents and scripts |
+| Full consistency everywhere | No cache, more delay and database load | Rare admin screens only |
+| Version time windows (SpiceDB calls it revision quantisation; default is a few seconds, check your version) | Bigger windows mean more cache hits but older data | Tune with load tests |
+| Removing cache entries from Watch events only | Fast, but late events still leave a gap | Never as the only control |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A list page shows 500 scripts. Do you pass 500 tokens?
+> **Follow-up:** A list page shows 500 scripts. Do you send 500 tokens?
 >
-> **Quick answer:** No. Use the project's token (or the newest token on the page) as one floor for a bulk check or a lookup call. Any script changed more recently carries its own newer token, so use the maximum. Cost is one fresh-enough snapshot per page, not one per row.
+> **Quick answer:** No. Use one token as the minimum for a bulk check or lookup call: the project's token, or the newest token on the page. A script changed more recently has a newer token of its own, so take the newest one. The cost is one fresh enough view for each page, not one for each row.
 
 > 🔗 **Go deeper:** [Authorisation models: RBAC, ABAC and ReBAC](#sec-entra-authz/h-authorisation-models-rbac-abac-and-rebac) · [A ReBAC check sketch (OpenFGA-style)](#sec-entra-authz/h-5-a-rebac-check-sketch-openfga-style) · [Q335. Matter revocation lags behind indexed ACLs](#sa-m07/h-q335-matter-revocation-lags-behind-indexed-acls)
 
 ### Q877. Local policy evaluation and per-decision failure modes
 
-> **Scenario.** A logistics platform moved every authorisation decision to one central policy decision point. When it degraded for 12 minutes, 70 services failed closed and depots stopped scanning parcels. How do you redesign policy distribution, local evaluation, and the choice of fail-open or fail-closed for each kind of decision?
+> **Scenario.** A delivery platform moved every access decision to one central decision point. When it was slow for 12 minutes, 70 services refused requests (failed closed) and depots stopped scanning parcels. How do you redesign rule sharing, local checking, and allow or refuse on failure for each decision type?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Centralising **policy authoring** was right. Centralising **policy evaluation** made one network hop a hard dependency of every request. Its availability then capped all 70 services. Each service applied one failure mode, "deny", to every decision, so a parcel scan was treated exactly like a refund.
+Putting **rule writing** in one place was right. Putting **rule checking** in one place made every request depend on one network call. Then none of the 70 services could be more available than that one point. Each service also had one failure mode, "deny", for every decision. So a parcel scan was treated exactly like a refund.
 
-There are three hidden couplings:
+There are three hidden links:
 
-- **Latency became availability.** Envoy's `ext_authz` gRPC client times out after 200 ms by default. A degraded PDP answering in 300 ms is, to the caller, down.
-- **Retries amplified the outage.** 70 services retrying a slow PDP add load just as it struggles.
-- **One failure policy for all.** A scan, which is idempotent, low-harm and audited later, shared a failure policy with a payment, which is irreversible.
+- **Slow became down.** Envoy's `ext_authz` (external authorisation) gRPC client gives up after 200 ms by default. A slow decision service that answers in 300 ms is, to the caller, down.
+- **Retries made the outage bigger.** 70 services retrying a slow decision service (PDP) add load just when it struggles.
+- **One failure rule for everything.** A scan is safe to repeat, does little harm and is checked later. A payment cannot be undone. Both had the same failure rule.
 
-**How to prove it:** plot PDP p99 against `ext_authz` timeouts and 403s per service for the 12 minutes, and count retries per original request.
+**How to prove it:** for the 12 minutes, plot PDP p99 against `ext_authz` timeouts and 403 errors for each service. Count retries for each original request.
 
 **2. Production architectural fix**
 
-1. **Evaluate locally.** Run the engine next to each service: an OPA sidecar or DaemonSet, or an embedded library. Cedar is an Apache-2.0 Rust crate, default-deny, where any `forbid` overrides a `permit`. Decisions become an in-process or localhost call. The central service becomes a **policy administration and distribution** plane, not a hot path.
-2. **Ship policy and data as signed, versioned bundles.**
-   - OPA verifies a JWT in `.signatures.json` against configured keys, and activates a bundle only if verification passes. Otherwise the previous bundle stays active: that is your last-known-good.
-   - Set `persist: true` so a restarted pod loads the last bundle from disk while the bundle server is down.
-   - Gate readiness on `/health?bundles`, which returns 500 until every configured bundle has activated, so a pod never serves without policy.
-   - Put a `revision` in each manifest.
-   - Delta bundles cannot be signed and are not persisted. Use them only for fast-changing, low-risk data.
+1. **Check locally.**
+   - Run the rule engine next to each service: an OPA (Open Policy Agent) sidecar or DaemonSet (one copy on each server), or a library inside the app.
+   - Cedar is one library option: a Rust package with an Apache-2.0 licence. It denies by default, and any `forbid` beats a `permit`.
+   - Decisions become a call inside the app or on the same machine.
+   - The central service now only **manages and sends out** the rules. It is not on the request path.
+2. **Send rules and data as signed, numbered packages (bundles).**
+   - OPA checks a JWT in `.signatures.json` against set keys. It turns a bundle on only if the check passes. Otherwise the old bundle stays on. That is your last good copy.
+   - Set `persist: true`, so a restarted pod loads the last bundle from disk while the bundle server is down.
+   - Make the pod's ready check use `/health?bundles`. It returns 500 until every set bundle is on. So a pod never serves without rules.
+   - Put a `revision` (version) in each manifest.
+   - Delta bundles (only the changes) cannot be signed and are not saved to disk. Use them only for fast-changing, low-risk data.
 
 ```yaml
 # shape only - check the current OPA docs
@@ -2079,19 +2349,22 @@ keys:
 decision_logs: { console: false, service: audit-sink }
 ```
 
-3. **Classify every decision and give each class a staleness budget and a failure mode:**
+3. **Sort every decision into a class. Give each class an age limit for old rules and a failure mode:**
 
-| Class | Example | If policy or data is stale or the engine is unhealthy |
+| Class | Example | If rules or data are too old, or the engine is unhealthy |
 |---|---|---|
-| Operational continuity | Scan parcel, print label | Keep deciding on last-known-good for up to 24 hours (illustrative); mark the decisions degraded |
-| Personal data read | Open consignee address | Last-known-good for 1 hour (illustrative), then deny |
-| Money or irreversible | Refund, release payment | Deny with 503 as soon as the bundle is older than 15 minutes (illustrative) |
-| Admin | Change depot roles | Always needs fresh policy; otherwise deny |
+| Keep work going | Scan parcel, print label | Keep deciding with the last good copy for up to 24 hours (illustrative). Mark these decisions as degraded |
+| Reading personal data | Open receiver's address | Use the last good copy for 1 hour (illustrative), then deny |
+| Money, or cannot be undone | Refund, release payment | Deny with 503 as soon as the bundle is older than 15 minutes (illustrative) |
+| Admin | Change depot roles | Always needs fresh rules. Otherwise deny |
 
-   Fail-open is never "allow everything". At most it is "allow this low-harm, reversible action for an authenticated scanner identity, record it, and review it afterwards".
-4. **Where a remote call remains,** set per-route timeouts below the caller's budget, with a circuit breaker and capped, jittered retries. Keep `failure_mode_allow` false except on continuity routes, where `failure_mode_allow_header_add` marks the request so the service logs it as degraded.
-5. **Audit.** Send OPA decision logs, which carry a `decision_id`, together with the bundle revision, to a buffered local sink and then to Log Analytics. After an incident, re-evaluate degraded decisions against the correct policy and raise exceptions.
-6. **Guardrails.** Run `opa test` and replay yesterday's decision logs against every candidate bundle in CI. Roll out a bundle to a canary group of depots first. In chaos tests, kill the bundle server for an hour and assert that scans succeed and refunds return 503.
+   Fail-open (allow on failure) is never "allow everything". At most it means: allow this low-harm, reversible action for a signed-in scanner, record it, and review it later.
+4. **Where a remote call stays,** set a timeout for each route that is shorter than the caller's time budget. Add a circuit breaker and a limited number of retries with random delays. Keep `failure_mode_allow` false, except on routes that must keep work going. There, `failure_mode_allow_header_add` marks the request so the service logs it as degraded.
+5. **Audit.** Send OPA decision logs, with their `decision_id` and the bundle version, to a local buffer and then to Log Analytics. After an incident, run the degraded decisions again with the correct rules, and report any that differ.
+6. **Guardrails.**
+   - In CI, run `opa test` and replay yesterday's decision logs against every new bundle.
+   - Release a bundle to a small group of depots first (canary).
+   - In failure tests, stop the bundle server for an hour. Check that scans succeed and refunds return 503.
 
 ```mermaid
 flowchart LR
@@ -2104,15 +2377,15 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Local evaluation** removes the hot-path dependency, but revocation now waits for the bundle-propagation delay. Keep revocation-critical data on a short polling interval or a live lookup.
-- **Persisted bundles** survive restarts but sit on disk. Never put secrets in them.
-- **Per-class modes** add design and test effort, and every class needs an owner who signs off on its staleness budget.
+- **Local checking** removes the dependency on each request. But removing someone's access now waits for the new bundle to arrive. Keep such critical data on a short refresh time, or look it up live.
+- **Saved bundles** survive restarts but sit on disk. Never put secrets in them.
+- **A failure mode for each class** adds design and test work. Every class needs an owner who approves its age limit.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Now that policy is distributed, how do you stop one bad bundle from taking down every depot at once?
+> **Follow-up:** Rules are now spread across many places. How do you stop one bad bundle from breaking every depot at once?
 >
-> **Quick answer:** Only CI can sign bundles, and every bundle passes unit tests and a replay of recent decisions before it is signed. Roll it out by revision to a canary group first, and watch the deny-rate delta. Rollback means repointing the manifest to the previous signed revision. Pods already hold it as last-known-good, so recovery takes one polling interval.
+> **Quick answer:** Only CI can sign bundles, after unit tests and a replay of recent decisions. Each version goes to a small group first, while you watch the change in deny rate. To go back, point the manifest at the previous signed version. Pods already hold it as their last good copy, so recovery takes one refresh period.
 
 > 🔗 **Go deeper:** [Where decisions are made: PEP, PDP, PIP and PAP](#sec-entra-authz/h-where-decisions-are-made-pep-pdp-pip-and-pap) · [Q238. Fail-open authorisation fallback exposes bookings](#sa-m05/h-q238-fail-open-authorisation-fallback-exposes-bookings) · [Fail closed vs fail open](#azure-production/h-fail-closed-vs-fail-open)
 
@@ -2120,31 +2393,35 @@ flowchart LR
 
 ### Q878. Device code phishing and meeting-room exceptions
 
-> **Scenario.** Staff at a law firm receive Teams messages with device codes and a "verify your mailbox" link, and three mailboxes are taken over despite MFA. Why did MFA not help, and how do you restrict the device code flow with Conditional Access without breaking 400 meeting-room devices that depend on it?
+> **Scenario.** Staff at a law firm get Teams messages with device codes and a "verify your mailbox" link, and three mailboxes are taken over despite MFA. Why did MFA not help? How do you restrict the device code flow with Conditional Access without breaking 400 meeting room devices that need it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The device authorisation grant (RFC 8628) splits sign-in across two devices. The device that asks for the code is the one that receives the tokens. The attacker starts the flow with a legitimate public client and sends the victim the user code. The victim enters it on the **genuine** Microsoft page and completes MFA. The attacker's polling session then receives the access and refresh tokens.
+The device authorisation grant (RFC 8628, device code flow) splits sign-in across two devices. The device that asks for the code is the one that receives the tokens.
 
-MFA worked as designed: it proved the victim's identity, on the real domain. Even a passkey does not help, because the origin check passes on a real Microsoft page. The flaw is **consent to a session someone else started**, not weak authentication.
+- The attacker starts the flow with a real public client and sends the victim the user code.
+- The victim types it on the **real** Microsoft page and completes MFA.
+- The attacker's program, which is waiting, then receives the access and refresh tokens.
 
-Microsoft Threat Intelligence reported this pattern in February 2025 (Storm-2372). That campaign used messaging-app rapport and fake Teams invites. Microsoft later reported the attacker switching to the Microsoft Authentication Broker client ID, registering its own device and obtaining a Primary Refresh Token. A revoked session therefore may not be the end of it.
+MFA worked as designed. It proved who the victim is, on the real domain. Even a passkey (sign-in with a key on your device) does not help, because the address check passes on a real Microsoft page. The weakness is **approving a session that someone else started**, not weak sign-in.
+
+Microsoft Threat Intelligence reported this pattern in February 2025 (Storm-2372). That campaign first built trust through messaging apps, then sent fake Teams invites. Microsoft later reported that the attacker switched to the Microsoft Authentication Broker client ID. The attacker then registered their own device and got a Primary Refresh Token (the device's main sign-in token). So cancelling a session may not end it.
 
 **How to prove it:**
 
-- Filter the sign-in logs by **authentication protocol = device code** for the three users.
+- For the three users, filter the sign-in logs by **authentication protocol = device code**.
 - Expect a successful sign-in whose IP and location differ from the session that later reads the mail.
-- Check the audit logs for device registrations, new authentication methods and inbox rules in the same window.
+- In the audit logs for the same time, check for new device registrations, new sign-in methods and new inbox rules.
 
 **2. Production architectural fix**
 
-1. **Contain now (defensive steps only):**
-   - Revoke sessions (`revokeSignInSessions`) for the three users.
-   - Delete any device the attacker registered, any methods it added, and any forwarding or inbox rules.
-   - Scope what was read using the mailbox audit records.
-   - Hunt for other victims:
+1. **Limit the harm now (defence steps only):**
+   - Cancel sessions (`revokeSignInSessions`) for the three users.
+   - Delete any device the attacker registered, any sign-in methods it added, and any forwarding or inbox rules.
+   - Use the mailbox audit records to find what was read.
+   - Search for other victims:
 
 ```kusto
 // shape only - check the current SigninLogs schema
@@ -2156,63 +2433,70 @@ SigninLogs
 | order by n desc
 ```
 
-2. **Inventory legitimate use.** The same query over 30 days should show the 400 room resource accounts and little else. Learn recommends a report-only policy or the **authentication protocol** filter for exactly this purpose. Note any Device Registration Service use too. Since September 2024, authentication flows policies that target **all resources** are enforced on that service, so exclude it if you register devices with device code.
+2. **List the real uses.** Run the same query over 30 days. It should show the 400 room accounts and little else. Learn recommends a report-only policy or the **authentication protocol** filter for exactly this. Also note any use of the Device Registration Service. Since September 2024, authentication flow policies that target **all resources** also apply to that service. So leave it out if you register devices with device code.
 3. **Policy A: block device code for people.**
-   - Users: all users, excluding the `EmergencyAccess` and `TeamsRooms-Resource` groups.
+   - Users: all users, except the `EmergencyAccess` and `TeamsRooms-Resource` groups.
    - Target resources: all resources.
    - Condition: authentication flows, device code flow, plus authentication transfer.
    - Grant: block.
-   - Run it in report-only mode for a week and check it with What If, then enforce. Learn's guidance is to block device code flow wherever possible.
-4. **Policy B: the room exception, done properly.** Learn's own example for this condition is Android-based conference-room devices: block device code everywhere except for those devices in a specific network location. For the resource-account group:
-   - allow device code only from the named locations where devices and the admins who sign them in actually sit;
-   - require a compliant device where the devices are enrolled in Intune.
-   Teams device guidance agrees: use a separate policy for resource accounts, exclude them from all other policies, and get MFA-equivalent assurance from **known network plus compliant device**. It also says to exclude these accounts from sign-in frequency, which otherwise signs the rooms out. Use filters for devices (extension attributes on the device object) to target the room devices themselves.
-5. **Shrink the exception.** Use remote sign-in from the Teams admin center (admins issue verification codes, no shared passwords), and give resource accounts nothing worth stealing.
-6. **Cut the lure channel.** Restrict Teams external access to allow-listed domains.
-7. **Know the side effect.** Sessions that began with device code are **protocol-tracked**: later refreshes on any flow can be blocked. Learn's troubleshooting page documents this with error `AADSTS530036`. Brief the service desk.
+   - Run it in report-only mode for a week and check it with What If (a policy test tool). Then enforce it. Learn advises blocking device code flow wherever possible.
+4. **Policy B: the room exception, done correctly.** Learn's own example for this condition is Android meeting room devices: block device code everywhere, except for those devices in a set network location. For the group of room accounts:
+   - allow device code only from the named locations where the devices, and the admins who sign them in, really are;
+   - require a compliant device where the devices are managed in Intune.
+
+   Teams device advice agrees:
+   - use a separate policy for room (resource) accounts;
+   - leave them out of all other policies;
+   - get assurance equal to MFA from **a known network plus a compliant device**;
+   - leave these accounts out of sign-in frequency, which would otherwise sign the rooms out.
+
+   Use device filters (extension attributes on the device object) to target the room devices themselves.
+5. **Make the exception smaller.** Use remote sign-in from the Teams admin centre (admins give verification codes, so no passwords are shared). Give room accounts nothing worth stealing.
+6. **Block the way the trick arrives.** Limit Teams external chat to a list of allowed domains.
+7. **Know the side effect.** A session that started with device code is **remembered** (protocol-tracked). Later token refreshes on any flow can be blocked. Learn's troubleshooting page describes this, with error `AADSTS530036`. Tell the help desk.
 
 **3. Key trade-offs**
 
-- **Blocking for everyone except rooms** stops the attack class, but command-line tools that use device code break. Move them to browser-based or brokered flows, or add a named, time-boxed exception group.
-- **Location-scoped room exceptions** depend on accurate named locations. A guest Wi-Fi range accidentally inside the location reopens the gap.
-- **External-access allow lists** cut friction-free collaboration with new clients. Use an intake process, not open federation.
+- **Blocking for everyone except rooms** stops this type of attack. But command-line tools that use device code stop working. Move them to browser or broker sign-in, or add a named exception group with an end date.
+- **Room exceptions limited by location** depend on correct named locations. If a guest Wi-Fi range is in the location by mistake, the gap opens again.
+- **Lists of allowed external domains** make work with new clients harder. Use a request process, not open access.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Would requiring phishing-resistant MFA for all users have stopped this?
 >
-> **Quick answer:** No. The victim authenticated on the genuine Microsoft origin, so a passkey works exactly as intended and the tokens still go to the attacker's poller. Only removing the flow (the authentication flows condition) or binding the session to a managed device the attacker doesn't control closes it. Phishing-resistant MFA still matters for adversary-in-the-middle kits.
+> **Quick answer:** No, the victim signs in on the real Microsoft address, so a passkey works as intended and the tokens still go to the attacker. Only blocking the flow, or tying the session to a managed device the attacker does not control, closes it. Phishing-resistant MFA still matters against kits that sit in the middle.
 
 > 🔗 **Go deeper:** [Device code: sign in on another device](#sec-oauth-flows/h-device-code-sign-in-on-another-device) · [Lock down device code and implicit with policy and scripts](#sec-oauth-flows/h-7-lock-down-device-code-and-implicit-with-policy-and-scripts) · [Conditional Access: the sign-in policy engine](#sec-entra-authz/h-conditional-access-the-sign-in-policy-engine)
 
 ### Q879. Conditional Access lockout and break-glass design
 
-> **Scenario.** On a Friday night, a new Conditional Access policy requiring a compliant device for all users and all apps locks out all 30 administrators of a freight company. The break-glass accounts were in scope too, and their FIDO2 keys sit in a closed office's safe. How do you recover, and how should break-glass be designed?
+> **Scenario.** On Friday night, a new Conditional Access policy requires a compliant device for all users and apps. It locks out all 30 administrators of a freight company. The emergency (break-glass) accounts were included too, and their FIDO2 security keys are in a closed office's safe. How do you recover, and how should emergency access be designed?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The policy was correct for staff, but its blast radius had no exceptions. "All users, all resources, require compliant device" also covers:
+The policy was correct for staff. But it reached everything, with no exceptions. "All users, all resources, require compliant device" also covers:
 
 - the admin portals;
-- the administrators, who use browsers or workstations not enrolled in Intune;
+- the administrators, who use browsers or computers that are not managed in Intune;
 - the emergency accounts.
 
-Microsoft's emergency-access guidance is explicit. Exclude emergency accounts from any Conditional Access policy that blocks or restricts sign-in, because a compliant-device or MFA control "might" make the account unusable in exactly the emergency it exists for. Report-only policies need no exclusion.
+Microsoft's emergency access advice is clear. Leave emergency accounts out of any Conditional Access policy that blocks or limits sign-in. A compliant device or MFA rule "might" make the account unusable in exactly the emergency it is for. Report-only policies need no exception.
 
-The second failure was physical. Learn says to store credentials in fireproof safes "in secure, separate locations". Both keys sat in one building that was closed.
+The second failure was physical. Learn says to keep the credentials in fireproof safes "in secure, separate locations". Both keys were in one building that was closed.
 
 **How to prove it:**
 
-- Sign-in logs for each admin show failure `53003` (blocked by Conditional Access), with the new policy as the enforcing policy.
-- The audit log shows who enforced it, when, and that it went straight to "On" without a report-only phase.
+- Sign-in logs for each admin show failure `53003` (blocked by Conditional Access), with the new policy as the one that blocked.
+- The audit log shows who turned it on and when. It also shows it went straight to "On", with no report-only phase.
 
 **2. Production architectural fix**
 
 **Recover tonight, in this order:**
 
-1. **Use a workload identity, if one exists.** Policies assigned to users don't apply to service principals. If Conditional Access is managed as code, the pipeline's identity holds `Policy.ReadWrite.ConditionalAccess`, and it can set the policy to report-only:
+1. **Use a workload identity, if one exists.** Policies assigned to users do not apply to service principals. If you manage Conditional Access as code, the pipeline's identity has `Policy.ReadWrite.ConditionalAccess`. It can set the policy to report-only:
 
 ```http
 # shape only - check the current Graph docs
@@ -2222,75 +2506,84 @@ Content-Type: application/json
 { "state": "enabledForReportingButNotEnforced" }
 ```
 
-2. **Find any compliant device.** A staff laptop enrolled in Intune satisfies the grant. One administrator can sign in through a supported browser on that laptop and switch the policy to report-only.
-3. **Get the keys.** Call facilities or security to open the office. This is slow but certain.
-4. **Microsoft support.** Learn documents no self-service bypass. Community answers describe recovery through Microsoft's support and data-protection teams after proof of tenant ownership, and it can take days. Open the case in parallel; check your support contract.
+2. **Find any compliant device.** A staff laptop managed in Intune meets the rule. One administrator can sign in through a supported browser on that laptop and set the policy to report-only.
+3. **Get the keys.** Call building management or security to open the office. This is slow but certain.
+4. **Microsoft support.** Learn documents no way to get round it yourself. Community answers say Microsoft's support and data protection teams can help after you prove you own the tenant, and it can take days. Open the case at the same time, and check your support contract.
 
 **Then redesign:**
 
-5. **Emergency accounts per Learn:**
-   - at least two cloud-only accounts on `*.onmicrosoft.com`, not federated or synchronised;
-   - Global Administrator assigned **permanent active** in PIM;
-   - passkeys (FIDO2) as the method, or certificate-based authentication if you already run PKI, and different from the method normal admins use;
-   - no tie to any person's phone.
+5. **Set up emergency accounts as Learn says:**
+   - at least two cloud-only accounts on `*.onmicrosoft.com`, not federated or synced;
+   - Global Administrator assigned as **permanent active** in PIM;
+   - passkeys (FIDO2) as the sign-in method, or certificate-based sign-in if you already run PKI (a certificate system). Use a different method from normal admins;
+   - not tied to any person's phone.
 
-   The method is not optional. Azure's mandatory MFA applies to the Azure portal and the Entra, Intune and Microsoft 365 admin centres. Learn says it applies to break-glass accounts too, whatever Conditional Access exclusions they have, and that Phase 1 postponement ran only to 2025-09-30. A break-glass account with only a password can't administer anything.
-6. **Two keys per account, in separate places.** For example, head-office and a second depot's safe, with a sealed procedure and dual control. Change safe combinations when holders leave.
-7. **One `EmergencyAccess` group** excluded from every policy that blocks or restricts sign-in. Add a CI check that fails any policy JSON missing the exclusion.
-8. **Monitor and drill.** Learn suggests an Azure Monitor alert on any `SigninLogs` row for the accounts' object IDs, at severity 0, and drills at least every 90 days, quarterly against the current policy set.
-9. **Change discipline for Conditional Access:**
-   - every policy starts in report-only, plus a What If run for an admin, a staff member, a guest and the emergency accounts;
-   - widen the targeting in stages: pilot group, then a department, then everyone;
-   - no enforcement changes on Friday evenings;
-   - the policy is reviewed in a pull request;
-   - excluding admin portals is not a fix. Admins should get their own policy that requires a phishing-resistant authentication strength and a privileged access workstation.
+   You must have a strong method.
+   - Azure requires MFA on the Azure portal and the Entra, Intune and Microsoft 365 admin centres.
+   - Learn says this applies to break-glass accounts too, whatever Conditional Access exceptions they have. The time to delay Phase 1 ran only to 2025-09-30.
+   - A break-glass account with only a password cannot do any admin work.
+6. **Two keys for each account, in separate places.** For example, the head office and a safe in a second depot, with a sealed written procedure and two people needed. Change the safe codes when a holder leaves.
+7. **One `EmergencyAccess` group**, left out of every policy that blocks or limits sign-in. Add a CI check that fails any policy file without this exception.
+8. **Watch and practise.** Learn suggests an Azure Monitor alert on any `SigninLogs` row for these account IDs, at severity 0 (the highest). Practise at least every 90 days, against the current set of policies.
+9. **Rules for changing Conditional Access:**
+   - every policy starts in report-only, with a What If run for an admin, a staff member, a guest and the emergency accounts;
+   - widen it in stages: a test group, then a department, then everyone;
+   - turn nothing on on Friday evenings;
+   - each policy change is reviewed in a pull request;
+   - leaving admin portals out of policies is not a fix. Admins need their own policy that requires phishing-resistant sign-in and a secure admin computer (privileged access workstation).
 
 **3. Key trade-offs**
 
 | Choice | Benefit | Risk to manage |
 |---|---|---|
-| Emergency accounts excluded from all blocking policies | Always usable | High-value target; mitigate with passkeys, alerts and drills |
-| Pipeline identity able to edit policies | Fast recovery path | Itself a takeover route; use a federated credential, protected branch and approvals |
-| Keys at two sites | Survives one site closing | More custody to audit |
-| Staged rollout | Small blast radius | Slower security improvement |
+| Emergency accounts left out of all blocking policies | Always usable | A valuable target. Protect with passkeys, alerts and practice |
+| Pipeline identity able to edit policies | Fast way to recover | It could also be used to take over. Use a federated credential, a protected branch and approvals |
+| Keys at two sites | Still works if one site is closed | More key holding to audit |
+| Release in stages | Small damage if wrong | Security improves more slowly |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not give the emergency accounts their own Conditional Access policy that requires phishing-resistant MFA, instead of excluding them?
+> **Follow-up:** Why not give the emergency accounts their own policy that requires phishing-resistant MFA, instead of leaving them out?
 >
-> **Quick answer:** Learn treats any enforced restricting policy as a lockout risk, and the passkey already gives phishing-resistant strength. Mandatory MFA for the admin portals still applies, because Azure enforces it, not Conditional Access. Exclude the accounts, and let the alert on every sign-in be the compensating control.
+> **Quick answer:** Learn treats any enforced limiting policy as a lockout risk, and the passkey is already phishing-resistant. The required MFA for admin portals still applies, because Azure enforces it, not Conditional Access. So leave the accounts out, and alert on every sign-in as the backup control.
 
 > 🔗 **Go deeper:** [Q884. Just-in-time admin roles for night-time incidents](#sa-m18/h-q884-just-in-time-admin-roles-for-night-time-incidents) · [Template 4: Conditional Access baseline (staff)](#sec-entra-authz/h-template-4-conditional-access-baseline-staff) · [MFA, authentication strengths and phishing-resistant methods](#sec-entra-authz/h-mfa-authentication-strengths-and-phishing-resistant-methods)
 
 ### Q880. Illicit consent grant survives password resets
 
-> **Scenario.** An energy retailer finds that 200 staff consented to a "PDF signer" app that asked to read mail with offline access. Resetting their passwords did not stop the attacker reading mail for three more weeks. Why not, and how do you redesign user consent, the admin-consent workflow and app governance?
+> **Scenario.** An energy company finds that 200 staff agreed to let a "PDF signer" app read their mail, even while offline. Resetting passwords did not stop the attacker reading mail for three more weeks. Why not? How do you redesign user consent, admin approval of consent and app control?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Users granted a delegated grant (`Mail.Read` plus `offline_access`) to an attacker's multi-tenant app. Two durable things now existed:
+Users gave an attacker's multi-tenant app a delegated permission (`Mail.Read` plus `offline_access`). This is called illicit consent: people approve a harmful app. Two lasting things now existed:
 
 - an **OAuth2 permission grant** on the app's service principal in your tenant;
-- **refresh tokens** held by the attacker's app, a confidential client.
+- **refresh tokens** held by the attacker's app. The app is a confidential client.
 
-Learn's refresh-token revocation table shows that a **confidential client token "stays alive"** when a user changes their password, uses SSPR, or an admin resets it in the Azure portal or the Entra admin center. Only the Microsoft 365 admin center reset revokes it. Refresh tokens for confidential clients last 90 days and replace themselves on every use, so three weeks is nothing.
+Learn's table of refresh token cancellation shows that a **confidential client token "stays alive"** in these cases:
 
-Defender for Office 365's guidance says it plainly: normal remediation such as resetting passwords or requiring MFA "aren't effective" against illicit consent. The app needs no password, and no MFA prompt is ever shown to the attacker.
+- the user changes their password;
+- the user uses SSPR (self-service password reset);
+- an admin resets the password in the Azure portal or the Entra admin centre.
 
-Why 200 users could do it: by default, users can consent to permissions that don't need admin consent, and Learn uses mailbox access as its example of what they can consent to.
+Only a reset from the Microsoft 365 admin centre cancels it. Refresh tokens for confidential clients last 90 days and replace themselves on every use. So three weeks is nothing.
+
+The Defender for Office 365 advice says it clearly. Normal fixes such as password resets or requiring MFA "aren't effective" against illicit consent. The app needs no password, and the attacker never sees an MFA prompt.
+
+Why could 200 users do this? By default, users can consent to permissions that do not need admin consent. Learn gives mailbox access as its example of what users can consent to.
 
 **How to prove it:**
 
-- Purview audit **Consent to application** events for the app.
-- Non-interactive sign-ins for its app ID, continuing after the resets.
+- **Consent to application** events for the app in the Purview audit log.
+- Non-interactive sign-ins (no user present) for its app ID, which continue after the resets.
 - `MailItemsAccessed` records. These exist only if mailbox auditing was on before the attack.
 
 **2. Production architectural fix**
 
-1. **Cut access tenant-wide first.** Disable sign-in on the service principal (`accountEnabled` false). That stops new tokens for every user at once.
-2. **Remove the grants and revoke tokens:**
+1. **First cut access for the whole tenant.** Turn off sign-in on the service principal (`accountEnabled` false). That stops new tokens for every user at once.
+2. **Remove the grants and cancel tokens:**
 
 ```powershell
 # shape only - check the current Microsoft Graph PowerShell docs
@@ -2302,70 +2595,81 @@ $grants | ForEach-Object { Remove-MgOauth2PermissionGrant -OAuth2PermissionGrant
 $users | ForEach-Object { Revoke-MgUserSignInSession -UserId $_ }
 ```
 
-   Revoke sessions (or the admin "Revoke sessions" action) revokes every refresh token, including confidential-client ones. Keep the disabled service principal as evidence. Deleting it lets a fresh consent recreate it.
-3. **Scope the breach.** Use `MailItemsAccessed` per user and the app's IPs from sign-in logs. Treat it as a reportable personal-data incident, and check for forwarding rules too.
-4. **Redesign user consent:**
+   Revoking sessions (or the admin action "Revoke sessions") cancels every refresh token, including confidential client ones. Keep the disabled service principal as evidence. If you delete it, a new consent can create it again.
+3. **Measure the breach.**
+   - Use `MailItemsAccessed` for each user, and the app's IP addresses from sign-in logs.
+   - Treat it as a personal data incident that you may have to report.
+   - Also check for email forwarding rules.
+4. **Change the rules for user consent:**
    - Switch to **"Allow user consent for apps from verified publishers, for selected permissions"** (`microsoft-user-default-low`).
-   - Classify only identity-level scopes, such as `openid`, `profile`, `email` and `User.Read`, as low impact. Mail, files and anything tenant-wide need an admin.
-   - Changing the setting affects only future consent; existing grants remain, so the clean-up above is still needed.
-5. **Turn on the admin consent workflow.** Users request the app instead of hitting a dead end. Choose named reviewers, set an expiry in days, and turn on email notifications. Being a reviewer grants no privilege: approval needs a role that can grant consent, and Graph application permissions need a Global Administrator. Write a review checklist: verified publisher, least scopes, business owner, data classification.
-6. **App governance in Defender for Cloud Apps:**
-   - policies that alert on, or automatically disable, new apps requesting mail or file scopes, rarely used or overprivileged apps, and unusual email access;
-   - alerts flow into Defender XDR;
-   - a weekly grant review, as the Defender guidance recommends for large tenants.
-7. **Guardrail.** A Sentinel rule on **Consent to application** for any scope outside the low-impact list, routed to the security operations centre within minutes.
+   - Mark only identity permissions as low impact, such as `openid`, `profile`, `email` and `User.Read`. Mail, files and anything for the whole tenant need an admin.
+   - This change affects only future consent. Existing grants stay, so you still need the clean-up above.
+5. **Turn on the admin consent workflow.** Then users can ask for an app and are not simply blocked.
+   - Name the reviewers, set an expiry in days, and turn on email notices.
+   - Being a reviewer gives no extra rights. Approval needs a role that can grant consent. Graph application permissions need a Global Administrator.
+   - Write a review checklist: verified publisher, fewest permissions, business owner, data type.
+6. **Use app governance in Defender for Cloud Apps:**
+   - policies that alert on, or automatically disable: new apps asking for mail or file permissions, rarely used apps, apps with too many permissions, and unusual email access;
+   - alerts go into Defender XDR (the security incident tool);
+   - a weekly review of grants, as Defender advises for large tenants.
+7. **Guardrail.** A Sentinel rule on **Consent to application** for any permission outside the low-impact list. Send it to the security operations centre within minutes.
 
 **3. Key trade-offs**
 
-- **Verified-publisher-only consent** blocks some useful niche tools. The admin consent workflow absorbs them, at the cost of reviewer time.
-- **Disabling user consent entirely** is simpler and safest, but turns every integration into a ticket. Choose it where the app estate is small.
-- **Disabling the service principal versus deleting it:** disabling preserves evidence and blocks re-consent. Deleting it removes clutter but allows a fresh consent.
-- **App governance** needs Defender for Cloud Apps licensing and tuning, or its alerts become noise.
+- **Consent only for verified publishers** blocks some useful small tools. The admin consent workflow handles them, but takes reviewer time.
+- **Turning off user consent completely** is simpler and safest. But every new app becomes a support ticket. Choose it where you have few apps.
+- **Disable or delete the service principal?** Disabling keeps the evidence and blocks new consent. Deleting tidies up but allows a new consent.
+- **App governance** needs Defender for Cloud Apps licences and tuning. Without tuning, its alerts become noise.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** You revoked every refresh token. Is the attacker locked out instantly?
+> **Follow-up:** You cancelled every refresh token. Is the attacker locked out at once?
 >
-> **Quick answer:** New tokens stop at once, but an access token already issued stays valid until it expires, unless the client and resource both take part in continuous access evaluation. Exchange Online does; the attacker's app almost certainly doesn't. Disabling the service principal first and revoking sessions immediately keeps that tail short.
+> **Quick answer:** No new tokens are given, but an issued access token stays valid until it expires, unless both client and resource support continuous access evaluation. Exchange Online does, but the attacker's app almost certainly does not. Disabling the service principal first and cancelling sessions at once keeps that gap short.
 
 > 🔗 **Go deeper:** [Consent: user consent, admin consent and the consent phish](#sec-entra-authz/h-consent-user-consent-admin-consent-and-the-consent-phish) · [Lock down consent and add a Conditional Access policy](#sec-entra-authz/h-8-lock-down-consent-and-add-a-conditional-access-policy-az-cli-and-graph) · [Revocation: the hard truth about self-contained tokens](#sec-tokens/h-revocation-the-hard-truth-about-self-contained-tokens)
 
 ### Q881. Graph permission change across 300 tenants
 
-> **Scenario.** A multi-tenant analytics SaaS adds one Microsoft Graph application permission to its client-credentials daemon. The new feature fails with insufficient privileges in 300 customer tenants, and support learns that every customer admin must consent again. How should you design and ship permission changes for a multi-tenant app?
+> **Scenario.** A shared analytics service adds one Microsoft Graph application permission to its background app. The new feature fails with insufficient privileges in 300 customer tenants, and support learns every customer admin must consent again. How should you design and release permission changes for an app used by many tenants?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The app registration lives in your tenant. Each customer tenant holds a **service principal** plus the grants its admin approved. Learn is explicit: updating the requested permissions "doesn't automatically grant or revoke" access; customers must consent to the new ones.
+The app registration is in your tenant. Each customer tenant has a **service principal** plus the permissions its admin approved. Learn says clearly that changing the requested permissions "doesn't automatically grant or revoke" access. Customers must consent to the new ones.
 
 Application (app-only) permissions make it worse:
 
-- They **always need a tenant administrator's consent**. No user prompt will ever appear, because the daemon has no user.
-- A daemon gets its app-only token through the client credentials grant with `/.default`. That scope only returns what each tenant has already granted.
+- They **always need a tenant administrator's consent**. No user prompt will ever appear, because a background app (daemon) has no user.
+- A daemon gets its app-only token through the client credentials grant with `/.default`. That returns only what each tenant has already granted.
 
-So your code shipped on Monday, but in 300 tenants the token still carries the old set of roles. Graph answers 403 with an "insufficient privileges" error. Nothing failed at sign-in, so nobody noticed until the feature ran.
+So your code was released on Monday. But in 300 tenants the token still has the old set of roles. Graph answers 403 with an "insufficient privileges" error. Nothing failed at sign-in, so nobody noticed until the feature ran.
 
 **How to prove it:**
 
-- Decode one customer's app-only token in a test harness and compare the `roles` claim with the permission you added. The claim lists the app permissions granted in that tenant.
-- In that customer's tenant, the enterprise app's **Permissions** tab shows the old grant set.
-- Group the 403s by `tid`. The failing tenants are exactly those without the new consent.
+- In a test tool, decode one customer's app-only token. Compare the `roles` claim with the permission you added. The claim lists the app permissions granted in that tenant.
+- In that customer's tenant, the enterprise app's **Permissions** tab shows the old permissions.
+- Group the 403 errors by `tid`. The failing tenants are exactly those with no new consent.
 
 **2. Production architectural fix**
 
-1. **Stop the noise today.** Put the feature behind a per-tenant flag that is off by default. Disable it in every tenant whose token lacks the new role, and show the customer a clear "admin action needed" state instead of a failure.
-2. **Detect capability per tenant.** After each token refresh, read the `roles` claim and record the tenant's capabilities. Microsoft treats access tokens as opaque to clients, so the claim is only a hint. The authoritative signal is a 403 from Graph, which also flips the flag off.
-3. **Give admins a one-click path.** Email the customer's admins and show an in-app banner with the admin consent URL:
+1. **Stop the errors today.** Put the feature behind a setting for each tenant, off by default. Turn it off in every tenant whose token lacks the new role. Show the customer a clear "admin action needed" message, not a failure.
+2. **Find out what each tenant allows.**
+   - After each token refresh, read the `roles` claim and record what that tenant allows.
+   - Microsoft says clients should not read access tokens, so the claim is only a hint.
+   - The reliable signal is a 403 from Graph, which also turns the setting off.
+3. **Give admins one click to approve.** Email the customer's admins and show a banner in the app with the admin consent address:
    `https://login.microsoftonline.com/{tenant-id}/v2.0/adminconsent?client_id=...&scope=https://graph.microsoft.com/.default&redirect_uri=...&state=...`
-   Learn says you must use `/.default` to request app permissions. The response carries `admin_consent=True` and the `tenant`, but Learn warns never to trust that `tenant` value for authorisation. Instead, verify by fetching a fresh token for that tenant and checking it.
-4. **Refresh straight after consent.** MSAL caches app tokens until expiry (Entra's default access-token lifetime is a random 60–90 minutes). On the consent callback, call `AcquireTokenForClient(...).WithForceRefresh(true)` once for that tenant, then enable the flag.
-5. **Design for least privilege and fewer re-consents.**
-   - Request the narrowest permission, for example `Sites.Selected` rather than `Sites.Read.All` where the feature allows it.
-   - Put optional, high-privilege features in a **separate app registration**, such as a "connector" app that only the customers who want it consent to. The core app's consent then never changes for a feature some tenants will never use.
-   - Publish a permissions changelog, and give admins notice before a version needs more.
-6. **Guardrail.** A CI check diffs `requiredResourceAccess` against the previous release and fails the build unless the change carries a feature flag, admin-facing copy and a consent-tracking dashboard (tenants consented versus pending).
+   - Learn says you must use `/.default` to ask for app permissions.
+   - The reply contains `admin_consent=True` and the `tenant`. But Learn warns never to trust that `tenant` value for authorisation.
+   - Check by getting a new token for that tenant and reading it.
+4. **Get a new token right after consent.** MSAL keeps app tokens until they expire (Entra's default access token lifetime is a random 60–90 minutes). When the consent callback arrives, call `AcquireTokenForClient(...).WithForceRefresh(true)` once for that tenant. Then turn the feature on.
+5. **Design for fewer permissions and fewer new consents.**
+   - Ask for the smallest permission. For example, `Sites.Selected` rather than `Sites.Read.All`, where the feature allows it.
+   - Put optional, powerful features in a **separate app registration**, such as a "connector" app. Only customers who want it consent. Then the main app's consent never changes for a feature some tenants will never use.
+   - Publish a list of permission changes. Warn admins before a version needs more.
+6. **Guardrail.** A CI check compares `requiredResourceAccess` with the previous release. It fails the build unless the change has a feature setting, a message for admins and a dashboard of consent (tenants done and tenants waiting).
 
 ```mermaid
 sequenceDiagram
@@ -2385,63 +2689,69 @@ sequenceDiagram
 
 **3. Key trade-offs**
 
-- **Per-tenant flags** add state and support load, but they turn an outage into a visible, self-service step.
-- **A separate connector app** means two consents for some customers and two credentials to rotate. It buys a stable core app and a smaller blast radius.
-- **Narrow permissions** (`Sites.Selected`) need the customer to grant per-site access too, which adds friction for big tenants. Offer both tiers when customers ask.
-- **Reading `roles` client-side** is cheap but unofficial. Always keep the 403 path as the truth.
+- **A setting for each tenant** adds data and support work. But it turns an outage into a visible step the customer can do.
+- **A separate connector app** means two consents for some customers, and two secrets to renew. In return the main app stays stable and less can break.
+- **Narrow permissions** (`Sites.Selected`) need the customer to grant access to each site too. That is extra work for big tenants. Offer both levels when customers ask.
+- **Reading `roles` in your app** is cheap but not officially supported. Always treat the 403 as the truth.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** You later remove a broad permission from the registration. Are customers safe now?
+> **Follow-up:** Later you remove a broad permission from the registration. Are customers safe now?
 >
-> **Quick answer:** No. Learn says removing a permission doesn't revoke what was already granted, so each tenant's service principal keeps it until their admin revokes it. Tell customers through release notes and admin emails, and stop calling the API so the grant is at least unused.
+> **Quick answer:** No. Learn says removing a permission does not cancel what was already granted, so each tenant's service principal keeps it until their admin removes it. Tell customers in release notes and admin emails, and stop calling that API so the grant is at least unused.
 
 > 🔗 **Go deeper:** [Consent: user consent, admin consent and the consent phish](#sec-entra-authz/h-consent-user-consent-admin-consent-and-the-consent-phish) · [Single-tenant vs multi-tenant, and why tid matters](#sec-entra-authz/h-single-tenant-vs-multi-tenant-and-why-tid-matters) · [Client credentials: when there's no user](#sec-oauth-flows/h-client-credentials-when-there-s-no-user)
 
 ### Q882. Rolling out token protection after cookie replay
 
-> **Scenario.** After an adversary-in-the-middle phishing kit replays stolen session cookies at a consultancy, security turns on token protection in Conditional Access for every app. The next morning, users on unsupported clients and platforms are blocked. How do you roll token protection out safely, and what else closes the replay gap?
+> **Scenario.** A phishing kit that sits in the middle steals session cookies at a consulting firm. Security then turns on token protection in Conditional Access for every app. Next morning, users on unsupported apps and devices are blocked. How do you roll it out safely, and what else closes the cookie replay gap?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Token protection is narrower than its name suggests. It makes Entra accept only **device-bound sign-in session tokens** (the Primary Refresh Token and the tokens derived from it). The Windows deployment guide lists its scope:
+Token protection does less than its name suggests. It makes Entra accept only **sign-in session tokens tied to a device**. These are the Primary Refresh Token (PRT) and tokens made from it. The Windows deployment guide lists what it covers:
 
-- **Native apps only.** Outlook, Teams, OneDrive, the Office apps and a few others. Browser support is preview, and only for selected web apps that reach Azure Resource Manager.
+- **Native apps (installed apps) only.** Outlook, Teams, OneDrive, the Office apps and a few others. Browser support is in preview, and only for some web apps that call Azure Resource Manager.
 - **Resources:** Exchange Online, SharePoint Online and Teams, plus Azure Virtual Desktop and Windows 365 on Windows.
-- **Platforms:** Windows 10 or newer, registered, joined or hybrid joined, and Windows Server 2019 or newer when hybrid joined. Learn contradicts itself on Apple: its platform table shows native apps on macOS and iOS as GA, but its device section labels Apple "Preview" (MDM-managed only, with the Enterprise SSO plug-in). Treat Apple's status as unsettled and check before you rely on it. Android isn't listed at all.
-- **Unsupported:** Teams Rooms on Windows, Surface Hub, Entra-joined Cloud PCs and AVD session hosts, Autopilot self-deploying devices, PowerShell modules that reach SharePoint, and Office perpetual versions before 2024.
+- **Platforms:** Windows 10 or newer (registered, joined or hybrid joined), and Windows Server 2019 or newer when hybrid joined.
+  - Learn says two different things about Apple. Its platform table shows native apps on macOS and iOS as GA (generally available). Its device section labels Apple "Preview" (only MDM-managed devices, with the Enterprise SSO plug-in).
+  - So Apple's status is not clear. Check before you rely on it.
+  - Android is not listed at all.
+- **Not supported:** Teams Rooms on Windows, Surface Hub, Entra-joined Cloud PCs and AVD session hosts, Autopilot self-deploying devices, PowerShell modules that reach SharePoint, and Office one-time purchase versions before 2024.
 
-"Every app" with no platform or client-app condition blocked all of these. It also caught browsers, and Learn warns that leaving Browser in scope can block MSAL.js apps such as Teams web.
+The team chose "every app", with no platform or client app condition. That blocked all of these. It also caught browsers. Learn warns that including Browser can block MSAL.js apps such as Teams web.
 
-Worse, the kit replayed **browser** cookies, which token protection doesn't cover for Exchange or SharePoint. The blanket policy caused an outage without closing the hole that was used.
+Worse, the phishing kit replayed (reused) stolen **browser** cookies. Token protection does not cover those for Exchange or SharePoint. So the policy caused an outage and did not close the gap that was used.
 
-**How to prove it:** in the sign-in logs, check **Token Protection - Sign In Session** for Bound or Unbound and the `signInSessionStatusCode`:
+**How to prove it:** in the sign-in logs, check **Token Protection - Sign In Session** for Bound or Unbound, and the `signInSessionStatusCode`:
 
 - 1002: no device state;
-- 1003: unsupported registration;
-- 1006: unsupported OS;
-- 1008: the client doesn't use the broker (WAM).
+- 1003: registration type not supported;
+- 1006: operating system not supported;
+- 1008: the client does not use the broker (WAM).
 
 **2. Production architectural fix**
 
-1. **Restore service now.** Set the policy to **Report-only**. The break-glass accounts must already be excluded.
-2. **Rebuild the policy as Learn prescribes:**
+1. **Restore service now.** Set the policy to **Report-only**. The break-glass accounts must already be left out.
+2. **Build the policy again as Learn says:**
    - **Resources:** only Office 365 Exchange Online, Office 365 SharePoint Online and Microsoft Teams Services. Never the Office 365 app group, which Learn warns causes failures.
-   - **Device platforms:** Windows. Use a separate policy for Apple if you accept its status.
+   - **Device platforms:** Windows. Use a separate policy for Apple if you accept its unclear status.
    - **Client apps:** "Mobile apps and desktop clients" only.
-   - **Device filter** excluding unsupported types, for example `systemLabels -eq "CloudPC" and trustType -eq "AzureAD"`.
-3. **Pilot, then widen.** Run the policy in report-only for long enough to cover normal use, across both interactive and non-interactive logs. Enforce for the targeted consultants first, then expand by group. Learn's sample KQL gives the block rate per app and per user.
-4. **Close the gaps token protection leaves.** Learn says to pair it with "block unknown platforms" and "require a compliant device on known platforms":
-   - **Phishing-resistant MFA** (passkeys, Windows Hello for Business, certificate-based authentication) through an authentication strength for all users. This stops AiTM at the source, because the credential is bound to the real site's origin and the proxy cannot replay it.
-   - **A compliant device for all resources.** A replayed cookie from the attacker's laptop lacks the device state.
-   - **Risk policies.** Act on high user risk ("Attacker in the Middle", "Anomalous token") and require interactive reauthentication for medium sign-in risk.
-   - **Network enforcement** for apps outside token protection: Global Secure Access compliant network, or IP-based policies with CAE. CAE's strict location enforcement is still Public Preview.
-5. **Clean up the incident.** For every affected user:
-   - Revoke sessions with `revokeSignInSessions`. CAE-aware Exchange, SharePoint and Teams honour it in near real time.
+   - **A device filter** that leaves out unsupported types, for example `systemLabels -eq "CloudPC" and trustType -eq "AzureAD"`.
+3. **Test on a small group, then widen.**
+   - Run report-only long enough to see normal use, in both interactive and non-interactive logs.
+   - Turn it on for the chosen consultants first, then add more groups.
+   - Learn's sample KQL (log query) gives the block rate for each app and each user.
+4. **Close the gaps that token protection leaves.** Learn says to combine it with "block unknown platforms" and "require a compliant device on known platforms":
+   - **Phishing-resistant MFA** (passkeys, Windows Hello for Business, certificate-based sign-in) for all users, through an authentication strength. This stops AiTM (adversary in the middle: a fake page between you and the real one). The key is tied to the real site's address, so the fake site cannot reuse it.
+   - **A compliant device for all resources.** A stolen cookie used on the attacker's laptop lacks the device state.
+   - **Risk policies.** Act on high user risk ("Attacker in the Middle", "Anomalous token"). Require a new interactive sign-in for medium sign-in risk.
+   - **Network rules** for apps that token protection does not cover: Global Secure Access compliant network, or IP-based policies with CAE. CAE's strict location enforcement is still Public Preview.
+5. **Clean up after the incident.** For every affected user:
+   - Cancel sessions with `revokeSignInSessions`. CAE-aware Exchange, SharePoint and Teams obey it almost at once.
    - Remove any MFA methods and inbox rules the attacker added.
-   - Hunt with the Defender XDR alert "Stolen session cookie was used".
+   - Search using the Defender XDR alert "Stolen session cookie was used".
 
 ```kusto
 AADNonInteractiveUserSignInLogs
@@ -2452,141 +2762,150 @@ AADNonInteractiveUserSignInLogs
 
 **3. Key trade-offs**
 
-| Control | Stops | Cost |
+| Control | What it stops | Cost |
 |---|---|---|
-| Token protection | Replay of native-app session tokens | Narrow coverage; device registration; client versions |
-| Phishing-resistant MFA | AiTM capture itself | Key or passkey rollout; recovery process |
-| Compliant device | Replay from unmanaged devices | Intune estate; BYOD friction |
-| Compliant network | Replay outside your egress | Global Secure Access agent and licensing |
+| Token protection | Reuse of session tokens from native apps | Covers little. Needs device registration and certain client versions |
+| Phishing-resistant MFA | The AiTM theft itself | Roll out keys or passkeys. A recovery process |
+| Compliant device | Reuse from unmanaged devices | Managed devices in Intune. Harder for personal devices (BYOD) |
+| Compliant network | Reuse outside your internet exits | Global Secure Access agent and licences |
 
-Phishing-resistant MFA is the primary fix. Token protection is defence in depth for whatever still gets stolen.
+Phishing-resistant MFA is the main fix. Token protection is a second layer for what still gets stolen.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Wouldn't shorter sign-in frequency have stopped the replay?
+> **Follow-up:** Would a shorter sign-in frequency have stopped the reuse?
 >
-> **Quick answer:** It only shortens the window, and AiTM kits relay the reauthentication prompt too. Use sign-in frequency "every time" for sensitive actions through authentication context; phishing-resistant MFA is the cure.
+> **Quick answer:** It only makes the time window shorter, and AiTM kits pass the new sign-in prompt through too. Use sign-in frequency "every time" for sensitive actions through authentication context, but phishing-resistant MFA is the real fix.
 
 > 🔗 **Go deeper:** [MFA, authentication strengths and phishing-resistant methods](#sec-entra-authz/h-mfa-authentication-strengths-and-phishing-resistant-methods) · [Continuous Access Evaluation](#sec-entra-authz/h-continuous-access-evaluation) · [Q867. Shared tablets, short tokens and lost rosters](#sa-m18/h-q867-shared-tablets-short-tokens-and-lost-rosters)
 
 ### Q883. Finding Conditional Access gaps across 180 policies
 
-> **Scenario.** A red team at an airline signs in as a service account excluded from MFA "for an old integration", from an IP outside every named location, and reaches the Azure portal. The tenant has 180 ad hoc Conditional Access policies. How do you find the gaps and rebuild coverage without locking anyone out?
+> **Scenario.** An attack test team at an airline signs in with a service account excluded from MFA "for an old integration". It comes from an IP outside every named location and reaches the Azure portal. The tenant has 180 one-off Conditional Access policies. How do you find the gaps and rebuild without locking anyone out?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Conditional Access is **allow by default**. Learn says plainly that access tokens are issued when no policy's conditions trigger a control. With 180 ad hoc policies, the coverage is the union of their scopes minus every exclusion. One exclusion group, "MFA exempt - legacy integration", was enough. No policy blocked unknown locations for that account, so the sign-in matched nothing and passed.
+Conditional Access is **allow by default**. Learn says clearly that access tokens are given when no policy's conditions require anything. With 180 one-off policies, what is covered is all their targets together, minus every exception. One exception group, "MFA exempt - legacy integration", was enough. No policy blocked unknown locations for that account. So the sign-in matched nothing and passed.
 
-The Azure portal detail needs checking. Azure's **mandatory MFA** (phase 1, covering the Azure portal, Entra admin center and Intune admin center) ignores CA exclusions. Postponement ran out on 2025-09-30, so by December 2026 that sign-in should have needed MFA. If the red team got in anyway, find out what satisfied MFA. Usually it is a TOTP seed or phone number stored next to the service account's password. That makes it a "second factor" anyone with the vault entry can use.
+The Azure portal detail needs checking.
 
-The service account is a user identity doing a workload's job; Learn recommends moving such accounts to workload identities.
+- Azure's **mandatory MFA** (phase 1, covering the Azure portal, Entra admin centre and Intune admin centre) ignores Conditional Access exceptions.
+- The time to delay it ran out on 2025-09-30. So by December 2026 that sign-in should have needed MFA.
+- If the attack test team (red team) got in anyway, find out what passed MFA.
+- Usually it is a TOTP seed (the secret behind one-time codes) or a phone number stored next to the service account's password. Then anyone with the vault entry can use this "second factor".
+
+The service account is a user identity doing an app's job. Learn recommends moving such accounts to workload identities.
 
 **How to find the gaps:**
 
 - **Sign-in logs**, filtered on Conditional Access result "Not applied". Group by user, app and IP. This shows every sign-in that no policy touched.
-- **The Conditional Access gap analyzer workbook.** Its sections cover legacy-auth sign-ins, apps and locations not covered by CA, and high-risk sign-ins that bypassed CA.
-- **The What If tool**, for the red team's exact sign-in: user, Azure portal, the IP, the device platform.
-- **Export all 180 policies** with the Graph `conditionalAccessPolicy` API and list every exclusion with its owner.
+- **The Conditional Access gap analyzer workbook.** It shows sign-ins with old (legacy) authentication, apps and locations with no policy, and high-risk sign-ins that got past CA.
+- **The What If tool**, with the red team's exact sign-in: user, Azure portal, IP and device platform.
+- **Export all 180 policies** with the Graph `conditionalAccessPolicy` API. List every exception and its owner.
 
 **2. Production architectural fix**
 
-1. **Contain the hole.**
-   - Rotate the service account's credentials and remove any stored MFA methods.
-   - Add a targeted policy: this account is blocked everywhere except the integration's egress IPs.
-   - Restrict which roles and subscriptions the account holds.
-2. **Convert the service account to a workload identity.**
-   - Use a managed identity where the integration runs in Azure.
+1. **Close the hole for now.**
+   - Change the service account's password and remove any stored MFA methods.
+   - Add one policy for it: this account is blocked everywhere except from the integration's exit IPs.
+   - Limit which roles and subscriptions the account has.
+2. **Turn the service account into a workload identity.**
+   - Use a managed identity if the integration runs in Azure.
    - Otherwise use a single-tenant service principal with a certificate or federated credential.
-   - Then apply **Conditional Access for workload identities**: block outside known IP ranges and block on service principal risk. This needs **Workload ID Premium** licences. It covers single-tenant service principals only (not managed identities or multi-tenant apps), and block is the only grant control.
-3. **Rebuild as a persona framework**, built as code in Git and deployed through the Graph API:
+   - Then apply **Conditional Access for workload identities**: block outside known IP ranges, and block on service principal risk.
+   - This needs **Workload ID Premium** licences. It covers single-tenant service principals only (not managed identities or multi-tenant apps). Block is the only action.
+3. **Rebuild the policies around types of user (personas).** Keep them as code in Git and deploy through the Graph API:
 
-| Persona | Baseline |
+| Persona | Basic rules |
 |---|---|
-| All users | MFA, block legacy auth, block device code except where scoped |
-| Admins | Phishing-resistant strength; PIM; compliant or PAW device |
-| Staff | Compliant device or app protection; risk policies |
-| Guests | MFA (trusted via cross-tenant settings where agreed) |
-| Workload identities | Location and risk blocks |
-| Remaining user service accounts | Named-location only; time-boxed exceptions |
-| Break-glass | Excluded from every blocking policy; alerted |
+| All users | MFA, block old sign-in methods, block device code except where allowed |
+| Admins | Phishing-resistant sign-in. PIM. Compliant device or PAW (secure admin computer) |
+| Staff | Compliant device or app protection. Risk policies |
+| Guests | MFA (trusted through cross-tenant settings where agreed) |
+| Workload identities | Blocks on location and risk |
+| Remaining user service accounts | Named locations only. Exceptions with end dates |
+| Break-glass | Left out of every blocking policy. Alerted |
 
    Target **All resources** wherever possible. Learn recommends at least one policy on every app. Name policies by number, persona, resources and control, for example "CA010-Admins-AllResources-PhishResistant".
-4. **Roll out without lockout.**
-   - Create each new policy in **report-only** (templates start that way) and run it for at least a week alongside the old set.
-   - Compare "Report-only: Failure" counts per persona in the insights workbook.
-   - Switch personas on one at a time, then retire the old policies they replace.
-   - Keep the Microsoft-managed policies, such as MFA for admins and block device code flow, unless your own are stricter.
+4. **Release without locking anyone out.**
+   - Create each new policy in **report-only** (templates start that way). Run it next to the old set for at least a week.
+   - In the insights workbook, compare the "Report-only: Failure" counts for each persona.
+   - Turn on one persona at a time. Then remove the old policies it replaces.
+   - Keep the policies Microsoft manages, such as MFA for admins and block device code flow, unless your own are stricter.
 5. **Guardrails.**
-   - Turn on **protected actions** for changes to CA policies.
-   - Every exclusion gets an owner and an expiry, reviewed monthly.
-   - Alert whenever a sign-in by a privileged role shows "Not applied".
+   - Turn on **protected actions** (extra sign-in checks) for changes to CA policies.
+   - Every exception gets an owner and an end date, and a monthly review.
+   - Alert whenever a sign-in by a powerful admin role shows "Not applied".
 
 **3. Key trade-offs**
 
-- **Consolidation** (say 180 policies down to about 30, illustrative) makes policies readable. The tenant limit is 240, but the real cost is the effort to reason about them.
-- **Workload ID Premium** licences cost money. They are cheaper than a user account that can't satisfy MFA.
-- **Report-only in parallel** delays enforcement by weeks. Contain the known hole with a narrow block policy first.
-- **"All resources" plus block** can lock out admins: test exclusions with What If.
+- **Fewer policies** (say 180 down to about 30, illustrative) are easier to read. The tenant limit is 240. But the real cost is the effort to understand them.
+- **Workload ID Premium** licences cost money. They are cheaper than a user account that cannot do MFA.
+- **Running report-only side by side** delays enforcement by weeks. So close the known hole first with a narrow block policy.
+- **"All resources" plus block** can lock out admins. Test the exceptions with What If.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The integration vendor insists on a username and password. What now?
+> **Follow-up:** The integration supplier insists on a username and password. What now?
 >
-> **Quick answer:** Keep it as a user-type service account under its own persona: it may only sign in from the vendor's egress IPs, to the one app it needs, with no admin roles. Use a long random password stored in Key Vault, add an access review, and set a written deadline to move to a service principal.
+> **Quick answer:** Keep it as a user-type service account with its own persona. It may sign in only from the supplier's exit IPs, only to the one app it needs, with no admin roles. Use a long random password in Key Vault, add an access review, and set a written date to move to a service principal.
 
 > 🔗 **Go deeper:** [Conditional Access: the sign-in policy engine](#sec-entra-authz/h-conditional-access-the-sign-in-policy-engine) · [Template 4: Conditional Access baseline (staff)](#sec-entra-authz/h-template-4-conditional-access-baseline-staff) · [Q390. One identity per agent, not a shared principal](#sa-m08/h-q390-one-identity-per-agent-not-a-shared-principal)
 
 ### Q884. Just-in-time admin roles for night-time incidents
 
-> **Scenario.** A public-sector body has 40 standing Global Administrators, and the operations team resists Privileged Identity Management because night-time incidents need instant access. How do you design just-in-time roles, approvals and break-glass so that a 03:00 incident is no slower, and what residual risk do you accept?
+> **Scenario.** A government body has 40 permanent Global Administrators. The operations team resists Privileged Identity Management, because night incidents need instant access. How do you design just-in-time roles, approvals and emergency access so a 03:00 incident is no slower, and what remaining risk do you accept?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Forty standing Global Administrators means 40 phishable keys to everything, all the time. Microsoft recommends **fewer than five**, and its PIM alert "There are too many Global Administrators" exists for exactly this.
+Forty permanent Global Administrators means 40 sets of keys to everything, all the time, and each can be phished. Microsoft recommends **fewer than five**. PIM (Privileged Identity Management) has an alert for exactly this: "There are too many Global Administrators".
 
-The operations team's fear is real, but it is about **approval latency**, not PIM. Activation in PIM is self-service:
+The operations team's fear is real. But it is about **waiting for approval**, not about PIM. In PIM, engineers turn on (activate) a role themselves:
 
 - the engineer opens PIM;
-- satisfies MFA or an authentication context;
-- types a justification;
-- the role is live.
+- passes MFA or an authentication context;
+- types a reason;
+- the role is active.
 
-What makes 03:00 slow is a mandatory approver who is asleep. The second cause is **role sprawl**. Most incident work needs Exchange Administrator, Intune Administrator or an Azure role, not Global Administrator. Once you separate "what the incident needs" from "what the role grants", most activations need no approval at all.
+What makes 03:00 slow is a required approver who is asleep. The second cause is **too many broad roles**. Most incident work needs Exchange Administrator, Intune Administrator or an Azure role, not Global Administrator. Separate "what the incident needs" from "what the role allows". Then most activations need no approval at all.
 
 **How to prove it:**
 
-- From the audit logs, list the actions those 40 accounts actually performed over 90 days and map them to least-privileged roles.
-- PIM's "Administrators aren't using their privileged roles" alert finds the dormant ones.
+- From the audit logs, list what those 40 accounts really did over 90 days. Match each action to the smallest role that allows it.
+- PIM's alert "Administrators aren't using their privileged roles" finds the unused ones.
 
 **2. Production architectural fix**
 
-1. **Right-size the roles.** Map each on-call task to the least-privileged built-in or custom role, scoped with administrative units where possible. Target fewer than five Global Administrator eligibles plus two break-glass accounts.
+1. **Give each task the right size of role.**
+   - Match each on-call task to the smallest built-in or custom role. Limit it with administrative units (a part of the directory) where possible.
+   - Aim for fewer than five eligible Global Administrators (able to activate, not active), plus two break-glass accounts.
 2. **Make the on-call path fast.**
-   - Create an "Ops on-call" role-assignable group, assigned the needed roles. Put the engineers in it as **eligible members** with PIM for Groups, so one activation lights up every role.
-   - Learn's caveat: for Exchange, SharePoint and Purview roles, activating through a group can take significant time to take effect. Use direct PIM role eligibility for those.
-   - Activation needs a Conditional Access **authentication context** with a phishing-resistant strength and a compliant device, plus a justification and an incident ticket number.
-   - Activation lasts 4 hours (illustrative). The allowed range is 1 to 24.
-3. **Put approval only where it is justified.**
-   - Global Administrator and Privileged Role Administrator activation needs approval from at least two named approvers. Learn recommends two or more. Use an approver rota that is itself on call.
-   - Learn also recommends approval for PIM for Groups memberships that elevate into Entra roles. Otherwise a lower admin who can reset a member's credentials could activate on their behalf. Mitigate instead by making the group role-assignable, which blocks those credential resets, so the on-call group can stay self-activated.
-   - Never require approval with no approvers configured while every Global Administrator is eligible. Learn calls this a tenant lockout.
-4. **Break-glass for when PIM itself is the problem.**
+   - Create an "Ops on-call" role-assignable group (a group that can hold admin roles) with the needed roles. Add the engineers as **eligible members** with PIM for Groups. Then one activation turns on every role.
+   - Learn warns: for Exchange, SharePoint and Purview roles, activation through a group can take a long time to apply. Use direct PIM role eligibility for those.
+   - Activation needs a Conditional Access **authentication context** with phishing-resistant sign-in and a compliant device. It also needs a reason and an incident ticket number.
+   - The role stays active for 4 hours (illustrative). The allowed range is 1 to 24.
+3. **Require approval only where it is needed.**
+   - Activating Global Administrator and Privileged Role Administrator needs approval. Learn recommends two or more named approvers. Use a list of approvers that is itself on call.
+   - Learn also recommends approval for PIM for Groups memberships that give Entra roles. Otherwise a lower admin who can reset a member's password could activate as them.
+   - You can reduce that risk another way. Make the group role-assignable, which blocks those password resets. Then the on-call group can stay self-activated.
+   - Never require approval with no approvers set while every Global Administrator is only eligible. Learn calls this a tenant lockout.
+4. **Break-glass accounts, for when PIM itself is the problem.**
    - Two cloud-only `*.onmicrosoft.com` accounts.
    - **Permanently active** Global Administrator, not eligible.
    - Passkey (FIDO2) keys kept in separate safes.
-   - Excluded from blocking CA policies.
+   - Left out of blocking CA policies.
    - A Log Analytics alert on any sign-in.
    - Tested at least every 90 days.
 5. **Detect and review.**
    - Turn on PIM alerts, especially "roles assigned outside PIM", which is high severity.
-   - Send activation notifications to the SOC.
-   - Run quarterly access reviews of eligibility.
-   - Correlate every activation with an incident ticket the next morning.
-6. **Drill it.** Time a 03:00 game day from page to role live, and publish the number to the operations team.
+   - Send activation notices to the SOC.
+   - Review every three months who is eligible.
+   - The next morning, match every activation to an incident ticket.
+6. **Practise it.** Run a 03:00 practice (game day). Time it from the pager alert to the active role. Show that number to the operations team.
 
 ```mermaid
 flowchart LR
@@ -2601,17 +2920,17 @@ flowchart LR
 
 **3. Key trade-offs and residual risk**
 
-- **Self-activation without approval** keeps 03:00 fast. A compromised engineer who can pass the phishing-resistant MFA can still activate. You accept that, backed by device compliance, SOC alerts and ticket checks.
-- **Approval on Global Administrator** adds minutes. It is rarely needed at night once the roles are right-sized.
-- **Activated roles work from any session** until they expire. Learn notes the authentication context gates activation only, so add a second CA policy targeting the directory roles.
-- **Break-glass accounts are standing Global Administrators.** You accept two, made safe by storage, alerting and drills.
+- **Self-activation without approval** keeps 03:00 fast. But an attacker who controls an engineer and can pass phishing-resistant MFA can still activate. You accept this risk, with device compliance, SOC alerts and ticket checks behind it.
+- **Approval for Global Administrator** adds minutes. With correct role sizes, it is rarely needed at night.
+- **Active roles work from any session** until they expire. Learn notes that the authentication context only checks activation. So add a second CA policy that targets the admin roles.
+- **Break-glass accounts are permanent Global Administrators.** You accept two, made safe by storage, alerts and practice.
 - **Licensing:** PIM needs Entra ID P2 or ID Governance.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The approver rota is also asleep during a major incident. Now what?
+> **Follow-up:** The approvers on call are also asleep during a major incident. Now what?
 >
-> **Quick answer:** That is why only Global Administrator needs approval, and incidents rarely need it. If they do, the incident commander can approve, because approvers need no role themselves. The last resort is the alerted break-glass account, with a post-incident review.
+> **Quick answer:** That is why only Global Administrator needs approval, and incidents rarely need it. If one does, the incident commander can approve, because approvers need no role. The last choice is the break-glass account, which raises an alert, with a review after the incident.
 
 > 🔗 **Go deeper:** [Just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim) · [PIM: Owner on request, not on payroll](#az-governance-policy/h-pim-owner-on-request-not-on-payroll) · [Q559. Shared SQL admin to Entra-only and just-in-time access](#sa-m12/h-q559-shared-sql-admin-to-entra-only-and-just-in-time-access)
 
@@ -2619,51 +2938,51 @@ flowchart LR
 
 ### Q885. Expired SAML signing certificate across 30 apps
 
-> **Scenario.** On a Monday morning, a manufacturer's staff cannot sign in to 30 SaaS apps federated through Entra ID with SAML: the signing certificate expired, and each vendor imports certificates by hand. How do you restore access today, and how do you run certificate rollover for SAML apps that cannot read federation metadata?
+> **Scenario.** On Monday, a manufacturer's staff cannot sign in to 30 online apps linked to Entra ID with SAML. The signing certificate expired, and each supplier imports certificates by hand. How do you restore access today? How do you change certificates for SAML apps that cannot read federation metadata?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Each SAML enterprise app has its own signing certificate. When you set up SAML, Entra generates a self-signed certificate **valid for three years**. Entra emails a warning **60, 30 and 7 days** before expiry. By default those emails go only to the admin who added the app (up to five addresses are allowed), and three years later that person has often moved on.
+Each SAML enterprise app has its own signing certificate. When you set up SAML, Entra creates a self-signed certificate (one Entra signs itself) that is **valid for three years**. Entra emails a warning **60, 30 and 7 days** before it expires. By default those emails go only to the admin who added the app (up to five addresses are allowed). Three years later that person has often left the job.
 
-Entra does not roll these certificates over for you. Learn's model is:
+Entra does not replace these certificates for you. Learn's method is:
 
 1. You create a new certificate.
-2. The service provider (SP) learns about it, ideally from the per-app federation metadata URL.
+2. The service provider (SP: the app that accepts the sign-in) learns about it, ideally from the app's own federation metadata URL (a published settings document).
 3. You make the new certificate active.
 
-The 30 SPs import certificates by hand, so no one learned about the new one, and the certificates expired together because the apps were onboarded together.
+The 30 SPs import certificates by hand, so none of them learned about the new one. The certificates expired together because the apps were set up together.
 
-Two documented behaviours shape the recovery:
+Two documented behaviours affect the recovery:
 
-- **An expired certificate plus a new, still-inactive one:** Entra starts signing with the new certificate as soon as it exists.
-- **SPs that don't check expiry** keep working with an expired certificate whose thumbprint still matches. So some of the 30 may not be broken yet, and creating a new certificate will break them.
+- **An expired certificate plus a new one that is not active yet:** Entra starts signing with the new certificate as soon as it exists.
+- **SPs that do not check the expiry date** keep working with an expired certificate whose thumbprint (fingerprint) still matches. So some of the 30 may not be broken yet, and creating a new certificate will break them.
 
 **How to prove it:**
 
-- List the apps and their certificate end dates. Rotation shows up as the active thumbprint versus the one each SP trusts.
+- List the apps and their certificate end dates. Compare the active thumbprint with the one each SP trusts.
 - The SP's SAML error usually says "signature validation failed" or "certificate expired".
-- The Entra sign-in log shows the sign-in succeeding on Entra's side.
+- The Entra sign-in log shows the sign-in as successful on Entra's side.
 
 **2. Production architectural fix**
 
-1. **Triage in the first hour.** Test sign-in to each of the 30 apps. Split them into broken and still working (no expiry check), and rank the broken ones by business impact.
-2. **Restore the broken apps, in priority order.**
-   - **Generate** a new certificate on each app's SAML Signing Certificate page. Pick an end date you will remember, for example aligned to a quarterly rotation calendar.
+1. **Sort the apps in the first hour.** Test sign-in to each of the 30 apps. Split them into broken and still working (they do not check expiry). Order the broken ones by business impact.
+2. **Restore the broken apps, most important first.**
+   - **Create** a new certificate on each app's SAML Signing Certificate page. Choose an end date you will remember, for example one that fits a three-monthly renewal calendar.
    - **Make it active.**
-   - **Hand it over.** Download it in the format the vendor's guide asks for, usually Base64 `.cer`.
-   - **Upload it.** Many SaaS admin consoles let the customer admin upload it. Most of those consoles sit behind the same broken SSO, so use the vendor's local admin login or SSO-bypass URL (keep it in your break-glass inventory). Otherwise open a P1 ticket with the vendor.
-3. **Leave the still-working apps alone.** Don't create a certificate for them today. Schedule each one with its vendor, and push the vendor to turn on expiry validation.
-4. **Run rollover for manual-import SPs.** Learn's renewal procedure:
-   - Create the new certificate **weeks before** expiry, with an overlapping date.
-   - If the SP accepts **two signing certificates**, send it the new one as secondary at any time, then activate it in Entra, then remove the old one from both sides.
-   - If the SP accepts **only one**, agree a short window and swap both sides together. Test sign-in immediately.
-   - Ask every vendor to read `https://login.microsoftonline.com/{tenant-id}/federationmetadata/2007-06/federationmetadata.xml?appid={app-id}`. Learn's ISV guidance asks SPs to poll metadata at least every 24 hours and to support primary and secondary certificates.
-5. **Monitor so the 60-day email isn't your only control.**
-   - Set notification addresses to a monitored distribution list on every app.
-   - Turn on the Entra recommendation "Renew expiring service principal credentials", which flags credentials expiring within 30 days.
-   - Run a daily inventory job that raises a ticket at 90 days.
+   - **Give it to the supplier.** Download it in the format the supplier's guide asks for, usually Base64 `.cer`.
+   - **Upload it.** Many SaaS admin screens let the customer's admin upload it. But most of those screens sit behind the same broken SSO (single sign-on). So use the supplier's local admin login or SSO-bypass address (keep it on your emergency list). If there is none, open a top-priority (P1) ticket with the supplier.
+3. **Do not touch the apps that still work.** Do not create a certificate for them today. Plan a time for each one with its supplier, and ask the supplier to turn on expiry checking.
+4. **Change certificates for SPs that import by hand.** Learn's renewal steps:
+   - Create the new certificate **weeks before** the old one expires, so their dates overlap.
+   - If the SP accepts **two signing certificates**, send it the new one as the second one at any time. Then activate it in Entra. Then remove the old one on both sides.
+   - If the SP accepts **only one**, agree a short time window and switch both sides together. Test sign-in at once.
+   - Ask every supplier to read `https://login.microsoftonline.com/{tenant-id}/federationmetadata/2007-06/federationmetadata.xml?appid={app-id}`. Learn's advice to software makers is that SPs should check metadata at least every 24 hours and support a main and a second certificate.
+5. **Watch dates, so the 60-day email is not your only control.**
+   - On every app, set the notice addresses to a shared email list that people read.
+   - Turn on the Entra recommendation "Renew expiring service principal credentials". It flags credentials that expire within 30 days.
+   - Run a daily job that lists certificates and raises a ticket at 90 days.
 
 ```powershell
 # shape only - check the current docs
@@ -2677,41 +2996,41 @@ ForEach-Object { $n = $_.DisplayName
 
 **3. Key trade-offs**
 
-- **Short certificate lifetimes** (one year, illustrative) mean more rotations with vendors who import by hand. They also make rotation routine rather than a once-in-three-years surprise.
-- **One CA-issued certificate shared across apps** (upload your own PFX) means one date to track. It also means one compromised key affects all 30, and you now own the private key's protection.
-- **Two-certificate SPs** allow zero-downtime rollover. Single-certificate SPs need a window every time, so weight this in vendor selection.
-- **Moving vendors to OIDC**, where Entra's keys roll automatically via metadata, removes the problem where the SaaS supports it.
+- **Short certificate lifetimes** (one year, illustrative) mean more changes with suppliers who import by hand. But they also make changes routine, not a surprise once in three years.
+- **One certificate from a certificate authority (CA) shared by many apps** (you upload your own PFX file) means only one date to track. But one stolen key affects all 30, and you must now protect the private key.
+- **SPs with two certificates** allow changes with no downtime. SPs with one certificate need a time window every time. So consider this when choosing suppliers.
+- **Moving suppliers to OIDC**, where Entra's keys change automatically through metadata, removes the problem, if the SaaS product supports it.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just set every new certificate's expiry to the maximum three years?
+> **Follow-up:** Why not just give every new certificate the longest life, three years?
 >
-> **Quick answer:** It rotates less often but keeps the failure mode: rotation skills decay and dates bunch. A rehearsed annual rotation with metadata-reading vendors is safer than rare, forgotten ones.
+> **Quick answer:** You change it less often but keep the same failure: people forget how, and dates bunch together. A practised yearly change, with suppliers that read metadata, is safer than a rare, forgotten one.
 
 > 🔗 **Go deeper:** [JWKS: where the public keys live, and how they rotate](#sec-tokens/h-jwks-where-the-public-keys-live-and-how-they-rotate) · [App registrations vs enterprise apps](#sec-entra-authz/h-app-registrations-vs-enterprise-apps) · [Q191. Expired gateway token stalls 400 store gateways](#sa-m04/h-q191-expired-gateway-token-stalls-400-store-gateways)
 
 ### Q886. SAML signature wrapping and the unsigned assertion
 
-> **Scenario.** A pen tester at an education platform's SAML service provider moves the signed assertion deeper into the response, adds an unsigned assertion naming an administrator, and is signed in as that administrator. What did the service provider's signature validation get wrong, and how do you harden SAML processing?
+> **Scenario.** A security tester at an education platform's SAML service moves the signed assertion deeper in the reply, adds an unsigned one naming an admin. They are then signed in as that admin. What did the signature check get wrong, and how do you harden SAML handling?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-This is **XML signature wrapping (XSW)**. An XML signature does not cover "the document". It covers the element its `Reference` URI points at, found by its `ID`, wherever that element sits.
+This attack is **XML signature wrapping (XSW)**. In SAML, the reply carries an assertion (a statement about who the user is). An XML signature does not cover "the whole document". It covers only the element its `Reference` URI points to, found by its `ID`, wherever that element is.
 
-The service provider (SP) made two separate decisions with two separate lookups:
+The service provider (SP) made two separate decisions, with two separate searches:
 
-- **Verification** found the signature, followed the reference to the genuine assertion (now nested deeper) and reported "valid".
-- **Consumption** then picked "the first `Assertion`" with a tag-name search, which is the attacker's unsigned one, and read its `NameID`.
+- **Checking** found the signature, followed the reference to the real assertion (now placed deeper) and said "valid".
+- **Reading** then picked "the first `Assertion`" by searching for the tag name. That is the attacker's unsigned one. It read its `NameID` (user identifier).
 
-Both steps worked as coded. The bug is the gap between them: the SP never proved that **the element it read identity from is the element the signature covers**. OWASP's rule is blunt: reject assertions outside the validated signed content.
+Both steps worked as written. The bug is the gap between them. The SP never proved that **the element it read the identity from is the element the signature covers**. The OWASP (web security group) rule is direct: reject assertions that are outside the checked, signed content.
 
 **How to prove it:**
 
-- Replay the tester's response in a test tenant and log, side by side, the `ID` the signature reference resolved to and the `ID` of the assertion the SP consumed. They differ.
-- Count `Assertion` elements per accepted response in the SP's logs. Anything above one should never have been accepted.
-- Look for admin sessions with no matching sign-in at the identity provider (IdP). If Entra ID is the IdP, its sign-in logs show no sign-in for that administrator at that time.
+- Send the tester's reply again in a test tenant. Log side by side the `ID` that the signature pointed to and the `ID` of the assertion the SP read. They differ.
+- In the SP's logs, count the `Assertion` elements in each accepted reply. Any reply with more than one should never have been accepted.
+- Look for admin sessions with no matching sign-in at the identity provider (IdP: the system that signs users in). If Entra ID is the IdP, its sign-in logs show no sign-in for that admin at that time.
 
 ```mermaid
 flowchart LR
@@ -2724,19 +3043,27 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Contain.** Revoke all SP sessions and force a fresh sign-in. Audit admin actions since the SP last changed its SAML code. Disable IdP-initiated SSO for now; it is the easiest path for unsolicited responses.
-2. **Use a maintained SAML library** instead of hand-rolled `SignedXml` and XPath code. Configure it to **require signed assertions**, take the IdP signing key from metadata (ignore `KeyInfo` in the message), and allow SHA-256 only. Entra signs the assertion by default, and can sign the response and the assertion if the SP wants both. Signing both does not fix XSW on its own; consuming the verified element does.
-3. **Enforce the invariants, whatever the library does:**
-   - Exactly one `Assertion`; reject `EncryptedAssertion` unless you expect it.
-   - Validate against a local, hardened schema before reading anything. Disable DTDs and external entities.
-   - The verified reference must resolve to the very element you consume. Better still, consume the element object the verifier returns, not a second lookup.
-   - Check `Destination` and `Recipient` against your exact ACS URL, `Audience` against your entity ID, and `NotBefore` and `NotOnOrAfter`. Entra's assertion conditions run 70 minutes from `NotBefore`.
-   - For SP-initiated sign-in, `InResponseTo` must match a request ID you issued and have not yet used.
-   - Keep a **replay cache** of assertion IDs until their `NotOnOrAfter`. Redis with a TTL works.
+1. **Limit the harm.**
+   - Cancel all sessions on the SP and force a new sign-in.
+   - Check admin actions since the SP last changed its SAML code.
+   - Turn off IdP-initiated SSO (sign-in started from the IdP's side) for now. It is the easiest way to send replies nobody asked for.
+2. **Use a maintained SAML library**, not your own `SignedXml` and XPath code. Set it to:
+   - **require signed assertions**;
+   - take the IdP's signing key from metadata, and ignore `KeyInfo` in the message;
+   - allow SHA-256 only.
+
+   Entra signs the assertion by default. It can sign both the reply and the assertion if the SP wants. Signing both does not fix XSW by itself. Reading the checked element does.
+3. **Enforce these fixed rules, whatever the library does:**
+   - Exactly one `Assertion`. Reject `EncryptedAssertion` unless you expect it.
+   - Check against a local, strict schema (the allowed XML structure) before you read anything. Turn off DTDs and external entities (XML features that can load outside data).
+   - The checked reference must point to the very element you read. Even better, read the element object that the checker returns, not the result of a second search.
+   - Check `Destination` and `Recipient` against your exact ACS URL (the address that receives replies). Check `Audience` against your entity ID (your app's SAML name), and check `NotBefore` and `NotOnOrAfter`. Entra's assertions are valid for 70 minutes from `NotBefore`.
+   - When your app starts the sign-in, `InResponseTo` must match a request ID that you issued and have not used yet.
+   - Keep a **replay cache** of assertion IDs until their `NotOnOrAfter` time, so none is used twice. Redis with a TTL (expiry time) works.
 4. **Guardrails.**
-   - Put negative tests in CI from a published XSW test corpus: wrapped, duplicated, unsigned and re-ordered assertions must all fail.
-   - Add an alert on any response with more than one assertion.
-   - Pen-test after every SAML library upgrade.
+   - In CI, add failure tests from a published set of XSW test cases. Wrapped, duplicated, unsigned and re-ordered assertions must all fail.
+   - Add an alert on any reply with more than one assertion.
+   - Run a penetration test (a paid attack test) after every SAML library upgrade.
 
 ```csharp
 // shape only - check the current docs; prefer your library's API
@@ -2753,103 +3080,106 @@ if (refUri != "#" + assertion.GetAttribute("ID")) throw new SecurityException("w
 
 **3. Key trade-offs**
 
-- **Maintained library vs own code:** a library carries fixes for whole classes of parser bugs; your own code carries only the bugs you happened to test for. You still own its configuration, so pin "require signed assertions" in tests.
-- **Strict single-assertion rule:** this can break an odd IdP that sends several assertions. That is rare, so make it an explicit exception per IdP.
-- **Replay cache:** this adds a dependency to sign-in. If it is unavailable, fail closed for admin roles and fail open with an alert for students. That decision belongs to the business.
-- **Disabling IdP-initiated SSO:** this costs some portal deep links, but removes unsolicited responses entirely.
+- **Maintained library or your own code:** a library has fixes for whole types of parser (reader) bugs. Your own code only handles the bugs you thought to test. You still own the library's settings, so check "require signed assertions" in tests.
+- **Strict one-assertion rule:** this can break an unusual IdP that sends several assertions. That is rare, so make it a written exception for that IdP.
+- **Replay cache:** this adds something sign-in depends on. If it is down, refuse admin roles, and for students allow with an alert. The business should make that decision.
+- **Turning off IdP-initiated SSO:** some direct links from portals stop working. But it removes replies nobody asked for.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Would moving this SP to OpenID Connect have prevented the attack?
+> **Follow-up:** Would moving this SP to OpenID Connect have stopped the attack?
 >
-> **Quick answer:** It removes this class, because an ID token is one JSON object signed as a whole, so there is no "other element" to read. You then own the JWT checks instead: issuer, audience, `alg` allow-list, nonce and expiry. For an SP you build yourself, OIDC is the lower-risk default.
+> **Quick answer:** It removes this type of attack, because an ID token is one JSON object signed as a whole, so there is no "other element" to read. You must then check the JWT: issuer, audience, allowed `alg` list, nonce and expiry. For an app you build yourself, OIDC is the safer default.
 
 > 🔗 **Go deeper:** [The validation order, step by step](#sec-tokens/h-the-validation-order-step-by-step) · [When the token chooses the lock](#sec-tokens/h-when-the-token-chooses-the-lock-alg-none-and-key-confusion)
 
 ### Q887. NameID drift after an AD FS to Entra move
 
-> **Scenario.** A hotel group moves 60 SAML apps from AD FS to Entra ID. On day one, users of a booking-analytics tool land in empty new accounts, because the NameID they now receive no longer matches the value the app stored. What changed, and how do you plan claims and identifiers for a federation migration?
+> **Scenario.** A hotel group moves 60 SAML apps from AD FS to Entra ID. On day one, users of a booking report tool get empty new accounts, because the NameID (user identifier) sent no longer matches the stored value. What changed, and how do you plan claims and identifiers for such a move?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The app keys each account on the `NameID` it first saw, and it creates a new account for any value it hasn't seen. Under AD FS, a custom claim rule set that value. Typical rules emit `sAMAccountName`, an email address, or a persistent ID derived from the AD `objectGUID`.
+The app stores each account under the first `NameID` it saw. It creates a new account for any value it has not seen. NameID is the user identifier that the sign-in system sends. Under AD FS (Microsoft's own on-premises sign-in server), a custom claim rule set that value. Typical rules send `sAMAccountName` (the old Windows user name), an email address, or a lasting ID made from the AD `objectGUID`.
 
-Entra did not reproduce that value, for one of two reasons:
+Entra did not send the same value, for one of two reasons:
 
-- **Default source.** Entra's default `nameID` is the user's UPN. The AD FS migration wizard keeps a `nameidentifier` rule only when it can translate it; "otherwise, `user.userprincipalname` is used as default". A rule with a regex, an attribute store or several conditions falls back to UPN without any error.
-- **Requested format.** If the app's `AuthnRequest` carries `NameIDPolicy` with `persistent` or `unspecified`, the SAML protocol page says Entra issues a **pairwise identifier**. That value is per app and opaque, so it will never equal an AD FS value. The claims page also says Entra honours a requested format. Test the combination, because the two pages read differently.
+- **Default source.** Entra's default `nameID` is the user's UPN (sign-in name). The AD FS migration wizard keeps a `nameidentifier` rule only when it can translate it. "otherwise, `user.userprincipalname` is used as default". A rule with a regex (text pattern), an attribute store or several conditions changes to UPN with no error.
+- **Requested format.** The app's `AuthnRequest` may carry `NameIDPolicy` with `persistent` or `unspecified`. The SAML protocol page says Entra then sends a **pairwise identifier**. That value is different for each app and has no readable meaning, so it will never equal an AD FS value. The claims page also says Entra obeys a requested format. The two pages read differently, so test the combination.
 
-Case changes (`JSmith` against `jsmith`) and UPN suffix changes cause the same symptom.
+Changes in capital letters (`JSmith` or `jsmith`) and changes to the UPN ending cause the same problem.
 
 **How to prove it:**
 
-- Capture one user's response from each IdP with a SAML tracer, in a test instance of the app. Compare `NameID` and `Format`.
-- Read the app's user table: for the same person you will see the old key and a new day-one row.
-- Check the AD FS application migration report for that relying party. Its claim-rule tests list the rule as needing review.
+- In a test copy of the app, record one user's reply from each IdP with a SAML tracer (a tool that shows the messages). Compare `NameID` and `Format`.
+- Read the app's user table. For the same person you will see the old key and a new row from day one.
+- Check the AD FS application migration report for that relying party (an app that trusts AD FS). Its claim rule tests list the rule as needing review.
 
 **2. Production architectural fix**
 
 1. **Stop the damage.**
-   - Point the booking-analytics app back at AD FS (keep the relying party until sign-off).
-   - Turn off the app's just-in-time account creation.
-   - Export the day-one accounts: users may have saved reports in them, so merge rather than delete.
-2. **Write an identifier contract per app** before you touch Entra: AD FS rule, source attribute, format, case and example value. Do this for all 60 apps, not just the one that broke.
-3. **Make Entra emit the same value.** In **Attributes & Claims**, set the **Name identifier value** source and pick an explicit format:
-   - `sAMAccountName`: use `user.onpremisessamaccountname`, with `ToLowercase()` if AD FS lower-cased it.
-   - Email: use `user.mail`, but only if it was the AD FS source; email is mutable.
-   - `objectGUID`-based persistent ID: sync the same value into an extension attribute (1–15) or a directory extension with Entra Connect, then emit it. Prove the encoding (base64 or GUID string) on ten test users.
-   - If the app insists on `persistent` in `NameIDPolicy`, test whether you get your source value or a pairwise ID. If it's pairwise, change the app's request settings.
-4. **Pilot, then cut over.** Use a test instance of the app against production Entra with 20 golden users. Compare an automated claims diff against AD FS output, then cut over one app at a time.
-5. **Durable identity.** Over time, move each app's key to an immutable value. Entra's `objectidentifier` is "immutable, globally unique, and reuse safe". Keep a mapping table in the app, so a future IdP move is a configuration change.
-6. **Guardrail.** Alert when new-account creation for an app exceeds its normal daily rate, say five times (illustrative), within an hour of a cut-over.
+   - Point the booking report app back to AD FS (keep the relying party until sign-off).
+   - Turn off the app's just-in-time account creation (new accounts made at first sign-in).
+   - Export the day-one accounts. Users may have saved reports in them, so merge them and do not delete them.
+2. **Write an identifier agreement for each app** before you touch Entra: the AD FS rule, source attribute, format, capital letters and an example value. Do this for all 60 apps, not only the broken one.
+3. **Make Entra send the same value.** In **Attributes & Claims**, set the source of the **Name identifier value** and choose an exact format:
+   - `sAMAccountName`: use `user.onpremisessamaccountname`, with `ToLowercase()` if AD FS changed it to small letters.
+   - Email: use `user.mail`, but only if AD FS used it. Email can change.
+   - A lasting ID based on `objectGUID`: copy the same value with Entra Connect into an extension attribute (1–15) or a directory extension, then send it. Prove the encoding (base64 or GUID text) on ten test users.
+   - If the app insists on `persistent` in `NameIDPolicy`, test whether you get your own value or a pairwise ID. If it is pairwise, change the app's request settings.
+4. **Test on a small group, then switch.**
+   - Use a test copy of the app against production Entra, with 20 chosen test users (golden users).
+   - Compare the claims with the AD FS output automatically.
+   - Then switch one app at a time.
+5. **A lasting identity.** Over time, change each app's key to a value that never changes. Entra's `objectidentifier` is "immutable, globally unique, and reuse safe". Keep a mapping table in the app. Then a future change of IdP is only a settings change.
+6. **Guardrail.** Alert when new accounts for an app go far above the normal daily rate, say five times (illustrative), within an hour of a switch.
 
-| AD FS rule emitted | Entra source | Trap |
+| What the AD FS rule sent | Entra source | Trap |
 |---|---|---|
-| sAMAccountName | user.onpremisessamaccountname | Case; cloud-only users have none |
-| mail | user.mail | Changes on rename |
-| objectGUID, persistent | Synced extension attribute | Encoding; NameIDPolicy |
-| UPN | user.userprincipalname (default) | Domain suffix changes |
+| sAMAccountName | user.onpremisessamaccountname | Capital letters. Cloud-only users have none |
+| mail | user.mail | Changes when the person is renamed |
+| objectGUID, persistent | Synced extension attribute | Encoding. NameIDPolicy |
+| UPN | user.userprincipalname (default) | The domain ending may change |
 
 **3. Key trade-offs**
 
-- **Replicate the old value:** the fastest cut-over with no user impact, but it keeps mutable keys such as email.
-- **Re-key to `objectidentifier`:** the most durable, but it needs an app change and a one-off account mapping.
-- **Synced extension attributes:** they bridge the `objectGUID` case, but tie the app to Entra Connect until you re-key.
-- **Merging duplicate accounts:** this is manual and error-prone. That is why disabling JIT creation during a pilot is worth the friction.
+- **Copy the old value:** the fastest switch with no effect on users. But you keep keys that can change, such as email.
+- **Change the key to `objectidentifier`:** the most lasting. But the app must change, and accounts must be mapped once.
+- **Synced extension attributes:** they solve the `objectGUID` case. But the app depends on Entra Connect until you change the key.
+- **Merging duplicate accounts:** this is manual and easy to get wrong. That is why turning off just-in-time creation during the test is worth the trouble.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Cloud-only contractors start using the app next month. What breaks?
 >
-> **Quick answer:** They have no `onpremisessamaccountname` or synced extension value. Entra falls back to UPN when the source is null, and sends a pairwise ID if a transformation gives an illegal value, so they get accounts keyed differently. Use a claim condition per user type or group to pick a source they do have, or re-key on `objectidentifier`.
+> **Quick answer:** They have no `onpremisessamaccountname` or synced value, so Entra uses UPN when the source is empty. It sends a pairwise ID when a transformation gives a value that is not allowed. Their accounts get a different kind of key. Use a claim condition for each user type or group to choose a source they do have, or change the key to `objectidentifier`.
 
 > 🔗 **Go deeper:** [App registrations vs enterprise apps](#sec-entra-authz/h-app-registrations-vs-enterprise-apps) · [Q888. Sorting 140 AD FS relying parties](#sa-m18/h-q888-sorting-140-ad-fs-relying-parties)
 
 ### Q888. Sorting 140 AD FS relying parties
 
-> **Scenario.** A regional government must leave AD FS with 140 relying parties: SAML, WS-Federation and years of custom claim rules. Which apps do you move as they are to Entra ID SAML, which do you rebuild on OpenID Connect, and which go behind Application Proxy or stay put, and why?
+> **Scenario.** A regional government must leave AD FS with 140 apps that trust it, using SAML, WS-Federation and years of custom claim rules. Which apps move as they are to Entra ID SAML? Which do you rebuild on OpenID Connect? Which go behind Application Proxy or stay, and why?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The hard part is not the protocol; Entra supports SAML 2.0 and WS-Federation. The hard part is that **AD FS claim rules are code**. Fifteen years of regexes, `ADD` rules, aggregate functions, and claims from SQL or LDAP attribute stores encode authorisation that nobody documented. Entra's claims engine is a smaller language.
+The hard part is not the protocol. Entra supports SAML 2.0 and WS-Federation. The hard part is that **AD FS claim rules are code**. Claims are facts about the user put into the token. Fifteen years of regexes, `ADD` rules, aggregate functions, and claims from SQL or LDAP stores hold access rules that nobody wrote down. Entra's claims system is a smaller language.
 
-Entra's claim-rule tests name the gaps:
+Entra's claim rule tests show the gaps:
 
-- **Regex conditions:** map to transformations (`RegexReplace()`, `Contains()`, `IfEmpty()` and similar).
+- **Regex conditions:** these become transformations (`RegexReplace()`, `Contains()`, `IfEmpty()` and similar).
 - **External attribute stores:** Entra "doesn't source claims from stores different than Active Directory or Microsoft Entra ID" (`EXTERNAL_ATTRIBUTE_STORE`).
-- **Restricted claims:** these can't be re-sourced.
+- **Restricted claims:** you cannot give these a new source.
 
-**Measure before you sort.** The **AD FS application migration** dashboard needs Entra Connect and Connect Health AD FS agents, plus Entra ID P1 or P2. It lists relying parties with sign-ins in the last 30 days and marks each one:
+**Measure before you sort.** The **AD FS application migration** dashboard needs Entra Connect, the Connect Health agents for AD FS, and Entra ID P1 or P2. It lists relying parties (apps that trust AD FS) with sign-ins in the last 30 days. It marks each one:
 
 - **Ready to migrate**
 - **Needs review**
 - **Additional steps required**
 
-Microsoft relying parties are excluded. Any relying party missing from the list had no sign-ins in 30 days. Confirm it with its owner (quarterly and annual apps exist), then retire it.
+Microsoft's own relying parties are left out. A relying party that is not in the list had no sign-ins in 30 days. Ask its owner (some apps are used only every three months or every year), then remove it.
 
 ```mermaid
 flowchart TD
@@ -2866,122 +3196,149 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Inventory and classify all 140.** For each, record the protocol, owner, users, claim rules, report status and access-control policy. Publish a migration-state dashboard: assessed, configured, tested, signed off.
-2. **Move as is (expect most SaaS and packaged SAML apps):**
-   - Use the wizard for SAML apps that are **Ready** or **Needs review**. It configures the identifier, reply URL, compatible claims and group assignments.
-   - It does **not** migrate WS-Fed, OIDC or OAuth apps, Conditional Access, or the signing certificate. Each SP must import Entra's new certificate.
-   - Configure WS-Fed apps by hand as non-gallery enterprise apps or app registrations.
-   - Rebuild each app's AD FS access-control policy as Conditional Access.
-3. **Rebuild on OpenID Connect** for in-house apps whose claim rules hold business logic. Move that logic into the app or API as app roles plus policy checks. Don't recreate it in claims, which caps you at two transformations per claim.
-4. **Custom claims provider** for apps you can't change that need attribute-store claims. It is a custom authentication extension on the token-issuance-start event, calling your REST API; Learn lists AD FS migration as its use case. Check that it supports SAML tokens for your app type before you commit. The alternative is syncing that data into directory extensions.
-5. **Application Proxy** for on-premises apps that use IWA (connectors do Kerberos constrained delegation), header-based sign-in (PingAccess) or forms. It also replaces the AD FS Web Application Proxy as the publishing tier. Its private network connector is the same one Microsoft Entra Private Access uses.
-6. **Stay put, with a date,** for the residue: apps needing unsupported issuers or behaviour, or apps owned by suppliers mid-contract. Shrink the farm, and give each app an owner and an exit quarter.
-7. **Cut over in Microsoft's four stages:** current state, test app to test tenant, test app to production tenant, then production app. Use golden users and claims diffs (see [Q887](#sa-m18/h-q887-nameid-drift-after-an-ad-fs-to-entra-move)). Keep each relying party for rollback until sign-off.
+1. **List and sort all 140.** For each, record the protocol, owner, users, claim rules, report status and access control policy. Publish a progress dashboard: assessed, set up, tested, approved.
+2. **Move as they are (expect most SaaS and ready-made SAML apps):**
+   - Use the wizard for SAML apps marked **Ready** or **Needs review**. It sets the identifier, reply URL, compatible claims and group assignments.
+   - It does **not** move WS-Fed, OIDC or OAuth apps, Conditional Access, or the signing certificate. Each SP must import Entra's new certificate.
+   - Set up WS-Fed apps by hand, as non-gallery enterprise apps or app registrations.
+   - Build each app's AD FS access control policy again as Conditional Access.
+3. **Rebuild on OpenID Connect** the apps you wrote yourself whose claim rules hold business logic. Move that logic into the app or API as app roles plus policy checks. Do not build it again in claims, where each claim is limited to two transformations.
+4. **Custom claims provider** for apps you cannot change that need claims from other stores. It is a custom authentication extension on the token-issuance-start event. It calls your REST API. Learn lists AD FS migration as a use for it. Check that it supports SAML tokens for your app type before you decide. The other choice is to copy that data into directory extensions.
+5. **Application Proxy** (publishes on-premises apps safely) for these apps:
+   - apps that use IWA (Windows sign-in). The connectors do Kerberos constrained delegation (sign in to the app as the user);
+   - apps with header-based sign-in (PingAccess) or forms.
+
+   It also replaces the AD FS Web Application Proxy that published apps. Its private network connector is the same one Microsoft Entra Private Access uses.
+6. **Stay, with an end date,** for what is left: apps that need issuers or behaviour Entra does not support, or apps a supplier owns until a contract ends. Make the server group smaller. Give each app an owner and a quarter to leave by.
+7. **Switch in Microsoft's four stages:**
+   1. the current state;
+   2. test app on the test tenant;
+   3. test app on the production tenant;
+   4. production app.
+
+   Use golden test users and claim comparisons (see [Q887](#sa-m18/h-q887-nameid-drift-after-an-ad-fs-to-entra-move)). Keep each relying party, so you can go back, until sign-off.
 
 **3. Key trade-offs**
 
 | Path | Speed | Risk | Choose when |
 |---|---|---|---|
-| Move as is | Days per app | Identifier drift | Packaged SAML or WS-Fed |
-| Rebuild on OIDC | Weeks | Dev effort | You own the code, rules are logic |
-| Custom claims provider | Medium | New runtime dependency in sign-in | Attribute stores, app unchangeable |
-| Application Proxy | Days | Connector capacity and HA | Kerberos or header apps |
-| Stay on AD FS | None now | Two IdPs, patching | Hard blockers only, with a date |
+| Move as is | Days per app | Identifier changes | Ready-made SAML or WS-Fed apps |
+| Rebuild on OIDC | Weeks | Developer work | You own the code and the rules are logic |
+| Custom claims provider | Medium | A new system that sign-in depends on | Claims from other stores and the app cannot change |
+| Application Proxy | Days | Connector capacity and high availability | Apps with Kerberos or headers |
+| Stay on AD FS | Nothing now | Two IdPs, patching | Only real blockers, with a date |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Forty apps rely on AD FS group-based claim rules, and some users sit in more than 150 groups. What do you watch for?
+> **Follow-up:** Forty apps use AD FS claim rules based on groups, and some users are in more than 150 groups. What do you watch for?
 >
-> **Quick answer:** SAML group-claim overage. Past the SAML limit (150 groups per Learn; check the current docs), Entra sends no groups at all, so apps that expected them deny access. Emit only groups assigned to the application, or use app roles, and test with your heaviest users.
+> **Quick answer:** SAML group overage. Above the SAML limit (150 groups per Learn, check the current docs), Entra sends no groups at all, so apps that expect them deny access. Send only groups assigned to the application, or use app roles, and test with the users who have the most groups.
 
 > 🔗 **Go deeper:** [Conditional Access: the sign-in policy engine](#sec-entra-authz/h-conditional-access-the-sign-in-policy-engine) · [Q235. Stalled strangler at 70 percent](#sa-m05/h-q235-stalled-strangler-at-70-percent)
 
 ### Q889. Leaving Azure AD B2C at 12 million customers
 
-> **Scenario.** A retailer has 12 million customers on Azure AD B2C with 40 custom-policy steps. B2C stopped being sold to new customers in May 2025 and is supported until at least May 2030. When and how do you move to Microsoft Entra External ID, and how do you migrate passwords without a mass reset?
+> **Scenario.** A shop has 12 million customers on Azure AD B2C with 40 custom policy steps. B2C stopped being sold to new customers in May 2025 and is supported until at least May 2030. When and how do you move to Microsoft Entra External ID, and move passwords without a mass reset?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The title's dates are right: per the B2C FAQ, no sales to new customers from 1 May 2025 and support "until at least May 2030". B2C P2 was also discontinued on 15 March 2026, so B2C tenants have lost ID Protection. The risk is not a 2030 cliff; it is a long migration started late.
+The product here is Azure AD B2C (the older customer sign-in service). The dates in the title are right. The B2C FAQ says no sales to new customers from 1 May 2025, and support "until at least May 2030". B2C P2 was also ended on 15 March 2026, so B2C tenants have lost ID Protection. The risk is not a sudden stop in 2030. It is a long move started late.
 
-Three hidden constraints shape the plan:
+Three hidden limits shape the plan:
 
-- **No custom-policy engine.** External ID has no IEF. Learn maps custom business logic and token shaping to **custom authentication extensions**, and says "one-to-one parity isn't guaranteed". Age gating is not supported. Social IdPs configured through custom policies must be reconfigured as built-in providers.
-- **Scale.** An external tenant's default object limit is 300,000, raised through support. Standard mode supports advanced Graph capabilities up to 15 million objects. At around 5 million objects or more you are eligible for **High Scale Compatibility (HSC) mode**: B2C and External ID side by side in one tenant, with users and credentials staying put. HSC currently has no social IdPs, no passkeys, no age gating, limited Conditional Access and no admin portal.
-- **The extension budget.** Custom authentication extensions get a 2,000 ms timeout, one retry, and **50 requests per second across all extensions in the tenant**. Just-in-time password migration runs through one of them.
+- **No custom policy engine.** External ID has no IEF (Identity Experience Framework, B2C's custom policy system). Learn moves custom business logic and token changes to **custom authentication extensions** (your own code called during sign-in). It says "one-to-one parity isn't guaranteed", so not everything matches. Age checks are not supported. Social IdPs set up through custom policies must be set up again as built-in providers.
+- **Scale.**
+  - An external tenant's default limit is 300,000 objects. Support can raise it.
+  - Standard mode supports advanced Graph features up to 15 million objects.
+  - At around 5 million objects or more you can use **High Scale Compatibility (HSC) mode**. B2C and External ID then run side by side in one tenant, and users and passwords stay where they are.
+  - HSC has no social IdPs, no passkeys, no age checks, limited Conditional Access and no admin portal today.
+- **The extension limit.** Custom authentication extensions have a 2,000 ms timeout, one retry, and **50 requests per second across all extensions in the tenant**. Just-in-time password migration (moving each password when the user signs in) uses one of them.
 
-**How to prove the size of the job:**
+**How to measure the job:**
 
-- Classify each of the 40 steps: user flow, extension, app-side or dropped.
-- Count active users in the B2C sign-in logs by 30, 90 and 365 days.
-- Pull peak sign-ins per second.
+- Sort each of the 40 steps: user flow (built-in sign-in steps), extension, inside the app, or removed.
+- Count active users in the B2C sign-in logs over 30, 90 and 365 days.
+- Get the peak number of sign-ins per second.
 
 **2. Production architectural fix**
 
-1. **Decide the approach.** Choose HSC if you rely on none of its gaps. Otherwise use the **standard** approach: a new external tenant, a support request to raise the object limit, then migrate users. Most retailers with social sign-in need standard.
-2. **Rebuild the 40 steps.** Use user flows and branding, plus custom authentication extensions (token issuance, attribute collection, OTP send; check the current event list) and app-side logic. Run a load test, because each extension call sits on the sign-in path.
-3. **Bulk-create users with Microsoft Graph** in advance:
-   - Use local-account identities and a unique random strong password each.
+1. **Choose the method.** Choose HSC if you need nothing that it lacks. Otherwise use the **standard** method: a new external tenant, a support request to raise the object limit, then move the users. Most shops with social sign-in need standard.
+2. **Rebuild the 40 steps.** Use user flows and branding. Add custom authentication extensions (token issuance, attribute collection, sending one-time codes; check the current list of events) and logic in the app. Run a load test, because every extension call is part of sign-in.
+3. **Create users in bulk with Microsoft Graph** in advance:
+   - Use local account identities, each with its own random strong password.
    - Set the `toBeMigrated` extension flag to `true`.
-   - Store each user's B2C object ID in an extension attribute, so apps can map old keys to new `oid` values.
-   - Rehearse to measure throttled Graph throughput for 12 million creates.
-   - Skip stale accounts, as Learn advises.
-4. **Migrate passwords just in time.** On sign-in, if the entered password doesn't match, External ID calls your **`OnPasswordSubmit`** extension with the password encrypted as a JWE. Your Azure Function decrypts it with a Key Vault key and validates it against B2C (see the B2C-to-External-ID migration tool sample for the validation call). It then returns `MigratePassword`, `UpdatePassword`, `Retry` or `Block`. The page carried no preview label on 2026-12-12; check before relying on it.
-5. **Respect the 50 per second cap.** That is at most 180,000 extension calls an hour (50 × 3,600), shared with every other extension. If a token-issuance extension also runs on every sign-in, it eats the same budget, so keep it off hot paths. Cut over by cohort: one app or brand first, then by region, avoiding Black Friday and campaign bursts.
-6. **Keep B2C running** as validator and rollback target, syncing profile changes during coexistence (password-reset sync back to the legacy IdP is in preview).
-7. **Close the tail.** Users who never sign in never migrate: after 6–9 months (illustrative), move them to SSPR or email one-time passcodes and decommission B2C well before 2030.
+   - Store each user's B2C object ID in an extension attribute. Then apps can link old keys to new `oid` values.
+   - Practise, to measure how fast Graph allows you to create 12 million users before it throttles you.
+   - Skip old unused accounts, as Learn advises.
+4. **Move passwords just in time.**
+   - At sign-in, if the typed password does not match, External ID calls your **`OnPasswordSubmit`** extension. It sends the password encrypted as a JWE.
+   - Your Azure Function decrypts it with a Key Vault key.
+   - It checks it against B2C (see the sample B2C-to-External-ID migration tool for this call).
+   - It then returns `MigratePassword`, `UpdatePassword`, `Retry` or `Block`.
+   - The page had no preview label on 2026-12-12. Check before you rely on it.
+5. **Stay under the limit of 50 per second.**
+   - That is at most 180,000 extension calls an hour (50 × 3,600), shared with every other extension.
+   - A token issuance extension that runs on every sign-in uses the same limit. So keep it off busy paths.
+   - Switch users in groups: one app or brand first, then by region. Avoid Black Friday and sales campaign peaks.
+6. **Keep B2C running** to check passwords and as a way back. Keep profile changes in step while both run (sending password resets back to the old IdP is in preview).
+7. **Finish the last users.** People who never sign in never move. After 6–9 months (illustrative), move them to SSPR or email one-time passcodes. Shut down B2C well before 2030.
 
 **3. Key trade-offs**
 
-- **JIT vs forced reset:** JIT keeps conversion high but means long dual running; a reset is simple but hurts revenue.
-- **Standard vs HSC:** HSC avoids moving 12 million credentials, but you lose features you may need. Standard gets full features at the cost of a large data migration.
-- **`disableStrongPassword`:** this avoids resets for weak legacy passwords. The trade is accepting non-compliant passwords until the next change, so time-box it.
-- **Timing:** starting in 2027 leaves room for cohorts around two peak seasons; starting in 2029 competes with every other B2C customer for partner capacity.
+- **Move at sign-in (JIT) or force a reset:** JIT loses few customers but means running two systems for a long time. A reset is simple but loses sales.
+- **Standard or HSC:** HSC avoids moving 12 million passwords, but you lose features you may need. Standard gives all features, at the cost of a large data move.
+- **`disableStrongPassword`:** this avoids resets for weak old passwords. But you accept passwords that break the rules until the next change. So set an end date.
+- **Timing:** starting in 2027 leaves time to move groups between two peak seasons. Starting in 2029 means competing with every other B2C customer for partner help.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** An attacker sprays passwords at migration-flagged accounts. What protects B2C during the window?
+> **Follow-up:** An attacker tries common passwords on accounts that are not moved yet. What protects B2C during this time?
 >
-> **Quick answer:** Every wrong password on an unmigrated account triggers your extension, which tries it against B2C. Rate-limit and lock out inside the function, as Learn warns for the harvesting pattern. Put the external tenant behind Front Door WAF, and return `Block` when B2C reports a locked account.
+> **Quick answer:** Every wrong password on such an account calls your extension, which tries it against B2C. So limit the rate and lock accounts inside the function, as Learn warns for this attack. Put a Front Door WAF (web firewall) in front of the external tenant, and return `Block` when B2C says the account is locked.
 
 > 🔗 **Go deeper:** [Workforce vs customers: Entra ID and Entra External ID](#sec-entra-authz/h-workforce-vs-customers-entra-id-and-entra-external-id) · [Microsoft Entra External ID](#azs-security/h-microsoft-entra-external-id)
 
 ### Q890. Credential stuffing during an on-sale
 
-> **Scenario.** During a stadium tour's on-sale, a ticketing marketplace's sign-in on Microsoft Entra External ID takes 2 million credential-stuffing attempts an hour, and real fans time out at the queue. How do you protect sign-in this week without blocking fans, and does pushing passkeys help now or only next year?
+> **Scenario.** During a stadium tour ticket sale, a ticket site's sign-in on Microsoft Entra External ID gets 2 million password-stuffing attempts (stolen passwords) an hour. Real fans time out. How do you protect sign-in this week without blocking fans? Do passkeys help now or only next year?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-2,000,000 attempts an hour is about **556 sign-in attempts a second** (2,000,000 ÷ 3,600). External ID documents default request limits of **200 requests a second per tenant** and **20 per IP address**, and a sign-in consumes about four requests at the authorise endpoint. The attackers are using the fans' throttling budget. Fans who reach the front of the queue then wait on a throttled sign-in, and their queue slot expires.
+2,000,000 attempts an hour is about **556 sign-in attempts a second** (2,000,000 ÷ 3,600). The attack is credential stuffing: trying stolen user names and passwords.
 
-Built-in defences don't stop this:
+- External ID has documented default limits of **200 requests a second per tenant** and **20 per IP address**.
+- One sign-in uses about four requests at the authorise endpoint.
+- So the attackers use up the request limit that the fans need.
+- Fans who reach the front of the queue then wait for a throttled (limited) sign-in, and their queue place expires.
 
-- **Smart lockout** (by default 10 failures, then one minute, growing) counts per account. Stuffing tries each leaked username once or twice, so it rarely trips.
-- **Arkose Labs and HUMAN** integrations are documented for **sign-up** only.
-- **ID Protection** isn't supported in external tenants.
+The built-in protections do not stop this:
 
-The defence must sit in front of Entra.
+- **Smart lockout** counts for each account (by default 10 failures, then a one-minute lock that grows). Stuffing tries each leaked user name once or twice, so it rarely triggers.
+- **Arkose Labs and HUMAN** (bot detection services) are documented for **sign-up** only.
+- **ID Protection** is not supported in external tenants.
+
+So the defence must sit in front of Entra.
 
 **How to prove it:**
 
-- Sign-in logs: failure ratio, distinct usernames per IP and per user agent, and throttling errors at peak.
-- Queue telemetry: time from admission to completed sign-in.
+- Sign-in logs: share of failures, number of different user names per IP and per user agent, and throttling errors at the peak.
+- Queue data: time from being let in to finishing sign-in.
 
 **2. Production architectural fix**
 
-1. **Day 1: front Entra with Azure Front Door Premium and WAF.**
-   - Add a custom URL domain (for example `login.` on your domain) with `ciamlogin.com` as the origin, and point apps at it.
-   - The same day, open the support ticket to **block the default domain**. Until it is blocked, attackers can simply bypass the WAF.
-   - External ID trusts a client-sent `x-forwarded-for` for its IP view, so overwrite that header at Front Door with the socket IP (shape only — check the rules-engine server variables).
-2. **Day 1–2: custom WAF rules on the sign-in paths only.** Start each rule in Log mode for an hour, then enforce.
-   - A per-socket-IP rate limit (GA) whose action is **JS challenge** or **CAPTCHA** rather than Block. Both are on Front Door Premium. CAPTCHA does not apply to AJAX, API or mobile-app calls.
-   - A per-JA4 or per-ASN rule (preview, Premium only) to catch rotating proxies, for example capping hosting-provider ASNs.
-   - Counts are kept **per edge location**; size thresholds from one PoP's traffic.
-   - On the bot manager rule set and DRS: the WAF tutorial enables them by default, but the custom-domain page says managed rules aren't officially supported for External ID because of false positives. Keep them in Detection mode this week.
+1. **Day 1: put Azure Front Door Premium and its WAF (web firewall) in front of Entra.**
+   - Add a custom URL domain (for example `login.` on your domain) with `ciamlogin.com` as the origin (back end). Point the apps at it.
+   - The same day, open a support ticket to **block the default domain**. Until it is blocked, attackers can simply go around the WAF.
+   - External ID trusts an `x-forwarded-for` header sent by the client for its view of the IP. So at Front Door, replace that header with the real connection (socket) IP (shape only, check the rules engine server variables).
+2. **Day 1–2: your own WAF rules on the sign-in addresses only.** Run each rule in Log mode for an hour, then enforce it.
+   - A rate limit for each socket IP (GA). Its action is **JS challenge** (a silent browser test) or **CAPTCHA** (a human test), not Block. Both are on Front Door Premium. CAPTCHA does not work for AJAX, API or mobile app calls.
+   - A rule for each JA4 (a fingerprint of the client's TLS) or ASN (network number). It is in preview, Premium only. It catches attackers who change proxies, for example by capping ASNs of hosting companies.
+   - Counts are kept **for each edge location** (Front Door site). Set limits from one location's (PoP's) traffic.
+   - About the bot manager rule set and DRS (the default rule set): the WAF tutorial turns them on by default. But the custom domain page says managed rules are not officially supported for External ID, because of false alarms. Keep them in Detection mode this week.
 
 ```json
 {
@@ -2998,61 +3355,61 @@ The defence must sit in front of Entra.
 }
 ```
 
-   Shape only; the threshold is illustrative.
-3. **Decouple the queue from sign-in.**
-   - Ask fans to sign in hours before the on-sale, with session lifetimes that outlast it.
-   - Admit to the queue only sessions that passed the WAF challenge.
-   - Hold a fan's queue position while sign-in completes. Stuffing must not consume queue capacity.
-4. **Raise capacity.** Ask support for a temporary limit raise before each on-sale.
-5. **Contain compromise.**
-   - Require MFA (email one-time passcode) through Conditional Access for sign-ins to purchase.
-   - Revoke sessions and force resets for accounts that succeeded from flagged IPs.
-   - Don't lower the lockout threshold: attackers would lock real fans out.
-6. **Next quarter: passkeys.** They are available in standard External ID with no preview label, but:
-   - Only email-plus-password local accounts can register one, after MFA.
-   - There is no built-in registration screen: you build it on the credential management API.
-   - They don't work in native authentication or embedded web views.
-   - External ID cannot enforce them through authentication strengths.
+   Shape only. The limit is illustrative.
+3. **Separate the queue from sign-in.**
+   - Ask fans to sign in hours before the sale, with sessions that last past it.
+   - Let into the queue only sessions that passed the WAF challenge.
+   - Keep a fan's queue place while sign-in finishes. Stuffing must not use up queue places.
+4. **Raise capacity.** Ask support for a temporary higher limit before each sale.
+5. **Limit the damage from stolen accounts.**
+   - Require MFA (a one-time code by email) through Conditional Access for sign-ins that buy.
+   - Cancel sessions and force password resets for accounts that signed in from flagged IPs.
+   - Do not lower the lockout limit. Attackers would then lock out real fans.
+6. **Next quarter: passkeys** (sign-in with a key on your device). They are available in standard External ID with no preview label, but:
+   - Only local accounts with email and password can register one, after MFA.
+   - There is no built-in registration screen. You build it with the credential management API.
+   - They do not work in native authentication (sign-in screens built into your app) or in web views inside apps.
+   - External ID cannot require them through authentication strengths.
 
-   Passwords therefore stay valid, and attackers keep trying them. Passkeys cut account takeover as adoption grows over a year; they do nothing for this on-sale.
+   So passwords stay valid, and attackers keep trying them. Passkeys reduce account takeover as more people use them over a year. They do nothing for this sale.
 
 **3. Key trade-offs**
 
-| Control | Fan impact | Caveat |
+| Control | Effect on fans | Limit |
 |---|---|---|
-| JS challenge | Invisible to browsers | Not for API or mobile-native calls |
-| CAPTCHA | Friction, accessibility | Usage charges; browsers only |
-| JA4 or ASN grouping | Can hit shared networks | Preview; per-PoP counts |
-| MFA at purchase | Extra step | Email OTP adds requests |
-| Passkeys | Best long term | Slow adoption; can't be required |
+| JS challenge | Not visible in browsers | Not for API or mobile app calls |
+| CAPTCHA | Extra work, harder for some users | Usage charges. Browsers only |
+| Grouping by JA4 or ASN | Can affect shared networks | Preview. Counts per location |
+| MFA at purchase | One more step | Email codes add requests |
+| Passkeys | Best in the long term | Adopted slowly. Cannot be required |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The mobile app uses native authentication APIs, so it never sees a JS challenge. How do you protect it?
 >
-> **Quick answer:** Rate-limit those API paths per socket IP and per JA4 with Block, not a challenge, and add app attestation at your own API. Mobile native auth doesn't need a custom domain, but route it through the same Front Door anyway if your SDK version allows, so the limits apply.
+> **Quick answer:** Rate limit those API addresses for each socket IP and JA4 with Block, not a challenge. Add app attestation (proof the app is real) at your own API. Mobile native sign-in needs no custom domain, but if your SDK version allows, send it through the same Front Door so the limits apply.
 
 > 🔗 **Go deeper:** [Q197. Rate-limit keys behind CGNAT and rotating proxies](#sa-m04/h-q197-rate-limit-keys-behind-cgnat-and-rotating-proxies) · [Bot defence basics](#sd-resilience/h-bot-defence-basics) · [WAF rule sets: DRS 2.2 and the anomaly score](#az-load-balancing/h-waf-rule-sets-drs-2-2-and-the-anomaly-score)
 
 ### Q891. Cross-tenant trust for supplier MFA and devices
 
-> **Scenario.** A car maker invites 3,000 supplier engineers as B2B guests, and its Conditional Access requires MFA and a compliant device. Guests are prompted for MFA twice, and managed supplier laptops are blocked as non-compliant. Which cross-tenant access settings fix this, and exactly what trust are you extending to each supplier?
+> **Scenario.** A car maker invites 3,000 supplier engineers as B2B guests, and its Conditional Access requires MFA and a compliant device. Guests are asked for MFA twice, and managed supplier laptops are blocked as not compliant. Which cross-tenant settings fix this, and exactly what trust do you give each supplier?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A B2B guest authenticates in their **home tenant** (the supplier's); the **resource tenant** (the car maker's) then evaluates its own Conditional Access. Inbound trust settings decide whether it believes the home tenant.
+A B2B guest is an outside user. The guest signs in at their **home tenant** (the supplier's). The **resource tenant** (the car maker's, which owns the apps) then applies its own Conditional Access. Inbound trust settings decide whether it believes what the home tenant says.
 
-Both symptoms come from trust being off, which is the default:
+Both problems come from trust being off, which is the default:
 
-- **MFA twice.** The engineer satisfies the supplier's own MFA policy at home. The car maker's tenant doesn't accept that claim, so Learn says the B2B collaboration user "is presented with an MFA challenge from the resource organization". Hence a second prompt and a second registration.
-- **Compliant laptops blocked.** Devices "can only be managed by a user's home tenant". Your tenant can't evaluate a supplier's Intune device, and Learn is explicit: "If device compliance is required but can't be evaluated, access is blocked."
+- **MFA twice.** The engineer passes the supplier's own MFA rule at home. The car maker's tenant does not accept that claim. So Learn says the B2B collaboration user "is presented with an MFA challenge from the resource organization". That means a second prompt and a second registration.
+- **Compliant laptops blocked.** Devices "can only be managed by a user's home tenant". Your tenant cannot check a supplier's Intune device. Learn says clearly: "If device compliance is required but can't be evaluated, access is blocked."
 
 **How to prove it:**
 
-- Filter sign-in logs on guests with the B2B collaboration access type. The Conditional Access tab shows the compliant-device grant failing; authentication details show MFA done in your tenant.
-- Group failures by home tenant ID: that is your supplier list.
+- Filter the sign-in logs for guests with the B2B collaboration access type. The Conditional Access tab shows the compliant device rule failing. The authentication details show MFA done in your tenant.
+- Group failures by home tenant ID. That is your supplier list.
 
 ```mermaid
 flowchart LR
@@ -3066,16 +3423,16 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Per-organisation settings, not defaults.** Add each supplier under **Organizational settings** by tenant ID. Then go to **Inbound access**, open **Trust settings** and choose **Customize settings**:
+1. **Set each organisation separately, not the defaults.** Add each supplier by tenant ID under **Organizational settings**. Then go to **Inbound access**, open **Trust settings** and choose **Customize settings**:
    - Tick **Trust multifactor authentication from Microsoft Entra tenants**.
    - Tick **Trust compliant devices**.
-   - Tick **Trust Microsoft Entra hybrid joined devices** only for suppliers whose laptops are hybrid joined, and only if you accept their on-premises domain join process.
+   - Tick **Trust Microsoft Entra hybrid joined devices** only for suppliers whose laptops are hybrid joined (joined to their own domain and Entra). Do it only if you accept their process for joining the on-premises domain.
    - Leave the **default** trust off, so unknown tenants get nothing.
-2. **Narrow the inbound B2B collaboration settings for the same supplier.** Allow only the supplier's engineering group (you get its object ID from the supplier) and only the engineering apps. Targeting specific users, groups and apps needs P1 or P2.
-3. **Use a dedicated Conditional Access policy for these guests.** Target "B2B collaboration guest users" from the listed tenants. Require an authentication strength plus "compliant **or** hybrid joined device".
-   - With MFA trust on, only methods done in the home tenant count. Learn's table shows that FIDO2, Windows Hello for Business and certificate-based authentication can be satisfied **only** in the home tenant.
-4. **Handle suppliers who aren't on Entra ID.** Guests who use email one-time passcode, Google or SAML federation always do MFA in your tenant, and their devices can never be evaluated. Route them to a managed virtual desktop instead of exempting them.
-5. **Clean up.** Reset the extra MFA registrations; suppliers' **outbound** settings must allow your tenant.
+2. **Also limit the inbound B2B collaboration settings for that supplier.** Allow only the supplier's engineering group (the supplier gives you its object ID) and only the engineering apps. Choosing specific users, groups and apps needs P1 or P2.
+3. **Use a separate Conditional Access policy for these guests.** Target "B2B collaboration guest users" from the listed tenants. Require an authentication strength (a set level of sign-in method) plus "compliant **or** hybrid joined device".
+   - With MFA trust on, only methods used in the home tenant count. Learn's table shows that FIDO2, Windows Hello for Business and certificate-based sign-in can be met **only** in the home tenant.
+4. **Handle suppliers who do not use Entra ID.** Guests who use an email one-time code, Google or SAML federation always do MFA in your tenant. Their devices can never be checked. Give them a managed virtual desktop (a remote computer you control) and do not make an exception.
+5. **Clean up.** Reset the extra MFA registrations. The suppliers' **outbound** settings must allow your tenant.
 
 ```http
 PATCH https://graph.microsoft.com/v1.0/policies/crossTenantAccessPolicy/partners/{supplierTenantId}
@@ -3088,81 +3445,81 @@ PATCH https://graph.microsoft.com/v1.0/policies/crossTenantAccessPolicy/partners
 }
 ```
 
-*(Shape only — check the current docs for the property names.)*
+*(Shape only: check the current docs for the property names.)*
 
-**What trust you are extending.** Each tick hands one decision to the supplier:
+**What trust you are giving.** Each tick hands one decision to the supplier:
 
-- **MFA trust.** You accept the supplier's method policy, how it registers and resets methods, and every Conditional Access exclusion it has. The claim tells you MFA happened, not how well it is governed.
-- **Device trust.** You accept the supplier's own compliance policy, whatever it checks: encryption, OS version, or almost nothing. You can't see that policy.
-- **Hybrid join trust.** You trust their Active Directory and their join process.
-- **What you don't get.** User risk is evaluated in their tenant, and you can't force a password reset for a guest. Custom controls aren't supported across tenant trusts.
+- **MFA trust.** You accept the supplier's rules for methods, how it registers and resets them, and every Conditional Access exception it has. The claim tells you MFA happened, not how well it is managed.
+- **Device trust.** You accept the supplier's own compliance rules, whatever they check: encryption, OS version, or almost nothing. You cannot see those rules.
+- **Hybrid join trust.** You trust their Active Directory and their process for joining devices.
+- **What you do not get.** User risk is judged in their tenant, and you cannot force a guest to reset a password. Custom controls are not supported across tenant trusts.
 
-Cross-tenant synchronisation isn't needed: it serves one organisation's own tenants.
+You do not need cross-tenant synchronisation (copying accounts between tenants). It is for one organisation's own tenants.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Risk |
 |---|---|---|
-| Trust MFA only | One prompt, no second registration | Rely on the supplier's MFA hygiene |
-| Trust MFA and compliant devices | Managed laptops work | A weak supplier compliance policy passes as compliant |
-| No trust, VDI for everyone | Full control | Cost, latency and friction for 3,000 engineers |
+| Trust MFA only | One prompt, no second registration | You depend on the supplier's good MFA habits |
+| Trust MFA and compliant devices | Managed laptops work | A weak supplier rule passes as compliant |
+| No trust, virtual desktop for all | Full control | Cost, delay and difficulty for 3,000 engineers |
 
-Back the trust with contractual attestations and an annual review.
+Support the trust with written promises in the contract and a yearly review.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** One supplier's compliance policy is much weaker than yours. Can you trust its MFA but not its devices?
+> **Follow-up:** One supplier's compliance rules are much weaker than yours. Can you trust its MFA but not its devices?
 >
-> **Quick answer:** Yes. The three trust checkboxes are independent for each organisation. Trust that supplier's MFA, leave device trust off, and send its engineers to a managed virtual desktop or browser-only access for the sensitive apps.
+> **Quick answer:** Yes. The three trust boxes are separate for each organisation. Trust that supplier's MFA, leave device trust off, and give its engineers a managed virtual desktop or browser-only access for sensitive apps.
 
 > 🔗 **Go deeper:** [Conditional Access: the sign-in policy engine](#sec-entra-authz/h-conditional-access-the-sign-in-policy-engine) · [MFA, authentication strengths and phishing-resistant methods](#sec-entra-authz/h-mfa-authentication-strengths-and-phishing-resistant-methods)
 
 ### Q892. Guest lifecycle, sponsors, reviews and expiry
 
-> **Scenario.** An audit at a media company finds 6,000 B2B guest accounts: 40% unused for a year, some from partners whose contracts ended, a few with access to finance SharePoint sites. Continuous access evaluation does not cover guests. How do you design guest lifecycle, sponsorship, access reviews and expiry?
+> **Scenario.** An audit at a media company finds 6,000 B2B guest accounts. 40% are unused for a year, some are from partners whose contracts ended, and a few can access finance SharePoint sites. Continuous access evaluation does not cover guests. How do you design guest start and end, owners, reviews and expiry?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Guests were invited one at a time from SharePoint, Teams and the portal. An invitation creates an account with no owner, no end date and no link to the contract that justified it. So:
+Guests were invited one at a time from SharePoint, Teams and the portal. An invitation creates an account with no owner, no end date and no link to the contract that was the reason for it. So:
 
-- 40% of 6,000, about **2,400 accounts**, haven't signed in for a year.
+- 40% of 6,000, about **2,400 accounts**, have not signed in for a year.
 - Ending a partner contract changes nothing in Entra.
-- Site owners shared finance sites directly, so the access never passed through a group anyone reviews.
+- Site owners shared finance sites directly. So the access never went through a group that anyone reviews.
 
-The CAE claim checks out. Learn's CAE page says: "CAE doesn't support Guest user accounts. CAE revocation events and IP based Conditional Access policies aren't enforced instantaneously." When you disable a guest, tokens already issued to SharePoint and Exchange stay valid until they expire. Without CAE the default access-token lifetime is about one hour. Revocation for guests is therefore **eventual**, and your offboarding runbook has to plan for it.
+The CAE statement is correct. Learn's CAE page says: "CAE doesn't support Guest user accounts. CAE revocation events and IP based Conditional Access policies aren't enforced instantaneously." When you disable a guest, tokens already issued for SharePoint and Exchange stay valid until they expire. Without CAE, the default access token lifetime is about one hour. So removing a guest's access takes effect **later**, not at once. Your leaver plan must allow for this.
 
 **How to prove it:**
 
-- Pull `userType eq 'Guest'` with `signInActivity` and `createdDateTime` from Microsoft Graph, and group the results by mail domain.
+- Get all users with `userType eq 'Guest'`, with `signInActivity` and `createdDateTime`, from Microsoft Graph. Group them by email domain.
 - Run SharePoint sharing reports on the finance sites.
 - Run Microsoft's ExternalIdentityUse sample script to list guests with no assignments.
 
 **2. Production architectural fix**
 
-1. **Contain finance today.**
-   - List every guest with access to the finance sites and remove anyone without a named business owner.
+1. **Protect finance today.**
+   - List every guest with access to the finance sites. Remove anyone without a named business owner.
    - Set those sites to "Only people in your organization".
-   - For each removed guest, disable the account and then revoke sessions. CAE won't do it for you, so expect up to roughly an hour of residual token life.
-2. **Cut off ended partners.**
+   - For each removed guest, disable the account and then cancel sessions. CAE will not do it for you. So expect up to about an hour of token life left.
+2. **Cut off partners whose contracts ended.**
    - For partners on Entra ID, set that organisation's inbound B2B collaboration to **Block access** in cross-tenant access settings. That stops new sign-ins at once.
    - Then delete their guests through the review in step 3.
-3. **Clear the 2,400 inactive guests with an access review.**
-   - Put the guests in a security group: use the sample script's generated groups, or a dynamic rule `(user.userType -eq "Guest")`.
+3. **Clear the 2,400 unused guests with an access review.**
+   - Put the guests in a security group. Use the groups the sample script creates, or a dynamic rule `(user.userType -eq "Guest")`.
    - Create the review with scope **Guest users only**, tick **Inactive users (on tenant level)** and set **Days inactive** to 365 (the maximum is 730).
-   - Reviewers: the guests themselves, with a required reason.
-   - Set **If reviewers don't respond** to **Remove access**, turn on **Auto apply results to resource**, and set **Action to apply on denied guest users** to **Block user from signing-in for 30 days, then remove user from the tenant**.
-   - The 30-day block is your undo window. Guests invited within the inactivity window are excluded automatically.
-4. **Make entitlement management the only way in.**
-   - Create a **connected organisation** for each partner, with access packages per project. Give finance its own package, approved by the finance owner.
-   - Every policy gets an expiry (180 days, illustrative) and a recurring review.
-   - For large partners, Learn suggests inviting a partner contact as a **sponsor** and making sponsors the approvers.
-   - When a guest's last assignment ends, the default lifecycle **blocks sign-in, then removes the account after 30 days**. Convert existing guests to governed so the same lifecycle applies to them.
-5. **Close the side doors.**
-   - Set **Guests can invite** to **No** and restrict who can invite.
-   - Set SharePoint's organisation-level sharing to **Existing guests**. Learn notes that this means new guests arrive only through entitlement management.
-6. **Make up for the CAE gap.** Give guests a shorter sign-in frequency on finance apps (supported for B2B collaboration users). Add "disable, then revoke sessions" to the partner-exit runbook.
+   - Reviewers: the guests themselves, who must give a reason.
+   - Set **If reviewers don't respond** to **Remove access**. Turn on **Auto apply results to resource**. Set **Action to apply on denied guest users** to **Block user from signing-in for 30 days, then remove user from the tenant**.
+   - The 30-day block is your time to undo. Guests invited within the inactivity period are left out automatically.
+4. **Make entitlement management (managed access requests) the only way in.**
+   - Create a **connected organisation** for each partner, with access packages (bundles of access) for each project. Give finance its own package, approved by the finance owner.
+   - Every policy has an expiry (180 days, illustrative) and a repeating review.
+   - For large partners, Learn suggests inviting a partner contact as a **sponsor** (the person responsible) and making sponsors the approvers.
+   - When a guest's last assignment ends, the default lifecycle **blocks sign-in, then removes the account after 30 days**. Change existing guests to "governed", so the same lifecycle applies to them.
+5. **Close the other ways in.**
+   - Set **Guests can invite** to **No** and limit who can invite.
+   - Set SharePoint sharing for the organisation to **Existing guests**. Learn notes that new guests then arrive only through entitlement management.
+6. **Cover the CAE gap.** Give guests a shorter sign-in frequency on finance apps (supported for B2B collaboration users). Add "disable, then cancel sessions" to the plan for when a partner leaves.
 
 ```text
 Guest review (illustrative settings)
@@ -3175,65 +3532,67 @@ Guest review (illustrative settings)
 
 **3. Key trade-offs**
 
-- **Self-attestation** scales to thousands, but guests approve themselves. Use owner or sponsor reviewers for anything touching finance.
-- **Auto-deleting non-responders** clears the debt fast. It will also catch a few real collaborators, and the 30-day block is what makes that acceptable.
+- **Guests approving themselves** works for thousands of accounts. But for anything about finance, use owners or sponsors as reviewers.
+- **Deleting those who do not reply** clears the backlog fast. It will also catch a few real users. The 30-day block makes that acceptable.
 - **Entitlement management** needs Microsoft Entra ID Governance licences and process design. In return, every guest has an owner, a reason and an end date.
-- **Locking SharePoint to existing guests** slows ad hoc sharing until access packages are easy to find.
+- **Limiting SharePoint to existing guests** slows quick sharing until people can easily find the access packages.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** A partner's engineer leaves their company. Does their guest account still work in your tenant?
 >
-> **Quick answer:** If their home is Entra ID and their employer disables them, they can't authenticate at home, so new sign-ins fail. Your guest object, its group memberships and any one-time-passcode path remain until your own lifecycle removes them. That is why expiry and reviews, not the partner's offboarding, must close the account.
+> **Quick answer:** If their home is Entra ID and the employer disables them, they cannot sign in at home, so new sign-ins fail. Your guest object, its group memberships and any one-time code route stay until your own process removes them. That is why your expiry and reviews must close the account.
 
 > 🔗 **Go deeper:** [Continuous Access Evaluation](#sec-entra-authz/h-continuous-access-evaluation) · [Workforce vs customers: Entra ID and Entra External ID](#sec-entra-authz/h-workforce-vs-customers-entra-id-and-entra-external-id)
 
 ### Q893. Scoping filter change disables 8,000 students
 
-> **Scenario.** A university changes the scoping filter on its Entra SCIM provisioning to a learning SaaS, and the next cycle sets 8,000 students inactive in the middle of exam week. Which safeguards were missing in Entra and in the SaaS's SCIM endpoint, and how do you recover the accounts and their course data?
+> **Scenario.** A university changes the filter for which users its Entra SCIM sends to a learning service. The next run sets 8,000 students inactive in exam week. Which safety checks were missing in Entra and in the service's SCIM endpoint, and how do you recover accounts and course data?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Learn warns that saving a scoping filter "triggers a new full sync", and that any user who "falls out of scope" has their account "disabled or deprovisioned". For a SCIM app, a disable is a `PATCH` that sets `active` to `false`.
+SCIM is a standard for copying users and groups from one system to another. A scoping filter decides which users are sent. Learn warns that saving one "triggers a new full sync". Any user who "falls out of scope" has their account "disabled or deprovisioned". For a SCIM app, disabling is a `PATCH` request that sets `active` to `false`.
 
-The filter clause itself was the trigger. Two documented traps fit 8,000 students:
+The filter rule itself caused it. Two documented traps fit 8,000 students:
 
-- `EQUALS` is **case-sensitive**, so "Student" doesn't match "student".
-- A scoping filter "will return false if the value is null / empty", so every student without the new attribute dropped out of scope.
+- `EQUALS` is **case-sensitive**, so "Student" does not match "student".
+- A scoping filter "will return false if the value is null / empty". So every student without the new attribute fell out of scope.
 
-Two safeguards were missing in Entra:
+Two protections were missing in Entra:
 
-- **No accidental-deletion threshold.** The feature counts disables as well as deletes, and it is evaluated on each cycle.
-- **No test before saving.** Provision on demand explicitly lists "Test scoping filters" as a use, and it shows the scope evaluation for each user.
+- **No limit for accidental deletion.** The feature counts disables as well as deletes, and it is checked on each run (cycle).
+- **No test before saving.** "Provision on demand" (sync one user now) lists "Test scoping filters" as a use. It shows the scope result for each user.
 
-In the SaaS, the real damage came from treating "inactive" as "unenrolled": enrolments and course state were detached when they should only have been frozen. Learn's guidance for SCIM apps is to support soft delete (`active=false`) and restore (`active=true`), and to keep returning the user, so "customers can recover when a user is accidentally disabled".
+In the SaaS, the real damage came from treating "inactive" as "not enrolled". Enrolments and course progress were removed when they should only have been frozen. Learn's advice for SCIM apps is to support soft delete (`active=false`) and restore (`active=true`), and to keep returning the user. Then "customers can recover when a user is accidentally disabled".
 
 **How to prove it:**
 
-- The audit log event "Update attribute mappings or scope" gives the time and actor; provisioning logs show the Disable actions after it.
-- Provision on demand for one affected student shows which clause failed.
+- The audit log event "Update attribute mappings or scope" gives the time and the person. The provisioning logs show the Disable actions after it.
+- Provision on demand for one affected student shows which rule failed.
 
 **2. Production architectural fix**
 
-1. **Stop further damage.** Pause the provisioning job.
-2. **Arm the breaker before you touch anything.** Turn on **Prevent accidental deletions** with a threshold and a monitored notification email.
-   - Learn's page for app provisioning states no default. The hybrid sync tools default to 500 deletes, so pick a number deliberately: 200, illustrative.
-   - Above the threshold the job goes into quarantine. The held changes appear in the logs as `StagedAction` or `StagedDelete` entries.
-3. **Fix the filter and test it.** Correct the clause, then run provision on demand for a sample of students one at a time. Check that each one shows "in scope".
-4. **Reactivate in two ways at once.**
-   - Saving the fixed filter triggers a full cycle. It re-matches each student and sends `active=true`.
-   - That can take hours. Learn's rough initial-cycle formula of 0.01–0.08 minutes per assigned object gives about 80–640 minutes for 8,000 users (illustrative). So also have the SaaS bulk-reactivate every account whose deactivation came from this tenant's provisioning client inside the incident window.
+1. **Stop more damage.** Pause the provisioning (sync) job.
+2. **Set the safety switch before you change anything.** Turn on **Prevent accidental deletions**, with a limit and a notice email that someone reads.
+   - Learn's page for app provisioning gives no default. The hybrid sync tools default to 500 deletes. So choose a number on purpose: 200, illustrative.
+   - Above the limit, the job goes into quarantine (paused for checking). The held changes appear in the logs as `StagedAction` or `StagedDelete` entries.
+3. **Fix the filter and test it.** Correct the rule. Then run provision on demand for some students, one at a time. Check that each shows "in scope".
+4. **Turn accounts on again in two ways at once.**
+   - Saving the fixed filter starts a full run. It matches each student again and sends `active=true`.
+   - That can take hours. Learn's rough formula for a first run is 0.01–0.08 minutes for each assigned object. That gives about 80–640 minutes for 8,000 users (illustrative).
+   - So also ask the SaaS to turn on, in bulk, every account that was turned off by this tenant's sync during the incident time.
 5. **Recover the course data.**
-   - If it only flagged users, reattaching is a metadata fix. If it unenrolled them or purged submissions, restore those tables from point-in-time backup for the window, or replay them from the enrolment event history. Then reconcile against the registrar's enrolment list.
-   - Extend exam deadlines for anyone affected.
-6. **Entra guardrails.**
-   - Alert on scope or mapping changes; require a second approver and a provision-on-demand test.
-   - Rehearse on a staging enterprise app pointed at the SaaS sandbox.
-   - Prefer assignment to a group whose membership you can preview over attribute filters on nullable fields.
-   - For apps where silent deprovisioning is worse than a stale account, set **skip out of scope deletions**.
-7. **SaaS guardrails.** `active=false` means "can't sign in" and nothing else. Data is purged only after a hard `DELETE` plus a retention period (30 days, illustrative). Alert the customer when one cycle deactivates an unusual share of a tenant.
+   - If the SaaS only marked the users, linking them again is a small data fix.
+   - If it removed enrolments or deleted submitted work, restore those tables from a point-in-time backup, or replay the enrolment event history. Then check against the registrar's enrolment list.
+   - Give more time on exam deadlines to anyone affected.
+6. **Guardrails in Entra.**
+   - Alert on changes to scope or mappings. Require a second approver and a provision-on-demand test.
+   - Practise on a test enterprise app that points at the SaaS test system.
+   - Prefer assigning a group, whose members you can see in advance, over attribute filters on fields that can be empty.
+   - For apps where silent removal is worse than an old account, set **skip out of scope deletions**.
+7. **Guardrails in the SaaS.** `active=false` means "cannot sign in" and nothing else. Data is deleted only after a hard `DELETE` and a waiting period (30 days, illustrative). Alert the customer when one run turns off an unusual share of a tenant's users.
 
 ```csharp
 // Shape only: SCIM user PATCH, deactivation is reversible
@@ -3254,48 +3613,52 @@ return NoContent();
 
 **3. Key trade-offs**
 
-- **A low threshold** catches mistakes, but it also quarantines real mass changes such as graduation or term rollover. Plan those as approved releases.
-- **Skip out of scope deletions** prevents this incident, but leavers keep active SaaS accounts until a separate lifecycle removes them.
-- **Soft-disable with retention** costs storage and a purge job, but makes an outage reversible.
+- **A low limit** catches mistakes. But it also stops real mass changes, such as graduation or a new term. Plan those as approved releases.
+- **Skip out of scope deletions** stops this incident. But people who leave keep active SaaS accounts until another process removes them.
+- **Turning off but keeping data** costs storage and a clean-up job. But you can undo an outage.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not have the SaaS reject the deactivations with errors when too many arrive?
+> **Follow-up:** Why not have the SaaS reply with errors when too many deactivations arrive?
 >
-> **Quick answer:** Entra retries failures and counts them in escrow, which can put the job into quarantine and stall every legitimate change too. Accept the request, make it harmless (sign-in only), alert the customer, and keep the threshold in Entra, where the administrator can see it and release or reject it.
+> **Quick answer:** Entra retries failures and counts them in escrow (its failure counter), which can quarantine the job and block real changes too. Accept the request, make it harmless (sign-in only) and alert the customer. Keep the limit in Entra, where the admin can release or reject the changes.
 
 > 🔗 **Go deeper:** [Q476. One query filter for tenant and soft delete leaks leavers](#sa-m10/h-q476-one-query-filter-for-tenant-and-soft-delete-leaks-leavers) · [Imperative, declarative and idempotent](#az-iac/h-imperative-declarative-and-idempotent)
 
 ### Q894. SCIM group PATCH for a 50,000-member group
 
-> **Scenario.** A project-management SaaS's new SCIM endpoint handles every group membership change by rewriting the whole member list. One customer's 50,000-member group makes the initial cycle take four days, and Entra puts the job into quarantine. How do you redesign the endpoint's PATCH handling, paging and throttling?
+> **Scenario.** A project tool's new SCIM endpoint rewrites the whole member list on every group membership change. A customer's 50,000-member group makes the first sync take four days, and Entra puts the job in quarantine. How do you redesign PATCH handling, paging and throttling (limiting requests)?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Entra sends membership as **deltas**. Learn's examples are `PATCH /Groups/{id}` with `"op": "Add"` or `"op": "Remove"` on `path: members`, and the expected answer is `204 No Content`. The endpoint turned each delta into "delete all members, insert the full list".
+SCIM sends group membership as **changes only** (deltas). Learn's examples are `PATCH /Groups/{id}` with `"op": "Add"` or `"op": "Remove"` on `path: members`. The expected reply is `204 No Content`. But the tool's endpoint turned each change into "delete all members, insert the full list".
 
-During the initial cycle the 50,000 members arrive over many PATCH requests, so the work grows with the square of the group size. At an illustrative 100 members per request, that is 500 requests averaging about 25,000 row rewrites each: around 12.5 million writes for one group, all under a lock on that group.
+In the first run, the 50,000 members arrive over many PATCH requests. So the work grows with the square of the group size.
 
-Learn's rough initial-cycle estimate (0.01–0.08 minutes per user, group and member) gives 8–67 hours for 50,000 objects; four days exceeds even that.
+- With an illustrative 100 members per request, that is 500 requests.
+- Each one rewrites about 25,000 rows on average.
+- That is around 12.5 million writes for one group, all while the group is locked.
 
-Slow PATCH calls time out and fail. Learn's escrow rules explain the quarantine:
+Learn's rough first-run estimate (0.01–0.08 minutes for each user, group and member) gives 8–67 hours for 50,000 objects. Four days is even longer than that.
 
-- Failures start being evaluated from 5,000.
+Slow PATCH calls time out and fail. Learn's escrow (failure counting) rules explain the quarantine:
+
+- Failures are checked once there are 5,000.
 - A job goes into quarantine above 40% failures or 40,000 failures.
-- Group-member failures are **reference failures**. They don't count towards the 40% but do count towards an **absolute 60,000**.
-- Once in quarantine, cycles slow to once a day. After four weeks the job is disabled.
+- Group member failures are **reference failures**. They do not count towards the 40%, but they count towards an **absolute 60,000**.
+- In quarantine, runs happen only once a day. After four weeks the job is turned off.
 
 Two more likely faults:
 
-- Ignoring `excludedAttributes=members` on `GET /Groups`, so every lookup serialises 50,000 members.
-- Returning the full member list in PATCH responses, which Learn calls "not advisable".
+- Ignoring `excludedAttributes=members` on `GET /Groups`. Then every lookup builds a list of 50,000 members.
+- Returning the full member list in PATCH replies, which Learn calls "not advisable".
 
 **How to prove it:**
 
-- Plot PATCH latency and rows written per request against group size.
-- Read the quarantine reason from `GET .../synchronization/jobs/{jobId}`; look for `EncounteredEscrowProportionThreshold`.
+- Plot PATCH time and rows written per request against group size.
+- Read the quarantine reason from `GET .../synchronization/jobs/{jobId}`. Look for `EncounteredEscrowProportionThreshold`.
 
 ```mermaid
 sequenceDiagram
@@ -3312,23 +3675,23 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Unblock the customer.** Temporarily take the giant group out of scope. Ship the fix, then restart the job from Graph, which can clear quarantine and escrow. A restart runs a full initial cycle.
-2. **PATCH as set-based deltas.**
-   - Match `op` case-insensitively; Entra emits `Add`, `Replace` and `Remove`.
-   - `Add` members becomes an idempotent insert. `Remove` becomes a keyed delete.
-   - Accept both remove shapes: the value array, and the filtered path `members[value eq "id"]` that the `aadOptscim062020` flag sends.
-   - Lock at row level, keyed `(tenant_id, group_id, user_id)`, never the whole group.
+1. **Unblock the customer.** For a while, leave the huge group out of scope. Release the fix, then restart the job through Graph. A restart can clear the quarantine and the failure count. It runs a full first run again.
+2. **Handle PATCH as changes to single rows, in sets.**
+   - Match `op` ignoring capital letters. Entra sends `Add`, `Replace` and `Remove`.
+   - `Add` members becomes an insert that is safe to repeat. `Remove` becomes a delete by key.
+   - Accept both forms of remove: the list of values, and the filtered path `members[value eq "id"]` that the `aadOptscim062020` flag sends.
+   - Lock only single rows, keyed `(tenant_id, group_id, user_id)`, never the whole group.
    - Return `204` with no body.
-3. **Cheap reads.**
-   - Honour `excludedAttributes=members`.
-   - Support `filter=displayName eq "..."`. Group names must be unique for Entra matching.
-   - Page lists with `startIndex` and `count` in a `ListResponse` with `totalResults`, as RFC 7644 section 3.4.2.4 defines.
-4. **Throttling that protects without cascading.**
-   - Use a per-tenant token bucket as a bulkhead, so one customer's sync can't starve the rest.
+3. **Make reads cheap.**
+   - Obey `excludedAttributes=members`.
+   - Support `filter=displayName eq "..."`. Group names must be unique so Entra can match them.
+   - Return lists in pages with `startIndex` and `count`, in a `ListResponse` with `totalResults`, as RFC 7644 section 3.4.2.4 says.
+4. **Limit requests in a way that protects others and does not make things worse.**
+   - Give each tenant its own token bucket (a request allowance), so one customer's sync cannot block the others (a bulkhead).
    - Over the limit, return `429` with `Retry-After`.
-   - The SCIM docs don't say whether Entra adapts its rate to `Retry-After`. Treat 429 as a last resort: each one is a failure that is retried later and counts towards escrow. Size capacity so Entra's normal rate succeeds.
-5. **Product guidance.** Recommend app roles or smaller assigned groups, or several provisioning jobs with non-overlapping scope.
-6. **Guardrails.** Run Microsoft's SCIM validator and a load test with a 50,000-member synthetic group in CI. Alert when PATCH p95 latency exceeds a budget (500 ms, illustrative).
+   - The SCIM docs do not say if Entra changes its speed because of `Retry-After`. So use 429 only as a last choice. Each one is a failure that is retried later and counts towards escrow. Have enough capacity for Entra's normal speed to succeed.
+5. **Advice to customers.** Suggest app roles or smaller assigned groups, or several sync jobs whose scopes do not overlap.
+6. **Guardrails.** In CI, run Microsoft's SCIM validator (test tool) and a load test with a made-up group of 50,000 members. Alert when PATCH p95 time goes over a limit (500 ms, illustrative).
 
 ```sql
 -- Shape only (PostgreSQL): one PATCH Add operation
@@ -3346,16 +3709,16 @@ WHERE tenant_id = @tenant AND group_id = @group
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Delta PATCH with keyed rows | Linear work, no group lock | Must accept duplicates and both remove shapes |
-| Async apply through a queue | Smooths spikes | Reads may lag; harder to report errors to Entra |
-| Per-tenant 429 | Protects other tenants | Adds escrow failures if over-used |
-| No group sync, app roles | Simplest | Customers lose group-driven access in the app |
+| Delta PATCH with one row per member | Work grows evenly, no group lock | Must accept duplicates and both forms of remove |
+| Apply later through a queue | Smooths peaks | Reads may be behind. Harder to report errors to Entra |
+| 429 per tenant | Protects other tenants | Adds escrow failures if used too much |
+| No group sync, app roles | Simplest | Customers lose access driven by groups in the app |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Entra sends a `Replace` on members. Do you go back to rewriting the list?
 >
-> **Quick answer:** No. Load the incoming IDs into a temporary table and apply one set-based diff, inserting the missing rows and deleting the extra ones, in a single transaction. The cost is proportional to the change, not to a delete and re-insert of 50,000 rows.
+> **Quick answer:** No. Load the new IDs into a temporary table and apply one set-based difference in a single transaction: insert the missing rows and delete the extra ones. The cost then depends on the size of the change, not on deleting and inserting 50,000 rows again.
 
 > 🔗 **Go deeper:** [Q242. One tenant's import starves 2,000 small tenants](#sa-m05/h-q242-one-tenant-s-import-starves-2-000-small-tenants) · [Rate limiting, resource consumption and business flows](#sec-owasp-web-api/h-11-rate-limiting-resource-consumption-and-business-flows)
 
@@ -3363,13 +3726,13 @@ WHERE tenant_id = @tenant AND group_id = @group
 
 ### Q895. Environment subject breaks GitHub federated credentials
 
-> **Scenario.** A fintech moves its GitHub Actions deployments to environments with required reviewers. Every production deployment now fails with "no matching federated identity record", while development deploys still work. What changed in the token's subject claim, and how do you design federated credentials per repository, branch and environment?
+> **Scenario.** A finance company moves GitHub Actions deployments to environments with required reviewers. Every production deployment now fails with "no matching federated identity record", while development still works. What changed in the token's subject claim, and how do you design trust per repository, branch and environment?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-GitHub builds the OIDC `sub` claim from the job's context, and **an environment takes precedence**. GitHub's docs say the subject "includes the environment name when the job references an environment". The branch form applies "only if the job doesn't reference an environment".
+GitHub builds the OIDC `sub` (subject) claim from the job's details, and **an environment comes first**. GitHub's docs say the subject "includes the environment name when the job references an environment". The branch form applies "only if the job doesn't reference an environment".
 
 | Job | `sub` |
 |---|---|
@@ -3378,46 +3741,49 @@ GitHub builds the OIDC `sub` claim from the job's context, and **an environment 
 | Pull request, no environment | `repo:ORG/REPO:pull_request` |
 | Tag, no environment | `repo:ORG/REPO:ref:refs/tags/TAG` |
 
-The production identity's federated credential trusted the `ref:refs/heads/main` subject. Adding `environment: production` changed the subject, and nothing matched. Matching is exact, and since 2024 it is **case-sensitive** for issuer, subject and audience. Standard credentials don't accept wildcards.
+A federated credential is a trust setting: Azure accepts a token from GitHub, with no stored secret. The production identity's credential trusted the `ref:refs/heads/main` subject. Adding `environment: production` changed the subject, so nothing matched. Matching is exact. Since 2024 it is **case-sensitive** for issuer, subject and audience. Standard credentials do not accept wildcards (`*` patterns).
 
-Development still works because its job doesn't reference an environment, or has a matching credential.
+Development still works because its job does not use an environment, or has a matching credential.
 
-**Read the error code, not just the text:**
+**Read the error code, not only the text:**
 
 | Code | Meaning |
 |---|---|
-| `AADSTS700213` | No record matches the presented subject. The message quotes the subject and notes that matching is case-sensitive. This is the error here. |
+| `AADSTS700213` | No record matches the subject sent. The message shows the subject and notes that matching is case-sensitive. This is the error here. |
 | `AADSTS700211` | No record matches the issuer. |
-| `AADSTS70021` | Generic "no matching federated identity record". Learn lists it for the few minutes while a brand-new credential replicates. |
+| `AADSTS70021` | General "no matching federated identity record". Learn lists it for the few minutes while a new credential is copied to all servers. |
 
 **How to prove it:**
 
-- The `AADSTS700213` message quotes the presented subject. Compare it with `az identity federated-credential list`.
-- Check case too: "Production" in the workflow won't match "production" in the credential.
+- The `AADSTS700213` message shows the subject that was sent. Compare it with `az identity federated-credential list`.
+- Check capital letters too. "Production" in the workflow will not match "production" in the credential.
 
 **2. Production architectural fix**
 
-1. **Unblock.** Add a credential on the production identity with subject `repo:ORG/payments:environment:production`, exactly as the error quotes it, and audience `api://AzureADTokenExchange`. Wait a few minutes for replication and rerun.
-2. **One user-assigned identity per repository and environment.**
-   - For example `id-payments-prod`, with Azure RBAC only on production.
-   - Write identities trust **only** `environment:` subjects.
-   - Branch subjects are reserved for read-only identities, such as a drift check on `main`.
-   - No write identity trusts `pull_request`. That subject has its own failure mode: [Q896](#sa-m18/h-q896-pull-request-subject-reached-production).
+1. **Unblock.**
+   - Add a credential on the production identity with the subject `repo:ORG/payments:environment:production`, exactly as the error shows it.
+   - Set the audience to `api://AzureADTokenExchange`.
+   - Wait a few minutes for it to spread, then run again.
+2. **One user-assigned identity for each repository and environment.** A user-assigned managed identity is an Azure identity you create and manage yourself.
+   - For example `id-payments-prod`, with Azure RBAC (access rights) only on production.
+   - Identities that can write trust **only** `environment:` subjects.
+   - Branch subjects are kept for read-only identities, such as a check for changes (drift) on `main`.
+   - No identity that can write trusts `pull_request`. That subject has its own risk: [Q896](#sa-m18/h-q896-pull-request-subject-reached-production).
 3. **Let GitHub enforce the path, because the subject only names the environment.**
-   - On `production`, set required reviewers and prevent self-review.
-   - Add deployment branch and tag rules so only `main` or release tags can target it.
-   - Check the plan: on Free, Pro and Team, GitHub says required reviewers work only in **public** repositories. Confirm your plan covers private ones before relying on the gate.
-4. **Stay under the limit.** Learn allows at most **20 federated credentials per app or user-assigned managed identity**. Twelve services across three environments on one identity would need 36.
-5. **Plan for subject format changes.**
-   - A customised subject template (`include_claim_keys`) changes the entire `sub`, so every credential must change with it.
-   - GitHub's changelog says repositories created, renamed or transferred after 15 July 2026 get an **immutable** subject with owner and repository IDs, for example `repo:octocat@123456/my-repo@456789:ref:refs/heads/main`. Existing repositories opt in.
-   - Generate credentials from GitHub's preview endpoint, not by hand.
+   - On `production`, set required reviewers and block self-review.
+   - Add deployment branch and tag rules, so only `main` or release tags can use it.
+   - Check your plan. On Free, Pro and Team, GitHub says required reviewers work only in **public** repositories. Confirm your plan covers private ones before you depend on this check.
+4. **Stay under the limit.** Learn allows at most **20 federated credentials for each app or user-assigned managed identity**. Twelve services in three environments on one identity would need 36.
+5. **Plan for changes to the subject format.**
+   - A custom subject template (`include_claim_keys`) changes the whole `sub`. So every credential must change with it.
+   - GitHub's change log says repositories created, renamed or moved after 15 July 2026 get an **immutable** (never changing) subject with owner and repository IDs. For example `repo:octocat@123456/my-repo@456789:ref:refs/heads/main`. Existing repositories can choose to switch.
+   - Create credentials from GitHub's preview endpoint, not by hand.
 6. **Flexible credentials.**
    - Learn's page, updated in September 2026, labels them **preview**.
-   - For GitHub they must match `sub` plus `repository_id` or `repository_owner_id`. The CLI needs `az rest`.
+   - For GitHub they must match `sub` plus `repository_id` or `repository_owner_id`. From the CLI you need `az rest`.
 7. **Guardrails.**
-   - Declare credentials as code (Bicep) from a repository-and-environment matrix.
-   - An Azure Policy deny on `federatedIdentityCredentials` outside the platform pipeline stops ad hoc trust.
+   - Declare credentials as code (Bicep) from a table of repositories and environments.
+   - An Azure Policy that denies `federatedIdentityCredentials` outside the platform pipeline stops one-off trust settings.
 
 ```yaml
 # Shape only - check the current docs
@@ -3441,44 +3807,50 @@ jobs:
 
 | Design | Gain | Cost |
 |---|---|---|
-| Environment subjects, one identity per repository and environment | Approvals are part of the trust | More identities to manage; reviewers on private repositories depend on the GitHub plan |
-| Branch subjects | Simple | Anyone who can push the branch can deploy |
-| Custom or immutable subjects | Survive renames; tighter binding | Every credential must be regenerated at cutover |
-| Flexible wildcard credentials | Fewer credentials | Preview status per Learn; broader matches |
+| Environment subjects, one identity per repository and environment | Approvals are part of the trust | More identities to manage. Reviewers on private repositories depend on the GitHub plan |
+| Branch subjects | Simple | Anyone who can push to the branch can deploy |
+| Custom or immutable subjects | Still work after renames. Tighter link | Every credential must be created again at the switch |
+| Flexible wildcard credentials | Fewer credentials | Preview, per Learn. Wider matches |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Production deploys run through a central reusable workflow. Can the credential insist on it?
+> **Follow-up:** Production deployments run through a central reusable workflow. Can the credential require it?
 >
-> **Quick answer:** The default `sub` describes the calling repository, not the reusable workflow. Add `job_workflow_ref` to a customised subject, or match it in a flexible credential, so only that pinned workflow at an approved ref can exchange tokens. Then regenerate the affected credentials at cutover.
+> **Quick answer:** The default `sub` describes the calling repository, not the reusable workflow. Add `job_workflow_ref` to a custom subject, or match it in a flexible credential, so only that fixed workflow at an approved ref can get tokens. Then create the affected credentials again at the switch.
 
 > 🔗 **Go deeper:** [6. GitHub Actions: federated credential setup](#sec-managed-identity/h-6-github-actions-federated-credential-setup) · [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) · [Q390. One identity per agent, not a shared principal](#sa-m08/h-q390-one-identity-per-agent-not-a-shared-principal)
 
 ### Q896. Pull request subject reached production
 
-> **Scenario.** A SaaS company's federated credential trusts the GitHub pull_request subject so preview builds can deploy, and a contributor's pull-request workflow used it to push straight to production. Why did the trust match, and how do you scope subjects, environments and approvals, given that wildcard matching for federated credentials has mixed documented status?
+> **Scenario.** A software company's trust setting accepts the GitHub pull_request subject, so preview builds can deploy. A contributor's pull request workflow used it to push straight to production. Why did it match? How do you limit subjects, environments and approvals, given that wildcard matching here has unclear documentation?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A job triggered by a pull request, with no environment, gets the subject `repo:ORG/REPO:pull_request`. That string names no branch, no PR number, no author and no workflow file. **Every** job in **every** pull-request workflow in the repository produces the same subject.
+A job started by a pull request, with no environment, gets the subject `repo:ORG/REPO:pull_request`. That text names no branch, no pull request (PR) number, no author and no workflow file. **Every** job in **every** pull request workflow in the repository has the same subject.
 
-The workflow that runs is the PR's own version, so a contributor who can push a branch can edit it, or add one, and the token still matches. The credential sat on an identity that also held production rights. So two things were too broad: **who can get a token** (the subject) and **what the token can do** (Azure RBAC).
+The workflow that runs is the pull request's own version. So a contributor who can push a branch can edit it, or add one, and the token still matches. The credential was on an identity that also had production rights. So two things were too wide:
 
-Forks are a different case. For pull requests from forks, GitHub turns write permissions, `id-token: write` included, into read, unless an admin has enabled sending write tokens to fork PR workflows. So an outsider's fork usually gets no OIDC token. An insider with branch access does.
+- **who can get a token** (the subject);
+- **what the token can do** (Azure RBAC, the access rights).
+
+Forks (copies of the repository owned by others) are a different case. For pull requests from forks, GitHub changes write permissions, including `id-token: write`, into read. This is so unless an admin has allowed write tokens for fork pull request workflows. So an outsider's fork usually gets no OIDC token. An insider with branch access does.
 
 Wildcards would not have helped:
 
-- Standard federated credentials don't allow wildcards in any property.
-- **Flexible federated identity credentials** add `matches` with `*` and `?`. On the "mixed status", the official sources agree: they are **preview**. The Learn page (updated 2026-09-30) says preview, and Microsoft's February 2025 Entra roundup listed them under new public previews. They must also match `repository_id` or `repository_owner_id`, and Azure CLI and Terraform don't support them yet.
-- In any case, a wildcard *widens* a match. It never narrows one.
+- Standard federated credentials do not allow wildcards in any property.
+- **Flexible federated identity credentials** add `matches` with `*` and `?`.
+  - The scenario says the documentation is unclear. On their status, the official sources in fact agree: they are **preview**.
+  - The Learn page (updated 2026-09-30) says preview. Microsoft's February 2025 Entra news listed them under new public previews.
+  - They must also match `repository_id` or `repository_owner_id`. Azure CLI and Terraform do not support them yet.
+- In any case, a wildcard *widens* a match. It never makes it narrower.
 
 **How to prove it:**
 
 - **Entra:** the service principal sign-in logs for the identity at the time of the push.
-- **GitHub:** the run's claims (`event_name`, `ref` = `refs/pull/N/merge`, `job_workflow_ref`, `actor`) and the PR diff touching `.github/workflows/`.
-- **Azure:** the Activity Log entries written by that principal.
+- **GitHub:** the run's claims (`event_name`, `ref` = `refs/pull/N/merge`, `job_workflow_ref`, `actor`) and the pull request changes to `.github/workflows/`.
+- **Azure:** the Activity Log entries written by that identity.
 
 ```mermaid
 flowchart LR
@@ -3491,23 +3863,26 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Contain it.** Delete the `pull_request` credential from every identity with production rights; tokens already issued live until they expire. Roll back the change and keep the Activity Log as evidence.
-2. **Split the identities.** `id-preview` trusts `repo:org/app:pull_request` and holds Contributor on the preview resource group only. It gets no role-assignment write, no shared Key Vault and no production state storage. Assume any PR can obtain it, and size its blast radius for that.
+1. **Limit the harm.** Delete the `pull_request` credential from every identity with production rights. Tokens already given keep working until they expire. Undo the change, and keep the Activity Log as evidence.
+2. **Split the identities.**
+   - `id-preview` trusts `repo:org/app:pull_request`. It has Contributor on the preview resource group only.
+   - It cannot write role assignments, and has no shared Key Vault and no production state storage.
+   - Assume any pull request can get it, and keep what it can damage small enough for that.
 3. **Production trusts only an environment subject.** `id-prod` trusts `repo:org/app:environment:production`. The GitHub `production` environment has:
-   - required reviewers, with self-review prevented;
-   - a deployment-branch rule that allows only `main`.
+   - required reviewers, with self-review blocked;
+   - a deployment branch rule that allows only `main`.
 
-   Branch rules match the run's `GITHUB_REF`, so a PR job that names `environment: production` is rejected: its ref is `refs/pull/N/merge`. Note that on Free, Pro and Team plans, required reviewers work only in public repositories, so a private repository needs GitHub Enterprise for that gate.
-4. **Pin the workflow as well as the repository.** Customise the subject template with `include_claim_keys` = `["repo","context","job_workflow_ref"]`. Then trust only the reusable deploy workflow at `refs/heads/main`. GitHub warns that the template replaces the whole subject, so add the new credentials **before** switching.
-5. **Mind the new format.** Repositories created, renamed or transferred after 2026-07-15 emit immutable subjects, `repo:OWNER@ID/REPO@ID:...`; match what yours emits.
+   Branch rules check the run's `GITHUB_REF`. So a pull request job that names `environment: production` is rejected, because its ref is `refs/pull/N/merge`. Note that on Free, Pro and Team plans, required reviewers work only in public repositories. So a private repository needs GitHub Enterprise for that check.
+4. **Fix the workflow as well as the repository.** Change the subject template with `include_claim_keys` = `["repo","context","job_workflow_ref"]`. Then trust only the reusable deployment workflow at `refs/heads/main`. GitHub warns that the template replaces the whole subject. So add the new credentials **before** you switch.
+5. **Watch the new format.** Repositories created, renamed or moved after 2026-07-15 send immutable subjects, `repo:OWNER@ID/REPO@ID:...`. Match what yours really sends.
 6. **Repository controls:**
-   - CODEOWNERS plus a ruleset requiring review of `.github/workflows/**`;
+   - CODEOWNERS (required owners for files) plus a ruleset that requires review of `.github/workflows/**`;
    - default `GITHUB_TOKEN` permissions set to read;
-   - `id-token: write` only in deploy jobs;
-   - no `pull_request_target` workflow that checks out PR code.
+   - `id-token: write` only in deployment jobs;
+   - no `pull_request_target` workflow that checks out pull request code.
 7. **Guardrails:**
-   - A nightly job lists the federated credentials on every identity with production rights and fails if any subject is not an environment subject.
-   - Optionally, an Azure Policy deny on `Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials`, so only the platform pipeline can create them.
+   - A nightly job lists the federated credentials on every identity with production rights. It fails if any subject is not an environment subject.
+   - As an option, an Azure Policy that denies `Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials`, so only the platform pipeline can create them.
 
 ```shell
 # shape only - check the current docs
@@ -3523,42 +3898,42 @@ az identity federated-credential create \
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Separate preview and production identities | A compromised PR reaches only preview | More identities and role assignments to manage |
-| Environment subject plus reviewers | A human gate and a branch gate | Slower releases; reviewers become a bottleneck |
+| Separate preview and production identities | A hacked pull request reaches only preview | More identities and role assignments to manage |
+| Environment subject plus reviewers | A check by a person and a check on the branch | Slower releases. Reviewers can cause delays |
 | `job_workflow_ref` in the subject | Only the approved workflow can deploy | Every repository must move to reusable workflows |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can a contributor still use `id-preview` as a stepping stone to production?
+> **Follow-up:** Can a contributor still use `id-preview` as a step towards production?
 >
-> **Quick answer:** Only if preview can reach production. Look for shared Key Vaults, shared Terraform state, role-assignment rights or network paths. Put preview in its own subscription, give `id-preview` no `Microsoft.Authorization/*/write`, and keep production secrets out of anything it can read.
+> **Quick answer:** Only if preview can reach production, so look for shared Key Vaults, shared Terraform state, rights to assign roles or network paths. Put preview in its own subscription, give `id-preview` no `Microsoft.Authorization/*/write`, and keep production secrets out of everything it can read.
 
 > 🔗 **Go deeper:** [GitHub Actions: federated credential setup](#sec-managed-identity/h-6-github-actions-federated-credential-setup) · [Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation)
 
 ### Q897. DR cluster has a new OIDC issuer
 
-> **Scenario.** A retailer rebuilds its AKS cluster in a paired region during a DR test. Every pod that uses workload identity fails to get tokens, although the namespaces, service accounts and managed identities are unchanged. What did the federated credentials actually trust, and how do you make workload identity part of the DR runbook?
+> **Scenario.** A shop rebuilds its AKS cluster in a paired region in a recovery test. Every pod using workload identity fails to get tokens, though namespaces, service accounts and managed identities are unchanged. What did the trust settings really trust, and how do you add workload identity to the recovery guide?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A federated credential on a user-assigned identity trusts three exact values:
+Workload identity lets a pod get an Entra token with no stored secret. A federated credential on a user-assigned identity trusts three exact values:
 
-- **issuer:** the cluster's OIDC issuer URL;
+- **issuer:** the address (URL) of the cluster's OIDC token issuer;
 - **subject:** `system:serviceaccount:<namespace>:<serviceaccount>`;
 - **audience:** `api://AzureADTokenExchange`.
 
-The issuer URL is **per cluster**. Its base is `https://{region}.oic.prod-aks.azure.com`, followed by the tenant ID and a cluster-specific GUID. The DR cluster signs service account tokens with its own keys and publishes them under its own issuer.
+The issuer URL is **different for each cluster**. It starts with `https://{region}.oic.prod-aks.azure.com`, followed by the tenant ID and an ID unique to the cluster. The DR (disaster recovery) cluster signs service account tokens with its own keys, and publishes them under its own issuer.
 
-So the pod's token says "issuer B, `system:serviceaccount:orders:orders-api`", and Entra holds a credential only for issuer A. The lookup fails with `AADSTS700211: No matching federated identity record found for presented assertion issuer`, and the message names the DR issuer. Namespace and service account names being identical doesn't help, because the issuer is half of the key.
+So the pod's token says "issuer B, `system:serviceaccount:orders:orders-api`". Entra has a credential only for issuer A. The lookup fails with `AADSTS700211: No matching federated identity record found for presented assertion issuer`. The message names the DR issuer. Having the same namespace and service account names does not help, because the issuer is half of the key.
 
-A second limit waits behind the fix: **20 federated credentials per identity**. Two clusters times 12 service accounts sharing one identity is 24 credentials, which doesn't fit.
+A second limit is waiting behind the fix: **20 federated credentials per identity**. Two clusters times 12 service accounts sharing one identity is 24 credentials, which does not fit.
 
 **How to prove it:**
 
-- Compare `az aks show --query oidcIssuerProfile.issuerUrl` for both clusters with `az identity federated-credential list` for each identity.
-- Decode the `iss` claim of the token at `AZURE_FEDERATED_TOKEN_FILE` inside a failing pod.
+- For both clusters, compare `az aks show --query oidcIssuerProfile.issuerUrl` with `az identity federated-credential list` for each identity.
+- Inside a failing pod, decode the `iss` claim of the token at `AZURE_FEDERATED_TOKEN_FILE`.
 - Search the pod logs for AADSTS700211.
 
 ```mermaid
@@ -3576,27 +3951,28 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Unblock the drill.**
+1. **Unblock the recovery test.**
    - Read the DR issuer URL.
-   - Create one credential per (identity, namespace, service account) for that issuer.
-   - Create them **one at a time**: concurrent writes on one identity return 409.
-   - Wait for replication. Learn warns that requests shortly afterwards can fail with AADSTS70021, so keep the SDK retries on.
+   - For that issuer, create one credential for each (identity, namespace, service account).
+   - Create them **one at a time**. Writing to one identity at the same moment returns 409.
+   - Wait until they have spread. Learn warns that requests soon after creation can fail with AADSTS70021, so keep SDK retries on.
    - Restart the pods.
-2. **Make credentials a product of the cluster build.** The cluster module outputs `issuerUrl`. A workload-identity module loops over a map of identities and service accounts and creates the credentials serially. Argo CD or Flux syncs workloads **only after** that step succeeds.
-3. **Decide what "in advance" means.** You can't create a credential for a cluster that doesn't exist yet, because you learn its issuer only after creation.
-   - **Warm standby:** keep the DR cluster built and scaled down. Its credentials then exist and are tested every drill.
-   - **Rebuild on demand:** the pipeline above is the runbook step.
-4. **Budget the 20-credential limit.**
-   - Prefer one identity per workload and environment over one shared identity.
-   - Count clusters times service accounts for each identity.
-   - Past the limit, look at AKS **identity bindings**. They use one credential per identity across many clusters, then Kubernetes RBAC decides which service accounts may use it. Check their status first: the Azure China copy of the page calls them preview, several SDKs need beta packages, and API server VNet integration isn't supported.
-5. **Check cluster prerequisites in the DR template:**
-   - OIDC issuer on (the default for new Standard clusters on 1.34+, and it can't be turned off);
-   - workload identity enabled;
+2. **Create the credentials as part of building the cluster.** The cluster module outputs `issuerUrl`. A workload identity module goes through a list of identities and service accounts, and creates the credentials one by one. Argo CD or Flux (GitOps deployment tools) release workloads **only after** that step succeeds.
+3. **Decide what "in advance" means.** You cannot create a credential for a cluster that does not exist yet, because you know its issuer only after you create it.
+   - **Warm standby:** keep the DR cluster built and made small. Then its credentials exist and are tested in every drill.
+   - **Build when needed:** the pipeline above is the step in the recovery guide.
+4. **Plan for the limit of 20 credentials.**
+   - Prefer one identity for each workload and environment, not one shared identity.
+   - For each identity, count clusters times service accounts.
+   - Above the limit, look at AKS **identity bindings**. They use one credential per identity across many clusters. Then Kubernetes RBAC decides which service accounts may use it.
+   - Check their status first. The Azure China copy of the page calls them preview, several SDKs need beta packages, and API server VNet integration is not supported.
+5. **Check the cluster settings in the DR template:**
+   - OIDC issuer on (on by default for new Standard clusters on 1.34+, and it cannot be turned off);
+   - workload identity turned on;
    - pods labelled `azure.workload.identity/use: "true"`.
 6. **Guardrails:**
-   - **Issuer drift check:** a nightly job compares the issuers of all clusters with the issuers on all credentials and alerts on any cluster without matching credentials.
-   - **DR smoke test:** a test pod per namespace fetches a token before traffic moves.
+   - **Issuer check:** a nightly job compares the issuers of all clusters with the issuers on all credentials. It alerts on any cluster with no matching credentials.
+   - **DR quick test:** a test pod in each namespace gets a token before traffic moves.
 
 ```bicep
 // shape only - check the current docs
@@ -3616,39 +3992,39 @@ resource fic 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentity
 
 | Approach | Gain | Cost |
 |---|---|---|
-| Warm-standby DR cluster with credentials in place | Failover needs no identity work | The cluster's running cost; drift risk |
-| Credentials created in the rebuild pipeline | No idle cluster | Replication delay is added to RTO |
-| Identity bindings | One credential across many clusters | Status to check; beta SDKs; RBAC wiring |
+| Warm standby DR cluster with credentials in place | Failover needs no identity work | You pay for the running cluster. Settings may drift apart |
+| Credentials created in the rebuild pipeline | No idle cluster | The time to spread is added to the RTO (recovery time target) |
+| Identity bindings | One credential across many clusters | Check the status. Beta SDKs. RBAC set-up |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Can the DR cluster just reuse the primary cluster's issuer and signing keys?
+> **Follow-up:** Can the DR cluster just reuse the main cluster's issuer and signing keys?
 >
-> **Quick answer:** No. AKS creates and manages the issuer and signing keys per cluster, and nothing lets you import them. Rotating keys with `az aks oidc-issuer rotate-signing-keys` keeps the same issuer URL, so rotation is safe. A new cluster always means a new issuer. Plan credentials, or identity bindings, around that.
+> **Quick answer:** No. AKS creates and manages the issuer and keys for each cluster, and you cannot import them. Changing keys with `az aks oidc-issuer rotate-signing-keys` keeps the same issuer URL, so it is safe, but a new cluster always means a new issuer. Plan credentials, or identity bindings, around that.
 
 > 🔗 **Go deeper:** [Workload identity: how a pod proves who it is](#k8s-security/h-workload-identity-how-a-pod-proves-who-it-is) · [Q65. Dead KEDA scalers after pod identity removal](#sa-m02/h-q65-dead-keda-scalers-after-pod-identity-removal)
 
 ### Q898. Recreated scale set loses its managed identity
 
-> **Scenario.** A bank redeploys a VM scale set from its template, and the system-assigned managed identity comes back with a new principal ID. Overnight batch jobs fail against Storage and Azure SQL, whose role assignments and contained users point at the old ID. When do you choose user-assigned identities, and how do you manage their lifecycle?
+> **Scenario.** A bank redeploys a VM scale set from its template, and the system-assigned managed identity returns with a new ID. Overnight jobs fail against Storage and Azure SQL, whose permissions point to the old ID. When do you choose user-assigned identities, and how do you manage their life?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A system-assigned identity is a service principal that is **created and deleted with its resource**. The redeploy deleted and recreated the scale set, so Entra minted a new service principal with a new object (principal) ID and a new client ID.
+A managed identity is an identity that Azure manages for a resource, with no password for you to keep. A system-assigned identity is a service principal that is **created and deleted with its resource**. The redeploy deleted and recreated the scale set (a group of identical VMs). So Entra created a new service principal with a new object (principal) ID and a new client ID.
 
-Two things were bound to the old identity:
+Two things were linked to the old identity:
 
-- **Azure RBAC** binds role assignments to the principal ID. Microsoft says these assignments are **not** deleted when the identity goes. They stay behind as "Identity not found", with `ObjectType` Unknown, and still count against the subscription's role-assignment limit. The new principal has none.
-- **Azure SQL** stores a SID for a contained user created `FROM EXTERNAL PROVIDER`. For a service principal or managed identity, that SID is the **client ID** as `binary(16)`, not the object ID. The new identity presents a different client ID, so the login fails. Running `CREATE USER` again fails too, because a user with the same display name (the scale set's name) already exists.
+- **Azure RBAC** (access rights) links role assignments to the principal ID. Microsoft says these assignments are **not** deleted when the identity goes. They stay as "Identity not found", with `ObjectType` Unknown. They still count towards the subscription's limit on role assignments. The new identity has none.
+- **Azure SQL** stores a SID (security ID) for a contained user (a user stored in that database) created `FROM EXTERNAL PROVIDER`. For a service principal or managed identity, that SID is the **client ID** as `binary(16)`, not the object ID. The new identity has a different client ID, so the login fails. Running `CREATE USER` again also fails, because a user with the same display name (the scale set's name) already exists.
 
-A second-order effect: managed identity tokens are cached for about 24 hours per resource, so fixes made through group membership can take hours to apply.
+A side effect: managed identity tokens are cached for about 24 hours for each resource. So fixes made through group membership can take hours to apply.
 
 **How to prove it:**
 
-- `az vmss show --query identity.principalId` against `az role assignment list --assignee`.
-- `Get-AzRoleAssignment` filtered to `ObjectType -eq "Unknown"`.
+- Compare `az vmss show --query identity.principalId` with `az role assignment list --assignee`.
+- Use `Get-AzRoleAssignment`, filtered to `ObjectType -eq "Unknown"`.
 - In SQL, compare each user's `sid` with the identity's client ID:
 
 ```sql
@@ -3669,73 +4045,78 @@ WHERE type = 'E';
 **2. Production architectural fix**
 
 1. **Tonight:**
-   - Grant the new principal its Storage data roles at the narrowest scope.
-   - Script the old SQL user's role memberships and grants, then drop it, recreate it and re-grant.
-   - Delete the orphaned role assignments.
-   - Rerun the batch.
-2. **Durable fix: a user-assigned identity.** Create `id-batch-prod` in a long-lived identity resource group with a `CanNotDelete` lock. Grant it Storage roles and create its SQL user **once**. The scale set references it through `identity.userAssignedIdentities`, so the scale set can be rebuilt any number of times.
+   - Give the new identity its Storage data roles at the smallest scope.
+   - Write a script of the old SQL user's role memberships and grants. Then drop the user, create it again and grant them again.
+   - Delete the leftover role assignments.
+   - Run the batch job again.
+2. **Lasting fix: a user-assigned identity** (one you create as its own resource).
+   - Create `id-batch-prod` in a long-life identity resource group with a `CanNotDelete` lock.
+   - Give it Storage roles and create its SQL user **once**.
+   - The scale set refers to it through `identity.userAssignedIdentities`. So you can rebuild the scale set as often as you like.
 
-   Microsoft's guidance supports this. It recommends user-assigned identities for:
-   - replicated resources;
+   Microsoft's advice supports this. It recommends user-assigned identities for:
+   - copied (replicated) resources;
    - access needed before the resource is deployed;
-   - rapid create-and-delete;
-   - approval-gated identity creation.
+   - resources created and deleted often;
+   - cases where creating identities needs approval.
 
-   It keeps system-assigned for per-resource audit and permissions that should die with the resource.
-3. **Update the code.** With more than one identity attached, name the one you want. Use `ManagedIdentityCredential` with the user-assigned client ID, or `ManagedIdentityClientId` on `DefaultAzureCredential`. In the SQL connection string, set `Authentication=Active Directory Managed Identity` and `User Id` to the client ID.
-4. **Run its lifecycle as code.**
-   - **One template:** a single Bicep module creates the identity, its role assignments and a pipeline step that creates the SQL user. No portal grants.
-   - **Naming and ownership:** name it `id-<workload>-<env>`, tag it with an owning **team**, not a person, and record it in the CMDB.
-   - **Assignment rights:** restrict who holds Managed Identity Operator. Anyone who can attach the identity to compute inherits its permissions.
-   - **Access reviews:** Conditional Access does not cover managed identities, so review them this way.
+   It keeps system-assigned for audit of each resource, and for permissions that should end with the resource.
+3. **Update the code.** With more than one identity attached, name the one you want.
+   - Use `ManagedIdentityCredential` with the user-assigned client ID, or `ManagedIdentityClientId` on `DefaultAzureCredential`.
+   - In the SQL connection string, set `Authentication=Active Directory Managed Identity` and set `User Id` to the client ID.
+4. **Manage its whole life as code.**
+   - **One template:** a single Bicep module creates the identity, its role assignments and a pipeline step that creates the SQL user. No manual grants in the portal.
+   - **Name and owner:** name it `id-<workload>-<env>`, tag it with an owning **team**, not a person, and record it in the CMDB (the list of IT assets).
+   - **Who can attach it:** limit who has Managed Identity Operator. Anyone who can attach the identity to a server gets its permissions.
+   - **Access reviews:** Conditional Access does not cover managed identities, so check them through reviews.
 5. **Guardrails:**
-   - **Orphan clean-up:** a weekly job removes Unknown-principal role assignments and reports SQL users whose SID matches no live identity.
-   - **Deployment checks:** deployment what-if flags any change to `identity` on production compute.
-   - **Policy (shape only):** a custom Azure Policy audits system-assigned identities on batch scale sets in production subscriptions.
+   - **Clean up leftovers:** a weekly job removes role assignments for unknown identities, and reports SQL users whose SID matches no live identity.
+   - **Deployment checks:** deployment what-if (a preview of changes) flags any change to `identity` on production servers.
+   - **Policy (shape only):** a custom Azure Policy reports system-assigned identities on batch scale sets in production subscriptions.
 
 **3. Key trade-offs**
 
-- **User-assigned** survives rebuilds and cuts role assignments: one identity on four VMs needs two assignments instead of eight. The cost is that it must be deleted by hand, and it is shared, so one compromise reaches every resource that carries it.
-- **System-assigned** gives per-resource audit and automatic clean-up of the identity, but not of its role assignments. It fits single, long-lived resources.
-- **Granting SQL to an Entra group** survives identity swaps. But membership changes reach a managed identity's cached token only after hours.
+- **User-assigned** survives rebuilds and needs fewer role assignments. One identity on four VMs needs two assignments, not eight. The cost: you must delete it by hand, and it is shared. So one break-in reaches every resource that has it.
+- **System-assigned** gives audit for each resource and removes the identity automatically, but not its role assignments. It suits single, long-life resources.
+- **Giving SQL access to an Entra group** survives a change of identity. But a change of membership reaches the identity's cached token only after hours.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not give every batch workload one shared user-assigned identity?
+> **Follow-up:** Why not give every batch job one shared user-assigned identity?
 >
-> **Quick answer:** It would put every workload's permissions behind one credential. Logs would show the identity, not which workload acted, so you lose attribution and least privilege. Use one identity per workload and environment, and put the resource ID in application telemetry when you need to know which machine acted.
+> **Quick answer:** Then every job's permissions sit behind one credential. Logs would show the identity, not which job acted, so you lose clear records and least access. Use one identity for each job and environment, and add the resource ID to app logs when you need to know which machine acted.
 
 > 🔗 **Go deeper:** [System-assigned vs user-assigned](#sec-managed-identity/h-system-assigned-vs-user-assigned) · [Q559. Shared SQL admin to Entra-only and just-in-time access](#sa-m12/h-q559-shared-sql-admin-to-entra-only-and-just-in-time-access)
 
 ### Q899. Managed identity replaces a multi-tenant app secret
 
-> **Scenario.** A SaaS backup vendor's multi-tenant app reads 500 customers' storage with a client secret held in the vendor tenant, and secret rotation caused two outages this year. Now that a managed identity can act as a federated credential, GA since May 2025, how do you remove the secret, and what changes for customers?
+> **Scenario.** A backup software supplier's app reads 500 customers' storage with a secret held in the supplier's tenant, and secret changes caused two outages this year. A managed identity can now act as a federated credential (GA since May 2025). How do you remove the secret, and what changes for customers?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The secret is a credential on the vendor's **app registration** in its home tenant. All 500 customer tenants hold a service principal for that one app, and every token request, for every customer, proves identity with that one secret.
+The secret is a credential on the supplier's **app registration** in the supplier's own (home) tenant. All 500 customer tenants have a service principal for that one app. Every token request, for every customer, proves identity with that one secret.
 
-So a rotation is a global change. Every worker must pick up the new value before the old one is removed, and any worker that misses it fails for all customers at once. That is the shape of both outages. The secret is also the vendor's most valuable credential: whoever holds it can act in 500 tenants.
+So changing (rotating) the secret affects everyone. Every worker must get the new value before the old one is removed. Any worker that misses it fails for all customers at once. That is what happened in both outages. The secret is also the supplier's most valuable credential: whoever holds it can act in 500 tenants.
 
-The premise checks out. Microsoft's identity blog announced managed identity as a federated identity credential as GA on **2025-05-08**, for single-tenant and multi-tenant apps. The mechanism:
+The statement in the scenario is correct. Microsoft's identity blog announced managed identity as a federated identity credential as GA on **2025-05-08**, for single-tenant and multi-tenant apps. It works like this:
 
-- A **user-assigned** identity in the vendor tenant gets a token for the audience `api://AzureADTokenExchange`.
-- The app's federated credential trusts issuer `https://login.microsoftonline.com/{vendorTenant}/v2.0`, with the subject set to the identity's **principal ID**.
-- The worker sends that token as a **client assertion** to the *customer's* tenant authority and receives an app token for `https://storage.azure.com/.default`.
+- A **user-assigned** identity in the supplier's tenant gets a token for the audience `api://AzureADTokenExchange`.
+- The app's federated credential trusts the issuer `https://login.microsoftonline.com/{vendorTenant}/v2.0`. The subject is the identity's **principal ID**.
+- The worker sends that token as a **client assertion** (proof used instead of a secret) to the *customer's* tenant address. It receives an app token for `https://storage.azure.com/.default`.
 
 Learn's limits:
 
 - The identity and the app registration must be in the **same tenant**.
-- Other tenants work; other clouds don't.
+- Other tenants work. Other clouds do not.
 - The portal accepts only user-assigned identities.
 - No wildcards, and at most 20 federated credentials per app.
 
 **2. Production architectural fix**
 
-1. **Create the identities.** Use one user-assigned identity per region or stamp in the vendor tenant, each with a delete lock, and attach them to the worker compute. Add one federated credential per identity to the app; that is well within the limit of 20.
-2. **Change the credential, not the app.** Keep the same app ID, so customers' consent, service principals and storage role assignments are untouched. Cache tokens per customer tenant, never across tenants.
+1. **Create the identities.** Use one user-assigned identity for each region or stamp (deployment copy) in the supplier's tenant, each with a delete lock. Attach them to the servers that run the workers. Add one federated credential per identity to the app. That is well within the limit of 20.
+2. **Change the credential, not the app.** Keep the same app ID. Then customers' consent, service principals and storage role assignments do not change. Cache tokens for each customer tenant, never across tenants.
 
 ```csharp
 // shape only - check the current docs
@@ -3752,83 +4133,84 @@ var blobs = new BlobServiceClient(customerAccountUri,
     ForTenant(customerTenantId));
 ```
 
-3. **Roll out with both credentials live.**
-   - Put the new path behind a per-tenant flag.
-   - Start with 5 internal or friendly tenants, then move in waves of about 50 (illustrative).
-   - Fall back to the secret on assertion failure, and log every fallback.
-   - The secret stays valid throughout.
-4. **Remove the secret.** Wait for zero fallbacks across a full backup cycle, then delete the secret from the app. Optionally add an app management policy that blocks new password credentials; check the licensing.
-5. **Close the multi-tenant side door.** Enable **app instance property lock**, which locks verification and signing credentials on the app's service principals in customer tenants. Learn says it is on by default for apps created since June 2026; this older app needs it turned on. Without it, a customer-side admin could add a credential to the vendor's service principal.
-6. **Guard the new crown jewel.** Whoever can run code on compute carrying the identity, or attach it elsewhere, can now act in 500 tenants. So:
-   - restrict Managed Identity Operator;
+3. **Release with both credentials working.**
+   - Put the new method behind a setting for each tenant.
+   - Start with 5 internal or friendly tenants. Then move in groups of about 50 (illustrative).
+   - If the new method fails, fall back to the secret, and log every fallback.
+   - The secret stays valid the whole time.
+4. **Remove the secret.** Wait until there are no fallbacks across a full backup cycle. Then delete the secret from the app. As an option, add an app management policy that blocks new passwords on apps (check the licence).
+5. **Close the multi-tenant side gap.** Turn on **app instance property lock**. It locks the checking and signing credentials on the app's service principals in customer tenants. Learn says it is on by default for apps created since June 2026. This older app needs you to turn it on. Without it, an admin on the customer side could add a credential to the supplier's service principal.
+6. **Protect the new most valuable thing.** Whoever can run code on a server with the identity, or attach it somewhere else, can now act in 500 tenants. So:
+   - limit Managed Identity Operator;
    - alert on the identity's assign action in the Activity Log;
-   - review the identity's assignments.
+   - review where the identity is assigned.
 
-   Never recreate the identity casually: the credential's subject is its principal ID.
+   Never recreate the identity without care. The credential's subject is its principal ID.
 
-**What changes for customers:** nothing technical while the app ID stays the same. No re-consent and no new role assignments. A new app, or a new app ID, would mean all 500 re-consenting and re-granting. Tell them anyway.
+**What changes for customers:** nothing technical, while the app ID stays the same. No new consent and no new role assignments. A new app, or a new app ID, would mean all 500 must consent and grant again. Tell them anyway.
 
 **3. Key trade-offs**
 
 | Option | Gain | Cost |
 |---|---|---|
-| Managed identity as credential | No secret to rotate or leak; same app ID | Workers must run on Azure compute with a user-assigned identity |
-| Certificate in Key Vault | Works anywhere | Still a credential to rotate and distribute |
+| Managed identity as the credential | No secret to change or leak. Same app ID | Workers must run on Azure servers with a user-assigned identity |
+| Certificate in Key Vault | Works anywhere | Still a credential to change and share out |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A customer offboards. How do you show you have lost access to their storage?
+> **Follow-up:** A customer leaves. How do you show that you have lost access to their storage?
 >
-> **Quick answer:** The customer deletes the vendor's service principal or its storage role assignments. New token requests to their tenant then fail, whatever credential you hold. Tokens already issued work until they expire, so say "within the token lifetime", and show the failed token requests in your per-tenant telemetry.
+> **Quick answer:** The customer deletes the supplier's service principal or its storage role assignments, and then new token requests to their tenant fail, whatever credential you hold. Tokens already given work until they expire, so say "within the token lifetime". Show the failed token requests in your logs for that tenant.
 
 > 🔗 **Go deeper:** [Client credentials with a federated credential trusting a managed identity](#sec-oauth-flows/h-6-client-credentials-with-a-federated-credential-trusting-a-managed-identity) · [Workload identity federation: trust a token from somewhere else](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else)
 
 ### Q900. Build agents running as a departed engineer
 
-> **Scenario.** A data team's headless build agents sign in to the Azure CLI each morning with an engineer's device code, so pipelines run as that engineer. When the engineer left, nightly loads failed for a week. Do you use managed identities on the agents, workload identity federation or a service principal with a certificate, and why?
+> **Scenario.** A data team's unattended build agents sign in to the Azure CLI each morning with an engineer's device code, so pipelines run as that engineer. When the engineer left, nightly loads failed for a week. Do you use managed identities, workload identity federation or a service principal with a certificate, and why?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-`az login --use-device-code` creates a **delegated user session**. The CLI caches the engineer's refresh token in the agent's profile, and every job on that agent then acts as the engineer, with all of their roles.
+`az login --use-device-code` creates a **session for one person** (a delegated user session). The Azure CLI stores the engineer's refresh token in the build agent's profile. Every job on that agent then acts as the engineer, with all their roles.
 
-When the leaver process disabled the account, Entra revoked the refresh tokens. Nobody can complete a device code prompt on a headless agent at night, so the loads failed. The failure alerts went to the engineer's own mailbox, which is why it took a week to notice.
+The leaver process disabled the account, and Entra cancelled the refresh tokens. Nobody can answer a device code prompt at night on an agent with no screen. So the data loads failed. The failure alerts went to the engineer's own mailbox. That is why it took a week to notice.
 
-Three risks sat under the outage:
+Three risks were hidden under the outage:
 
-- **A stealable credential.** A human's refresh token lived on a shared disk, valid for every resource the human could reach.
-- **Lost attribution.** Logs named a person, not a pipeline.
-- **A phishing path.** Device code flow is a known phishing vector, and Microsoft recommends blocking it "wherever possible" with the Conditional Access authentication-flows condition.
+- **A credential that could be stolen.** A person's refresh token was on a shared disk. It worked for every resource that person could reach.
+- **No clear record of who acted.** Logs named a person, not a pipeline.
+- **A way for phishing.** Device code flow is a known phishing method. Microsoft recommends blocking it "wherever possible" with the Conditional Access authentication flows condition.
 
 **How to prove it:**
 
 - Sign-in logs, user sign-ins, filtered to authentication protocol = device code and that user.
-- The agents' `~/.azure` token caches.
-- Failed CLI calls with `AADSTS50057` (account disabled) from the leaver date.
+- The `~/.azure` token caches on the agents.
+- Failed CLI calls with `AADSTS50057` (account disabled) from the date the engineer left.
 
 **2. Production architectural fix**
 
 1. **Today:**
-   - Wipe the CLI caches on every agent (`az logout`).
-   - Inventory each pipeline and the resources it touched.
-   - Move the nightly loads to an interim workload identity, not to another person.
+   - Clear the CLI caches on every agent (`az logout`).
+   - List each pipeline and the resources it touched.
+   - Move the nightly loads to a temporary workload identity (an identity for apps and jobs), not to another person.
 2. **The default: workload identity federation through the service connection.**
-   - Microsoft recommends WIF for Azure Resource Manager service connections, backed by an app registration or a user-assigned identity. Secret-based options remain only for backwards compatibility.
-   - The pipeline gets a short-lived token per job, scoped to the connection.
+   - Workload identity federation (WIF) lets a pipeline sign in with no stored secret.
+   - Microsoft recommends WIF for Azure Resource Manager service connections (saved links from Azure DevOps to Azure), backed by an app registration or a user-assigned identity. Secret-based choices stay only for old set-ups.
+   - The pipeline gets a short-life token for each job, limited to the connection.
    - Pipeline permissions, approvals and checks decide which pipelines may use it.
-   - It works on Microsoft-hosted and self-hosted agents alike.
-   - New connections use the Entra issuer. The Azure DevOps issuer retires on **2027-07-01** for public-cloud, single-tenant connections, so convert old ones. On GitHub Actions, the equivalent is environment-scoped subjects.
-3. **Managed identity on the agents** suits self-hosted agents in Azure, such as Managed DevOps Pools with a user-assigned identity. But the identity belongs to the **machine**: every job on the pool, pull-request builds included, can use it. Keep it for dedicated production pools or agent bootstrap.
-4. **A service principal with a certificate** is the fallback for CI outside Azure that cannot issue OIDC tokens. Keep the certificate non-exportable in Key Vault or an HSM, rotate it automatically, and never use a client secret.
-5. **Question where the job runs.** A nightly data load is a scheduled workload, not a build. Run it in Data Factory or Fabric pipelines with their own managed identity, and keep CI for deployment.
-6. **Scope the identities.** Use one user-assigned identity per environment and data domain, with:
+   - It works on Microsoft-hosted agents and your own (self-hosted) agents.
+   - New connections use the Entra issuer. The Azure DevOps issuer ends on **2027-07-01** for public cloud, single-tenant connections, so convert old ones. On GitHub Actions, the same idea is subjects limited to an environment.
+3. **Managed identity on the agents** suits your own agents in Azure, such as Managed DevOps Pools with a user-assigned identity. But the identity belongs to the **machine**. Every job on the pool can use it, including pull request builds. Keep it for separate production pools or for setting up agents.
+4. **A service principal with a certificate** is the backup choice for CI outside Azure that cannot create OIDC tokens. Keep the certificate in Key Vault or an HSM, so it cannot be exported. Renew it automatically, and never use a client secret.
+5. **Ask where the job should run.** A nightly data load is a scheduled job, not a build. Run it in Data Factory or Fabric pipelines with their own managed identity. Keep CI for deployment.
+6. **Limit the identities.** Use one user-assigned identity for each environment and data area, with:
    - Storage Blob Data Contributor on the landing container;
-   - a contained SQL user;
-   - no subscription-wide Contributor.
+   - a contained SQL user (a user stored in that database);
+   - no Contributor on the whole subscription.
 7. **Guardrails:**
-   - **Device code:** block it with a Conditional Access authentication-flows policy. Run it in report-only first and exclude only named device scenarios.
-   - **Location for app registrations:** Conditional Access for workload identities can block single-tenant service principals outside known IP ranges, but it needs Workload Identities Premium and doesn't cover managed identities.
+   - **Device code:** block it with a Conditional Access authentication flows policy. Run it in report-only first, and leave out only named device cases.
+   - **Location for app registrations:** Conditional Access for workload identities can block single-tenant service principals outside known IP ranges. It needs Workload Identities Premium and does not cover managed identities.
    - **Ownership:** every workload identity has an owning **team**, and alerts go to a team channel.
 
 ```yaml
@@ -3845,17 +4227,17 @@ Three risks sat under the outage:
 
 **3. Key trade-offs**
 
-| Option | Strength | Weakness | Choose when |
+| Option | Strong point | Weak point | Choose when |
 |---|---|---|---|
-| WIF service connection | No secret; scoped per connection; approvals and checks | The pipeline definition becomes the trust boundary | Default for Azure DevOps and GitHub |
-| Managed identity on agents | No secret; no federation set-up | Every job on the pool shares it | Dedicated Azure-hosted production pools |
-| Certificate service principal | Runs anywhere | Rotation and theft risk remain | CI outside Azure with no OIDC |
+| WIF service connection | No secret. Limited to each connection. Approvals and checks | Whoever can change the pipeline file controls the access | Default for Azure DevOps and GitHub |
+| Managed identity on agents | No secret. No federation set-up | Every job on the pool shares it | Separate production pools hosted in Azure |
+| Certificate service principal | Runs anywhere | Renewal work and theft risk stay | CI outside Azure with no OIDC |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** A pipeline author can still use the federated token during the job. Isn't that the same risk?
+> **Follow-up:** A pipeline author can still use the federated token during the job. Is that not the same risk?
 >
-> **Quick answer:** It is smaller. The token is short-lived, scoped to one connection and tied to a named pipeline, not to a person's whole access. The real control is who can change pipelines that use the production connection, so add branch protection, a required-template check and approvals on that connection.
+> **Quick answer:** It is smaller. The token lives a short time, works for one connection and is tied to a named pipeline, not to all a person's access. The real control is who can change pipelines that use the production connection. So add branch protection, a required template check and approvals on that connection.
 
 > 🔗 **Go deeper:** [Lock down device code and implicit with policy and scripts](#sec-oauth-flows/h-7-lock-down-device-code-and-implicit-with-policy-and-scripts) · [Q390. One identity per agent, not a shared principal](#sa-m08/h-q390-one-identity-per-agent-not-a-shared-principal)
 
