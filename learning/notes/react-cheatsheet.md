@@ -7,69 +7,75 @@ summary: Legacy to modern React in one table, every core React 19.3 API in one l
 
 ## In short
 
-This is the page you keep open in a second tab. It compresses the whole React track into tables, one-liners, decision trees and checklists, each linked to the chapter that explains it properly. Everything targets **React 19.3**, **Next.js 16.4.x**, **Vite 8** and the libraries PulseStream uses in December 2026. When a line says **shape only**, the structure is right but you should check exact names in the docs for your version.
+Keep this page open in a second tab. It puts the whole React track into tables, one-line notes, decision trees and checklists. Each item links to the chapter that explains it fully.
 
-New here? Read [the PulseStream frontend story](#react-story) first. In a hurry before an interview? Start with [Legacy to modern](#h-legacy-to-modern-in-one-table) and the [Rules of thumb](#h-rules-of-thumb).
+Everything targets **React 19.3**, **Next.js 16.4.x**, **Vite 8** and the libraries that PulseStream uses in December 2026. When a line says **shape only**, the structure is right. But check exact names in the docs for your version.
+
+New here? Read [the PulseStream frontend story](#react-story) first. Short of time before an interview? Start with [Legacy to modern](#h-legacy-to-modern-in-one-table) and the [Rules of thumb](#h-rules-of-thumb).
 
 ## Legacy to modern in one table
 
-Most React code you'll inherit is older than the code you'll write. When Tejas reviews a pull request, this is the table in his head.
+Most React code that you take over is older than the code you will write. Legacy means old-style. Tejas remembers this table when he reviews a pull request (a proposed code change).
 
 | Legacy | Modern (December 2026) | Why it's better | Ch |
 |---|---|---|---|
-| Class components | Function components + hooks | Less code; logic reuse through custom hooks | [2](#react-components), [17](#react-architecture) |
-| `this.state` and `this.setState` | `useState`, or `useReducer` for state machines | State is a snapshot per render; easier to reason about | [3](#react-state) |
-| `componentDidMount` + `componentWillUnmount` | `useEffect` with a cleanup, **only** for external systems | Think "stay in sync with X", not "run on mount" | [5](#react-effects) |
-| `componentDidUpdate` copying props into state | Calculate the value during render | One source of truth; no stale copies | [3](#react-state) |
+| Class components | Function components + hooks | Less code. You reuse logic with custom hooks | [2](#react-components), [17](#react-architecture) |
+| `this.state` and `this.setState` | `useState`, or `useReducer` for state machines (fixed states and allowed moves) | Each render has one fixed copy of state. It is easier to follow | [3](#react-state) |
+| `componentDidMount` + `componentWillUnmount` | `useEffect` with a cleanup, **only** for systems outside React | Think "stay matched with X", not "run on first appearance" | [5](#react-effects) |
+| `componentDidUpdate` copying props into state | Calculate the value during render | One source of truth. No old copies | [3](#react-state) |
 | `getDerivedStateFromProps` | Derive during render, or reset with a `key` | Fewer "why didn't it update?" bugs | [3](#react-state) |
-| `shouldComponentUpdate`, `PureComponent` | `memo`, and then the React Compiler | Automatic and harder to get wrong | [11](#react-performance) |
-| `useMemo` and `useCallback` everywhere | React Compiler 1.0, plus manual memo only where measured | Build-time memoisation; cleaner code | [11](#react-performance) |
+| `shouldComponentUpdate`, `PureComponent` | `memo`, and then the React Compiler | Automatic, and harder to get wrong | [11](#react-performance) |
+| `useMemo` and `useCallback` everywhere | React Compiler 1.0, plus manual memo only where you measured a need | Saves results for you at build time. Cleaner code | [11](#react-performance) |
 | `eslint-plugin-react-compiler` | `eslint-plugin-react-hooks` v6+ `recommended` preset | Compiler rules now live in the hooks plugin | [11](#react-performance) |
-| `forwardRef` | `ref` as a regular prop | No wrapper, simpler types | [4](#react-refs) |
+| `forwardRef` | `ref` as a normal prop | No wrapper component, simpler types | [4](#react-refs) |
 | String refs (`ref="input"`) | `useRef` or a ref callback | String refs were removed in 19 | [4](#react-refs) |
 | `findDOMNode` | A ref on the element, or a Fragment ref | Removed in 19 (see the upgrade guide) | [4](#react-refs) |
 | `defaultProps` on function components | Parameter defaults | Ignored for function components in 19 | [2](#react-components) |
 | `propTypes` | TypeScript prop types | Ignored in 19; checked at build time instead | [2](#react-components) |
 | `ReactDOM.render` | `createRoot(el).render(...)` | Removed in 19; unlocks concurrent features | [1](#react-how-it-works), [17](#react-architecture) |
-| `ReactDOM.hydrate` | `hydrateRoot` | Removed in 19; better hydration error diffs | [12](#react-server-components) |
-| HOCs such as `withRouter` and `connect` | Hooks such as `useNavigate` and `useSelector` | No wrapper pyramids; typed | [6](#react-custom-hooks) |
-| Render props for sharing logic | Custom hooks (render props stay fine for UI slots) | Flatter trees, easier testing | [2](#react-components), [6](#react-custom-hooks) |
+| `ReactDOM.hydrate` | `hydrateRoot` | Removed in 19. Clearer error messages when server and browser HTML differ | [12](#react-server-components) |
+| HOCs (higher-order components: wrappers) such as `withRouter` and `connect` | Hooks such as `useNavigate` and `useSelector` | No wrappers inside wrappers. Good types | [6](#react-custom-hooks) |
+| Render props for sharing logic | Custom hooks (render props are still fine for places where UI plugs in) | Simpler component trees, easier testing | [2](#react-components), [6](#react-custom-hooks) |
 | Legacy context (`contextTypes`) | `createContext` | Removed in 19 | [7](#react-context-state) |
-| `<Context.Provider value>` | `<Context value>` | Less noise; works in Server Components in 19.3 | [7](#react-context-state) |
-| One giant `AppContext` | Split contexts, or a store with selectors | Ticking counters stop re-rendering everything | [7](#react-context-state) |
-| Classic Redux boilerplate | Redux Toolkit 2.x or Zustand v5 | A fraction of the code | [7](#react-context-state) |
+| `<Context.Provider value>` | `<Context value>` | Less extra text. Works in Server Components in 19.3 | [7](#react-context-state) |
+| One giant `AppContext` | Split contexts, or a store with selectors (pick only what you need) | A fast-changing counter no longer re-renders everything | [7](#react-context-state) |
+| Old Redux with much repeated setup code | Redux Toolkit 2.x or Zustand v5 | Much less code | [7](#react-context-state) |
 | `useEffect` + `useState` fetching | TanStack Query v5, a route loader, a Server Component, or `use()` with a cached promise | Caching, deduplication, no races | [8](#react-server-state), [12](#react-server-components) |
-| A hand-rolled `useFetch` | TanStack Query | Cancellation, retries and invalidation built in | [6](#react-custom-hooks), [8](#react-server-state) |
-| Subscribing to a store in an effect | `useSyncExternalStore` | No tearing during concurrent rendering | [5](#react-effects) |
-| Leaving a value out of the dependency array | `useEffectEvent` (19.2) | Latest value without lying to the linter | [5](#react-effects) |
-| Filters in `useState` | URL search params | Back, refresh and shared links work | [9](#react-routing) |
+| Your own `useFetch` | TanStack Query | Cancel, retry and invalidation (marking data as old) are built in | [6](#react-custom-hooks), [8](#react-server-state) |
+| Subscribing to a store in an effect | `useSyncExternalStore` | No tearing (one screen showing two different values) during concurrent rendering | [5](#react-effects) |
+| Leaving a value out of the dependency array | `useEffectEvent` (19.2) | You get the latest value and do not mislead the lint tool | [5](#react-effects) |
+| Filters in `useState` | URL search params | The Back button, refresh and shared links work | [9](#react-routing) |
 | React Router v5 `Switch` and `withRouter` | React Router v8, imported from `"react-router"` | Hooks, nested layouts, loaders (shape only) | [9](#react-routing) |
 | One `useState` per field + `onSubmit` | React Hook Form v7 + Zod 4, or `<form action>` + `useActionState` | Fewer re-renders; one schema for client and server | [10](#react-forms) |
 | Hand-made `isSubmitting` flags | `useFormStatus`, `isPending` from `useActionState` | Built in, always correct | [10](#react-forms) |
-| Hand-made optimistic state and rollback | `useOptimistic` | Reverts automatically when the action ends | [12](#react-server-components) |
-| Debouncing just to keep typing smooth | `useTransition` or `useDeferredValue` | Interruptible rendering, no arbitrary delay | [11](#react-performance) |
-| Unmounting hidden tabs, losing their state | `<Activity mode="hidden">` | Keeps state, deprioritises work (19.2) | [11](#react-performance) |
-| react-helmet for `<title>` | Render `<title>` and `<meta>` in components, or the framework's metadata API | Hoisted into the head natively in 19 | [12](#react-server-components) |
+| Your own optimistic state (show first) and rollback (undo) | `useOptimistic` | Goes back automatically when the action ends | [12](#react-server-components) |
+| Debouncing (delaying) only to keep typing smooth | `useTransition` or `useDeferredValue` | React can pause the slow render. No fixed delay | [11](#react-performance) |
+| Removing hidden tabs and losing their state | `<Activity mode="hidden">` | Keeps state and gives the work low priority (19.2) | [11](#react-performance) |
+| react-helmet for `<title>` | Render `<title>` and `<meta>` in components, or use the framework's metadata API | React 19 moves them into the page head for you | [12](#react-server-components) |
 | Create React App | Vite 8 or a framework | CRA was deprecated on 14 February 2025 | [17](#react-architecture) |
 | Next.js Pages Router (`getServerSideProps`) | App Router + Server Components | Streaming, layouts, less client JS | [12](#react-server-components), [17](#react-architecture) |
 | Next.js `middleware.ts` | `proxy.ts`, exporting `proxy`, on Node.js | Next.js 16; `middleware.ts` is deprecated, kept for Edge | [12](#react-server-components), [15](#react-security) |
 | `revalidateTag(tag)` | `revalidateTag(tag, profile)` or `updateTag(tag)` | The one-argument form is deprecated in Next.js 16 | [12](#react-server-components) |
 | Enzyme and `react-test-renderer` | React Testing Library + user-event v14 | Tests behaviour; `react-test-renderer` is deprecated | [14](#react-testing) |
 | Jest + jsdom | Vitest 5 | Fast and shares your Vite config | [14](#react-testing) |
-| Tokens in localStorage | httpOnly cookies through a BFF | Injected scripts can't read them | [15](#react-security) |
-| Raw `dangerouslySetInnerHTML` | DOMPurify, CSP with nonces, Trusted Types | Defence in depth (Trusted Types supported in 19.3) | [15](#react-security) |
-| Global CSS and BEM collisions | CSS Modules or Tailwind CSS v4 | Scoped styles; tokens with `@theme` | [2](#react-components), [13](#react-a11y-design-system) |
-| A hand-built `div` dropdown | React Aria or Radix UI primitives | Keyboard and ARIA done right | [13](#react-a11y-design-system) |
-| Env vars baked into the SPA bundle | Runtime `config.json`; secrets only server-side in Key Vault | One build for every environment | [16](#react-azure-deploy) |
-| Micro-frontends by default | A modular monorepo first | Most teams need boundaries, not runtime composition | [17](#react-architecture) |
+| Tokens (login keys) in localStorage | httpOnly cookies through a BFF (backend for frontend: your own server layer) | Injected scripts cannot read them | [15](#react-security) |
+| Raw `dangerouslySetInnerHTML` | DOMPurify, CSP with nonces, Trusted Types | Several layers of defence (19.3 supports Trusted Types) | [15](#react-security) |
+| Global CSS and BEM name clashes | CSS Modules or Tailwind CSS v4 | Styles stay local. Design values live in `@theme` | [2](#react-components), [13](#react-a11y-design-system) |
+| A dropdown you build yourself from `div` elements | React Aria or Radix UI primitives (basic parts) | Keyboard and screen reader support done right | [13](#react-a11y-design-system) |
+| Environment variables fixed inside the SPA bundle | A `config.json` read while the app runs; secrets only on the server in Key Vault | One build for every environment | [16](#react-azure-deploy) |
+| Micro-frontends by default | A modular monorepo first | Most teams need clear boundaries, not parts joined while the app runs | [17](#react-architecture) |
 
-> **Legacy vs modern:** "Legacy" doesn't mean "broken". Class components still run in React 19.3, and `useEffect` still fetches. Migrate when code is **touched** or **hurting**, not because it's old. [Chapter 17](#react-architecture) has the playbook.
+> **Legacy vs modern:** "Legacy" does not mean "broken". Class components still run in React 19.3, and `useEffect` still fetches data. Change code when you are already **editing** it or when it **hurts**, not just because it is old. [Chapter 17](#react-architecture) has the step-by-step plan.
 
 ## Core APIs in one line each
 
-Each line is one API with what it's for. Imports: hooks and components from `"react"`; `createRoot` and `hydrateRoot` from `"react-dom/client"`; `createPortal`, `flushSync`, `useFormStatus` and the resource hints from `"react-dom"`.
+Each line below is one API and what it is for. Where to import from:
 
-The same import map as a picture, with the server-rendering packages from the end of this section:
+- Hooks and components from `"react"`.
+- `createRoot` and `hydrateRoot` from `"react-dom/client"`.
+- `createPortal`, `flushSync`, `useFormStatus` and the resource hints from `"react-dom"`.
+
+Here is the same import map as a picture. It includes the server rendering packages from the end of this section:
 
 ```mermaid
 mindmap
@@ -197,7 +203,7 @@ refresh();                               // in a Server Action: refresh the clie
 import "server-only";                    // build error if a Client Component imports this module
 ```
 
-> **Watch out!** `"use server"` doesn't mean "private". It means "**publicly callable over HTTP**". Every Server Function needs authentication, authorisation and input validation, exactly like an API endpoint. That's the core lesson of React2Shell and of [Chapter 15](#react-security).
+> **Watch out!** `"use server"` does not mean "private". It means "**anyone can call it over HTTP**". Every Server Function needs authentication (who are you), authorisation (what may you do) and input validation, just like an API endpoint. That is the main lesson of React2Shell and of [Chapter 15](#react-security).
 
 ## Decision trees
 
@@ -276,7 +282,7 @@ flowchart TB
   Q4 -->|"No"| A5["React Router v8<br/>Declarative mode"]
 ```
 
-Chapters: [9](#react-routing), [12](#react-server-components). Router code in this track is **shape only**; check the React Router v8 and TanStack Router docs.
+Chapters: [9](#react-routing), [12](#react-server-components). Router code in this track is **shape only**. Check the React Router v8 and TanStack Router docs.
 
 ### Which rendering mode?
 
@@ -329,31 +335,31 @@ flowchart TB
   A3 --> AFD
 ```
 
-Chapter: [16](#react-azure-deploy). Front Door (classic) retires on 31 March 2027, so new work goes on Standard or Premium.
+Chapter: [16](#react-azure-deploy). Front Door (classic) stops on 31 March 2027. So put new work on Standard or Premium.
 
 ## The rules of hooks and the rules of React
 
 ### The Rules of Hooks
 
-1. **Call hooks only at the top level** of a component or custom hook. Not inside conditions, loops, nested functions, event handlers, `try`/`catch` blocks, or after an early `return`. React identifies each hook by its **call order**; skip one and every later hook reads the wrong slot.
-2. **Call hooks only from React function components or custom hooks.** Not from plain functions, class components or the callbacks you pass to `useMemo` or `useEffect`.
-3. **Name custom hooks `use…`.** The linter and the compiler rely on the name.
-4. **`use()` is the exception**: it can be called inside `if` and loops (but still not inside `try`/`catch`).
+1. **Call hooks only at the top level** of a component or custom hook. Not inside conditions, loops, nested functions, event handlers or `try`/`catch` blocks, and not after an early `return`. React knows each hook by its **call order**. If you skip one, every later hook reads the wrong slot.
+2. **Call hooks only from React function components or custom hooks.** Not from plain functions, class components or the callbacks that you pass to `useMemo` or `useEffect`.
+3. **Start custom hook names with `use…`.** The lint tool and the compiler depend on the name.
+4. **`use()` is the exception.** You can call it inside `if` and loops (but still not inside `try`/`catch`).
 
 ### The Rules of React
 
-These come from react.dev's "Rules of React". The React Compiler assumes them; break them and it either skips your component or, worse, memoises a bug.
+These come from the "Rules of React" page on react.dev. The React Compiler expects you to follow them. If you break them, it skips your component or, worse, saves a wrong result.
 
 | Rule | In plain English | What catches it |
 |---|---|---|
-| **Components and hooks must be pure** | Same props, state and context in, same JSX out. No side effects during render | Strict Mode's double render; the hooks lint rules |
-| **Side effects run outside render** | Fetching, subscribing, logging and DOM writes go in event handlers or effects | Strict Mode's effect re-run |
-| **Props and state are immutable** | Never mutate them; create new objects and arrays | Lint rules; stale UI |
-| **Hook arguments and return values are immutable** | Don't mutate what you pass into or get from a hook | The compiler's lint rules |
-| **Values passed to JSX are immutable** | Don't change an object after you've rendered it | The compiler's lint rules |
-| **React calls components and hooks** | Write `<Card />`, never `Card()`; never pass hooks around as values | Lint rules; broken state |
+| **Components and hooks must be pure** | The same props, state and context give the same JSX. No side effects (changes outside) during render | Strict Mode renders twice; the hooks lint rules |
+| **Side effects run outside render** | Put fetching, subscribing, logging and DOM writes in event handlers or effects | Strict Mode runs effects again |
+| **Props and state are immutable (never changed)** | Never change them in place. Create new objects and arrays | Lint rules; an old screen |
+| **Hook arguments and return values are immutable** | Do not change what you pass into a hook or get from it | The compiler's lint rules |
+| **Values passed to JSX are immutable** | Do not change an object after you render it | The compiler's lint rules |
+| **React calls components and hooks** | Write `<Card />`, never `Card()`. Never pass hooks around as values | Lint rules; broken state |
 
-What the React Compiler does with a component, depending on whether it keeps these rules:
+What the React Compiler does with a component depends on whether it keeps these rules:
 
 ```mermaid
 flowchart TB
@@ -365,46 +371,46 @@ flowchart TB
   b -.->|"Strict Mode and lint help catch it"| c
 ```
 
-> **Aha!** Strict Mode is **development only**. It double-invokes render and runs effect setup, cleanup, setup again to surface impure code and missing cleanups. It never affects production. If your analytics event "fires twice" only in development, React is doing you a favour ([Chapter 5](#react-effects)).
+> **Aha!** Strict Mode is **for development only**. It calls render twice. It runs effect setup, cleanup, then setup again. This shows impure code and missing cleanups. It never affects production. If your analytics event "fires twice" only in development, React is helping you ([Chapter 5](#react-effects)).
 
 ## Rules of thumb
 
-1. **Describe the screen for a state; never edit DOM that React owns.** ([Ch 1](#react-how-it-works))
-2. **Keys come from your data** (`comment.id`), never from the array index in a list that can reorder, insert or delete. ([Ch 1](#react-how-it-works))
-3. **If you can calculate it, don't store it.** ([Ch 3](#react-state))
-4. **Use a functional update** when the next state depends on the previous one. ([Ch 3](#react-state))
-5. **Never mutate state.** Copy it, or use Immer. ([Ch 3](#react-state))
-6. **Model exclusive states as a discriminated union**, not a pile of booleans. ([Ch 3](#react-state))
-7. **Reset a component's state by changing its `key`**, not with an effect. ([Ch 3](#react-state))
-8. **Prefer composition over configuration.** Pass `children` and slots instead of adding a 24th boolean prop. ([Ch 2](#react-components))
-9. **Don't use `React.FC`.** Type the props parameter directly. ([Ch 2](#react-components))
-10. **Effects are for synchronising with external systems.** Everything else belongs in render or an event handler. ([Ch 5](#react-effects))
-11. **Every effect that subscribes, connects or starts a timer returns a cleanup.** ([Ch 5](#react-effects))
-12. **Never lie to the dependency array.** Move objects inside the effect or use `useEffectEvent`. ([Ch 5](#react-effects))
-13. **Cancel or ignore stale requests** with `AbortController` or an `ignore` flag. Better: let TanStack Query do it. ([Ch 5](#react-effects), [Ch 8](#react-server-state))
-14. **Extract a custom hook on the second copy**, not the eleventh. Return the smallest useful API. ([Ch 6](#react-custom-hooks))
-15. **Server data is a cache, not state.** ([Ch 8](#react-server-state))
-16. **Build query keys with a factory** so invalidation is a one-liner. ([Ch 8](#react-server-state))
+1. **Describe the screen for a state. Never edit DOM that React owns.** ([Ch 1](#react-how-it-works))
+2. **Take keys from your data** (`comment.id`). Never use the array index in a list where you can reorder, insert or delete. ([Ch 1](#react-how-it-works))
+3. **If you can calculate it, do not store it.** ([Ch 3](#react-state))
+4. **Use a functional update** (pass a function to the setter) when the next state depends on the last one. ([Ch 3](#react-state))
+5. **Never change state in place.** Copy it, or use Immer. ([Ch 3](#react-state))
+6. **Use a discriminated union for states that cannot happen together**, not many true/false values. ([Ch 3](#react-state))
+7. **To reset a component's state, change its `key`.** Do not use an effect. ([Ch 3](#react-state))
+8. **Build from parts instead of adding settings.** Pass `children` and slots instead of adding a 24th true/false prop. ([Ch 2](#react-components))
+9. **Do not use `React.FC`.** Type the props parameter directly. ([Ch 2](#react-components))
+10. **Use effects to stay matched with outside systems.** Everything else goes in render or an event handler. ([Ch 5](#react-effects))
+11. **Every effect that subscribes, connects or starts a timer must return a cleanup.** ([Ch 5](#react-effects))
+12. **Never leave things out of the dependency array.** Move objects inside the effect or use `useEffectEvent`. ([Ch 5](#react-effects))
+13. **Cancel or ignore old requests** with `AbortController` or an `ignore` flag. It is better to let TanStack Query do it. ([Ch 5](#react-effects), [Ch 8](#react-server-state))
+14. **Make a custom hook on the second copy**, not the eleventh. Return the smallest useful API. ([Ch 6](#react-custom-hooks))
+15. **Server data is a cache (a saved copy), not state.** ([Ch 8](#react-server-state))
+16. **Build query keys with a factory** (one place that makes them). Then invalidation is one line. ([Ch 8](#react-server-state))
 17. **Put filters, tabs, sorting and pagination in the URL.** ([Ch 9](#react-routing))
-18. **Context is for values that change rarely.** Split it by concern and keep the value stable. ([Ch 7](#react-context-state))
+18. **Use Context for values that rarely change.** Split it by topic and keep the value stable. ([Ch 7](#react-context-state))
 19. **Validate with one Zod schema** on both the client and the server. ([Ch 10](#react-forms))
-20. **Measure with the Profiler on a production build** before optimising. Tejas's rule. ([Ch 11](#react-performance))
-21. **Turn on the React Compiler**, write plain code, and keep manual memoisation for measured hot spots and identity-sensitive third-party APIs. ([Ch 11](#react-performance))
-22. **Virtualise long lists.** A few hundred complex rows is a good moment to measure. ([Ch 11](#react-performance))
-23. **Keep typing urgent;** wrap expensive follow-up updates in `startTransition`. ([Ch 11](#react-performance))
-24. **Code-split by route first**, then heavy widgets such as charts and editors. ([Ch 11](#react-performance))
-25. **In the App Router, default to Server Components** and push `"use client"` down to the interactive leaves. ([Ch 12](#react-server-components))
+20. **Before you make code faster, measure with the Profiler on a production build.** This is Tejas's rule. ([Ch 11](#react-performance))
+21. **Turn on the React Compiler** and write plain code. Use manual memoisation only for measured slow spots and for third-party APIs that need the same object each time. ([Ch 11](#react-performance))
+22. **Virtualise long lists** (draw only the visible rows). A few hundred complex rows is a good time to measure. ([Ch 11](#react-performance))
+23. **Keep typing urgent.** Wrap slow follow-up updates in `startTransition`. ([Ch 11](#react-performance))
+24. **Split the code by route first**, then split heavy widgets such as charts and editors. ([Ch 11](#react-performance))
+25. **In the App Router, use Server Components by default.** Put `"use client"` only on the small interactive components at the bottom of the tree. ([Ch 12](#react-server-components))
 26. **Treat every Server Function as a public endpoint:** authenticate, authorise, validate. ([Ch 15](#react-security))
-27. **Never render unsanitised HTML.** If you must use `dangerouslySetInnerHTML`, sanitise with DOMPurify and enforce a CSP. ([Ch 15](#react-security))
-28. **Anything in the browser bundle is public**, including every `VITE_` and `NEXT_PUBLIC_` variable. ([Ch 15](#react-security), [Ch 16](#react-azure-deploy))
-29. **Patch React and Next.js security releases within hours**, and keep an SBOM and dependency alerts. ([Ch 15](#react-security))
-30. **Use a real `<button>` before a `div` with `onClick`;** use headless primitives for complex widgets. ([Ch 13](#react-a11y-design-system))
-31. **Test what users see** (roles, labels, text), not state or class names. Mock the network with MSW, not your own modules. ([Ch 14](#react-testing))
-32. **Plan for chunk-load errors after a deploy:** keep old assets for a while and reload gracefully on failure. ([Ch 16](#react-azure-deploy))
+27. **Never render HTML that you have not cleaned.** If you must use `dangerouslySetInnerHTML`, clean it with DOMPurify and enforce a CSP. ([Ch 15](#react-security))
+28. **Everything in the browser bundle is public**, including every `VITE_` and `NEXT_PUBLIC_` variable. ([Ch 15](#react-security), [Ch 16](#react-azure-deploy))
+29. **Install React and Next.js security fixes within hours.** Keep an SBOM (list of all parts in your software) and dependency alerts. ([Ch 15](#react-security))
+30. **Use a real `<button>` before a `div` with `onClick`.** Use headless (unstyled) primitives for complex widgets. ([Ch 13](#react-a11y-design-system))
+31. **Test what users see** (roles, labels, text), not state or class names. Fake the network with MSW, not your own modules. ([Ch 14](#react-testing))
+32. **Plan for chunk-load errors after a deploy** (the browser asks for an old code file). Keep old files for a while and reload politely when loading fails. ([Ch 16](#react-azure-deploy))
 
 ## Folder structure blueprint
 
-Organise by **feature**, not by file type. Each feature exposes a small public API through its `index.ts`, and lint rules stop other features reaching into its internals ([Chapter 17](#react-architecture)).
+Organise folders by **feature**, not by file type. Each feature shows a small public API through its `index.ts`. Lint rules stop other features from using its inside files ([Chapter 17](#react-architecture)).
 
 ### A Vite SPA (PulseBoard)
 
@@ -493,51 +499,51 @@ pulsestream-frontend/
 
 ## Performance checklist
 
-- **Measure first.** Profile a **production** build with the React DevTools Profiler and Chrome's Performance Tracks; check real-user INP and LCP in Application Insights. ([Ch 11](#react-performance), [Ch 16](#react-azure-deploy))
-- **Know why it rendered.** State change, parent render, or context change? Fix the cause before reaching for `memo`.
-- **Move state down** to the component that uses it, and **lift content up** by passing `children`.
-- **Split contexts** so a ticking counter doesn't re-render the whole tree. ([Ch 7](#react-context-state))
-- **React Compiler on**, lint rules green, and a list of components where it bailed out. ([Ch 11](#react-performance))
+- **Measure first.** Profile a **production** build with the React DevTools Profiler and Chrome's Performance Tracks. Check INP and LCP from real users in Application Insights. ([Ch 11](#react-performance), [Ch 16](#react-azure-deploy))
+- **Know why it rendered.** Did state change, did the parent render, or did context change? Fix the cause before you use `memo`.
+- **Move state down** to the component that uses it. **Move content up** by passing `children`.
+- **Split contexts** so a fast-changing counter does not re-render the whole tree. ([Ch 7](#react-context-state))
+- **Turn the React Compiler on**, keep lint rules passing, and keep a list of components that it skipped. ([Ch 11](#react-performance))
 - **Virtualise** long lists and grids with TanStack Virtual.
 - **Transitions** for non-urgent updates: filters, tab switches, big re-sorts.
 - **Code-split by route**, then lazy-load heavy widgets (ChartKit, editors, the ClipKit player) with `lazy` and `Suspense`.
-- **Server Components** for content that doesn't need interactivity; ship less JavaScript. ([Ch 12](#react-server-components))
-- **Stream** slow sections behind `Suspense` so the shell shows immediately.
-- **No request waterfalls:** fetch in parallel, prefetch on hover or in loaders. ([Ch 8](#react-server-state), [Ch 9](#react-routing))
-- **Images:** correct sizes, modern formats, lazy below the fold, explicit dimensions to prevent layout shift.
-- **A performance budget in CI** for bundle size per route, enforced by Tejas's Web Platform team.
-- **Test on Savita's phone**: a low-end Android device on a throttled network.
+- **Use Server Components** for content that the user does not interact with. They send less JavaScript. ([Ch 12](#react-server-components))
+- **Stream** slow sections behind `Suspense` so the page frame shows at once.
+- **No request chains** where one waits for another. Fetch in parallel, and fetch early on hover or in loaders. ([Ch 8](#react-server-state), [Ch 9](#react-routing))
+- **Images:** correct sizes and modern formats. Load images lower on the page only when needed. Set width and height so the layout does not jump.
+- **Set a size limit in CI** (the automatic build) for the bundle of each route. Tejas's Web Platform team enforces it.
+- **Test on Savita's phone**: a cheap Android device on a slowed network.
 
 ## Security checklist
 
-- **Let JSX escape text.** Never build HTML strings from user input. ([Ch 15](#react-security))
-- **Sanitise** any HTML you must render with DOMPurify; prefer Markdown rendered to React elements.
-- **Validate URLs** before putting them in `href` or `src`: allow `https:` and known hosts only, never `javascript:`.
-- **Content Security Policy** with nonces; add **Trusted Types** where supported (React 19.3 supports them).
+- **Let JSX escape text** (show it as text, not code). Never build HTML strings from user input. ([Ch 15](#react-security))
+- **Clean** any HTML that you must render with DOMPurify. It is better to render Markdown to React elements.
+- **Check URLs** before you put them in `href` or `src`. Allow only `https:` and known hosts, never `javascript:`.
+- **Use a Content Security Policy** with nonces (one-time values). Add **Trusted Types** where supported (React 19.3 supports them).
 - **No tokens in localStorage.** Use httpOnly, Secure, SameSite cookies through a BFF.
-- **CSRF:** SameSite cookies plus origin checks; know what your framework already checks for Server Actions.
+- **CSRF** (a fake request sent from another site): use SameSite cookies plus origin checks. Know what your framework already checks for Server Actions.
 - **Server Functions are public endpoints:** authenticate, authorise and validate every input with Zod.
 - **Keep server-only code server-only** with the `server-only` package; never import secrets into Client Components.
 - **No secrets in the bundle.** `VITE_` and `NEXT_PUBLIC_` variables are public. Server secrets live in Key Vault.
 - **Patch fast.** After React2Shell, the patched React baselines were 19.0.4, 19.1.5 and 19.2.4; today, run the latest 19.3.x and Next.js 16.4.x patch.
 - **Supply chain:** a lockfile, `npm ci`, dependency alerts, an SBOM and review of new dependencies.
-- **A WAF rule is a stopgap,** not a fix. Patch and redeploy.
-- **Security headers** at Front Door or in `staticwebapp.config.json`: CSP, HSTS, `X-Content-Type-Options`, frame protections.
+- **A WAF (web application firewall) rule is only a short-term block,** not a fix. Patch and redeploy.
+- **Set security headers** at Front Door or in `staticwebapp.config.json`: CSP, HSTS, `X-Content-Type-Options`, frame protections.
 
 ## Accessibility checklist
 
-- **Semantic HTML first:** `button`, `a`, `label`, `nav`, `main`, headings in order. ([Ch 13](#react-a11y-design-system))
+- **Use semantic (meaningful) HTML first:** `button`, `a`, `label`, `nav`, `main`, headings in order. ([Ch 13](#react-a11y-design-system))
 - **Every input has a label**; use `useId` to connect labels, hints and errors.
 - **Keyboard works everywhere:** Tab order, Enter and Space on controls, Escape closes overlays, arrow keys in menus and listboxes.
-- **Visible focus**, never `outline: none` without a replacement.
-- **Manage focus** when dialogs open and close, and after route changes.
+- **Show which element has focus.** Never use `outline: none` without a replacement.
+- **Move focus correctly** when dialogs open and close, and after route changes.
 - **Headless primitives** (React Aria, Radix UI) for dropdowns, comboboxes, dialogs and tabs, following the WAI-ARIA Authoring Practices.
-- **Live regions** for changes users must hear: Drop prices, stock, chat mentions. Use `aria-live="polite"` unless it's urgent.
-- **Accessible errors:** linked with `aria-describedby`, announced, and focus moves to the first invalid field. ([Ch 10](#react-forms))
-- **Colour contrast** that meets WCAG, and never colour alone to carry meaning.
+- **Use live regions** for changes that users must hear: Drop prices, stock, chat mentions. Use `aria-live="polite"` unless it is urgent.
+- **Make errors accessible:** link them with `aria-describedby`, announce them, and move focus to the first wrong field. ([Ch 10](#react-forms))
+- **Use enough colour contrast** to meet WCAG (the web accessibility standard). Never use colour alone to show meaning.
 - **Respect `prefers-reduced-motion`**, including for `ViewTransition` animations.
 - **Language and direction:** set `lang`, and make layouts RTL-ready with logical CSS properties.
-- **Automated checks** with axe-core and `@axe-core/playwright` in CI, plus a manual screen-reader pass for key flows. ([Ch 14](#react-testing))
+- **Run automatic checks** with axe-core and `@axe-core/playwright` in CI. Also test key flows by hand with a screen reader. ([Ch 14](#react-testing))
 
 ## Commands you'll actually use
 
@@ -575,7 +581,7 @@ npm audit                                                  # known vulnerabiliti
 npx source-map-explorer "dist/assets/*.js"                 # what's inside a bundle (needs source maps)
 ```
 
-For React 18 to 19 and for Next.js majors, use the **official codemods** named in the React 19 upgrade guide and the Next.js upgrade guide. Command names change between releases, so copy them from the guides, not from a blog. ([Ch 17](#react-architecture))
+To move from React 18 to 19, or between major Next.js versions, use the **official codemods** (scripts that change code for you). The React 19 upgrade guide and the Next.js upgrade guide name them. Command names change between releases, so copy them from the guides, not from a blog. ([Ch 17](#react-architecture))
 
 ### Azure (check `--help` for your CLI version)
 
@@ -596,11 +602,24 @@ az containerapp up --name pulsestream-web --source .       # build and deploy a 
 | **19.3.0** | 9 September 2026 | `<ViewTransition>` stable, `addTransitionType`, Fragment refs stable, Trusted Types support, `<Context>` in Server Components | [4](#react-refs), [11](#react-performance), [15](#react-security) |
 | **19.3.1** | 14 October 2026 | The latest React. No React 20 has been announced | [17](#react-architecture) |
 
-**Removed in React 19** (fix these before upgrading): `propTypes` and `defaultProps` checks on function components, string refs, legacy context, and `ReactDOM.render` and `hydrate`. `react-test-renderer` is deprecated.
+**Removed in React 19** (fix these before you upgrade):
 
-**Security baselines:** React2Shell (CVE-2025-55182, 3 December 2025, CVSS 10.0) and its follow-ups (CVE-2025-55184, CVE-2025-67779 and CVE-2025-55183 on 11 December 2025; CVE-2026-23864 on 26 January 2026) hit the RSC packages `react-server-dom-webpack`, `-parcel` and `-turbopack`. The first patched versions were still exposed to the follow-ups, so the safe baseline moved. The patched baselines were 19.0.4, 19.1.5 and 19.2.4 and later releases. ([Ch 15](#react-security))
+- `propTypes` and `defaultProps` checks on function components
+- string refs
+- legacy context
+- `ReactDOM.render` and `hydrate`
 
-The same advisories in order:
+`react-test-renderer` is deprecated (it will be removed later).
+
+**Security baselines** (the lowest safe versions):
+
+- React2Shell is CVE-2025-55182 (3 December 2025, CVSS 10.0).
+- Follow-up problems were CVE-2025-55184, CVE-2025-67779 and CVE-2025-55183 on 11 December 2025, and CVE-2026-23864 on 26 January 2026.
+- They hit the RSC packages `react-server-dom-webpack`, `-parcel` and `-turbopack`.
+- The first fixed versions were still open to the follow-up problems, so the safe baseline moved.
+- The patched baselines were 19.0.4, 19.1.5 and 19.2.4 and later releases. ([Ch 15](#react-security))
+
+Here are the same security notices in time order:
 
 ```mermaid
 timeline
@@ -612,7 +631,7 @@ timeline
   Today : The latest 19.3.x and Next.js 16.4.x patch
 ```
 
-**Around React:** Next.js 16.4.x, Vite 8.4, Vitest 5.1, React Router 8.5.x, TanStack Query v5, TanStack Router v1, TanStack Virtual v3, Zod 4.6, React Hook Form v7 (v8 in beta), Zustand v5, Redux Toolkit 2.x, Tailwind CSS v4 and MSW v2. React is governed by the React Foundation (Linux Foundation) since 24 February 2026.
+**Around React:** Next.js 16.4.x, Vite 8.4, Vitest 5.1, React Router 8.5.x, TanStack Query v5, TanStack Router v1, TanStack Virtual v3, Zod 4.6, React Hook Form v7 (v8 in beta), Zustand v5, Redux Toolkit 2.x, Tailwind CSS v4 and MSW v2. The React Foundation (part of the Linux Foundation) has managed React since 24 February 2026.
 
 ## Sources
 

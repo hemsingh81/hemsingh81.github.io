@@ -7,23 +7,55 @@ summary: Why tapping "+" three times added one hoodie, why push never reached th
 
 ## In short
 
-A React component doesn't own variables that change over time. Every render gets a frozen **snapshot** of state, and `setState` asks React for a *new* render with a *new* snapshot. Once that clicks, three classic bugs disappear: **lost updates** (use updater functions), **invisible mutations** (create new objects and arrays) and **impossible UI states** (`useReducer` with discriminated unions). Plus: where state lives, what should never be state, and how to reset it on purpose.
+In a React component, you cannot keep changing normal variables over time. Every render gets a fixed **snapshot** (copy at one moment) of state. `setState` asks React for a *new* render with a *new* snapshot.
+
+Once you understand that, three common bugs disappear:
+
+- **lost updates**: use updater functions,
+- **changes React cannot see**: create new objects and arrays,
+- **impossible UI states**: use `useReducer` with discriminated unions.
+
+You also learn where state lives, what should never be state, and how to reset it on purpose.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| State | Data that a component remembers |
+| Snapshot | The fixed values that one render sees |
+| Render | React calls your component to work out the screen |
+| Setter | The function that asks for a new state value |
+| Batching | Doing several updates in one render |
+| Updater function | A function that gets the last value and returns the next |
+| Mutate | Change an object in place |
+| Immutable | Never changed; you make a new copy instead |
+| Stale closure | A function that still sees old values |
+| Derived value | A value you calculate from other data |
+| Reducer | A function that takes state and an action, and returns new state |
+| Action | An object that says what happened |
+| Discriminated union | A type where one field says which shape it is |
+| Idempotency key | An ID that stops a repeated request charging twice |
 
 ## The crisis
 
 **Month 3. A Friday evening. About 10,000 users.**
 
-Tonight is PulseStream's biggest Drop so far: Anushka Rathore's "Monsoon Hoodie", 500 pieces, at 20:00 sharp. **Mihir Agarwal**, three weeks into his first React job, built the stepper, cart and checkout in one sprint. It all worked on his laptop.
+Tonight is PulseStream's biggest Drop so far: Anushka Rathore's "Monsoon Hoodie", 500 pieces, at exactly 20:00. **Mihir Agarwal** is three weeks into his first React job. He built the stepper (the + and − buttons), cart and checkout in one sprint (short work period). It all worked on his laptop.
 
-**20:00:00.** The Drop opens. 3,800 viewers land on the page in the first minute, a record.
+**20:00:00.** The Drop opens. A record 3,800 viewers arrive on the page in the first minute.
 
-**20:00:41.** Kunal, in Pune, wants four hoodies: one for himself, three for his cousins. He taps "+" three times, fast. The counter goes from 1 to... **2**.
+**20:00:41.** Kunal, in Pune, wants four hoodies: one for himself and three for his cousins. He taps "+" three times, fast. The counter goes from 1 to... **2**.
 
-**20:02.** "The plus button is broken" tickets start arriving. By 20:20 there are **64**.
+**20:02.** "The plus button is broken" support tickets start to arrive. By 20:20 there are **64**.
 
-**20:04.** Viewers tap "Add to cart" and see the green "Added!" toast, but the cart badge stays at **0**. So they tap again. Then Kunal types a coupon code, and the badge suddenly jumps to **3**. Ghost items.
+**20:04.** Viewers tap "Add to cart" and see the green "Added!" message, but the number on the cart icon stays at **0**. So they tap again. Then Kunal types a coupon code, and the number suddenly jumps to **3**. These are "ghost" items.
 
-**20:07.** The scary one. One phone shows three things that can't all be true: a spinner, a red banner and a Pay button that still glows green. On checkout, some viewers see a spinner **and** a red "Payment failed" banner at once, and the Pay button stays enabled while the spinner turns. **214** viewers tap Pay twice. Sid (Siddharth Nair, backend engineer #1) sends an **idempotency key** with every PayFlex payment, a lesson from [the Drops checkout case study](#sd-case-flash-sale), so nobody is charged twice. But **11** orders end up paid at PayFlex while the screen says "Payment failed".
+**20:07.** This is the frightening one. One phone shows three things that cannot all be true: a loading spinner, a red error message and a Pay button that is still green.
+
+- On checkout, some viewers see a spinner **and** a red "Payment failed" message together.
+- The Pay button stays usable while the spinner turns. **214** viewers tap Pay twice.
+- Sid (Siddharth Nair, backend engineer #1) sends an **idempotency key** (an ID that marks one payment) with every PayFlex payment. This is a lesson from [the Drops checkout case study](#sd-case-flash-sale). So nobody is charged twice.
+- But **11** orders end up paid at PayFlex while the screen says "Payment failed".
 
 **20:31.** Tejas Iyengar, the senior React developer, joins the call.
 
@@ -31,9 +63,9 @@ Tonight is PulseStream's biggest Drop so far: Anushka Rathore's "Monsoon Hoodie"
 >
 > **Mihir:** "It's one line: `setQty(qty + 1)`. How can a line that simple be wrong?"
 >
-> **Tejas:** "It isn't wrong. It's answering a different question from the one you asked."
+> **Tejas:** "It is not wrong. It answers a different question from the one that you asked."
 
-Mihir's three pieces of code:
+Here are Mihir's three pieces of code:
 
 ```tsx
 // Bug 1: the stepper checks stock before showing a bigger number
@@ -49,33 +81,33 @@ function addToCart(line: CartLine) {
 }
 ```
 
-Bug 3, checkout, had nine `useState` booleans (`isLoading`, `isSubmitting`, `isSuccess`, `isError`, `isRetrying`, `hasPaymentError`, `isValidating`, `isPaymentSheetOpen`, `showConfirmation`). That's **512** combinations for about **four** real states. One forgotten `setIsError(false)` in the retry path showed viewers one of the other 508.
+Bug 3, checkout, had nine `useState` booleans (`isLoading`, `isSubmitting`, `isSuccess`, `isError`, `isRetrying`, `hasPaymentError`, `isValidating`, `isPaymentSheetOpen`, `showConfirmation`). That gives **512** combinations for about **four** real states. In the retry path, one `setIsError(false)` was forgotten. So viewers saw one of the other 508 combinations.
 
 **Monday, 10:00. The post-mortem.**
 
 > **Ira Deshpande (CTO):** "Three bugs in one sprint. Do we need more QA?"
 >
-> **You:** "We need one mental model. All three come from treating state like an ordinary variable. In React, state is a **snapshot**. You don't change it; you ask React for a new one."
+> **You:** "We need one way of thinking. All three bugs come from treating state like a normal variable. In React, state is a **snapshot**. You do not change it. You ask React for a new one."
 >
 > **Mihir:** "So I wrote three bugs that are really one bug."
 >
-> **Tejas:** "Three of the most common React bugs there are. I wrote all three in my first year."
+> **Tejas:** "They are three of the most common React bugs. I wrote all three in my first year."
 
-> **Aha!** `qty` is not a box holding the latest count. It's a **constant** for one render. The handler that ran at 20:00:41 was created in a render where `qty` was 1, and it sees 1 forever.
+> **Aha!** `qty` is not a box that holds the latest count. It is a **constant** for one render. The handler that ran at 20:00:41 was created in a render where `qty` was 1, and it will always see 1.
 
 ## How it works in plain English
 
 ### 1. State is a snapshot: the photograph analogy
 
-**In plain English:** inside one render, state never changes. `qty` is a constant React handed to that call of your function; to show something else, you ask React to call it again.
+**In plain English:** inside one render, state never changes. `qty` is a constant that React gave to that one call of your function. To show something else, you ask React to call the function again.
 
-Think of each render as a **photograph**. When React renders your component, it calls your function, and everything inside that call is captured in the photo: the props, the state values, the JSX and **every event handler** you create.
+Think of each render as a **photo**. When React renders your component, it calls your function. Everything inside that call is in the photo: the props, the state values, the JSX and **every event handler** that you create.
 
-A handler created during render #1 sees render #1's state forever, even if it runs 300 ms later. Calling `setQty` doesn't edit the photo. It asks React to take a **new** photo with a new value.
+A handler created during render #1 sees the state of render #1 for ever, even if it runs 300 ms later. Calling `setQty` does not edit the photo. It asks React to take a **new** photo with a new value.
 
-Where the analogy breaks: a photo is a copy, but objects inside a snapshot are **shared**. Mutate one and you scribble on every photo holding it: the ghost cart in section 6.
+The example is not perfect. A photo is a copy, but objects inside a snapshot are **shared**. If you change one, you change it in every snapshot that holds it. That causes the ghost cart in section 6.
 
-The smallest version of the bug, a "+3 bundle" button:
+Here is the smallest form of the bug, a "+3 bundle" button:
 
 ```tsx
 function BundleButton() {
@@ -92,9 +124,9 @@ function BundleButton() {
 }
 ```
 
-Substitute the snapshot value, exactly as React sees it: `setQty(1 + 1)` three times. Three requests for "2" are still "2".
+Put the snapshot value into the code, just as React sees it: `setQty(1 + 1)` three times. Three requests for "2" still give "2".
 
-Mihir's stepper is a sneakier version. Nothing set state **before** the `await`, so React had no reason to re-render between Kunal's taps, and all three taps ran handlers from the same photograph:
+Mihir's stepper has a more hidden form of the same bug. Nothing set state **before** the `await`. So React had no reason to render again between Kunal's taps. All three taps ran handlers from the same photo:
 
 ```mermaid
 sequenceDiagram
@@ -117,22 +149,22 @@ sequenceDiagram
   Note over R: final qty is 2, Kunal wanted 4
 ```
 
-> **Try this yourself:** Paste `BundleButton` into a sandbox and click once: you get 2. Change the three calls to `setQty(q => q + 1)`: you get 4. Then add `await new Promise((r) => setTimeout(r, 500))` before a single `setQty(qty + 1)` and tap three times fast.
+> **Try this yourself:** Paste `BundleButton` into an online code sandbox and click once: you get 2. Change the three calls to `setQty(q => q + 1)`: you get 4. Then add `await new Promise((r) => setTimeout(r, 500))` before a single `setQty(qty + 1)` and tap three times fast.
 
-> **Watch out!** This is a **stale closure**. A closure is a function that remembers the variables around it when it was created, and every handler closes over one render's snapshot. [Chapter 5](#react-effects) meets the same bug inside effects and timers.
+> **Watch out!** This is a **stale closure**. A closure is a function that remembers the variables around it from the time it was created. Every handler keeps the snapshot of one render. [Chapter 5](#react-effects) shows the same bug inside effects and timers.
 
-> **Boundary check:** the snapshot covers props, state and what you compute from them. Refs (`ref.current`), module variables and the DOM are live and shared across renders, which is why they're useful escape hatches and why changing them never triggers a render.
+> **Limits:** the snapshot covers props, state and values that you calculate from them. Refs (`ref.current`), variables outside the component and the DOM are live and shared between renders. That is why they are useful escape routes, and why changing them never causes a render.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **A long-lived callback** (a WebSocket `onmessage` set once) keeps its first render's snapshot forever. Use an updater, or `useEffectEvent` ([Chapter 5 · useEffectEvent](#react-effects/h-8-useeffectevent-separating-react-to-this-from-read-this)).
-- **Strict Mode logs twice** in development, but both logs show the same snapshot. That's React checking purity, not the bug.
+- **A callback that lives a long time** (a WebSocket `onmessage` that you set once) keeps the snapshot of its first render for ever. Use an updater, or `useEffectEvent` ([Chapter 5 · useEffectEvent](#react-effects/h-8-useeffectevent-separating-react-to-this-from-read-this)).
+- **Strict Mode logs twice** in development, but both logs show the same snapshot. That is React checking purity, not the bug.
 
 ### 2. Where React actually keeps the value
 
-**In plain English:** React, not your function, remembers state: one slot per hook call, for each place the component appears, handed back in the same order every render.
+**In plain English:** React remembers state, not your function. There is one memory slot for each hook call, for each place where the component appears. React gives the slots back in the same order on every render.
 
-If `qty` is a `const` inside a function that runs and finishes, where does the real value live? **Outside your function**, on the component's place in the tree: the **Fiber** node from [Chapter 1](#react-how-it-works). Each hook call gets a memory slot, matched **by call order**:
+`qty` is a `const` inside a function that runs and then ends. So where is the real value? It is **outside your function**, at the component's place in the tree: the **Fiber** node from [Chapter 1](#react-how-it-works). Each hook call gets a memory slot, matched **by call order**:
 
 ```text
 Your component function: runs, returns JSX, forgets it all
@@ -143,23 +175,23 @@ React's memory for DropPurchasePanel at this tree spot
   slot 2: size  = "M"    pending updates: []
 ```
 
-Two consequences:
+This means two things:
 
-1. **Hooks must run in the same order every render**, never inside conditions or loops (the rules of hooks, [Chapter 6](#react-custom-hooks)).
-2. **State belongs to a position in the tree**, not to the component's code. Render a component in two places and you get two memories; remove it and its memory is gone. Section 11 uses this to reset state on purpose.
+1. **Hooks must run in the same order on every render**, never inside conditions or loops (the rules of hooks, [Chapter 6](#react-custom-hooks)).
+2. **State belongs to a place in the tree**, not to the component's code. Show a component in two places and you get two memories. Remove it and its memory is lost. Section 11 uses this to reset state on purpose.
 
-**The everyday analogy:** a theatre cloakroom that returns items strictly by ticket number. Skip the coat one night (a hook inside an `if`) and you're handed your bag where the coat should be.
+**An everyday example:** a theatre coat room that returns items only by ticket number, in order. If you do not hand in your coat one night (a hook inside an `if`), you get your bag where the coat should be.
 
-**A real-life worked example.** In review the week after the Drop, Mihir's new sold-out screen put `if (drop.stockLeft === 0) return <SoldOut />;` **above** `useState(size)`. Tejas asked what happens when stock hits zero mid-Drop: one hook fewer than last render, so React throws "Rendered fewer hooks than expected" and the panel crashes for everyone watching. The early return moved below the hooks, and the `react-hooks` ESLint rule now catches it.
+**A worked example.** In code review the week after the Drop, Tejas looks at Mihir's new sold-out screen. It puts `if (drop.stockLeft === 0) return <SoldOut />;` **above** `useState(size)`. Tejas asks what happens when stock reaches zero during a Drop. There is one hook fewer than in the last render. So React throws "Rendered fewer hooks than expected", and the panel crashes for every viewer. Mihir moved the early return below the hooks. The `react-hooks` ESLint rule now catches this mistake.
 
-> **Boundary check:** "position" means the **React** tree, not the DOM. A portal keeps its state while rendering elsewhere in the page, and `{isVip ? <Stepper /> : <Stepper />}` shares one memory across both branches unless the keys differ.
+> **Limits:** "place" means the place in the **React** tree, not in the DOM. A portal keeps its state while it appears elsewhere on the page. `{isVip ? <Stepper /> : <Stepper />}` uses one memory for both choices, unless the keys are different.
 
 
 ### 3. What `setState` does: trigger, render, commit
 
-**In plain English:** a set call is a request, not an assignment. React lets your handler finish, calls your component again, works out what changed and only then touches the screen.
+**In plain English:** a set call is a request, not an immediate change. React lets your handler finish. Then it calls your component again, works out what changed, and only then changes the screen.
 
-A set function changes nothing immediately. It **queues** an update and **schedules** a render:
+A set function changes nothing at once. It **adds an update to a queue** (waiting line) and **plans** a render:
 
 ```mermaid
 flowchart TB
@@ -172,22 +204,22 @@ flowchart TB
   G -.->|"after paint"| H["Effects run"]
 ```
 
-React's docs call these **trigger, render, commit**. Rendering must be **pure**: no DOM writes, no network calls, no mutating existing objects. One fact matters here: **your handler finishes completely before the next render starts**, which is why `console.log(qty)` after a set call prints the old value.
+React's docs call these **trigger, render, commit**. Rendering must be **pure**: no DOM writes, no network calls, no changing existing objects. One fact matters here: **your handler finishes completely before the next render starts**. That is why `console.log(qty)` after a set call shows the old value.
 
-**The everyday analogy:** a restaurant. The waiter takes the order (trigger), the kitchen cooks the table's food (render), and the runner sets every plate down at once (commit). Where the analogy breaks: React may cook a dish, bin it and cook it again (Strict Mode, an interrupted render), so the kitchen must do nothing that can't be repeated.
+**An everyday example:** a restaurant. The waiter takes the order (trigger), the kitchen cooks the food for the table (render), and another worker puts all the plates down at once (commit). The example is not perfect. React may cook a dish, throw it away and cook it again (Strict Mode, an interrupted render). So the kitchen must do nothing that cannot be repeated.
 
-When Kunal taps "+" on the fixed stepper, the commit changes exactly two text nodes, the number and the total; the video and chat are untouched.
+When Kunal taps "+" on the fixed stepper, the commit changes exactly two pieces of text, the number and the total. The video and chat are not touched.
 
-> **Boundary check:** render is not paint. A render that produces the same output commits nothing, and layout measurement belongs in `useLayoutEffect` ([Chapter 4](#react-refs)), never in the render body.
+> **Limits:** render is not the same as drawing the screen. A render that gives the same output commits nothing. Measure layout in `useLayoutEffect` ([Chapter 4](#react-refs)), never in the render body.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Setting state after unmount** is a silent no-op since React 18. The late response goes nowhere, but the request still ran; cancel it in an effect cleanup ([Chapter 5](#react-effects)).
-- **Setting another component's state during render** fails with "Cannot update a component while rendering a different component". Move it to a handler or an effect.
+- **Setting state after the component is removed** does nothing and shows no message, since React 18. The late response goes nowhere, but the request still ran. Cancel it in an effect cleanup ([Chapter 5](#react-effects)).
+- **Setting another component's state during render** fails with "Cannot update a component while rendering a different component". Move the call to a handler or an effect.
 
 ### 4. Batching: the waiter takes the whole order
 
-A good waiter doesn't run to the kitchen after each dish. They wait until the whole table has ordered. React does the same: it waits until your event handler has finished, then processes all queued updates in **one** render. That's **batching**.
+A good waiter does not run to the kitchen after each dish. They wait until the whole table has ordered. React does the same. It waits until your event handler has finished, then handles all waiting updates in **one** render. That is **batching**.
 
 ```tsx
 function handleAddToCart() {
@@ -197,7 +229,7 @@ function handleAddToCart() {
 } // one render, one commit
 ```
 
-Since **React 18**, batching is **automatic everywhere** with `createRoot` (which React 19 requires): inside promises, after `await`, in `setTimeout` and in native event listeners. Before React 18, only updates inside React's own event handlers were batched, so an `await` caused one render per set call.
+Since **React 18**, batching happens **automatically everywhere** with `createRoot` (which React 19 requires). This includes promises, code after `await`, `setTimeout` and native event listeners. Before React 18, only updates inside React's own event handlers were batched. So after an `await`, each set call caused its own render.
 
 PulseStream's "Add to cart" handler sets three values:
 
@@ -208,14 +240,14 @@ PulseStream's "Add to cart" handler sets three values:
 
 Two details:
 
-- React **doesn't batch across separate intentional events**: each click is handled on its own. That's why quick taps on a plain `setQty(qty + 1)` button usually work; Mihir's `await` put three taps inside one snapshot.
-- To update the DOM **before** the next line runs, `flushSync` from `react-dom` forces a synchronous render: an escape hatch with a cost ([Chapter 4](#react-refs)).
+- React **does not batch across separate events that the user means**. Each click is handled on its own. That is why fast taps on a simple `setQty(qty + 1)` button usually work. Mihir's `await` put three taps inside one snapshot.
+- To update the DOM **before** the next line runs, use `flushSync` from `react-dom`. It forces a render at once. It is an escape route and has a cost ([Chapter 4](#react-refs)).
 
-> **Boundary check:** batching decides **how many renders** you get, not **what values you see**: the handler still reads the old snapshot. Upgrading a legacy root changes render counts, so tests asserting "rendered three times" break, and code that read the DOM between two set calls now sees the old DOM.
+> **Limits:** batching decides **how many renders** you get, not **what values you see**. The handler still reads the old snapshot. If you upgrade a legacy root, the number of renders changes. So tests that expect "rendered three times" fail. Code that read the DOM between two set calls now sees the old DOM.
 
 ### 5. The update queue and updater functions
 
-**The everyday analogy:** slips handed to a bank clerk. Three "set my balance to ₹500" slips leave ₹500; three "add ₹100" slips stack up. The clerk works through them at the next render, so you can't read the result inside your handler.
+**An everyday example:** you give notes to a bank clerk. Three notes that say "set my balance to ₹500" leave ₹500. Three notes that say "add ₹100" add up. The clerk handles them at the next render, so you cannot read the result inside your handler.
 
 You can pass a set function a **value** or a **function**:
 
@@ -224,7 +256,7 @@ setQty(qty + 1);       // "replace with this value"
 setQty((q) => q + 1);  // "compute the next value from the previous one"
 ```
 
-The function form is an **updater function**. React queues both kinds, and during the next render it walks the queue in order, feeding each step's result into the next.
+The function form is an **updater function**. React puts both kinds in a queue. During the next render, it goes through the queue in order and passes each result to the next step.
 
 **Trace 1: three replacements, starting at `qty = 1`.**
 
@@ -234,7 +266,7 @@ The function form is an **updater function**. React queues both kinds, and durin
 | replace with `1 + 1` | 2 | 2 |
 | replace with `1 + 1` | 2 | 2 |
 
-Final value: **2**. Each "replace" ignores what came before it.
+The final value is **2**. Each "replace" ignores what came before it.
 
 **Trace 2: three updaters, starting at `qty = 1`.**
 
@@ -244,50 +276,50 @@ Final value: **2**. Each "replace" ignores what came before it.
 | `q => q + 1` | 2 | 3 |
 | `q => q + 1` | 3 | 4 |
 
-Final value: **4**. Each updater receives the previous step's result, not the snapshot.
+The final value is **4**. Each updater gets the result of the step before, not the snapshot.
 
-The two mix. react.dev's classic example, starting at 0: `setNumber(number + 5)`, then `setNumber(n => n + 1)`, then `setNumber(42)`, gives 5, then 6, then **42**.
+You can mix the two. Here is the classic example from react.dev, starting at 0. `setNumber(number + 5)`, then `setNumber(n => n + 1)`, then `setNumber(42)` gives 5, then 6, then **42**.
 
 Rules for updaters:
 
-- **Use one whenever the next value depends on the previous one**: rapid events, async code, intervals, callbacks passed to children. Using one everywhere is harmless.
-- **Keep it pure.** Strict Mode calls updaters **twice** in development to catch impurities (never in production).
+- **Use an updater when the next value depends on the last one**: fast events, async code, intervals, callbacks passed to children. Using one everywhere does no harm.
+- **Keep it pure.** Strict Mode calls updaters **twice** in development to find impure ones (never in production).
 - **Name the argument after the state**: `q`, `c` for cart, or `prev`.
 
-Applied to Mihir's stepper, the one-word fix is `setQty((q) => q + 1)`. The *real* fix also removes the per-tap API call, as the production code shows.
+For Mihir's stepper, the one-word fix is `setQty((q) => q + 1)`. The *real* fix also removes the API call on every tap, as the production code shows.
 
-> **Boundary check:** an updater sees the latest queued value of **its own** state only. `setTotal((t) => t + qty)` still reads `qty` from the snapshot, and an updater that mutates and returns the same object (`c.lines.push(line); return c;`) is the ghost cart again. Values that move together belong in a reducer (section 13).
+> **Limits:** an updater sees the latest waiting value of **its own** state only. `setTotal((t) => t + qty)` still reads `qty` from the snapshot. An updater that changes and returns the same object (`c.lines.push(line); return c;`) is the ghost cart again. Values that change together belong in a reducer (section 13).
 
-> **Mini-challenge:** `qty` is 1. A handler runs `setQty(q => q + 1)` and then `setQty(qty + 1)`. What's on screen after the render?
+> **Mini-challenge:** `qty` is 1. A handler runs `setQty(q => q + 1)` and then `setQty(qty + 1)`. What is on screen after the render?
 
 <details><summary>Answer</summary>
 
-**2.** The updater turns 1 into 2. Then "replace with `qty + 1`" uses the snapshot (`1 + 1`) and replaces the 2 with 2. A plain value ignores everything queued before it.
+**2.** The updater turns 1 into 2. Then "replace with `qty + 1`" uses the snapshot (`1 + 1`) and replaces 2 with 2. A plain value ignores everything that waits before it.
 
 </details>
 
-> **Mini-challenge:** The Drop countdown uses `setInterval(() => setSeconds(seconds - 1), 1000)` inside an effect that runs once. It shows 59 and stays there. Why, and what's the smallest fix?
+> **Mini-challenge:** The Drop countdown uses `setInterval(() => setSeconds(seconds - 1), 1000)` inside an effect that runs once. It shows 59 and stays there. Why, and what is the smallest fix?
 
 <details><summary>Answer</summary>
 
-The interval callback was created in the first render, where `seconds` was 60, so it calls `setSeconds(60 - 1)` every second forever. Use an updater: `setSeconds(s => s - 1)`. [Chapter 5](#react-effects) covers timers and effects in depth.
+The interval callback was created in the first render, where `seconds` was 60. So every second it calls `setSeconds(60 - 1)`, for ever. Use an updater: `setSeconds(s => s - 1)`. [Chapter 5](#react-effects) explains timers and effects fully.
 
 </details>
 
 ### 6. Same object, no render: the `Object.is` bail-out
 
-**The everyday analogy:** a library returns desk scans the barcode, not the pages. Return the book with three pages torn out and nobody notices until the next reader opens it. That's the ghost cart: the damage surfaces later, for someone else.
+**An everyday example:** a library return desk scans the barcode, not the pages. You return a book with three pages torn out. Nobody notices until the next reader opens it. That is the ghost cart: the damage appears later, to someone else.
 
-Now Mihir's cart. When you call a set function, React compares the new value with the current one using **`Object.is`** (almost the same as `===`). If they're the same, React can skip re-rendering the component and its children. For objects and arrays, "the same" means **the same reference**, not "the same contents".
+Now look at Mihir's cart. When you call a set function, React compares the new value with the current one using **`Object.is`** (almost the same as `===`). If they are the same, React can skip rendering the component and its children. For objects and arrays, "the same" means **the same reference** (the very same object), not "the same contents".
 
 ```tsx
 cart.lines.push(line); // mutates the array React already holds
 setCart(cart);         // Object.is(cart, cart) is true → "nothing changed"
 ```
 
-React skipped the render, so the badge stayed at 0. But the array really *had* changed, because Mihir mutated it in place. The next time anything else re-rendered the header (Kunal typing a coupon code), it read the mutated array and showed 3. Ghost items aren't ghosts; they're **mutations surfacing late**.
+React skipped the render, so the number stayed at 0. But the array really *had* changed, because Mihir changed it in place. Later, something else caused the header to render again (Kunal typed a coupon code). It then read the changed array and showed 3. The ghost items are real: they are **changes in place that appear late**.
 
-The ghost items, in time order:
+Here are the ghost items, in time order:
 
 ```mermaid
 sequenceDiagram
@@ -306,28 +338,28 @@ sequenceDiagram
   B-->>K: reads the mutated array and shows 3
 ```
 
-Mutation breaks more than one render:
+Changing objects in place breaks more than one render:
 
-- `memo`, `useMemo` and `useCallback` compare references, so a mutated object looks unchanged ([Chapter 11](#react-performance)).
-- **React Compiler 1.0** assumes props and state are immutable, one of the Rules of React.
-- React may render a component, pause and render again; a mutating first render changes the world for the second.
+- `memo`, `useMemo` and `useCallback` compare references, so a changed object looks the same ([Chapter 11](#react-performance)).
+- **React Compiler 1.0** expects that props and state are never changed. This is one of the Rules of React.
+- React may render a component, pause and render again. If the first render changed something, the second render sees a different world.
 
 > **Aha!** Treat everything in state as **read-only**. You never change state; you **replace** it. A new reference is how you tell React "this changed".
 
-> **Boundary check:** the bail-out is an optimisation, not a promise; React may still call your component once before skipping its children. And a new object with identical contents always re-renders.
+> **Limits:** skipping the render is a speed improvement, not a promise. React may still call your component once before it skips the children. And a new object with the same contents always renders again.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`Object.is` isn't quite `===`:** `NaN` equals `NaN`, but `0` and `-0` differ, so a discount rounding to `-0` re-renders for nothing. Normalise numbers first.
-- **Dates, Maps and Sets mutate in place** (`d.setDate`, `m.set`). Copy first: `new Date(d)`, `new Map(m)`.
+- **`Object.is` is not exactly `===`.** `NaN` equals `NaN`, but `0` and `-0` are different. So a discount that rounds to `-0` renders again for nothing. Clean up numbers first.
+- **Dates, Maps and Sets can be changed in place** (`d.setDate`, `m.set`). Copy first: `new Date(d)`, `new Map(m)`.
 
 ### 7. Immutable updates for objects and arrays
 
-**The everyday analogy:** a family tree on paper. To add a cousin, you redraw only the branch from the grandparents down and tape it over the old one; every other branch is the same paper.
+**An everyday example:** a family tree on paper. To add a cousin, you draw again only the branch from the grandparents down and tape it over the old one. Every other branch is the same paper.
 
-"Immutable" sounds heavy. In practice it's a handful of JavaScript patterns.
+"Immutable" sounds difficult. In practice, it is a few JavaScript patterns.
 
-**Objects: spread and override.** Copy every level you touch:
+**Objects: spread and override** (copy all fields, then replace some). Copy every level that you change:
 
 ```tsx
 setDrop((d) => ({
@@ -339,11 +371,11 @@ setDrop((d) => ({
 }));
 ```
 
-Untouched branches keep their references (**structural sharing**), so memoised children can skip work.
+Branches that you did not change keep their references (**structural sharing**, reusing the old parts). So memoised children can skip work.
 
-**A real-life worked example.** Kunal bumps line 2 of a three-line cart. React gets a new cart, a new `lines` array and a new line 2; lines 1 and 3 are the same objects, so their memoised rows skip rendering and only row 2 and the totals redraw.
+**A worked example.** Kunal increases line 2 of a cart with three lines. React gets a new cart, a new `lines` array and a new line 2. Lines 1 and 3 are the same objects. So their memoised rows skip rendering, and only row 2 and the totals are drawn again.
 
-**Arrays: prefer methods that return a new array.**
+**Arrays: choose methods that return a new array.**
 
 | Goal | Avoid (mutates) | Prefer (new array) |
 |---|---|---|
@@ -354,11 +386,11 @@ Untouched branches keep their references (**structural sharing**), so memoised c
 
 `toSorted`, `toReversed`, `toSpliced` and `with` are ES2023 non-mutating methods, available in modern browsers (check MDN for older targets).
 
-**The shallow-copy trap.** `const lines = [...cart.lines]; lines[0].qty += 1;` creates a new array but mutates the **same** line object. Copy the item you change too.
+**The shallow-copy trap.** A shallow copy copies only the top level. `const lines = [...cart.lines]; lines[0].qty += 1;` creates a new array but changes the **same** line object. Copy the item that you change too.
 
-> **Watch out!** "Just `structuredClone` the whole state and mutate the copy" is a poor default. It gives **every** nested object a new reference (so every memoised child re-renders), its cost grows with the whole state, and it throws on functions and DOM nodes. Fine for a one-off deep copy such as an undo snapshot; not a way to update state.
+> **Watch out!** "Just `structuredClone` the whole state and change the copy" is a poor normal choice. It gives **every** nested object a new reference, so every memoised child renders again. Its cost grows with the size of the whole state. It also throws on functions and DOM nodes. It is fine for a single deep copy, such as an undo snapshot. It is not a way to update state.
 
-**Immer: write mutations, get immutable updates.** For deeply nested updates, [Immer](https://immerjs.github.io/immer/) lets you "mutate" a **draft** (a JavaScript Proxy that records changes) and produces a new, structurally shared object. The `use-immer` package wraps it in a hook:
+**Immer: write changes, get new copies.** For deeply nested updates, [Immer](https://immerjs.github.io/immer/) lets you "change" a **draft** (a JavaScript Proxy that records your changes). It then creates a new object that reuses unchanged parts. The `use-immer` package wraps it in a hook:
 
 ```tsx
 import { useImmer } from "use-immer";
@@ -374,20 +406,20 @@ function addHoodie(line: NewCartLine) {
 }
 ```
 
-There's also `produce` for reducers and `useImmerReducer`. In a recipe, either mutate the draft **or** return a new value, not both. Immer freezes its output by default, so later mutation fails loudly (check its docs for your version).
+There is also `produce` for reducers, and `useImmerReducer`. Inside the Immer function, either change the draft **or** return a new value, not both. By default Immer freezes (locks) its output, so a later change fails with an error (check its docs for your version).
 
-> **Boundary check:** each change copies every array on its path, O(n) in its length. Fine for a cart; wasteful for a 50,000-row table updated ten times a second, where normalised IDs in a store fit better ([Chapter 7](#react-context-state)).
+> **Limits:** each change copies every array on its path, and the cost grows with the array length (O(n)). That is fine for a cart. It is wasteful for a table with 50,000 rows that updates ten times a second. There, a store with items saved by ID fits better ([Chapter 7](#react-context-state)).
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Spreading a class instance** copies its fields but drops its methods. Keep state as plain data.
-- **`Object.freeze` is shallow:** freezing the cart doesn't freeze its lines. The `readonly` types in the production code catch deep mutation at compile time.
+- **Spreading a class instance** copies its fields but loses its methods. Keep state as plain data.
+- **`Object.freeze` is shallow:** freezing the cart does not freeze its lines. The `readonly` types in the production code catch deep changes at compile time.
 
 ### 8. Lazy initial state
 
-**The everyday analogy:** unpacking on moving day. You do it once; `useState(loadCartFromStorage())` unpacks every box every morning and throws the contents away.
+**An everyday example:** unpacking after you move house. You do it once. `useState(loadCartFromStorage())` unpacks every box every morning and then throws the things away.
 
-The argument to `useState` is only used on the **first** render, but JavaScript still **evaluates** it every render:
+React uses the argument of `useState` only on the **first** render. But JavaScript still **calculates** it on every render:
 
 ```tsx
 const [cart, setCart] = useState(loadCartFromStorage());  // parses storage on EVERY render
@@ -395,17 +427,17 @@ const [cart, setCart] = useState(loadCartFromStorage);    // React calls it once
 const [cart, setCart] = useState(() => loadCart("web"));  // same, with arguments
 ```
 
-Passing a function makes it an **initializer**. Keep it pure; Strict Mode calls it twice in development. One gotcha: to **store** a function in state, wrap it (`useState(() => myFormatter)`), because React treats a bare function as an initializer or updater.
+If you pass a function, it becomes an **initialiser** (a function that makes the first value). Keep it pure; Strict Mode calls it twice in development. One surprise: to **store** a function in state, wrap it (`useState(() => myFormatter)`), because React treats a plain function as an initialiser or updater.
 
-> **Boundary check:** "once" means once **per mount**. A remount by a new `key` (section 11) runs the initializer again. With server rendering, `sessionStorage` doesn't exist, so `loadCart` returns an empty cart on the server and a full one in the browser: a hydration mismatch. After the move to Next.js ([Chapter 12](#react-server-components)), the cart is read after hydration.
+> **Limits:** "once" means once **per mount** (each time the component is created). A new `key` (section 11) creates it again and runs the initialiser again. With server rendering, `sessionStorage` does not exist. So `loadCart` returns an empty cart on the server and a full one in the browser. This is a hydration mismatch (server and browser HTML differ). After the move to Next.js ([Chapter 12](#react-server-components)), the app reads the cart after hydration.
 
 ### 9. Where state lives: colocate, lift, one source of truth
 
-**The everyday analogy:** a shared flat's shopping list. If every flatmate keeps their own, the milk gets bought three times. One list on the kitchen whiteboard fixes it; pin it in the building's lobby and every neighbour walks past it for nothing, which is state lifted too high.
+**An everyday example:** a shopping list in a shared flat. If every flatmate keeps their own list, someone buys milk three times. One list on the kitchen board fixes it. If you put the list in the building's entrance hall, every neighbour walks past it for no reason. That is state moved too high.
 
-**Colocate.** Keep state as close as possible to where it's used. The coupon field's text belongs in the coupon component, not in `App`. Local state is easier to reason about and re-renders less of the tree.
+**Colocate** (keep close). Keep state as near as possible to where it is used. The text of the coupon field belongs in the coupon component, not in `App`. Local state is easier to understand and renders less of the tree.
 
-**Lift when you must share.** When siblings need the same value, move it to their **closest common parent** and pass the value and a setter down. On the Drop page, the stepper changes `qty` and the price line shows `qty × price`:
+**Lift** (move up) when you must share. When siblings need the same value, move it to their **closest shared parent** and pass the value and a setter down. On the Drop page, the stepper changes `qty` and the price line shows `qty × price`:
 
 ```mermaid
 flowchart TB
@@ -419,22 +451,22 @@ flowchart TB
   S -.->|"calls onValueChange"| P
 ```
 
-**One source of truth.** Each piece of data has exactly **one** owner; everyone else gets it as props. A stepper that keeps its own copy of `qty` *and* reports changes upward has two sources of truth, and they will drift. That's the line between **controlled** components (value from the parent) and **uncontrolled** ones (own state, perhaps seeded by `defaultValue`); [Chapter 10](#react-forms) goes further.
+**One source of truth.** Each piece of data has exactly **one** owner. Everyone else gets it as props. A stepper that keeps its own copy of `qty` *and* reports changes upward has two sources of truth, and they will become different. That is the difference between **controlled** components (value from the parent) and **uncontrolled** ones (own state, maybe started from `defaultValue`). [Chapter 10](#react-forms) explains more.
 
-> **Watch out!** When the "closest common parent" is ten levels up, you're **prop drilling**. Composition, Context and external stores fix that in [Chapter 7](#react-context-state).
+> **Watch out!** When the "closest shared parent" is ten levels up, you are **prop drilling** (passing props through many layers). [Chapter 7](#react-context-state) fixes that with composition, Context and external stores.
 
-> **Boundary check:** when a parent's state changes, its children re-render by default. Lift `qty` to `DropPurchasePanel` and only the panel redraws; lift it to `App` and every tap re-renders the video and chat unless they're memoised ([Chapter 11](#react-performance)).
+> **Limits:** when a parent's state changes, its children render again by default. Move `qty` up to `DropPurchasePanel`, and only the panel is drawn again. Move it up to `App`, and every tap renders the video and chat again, unless they are memoised ([Chapter 11](#react-performance)).
 
-**Edge cases and exceptions:**
+**Special cases:**
 
 - **A `value` with no `onChange`** makes an input read-only, and React warns. Pass both, or use `defaultValue`.
-- **Starting with `value={undefined}`** and later passing a string flips an input from uncontrolled to controlled, with a warning. Initialise text state with `""`.
+- **If you start with `value={undefined}`** and later pass a string, the input changes from uncontrolled to controlled, with a warning. Start text state with `""`.
 
 ### 10. Derived state: compute it, don't store it
 
-**The everyday analogy:** your bank balance is the sum of your transactions. A bank that also wrote it on a sticky note would one day show two numbers.
+**An everyday example:** your bank balance is the sum of your payments in and out. A bank that also wrote the balance on a sticky note would one day show two numbers.
 
-The most common state bug after mutation is **duplication**: storing something you could calculate.
+The most common state bug after changing in place is **duplication**: storing something that you could calculate.
 
 ```tsx
 // ❌ Two sources of truth, synced by an effect
@@ -449,9 +481,9 @@ const [cart, setCart] = useState(emptyCart);
 const itemCount = cart.lines.reduce((n, l) => n + l.qty, 0);
 ```
 
-The effect version renders **twice** per change: first with the new cart and the **old** count (a visible flash of wrong data), then again after the effect. The derived version can't be wrong.
+The effect version renders **twice** for each change. First it shows the new cart with the **old** count, so wrong data appears for a moment. Then it renders again after the effect. The calculated version cannot be wrong.
 
-React's docs give five principles for structuring state:
+React's docs give five rules for how to shape state:
 
 | Principle | PulseStream example |
 |---|---|
@@ -461,15 +493,23 @@ React's docs give five principles for structuring state:
 | Avoid duplication | Store `selectedLineId`, not a copy of the line |
 | Avoid deep nesting | Comments by ID, not nested five levels deep |
 
-Two more traps. **Mirroring props**: `useState(props.price)` reads the prop **once**; later changes never arrive. Name it `initialPrice` if that's what you mean; otherwise use the prop. **Slow derivations** (sorting 50,000 rows) get `useMemo` or React Compiler ([Chapter 11](#react-performance)), not state.
+Two more traps.
 
-> **Boundary check:** derive only what is a pure function of **current** inputs. A value with **history**, such as the highest viewer count seen this session, can't be recomputed from today's props, so it legitimately needs state or a ref.
+- **Copying props into state**: `useState(props.price)` reads the prop **once**. Later changes never arrive. If that is what you want, name it `initialPrice`. If not, use the prop.
+- **Slow calculations** (sorting 50,000 rows) need `useMemo` or React Compiler ([Chapter 11](#react-performance)), not state.
+
+> **Limits:** calculate only what depends on **current** inputs. A value with **history**, such as the highest viewer count in this visit, cannot be calculated from today's props. So it really needs state or a ref.
 
 ### 11. Resetting state with `key`
 
-**The everyday analogy:** a hotel room between guests. The new guest doesn't inherit the last one's half-read newspaper. A new key is a new guest; the same key is the same guest back from breakfast.
+**An everyday example:** a hotel room between guests. The new guest does not get the last guest's half-read newspaper. A new key is a new guest. The same key is the same guest coming back from breakfast.
 
-React keeps a component's state while the **same type** renders at the **same position** with the **same key**. That causes a real bug: Kunal picks size L and quantity 3 on Anushka's Drop, then taps a recommended Drop from another creator. The props change, but it's the same `DropPurchasePanel` at the same position, so **size L and quantity 3 carry over** to a product that might not come in L.
+React keeps a component's state while the **same type** is shown at the **same position** with the **same key**. That causes a real bug.
+
+1. Kunal picks size L and quantity 3 on Anushka's Drop.
+2. He taps a suggested Drop from another creator.
+3. The props change, but it is the same `DropPurchasePanel` at the same position.
+4. So **size L and quantity 3 stay**, for a product that may not come in L.
 
 The fix is one attribute:
 
@@ -477,20 +517,20 @@ The fix is one attribute:
 <DropPurchasePanel key={drop.id} drop={drop} />
 ```
 
-A different `key` means "a **different** instance". React discards the old state, DOM and effects (running their cleanups) and mounts a fresh one. Use it for per-entity forms, chat composers keyed by conversation, and a checkout keyed by the cart's contents.
+A different `key` means "a **different** instance". React throws away the old state, DOM and effects (running their cleanups) and creates a new one. Use it for forms for one item, chat input boxes keyed by conversation, and a checkout keyed by the cart contents.
 
-The cost: a keyed reset remounts the **whole subtree**: right for "a different thing", too much for "clear one field" (do that in the event handler).
+The cost: a key reset creates the **whole subtree** again. That is right for "a different thing". It is too much for "clear one field" (do that in the event handler).
 
-> **Boundary check:** a reset loses focus, scroll position and uncontrolled input text, and effects run again (often refetching). It doesn't cancel work the old instance started: its request still lands, and only its `setState` is dropped.
+> **Limits:** a reset loses focus, scroll position and typed text in uncontrolled inputs, and effects run again (often fetching again). It does not cancel work that the old instance started. Its request still completes, and only its `setState` is ignored.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **A key that changes every render** (`key={Math.random()}`) remounts every time, and Kunal's half-typed reply loses focus mid-word. The key should change exactly when the "thing" does.
+- **A key that changes on every render** (`key={Math.random()}`) creates the component again every time. Kunal's half-typed reply loses focus in the middle of a word. The key should change only when the "thing" changes.
 - **Keys only need to be unique among siblings** ([Chapter 1 · Keys](#react-how-it-works/h-8-keys-identity-not-position)).
 
 ### 12. Adjusting state when a prop changes
 
-Sometimes you need to react to a prop **changing**. The Drop page shows "Selling fast!" when the live `stockLeft` prop goes **down**, which means comparing with the previous value. The tempting version uses an effect, which first paints a stale trend and then re-renders. The documented pattern stores the previous value **in state** and adjusts **during render**:
+Sometimes you need to react when a prop **changes**. The Drop page shows "Selling fast!" when the live `stockLeft` prop goes **down**. So you must compare with the last value. The first idea is to use an effect, but that shows an old trend first and then renders again. The pattern in the docs stores the last value **in state** and adjusts it **during render**:
 
 **`src/features/drop/StockMeter.tsx`**
 
@@ -518,9 +558,9 @@ export function StockMeter({ stockLeft }: { stockLeft: number }) {
 }
 ```
 
-When you set state **during render**, React discards the JSX you were about to return and immediately renders the component again, **before** rendering children or touching the DOM. Nobody sees the stale frame.
+When you set state **during render**, React throws away the JSX that you were about to return. It renders the component again at once, **before** it renders children or changes the DOM. Nobody sees the old screen.
 
-**A real-life worked example**, as live stock updates arrive:
+**A worked example**, as live stock updates arrive:
 
 | `stockLeft` arrives | `prevStock` before | Render sets | Shown |
 |---|---|---|---|
@@ -531,19 +571,19 @@ When you set state **during render**, React discards the JSX you were about to r
 
 Rules:
 
-- **Guard it with a condition**, or React stops the loop with "Too many re-renders".
-- **Only set the rendering component's own state**; setting another component's state during render is an error.
-- **It's a last resort**, after deriving and resetting with `key`.
+- **Protect it with a condition**, or React stops the loop with "Too many re-renders".
+- **Set only the state of the component that is rendering.** Setting another component's state during render is an error.
+- **Use it only as a last choice**, after calculating the value and resetting with `key`.
 
-> **Boundary check:** compare primitives. `if (drop !== prevDrop)` loops forever when the parent builds a new `drop` object each render. And if the change must start a fetch or an analytics call, that's an event or an effect, not an adjustment.
+> **Limits:** compare simple values (numbers, text). `if (drop !== prevDrop)` loops for ever when the parent builds a new `drop` object on each render. And if the change must start a fetch or an analytics call, use an event or an effect, not this adjustment.
 
 ### 13. `useReducer`: one function owns every transition
 
-**In plain English:** buttons stop deciding which variables to flip; they announce what happened, and one pure function decides the next state.
+**In plain English:** buttons stop deciding which variables to change. They report what happened, and one pure function decides the next state.
 
-**The everyday analogy:** air traffic control. Pilots report "on final approach"; the tower, which sees every plane, decides who lands. Where the analogy breaks: a reducer can't radio back. It only returns a state, so side effects stay in the handler.
+**An everyday example:** air traffic control. Pilots report "ready to land". The control tower sees every plane and decides who lands. The example is not perfect. A reducer cannot answer back. It only returns a state, so side effects stay in the handler.
 
-The real problem with nine booleans isn't the number of variables. It's that **every event handler decides by itself** which booleans to flip. Forget one flip in one branch and you get an impossible state.
+The real problem with nine booleans is not the number of variables. It is that **every event handler decides alone** which booleans to change. Forget one change in one path, and you get an impossible state.
 
 `useReducer` moves every "what happens next" decision into **one pure function**:
 
@@ -555,13 +595,17 @@ dispatch({ type: "submit", idempotencyKey });
 dispatch({ type: "paymentFailed", error });
 ```
 
-- A **reducer** is a pure function `(state, action) => nextState`. The name comes from `Array.prototype.reduce`: replaying a list of actions through it "reduces" them to one state.
-- An **action** is a plain object describing **what happened** ("payment failed"), not what to set ("set isError to true").
-- **`dispatch`** queues an action. Dispatches are batched, and the reducer runs during the next render.
+- A **reducer** is a pure function `(state, action) => nextState`. The name comes from `Array.prototype.reduce`: running a list of actions through it "reduces" them to one state.
+- An **action** is a plain object that says **what happened** ("payment failed"), not what to set ("set isError to true").
+- **`dispatch`** adds an action to the queue. Dispatches are batched, and the reducer runs during the next render.
 
-Reducers follow the updater rules. They're **pure** (no fetches, no `crypto.randomUUID()`, no `Date.now()`; impure values arrive in the action, and Strict Mode double-calls reducers in development). They return the **same** object for "nothing changed". And `dispatch` keeps the **same identity** for the component's life, so it's safe to pass down and leave out of dependency arrays.
+Reducers follow the same rules as updaters:
 
-Model actions as a **discriminated union**: object types that share one literal field (`type`). TypeScript then narrows each `case`:
+- They are **pure**: no fetches, no `crypto.randomUUID()`, no `Date.now()`. Values like these arrive inside the action. Strict Mode calls reducers twice in development.
+- They return the **same** object for "nothing changed".
+- `dispatch` keeps the **same identity** for the whole life of the component. So it is safe to pass down and to leave out of dependency arrays.
+
+Describe actions as a **discriminated union**: object types that share one fixed field (`type`). TypeScript then knows the exact shape in each `case`:
 
 ```ts
 type CheckoutAction =
@@ -571,22 +615,22 @@ type CheckoutAction =
   | { type: "dismissError" };
 ```
 
-Inside `case "paymentSucceeded":`, TypeScript knows `action.orderId` exists; anywhere else, using it is a compile error.
+Inside `case "paymentSucceeded":`, TypeScript knows that `action.orderId` exists. Anywhere else, using it is a compile error.
 
-> **Boundary check:** a reducer centralises **transitions**. It doesn't share state (Context or a store, [Chapter 7](#react-context-state)), cache server data ([Chapter 8](#react-server-state)) or survive an unmount.
+> **Limits:** a reducer keeps all **state changes** in one place. It does not share state (use Context or a store, [Chapter 7](#react-context-state)), save server data ([Chapter 8](#react-server-state)) or survive when the component is removed.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **`return { ...state }` for "nothing happened"** defeats the bail-out and re-renders every reader. Return `state` itself.
-- **A reducer that throws** takes the tree down to the nearest error boundary. Treat unexpected actions as no-ops.
+- **`return { ...state }` for "nothing happened"** stops React from skipping the render, so every reader renders again. Return `state` itself.
+- **A reducer that throws** breaks the tree up to the nearest error boundary. Ignore actions that you do not expect.
 
 ### 14. From nine booleans to a state machine
 
-**In plain English:** list the few situations the screen can really be in, give each its own shape, and let the compiler refuse the rest.
+**In plain English:** list the few situations that the screen can really be in. Give each its own shape, and let the compiler reject the rest.
 
-**The everyday analogy:** a traffic light has three states and fixed transitions. Nobody builds it from `isRed`, `isAmber` and `isGreen` switches, because "red and green at once" would be one typo away. Mihir's checkout was a traffic light made of nine switches.
+**An everyday example:** a traffic light has three states and fixed changes. Nobody builds it from three switches `isRed`, `isAmber` and `isGreen`, because one typing mistake would give "red and green together". Mihir's checkout was a traffic light made of nine switches.
 
-The same trick works for **state**. Describe the four situations checkout can be in, each carrying only the data that makes sense for it:
+The same idea works for **state**. Describe the four situations that checkout can be in. Each holds only the data that makes sense for it:
 
 ```ts
 type CheckoutState =
@@ -596,7 +640,7 @@ type CheckoutState =
   | { status: "failed"; idempotencyKey: string; attempt: number; error: CheckoutError };
 ```
 
-An error without a failure is now **unrepresentable**: `error` only exists on `failed`. A spinner plus an error banner can't happen, because `status` holds one value at a time. This is a **finite state machine**: a fixed set of states and a fixed set of allowed **transitions**.
+Now you **cannot even write** an error without a failure: `error` only exists on `failed`. A spinner plus an error message cannot happen, because `status` holds one value at a time. This is a **finite state machine**: a fixed set of states and a fixed set of allowed **transitions** (moves from one state to another).
 
 ```mermaid
 flowchart LR
@@ -608,9 +652,9 @@ flowchart LR
   S -.->|"submit again is ignored"| S
 ```
 
-Each arrow is a `case` in the reducer; anything without an arrow returns the current state unchanged. The dashed arrow is the double-tap fix: a second "submit" while submitting **does nothing**.
+Each arrow is a `case` in the reducer. Anything without an arrow returns the current state unchanged. The dashed arrow fixes the double tap: a second "submit" while submitting **does nothing**.
 
-Make the compiler prove you handled every state with an **exhaustive `switch`** and `never`, the type with no values. `assertNever(value: never)` is a one-line helper that throws (it's in the production code):
+Let the compiler check that you handled every state. Use an **exhaustive `switch`** (one that covers every case) and `never`, the type with no values. `assertNever(value: never)` is a one-line helper that throws an error (it is in the production code):
 
 ```ts
 switch (state.status) {
@@ -623,11 +667,11 @@ switch (state.status) {
 }
 ```
 
-After four cases, TypeScript has narrowed `state` to `never`. Add a fifth status, `"awaitingOtp"`, forget to handle it, and the build fails before Kunal ever sees the bug.
+After four cases, TypeScript knows that `state` is `never`, which means nothing is left. Add a fifth status, `"awaitingOtp"`, and forget to handle it. The build then fails before Kunal ever sees the bug.
 
-> **Aha!** Booleans describe **flags**; unions describe **situations**. When you write `isX && !isY && !isZ`, a situation is hiding in your flags.
+> **Aha!** Booleans describe **flags**. Unions describe **situations**. When you write `isX && !isY && !isZ`, a situation is hidden in your flags.
 
-**A real-life worked example**, Kunal's double tap fed straight into the reducer:
+**A worked example**, where Kunal's double tap goes straight into the reducer:
 
 | State before | Action | State after |
 |---|---|---|
@@ -636,24 +680,24 @@ After four cases, TypeScript has narrowed `state` to `never`. Add a fifth status
 | `submitting` | `paymentFailed`, network | `failed`, key A, retryable |
 | `failed` | `submit` (Try again) | `submitting`, **key A**, attempt 2 |
 
-> **Boundary check:** the machine keeps the **screen** consistent, not the **world**. A payment can still succeed after the UI says "failed", as 11 did at 20:07; only the server's idempotency key and a status check close that gap.
+> **Limits:** the state machine keeps the **screen** correct, not the **world**. A payment can still succeed after the UI says "failed", as happened to 11 orders at 20:07. Only the server's idempotency key and a status check close that gap.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Overlapping attempts:** if two requests can ever be in flight, carry the key in the result actions and ignore results for an older attempt.
-- **A reload mid-payment:** restoring `submitting` from storage is a lie, because nothing is in flight. Map it to a "checking your payment" state that asks the server.
+- **Attempts that overlap:** if two requests can ever run at the same time, put the key in the result actions and ignore results from an older attempt.
+- **A page reload during payment:** restoring `submitting` from storage is false, because nothing is running. Change it to a "checking your payment" state that asks the server.
 
-> **Mini-challenge:** Aarav, PulseBoard's product manager, later wants a "We're confirming your payment" screen after three failed network attempts. Boolean or new status? What else changes?
+> **Mini-challenge:** Later, Aarav, PulseBoard's product manager, wants a "We're confirming your payment" screen after three failed network attempts. A boolean or a new status? What else changes?
 
 <details><summary>Answer</summary>
 
-A new status, `{ status: "confirming"; idempotencyKey: string }`, reached from `submitting` when a retryable failure arrives on attempt 3. `renderBody` gets a case, `idempotencyKeyForPay` returns `null` for it, and `assertNever` fails the build until every `switch` handles it. An `isConfirming` flag would let "confirming" and "failed" show at once: the nine-flag bug again.
+A new status, `{ status: "confirming"; idempotencyKey: string }`. You reach it from `submitting` when a failure that can be retried arrives on attempt 3. `renderBody` gets a new case, and `idempotencyKeyForPay` returns `null` for it. `assertNever` makes the build fail until every `switch` handles it. An `isConfirming` flag would let "confirming" and "failed" show together: the nine-flag bug again.
 
 </details>
 
 ### 15. When to graduate from `useState` to `useReducer`
 
-`useState` isn't "for beginners"; conceptually it's `useReducer` with a built-in reducer that replaces the value or calls your updater. Choose by shape:
+`useState` is not "for beginners". It is really `useReducer` with a built-in reducer that replaces the value or calls your updater. Choose by the shape of your data:
 
 | Signal | Stay with `useState` | Move to `useReducer` |
 |---|---|---|
@@ -662,7 +706,7 @@ A new status, `{ status: "confirming"; idempotencyKey: string }`, reached from `
 | Impossible combinations | None | You've shipped a bug from one |
 | Async flows | One loading flag | A lifecycle with retry |
 
-**`useReducer` plus Context.** When a subtree needs the state and the ability to dispatch, put them in two Contexts, so components that only dispatch don't re-render on state changes. In React 19 a Context object is its own provider:
+**`useReducer` plus Context.** A part of the tree may need both the state and the ability to dispatch. Then put them in two Contexts, so that components that only dispatch do not render again when state changes. In React 19, a Context object is its own provider:
 
 ```tsx
 const CheckoutStateContext = createContext<CheckoutState | null>(null);
@@ -694,15 +738,15 @@ flowchart TB
   dc -.->|"readers may dispatch too"| readers
 ```
 
-[Chapter 7](#react-context-state) covers when this is right and when Zustand or Redux Toolkit is better.
+[Chapter 7](#react-context-state) explains when this is right and when Zustand or Redux Toolkit is better.
 
-**State machine libraries.** For nested or parallel states, timeouts and guards, libraries such as **XState** model statecharts explicitly. A typed reducer is enough for PulseStream's checkout; check the XState docs if your flows outgrow one.
+**State machine libraries.** For states inside states, states that run side by side, timeouts and guards (rules for a move), libraries such as **XState** describe statecharts (state diagrams) directly. A typed reducer is enough for PulseStream's checkout. If your flows grow too big for one, check the XState docs.
 
-> **Boundary check:** `useReducer` plus Context is still **component** state: it resets on remount, lives in one tab and re-renders every reader on each transition. Live counters ticking ten times a second belong in a store ([Chapter 7](#react-context-state)). And `useReducer(reducer, init())` repeats section 8's trap; pass `init` as the third argument.
+> **Limits:** `useReducer` plus Context is still **component** state. It resets when the component is created again, lives in one browser tab, and renders every reader again on each change. Live counters that change ten times a second belong in a store ([Chapter 7](#react-context-state)). Also, `useReducer(reducer, init())` repeats the trap from section 8. Pass `init` as the third argument.
 
 ### 16. How other frameworks think about state
 
-The same "+3" handler elsewhere:
+Here is the same "+3" handler in other frameworks:
 
 | | React `useState` | Angular signals | Vue `ref` | Svelte 5 `$state` |
 |---|---|---|---|---|
@@ -712,9 +756,9 @@ The same "+3" handler elsewhere:
 | What re-runs | The component and, by default, its children | Only what read the signal | Only what read the ref | Only what read the state |
 | Objects | Replace, never mutate | Replace (default equality is `Object.is`) | Deep proxy tracks mutation | Deep proxy tracks mutation |
 
-Signals and proxies update immediately and re-run only what read the value. React's snapshot buys **consistency**: within one render and one handler, every value comes from the same moment. If you've done [the Angular track](#ng-story), `signal.update(fn)` is the cousin of an updater, and `computed()` of deriving during render.
+Signals and proxies (objects that watch for changes) update at once and run again only what read the value. React's snapshot gives you **consistency**: inside one render and one handler, every value comes from the same moment. If you have done [the Angular track](#ng-story), `signal.update(fn)` is like an updater, and `computed()` is like calculating during render.
 
-> **Boundary check:** this compares **mental models**, not speed. A React app with React Compiler and a signals app with a tangled effect graph can each beat the other; measure first ([Chapter 11](#react-performance)).
+> **Limits:** this compares **ways of thinking**, not speed. A React app with React Compiler can be faster than a signals app with messy effects, or the other way round. Measure first ([Chapter 11](#react-performance)).
 
 ## Trade-offs and anti-patterns
 
@@ -722,54 +766,58 @@ Signals and proxies update immediately and re-run only what read the value. Reac
 
 | Concept | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
-| `useState` | Component memory | Independent local values | Derivable values; linked transitions | Simple, typed by inference | Flags drift into contradictions |
-| Updater functions | Build on the queue | Next depends on previous; async; timers | Unrelated absolute values (`setSize("M")`) | Immune to stale snapshots | Slightly more syntax |
-| Immutable updates | Make change detectable | Always, for state and props | Locals created in this render | Cheap, predictable comparisons | Verbose when deep |
-| Immer | Readable deep updates | Deeply nested state, big reducers | Flat state | Mutation-style syntax, structural sharing | A dependency and a new concept |
-| Lazy initial state | One-time setup | Storage reads, parsing | Cheap literals | Runs once | Easy to forget the arrow |
-| Lifting state | Share between siblings | Two or more consumers | Single-consumer data | One source of truth | Can become prop drilling |
-| Derived values | Remove duplication | Totals, filters, flags | Values with history | Never out of sync | Slow ones need memoisation |
-| `key` reset | Fresh entity, fresh state | Per-entity forms, composers | Clearing one field | One attribute | Remounts the subtree |
-| Adjust during render | React to a prop change | Previous-value trends | Anything derivable or resettable | No stale frame | Easy to loop |
-| `useReducer` | Centralise transitions | Linked values, lifecycles | One or two independent values | Testable; impossible states unrepresentable | More code up front |
+| `useState` | Component memory | Separate local values | Values you can calculate; linked changes | Simple, type worked out for you | Flags drift into states that disagree |
+| Updater functions | Build on the queue | The next value depends on the last; async; timers | Unrelated fixed values (`setSize("M")`) | Never uses an old snapshot | A little more code |
+| Immutable updates | Let React detect changes | Always, for state and props | Local variables made in this render | Cheap, predictable comparisons | Long to write when deep |
+| Immer | Deep updates that are easy to read | Deeply nested state, big reducers | Flat state | Write as if changing, reuses unchanged parts | One more package and one more idea |
+| Lazy initial state | Setup done once | Reading storage, parsing | Cheap fixed values | Runs once | Easy to forget the arrow |
+| Lifting state | Share between siblings | Two or more readers | Data with one reader | One source of truth | Can become prop drilling |
+| Derived values | Remove duplicates | Totals, filters, flags | Values with history | Never out of date | Slow ones need memoisation |
+| `key` reset | New item, new state | Forms for one item, input boxes | Clearing one field | One attribute | Creates the subtree again |
+| Adjust during render | React to a prop change | Trends from the last value | Anything you can calculate or reset | No old screen shown | Easy to create a loop |
+| `useReducer` | Keep state changes in one place | Linked values, life cycles | One or two separate values | Easy to test; impossible states cannot be written | More code at the start |
 
 ### Common mistakes
 
 1. **`setX(x + 1)` in async code, timers or repeated calls.** Use `setX(prev => prev + 1)`.
-2. **Mutating, then setting the same object** (`push`, `sort`, `obj.field = …`), or copying one level and mutating the next (`[...lines][0].qty++`). The change surfaces later as a ghost.
-3. **Expecting the new value right after setting it.** Compute the next value into a local and use that.
-4. **Syncing state to state with `useEffect`**, or mirroring props in state. Derive during render instead ([Chapter 5](#react-effects) has many more).
-5. **Booleans for lifecycles** (`isLoading`, `isError`, `isSuccess`). Use a `status` union.
-6. **Side effects in reducers or updaters.** Generate keys and call APIs in the handler; pass results in actions.
+2. **Changing in place, then setting the same object** (`push`, `sort`, `obj.field = …`). Or copying one level and changing the next (`[...lines][0].qty++`). The change appears later as a ghost.
+3. **Expecting the new value right after you set it.** Calculate the next value into a local variable and use that.
+4. **Copying state into other state with `useEffect`**, or copying props into state. Calculate during render instead ([Chapter 5](#react-effects) has many more).
+5. **Booleans for life cycles** (`isLoading`, `isError`, `isSuccess`). Use a `status` union.
+6. **Side effects in reducers or updaters.** Create keys and call APIs in the handler. Pass the results in actions.
 7. **`useState(expensive())`** instead of `useState(expensive)`.
 
 > **Legacy vs modern:**
-> - Class `this.setState({ a })` **merged** into state; hooks' set functions **replace** it. `setForm({ email })` silently deletes every other field; write `setForm(f => ({ ...f, email }))`.
-> - `this.setState(value, callback)` had a post-update callback. Hooks don't: compute the value first and use it.
-> - `getDerivedStateFromProps` becomes, in order of preference: derive during render, reset with `key`, adjust during render.
+> - Class `this.setState({ a })` **merged** into state. The set functions of hooks **replace** it. `setForm({ email })` deletes every other field without warning. Write `setForm(f => ({ ...f, email }))`.
+> - `this.setState(value, callback)` had a callback that ran after the update. Hooks do not. Calculate the value first and use it.
+> - Replace `getDerivedStateFromProps` with, in this order of choice: calculate during render, reset with `key`, adjust during render.
 
 ### How to choose
 
-Ask in order and stop at the first "yes":
+Ask these in order and stop at the first "yes":
 
-1. **Can I calculate it from props or other state?** It's not state. Derive it.
-2. **Does only one component use it?** `useState` there.
-3. **Do siblings need it?** Lift it to the closest common parent.
-4. **Do several values change together, with rules?** `useReducer` with discriminated unions.
-5. **Does a far-away subtree need it?** Context or an external store ([Chapter 7](#react-context-state)).
-6. **Does it come from the server?** That's server state: TanStack Query ([Chapter 8](#react-server-state)).
+1. **Can I calculate it from props or other state?** It is not state. Calculate it.
+2. **Does only one component use it?** Use `useState` there.
+3. **Do siblings need it?** Move it to the closest shared parent.
+4. **Do several values change together, with rules?** Use `useReducer` with discriminated unions.
+5. **Does a far-away part of the tree need it?** Use Context or an external store ([Chapter 7](#react-context-state)).
+6. **Does it come from the server?** That is server state: use TanStack Query ([Chapter 8](#react-server-state)).
 
-> **Mini-challenge:** PulseBoard's "Edit Drop" screen holds the title Anushka is typing, whether the preview pane is open, the Drop's sales so far, the chart's time range (shared as links) and an "unsaved changes" flag. Where does each live?
+> **Mini-challenge:** PulseBoard's "Edit Drop" screen holds five things: the title that Anushka is typing, whether the preview pane is open, the sales of the Drop so far, the time range of the chart (shared in links) and an "unsaved changes" flag. Where does each live?
 
 <details><summary>Answer</summary>
 
-Title: local or form-library state ([Chapter 10](#react-forms)). Preview pane: `useState` in the editor. Sales: server state in TanStack Query ([Chapter 8](#react-server-state)), never copied into `useState`. Time range: the URL ([Chapter 9](#react-routing)). Unsaved changes: derived by comparing the draft with the saved Drop.
+- Title: local state or form library state ([Chapter 10](#react-forms)).
+- Preview pane: `useState` in the editor.
+- Sales: server state in TanStack Query ([Chapter 8](#react-server-state)), never copied into `useState`.
+- Time range: the URL ([Chapter 9](#react-routing)).
+- Unsaved changes: calculate it by comparing the draft with the saved Drop.
 
 </details>
 
 ## The production code
 
-PulseStream Web is a **Vite + React 19.3 SPA** at this point, in strict TypeScript: plain function components with typed props, no `React.FC` ([Chapter 2](#react-components) explains why).
+At this point, PulseStream Web is a **Vite + React 19.3 SPA** in strict TypeScript. It uses plain function components with typed props and no `React.FC` ([Chapter 2](#react-components) explains why).
 
 **`src/lib/assert-never.ts`**
 
@@ -781,7 +829,7 @@ export function assertNever(value: never): never {
 
 ### The quantity stepper, fixed
 
-The stepper is **controlled**: the parent owns `qty`. It takes the parent's set function so it can queue **updaters**, and it clamps inside the updater, so even a burst of taps can't escape the limits. The stock check moves to "Add to cart": one request with the final quantity instead of one per tap.
+The stepper is **controlled**: the parent owns `qty`. It takes the parent's set function, so it can add **updaters** to the queue. It keeps the value inside limits (clamps it) within the updater, so even many fast taps cannot go past the limits. The stock check moves to "Add to cart". This sends one request with the final quantity instead of one request per tap.
 
 **`src/features/drop/QuantityStepper.tsx`**
 
@@ -822,11 +870,11 @@ export function QuantityStepper({ value, max, min = 1, onValueChange }: Quantity
 }
 ```
 
-> **Boundary check:** the clamp protects the number on screen, not the stock. Two viewers can both choose the last hoodie; the server's `409 sold_out` is the real guard.
+> **Limits:** the limit protects the number on screen, not the stock. Two viewers can both choose the last hoodie. The server's `409 sold_out` answer is the real protection.
 
 ### The cart, updated immutably
 
-Cart logic lives in pure functions that take a cart and return a new one: trivial to test, usable with `useState` updaters, and portable to a reducer or an external store later. The types are `readonly`, so `cart.lines.push(…)` is now a **compile error**.
+The cart logic lives in pure functions that take a cart and return a new one. They are very easy to test. You can use them with `useState` updaters, and later move them to a reducer or an external store. The types are `readonly`, so `cart.lines.push(…)` is now a **compile error**.
 
 **`src/features/cart/cart-model.ts`**
 
@@ -873,7 +921,7 @@ export function cartFingerprint(cart: Cart): string {
 }
 ```
 
-The hook wires the pure functions to state, with **lazy initial state** to read session storage once and **updaters** everywhere. Saving to storage synchronises with something outside React, so it's a genuine effect. [Chapter 6](#react-custom-hooks) turns it into a reusable hook.
+The hook connects the pure functions to state. It uses **lazy initial state** to read session storage only once, and **updaters** everywhere. Saving to storage keeps something outside React up to date, so it is a real effect. [Chapter 6](#react-custom-hooks) turns it into a reusable hook.
 
 **`src/features/cart/useCart.ts`**
 
@@ -916,7 +964,7 @@ export function useCart() {
 
 ### Derived totals
 
-Totals are **calculated during render**, never stored. The `let` and `+=` inside are fine: that's **local mutation** of variables created in this call. The rule is "don't mutate what you were given", not "never use `+=`".
+Totals are **calculated during render** and never stored. The `let` and `+=` inside are fine. They change only **local** variables made in this call. The rule is "do not change what you were given", not "never use `+=`".
 
 **`src/features/cart/cart-totals.ts`**
 
@@ -1036,9 +1084,9 @@ export function DropPurchasePanel({ drop, onAddToCart }: DropPurchasePanelProps)
 }
 ```
 
-A **keyed Fragment** resets the stock meter and the purchase panel together when the Drop changes: size, quantity and trend all start fresh, with no reset code anywhere.
+A **Fragment with a key** resets the stock meter and the purchase panel together when the Drop changes. Size, quantity and trend all start fresh, with no reset code anywhere.
 
-The guarded `setQty` in the panel matters mid-Drop: Kunal picks 4, live stock falls to 2, and without it the total would still price four hoodies. With it, the panel corrects itself before anything is painted.
+The protected `setQty` in the panel matters during a Drop. Kunal picks 4 and then the live stock falls to 2. Without this check, the total would still price four hoodies. With it, the panel corrects itself before anything is drawn.
 
 **`src/features/drop/DropPage.tsx`**
 
@@ -1069,13 +1117,13 @@ export function DropPage({ drop, onAddToCart }: DropPageProps) {
 
 ### The checkout state machine
 
-The reducer is pure and framework-free. A small helper answers "which idempotency key should the next Pay press use?", so the handler and the reducer agree:
+The reducer is pure and does not depend on React. A small helper answers "which idempotency key should the next Pay press use?", so the handler and the reducer agree:
 
-- a **new** key for a fresh attempt;
-- the **same** key when retrying after a network or server error, so if the first attempt actually went through, PayFlex returns that result instead of charging again;
-- **no** key (Pay not allowed) while submitting or after success.
+- a **new** key for a new attempt;
+- the **same** key when you retry after a network or server error. So if the first attempt really worked, PayFlex returns that result and does not charge again;
+- **no** key (Pay is not allowed) while submitting or after success.
 
-Here's a retry after a dropped connection, where reusing the key prevents a second charge:
+Here is a retry after a lost connection. Using the same key again stops a second charge:
 
 ```mermaid
 sequenceDiagram
@@ -1169,7 +1217,7 @@ export function idempotencyKeyForPay(state: CheckoutState, createKey: () => stri
 }
 ```
 
-The API client returns a **result union** instead of throwing, so every outcome is typed.
+The API client returns a **result union** (one of several typed results) instead of throwing errors. So every result has a type.
 
 **`src/api/orders.ts`**
 
@@ -1211,7 +1259,14 @@ export async function placeOrder(
 }
 ```
 
-The component renders **from the status** with an exhaustive `switch`. The handler reads the current snapshot to choose a key, dispatches, awaits and dispatches the outcome. A ref (a box React doesn't watch; [Chapter 4](#react-refs)) guards against a double tap that lands before React re-renders. The idempotency key is the real guarantee.
+The component draws **from the status** with an exhaustive `switch`. The handler:
+
+1. reads the current snapshot to choose a key,
+2. dispatches,
+3. waits for the result,
+4. dispatches the result.
+
+A ref (a box that React does not watch; [Chapter 4](#react-refs)) protects against a double tap that arrives before React renders again. The idempotency key is the real protection.
 
 **`src/features/checkout/CheckoutPanel.tsx`**
 
@@ -1295,7 +1350,7 @@ export function CheckoutPanel({ cart, onOrderPlaced }: CheckoutPanelProps) {
 }
 ```
 
-Finally, **a changed cart is a new checkout**. Keying the panel by the cart's contents resets the machine, and therefore the idempotency key, whenever the order changes:
+Last, **a changed cart is a new checkout**. The panel's key is made from the cart contents. So when the order changes, the state machine resets, and so does the idempotency key:
 
 **`src/features/checkout/CheckoutPage.tsx`**
 
@@ -1310,57 +1365,57 @@ export function CheckoutPage({ cart, onOrderPlaced }: CheckoutPageProps) {
 }
 ```
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Success that empties the cart** changes the fingerprint and remounts the panel in `idle`, wiping "Order confirmed". Navigate to a confirmation route first.
-- **A cart that changes mid-payment** (a live update removes a sold-out line) remounts the panel while the request is in flight, and the next Pay press gets a new key. Freeze cart edits while `submitting`, and let the server refuse a second order for the same cart.
+- **A success that empties the cart** changes the key and creates the panel again in `idle`. This removes "Order confirmed". So go to a confirmation page first.
+- **A cart that changes during payment** (a live update removes a sold-out line) creates the panel again while the request is still running. The next Pay press gets a new key. Block cart edits while `submitting`, and let the server refuse a second order for the same cart.
 
 ### Production guardrails
 
-- [ ] Every update that depends on the previous value uses an **updater** (`setX(prev => …)`).
-- [ ] State types are `Readonly` with `readonly` arrays, so `push`, `sort` and direct assignment fail to compile.
-- [ ] Update logic lives in **pure functions** that return the **same object** when nothing changed, unit-tested with Vitest ([Chapter 14](#react-testing)); a pure reducer needs no DOM and no mocks.
-- [ ] No state that can be **derived**, and no effect whose only job is to set state from other state or props.
-- [ ] Async lifecycles are **discriminated unions** with an exhaustive `switch` and `assertNever`.
-- [ ] Reducers, updaters and initializers are **pure**: keys, timestamps and random values arrive through actions.
-- [ ] Payment: the button is disabled while submitting, the reducer ignores repeat submits, and the server enforces an **idempotency key** that retries reuse.
-- [ ] Money is stored in **minor units** (paise) and formatted with `Intl.NumberFormat`.
-- [ ] Per-entity components (Drop panel, chat composer, checkout) are **reset with `key`**, not with reset effects.
-- [ ] Strict Mode is on in development, so impure reducers and updaters show up as double-call bugs before production.
+- [ ] Every update that depends on the last value uses an **updater** (`setX(prev => …)`).
+- [ ] State types are `Readonly` with `readonly` arrays, so `push`, `sort` and direct assignment do not compile.
+- [ ] Update logic lives in **pure functions** that return the **same object** when nothing changed. Test them with Vitest ([Chapter 14](#react-testing)). A pure reducer needs no DOM and no fake objects (mocks).
+- [ ] No state that you can **calculate**, and no effect whose only job is to set state from other state or props.
+- [ ] Async life cycles are **discriminated unions** with an exhaustive `switch` and `assertNever`.
+- [ ] Reducers, updaters and initialisers are **pure**. Keys, times and random values arrive through actions.
+- [ ] Payment: the button is off while submitting, the reducer ignores repeat submits, and the server enforces an **idempotency key** that retries use again.
+- [ ] Store money in **minor units** (paise) and format it with `Intl.NumberFormat`.
+- [ ] **Reset components that belong to one item** (Drop panel, chat input, checkout) with `key`, not with reset effects.
+- [ ] Turn Strict Mode on in development, so that impure reducers and updaters show as double-call bugs before production.
 
 ## War stories
 
-> **Production war story: the ghost cart, part two.** Month 4. The team wrapped `CartBadge` in `memo`. A week later the badge froze again on one path: a new "quick add" button in the feed did `line.qty += 1`, then `setCart({ ...cart })`. The **cart** was a new object, so the header re-rendered, but `lines` and the line itself were the same references, so the memoised badge skipped rendering. After `adjustQty` and the `readonly` types, the compiler refused to build the mutation. Lesson: a **shallow** copy at the top doesn't make a **deep** change visible.
+> **Production war story: the ghost cart, part two.** In month 4, the team wrapped `CartBadge` in `memo`. A week later, the number froze again on one path. A new "quick add" button in the feed did `line.qty += 1`, then `setCart({ ...cart })`. The **cart** was a new object, so the header rendered again. But `lines` and the line itself were the same references, so the memoised badge skipped rendering. After the team added `adjustQty` and the `readonly` types, the compiler refused to build that change. Lesson: a **shallow** copy at the top does not make a **deep** change visible.
 
-> **Production war story: double submits (an industry-wide pattern).** A classic checkout incident: the Pay button stays clickable while a request is in flight, and the retry path creates a **new** payment attempt instead of reusing the old one. Users on slow networks tap twice; some are charged twice. The fix is layered: a state machine that ignores repeat submits, a disabled control, and a server-enforced idempotency key ([Retries and rate limits](#sd-resilience)). The UI guard improves the experience; the server key is the guarantee.
+> **Production war story: double submits (a pattern seen across the industry).** A classic checkout problem: the Pay button stays usable while a request is running, and the retry path creates a **new** payment attempt instead of using the old one. Users on slow networks tap twice, and some pay twice. The fix has several layers: a state machine that ignores repeat submits, a button that is turned off, and an idempotency key that the server enforces ([Retries and rate limits](#sd-resilience)). The UI protection makes the experience better. The server key is the real promise.
 
-> **Production war story: the profile that remembered the wrong person (a common pattern).** An "edit profile" form initialises `useState(props.user.name)`. An admin moves from one user to the next; the props change but the component stays mounted, so the form shows the **previous** user's name. Someone clicks Save, and user B now has user A's name. The fix is `key={user.id}`.
+> **Production war story: the profile that remembered the wrong person (a common pattern).** An "edit profile" form starts with `useState(props.user.name)`. An admin moves from one user to the next. The props change, but the component stays on screen, so the form shows the name of the **last** user. Someone clicks Save, and user B now has user A's name. The fix is `key={user.id}`.
 
 ## Interview corner
 
 **Q: Why does calling `setCount(count + 1)` three times in one handler add only one?**
-`count` is a snapshot, constant for that render, so all three calls queue "replace with the same value". Use an updater, `setCount(c => c + 1)`, so each queued update gets the previous result. More in [Tier 1](#react-interview-tier1).
+`count` is a snapshot and stays the same during that render. So all three calls ask to "replace with the same value". Use an updater, `setCount(c => c + 1)`, so each waiting update gets the result of the one before. More in [Tier 1](#react-interview-tier1).
 
 **Q: You `push` into an array in state and call `setItems(items)`. Nothing re-renders. Why?**
-React compares with `Object.is`; it's the same reference, so React bails out. Mutation also defeats memoisation and React Compiler's assumptions. Write `setItems(prev => [...prev, item])`. Follow-ups on batching and bail-outs are in [Tier 2](#react-interview-tier2).
+React compares with `Object.is`. It is the same reference, so React skips the render. Changing in place also breaks memoisation and what React Compiler expects. Write `setItems(prev => [...prev, item])`. Follow-up questions on batching and skipped renders are in [Tier 2](#react-interview-tier2).
 
 **Q: When would you choose `useReducer` over `useState`?**
-When several values change together under rules, when flags have produced impossible combinations, or when you want transition tests. Model state and actions as discriminated unions with an exhaustive `never` check.
+When several values change together under rules, when flags have produced impossible mixes, or when you want to test state changes. Describe state and actions as discriminated unions with an exhaustive `never` check.
 
 **Q: Live coding: a `setInterval` countdown freezes at 59. Debug it.**
-The callback closed over the first render's value. Use `setSeconds(s => s - 1)` and clear the interval on unmount, or better, derive the remaining time from a fixed end timestamp so throttled background tabs stay accurate. More drills in [the practical round](#react-interview-practical).
+The callback kept the value from the first render. Use `setSeconds(s => s - 1)` and clear the interval when the component is removed. Even better, calculate the time left from a fixed end time, so that background tabs, which the browser slows down, stay correct. More exercises are in [the practical round](#react-interview-practical).
 
 ## Check your understanding
 
-1. `qty` is 1. A handler calls `setQty(5)`, then `console.log(qty)`. What's printed?
+1. `qty` is 1. A handler calls `setQty(5)`, then `console.log(qty)`. What is printed?
 
 <details><summary>Answer</summary>
 
-`1`: the handler reads its own render's snapshot. The screen shows 5 after the next render.
+`1`: the handler reads the snapshot of its own render. The screen shows 5 after the next render.
 
 </details>
 
-2. From 0, a handler runs `setN((n) => n + 2)`, `setN(10)`, `setN((n) => n * 2)`. Result?
+2. Starting from 0, a handler runs `setN((n) => n + 2)`, `setN(10)`, `setN((n) => n * 2)`. What is the result?
 
 <details><summary>Answer</summary>
 
@@ -1372,23 +1427,23 @@ The callback closed over the first render's value. Use `setSeconds(s => s - 1)` 
 
 <details><summary>Answer</summary>
 
-Same reference, so React bails out; the new order appears later, when something else re-renders. Use `setComments((c) => c.toSorted(byTime))`.
+It is the same reference, so React skips the render. The new order appears later, when something else causes a render. Use `setComments((c) => c.toSorted(byTime))`.
 
 </details>
 
-4. Mihir puts `key={Math.random()}` on the chat composer "to be safe". What does Kunal see?
+4. Mihir puts `key={Math.random()}` on the chat input box "to be safe". What does Kunal see?
 
 <details><summary>Answer</summary>
 
-The composer remounts whenever its parent renders, so his half-typed reply vanishes with every new comment. Key it by conversation ID.
+The box is created again every time its parent renders, so his half-typed reply disappears with every new comment. Use the conversation ID as the key.
 
 </details>
 
-5. PulseBoard's filter panel has three independent toggles. `useState` or `useReducer`?
+5. PulseBoard's filter panel has three separate on/off switches. `useState` or `useReducer`?
 
 <details><summary>Answer</summary>
 
-`useState`: no rules link them and no combination is impossible. Reducers earn their keep when values change together under rules.
+`useState`: no rules connect them, and no mix is impossible. A reducer is worth it when values change together under rules.
 
 </details>
 
@@ -1396,21 +1451,21 @@ The composer remounts whenever its parent renders, so his half-typed reply vanis
 
 <details><summary>Answer</summary>
 
-The old price; the argument is read only on mount. Use the prop directly, or treat it as `initialPrice` and reset the form with a `key` that changes when the server's version does.
+The old price, because React reads the argument only when the component is first created. Use the prop directly. Or call it `initialPrice` and reset the form with a `key` that changes when the server's version changes.
 
 </details>
 
 ## Key takeaways
 
-1. **State is a snapshot.** Every render, and every handler in it, sees constant values.
+1. **State is a snapshot.** Every render, and every handler in it, sees fixed values.
 2. **React batches** all updates from one event, including promises and timers since React 18.
-3. **Updater functions** build on the queue, not the snapshot.
-4. **Never mutate state.** Replace it: spread, `map`, `filter`, `toSorted`, or Immer.
-5. **Don't store what you can derive.**
-6. **Colocate, lift only as far as needed, keep one source of truth.**
+3. **Updater functions** build on the queue, not on the snapshot.
+4. **Never change state in place.** Replace it: spread, `map`, `filter`, `toSorted` or Immer.
+5. **Do not store what you can calculate.**
+6. **Keep state close, move it up only as far as needed, and keep one source of truth.**
 7. **`key` resets state on purpose.**
-8. **Booleans describe flags; unions describe situations.** Model lifecycles with `useReducer` and an exhaustive `never` check.
-9. **Reducers are pure and testable.** Side effects stay in handlers.
+8. **Booleans describe flags; unions describe situations.** Build life cycles with `useReducer` and an exhaustive `never` check.
+9. **Reducers are pure and easy to test.** Side effects stay in handlers.
 
 ## Sources
 
