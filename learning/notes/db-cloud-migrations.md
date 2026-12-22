@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How ShopScale moved its on-premises SQL Server order warehouse to Azure SQL Hyperscale, and its payouts service from SQL Server to PostgreSQL. Writes stopped for only minutes, with instant rollback. Covers tool-neutral steps (assess, convert, initial load, change capture, dual-read validation, cutover, reverse replication), careful tool choices after classic DMS SQL scenarios and Azure Data Studio were retired, validation queries, go/no-go criteria and the T-SQL to PL/pgSQL traps that break migrations.
 ---
 
+Moving a database is more than copying it. The old database keeps changing, and you must be able to go back. This chapter shows you a seven-step way to move with no downtime.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Name the seven steps of a migration
+- Explain how the log keeps the new database in step
+- Check that both databases hold the same data
+- Plan the switch-over and the way back
+- Choose tools and check which ones are retired
+
 ## In short
+
+This section explains what makes a migration hard and lists the seven steps.
 
 A database migration (moving a database to a new place) is not just a copy. The copy is the easy 80%. The hard 20% has three parts:
 - The source (old database) keeps changing while you copy it.
@@ -60,6 +74,8 @@ Key facts to remember:
 | Collation | The rules for comparing and sorting text |
 
 ## The production database crisis
+
+A deadline arrives, the old runbook no longer works and the first rehearsal finds bugs.
 
 ### Month 9, Monday: the letter from the colocation provider
 
@@ -146,6 +162,11 @@ Rukmini Oak adds a fourth: every cutover is practised from start to end at least
 > </details>
 
 ## Storage engine and core mechanics
+
+This section takes the seven steps in order, then covers go or no-go rules and tools.
+
+> [!IMPORTANT]
+> Design and test the way back before you switch. It is not something to add later.
 
 ### The seven steps, and why the log is the hero
 
@@ -893,6 +914,8 @@ Whatever tools you use, the plan should still make sense if you cross out every 
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when this method fits, when a simpler move is enough and the hard limits.
+
 ### When to use it
 
 - **All seven steps** when any of these is true. The write freeze must be minutes. The database is too big to copy in time. A rollback that loses data is not acceptable.
@@ -934,6 +957,8 @@ Whatever tools you use, the plan should still make sense if you cross out every 
 
 ## Cross-engine comparison
 
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+
 | Concern | SQL Server / Azure SQL | PostgreSQL (flexible server) | Cosmos DB for NoSQL |
 |---|---|---|---|
 | Source of changes | Transaction log: CDC tables, change tracking, replication Log Reader | WAL through logical decoding and replication slots | Change feed (latest version; all versions and deletes with continuous backup) |
@@ -952,6 +977,11 @@ Whatever tools you use, the plan should still make sense if you cross out every 
 ShopScale's month-6 catalogue redesign used exactly this: bulk load into new containers, change feed to keep them current, dual reads, then switch. Design details are in [Chapter 7](#db-cosmos-partitioning) and [Chapter 8](#db-cosmos-modeling).
 
 ## Scripts and Azure tuning
+
+These scripts assess the source, copy changes, check the data and watch the switch.
+
+> [!WARNING]
+> A forgotten PostgreSQL replication slot keeps log files and can fill the disk.
 
 ### 1. T-SQL: the assessment queries
 
@@ -1221,6 +1251,8 @@ Both services connect to the new databases using managed identities and Entra-on
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The rehearsal that filled the disk.* A team practised a PostgreSQL reverse pipeline, called it a success, and removed the connector. They did not delete its replication slot. Three weeks later, the production server's storage alarm fired. The forgotten slot had kept every WAL file since the rehearsal. **Lesson:** a replication slot is a promise to keep WAL until someone reads it. Every step that creates a slot needs a step that deletes it, and slot lag needs an alert.
 
 > **War story:** *Two main databases for an afternoon.* A team switched a service's connection string to the new database. But a batch job on another machine had its own copy of the old string and long-running open connections. It wrote to the old database for four hours, and those writes never reached the new one. **Lesson:** block the old database at the switch, inside the database, so a forgotten caller fails clearly instead of succeeding quietly. A login audit before the migration finds most such callers. Blocking catches the rest.
@@ -1228,6 +1260,8 @@ Both services connect to the new databases using managed identities and Entra-on
 > **War story:** *Three milliseconds, two million differences.* A cross-engine check reported two million different rows on its first run. Every one was a `datetime` value. SQL Server had rounded it to .003 or .007 seconds. The target had microsecond values from another code path. The check compared the printed text. **Lesson:** choose the standard form (UTC, six decimal digits, fixed decimal places, lower-case GUIDs) before the first comparison, and apply it to both sides in one place.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. Walk me through a near-zero-downtime migration from on-premises SQL Server to Azure, without naming a tool.**
 
@@ -1306,6 +1340,12 @@ Because a rollback now would lose up to 8 minutes of payouts. A slow way back is
 5. **Check three ways:** counts, standard row hashes, and dual reads of real queries through a busy period.
 6. **Switch using a practised, timed runbook** and written go/no-go rules, where any red means no-go.
 7. **Name tools carefully.** Classic DMS SQL scenarios and Azure Data Studio are retired. There is no confirmed first-party SQL Server to PostgreSQL tool.
+
+## Next steps
+
+- [Chapter 1 · How databases store data on disk and in memory](#db-storage-internals)
+- [Chapter 9 · Zero-downtime schema changes with expand and contract](#db-schema-migrations)
+- [Interview bank · Tier 3, billion-row scale, deadlock forensics and zero-downtime migrations](#db-interview-tier3)
 
 ## Sources
 

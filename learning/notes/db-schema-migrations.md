@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: Why one ALTER TABLE stopped ShopScale's checkout writes for 12 minutes. Which table changes are quick and which rewrite the whole table in SQL Server and PostgreSQL. How schema locks queue. How to rename a column and split a 2-billion-row table safely with expand, dual-write, backfill and contract. Also covers online and resumable index builds, CREATE INDEX CONCURRENTLY, shadow tables, Flyway, Liquibase, EF Core 10 migrations, versioned Cosmos DB documents and feature-flagged deploy order.
 ---
 
+A small change to a table can stop your whole application. The danger is the lock it needs and the rows it must touch. This chapter shows you how to change a schema with no downtime.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Ask what lock a change needs and how many rows it touches
+- Set a lock timeout with retries
+- Use expand and contract in separate releases
+- Backfill old data safely in batches
+- Build indexes online
+
 ## In short
+
+This section explains the two hidden dangers in a schema change.
 
 A schema change (a change to the shape of a table) is not dangerous because it is big. It is dangerous because of **two things you cannot see in the migration file** (the script that changes the database):
 
@@ -66,6 +80,8 @@ Key facts to remember:
 | Replica | A second copy of the database |
 
 ## The production database crisis
+
+A one-line migration blocks writes for minutes. The review explains why.
 
 ### Month 8, Tuesday 14:05: a one-line migration
 
@@ -182,6 +198,11 @@ pie title Where the 12 minutes went
 *Most of the outage was waiting, not working. With a lock timeout, the first five minutes would have been only one failed release and a retry.*
 
 ## Storage engine and core mechanics
+
+This section explains lock queues and lock levels. Then it walks through expand and contract step by step.
+
+> [!IMPORTANT]
+> Give every schema change a lock timeout. A short change that waits can block everyone behind it.
 
 ### Two questions for every DDL statement
 
@@ -1068,6 +1089,8 @@ How ShopScale set it up:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when this extra care is worth it, when it is not and what it costs.
+
 ### When to use it
 
 - **Expand and contract** for any change to a table that is large (ShopScale's line: over 10 million rows or over 10 GB) or hot (busy, used in checkout or payment). Also for **every** rename, type change or removal, whatever the size, because callers break even when the engine does not.
@@ -1131,6 +1154,8 @@ quadrantChart
 
 ## Cross-engine comparison
 
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+
 | Concern | Azure SQL / SQL Server | PostgreSQL (flexible server) | Cosmos DB for NoSQL |
 |---|---|---|---|
 | Lock most DDL needs | Sch-M (conflicts with every query's Sch-S) | ACCESS EXCLUSIVE (conflicts with every `SELECT`) | None: no DDL on documents |
@@ -1160,6 +1185,11 @@ In all three, the release order and compatibility table are the same.
 > </details>
 
 ## Scripts and Azure tuning
+
+These scripts check a migration, find the blocker, backfill in batches and build indexes safely.
+
+> [!CAUTION]
+> Since EF Core 10, pending migrations are not all in one transaction. Make each one safe on its own.
 
 ### 1. T-SQL: classify a migration before it runs
 
@@ -1464,6 +1494,8 @@ FROM sys.databases WHERE name = DB_NAME();
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The index that cost twice and never helped.* A release job ran `CREATE INDEX CONCURRENTLY` on a busy PostgreSQL table. The job had a five-minute time limit. The job was stopped at minute five. The build was cancelled and left an invalid index. The next release's `IF NOT EXISTS` saw the name and skipped it. For four months, every insert updated an index the query planner would not use. The slow query stayed slow. **Lesson:** `IF NOT EXISTS` checks only the name, not `indisvalid`. Remove invalid leftovers first, and alert on them every night.
 
 > **War story:** *The column no app used.* A team did a perfect expand and contract to rename a column. They waited a week and deleted the old one on a Monday. On Tuesday morning, the finance data warehouse load failed. A nightly ETL job, owned by another department, read the old column by name. It was in no application code repository. **Lesson:** before a contract, search the database's own query history (Query Store in SQL Server and Azure SQL, `pg_stat_statements` in PostgreSQL) for every command that uses the old object. Cover at least one full month. The database knows its callers better than your code repositories do.
@@ -1471,6 +1503,8 @@ FROM sys.databases WHERE name = DB_NAME();
 > **War story:** *The backfill that changed the RPO.* A backfill with no speed control ran on a geo-replicated Azure SQL database. It wrote log faster than the secondary copy could replay it. Lag reached tens of minutes. Nobody noticed until a practice drill for a regional failure. It showed that a failover then would have lost every order from the last half hour. **Lesson:** a backfill is a load test of your replication. Use replica lag in the speed control, not only CPU and log percentage. See [RPO and RTO](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) for why that number is a promise.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. An `ALTER TABLE ADD COLUMN` that should take milliseconds froze a production table for five minutes. What happened?**
 
@@ -1562,6 +1596,12 @@ Log write percentage and replica lag first, plus user delay. The log speed limit
 5. **Build indexes online by default:** `ONLINE = ON` and `RESUMABLE = ON` in Azure SQL, `CONCURRENTLY` in PostgreSQL. Watch for invalid or paused leftovers.
 6. **EF Core 10 no longer puts all pending migrations in one transaction.** Review the SQL, run migrations as a pipeline step, and make each one safe alone.
 7. **Cosmos DB has a schema. It lives in your code.** Give documents versions, upgrade on use, backfill with the change feed at low priority.
+
+## Next steps
+
+- [Chapter 10 · Zero-downtime cross-engine and cloud migrations](#db-cloud-migrations)
+- [Chapter 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency)
+- [Interview bank · Tier 3, billion-row scale, deadlock forensics and zero-downtime migrations](#db-interview-tier3)
 
 ## Sources
 

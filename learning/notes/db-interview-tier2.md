@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two practical database questions. They cover parameter sniffing, PSP optimization, OPPO, Query Store hints, implicit conversions, the write cost of covering indexes, RCSI, optimized locking, lock escalation, PostgreSQL bloat, autovacuum, wraparound, HOT updates, GIN and BRIN, EXPLAIN (ANALYZE, BUFFERS), PgBouncer, partitioning, and Cosmos DB hot partitions, hierarchical keys, cross-partition queries, indexing policy, change feed, Session tokens and 429 handling. Each has a ShopScale answer and follow-up questions.
 ---
 
+These are the senior-level database interview questions, with model answers. They cover parameter sniffing, concurrency, PostgreSQL MVCC and Cosmos DB tuning.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Diagnose plan problems such as parameter sniffing
+- Explain versioning, locking and escalation
+- Tune PostgreSQL vacuum, indexes and pooling
+- Find hot partitions and reduce RU cost
+- Handle throttling and session consistency
+
 ## In short
 
 This is part 2 of the Databases in Depth interview bank: **Q17–Q38**. [Tier 1](#db-interview-tier1) asked, "Do you know what the engine does?" Tier 2 asks a harder question: **have you fixed it in production, at 3 a.m., without making something else worse?** Here, senior engineers show three things. They have read a plan under pressure. They have tuned vacuum on a live ledger. They have redesigned a partition key when real money was at risk.
@@ -19,6 +31,8 @@ The questions cover:
 > **Aha!** In Tier 2, every good answer names **a trade-off and a measurement**. The trade-off is what your fix makes worse: writes, memory, log, RUs, delay or running risk. The measurement is how you would prove both the gain and the cost. "Add an index" scores low. This scores very high: "Checkout reads drop from 41,000 to 6 logical reads. The new index adds one random insert and about 120 bytes of log for each order. `sys.dm_db_index_usage_stats` will show in a week if this is a good deal."
 
 ## How to use this tier
+
+This section explains how answers are scored and how the questions are grouped.
 
 ### How answers are scored
 
@@ -79,7 +93,11 @@ For the story behind every answer, start with [the ShopScale story](#db-story). 
 
 ## Plans, parameters and index trade-offs
 
+These questions test how you diagnose slow queries and weigh index costs.
+
 ### Q17. What is parameter sniffing, and how do PSP optimization and OPPO change the fixes?
+
+> **The idea:** The engine builds a plan from the first values it sees, then reuses it. That hurts when the data is very uneven.
 
 **Short answer:**
 
@@ -186,6 +204,8 @@ ShopScale's final fix had three parts: the right covering index, PSP at compatib
 
 ### Q18. How do Query Store plan forcing, Query Store hints and automatic plan correction differ?
 
+> **The idea:** Query Store remembers plans and how they ran. You can then pin a plan, add a hint or let the engine correct itself.
+
 **Short answer:**
 
 - **Query Store** records queries, their plans and run statistics over time, inside the database.
@@ -274,6 +294,8 @@ A newer option, `FORCE_LAST_GOOD_PLAN_EXTENDED_CHECK`, checks for slowdown over 
 ---
 
 ### Q19. What is an implicit conversion, and why can it turn a seek into a scan?
+
+> **The idea:** If the engine must convert the column to compare it, it cannot seek. It has to check every row.
 
 **Short answer:**
 
@@ -366,6 +388,8 @@ Gangadhar added all three after month 2.
 ---
 
 ### Q20. An index fixes a read and slows the writes. How do you balance read and write trade-offs?
+
+> **The idea:** Each index is one more copy to keep up to date. A faster read can mean slower inserts.
 
 **The interviewer's exact follow-up:** *"You add a new non-clustered covering index to fix a slow checkout query. Checkout latency drops from 4 seconds to 15ms—but batch order inserts suddenly slow down by 40% and transaction log growth spikes. Why did that happen, and how do you balance read vs. write trade-offs?"*
 
@@ -482,7 +506,11 @@ The import returned to its old speed.
 ---
 ## SQL Server concurrency
 
+These questions cover row versions, locks and escalation.
+
 ### Q21. RCSI vs snapshot isolation: what's the difference, and which would you use where?
+
+> **The idea:** Both keep old row versions so readers don't block. They differ in whether you see data as of one statement or one transaction.
 
 **Short answer:**
 
@@ -543,6 +571,8 @@ sequenceDiagram
 ---
 
 ### Q22. What is optimized locking, and what do TID locking and lock after qualification change?
+
+> **The idea:** Optimized locking holds fewer locks for less time. That means less blocking and less escalation.
 
 **Short answer:**
 
@@ -614,6 +644,8 @@ Optimized locking releases locks early only at READ COMMITTED and RCSI. The serv
 ---
 
 ### Q23. What is lock escalation, and how do you stop a 5,000-row update from locking the whole table?
+
+> **The idea:** Many small locks cost memory, so the engine may swap them for one big one. Smaller batches help avoid it.
 
 **Short answer:**
 
@@ -708,7 +740,14 @@ The blocked-process report, or `sys.dm_exec_requests` with `blocking_session_id`
 
 ## PostgreSQL MVCC, indexes and operations
 
+These questions cover cleanup, index types, plan reading, pooling and partitioning.
+
+> [!IMPORTANT]
+> When space keeps growing, find what holds back cleanup before you change settings.
+
 ### Q24. Why is a 60 GB table taking 400 GB on disk? Explain bloat and the xmin horizon.
+
+> **The idea:** PostgreSQL keeps old row versions until cleanup can remove them. One old transaction can stop that cleanup.
 
 **Short answer:**
 
@@ -799,6 +838,8 @@ The full detail is in [Chapter 5](#db-postgres-mvcc).
 ---
 ### Q25. How do you tune autovacuum for a hot table like a payments ledger?
 
+> **The idea:** A percentage trigger works for small tables. On a huge, busy table it starts far too late.
+
 **Short answer:**
 
 - Autovacuum starts on a table when dead rows are more than **`autovacuum_vacuum_threshold` + `autovacuum_vacuum_scale_factor` × live rows**. The defaults are 50 and 0.2, so 20% of the table.
@@ -875,6 +916,8 @@ flowchart LR
 ---
 
 ### Q26. What is transaction ID wraparound, and what do you do when you see the warning?
+
+> **The idea:** Transaction IDs are a limited counter that goes round in a circle. Old rows must be frozen before it wraps.
 
 **Short answer:**
 
@@ -953,6 +996,8 @@ She vacuumed the oldest tables first, with a higher cost limit, while checkout k
 
 ### Q27. What is a HOT update, and how do you get more of them?
 
+> **The idea:** An update is cheap when no indexed column changes and the new version fits on the same page.
+
 **Short answer:**
 
 - A **heap-only tuple (HOT) update** happens when an `UPDATE` changes **no indexed column** and the **new row version fits on the same page** as the old one.
@@ -1025,6 +1070,8 @@ Note the trap she avoided. A partial index such as `WHERE status = 'failed'` loo
 
 ### Q28. When would you use GIN, BRIN and partial indexes in PostgreSQL?
 
+> **The idea:** Each index type answers a different question. Match the index to the way you search.
+
 **Short answer:**
 
 - **GIN** (generalised inverted index) indexes the **items inside** a value: keys and values in `jsonb`, members of arrays, words in `tsvector`, three-letter pieces with `pg_trgm`. Use it for "contains" and search (`@>`, `?`, full-text, `LIKE '%term%'`). It is fast to query, but slower and bigger to keep up to date.
@@ -1096,6 +1143,8 @@ flowchart LR
 ---
 
 ### Q29. Walk me through reading `EXPLAIN (ANALYZE, BUFFERS)` output.
+
+> **The idea:** This command shows the plan and what really happened. Compare the guessed rows with the actual rows.
 
 **Short answer:**
 
@@ -1176,6 +1225,8 @@ Execution Time: 18310.2 ms
 
 ### Q30. What are PgBouncer's pooling modes, and what breaks in transaction mode?
 
+> **The idea:** A pooler shares a few database connections among many clients. In transaction mode, nothing carries over between transactions.
+
 **Short answer:**
 
 - PostgreSQL uses **one process for each connection**. So thousands of connections cost memory and switching time, and `max_connections` is a hard limit.
@@ -1255,6 +1306,8 @@ az postgres flexible-server parameter set --resource-group rg-shopscale-data \
 ---
 
 ### Q31. How and when do you partition a 2-billion-row table?
+
+> **The idea:** Partitioning splits one big table into smaller parts. It mainly helps you maintain and remove data.
 
 **Short answer:**
 
@@ -1343,7 +1396,11 @@ gantt
 ---
 ## Cosmos DB partition keys and RU tuning
 
+These questions cover hot partitions, key design, RU cost and throttling.
+
 ### Q32. Total RU usage is low, but you're getting 429s. How do you find and fix a hot partition?
+
+> **The idea:** Capacity is split between physical partitions. One busy key can be throttled while the rest sit idle.
 
 **Short answer:**
 
@@ -1423,6 +1480,8 @@ ShopScale moved carts to the hierarchical key `/tenantId` then `/userId`. Mercha
 
 ### Q33. When do you use a synthetic partition key, and when a hierarchical one?
 
+> **The idea:** Both fix a poor key. One builds a new value, the other uses natural levels in your data.
+
 **Short answer:**
 
 - Use a **synthetic key** when no single property has enough different values and an even spread. You build it by **joining** properties (`merchantId-2026-11-14`) or adding a **suffix** (`40017-7`, chosen at random or from a hash of the item id).
@@ -1495,6 +1554,8 @@ flowchart TB
 ---
 
 ### Q34. What does a cross-partition query cost, and how do you design them away?
+
+> **The idea:** A query without the partition key must ask every partition. You pay for each one.
 
 **Short answer:**
 
@@ -1578,6 +1639,8 @@ This is the **index table** pattern from Design Patterns ([index table](#dp-shar
 
 ### Q35. How does the indexing policy affect write cost in Cosmos DB, and how do you tune it?
 
+> **The idea:** Every indexed property adds cost to every write. Index only what you query.
+
 **Short answer:**
 
 - By default, Cosmos DB indexes **every property** of every item, on every write.
@@ -1658,6 +1721,8 @@ flowchart LR
 ---
 
 ### Q36. How does the change feed work, and what are its two modes?
+
+> **The idea:** The change feed is an ordered record of item changes. Its two modes differ in whether you see every step.
 
 **Short answer:**
 
@@ -1756,6 +1821,8 @@ Check if the handler is slow (calls to other services) or limited (429s when rea
 
 ### Q37. A user doesn't see their own cart update. How do Session tokens work across stateless servers?
 
+> **The idea:** A 429 means you have used this second's budget. The service tells you how long to wait.
+
 **Short answer:**
 
 - With **Session** consistency (the default), every write returns a **session token** (`x-ms-session-token`). It marks how far that partition has got.
@@ -1831,6 +1898,8 @@ var read = await carts.ReadItemAsync<Cart>(cartId, pk,
 ---
 
 ### Q38. How should a client handle 429s, and what does retry-after tell it?
+
+> **The idea:** A session token tells a copy how up to date it must be. Without it, a user may not see their own write.
 
 **Short answer:**
 
@@ -1954,6 +2023,20 @@ await catalog.UpsertItemAsync(product, pk, opts);
 - [The ShopScale story](#db-story) and the [cheat sheet](#db-cheatsheet).
 - Chapters: [indexing](#db-indexing), [execution plans](#db-execution-plans), [concurrency](#db-concurrency), [PostgreSQL MVCC](#db-postgres-mvcc), [PostgreSQL scale](#db-postgres-scale), [Cosmos DB partitioning](#db-cosmos-partitioning), [Cosmos DB modelling](#db-cosmos-modeling), [schema migrations](#db-schema-migrations), [cloud migrations](#db-cloud-migrations).
 - Related tracks: [System Design: consistency](#sd-consistency), [System Design: replication and sharding](#sd-replication-sharding), [Design Patterns: sharding and index table](#dp-sharding-index-static), [Messaging: the transactional outbox](#messaging-outbox), [Services: data](#services-data), [Services: scale](#services-scale), [Azure: BCDR](#az-bcdr), [Kubernetes: autoscaling](#k8s-autoscaling).
+
+## Summary
+
+- Bad plans often come from reused plans, conversions or wrong estimates.
+- Row versions and locks have different costs.
+- In PostgreSQL, watch the xmin horizon and transaction ID age.
+- A hot partition can throttle you while average use looks low.
+- Every index or indexed property adds to write cost.
+
+## Next steps
+
+- [Interview bank · Tier 3, billion-row scale, deadlock forensics and zero-downtime migrations](#db-interview-tier3)
+- [Interview bank · Tier 1, indexing, plans, isolation and NoSQL basics](#db-interview-tier1)
+- [Chapter 3 · Reading execution plans and killing performance killers](#db-execution-plans)
 
 ## Sources
 

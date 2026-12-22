@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen database scenarios at principal (very senior) level. They go from splitting a 50-billion-row order store and reading a real deadlock graph to wraparound emergencies, changing partition keys on live data and writing in many regions. Each has ShopScale diagrams, warning signs and 3 a.m. follow-up questions.
 ---
 
+These are the principal-level database interview questions, with model answers. They ask you to scale, investigate incidents, migrate and design whole data tiers.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Plan for billions of rows and choose a shard key
+- Diagnose deadlocks, blocking and runaway storage
+- Plan migrations with no downtime and a way back
+- Choose engines and multi-region strategies
+- Weigh cost against speed with replicas and caches
+
 ## In short
 
 Tier 1 checked that you know what a clustered index is. Tier 2 checked that you can fix parameter sniffing, read an MVCC timeline and choose a Cosmos DB partition key. Tier 3 checks if **you can be trusted with a company's data on its worst night**. For example:
@@ -34,6 +46,8 @@ The questions are in four parts:
 If a word here is new to you, first go back to [Tier 1](#db-interview-tier1) and [Tier 2](#db-interview-tier2). The [cheat sheet](#db-cheatsheet) has the numbers you should remember.
 
 ## How principal-level database answers differ
+
+This section shows the shape of a strong senior answer and how it is scored.
 
 A senior engineer knows how to fix the slow query. A principal knows four more things:
 
@@ -86,7 +100,11 @@ Each question has a **Short answer**, a **Full answer** with ShopScale diagrams,
 
 ## Part 1 · Scale
 
+These questions cover very large data, shard keys and busy tenants.
+
 ### Q39. ShopScale's order store is heading for 50 billion rows across `dbo.Orders` and `dbo.OrderLines`. Do you shard it, and if so, how: Hyperscale, elastic clusters (Citus), application sharding or Cosmos DB?
+
+> **The idea:** Big storage and heavy writing are different problems. Only the write rate forces you to split across databases.
 
 **Short answer:**
 
@@ -215,6 +233,8 @@ I would also check which Citus functions the managed service supports today, bec
 
 ### Q40. Choose the shard key for ShopScale's orders. Defend it against the obvious alternatives.
 
+> **The idea:** A shard key decides which database holds each row. Pick the value your transactions are built around.
+
 **Short answer:**
 
 - **Merchant ID**, because the merchant is the transaction boundary. An order, its lines and its stock reservation commit together, and merchant dashboards filter by it.
@@ -302,6 +322,8 @@ This is the same shape as a hierarchical key. That is why I would let the shard 
 ---
 
 ### Q41. Once the order store is sharded, ShopScale runs 32 shard databases. Two are running hot and you need to move merchants between shards, online, during trading hours. Walk me through it.
+
+> **The idea:** Moving a tenant live means copy, catch up, stop briefly, switch and block the old place.
 
 **Short answer:** Move one **bucket** (or tenant) at a time with these steps: copy, catch up, freeze, flip, fence.
 
@@ -417,6 +439,8 @@ I would not freeze anyway and hope the remaining changes are few.
 
 ### Q42. Merchant 40017 runs a flash sale and degrades checkout for every other merchant on its shard and in the shared services. Design hot-tenant isolation.
 
+> **The idea:** One busy tenant can slow everyone through shared parts. So separate tenants at each shared layer.
+
 **Short answer:**
 
 - Separate tenants at **every** shared layer, not only the database.
@@ -500,7 +524,14 @@ Inside one container you cannot avoid the per-logical-partition limit for one ke
 ---
 ## Part 2 · Forensics
 
+These questions are live incidents. Practise finding the cause in order.
+
+> [!WARNING]
+> In a wraparound emergency, do not restart the server and do not run VACUUM FULL.
+
 ### Q43. Here is a real deadlock graph from Black Friday. Read it to me end to end, tell me the root cause, and fix it.
+
+> **The idea:** A deadlock is a circle of sessions waiting on each other. The graph shows who held what and who waited.
 
 **Short answer:** Read it in four passes:
 
@@ -635,6 +666,8 @@ Checkout updated products in **basket order** (118, then 552). The job went thro
 
 ### Q44. 14:05 on Black Friday. Checkout p99 jumps from 250 ms to 9 seconds. CPU is at 30%, there are no deadlocks, and wait statistics are full of `LCK_M_U`. Diagnose it live.
 
+> **The idea:** Low CPU with many lock waits means sessions are queueing. Find the one at the front of the line.
+
 **Short answer:**
 
 - It is a **blocking chain** (sessions waiting on each other in a line).
@@ -738,6 +771,8 @@ A useful load test uses a realistic spread of products, adds provider delay, and
 
 ### Q45. On Tuesday at 03:10 an automatic statistics update fires on `dbo.Orders`. By 03:20, CPU is at 100% and checkout search takes 30 seconds. Nothing was deployed. Triage and fix it.
 
+> **The idea:** A statistics update can throw away a good plan. The next plan may be built from unusual values.
+
 **Short answer:**
 
 - A statistics update removes saved plans. The **next compile** saw unusual parameter values (merchant 40017), or used a histogram that misses the newest data. It built a plan that is very bad for everyone else.
@@ -839,6 +874,8 @@ When forcing fails, the optimizer builds a new plan, which may be the bad one ag
 ---
 
 ### Q46. Kamala's ledger server logs: "WARNING: database "payments" must be vacuumed within 38,000,000 transactions." It's 03:00. Triage it.
+
+> **The idea:** PostgreSQL is running out of usable transaction IDs. Find what stops cleanup, then let vacuum freeze old rows.
 
 **Short answer:**
 
@@ -966,6 +1003,8 @@ Run the per-table query again, sorted by age, including TOAST tables.
 
 ### Q47. Storage used on ShopScale's Azure SQL order database jumps 400 GB in six hours, and the on-premises warehouse's tempdb fills up the same night. Find out why.
 
+> **The idea:** Fast storage growth on both sides points to old row versions. A long transaction is keeping them.
+
 **Short answer:**
 
 - Both point to **row versions that cannot be cleaned up**.
@@ -1072,6 +1111,8 @@ Do not shrink afterwards; the space will be used again.
 
 ### Q48. During merchant 40017's flash sale, Cosmos DB returns 429s on 23% of requests. Total RU usage is only 18% of what's provisioned. Explain it and fix it.
 
+> **The idea:** A container can show low total use while one partition is full. The limit applies to each partition.
+
 **Short answer:**
 
 - Throughput is set for each container but **enforced for each physical partition**. A single **logical partition** cannot go above about 10,000 RU/s.
@@ -1162,7 +1203,14 @@ The .NET SDK already retries 429s by itself and obeys the server's `x-ms-retry-a
 
 ## Part 3 · Migrations
 
+These questions cover schema changes and moves between engines.
+
+> [!IMPORTANT]
+> Always plan the way back before you switch.
+
 ### Q49. Rename `dbo.OrderLines.Price` (`money`) to `UnitPriceUsd` (`decimal(19,4)`), and split the fulfilment columns out of `dbo.OrderLines` into a new table. The table has 2 billion rows. Zero downtime.
+
+> **The idea:** Never change a live column in one step. Add the new form, copy, switch, then remove the old.
 
 **Short answer:** Use **expand, migrate, contract**. Release each phase separately so you can undo it.
 
@@ -1277,6 +1325,8 @@ PostgreSQL does the same with `ADD COLUMN` (metadata-only, even with a non-volat
 
 ### Q50. Move the on-premises SQL Server order warehouse, 6 TB plus a 400 GB staging database, to Azure SQL Hyperscale with near-zero downtime and an instant rollback.
 
+> **The idea:** A migration is a copy plus a live stream of changes. Keep a way back until you trust the new side.
+
 **Short answer:** Steps that do not depend on a tool:
 
 1. **Assess** (find blocking features).
@@ -1375,6 +1425,8 @@ If it is an analytics report, move it to a named replica. I would roll back for 
 
 ### Q51. Move ShopScale's payouts service from SQL Server to PostgreSQL, next to the ledger. What breaks that nobody expects?
 
+> **The idea:** The tables convert easily, but the behaviour differs. Check text comparison, types and procedures.
+
 **Short answer:**
 
 - The schema converts easily. The **behaviour** causes the problems.
@@ -1456,6 +1508,8 @@ Compare transaction by transaction, not the daily total, to find which. For mone
 
 ### Q52. Jyoti's `carts` container is partitioned on `/merchantId` and has a hot partition. It needs to become hierarchical `/tenantId` then `/userId`, live, with 300 million carts.
 
+> **The idea:** You can't change these keys in place. So you move to a new container while the app stays live.
+
 **Short answer:** Hierarchical keys are set when a container is created. So this means a **move to a new container**. There are two ways: the **change partition key** feature (GA since 2026-06-02; it copies into a new container, and you still switch the application yourself, so check the current docs), or your own change feed migration. Both ways: backfill, catch up, dual-read, switch writes, check, remove the old one. Watch for **deletes** (the latest-version change feed does not deliver them) and **order** (promised only inside one logical partition).
 
 **Full answer:**
@@ -1519,6 +1573,8 @@ stateDiagram-v2
 ---
 
 ### Q53. ShopScale has 30 services, each with its own EF Core migrations. Design how migrations get to production safely.
+
+> **The idea:** A schema change is a release. Review it, run it as its own step and keep it compatible.
 
 **Short answer:**
 
@@ -1593,7 +1649,11 @@ The pipeline details (release rings, canaries, automatic rollback) are in [CI/CD
 
 ## Part 4 · Architecture
 
+These questions ask you to design whole systems and defend the trade-offs.
+
 ### Q54. Product wants a new "split payouts" feature: one customer payment is split between several merchants, with fees, refunds and daily settlement. Azure SQL, PostgreSQL or Cosmos DB?
+
+> **The idea:** Start with the rules that must never break, such as balanced accounts. Then choose the engine that can enforce them.
 
 **Short answer:**
 
@@ -1695,6 +1755,8 @@ I would start with one writer, zone-redundant high availability and a replica in
 
 ### Q55. ShopScale opens in Europe and the US. Design the multi-region write strategy for carts, catalogue, orders and the ledger.
 
+> **The idea:** Each kind of data has its own cost when two writes clash. Choose a write strategy for each.
+
 **Short answer:** Use **one strategy for each kind of data**, chosen by what a conflict (two clashing writes) would cost.
 
 - Carts: Cosmos DB multi-region writes with a model that merges easily, because a lost cart line is cheap and speed matters.
@@ -1778,6 +1840,8 @@ Fix: use one document **for each cart line** (adds never clash), or a custom con
 ---
 
 ### Q56. Narendra wants the data-tier bill down 30%. Prakash wants checkout under 300 ms. Design ShopScale's read path with replicas and caches, and show the trade-off.
+
+> **The idea:** Sort reads by how fresh they must be. Then serve each from the cheapest place that meets that need.
 
 **Short answer:**
 
@@ -1905,6 +1969,8 @@ For the sale item, fill the cache before the sale starts.
 
 ## Questions to ask your interviewer
 
+Good questions show how you think. Pick a few that matter to you.
+
 - "Which database incident in the last year cost the most, and what changed afterwards?"
 - "Who can run DDL in production today, and how is it reviewed?"
 - "Did you practise the rollback for your last big migration, and how long did it take?"
@@ -1921,6 +1987,20 @@ For the sale item, fill the cache before the sale starts.
 - Foundations: [Chapter 1, storage internals](#db-storage-internals), [Chapter 2, indexing](#db-indexing).
 - Sibling tracks: [replication and sharding](#sd-replication-sharding/h-resharding-without-downtime), [the sharding pattern](#dp-sharding-index-static/h-pattern-sharding), [BCDR](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything).
 - Monitoring these signals end to end is covered in the [Observability and SRE track](#sre-story).
+
+## Summary
+
+- Split storage problems from write-rate problems before you shard.
+- In an incident, find what is waiting on what.
+- Change schemas and move data in small steps you can undo.
+- Choose the engine from the rules that must always be true.
+- Match each read to how fresh it must be.
+
+## Next steps
+
+- [Interview bank · Tier 2, parameter sniffing, MVCC, partition keys and RU tuning](#db-interview-tier2)
+- [Chapter 6 · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale)
+- [Chapter 10 · Zero-downtime cross-engine and cloud migrations](#db-cloud-migrations)
 
 ## Sources
 

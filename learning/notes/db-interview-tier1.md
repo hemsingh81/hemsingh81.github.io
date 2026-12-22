@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Sixteen basic database questions. Pages, heaps and B+ trees. Clustered, covering and filtered indexes, SARGability, seeks, scans, joins and statistics. ACID, isolation levels, locks vs MVCC and the write-ahead log. Normalisation and SQL vs NoSQL. Request units, partition keys, Cosmos DB's five consistency levels and DTU vs vCore. Each has a ShopScale answer and interviewer follow-up questions.
 ---
 
+These are the first-level database interview questions, with model answers. They check the basics: storage, indexes, plans, isolation and NoSQL.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how SQL Server stores tables and indexes
+- Read the difference between seeks, scans and join types
+- Explain ACID, isolation levels and the write-ahead log
+- Choose between SQL and NoSQL
+- Explain request units, partition keys and consistency levels
+
 ## In short
 
 This is part 1 of the Databases in Depth interview bank: **Q1–Q16**. It asks what every database interview starts with: **do you know what the engine (the database software) really does with your query?** Not the syntax (how you write it). The pages (blocks of storage), the trees, the locks and the log.
@@ -20,6 +32,8 @@ The questions cover:
 > **Aha!** A good Tier 1 answer always says **what the engine touches**. "Add an index" scores little. This scores very well: "The query does 500,000 key lookups. Each one reads about three pages of the clustered index. So it does 1.6 million logical reads to show three orders. A covering index turns that into one seek and a short range scan, 5 logical reads." Count the pages, and you sound like someone who has fixed it.
 
 ## How to use this tier
+
+This section explains how answers are scored and gives a simple frame for your own.
 
 ### How answers are scored
 
@@ -80,7 +94,11 @@ For the story behind each answer, start with [the ShopScale story](#db-story). K
 
 ## Storage and indexes
 
+These questions cover pages, trees, indexes and conditions that can use them.
+
 ### Q1. How does SQL Server store a table on disk? Explain pages, heaps and B+ trees.
+
+> **The idea:** A database reads and writes fixed blocks called pages. A table is either a loose pile of them or a sorted tree.
 
 **Short answer:** SQL Server stores everything in **8 KB pages** (blocks). Eight pages make an **extent** (64 KB). A table is one of two things:
 - A **heap** (no clustered index). Rows sit on pages in no special order. Each row is found by a row identifier (RID): file, page and slot.
@@ -186,6 +204,8 @@ The fix is a small, always-increasing clustering key, such as a `bigint IDENTITY
 
 ### Q2. What's the difference between a clustered and a non-clustered index, and what is a key lookup?
 
+> **The idea:** One index is the table itself. Others are separate sorted copies that may send you back to the table.
+
 **Short answer:** The **clustered index** is the table itself, stored as a B+ tree sorted by the clustering key. There can be only one. A **non-clustered index** is a separate B+ tree. It holds its key columns, any `INCLUDE` columns (extra stored columns) and a **row locator** that points to the row: the clustering key, or the RID on a heap. Sometimes a query needs a column that is not in the non-clustered index. Then SQL Server goes to the clustered index for each matching row. This is a **key lookup** (or **RID lookup** on a heap). A few lookups are fine. Hundreds of thousands make a classic slow query.
 
 **Full answer:**
@@ -282,6 +302,8 @@ The rule: **columns matched with equals first, then the range or sort column**.
 ---
 
 ### Q3. What are covering and filtered indexes, and when would you use each?
+
+> **The idea:** One kind of index holds everything a query needs. Another kind holds only the rows you care about.
 
 **Short answer:**
 - A **covering index** holds every column the query needs, so the engine never goes back to the table. Key columns do the search and sort. `INCLUDE` columns are stored only at the leaf level.
@@ -382,6 +404,8 @@ Check the plan's warnings and the "unmatched indexes" information in the plan XM
 
 ### Q4. What does SARGable mean? Give examples of predicates that break it and how you rewrite them.
 
+> **The idea:** An index can only jump to a value if the column is left as it is. Do the calculation on the other side.
+
 **Short answer:** **SARGable** (Search ARGument-able) means the condition can become an **index seek range** on the column. The rule: leave the indexed column **alone** on one side, and do all the calculation on the other side.
 - `WHERE YEAR(OrderDate) = 2026` hides the column inside a function. The engine must calculate it for every row: a scan.
 - `WHERE OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01'` is a seek.
@@ -473,7 +497,11 @@ CREATE INDEX CONCURRENTLY ix_customers_email_lower ON shop.customers (lower(emai
 ---
 ## Plans, joins and statistics
 
+These questions cover how the engine chooses the way to run a query.
+
 ### Q5. What's the difference between an index seek and an index scan? Is a scan always bad?
+
+> **The idea:** A seek jumps to a range and a scan reads everything. Which is better depends on how much you need.
 
 **Short answer:** A **seek** uses the B+ tree to jump to the first matching key and reads only the matching range. A **scan** reads every leaf page of an index or table from one end to the other (or until a `TOP` is filled). Neither is good or bad by itself. A scan is right when the query needs much of the table, the table is small, or for reporting on a columnstore (data stored by column). It is wrong when it reads millions of rows to return ten. Watch **rows read vs rows returned**, and **logical reads**.
 
@@ -557,6 +585,8 @@ Check estimated vs actual rows first. If they are far apart, the problem is stat
 
 ### Q6. Explain nested loops, hash and merge joins. When does the optimizer pick each?
 
+> **The idea:** There are three ways to match two sets of rows. The best one depends on their size and sort order.
+
 **Short answer:**
 - **Nested loops**: take each row from the first (outer) input and find matches in the second (inner) input. Great when the outer side is small and the inner side has an index on the join column.
 - **Hash join**: build a lookup table in memory from the smaller input, then check every row of the larger one against it. Great for large unsorted inputs with no useful index. It needs a **memory grant** (memory given to the query). If too small, it spills to tempdb (temporary database on disk).
@@ -631,6 +661,8 @@ Fix the estimate instead of forcing a join: update statistics, rewrite the condi
 ---
 
 ### Q7. What are statistics, and how do stale statistics cause bad plans?
+
+> **The idea:** The optimiser guesses row counts from summaries of your data. If those are old, the guesses and the plan go wrong.
 
 **Short answer:** **Statistics** are small summaries of how values are spread in one or more columns. They include:
 - a **histogram** (a chart of value ranges) of up to 200 steps on the first column;
@@ -719,7 +751,11 @@ sequenceDiagram
 
 ## Transactions and durability
 
+These questions cover what keeps data correct when many people use it.
+
 ### Q8. What does ACID mean, concretely, inside a database engine?
+
+> **The idea:** ACID is four promises about a group of changes. Each one is kept by a real part of the engine.
 
 **Short answer:**
 - **Atomicity** (all or nothing): all of a transaction's changes happen, or none do. The log and undo do this.
@@ -786,6 +822,8 @@ sequenceDiagram
 
 ---
 ### Q9. Name the isolation levels and the anomalies each one allows.
+
+> **The idea:** Isolation levels differ in which odd results they let you see. Stronger levels block more of them.
 
 **Short answer:** The SQL standard defines four levels by which problems they block:
 - **read uncommitted**: allows dirty reads;
@@ -873,6 +911,8 @@ To prevent it, use serializable isolation (SSI in PostgreSQL detects it and stop
 
 ### Q10. Locking vs MVCC: how do the two approaches to concurrency differ?
 
+> **The idea:** Both approaches stop people from spoiling each other's work. One makes them wait, the other keeps old versions.
+
 **Short answer:**
 - **Pessimistic locking**: readers and writers take locks. A writer's exclusive lock blocks readers, and readers' shared locks can block writers.
 - **MVCC** (multi-version concurrency control): the database keeps **old versions of rows**. A reader sees a fixed picture without shared locks. **Readers do not block writers, and writers do not block readers.** Writers still block writers on the same row.
@@ -951,6 +991,8 @@ So you get more tempdb or version store use and a little more write I/O. Long tr
 ---
 
 ### Q11. What is the write-ahead log, and why does every relational engine have one?
+
+> **The idea:** The database writes down a change in a journal before it changes the data. After a crash, the journal rebuilds it.
 
 **Short answer:** The **write-ahead log** (WAL in PostgreSQL, **transaction log** in SQL Server) is a record of every change, where new entries are only added at the end. The rule is in the name:
 - a change's log record must reach **disk before** the changed data page does;
@@ -1034,7 +1076,14 @@ Fix the cause. Do not shrink the file.
 
 ## Modelling and NoSQL basics
 
+These questions cover design choices and Cosmos DB basics.
+
+> [!TIP]
+> Say your answer aloud before you read the model answer. It shows you what you don't know yet.
+
 ### Q12. When do you normalise, and when do you denormalise?
+
+> **The idea:** Normalising stores each fact once. Denormalising copies it to make a busy read cheaper.
 
 **Short answer:** **Normalise** to store each fact only once. You avoid update mistakes, rows stay small, and keys keep data correct. Third normal form (3NF, a standard level of this) is the default for transaction systems like ShopScale's orders and ledger. **Denormalise** (copy data on purpose) when a read is very busy and its joins are the bottleneck, or when the database has no joins (Cosmos DB). The cost: one fact now lives in several places, so you must keep the copies the same, using triggers, indexed views, app code, or events and the change feed. Normalise first. Denormalise only with evidence, one access pattern (way of reading) at a time.
 
@@ -1112,6 +1161,8 @@ Either way, decide clearly for each field.
 ---
 ### Q13. SQL vs NoSQL: how do you choose, and what actually changes under the hood?
 
+> **The idea:** Choose by how you read and write your data, how fresh it must be and how it will grow.
+
 **Short answer:** Choose by **how you read and write data, how correct it must be at once, and how it grows**, not by fashion.
 - A relational engine (Azure SQL, PostgreSQL) gives flexible queries, joins, ACID transactions over many rows and constraints. It grows bigger first (scale up), then across machines (scale out) with effort.
 - A document store like **Cosmos DB for NoSQL** gives fast reads and writes of one item (a few milliseconds) at any size. It also gives automatic partitioning, writes in several regions, and items with different shapes. But you must design around **known queries and a partition key**, transactions stop at the logical partition, and every operation costs **request units**.
@@ -1184,6 +1235,8 @@ flowchart LR
 ---
 
 ### Q14. What is a request unit, and what does a partition key do in Cosmos DB?
+
+> **The idea:** A request unit is the price of work. The partition key decides where each item lives.
 
 **Short answer:** A **request unit (RU)** is Cosmos DB's one unit of price for the CPU, memory and disk work of an operation.
 - The documented base: a **point read of a 1 KB item by `id` and partition key costs 1 RU**. Writes cost several times more. Queries cost more again, depending on how many items and index entries they use.
@@ -1281,6 +1334,8 @@ The redesign moved carts to a **hierarchical partition key** (several levels): `
 
 ### Q15. Name Cosmos DB's five consistency levels and what each one promises.
 
+> **The idea:** Consistency is about how fresh a read must be. Stronger promises cost more.
+
 **Short answer:** From strongest to weakest:
 - **Strong**: a read always sees the latest committed write (linearizable).
 - **Bounded staleness**: reads may be behind by at most K versions or T time.
@@ -1338,6 +1393,8 @@ flowchart LR
 ---
 
 ### Q16. DTU vs vCore: how do you choose an Azure SQL Database purchasing model?
+
+> **The idea:** You can buy a fixed bundle of resources, or choose compute and storage separately.
 
 **Short answer:**
 - The **DTU model** sells a mixed package of CPU, memory and disk in fixed sizes: **Basic, Standard and Premium**. It is simple, but you cannot grow CPU, memory or log speed separately, or see which one you are really buying.
@@ -1456,6 +1513,20 @@ A bigger size buys time. Fixing the top three queries often gives more.
 - [The ShopScale story](#db-story) and the [cheat sheet](#db-cheatsheet).
 - Chapters: [storage internals](#db-storage-internals), [indexing](#db-indexing), [execution plans](#db-execution-plans), [concurrency](#db-concurrency), [PostgreSQL MVCC](#db-postgres-mvcc), [PostgreSQL scale](#db-postgres-scale), [Cosmos DB partitioning](#db-cosmos-partitioning), [Cosmos DB modelling](#db-cosmos-modeling), [schema migrations](#db-schema-migrations), [cloud migrations](#db-cloud-migrations).
 - Related tracks: [System Design: storage engines](#sd-storage-engines), [System Design: consistency](#sd-consistency), [System Design: replication and sharding](#sd-replication-sharding), [Services: data ownership](#services-data), [Design Patterns: sharding and index table](#dp-sharding-index-static), [Security: SQL injection](#sec-owasp-web-api/h-4-injection-when-data-becomes-code).
+
+## Summary
+
+- A table is a heap or a B+ tree, stored in pages.
+- Indexes speed reads and cost writes.
+- Statistics drive the optimiser's choices.
+- The log is saved before the data page.
+- In Cosmos DB, the partition key and RUs shape cost.
+
+## Next steps
+
+- [Interview bank · Tier 2, parameter sniffing, MVCC, partition keys and RU tuning](#db-interview-tier2)
+- [Database internals and latency cheat sheet](#db-cheatsheet)
+- [Chapter 1 · How databases store data on disk and in memory](#db-storage-internals)
 
 ## Sources
 

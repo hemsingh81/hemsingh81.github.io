@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: Why autoscaled pods took ShopScale's PostgreSQL server down with "too many clients", how the built-in PgBouncer on Azure Database for PostgreSQL flexible server fixes it and where transaction pooling causes trouble, how to choose between B-tree (with the PostgreSQL 18 skip scan), GIN, GiST, BRIN, partial and expression indexes, how to read EXPLAIN (ANALYZE, BUFFERS) line by line, and how to partition a 2-billion-row events table with pruning, then scale out with read replicas and elastic clusters.
 ---
 
+A growing PostgreSQL system can run out of connections, use the wrong index type or get tables too big to manage. This chapter shows you how to handle all three.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why you pool connections on the server
+- Use PgBouncer in transaction mode safely
+- Choose B-tree, GIN, GiST, BRIN or partial indexes
+- Read EXPLAIN output and count buffers
+- Decide when to partition or scale out
+
 ## In short
+
+This section introduces the three limits and their fixes.
 
 In [Chapter 5](#db-postgres-mvcc) you learned that every PostgreSQL connection is a whole operating-system process. This chapter is about what happens when the rest of your system forgets that. It also covers two other limits that a growing PostgreSQL database reaches: queries that the default index type cannot help, and tables too big to manage as one piece.
 
@@ -45,6 +59,8 @@ In [Chapter 5](#db-postgres-mvcc) you learned that every PostgreSQL connection i
 | Shard | A piece of data stored on a separate server |
 
 ## The production database crisis
+
+A campaign starts, pods multiply and the server refuses new connections.
 
 ### Month 5, Thursday 19:02: the campaign starts
 
@@ -165,6 +181,11 @@ timeline
 *The database never ran out of CPU or storage. It ran out of connection places, and then it could not cope with a query it had no index for.*
 
 ## Storage engine and core mechanics
+
+This section covers pooling, index types, plan reading, partitioning and ways to scale out.
+
+> [!IMPORTANT]
+> Transaction pooling does not keep session state. Check your code for it before you switch.
 
 ### Why connections must be pooled on the server
 
@@ -1069,6 +1090,8 @@ With `events.page_views` distributed by `merchant_id`:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Each tool has a cost. Here you learn when to use it and when not to.
+
 ### When to use it
 
 - **PgBouncer in transaction mode**: any service with many instances, autoscaling, serverless functions or short transactions. That is almost every modern application.
@@ -1121,6 +1144,8 @@ With `events.page_views` distributed by `merchant_id`:
 
 ## Cross-engine comparison
 
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+
 **In plain English:** each engine reaches a different limit first, and each offers different kinds of index and ways to scale out. Knowing which limit comes next is most of capacity planning (planning how much you will need).
 
 **The everyday comparison:** three event halls on a sold-out night. SQL Server runs out of staff (worker threads). PostgreSQL runs out of chairs (connection places). Cosmos DB runs out of tickets at one particular door (RU/s, request units per second, on one busy partition).
@@ -1153,6 +1178,11 @@ How to read it:
 > </details>
 
 ## Scripts and Azure tuning
+
+These scripts turn on the pooler, check connections, build indexes and maintain partitions.
+
+> [!TIP]
+> Keep schema migrations on the direct port 5432, not through the pooler.
 
 ### 1. Turn on the built-in PgBouncer
 
@@ -1383,6 +1413,8 @@ Alerting on these, and turning them into SLOs (service targets), is covered in t
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The prepared statements that worked in staging.* A team moved to transaction pooling and turned on their driver's automatic statement preparation for speed. Staging (the test system) had little traffic, so every client happened to land on the same backend each time, and everything passed. In production, under load, clients moved between backends, and about 2% of queries failed with "prepared statement does not exist". **Lesson:** transaction pooling bugs appear only when many things run at once. Test pooling changes with a load test, not a quick basic test. Turn on preparation only when the pooler keeps track of it.
 
 > **War story:** *The default partition that cost a weekend.* A team kept a default partition "just in case" on a table partitioned by month. The job that created next month's partition failed without any error message in December. So all of January's rows went into the default. When someone finally created the January partition, `ATTACH` had to scan the default, found matching rows, and failed. Fixing it meant moving 300 million rows by hand in a weekend change window. **Lesson:** create partitions months in advance, alert when the next one is missing, and do not hide routing mistakes in a default partition.
@@ -1390,6 +1422,8 @@ Alerting on these, and turning them into SLOs (service targets), is covered in t
 > **War story:** *The bigger server that made it worse.* After a "too many clients" outage, a team made their PostgreSQL server two sizes bigger, which raised `max_connections`. The next busy peak opened 2,500 connections instead of 1,000. Work done was lower than before, because thousands of processes were now competing for the same CPUs and locks. **Lesson:** running out of connections is a pooling problem, not a size problem. Pool first. Then size the server for the work, not for the connections.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 Full model answers with follow-ups are in [Interview bank · Tier 2](#db-interview-tier2) (indexes, EXPLAIN and pooling) and [Interview bank · Tier 3](#db-interview-tier3) (partitioning billions of rows and scale-out).
 
@@ -1490,6 +1524,12 @@ It hides routing mistakes: rows for a missing month go there without any warning
 5. **Read plans from the inside out and count buffers.** `EXPLAIN (ANALYZE, BUFFERS)` shows the truth. Per-loop numbers are averages. Estimates far from actual numbers are the cause of bad plans.
 6. **Partition by what you query and what you delete.** Pruning keeps queries small, and `DROP` replaces `DELETE`.
 7. **Replicas for reads, elastic clusters last.** Each adds delay, conflicts or query design limits that you must plan for.
+
+## Next steps
+
+- [Chapter 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning)
+- [Chapter 5 · PostgreSQL architecture, MVCC and vacuuming](#db-postgres-mvcc)
+- [Interview bank · Tier 3, billion-row scale, deadlock forensics and zero-downtime migrations](#db-interview-tier3)
 
 ## Sources
 

@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How ShopScale's Black Friday deadlocks happened and how they were removed. Covers what ACID means inside the engine, lock types and lock escalation, isolation levels and row versions, what optimized locking changes in Azure SQL Database, how to read a deadlock graph, a step-by-step way to remove deadlocks, and how PostgreSQL and Cosmos DB handle the same problems.
 ---
 
+Many people use a database at the same time, and each should get correct results. The database does this with locks or with saved row versions. This chapter shows you both, and how to deal with blocking and deadlocks.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the trade-off between locks and row versions
+- Choose an isolation level for your workload
+- Explain lock escalation and how to avoid it
+- Read a deadlock graph and remove the cause
+- Use optimistic concurrency in Cosmos DB
+
 ## In short
+
+This section explains isolation and the two ways to pay for it.
 
 A database serves thousands of people at the same time. Each person should feel as if they are the only user. This is called **isolation**. You pay for it in one of two ways:
 
@@ -54,6 +68,8 @@ The parts you should know well:
 | Idempotent | Safe to repeat. The result is the same as doing it once. |
 
 ## The production database crisis
+
+On Black Friday, sessions queue up and deadlock. Watch how the team finds the causes.
 
 ### Month 3, Black Friday, 00:00: the doors open
 
@@ -205,6 +221,11 @@ Prakash's design goal for the next sale:
 > **The goal:** no checkout fails because of a deadlock or blocking, even at ten times Black Friday's load. Deadlocks may still happen in the engine. They must be rare, retried safely and invisible to the shopper.
 
 ## Storage engine and core mechanics
+
+This section explains transactions, locks and isolation levels. Then it shows how to read and fix deadlocks.
+
+> [!IMPORTANT]
+> Reading row versions does not stop lost updates. Use atomic statements to change data safely.
 
 ### ACID, from the inside
 
@@ -948,6 +969,8 @@ The retry was released first because it was the only change that was safe at 02:
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when each approach fits, when it does not and what it costs.
+
 ### When to use it
 
 - **RCSI** as the default for OLTP on SQL Server, as it already is in Azure SQL Database. It removes blocking between readers and writers without code changes.
@@ -993,6 +1016,8 @@ The retry was released first because it was the only change that was safe at 02:
 </details>
 
 ## Cross-engine comparison
+
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
 
 **In plain English:** all three engines let many people change the same data at once, but you pay in different ways. SQL Server mostly makes you wait. PostgreSQL keeps old copies. Cosmos DB makes you notice the clash and try again.
 
@@ -1118,6 +1143,11 @@ The Cosmos DB code must read that 412 as "sold out", not "retry".
 </details>
 
 ## Scripts and Azure tuning
+
+These scripts show who blocks whom, capture deadlocks and set up safe retries.
+
+> [!WARNING]
+> Code using TransactionScope gets SERIALIZABLE by default. Set the isolation level yourself.
 
 ### 1. The blocking chain, head blocker first
 
@@ -1459,6 +1489,8 @@ gantt
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The `NOLOCK` that counted money twice.* A finance report used `WITH (NOLOCK)` "for speed". During a busy hour, an index rebuild and many inserts split pages while the report was scanning. Some rows were read twice. Revenue for the day came out 3% too high, and the number reached a report for the board before anyone checked. **Lesson:** `NOLOCK` is not "dirty but fast". It can simply be wrong. RCSI gives you reads that do not block and are also correct.
 
 > **War story:** *The transaction that went to lunch.* An admin tool opened a transaction, updated one customer row, then showed a box asking to confirm. The user went to lunch and left the box open. Every checkout for that customer's region queued behind the row lock, then behind each other. The head blocker showed `sleeping` with one open transaction. **Lesson:** never keep a transaction open while waiting for a person. Look for `sleeping` head blockers first. They are almost always this.
@@ -1466,6 +1498,8 @@ gantt
 > **War story:** *Escalation on the archive job.* A nightly archive job deleted one day's rows from a table of 2 billion rows in one statement. It escalated to a table lock. It blocked the morning batch in another time zone for 25 minutes. The team turned escalation off. The next night, low lock memory slowed the whole server instead. **Lesson:** delete in batches (or switch out a partition). Turning off escalation only moves the cost to a place that is harder to see. Partition switching is one of the tools in [Chapter 6](#db-postgres-scale) and [Chapter 9](#db-schema-migrations).
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 These are short versions. The full answers with follow-up questions are in [Interview bank · Tier 1](#db-interview-tier1) (isolation basics), [Interview bank · Tier 2](#db-interview-tier2) (MVCC and RCSI in depth) and [Interview bank · Tier 3](#db-interview-tier3) (finding the causes of deadlocks).
 
@@ -1558,6 +1592,12 @@ Only in the workers. In the balance check it would silently leave out locked row
 8. **Read deadlock graphs in this order: victim, resources, processes, keys and timeline.** Then group them into types and fix the type.
 9. **Retry 1205, 40001, 40P01 and 412 safely**, on idempotent operations, as a safety net under real fixes.
 10. **PostgreSQL stores row locks in the row (no escalation) and offers optimistic serializable. Cosmos DB never locks and uses ETags.**
+
+## Next steps
+
+- [Chapter 5 · PostgreSQL architecture, MVCC and vacuuming](#db-postgres-mvcc)
+- [Chapter 3 · Reading execution plans and killing performance killers](#db-execution-plans)
+- [Interview bank · Tier 1, indexing, plans, isolation and NoSQL basics](#db-interview-tier1)
 
 ## Sources
 

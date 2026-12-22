@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How ShopScale replaced order-history joins across containers with materialised views built from the change feed. Why indexing everything doubled its write RUs. How to choose between embedding and referencing, and keep several item types in one container. How the two change feed modes differ. And how the five consistency levels, session tokens and multi-region writes decide whether a shopper in a second region sees their own cart.
 ---
 
+After you choose a partition key, you decide the shape of your items. You also decide how copies stay up to date and what a reader may see. This chapter shows you how.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- List the requests before you design items
+- Choose between embedding and referencing
+- Build read models with the change feed
+- Tune the indexing policy to lower write cost
+- Compare the five consistency levels
+
 ## In short
+
+This section sums up the four ideas behind good Cosmos DB models.
 
 [Chapter 7](#db-cosmos-partitioning) decided **where** items live. This chapter decides three things: **what shape** they take, **how** they stay in sync, and **what a reader is allowed to see**.
 
@@ -40,6 +54,8 @@ By the end of this chapter, the results are much better. The "My orders" page go
 > 🔗 **Deep dive:** the System Design track explains the theory of consistency models, CAP and PACELC. See [The consistency spectrum](#sd-consistency/h-the-consistency-spectrum), [PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day) and [Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels). For the design pattern of read models, see [Pattern: Materialized View](#dp-cqrs-event-sourcing/h-pattern-materialized-view). This chapter explains what Cosmos DB really does, what it costs, and how to put it into production.
 
 ## The production database crisis
+
+A slow order page, a rising write bill and a missing cart item all arrive in one week.
 
 ### Month 7, Monday 09:15: "My orders" is the slowest page in the app
 
@@ -175,6 +191,11 @@ erDiagram
 *The month-7 order copies: four relational tables written as JSON. "My orders" asks by `userId`, and none of them uses it as the key.*
 
 ## Storage engine and core mechanics
+
+This section starts with the list of requests. Then it covers item shape, the change feed, indexing and consistency.
+
+> [!NOTE]
+> Session is the default consistency level. Stronger levels can cost about double on reads.
 
 ### Modelling starts with a list of requests
 
@@ -915,6 +936,8 @@ erDiagram
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when these patterns help, when they add too much work and what they cannot do.
+
 ### When to use it
 
 These modelling methods are worth the effort when:
@@ -971,6 +994,8 @@ These bad practices cost ShopScale in month 7:
 
 ## Cross-engine comparison
 
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+
 Every database has the same modelling problems. The tools differ.
 
 **In plain English:** every database can store nested data, keep copies for readers and offer weaker or stronger reads. The difference is who does the work. Relational databases do more for you inside one server. Cosmos DB does less, but works across regions and at any scale.
@@ -1026,6 +1051,11 @@ The idea is the same as Cosmos DB's session token. Keep "the position of my writ
 > 🔗 **Deep dive:** isolation levels are not consistency levels, and the difference matters in interviews. See [Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models) in the System Design track. In this track, see [Chapter 4](#db-concurrency) for SQL Server isolation and [Chapter 5](#db-postgres-mvcc) for PostgreSQL MVCC.
 
 ## Scripts and Azure tuning
+
+These .NET examples build the items, the projectors and the settings, then check the results.
+
+> [!CAUTION]
+> A projector that writes into the container it reads will see its own writes. Filter by item type.
 
 All .NET examples use the **.NET SDK v3** (`Microsoft.Azure.Cosmos`) with a singleton `CosmosClient` set up as in [Chapter 7](#db-cosmos-partitioning).
 
@@ -1517,6 +1547,8 @@ gantt
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The projector that ate its own tail.* The projector's own writes came back to it as new input. A team built a change feed projector that wrote summary items into the same container it was reading. They forgot to filter by type. Every summary write appeared in the feed and caused another summary write, again and again. RU use on the container reached its autoscale maximum within minutes, and shopper requests started to get 429s. **Lesson:** when a projector writes into the container it reads, filter its input by type (or write to another container). Set alerts on the projector's write rate as well as its lag.
 
 > **War story:** *The index that vanished during the deploy.* In one release, a team replaced their indexing policy and also shipped a query that needed a new composite index. The index rebuild took 40 minutes. During that time, the query failed or returned partial results, and merchants saw empty order lists. **Lesson:** add indexes in one release and wait for the rebuild to reach 100%. Then release the code that uses them. Remove indexes only after the code that used them is gone.
@@ -1524,6 +1556,8 @@ gantt
 > **War story:** *Strong by accident.* Early on, a company set Strong consistency on a single-region account "because it's free with one region". Months later, they added a second region for disaster recovery and did not check the setting again. Every write now waited for the other region. Overnight, p99 write delay rose by the time of a trip between regions. For a week, nobody linked this to the new region. **Lesson:** consistency level and region layout are one decision. Put both in the same decision record, and read it again whenever you add a region.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. When do you embed and when do you reference in Cosmos DB?**
 
@@ -1607,6 +1641,12 @@ Not with lines inside the item: two adds at the same time in different regions w
 8. **Multi-region writes means conflicts.** Choose the conflict policy and the item model together.
 
 You have now seen all three database engines in depth. Next, [Chapter 9](#db-schema-migrations) covers changing schemas (table designs) without downtime, and [Chapter 10](#db-cloud-migrations) covers moving whole databases. The simple rules from this chapter are collected on the [cheat sheet](#db-cheatsheet).
+
+## Next steps
+
+- [Chapter 9 · Zero-downtime schema changes with expand and contract](#db-schema-migrations)
+- [Chapter 7 · Thinking in NoSQL: Cosmos DB partitioning and RU economics](#db-cosmos-partitioning)
+- [Interview bank · Tier 2, parameter sniffing, MVCC, partition keys and RU tuning](#db-interview-tier2)
 
 ## Sources
 

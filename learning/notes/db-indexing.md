@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: Why ShopScale's order history page did 500,000 key lookups to show 20 rows. How to choose a clustered key (GUID, NEWSEQUENTIALID, ULID or identity). Why composite column order and SARGable predicates decide whether an index can seek. When to cover with INCLUDE, and when filtered and columnstore indexes are better. How every extra index adds cost to writes and the log. How to read the missing-index DMVs without trusting them fully. And how PostgreSQL and Cosmos DB do the same things.
 ---
 
+An index is a sorted copy of some of your data that helps you find rows fast. It also costs something on every write. This chapter shows you how to choose indexes that pay their way.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare clustered and non-clustered indexes
+- Find and fix costly key lookups
+- Choose the column order for a composite index
+- Use filtered and columnstore indexes safely
+- Weigh read speed against write cost
+
 ## In short
+
+This section states the main trade-off and the index types you'll use.
 
 An index is a **second copy of some of your data, sorted in another way, and updated on every write**. That one sentence holds the whole trade-off. The copy makes some reads cheap. The sort order decides *which* reads. And keeping it updated costs something on every insert, update and delete, in CPU, log and memory.
 
@@ -44,6 +58,8 @@ The month-1 lesson at ShopScale: the "My orders" page used a non-clustered index
 | DMV | A system view that shows what the server is doing |
 
 ## The production database crisis
+
+A customer's order page keeps spinning, even though the query uses an index.
 
 ### Month 1, Tuesday 11:20: "My orders" is spinning
 
@@ -176,6 +192,11 @@ From 1.6 million page reads to **5**. The seek goes straight to this shopper's r
 **Prakash Bhandari** asks the question that every CTO asks next: "Great. So why don't we just index everything?" The rest of this chapter is the answer. In week 3, ShopScale learns it the hard way.
 
 ## Storage engine and core mechanics
+
+This section explains how each kind of index works and what it costs you.
+
+> [!IMPORTANT]
+> A plan that uses an index can still be slow. Check how many key lookups it does.
 
 ### The analogy: a library, its catalogue and the trip to the shelf
 
@@ -617,6 +638,8 @@ erDiagram
 
 ## Boundaries, trade-offs and anti-patterns
 
+More indexes are not always better. Here you learn when to add one and when not to.
+
 ### When to use it
 
 - **A frequent query with a selective filter** (one that keeps few rows) on a large table. "This customer's orders", "this merchant's paid orders", "this order's lines". Design a covering index in the order equality, range, sort.
@@ -651,6 +674,8 @@ erDiagram
 > **Watch out!** Jobs that rebuild every index every night can do more harm than good on Azure SQL Database. They create a lot of log and compete with normal work. On Hyperscale they send every page through the log service. Rebuild or reorganise based on **page fullness** and measured scan speed. Use `ONLINE = ON` and `RESUMABLE = ON`, and update statistics separately from rebuilds. Community maintenance scripts (Ola Hallengren's are the best known) let you set those limits.
 
 ## Cross-engine comparison
+
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
 
 | Concept | Azure SQL / SQL Server | PostgreSQL (flexible server) | Azure Cosmos DB for NoSQL |
 |---|---|---|---|
@@ -720,6 +745,8 @@ flowchart LR
 > 🔗 **Deep dive:** [Pattern: Index Table](#dp-sharding-index-static/h-pattern-index-table) covers this pattern, for engines and containers that cannot give you the secondary index you need. [Reporting and analytics without hurting checkout](#services-data/h-reporting-and-analytics-without-hurting-checkout) explains how to keep analysis work off the checkout database.
 
 ## Scripts and Azure tuning
+
+These scripts help you measure before and after, find weak or repeated indexes and build new ones online.
 
 ### 1. Measure before and after
 
@@ -1012,6 +1039,8 @@ logger.LogInformation("Query cost {RU} RU. Index metrics: {Metrics}", page.Reque
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The filtered index nobody used.* A team created a perfect filtered index for jobs not yet processed, `WHERE ProcessedAt IS NULL`. The plan never used it. The application sent `WHERE ProcessedAt IS NULL OR ProcessedAt = @retryMarker` through the ORM. The optimizer could not be sure that every row the query might want was in the index. A plain index scan ran every few seconds for months. **Lesson:** after you create a filtered index, check the actual plan of the real query, not of a version you typed by hand.
 
 > **War story:** *Forty suggested indexes.* A contractor (outside worker) was asked to "fix performance". He ran a well-known script that turns missing-index suggestions into `CREATE INDEX` statements. Forty indexes appeared overnight, several of them almost the same, on the busiest table. Reads got a little better. The nightly load ran three hours longer, the log filled twice, and the next failover took far longer than usual. Removing 31 of them brought the load back to normal. The other nine were redesigned by hand. **Lesson:** the DMVs see only the read side. Someone must be responsible for the write side.
@@ -1019,6 +1048,8 @@ logger.LogInformation("Query cost {RU} RU. Index metrics: {Metrics}", page.Reque
 > **War story:** *The time-ordered ID that was not.* A table had many inserts. To "get sequential GUIDs", a team changed its key from `NEWID()` to UUIDv7, made in .NET. Page splits did not change at all. The column was still a `uniqueidentifier`. SQL Server compares the **last** bytes of a GUID first, but UUIDv7 puts the time at the **front**. Moving the value to a `binary(16)` column fixed the order. For the clustered key, a `bigint` sequence was even simpler. **Lesson:** "sequential" depends on how the engine compares bytes, not on how the generator works.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. What is a key lookup, and when is it a problem?**
 
@@ -1049,6 +1080,38 @@ I treat them as a source of questions. They show which queries wanted an index a
 5. **Filtered indexes for busy parts, columnstore for analysis**, each with traps: fixed values for the first; delta stores and indexes shared with replicas for the second.
 6. **Check write cost as seriously as reads.** Use usage stats over a full business cycle. Merge before you add, and measure insert time and log size for every change.
 7. **PostgreSQL and Cosmos DB use the same ideas in other ways**: partial and expression indexes plus HOT-aware updates in PostgreSQL, and "everything is indexed until you exclude it" in Cosmos DB.
+
+## Check your knowledge
+
+**1. What is a key lookup?**
+
+<details><summary>Show answer</summary>
+
+It is an extra trip to the table for a row. It happens when a query needs a column that the non-clustered index does not hold.
+
+</details>
+
+**2. What kind of key should you choose for a clustered index?**
+
+<details><summary>Show answer</summary>
+
+A key that is short, unique, static and always increasing. It is copied into every other index, so its size matters.
+
+</details>
+
+**3. Why should you not add every index you can think of?**
+
+<details><summary>Show answer</summary>
+
+Every index must be updated on each write. That costs CPU, log and memory, so merge indexes before you add more.
+
+</details>
+
+## Next steps
+
+- [Chapter 3 · Reading execution plans and killing performance killers](#db-execution-plans)
+- [Chapter 1 · How databases store data on disk and in memory](#db-storage-internals)
+- [Database internals and latency cheat sheet](#db-cheatsheet)
 
 ## Sources
 

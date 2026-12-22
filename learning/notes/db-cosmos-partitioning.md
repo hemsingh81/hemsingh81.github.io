@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: ShopScale modelled a Cosmos DB container set like twelve relational tables. It cost $25,000 a month and still returned 429s at 18% average usage. Learn what a Request Unit measures, how logical and physical partitions divide storage and throughput, how to choose, synthesise, nest and change a partition key, and how to find hot partitions with Normalized RU Consumption and KQL over diagnostic logs.
 ---
 
+In Cosmos DB, one choice decides both speed and cost: the partition key. It controls where your data lives. This chapter shows you how to choose it and how you pay for each operation.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a Request Unit is
+- Explain logical and physical partitions
+- Choose a partition key that spreads load well
+- Find and fix hot partitions and fan-out queries
+- Choose a throughput mode
+
 ## In short
+
+This section gives you the two ideas the whole chapter rests on.
 
 Cosmos DB is not a relational database with JSON added to it. It is a **distributed hash table with a very good query engine on top**. A hash turns a value into a number, and that number decides where data lives. Each design choice you make either works well with the hash or works badly with it.
 
@@ -46,6 +60,8 @@ By the end of this chapter, you will understand ShopScale's problem. It paid **$
 > 🔗 **Deep dive:** the System Design track explains the general theory. It covers how to choose a shard key (partition key), hotspots (very busy shards) and the celebrity problem (one very popular key). See [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key), [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem) and [Azure Cosmos DB: logical and physical partitions](#sd-replication-sharding/h-azure-cosmos-db-logical-and-physical-partitions). For the design pattern, see [Pattern: Sharding](#dp-sharding-index-static/h-pattern-sharding). This chapter goes deeper into what Cosmos DB does with your key, and what it charges you.
 
 ## The production database crisis
+
+Requests are refused while average use looks low, and the bill is high.
 
 ### Month 6, Friday 19:40: the flash sale that half-worked
 
@@ -184,6 +200,11 @@ You spend a week with Jyoti's team, Gangadhar and Rukmini. Your findings fit on 
 The rest of this chapter explains how each finding works. Then it rebuilds the model.
 
 ## Storage engine and core mechanics
+
+This section explains Request Units and partitions, then key design and ways to handle peaks.
+
+> [!IMPORTANT]
+> Throughput is shared across physical partitions. One hot partition can be throttled while the average looks low.
 
 ### The mental model: a warehouse of lockers
 
@@ -952,6 +973,8 @@ gantt
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when Cosmos DB and each technique fit, when they don't and the hard limits.
+
 ### When to use it
 
 Cosmos DB for NoSQL, with good partitioning, is an excellent choice when:
@@ -1030,6 +1053,8 @@ quadrantChart
 
 ## Cross-engine comparison
 
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+
 Every database in ShopScale's systems splits data in some way. They differ in three things: who chooses the key, what a partition costs, and what happens when one gets busy.
 
 **In plain English:** in SQL Server and PostgreSQL, you add partitioning to a working table to manage it better. In Cosmos DB, partitioning is how the database works. So you must design the key from the first day.
@@ -1092,6 +1117,11 @@ In Cosmos DB, the partition key **is** the design. There is no `CREATE TABLE`. T
 > 🔗 **Deep dive:** for systems that use several databases together, see [Which Azure service for which model](#sd-storage-engines/h-which-azure-service-for-which-model). Also see the Services track's [Polyglot persistence: the right store for each job](#services-data/h-polyglot-persistence-the-right-store-for-each-job). The Services track also has a short page about the decision: [designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo).
 
 ## Scripts and Azure tuning
+
+These scripts create containers, read data cheaply and find the hot key.
+
+> [!TIP]
+> Read the request charge and measure before you design. Guesses about cost are often wrong.
 
 ### 1. Item shapes: before and after
 
@@ -1457,6 +1487,8 @@ Run it with items of real production size and the real indexing policy. Multiply
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The 18% that was 100%.* This is ShopScale's month 6, and it is the most common Cosmos DB incident. The container average said 18%. One partition key range said 100%. The team's first idea was to double RU/s. That would have doubled the bill and fixed nothing, because merchant 40017's logical partition was already at its physical partition's limit. **Lesson:** before you raise RU/s for 429s, split Normalized RU Consumption by partition key range. If one line is stuck high and the others are quiet, the problem is the key.
 
 > **War story:** *The tenant that hit 20 GB on a Sunday.* A software company stored documents for many customers, partitioned on `/tenantId`. It worked for two years. Then the largest customer imported ten years of old files in one weekend. That tenant's logical partition reached 20 GB. Every write for that customer started to fail, while other customers were fine. The emergency fix was a new container with a hierarchical key (`/tenantId`, then `/documentYear`) and a backfill through the change feed. **Lesson:** forecast your biggest key value, not your average. Add a level before your biggest customer reaches the limit.
@@ -1464,6 +1496,8 @@ Run it with items of real production size and the real indexing policy. Multiply
 > **War story:** *The bucket count that was chosen by vibes.* A team chose the number by feeling, not by calculation. They split a busy device-data key into 1,000 synthetic buckets "to be safe". Writes spread very well. But the dashboard's query "last hour for this device type" now ran 1,000 single-partition queries at each refresh. The dashboard alone used more RUs than loading the data. They changed to 32 buckets, calculated from the measured peak write rate. **Lesson:** the bucket count balances write spread against read fan-out. Calculate it from your peak, with some extra room, and no more.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. A Cosmos DB container is provisioned at 60,000 RU/s and shows 18% average use, but the app gets 429s. What's happening and what do you do?**
 
@@ -1539,6 +1573,12 @@ The attempts multiply under pressure. This adds load just when the partition is 
 8. **Find problems with Normalized RU Consumption per partition range and KQL over diagnostic logs.** Give every busy page an RU budget.
 
 Next, [Chapter 8](#db-cosmos-modeling) takes the three new containers and goes deep on item modelling, the change feed, indexing policy and consistency levels. The words are in the [cheat sheet](#db-cheatsheet), and the whole story is on the [ShopScale story page](#db-story).
+
+## Next steps
+
+- [Chapter 8 · Advanced Cosmos DB modelling and consistency levels](#db-cosmos-modeling)
+- [Interview bank · Tier 1, indexing, plans, isolation and NoSQL basics](#db-interview-tier1)
+- [Database internals and latency cheat sheet](#db-cheatsheet)
 
 ## Sources
 

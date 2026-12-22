@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: One page to keep open in design reviews, incidents and interviews. It has database speed figures, page and partition sizes, help to choose indexes and joins, isolation levels on Azure SQL, PostgreSQL and Cosmos DB, vacuum settings, a partition key checklist, consistency levels, expand and contract, a diagnostics list and simple rules.
 ---
 
+This page is for quick database decisions. It puts latency numbers, size limits and choosers in one place. Each section links to the chapter that explains why.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Judge whether a query's time is slow for its kind of work
+- Recall the key page, extent and partition limits
+- Choose an index, join, isolation level or consistency level
+- Follow expand and contract for a schema change
+- Pick the first diagnostic to run
+
 ## In short
 
 ShopScale's engineers keep this page open. It does not teach. The chapters teach. This page helps you **decide**:
@@ -44,6 +56,11 @@ Numbers marked "illustrative" show only the rough size, to help you think. They 
 
 ## Latency numbers, order of magnitude
 
+These rough numbers help you decide whether a wait is normal.
+
+> [!NOTE]
+> The values are illustrative. Your hardware, tier and region will change them.
+
 The System Design track has the general list, from CPU cache to a message across an ocean: [Latency numbers every engineer should know](#sd-numbers/h-latency-numbers-every-engineer-should-know). This one is only for databases. Every value is **illustrative**: it shows the rough size only. Your hardware, tier and region will be different, so measure.
 
 | Operation | Order of magnitude | What it means for a query |
@@ -76,6 +93,8 @@ flowchart TB
 > **Aha!** A scan reads everything. A seek goes straight to the rows. The week 1 flash sale was on steps three and seven at the same time. Random GUID inserts made almost every insert miss the memory and go to remote storage. Every commit waited in line for the log. Gangadhar's fix moved the busy pages back to step one. With a sequential (always increasing) key, inserts go into the same few pages, and those stay in memory. See [Chapter 1](#db-storage-internals).
 
 ## Page, extent and partition size facts
+
+Most hard limits come from these sizes.
 
 Every limit is made from these numbers. Values with an asterisk (*) are not in this track's checked fact list. They are old engine defaults and documented limits, but check the current docs for your version.
 
@@ -157,6 +176,8 @@ flowchart LR
 
 ## Choosing an Azure SQL deployment option
 
+This section helps you choose how to buy and host Azure SQL.
+
 Microsoft recommends the vCore way of buying over DTU. DTU mixes CPU, memory and IO into one number, so it is hard to see which one you are short of. With vCore you choose:
 
 - the number of cores;
@@ -205,6 +226,8 @@ Hyperscale in short:
 That is why changing compute size is fast, and why a named replica does not copy the data. More detail is in [Chapter 1](#db-storage-internals) and [Chapter 10](#db-cloud-migrations). The AZ-305 view is on the [AZ-305 cheat sheet](#az-cheatsheet/h-data).
 
 ## Index chooser
+
+Start with the query, then choose the smallest index that serves it.
 
 Start from the query, never from the table. First write down:
 
@@ -259,6 +282,8 @@ flowchart TB
 
 ## Join operator chooser
 
+This table explains which join suits which data, and what a surprise join means.
+
 The optimiser (the part that plans a query) chooses the join. You choose the indexes and statistics that help it choose well. When a plan surprises you, the join type is usually the first sign of a wrong guess about the number of rows. The full explanation is in [Chapter 3](#db-execution-plans).
 
 | Operator | How it works | Best when | Goes wrong when | Engines |
@@ -294,6 +319,8 @@ flowchart TB
 > **Aha!** Cosmos DB cannot join two items. This is a design choice, not a missing feature. A join across partitions would mean every read asks many machines. Jyoti's 12-container model did these joins in the app, with one network call per container. That is where much of the $25,000 went. The fix is to design for reading. Put data that is read together inside one item. Make a second container where a different read needs a different key. See [Chapter 8](#db-cosmos-modeling).
 
 ## Isolation level matrix across the three engines
+
+Compare what each engine lets one transaction see of another.
 
 Isolation decides what one transaction can see of another. It is not the same as replica consistency (how fresh copies are). The System Design track explains the difference in [Isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models). The full explanation is in [Chapter 4](#db-concurrency) and [Chapter 5](#db-postgres-mvcc).
 
@@ -355,6 +382,8 @@ sequenceDiagram
 > The System Design track shows the safe "subtract only if enough" pattern at [Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql).
 
 ## PostgreSQL vacuum knobs
+
+These settings control how PostgreSQL cleans up old row versions.
 
 In PostgreSQL, every `UPDATE` writes a new copy (version) of the row. The old one stays behind as a "dead tuple". `DELETE` also leaves dead tuples. VACUUM is the cleanup. It marks that space as reusable. It also "freezes" old rows, so transaction IDs can safely start again from the beginning. Autovacuum runs VACUUM for you when a table passes a limit. The full story, including Kamala's 400 GB ledger, is in [Chapter 5](#db-postgres-mvcc).
 
@@ -429,6 +458,11 @@ The "lock" column shows what gets blocked while the tool runs. `ACCESS EXCLUSIVE
 
 ## Cosmos DB partition key checklist and RU rules of thumb
 
+Use this list before you choose a partition key.
+
+> [!IMPORTANT]
+> Changing a partition key later moves your data. Treat it as a migration.
+
 The partition key is the one Cosmos DB decision that tuning cannot fix later. Changing a partition key is now generally available (announced 2 June 2026). But it still moves your data. It is not a simple setting. For the theory, see [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) and [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem) on the System Design track. The full method is in [Chapter 7](#db-cosmos-partitioning).
 
 ### The checklist
@@ -494,6 +528,8 @@ pie showData
 
 ## Consistency level table
 
+Cosmos DB offers five levels of freshness. Session is the default.
+
 Cosmos DB has five consistency levels (how fresh a read must be), from strongest to weakest. Session is the default. For the theory, CAP and PACELC, see [Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels) and [PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day) on the System Design track. ShopScale's argument about the missing cart update is in [Chapter 8](#db-cosmos-modeling).
 
 | Level | What a read guarantees | Read cost | Write latency across regions | Multi-region writes | Fits |
@@ -528,6 +564,8 @@ flowchart TB
 > **Aha!** ShopScale's "missing cart update" did not mean they needed Strong. The shopper's second request went to a different pod (app copy). That pod had its own Cosmos DB client and no session token. So it read the Southeast Asia copy before the write to Central India had arrived. The fix was to pass the session token along: in a cookie, and in the `x-shopscale-cosmos-session` header between services. This fixed it at Session cost. The System Design track explains the token method in [Session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers).
 
 ## Expand and contract, step by step
+
+These steps change a table without breaking running code.
 
 A schema is the shape of your tables. Never change it in a way that breaks the code that is running now. Instead:
 
@@ -593,6 +631,8 @@ gantt
 
 ## Migration tooling status
 
+Tools changed in 2026, so plan your steps without depending on one tool.
+
 The tools for database migration (moving) changed in 2026. Write your runbooks (step-by-step guides) without depending on one tool. The steps are: assess, convert the schema, first data load, CDC or replication, check, switch over, roll back. When you name a tool, say that it may have changed. Full detail is in [Chapter 10](#db-cloud-migrations).
 
 | Tool or path | Status | What to do instead |
@@ -603,6 +643,8 @@ The tools for database migration (moving) changed in 2026. Write your runbooks (
 | Change data capture | Built into the engines: SQL Server CDC and change tracking, PostgreSQL logical replication, the Cosmos DB change feed | The base for copying changes in any move with almost no downtime. See [Messaging · CDC options on Azure](#messaging-outbox/h-change-data-capture-options-on-azure). |
 
 ## Diagnostics quick reference
+
+Find out what the database is waiting for before you change anything.
 
 Find the wait (what the database is waiting for) before you change anything. ShopScale's runbooks use this order:
 
@@ -728,6 +770,8 @@ These queries are the starting point. The [Observability and SRE track](#sre-sto
 
 ## Rules of thumb
 
+Short sentences to remember in a design review.
+
 **Storage and memory**
 
 1. Every database is a memory cache of pages with a log. Know which pages are busy and how fast the log can be written.
@@ -791,6 +835,12 @@ These queries are the starting point. The [Observability and SRE track](#sre-sto
 40. Copy old data in small groups. Watch the log speed and replica lag, not only the time.
 41. A migration with no practised way back (rollback) is not a plan. It is a hope.
 42. Check the result with row counts and checksums (number fingerprints) for each partition or range, not by saying "it looks right".
+
+## Next steps
+
+- [The ShopScale story and cross-link map](#db-story)
+- [Chapter 1 · How databases store data on disk and in memory](#db-storage-internals)
+- [Interview bank · Tier 1, indexing, plans, isolation and NoSQL basics](#db-interview-tier1)
 
 ## Sources
 

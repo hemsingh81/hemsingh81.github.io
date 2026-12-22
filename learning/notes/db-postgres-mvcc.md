@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How PostgreSQL really stores rows and keeps their versions, why ShopScale's 60 GB payments ledger grew to 400 GB on disk, how a forgotten reporting transaction froze the cleanup line and pushed the server towards transaction ID wraparound, and how to tune autovacuum, freezing, fillfactor, HOT updates, pg_repack and the new REPACK (CONCURRENTLY) on Azure Database for PostgreSQL flexible server.
 ---
 
+PostgreSQL never writes over a row. It adds a new version, and a cleanup job removes the old ones later. This chapter shows you how that works and what goes wrong when cleanup stops.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how MVCC keeps row versions
+- Explain what VACUUM and autovacuum do
+- Find what is stopping cleanup
+- Measure and remove bloat
+- Watch for transaction ID wraparound
+
 ## In short
+
+This section explains row versions, cleanup and the three things that go wrong.
 
 PostgreSQL never writes over a row. Every `UPDATE` writes a **new version** of the row and marks the old one as expired. Every `DELETE` just marks a row as expired. The old versions stay on the page. A background process called **VACUUM** removes them only when it can prove that no running transaction still needs them. Then it marks their space as free to use again.
 
@@ -50,6 +64,8 @@ Key facts to remember:
 | Backend | The server process that serves one connection |
 
 ## The production database crisis
+
+A ledger table grows far bigger than its live data. Autovacuum runs, but removes nothing.
 
 ### Month 4, Monday 07:40: the storage alert
 
@@ -211,6 +227,11 @@ The fix plan you agree has three time frames:
 To see why each of these works, you need to see how PostgreSQL stores a row.
 
 ## Storage engine and core mechanics
+
+This section explains processes, memory, the log and row versions. Then it shows how cleanup keeps them healthy.
+
+> [!WARNING]
+> One long or idle transaction can stop cleanup for the whole server. Set timeouts on every role.
 
 ### One process per connection: PostgreSQL vs SQL Server
 
@@ -1086,6 +1107,8 @@ The idle session was ended at 10:05. The next autovacuum log line on `ledger.ent
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when these fixes fit, when they don't and what they cost.
+
 ### When to use it
 
 PostgreSQL's MVCC design works very well when:
@@ -1157,6 +1180,8 @@ quadrantChart
 
 ## Cross-engine comparison
 
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+
 **In plain English:** all three engines let readers see a stable picture while writers continue. The difference is where they keep old copies, and so who has to clean them up.
 
 **The everyday comparison:** three offices that keep yesterday's newspapers. SQL Server puts them in a separate store room and empties it itself. PostgreSQL leaves them on the desks where they were read, and sends a cleaner around. Cosmos DB does not let you keep yesterday's paper at all. You just get today's, with its edition number.
@@ -1193,6 +1218,11 @@ How to read the table:
 > </details>
 
 ## Scripts and Azure tuning
+
+These scripts find what blocks cleanup, watch for wraparound and tune autovacuum.
+
+> [!IMPORTANT]
+> Graph the age of your transaction IDs and alert early. Waiting until the limit is too late.
 
 ### 1. Who is holding the horizon? One query, four suspects
 
@@ -1460,6 +1490,8 @@ Kamala's month-1 alert, which saved the day, was simple. A scheduled query in a 
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The cleanup job that made it worse.* A team saw a 200 GB audit table and scheduled a nightly `DELETE FROM audit WHERE created_at < now() - interval '90 days'`. Each night created 20 million dead tuples. Autovacuum, with default settings, started hours later and competed with the busy morning. The table never got smaller, because VACUUM only made the space reusable, and the deletes bloated the indexes. **Lesson:** to keep data for a set time, use partitions. You drop a whole partition in milliseconds with no dead tuples. That is exactly what ShopScale does with `events.page_views` in [Chapter 6](#db-postgres-scale).
 
 > **War story:** *The replica that bloated the primary.* A company moved long BI (business reporting) queries to a read replica to protect the primary. Then they turned on `hot_standby_feedback` because analysts complained about cancelled queries. Six weeks later the primary's busiest table was three times bigger. The replica was reporting its oldest snapshot back to the primary. Vacuum on the primary obeyed it, exactly as if the reports were still running there. **Lesson:** a replica with feedback on does not protect the primary's horizon. Give reporting a replica with feedback off and a longer `max_standby_streaming_delay`, or a separate analytics copy.
@@ -1467,6 +1499,8 @@ Kamala's month-1 alert, which saved the day, was simple. A scheduled query in a 
 > **War story:** *The migration that held a snapshot all weekend.* A schema migration tool put a large backfill (filling in old rows) into one transaction "for safety" and ran it over a weekend: 400 million rows updated in a single transaction. Nothing it changed could be vacuumed until it committed. It held a snapshot for 50 hours, so nothing anyone else changed could be vacuumed either. On Monday the database was 60% larger and the backfill still had not finished. **Lesson:** backfill in batches of a few thousand rows, each in its own transaction, with pauses for vacuum. Expand–contract migrations (add new first, remove old later) in [Chapter 9](#db-schema-migrations) work this way.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 These questions appear again, with full model answers and follow-ups, in [Interview bank · Tier 2](#db-interview-tier2) (MVCC, vacuum and autovacuum tuning) and [Interview bank · Tier 3](#db-interview-tier3) (wraparound and operations on billions of rows).
 
@@ -1573,6 +1607,12 @@ The replica reports its oldest snapshot to the primary, and vacuum on the primar
 6. **Wraparound is a counter you must graph.** Alert on `age(datfrozenxid)` at 1 billion, and use fewer XIDs by grouping writes.
 7. **On flexible server,** change server parameters through Azure, know which need a restart, and remember that version 19 is in preview in one region while 18 is GA.
 8. **A ledger should be append-only.** The best vacuum plan is a design that creates few dead tuples.
+
+## Next steps
+
+- [Chapter 6 · PostgreSQL index types, partitioning and connection pooling](#db-postgres-scale)
+- [Chapter 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency)
+- [Interview bank · Tier 2, parameter sniffing, MVCC, partition keys and RU tuning](#db-interview-tier2)
 
 ## Sources
 

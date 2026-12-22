@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: The story, the people, the problems and the data behind a database internals course on Azure SQL, SQL Server, PostgreSQL and Cosmos DB. It also shows where related topics are on this site, and what this track explains itself.
 ---
 
+This page starts the database track. It tells the story of ShopScale, whose data grew faster than the team's knowledge of it. It also shows you where every topic lives.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe ShopScale and the engines it uses
+- Explain what happened in the week 1 flash sale
+- Find the chapter that deals with a given database problem
+- Explain the five steps each chapter follows
+- Choose a reading path for your role
+
 ## In short
+
+This section says what the track teaches and introduces ShopScale's data.
 
 This track goes **further than `SELECT *`**. It teaches what a database really does with your query:
 
@@ -55,6 +69,11 @@ This page is your map. It starts the story and introduces the people. It also sh
 | On-call | The person who must respond when an alert arrives |
 
 ## Week 1: the flash sale
+
+A flash sale overloads the checkout database. The team learns why a bigger server did not solve it.
+
+> [!IMPORTANT]
+> Find what a slow query is waiting for before you change anything.
 
 ### Friday, 19:50: "It's only a sale"
 
@@ -163,6 +182,8 @@ Rukmini writes a fourth line under them: **No more 3 a.m. alerts for things a da
 
 ## The premise
 
+This section describes the company, its parts and which database engine each one uses.
+
 ### What ShopScale is
 
 ShopScale runs a marketplace (a shop where many sellers sell):
@@ -219,6 +240,8 @@ timeline
 
 ## Meet the cast
 
+Each person has one role in the story. Come back here when you forget who is who.
+
 Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
@@ -243,6 +266,8 @@ These people are outside ShopScale. Each is named by role:
 > **Watch out!** Vasant appears in two chapters because his query was the one that went wrong. He is not the bad person. The ORM sent an `nvarchar` value (Unicode text) to a `varchar` column (non-Unicode text). The optimiser saved a plan built for merchant 40017. No test used realistic, uneven data. If your incident review ends with a name instead of a guardrail (a safety check), the same incident will happen again with a different name.
 
 ## The crisis map
+
+This table lists the production problem that opens each chapter.
 
 Every chapter opens with a production problem. This is the full list, in story order:
 
@@ -301,6 +326,8 @@ quadrantChart
 ```
 
 ## ShopScale's data estate, before and after
+
+Here you compare the data estate before and after. It shows where the track is heading.
 
 You draw this diagram on your second Monday, after you have followed every connection string (the text that tells an app where the database is).
 
@@ -495,6 +522,8 @@ One shopper, five chapters. In every step, a database is waiting for something.
 
 ## The 5-step loop
 
+Every chapter follows the same five steps, so you always know where you are.
+
 Every chapter teaches with the same five steps, in the same order:
 
 ```mermaid
@@ -539,6 +568,8 @@ You will see these boxes throughout:
 The ShopScale incidents are illustrative. They are the kinds of failure that happen on real systems, told through one company. The engines, DMVs, catalogue views and Azure services are real. But products change fast. SQL Server 2025 is generally available. PostgreSQL 19 was released on 19 November 2026. Several Azure migration tools were retired in 2026. Check the current docs before you build.
 
 ## The cross-link map
+
+This section shows which database topics other tracks already cover, so you can go deeper here.
 
 This track has one rule above all others: **explain the engine deeply, and link to the theory and patterns where they already are.** When a chapter touches something another track already teaches, it does three things:
 
@@ -630,6 +661,8 @@ Some topics are in other tracks:
 
 ## Master table of contents
 
+This table lists every page in the track.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The ShopScale story and cross-link map](#db-story) | The story, people, problems, data and every link out of this track (you are here) |
@@ -700,6 +733,8 @@ gantt
 
 ## Choose your reading path
 
+You don't need to read in order. Find your role and follow its path.
+
 Start from what you need this month:
 
 ```mermaid
@@ -725,6 +760,8 @@ flowchart TB
 > **Interview tip:** Senior interviews rarely ask "what is an index?". They ask "you added an index and something else got slower: why?". The best answers first name the cause (more log records, page splits, locks, RU per write) and then the fix. The limits section of every chapter gives you these causes.
 
 ## Vocabulary
+
+These are the main terms in plain words.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -769,6 +806,8 @@ flowchart TB
 
 ## A promise before you begin
 
+This section says what you can expect from the track.
+
 This track will not say "add an index" and stop there. It shows what the index costs on every insert, what it does to the log, and how to prove it is worth the price.
 
 It also will not pretend that ShopScale gets everything right. Some first fixes in this story are wrong. Some work for a week and fail after the next release. The chapters keep them in. Real production tuning looks like this: measure, change one thing, measure again.
@@ -783,6 +822,46 @@ The goal is not to memorise DMV names or default settings. The goal is to look a
 Back to week 1. We have a random key, a full log and five questions on a video call. Let's start with where an order is really stored on disk.
 
 **Next:** [Chapter 1 · How databases store data on disk and in memory](#db-storage-internals)
+
+## Check your knowledge
+
+**1. Why did the flash sale slow the checkout database so badly?**
+
+<details><summary>Show answer</summary>
+
+The orders table was clustered on a random GUID. Inserts hit random pages, split them and flooded the transaction log.
+
+</details>
+
+**2. Why did a bigger server help so little?**
+
+<details><summary>Show answer</summary>
+
+A bigger machine does not change the kind of problem. Random inserts still split pages.
+
+</details>
+
+**3. What should you do before you change anything on a slow query?**
+
+<details><summary>Show answer</summary>
+
+Measure what it is waiting for, such as a page, a lock, a log write or a request unit.
+
+</details>
+
+## Summary
+
+- ShopScale uses Azure SQL, PostgreSQL, Cosmos DB and an old on-premises SQL Server.
+- Know where the data lives: design choices affect pages, memory and the log.
+- Measure waits, not guesses.
+- Every read speed-up makes writes pay, so decide who pays.
+- Each chapter follows the same five steps, starting with a production problem.
+
+## Next steps
+
+- [Chapter 1 · How databases store data on disk and in memory](#db-storage-internals)
+- [Database internals and latency cheat sheet](#db-cheatsheet)
+- [Chapter 2 · Indexing mastery: clustered, non-clustered, covering and filtered](#db-indexing)
 
 ## Sources
 

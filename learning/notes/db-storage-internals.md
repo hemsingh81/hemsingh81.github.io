@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: What really happens when ShopScale saves an order. It covers 8 KB pages, extents and allocation maps, heaps and B+ trees, the buffer pool, dirty pages and checkpoints, the write-ahead log and its virtual log files, why a random GUID clustered key splits pages and floods the log, how to choose between DTU, vCore, serverless, Hyperscale, Managed Instance and SQL Server on Azure VMs, and how PostgreSQL and Cosmos DB store the same data.
 ---
 
+Every database moves pages of data between slow, safe storage and fast memory. When you understand this, many slow-query puzzles start to make sense. This chapter shows you how it works.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what pages, extents and B+ trees are
+- Explain what the buffer pool and the transaction log do
+- Find why a random key slows down writes
+- Choose an Azure SQL deployment model
+- Compare storage in SQL Server, PostgreSQL and Cosmos DB
+
 ## In short
+
+This section gives you the whole chapter in one view: pages, tables and the journal.
 
 A database moves **fixed-size pages** between two places. One place is slow but keeps data safe (disk or remote storage). The other is fast but loses data when power fails (memory). The database first writes a **journal** (a list of changes) so nothing is lost. Once you understand this, most "strange" speed problems make sense.
 
@@ -62,6 +76,8 @@ Key facts to remember:
 | Replica | A copy of the database |
 
 ## The production database crisis
+
+A flash sale pushes the database to its limit. Nobody can yet say why.
 
 ### Week 1, Friday 19:55: the flash sale
 
@@ -214,6 +230,11 @@ flowchart LR
 The rest of this chapter answers these questions in order. First, how it works. Then the trade-offs. Then the three database engines side by side. Last, the scripts and the Azure choice that ShopScale really made.
 
 ## Storage engine and core mechanics
+
+This section follows your data from pages to indexes, memory and the log. It ends with where all of it lives in Azure.
+
+> [!IMPORTANT]
+> A commit waits for the log to be saved, not for the data page. Slow log writes mean slow commits.
 
 ### The analogy: a warehouse, a picking desk and a ledger
 
@@ -934,6 +955,8 @@ gantt
 
 ## Boundaries, trade-offs and anti-patterns
 
+Here you learn when this knowledge helps, when not to use it and what it costs.
+
 ### When to use it
 
 Knowing the storage engine helps when a problem is about **IO, memory or the log**, not about the plan of one query:
@@ -977,6 +1000,8 @@ Knowing the storage engine helps when a problem is about **IO, memory or the log
 > </details>
 
 ## Cross-engine comparison
+
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
 
 Here is the same order, stored in three ways.
 
@@ -1075,6 +1100,11 @@ flowchart LR
 > 🔗 **Deep dive:** [Azure Cosmos DB: logical and physical partitions](#sd-replication-sharding/h-azure-cosmos-db-logical-and-physical-partitions) introduces how these partitions behave under load. [Which Azure service for which model](#sd-storage-engines/h-which-azure-service-for-which-model) helps you choose an engine for each shape of data.
 
 ## Scripts and Azure tuning
+
+These scripts let you see pressure, pages, memory and log health on your own system. Then they show how to tune.
+
+> [!TIP]
+> Read the wait types before you buy a bigger server. They tell you what you are short of.
 
 ### 1. Resource pressure in Azure SQL Database
 
@@ -1331,11 +1361,15 @@ logger.LogInformation("Cart read cost {RequestCharge} RU, diagnostics {Diagnosti
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The log that would not shrink.* A team's SQL Server log grew to 400 GB over a weekend and filled the disk. Shrinking did nothing. `log_reuse_wait_desc` said `ACTIVE_TRANSACTION`. A developer had opened a transaction in a query window on Friday afternoon to "test an update", and then went home. No VLF after that could be reused. **Lesson:** check `log_reuse_wait_desc` before you touch the log, and set an alert for transactions older than a few minutes. The person who left the window open did not cause the outage. The missing alert did.
 
 > **War story:** *Twelve thousand VLFs.* An on-premises order database had its log set to grow by 1 MB at a time, the default in an old template. After years of growth it had over 12,000 VLFs. A normal failover took 40 minutes, because recovery processed the log one VLF at a time. The team resized the log in a few large steps at a quiet time, and recovery went back to seconds. **Lesson:** size logs in advance and use large, fixed growth steps. This is one of the old warehouse checks on ShopScale's [Chapter 10](#db-cloud-migrations) migration list.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. What happens, at the storage level, between `INSERT` and "commit succeeded" in SQL Server?**
 
@@ -1412,6 +1446,12 @@ Fewer pages: fuller pages, shorter rows, a better clustering key, or removing un
 5. **Read the waits before you make the server bigger.** `LOG_RATE_GOVERNOR` and `WRITELOG` mean the log. `PAGEIOLATCH` means memory and IO. DTU hides which one you are short of.
 6. **The deployment model is a storage choice.** General Purpose uses remote storage. Business Critical uses local SSD and replicas. Hyperscale uses page servers and a log service. vCore is recommended, and you cannot go back from Hyperscale to DTU.
 7. **PostgreSQL and Cosmos DB solve the same problem in other ways:** heaps with row versions and WAL, or JSON items in partitions priced in RUs.
+
+## Next steps
+
+- [Chapter 2 · Indexing mastery: clustered, non-clustered, covering and filtered](#db-indexing)
+- [Chapter 3 · Reading execution plans and killing performance killers](#db-execution-plans)
+- [Database internals and latency cheat sheet](#db-cheatsheet)
 
 ## Sources
 

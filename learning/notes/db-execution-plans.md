@@ -5,7 +5,21 @@ date: 2026-12-02
 summary: How to read an actual execution plan step by step, why nested loops, hash match and merge joins are best in different cases, how parameter sniffing took ShopScale's checkout to 100% CPU and which fixes help most (PSP optimization, OPPO, Query Store hints, OPTIMIZE FOR and RECOMPILE, plan guides last), how implicit conversions, non-SARGable predicates and old statistics hide in plain sight, how Query Store and automatic plan correction work, and how PostgreSQL's EXPLAIN compares.
 ---
 
+An execution plan shows how the database will answer your query. When a query is slow, the plan usually shows why. This chapter teaches you to read plans and fix the common problems.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Read an actual execution plan from right to left
+- Compare estimated rows with actual rows
+- Choose between nested loops, hash match and merge joins
+- Find and fix parameter sniffing
+- Avoid hidden type conversions and non-SARGable conditions
+
 ## In short
+
+This section explains what a plan is and lists the common performance killers.
 
 An **execution plan** is the recipe the database chose to answer your query. The SQL you write says *what* you want. The plan says *how* the engine will get it. It covers which index to open, the order of tables, how to join them, whether to sort, and how much memory to ask for. Two queries with the same text can run with very different plans. The difference can be 15 milliseconds or 30 seconds.
 
@@ -59,6 +73,8 @@ But the best fix removes the need for two plans: an index that works well for bo
 | Skew | Data spread very unevenly |
 
 ## The production database crisis
+
+A search that was fine yesterday is slow today, and nothing was deployed.
 
 ### Month 2, Tuesday 07:12: the page
 
@@ -170,6 +186,11 @@ flowchart LR
 *The sorting path that Gangadhar followed, and that this chapter teaches.*
 
 ## Storage engine and core mechanics
+
+This section follows a query from text to plan. Then it takes each performance killer in turn.
+
+> [!TIP]
+> Start with the step where estimated and actual rows differ the most. It is usually the main cause.
 
 ### From SQL text to a cached plan
 
@@ -994,6 +1015,8 @@ Cosmos DB has no plans in this sense. Instead, you study a query from its **requ
 
 ## Boundaries, trade-offs and anti-patterns
 
+Plans and hints have limits. Here you learn when to use them and when to leave the optimiser alone.
+
 ### When to use it
 
 - **Read the actual plan** for any query that is slow, changed speed without a code change, or is about to run very often. Read it before you add an index, not after.
@@ -1063,6 +1086,8 @@ mindmap
 
 ## Cross-engine comparison
 
+Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by side.
+
 **In plain English:** all three engines decide *how* to answer your query from an estimate. They differ in how much of that decision you can see and control.
 
 **The everyday analogy:** three taxi firms. The first shows you the route, lets you fix a favourite one and switches back if a new route is slower (SQL Server). The second shows the route but takes no instructions, so you improve the map (PostgreSQL). The third has no route to show and charges by the mile. There, the cheap trip is the one that starts in the right area (Cosmos DB).
@@ -1083,6 +1108,11 @@ The lesson is the same for all three: **the engine's estimate drives its decisio
 In every engine, **compare the estimate with the real result first**. In SQL Server, that is estimated and actual rows for each step. In PostgreSQL, it is the two `rows=` values. In Cosmos DB, it is the number of documents read compared with the number returned. A big difference means the engine had the wrong picture.
 
 ## Scripts and Azure tuning
+
+These scripts find costly queries, compare plans and check statistics.
+
+> [!CAUTION]
+> The scripts are examples. Test them on a copy that is not production first.
 
 All scripts are examples for ShopScale's database design. Test them on a non-production copy first.
 
@@ -1393,6 +1423,8 @@ gantt
 
 ## War stories
 
+These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
+
 > **War story:** *The Monday-morning slowness.* A shop company had a report that was slow "some Mondays" and fine on others, for months. Restarting the service always fixed it. The weekly statistics job ran on Sunday night and cancelled the plan. Whichever store manager ran the report first on Monday decided its plan for the week. The usual cause was a large main store with 100 times the sales of a small corner shop. **Lesson:** "happens sometimes, and a restart fixes it" is the sign of a plan cache problem. Look in Query Store for several plans before you look anywhere else.
 
 > **War story:** *The index that was not used.* An engineer added the perfect index for a customer search, released it, and saw the query still scanning. The plan showed `CONVERT_IMPLICIT` on the email column: the column was `varchar` and the driver sent `nvarchar`. Three people had reviewed the index and none had read the plan. **Lesson:** an index is only an idea; the actual plan is the test. Read the plan after every index change, and look first at the warnings on the `SELECT` step.
@@ -1400,6 +1432,8 @@ gantt
 > **War story:** *Automatic correction, wrong group.* After a cloud migration, a team was very happy that automatic plan correction undid several slow-downs in the first week. One of those queries was a parameter-sensitive search. It then timed out every afternoon for their three largest tenants (customers). Query Store showed a forced plan with a time chart that looked like two separate lines. **Lesson:** automatic plan correction is for cases where one plan is better for everyone. When run times form two groups, the fix is PSP, a better index or a targeted hint, and the forced plan must be removed.
 
 ## Interview corner
+
+Here you practise explaining this chapter's ideas, as you would in an interview.
 
 These are short versions. The tier pages have full answers with follow-up questions. Tier 1 covers the basics of reading plans ([Interview bank · Tier 1](#db-interview-tier1)). Tier 2 covers parameter sniffing and statistics in depth ([Interview bank · Tier 2](#db-interview-tier2)). Tier 3 covers studying plans at billion-row scale ([Interview bank · Tier 3](#db-interview-tier3)).
 
@@ -1489,6 +1523,12 @@ After five custom plans, PostgreSQL may switch a prepared statement to a generic
 7. **Statistics drive estimates.** Know the dynamic limit, own the sample rate on big tables and watch always-increasing keys.
 8. **Query Store is the flight recorder. Automatic plan correction fixes plan regressions, not parameter sensitivity.**
 9. **PostgreSQL has the same killers.** Read `EXPLAIN (ANALYZE, BUFFERS)` from the inside out, watch generic plans, and fix related-column estimates with extended statistics.
+
+## Next steps
+
+- [Chapter 4 · Concurrency, isolation levels, locking and deadlocks](#db-concurrency)
+- [Chapter 2 · Indexing mastery: clustered, non-clustered, covering and filtered](#db-indexing)
+- [Interview bank · Tier 2, parameter sniffing, MVCC, partition keys and RU tuning](#db-interview-tier2)
 
 ## Sources
 
