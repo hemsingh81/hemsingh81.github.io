@@ -70,7 +70,9 @@ This section shows the problems that lead to a redesign. Slow pages and two fire
 
 ### Month 4: "The portal is slow in Rotterdam"
 
-It is 08:40 on a wet Tuesday in Rotterdam. A planner at AetherCorp's newest customer opens ShipTrack. She needs to find forty containers going to Duisburg. The map shows one pin, then a loading icon. She waits four seconds and writes a support ticket. That ticket will be copied forty times that month: "Works fine when your people demo it in Manchester." Her company's first contract review is in six weeks.
+It is 08:40 on a wet Tuesday in Rotterdam. A planner at AetherCorp's newest customer opens ShipTrack. She needs to find forty containers going to Duisburg.
+
+The map shows one pin, then a loading icon. She waits four seconds and writes a support ticket. That ticket will be copied forty times that month: "Works fine when your people demo it in Manchester." Her company's first contract review is in six weeks.
 
 By month 4, AetherCorp's landing zone (its prepared Azure setup) is taking shape.
 
@@ -107,7 +109,9 @@ With illustrative numbers, for one map refresh:
 
 ### The quick fix, step 2: double-WAF everything
 
-Then a penetration-test (planned attack test) report reaches Akhil Dhar. Its finding is fair: the regional gateways have public IPs, so anyone can go around the edge and reach them directly. The team responds by adding **Azure Front Door Premium** with a WAF policy in front of Traffic Manager. They also keep **WAF_v2** on both Application Gateways "for defence in depth" (many layers of protection).
+Then a penetration-test (planned attack test) report reaches Akhil Dhar. Its finding is fair: the regional gateways have public IPs, so anyone can go around the edge and reach them directly. The team responds by adding **Azure Front Door Premium** with a WAF policy in front of Traffic Manager.
+
+They also keep **WAF_v2** on both Application Gateways "for defence in depth" (many layers of protection).
 
 Now every request is checked twice, by two policies. Two different people tune them:
 
@@ -148,7 +152,9 @@ You are asked to fix this before the quarterly review.
 
 <details><summary>Answer</summary>
 
-The **same** region. Traffic Manager never sees either user. It answers one DNS query from Front Door's side, and Front Door keeps that answer for the TTL. "Performance" now means "closest to the DNS server of the PoP". Everyone who enters at that PoP shares the result. Front Door's own origin group can choose for each request, using live health and with no DNS cache.
+The **same** region. Traffic Manager never sees either user. It answers one DNS query from Front Door's side, and Front Door keeps that answer for the TTL.
+
+"Performance" now means "closest to the DNS server of the PoP". Everyone who enters at that PoP shares the result. Front Door's own origin group can choose for each request, using live health and with no DNS cache.
 
 </details>
 
@@ -193,7 +199,9 @@ Akhil's runbook line: "Succeeded means ARM has it, not every edge. Wait, then te
 
 ### Azure Front Door: the anycast edge
 
-*The heading uses an old name. Since May 2026 Front Door uses unicast routing. DNS answers each lookup with the address of one nearby point of presence (PoP). It chooses using the client's IP, or the DNS server's IP when the query has no client subnet. The only anycast address left in this chapter belongs to the cross-region Load Balancer.*
+*The heading uses an old name. Since May 2026 Front Door uses unicast routing. DNS answers each lookup with the address of one nearby point of presence (PoP).
+
+It chooses using the client's IP, or the DNS server's IP when the query has no client subnet. The only anycast address left in this chapter belongs to the cross-region Load Balancer.*
 
 **In plain English:** users connect to a Microsoft building near them, not directly to your app. That building checks the request. Then it carries the request over Microsoft's private network to your app.
 
@@ -327,7 +335,9 @@ For AZ-305, learn the routing methods by name:
 | **MultiValue** | Return several healthy IPv4 or IPv6 addresses | Clients that retry across addresses |
 | **Subnet** | Map client IP ranges to endpoints | Specific customer networks to specific endpoints |
 
-Look at the word **resolver** in the Performance and Geographic rows. Traffic Manager sees the IP of the DNS server, not the user. The exception is a DNS server that passes EDNS Client Subnet (part of the user's IP). A German user on a VPN with a London DNS server is "a London user" to Traffic Manager.
+Look at the word **resolver** in the Performance and Geographic rows. Traffic Manager sees the IP of the DNS server, not the user. The exception is a DNS server that passes EDNS Client Subnet (part of the user's IP).
+
+A German user on a VPN with a London DNS server is "a London user" to Traffic Manager.
 
 Traffic Manager is still the right tool in three cases:
 
@@ -412,7 +422,9 @@ There is no proxy, no TLS termination and no extra step that you can see.
 - **Outbound rules** give clear, predictable SNAT (source address translation) for egress (outgoing traffic). Since **2026-03-31**, new VNets use private subnets by default, with no default outbound access. So you must set egress yourself: a NAT Gateway, Load Balancer outbound rules, a public IP on the instance, or a firewall.
 - **Basic is retired.** Basic Load Balancer and Basic SKU public IPs both retired on **2025-09-30**. Use Standard for all new designs.
 
-The **cross-region Load Balancer** (the "Global" tier of Standard) gives you a **static anycast IP** in front of regional Standard Load Balancers. It is the L4 answer to Front Door. It is global, and it fails over instantly using BGP, not DNS. It is for TCP and UDP. Before you design around it, check the current list of supported "home regions" and limits. For the idea itself, see [Anycast vs unicast: one address, many doors](#sd-networking/h-anycast-vs-unicast-one-address-many-doors).
+The **cross-region Load Balancer** (the "Global" tier of Standard) gives you a **static anycast IP** in front of regional Standard Load Balancers. It is the L4 answer to Front Door. It is global, and it fails over instantly using BGP, not DNS.
+
+It is for TCP and UDP. Before you design around it, check the current list of supported "home regions" and limits. For the idea itself, see [Anycast vs unicast: one address, many doors](#sd-networking/h-anycast-vs-unicast-one-address-many-doors).
 
 **Worked example:**
 
@@ -921,7 +933,9 @@ The fix: **remove Traffic Manager**. Put both regional origins directly in a Fro
 
 Now you build the edge and the regional parts from code. The examples show the shape, so check current API versions.
 
-All code below shows the **shape only: check the current API version** and current provider documentation before you use it. The Terraform samples use the **AzureRM 5.x** provider (GA 2026-07-28). That provider no longer registers resource providers by itself. So register `Microsoft.Cdn` and `Microsoft.Network` in your subscription-vending layer (the process that creates new subscriptions, Chapter 6).
+All code below shows the **shape only: check the current API version** and current provider documentation before you use it. The Terraform samples use the **AzureRM 5.x** provider (GA 2026-07-28). That provider no longer registers resource providers by itself.
+
+So register `Microsoft.Cdn` and `Microsoft.Network` in your subscription-vending layer (the process that creates new subscriptions, Chapter 6).
 
 ### AetherCorp's target design
 

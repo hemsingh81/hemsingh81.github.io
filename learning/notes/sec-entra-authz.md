@@ -62,7 +62,9 @@ This story shows how access goes wrong when identity is not designed on purpose.
 
 **Aniket Pawar**, the identity engineer, runs the export while she waits. The CSV file takes a while to open. He scrolls, frowns and scrolls again. Then he shows everyone the row count: 41,300. VaultPay has 380 employees.
 
-The other 40,900 are **merchant users**. Four years ago, the merchant portal needed a login. The quickest way was to create each merchant's staff as **member users** in the company's own Entra tenant. Later they were created as **B2B guests** (invited outside users), with a custom attribute holding their merchant ID. It worked. It also meant:
+The other 40,900 are **merchant users**. Four years ago, the merchant portal needed a login. The quickest way was to create each merchant's staff as **member users** in the company's own Entra tenant.
+
+Later they were created as **B2B guests** (invited outside users), with a custom attribute holding their merchant ID. It worked. It also meant:
 
 - a merchant's bookkeeper appeared in the Teams people picker for VaultPay staff;
 - **member** merchant users could, by default, **read basic directory information**. This included the names and job titles of every VaultPay employee. That helps a phisher (someone who tricks people with fake messages);
@@ -73,9 +75,13 @@ The other 40,900 are **merchant users**. Four years ago, the merchant portal nee
 
 ### Tuesday 14:05: the tenant nobody onboarded
 
-Larger merchants wanted single sign-on with their own Microsoft accounts. So two years ago someone made the **merchant API** app registration **multi-tenant**. The .NET API accepted tokens from `https://login.microsoftonline.com/organizations`. A penetration tester (someone hired to attack and report) does this work for the readiness project. The tester creates a free Entra tenant of their own. They sign in to the merchant portal with it, and get a valid access token for `api://vaultpay-merchant-api`.
+Larger merchants wanted single sign-on with their own Microsoft accounts. So two years ago someone made the **merchant API** app registration **multi-tenant**. The .NET API accepted tokens from `https://login.microsoftonline.com/organizations`.
 
-The API checks the signature, the audience and the issuer. All three are fine. Microsoft Entra really did issue the token, for VaultPay's API, from the tester's tenant. The API then looks up the user **by the `email` claim** to find their merchant. The tester had set their own user's email to a real merchant's finance contact. An administrator of *any* tenant can do this.
+A penetration tester (someone hired to attack and report) does this work for the readiness project. The tester creates a free Entra tenant of their own. They sign in to the merchant portal with it, and get a valid access token for `api://vaultpay-merchant-api`.
+
+The API checks the signature, the audience and the issuer. All three are fine. Microsoft Entra really did issue the token, for VaultPay's API, from the tester's tenant.
+
+The API then looks up the user **by the `email` claim** to find their merchant. The tester had set their own user's email to a real merchant's finance contact. An administrator of *any* tenant can do this.
 
 The tester reads that merchant's invoice list.
 
@@ -89,7 +95,9 @@ Mistake one: the API accepted any Entra tenant. It did not check that `tid` belo
 
 Mistake two: it found the merchant by the `email` claim.
 
-Suppose you fix only the email lookup, using `tid` plus `oid`. The tester's user then matches no merchant. But the API still accepts their token. So every endpoint that does not need a merchant is open to every tenant in the world. Examples are reference data, a health endpoint that shows versions, or a "create merchant" path.
+Suppose you fix only the email lookup, using `tid` plus `oid`. The tester's user then matches no merchant. But the API still accepts their token.
+
+So every endpoint that does not need a merchant is open to every tenant in the world. Examples are reference data, a health endpoint that shows versions, or a "create merchant" path.
 
 Fix both. The registry check stops strangers. The stable key stops one user pretending to be another.
 
@@ -97,13 +105,23 @@ Fix both. The registry check stops strangers. The stable key stops one user pret
 
 ### Wednesday: 212 app roles
 
-**Revati Dixit** is the API team lead. Her team still remembers the BOLA (broken object level authorisation) incident in their invoices API. One merchant could read another merchant's invoices by changing an ID. The team's fix was to add more roles. The admin React app's registration now has **212 app roles**. Examples are `Invoices.Read.EU`, `Invoices.Read.UK`, `Invoices.Approve.Under5k`, `Invoices.Approve.Under50k` and `Support.Tier2.Payments.ReadOnly`. Some staff hold 30 of them. Nobody can say what a given mix allows. Two roles have the same display name.
+**Revati Dixit** is the API team lead. Her team still remembers the BOLA (broken object level authorisation) incident in their invoices API. One merchant could read another merchant's invoices by changing an ID.
 
-Also, staff tokens include a `groups` claim. One support engineer is in 260 groups. That is over the limit for groups in a JWT (the token format). So their token contains **no group IDs at all**. It only has a pointer that tells the app to ask Microsoft Graph (the directory API). The admin app does not follow the pointer. For three months, the app treated that engineer as having no group permissions. The engineer kept asking colleagues to do things for them.
+The team's fix was to add more roles. The admin React app's registration now has **212 app roles**. Examples are `Invoices.Read.EU`, `Invoices.Read.UK`, `Invoices.Approve.Under5k`, `Invoices.Approve.Under50k` and `Support.Tier2.Payments.ReadOnly`.
+
+Some staff hold 30 of them. Nobody can say what a given mix allows. Two roles have the same display name.
+
+Also, staff tokens include a `groups` claim. One support engineer is in 260 groups. That is over the limit for groups in a JWT (the token format).
+
+So their token contains **no group IDs at all**. It only has a pointer that tells the app to ask Microsoft Graph (the directory API). The admin app does not follow the pointer.
+
+For three months, the app treated that engineer as having no group permissions. The engineer kept asking colleagues to do things for them.
 
 ### Thursday: the question the roles can't answer
 
-**Shobha Venkat**, the CTO, brings a new product requirement that the role design cannot handle. VaultPay is launching "accountant access". A merchant can invite an outside accounting firm. The firm's staff can see that merchant's invoices. They see only the ledgers they were given, and only until the work ends. One accounting firm already serves 140 VaultPay merchants.
+**Shobha Venkat**, the CTO, brings a new product requirement that the role design cannot handle. VaultPay is launching "accountant access". A merchant can invite an outside accounting firm.
+
+The firm's staff can see that merchant's invoices. They see only the ledgers they were given, and only until the work ends. One accounting firm already serves 140 VaultPay merchants.
 
 "What role do I give the accountant?" Revati asks. There is no such role. The answer depends on a chain of **relationships**:
 
@@ -230,7 +248,9 @@ flowchart TB
 
 *Staff are in one tenant and customers in another. The multi-tenant registration is in a small publisher tenant. This keeps app ownership apart from the staff directory.*
 
-The **app publisher tenant** is a design choice, not a requirement. Many software vendors (ISVs) register multi-tenant apps in their workforce tenant. VaultPay chose a separate tenant. The reason: people who can edit a multi-tenant app's redirect URIs and credentials can affect *every customer tenant* that consented. Aniket wanted only five named engineers, using PIM. He did not want anyone with the Application Developer role in a directory of 380 people.
+The **app publisher tenant** is a design choice, not a requirement. Many software vendors (ISVs) register multi-tenant apps in their workforce tenant. VaultPay chose a separate tenant.
+
+The reason: people who can edit a multi-tenant app's redirect URIs and credentials can affect *every customer tenant* that consented. Aniket wanted only five named engineers, using PIM. He did not want anyone with the Application Developer role in a directory of 380 people.
 
 #### Worked example: a café owner signs up after the split
 
@@ -251,7 +271,9 @@ The **app publisher tenant** is a design choice, not a requirement. Many softwar
 
 <details><summary>Answer</summary>
 
-It reduces one symptom and keeps the cause. Guests still live in the staff directory. They still appear in access reviews and licence counts. Staff Conditional Access and its exclusions still catch them. The staff tenant's admins still have to manage them. Also, B2B collaboration is made for partners who work inside your tools, not for self-service customers. Move them to an external tenant.
+It reduces one symptom and keeps the cause. Guests still live in the staff directory. They still appear in access reviews and licence counts.
+
+Staff Conditional Access and its exclusions still catch them. The staff tenant's admins still have to manage them. Also, B2B collaboration is made for partners who work inside your tools, not for self-service customers. Move them to an external tenant.
 
 </details>
 
@@ -290,7 +312,9 @@ erDiagram
 
 *One application object, many service principals. Definitions live on the application. Decisions about who may use it live on each tenant's service principal.*
 
-An analogy: the application object is the **franchise manual** for a coffee chain. Each tenant that lets the chain open a shop gets a **local shop** (the service principal). The shop has its own staff rota (role assignments), opening hours (Conditional Access) and landlord's rules (consent). Changing the manual changes every shop. Closing one shop does not affect the others.
+An analogy: the application object is the **franchise manual** for a coffee chain. Each tenant that lets the chain open a shop gets a **local shop** (the service principal). The shop has its own staff rota (role assignments), opening hours (Conditional Access) and landlord's rules (consent).
+
+Changing the manual changes every shop. Closing one shop does not affect the others.
 
 Two practical results:
 
@@ -331,7 +355,9 @@ For a single-tenant API, checking the issuer is easy. The only valid issuer is `
 https://login.microsoftonline.com/{tenantid}/v2.0
 ```
 
-Microsoft.Identity.Web handles this by default with an **issuer validator**. It checks that the token's `iss` (issuer) matches the token's own `tid`. That stops a token from tenant A pretending to be from tenant B. It **does not** check that tenant A is a VaultPay customer. Only you know that business fact. So the check belongs in your code (or your gateway), against your own tenant registry (your list of customer tenants).
+Microsoft.Identity.Web handles this by default with an **issuer validator**. It checks that the token's `iss` (issuer) matches the token's own `tid`. That stops a token from tenant A pretending to be from tenant B.
+
+It **does not** check that tenant A is a VaultPay customer. Only you know that business fact. So the check belongs in your code (or your gateway), against your own tenant registry (your list of customer tenants).
 
 ```mermaid
 sequenceDiagram
@@ -701,7 +727,9 @@ Usha gets a believable email: "your evidence portal session expired". It links t
 
 <details><summary>Answer</summary>
 
-No. Number matching stops MFA fatigue (approving pushes without looking). But an adversary-in-the-middle proxy can show the user the number from the real sign-in. The user approves it, thinking it is a normal sign-in. It is better than plain push, but Entra does not count it as phishing-resistant. Passkeys, Windows Hello for Business and certificate-based authentication are tied to the real origin.
+No. Number matching stops MFA fatigue (approving pushes without looking). But an adversary-in-the-middle proxy can show the user the number from the real sign-in.
+
+The user approves it, thinking it is a normal sign-in. It is better than plain push, but Entra does not count it as phishing-resistant. Passkeys, Windows Hello for Business and certificate-based authentication are tied to the real origin.
 
 </details>
 
@@ -711,7 +739,9 @@ No. Number matching stops MFA fatigue (approving pushes without looking). But an
 
 **The everyday analogy:** a theme park day ticket is valid until closing. Without CAE, a cancelled ticket still works on every ride until the day ends. With CAE, some rides check the park's cancellation list and turn you away within minutes. Rides that do not check still let you on.
 
-Access tokens are bearer tokens (whoever holds one can use it) with a lifetime. Cancelling them early is hard, because the resource does not call back to Entra. **Continuous Access Evaluation (CAE)** is Microsoft's answer. The resource subscribes to **critical events** from Entra and checks policy again on its side. So it can reject a token that has not expired yet.
+Access tokens are bearer tokens (whoever holds one can use it) with a lifetime. Cancelling them early is hard, because the resource does not call back to Entra. **Continuous Access Evaluation (CAE)** is Microsoft's answer.
+
+The resource subscribes to **critical events** from Entra and checks policy again on its side. So it can reject a token that has not expired yet.
 
 What CAE does, according to the current Microsoft Learn page:
 
@@ -739,7 +769,9 @@ sequenceDiagram
 
 *A claims challenge is a 401 that carries instructions. Clients must say they can handle it (the `cp1` client capability). Otherwise the resource will not issue long-lived CAE tokens to them.*
 
-**Can VaultPay's own APIs use CAE?** Partly. An API you build can choose to receive CAE-enabled tokens. It can send claims challenges for its own reasons, for example to require an extra sign-in step for a payout. Microsoft documents this for custom APIs with Microsoft.Identity.Web. But your API does not receive Entra's critical events the way Exchange does. Check the current docs before you design around it.
+**Can VaultPay's own APIs use CAE?** Partly. An API you build can choose to receive CAE-enabled tokens. It can send claims challenges for its own reasons, for example to require an extra sign-in step for a payout.
+
+Microsoft documents this for custom APIs with Microsoft.Identity.Web. But your API does not receive Entra's critical events the way Exchange does. Check the current docs before you design around it.
 
 For VaultPay's own APIs, the practical controls are:
 
@@ -787,7 +819,9 @@ That middle row is why VaultPay keeps high-risk admin tokens short. It also hold
 
 <details><summary>Answer</summary>
 
-Revoke the sessions. Revoking the user's refresh tokens (sessions) is one of CAE's listed critical events. So CAE-capable resources such as Exchange Online, SharePoint Online and Teams act on it almost at once. A device compliance change is not in the list, so it takes effect when tokens are next issued. Do both, but revoke sessions first. Remember that the user then has to sign in again on their other devices.
+Revoke the sessions. Revoking the user's refresh tokens (sessions) is one of CAE's listed critical events. So CAE-capable resources such as Exchange Online, SharePoint Online and Teams act on it almost at once.
+
+A device compliance change is not in the list, so it takes effect when tokens are next issued. Do both, but revoke sessions first. Remember that the user then has to sign in again on their other devices.
 
 </details>
 
@@ -811,7 +845,9 @@ Authentication and Conditional Access got the right person, on a healthy device,
 
 **Role-based access control** gives permissions to roles, and roles to people. "Merchant Viewer can read invoices." It is simple to explain and audit, and it maps directly to Entra app roles.
 
-Pure RBAC answers "can U read invoices?", not "can U read *this* invoice?". To narrow it, you add a **scope** to the role, exactly as Azure RBAC does (role + principal + scope = assignment). The trap is putting the scope into the role name. That is how VaultPay got 212 roles: `Invoices.Read.Merchant1042`, `Invoices.Read.UK`, `Invoices.Approve.Under5k`. This is **role explosion**. Every new dimension multiplies the number of roles.
+Pure RBAC answers "can U read invoices?", not "can U read *this* invoice?". To narrow it, you add a **scope** to the role, exactly as Azure RBAC does (role + principal + scope = assignment).
+
+The trap is putting the scope into the role name. That is how VaultPay got 212 roles: `Invoices.Read.Merchant1042`, `Invoices.Read.UK`, `Invoices.Approve.Under5k`. This is **role explosion**. Every new dimension multiplies the number of roles.
 
 #### ABAC: who you are, what it is, and the circumstances
 
@@ -837,7 +873,9 @@ One policy replaces dozens of roles. The approver's limit and region become attr
 
 ABAC has two weak points. First, "who can see INV-88231?" is hard to answer without running the policy for every user. Second, **relationships that chain** are awkward. For example: user is in a firm, firm has an engagement, engagement covers a ledger, ledger holds the invoice. You end up doing many complex attribute lookups.
 
-**Azure ABAC** is Microsoft's form of conditions for Azure RBAC itself. You add a **condition** to a role assignment. For example: "Storage Blob Data Reader, but only on blobs whose `merchant` index tag equals the principal's `merchantId` custom security attribute". It works for only some data actions, mainly Azure Storage blobs and queues (check the current docs for the supported services and attributes). VaultPay uses it for receipt images in Blob Storage. It is a second line of defence behind the application's own checks.
+**Azure ABAC** is Microsoft's form of conditions for Azure RBAC itself. You add a **condition** to a role assignment. For example: "Storage Blob Data Reader, but only on blobs whose `merchant` index tag equals the principal's `merchantId` custom security attribute".
+
+It works for only some data actions, mainly Azure Storage blobs and queues (check the current docs for the supported services and attributes). VaultPay uses it for receipt images in Blob Storage. It is a second line of defence behind the application's own checks.
 
 #### ReBAC: how you're related to it
 
@@ -970,7 +1008,9 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-APIM sees the invoice ID the caller *typed*, not the invoice the service *loads*. Some endpoints reach an invoice another way (by a payment reference, through a batch, inside a ledger export). They skip the check. The gateway also cannot apply ABAC conditions such as amount or region, because it never loads the row. Object-level decisions belong next to the data.
+APIM sees the invoice ID the caller *typed*, not the invoice the service *loads*. Some endpoints reach an invoice another way (by a payment reference, through a batch, inside a ledger export). They skip the check.
+
+The gateway also cannot apply ABAC conditions such as amount or region, because it never loads the row. Object-level decisions belong next to the data.
 
 </details>
 
@@ -1061,7 +1101,9 @@ Here you learn when each model fits and which shortcuts create security holes.
 
 <details><summary>Answer</summary>
 
-A relationship: a direct share from the admin to one user for one object, with an end date. A role would give every payout report. An attribute could express the end date, but not "this report, shared by that admin". Model it as a ReBAC tuple with a condition on the end date, and log who shared it.
+A relationship: a direct share from the admin to one user for one object, with an end date. A role would give every payout report. An attribute could express the end date, but not "this report, shared by that admin".
+
+Model it as a ReBAC tuple with a condition on the end date, and log who shared it.
 
 </details>
 
@@ -1524,7 +1566,9 @@ The FGA service runs inside VaultPay's network. It checks callers with **managed
 
 ### 6. Azure ABAC: receipt images readable only within the merchant
 
-Receipt images are in Blob Storage. Each blob is tagged `merchant=M-1042`. The receipts service reads them with its managed identity, which needs broad read access. The **merchant export job** is different. It runs for one merchant at a time with its own identity, and gets a role assignment with a **condition**. Shape only — check the docs for the exact condition syntax and supported attributes.
+Receipt images are in Blob Storage. Each blob is tagged `merchant=M-1042`. The receipts service reads them with its managed identity, which needs broad read access.
+
+The **merchant export job** is different. It runs for one merchant at a time with its own identity, and gets a role assignment with a **condition**. Shape only — check the docs for the exact condition syntax and supported attributes.
 
 ```bicep
 param storageAccountName string

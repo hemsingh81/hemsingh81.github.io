@@ -222,7 +222,9 @@ Peak egress   = 21,000 x 6 KB ~ 126 MB/s
 
 <details><summary>Answer</summary>
 
-Each precision-6 cell splits into 32 precision-7 cells. So a busy area could need up to 32× as many keys. Each key is shared by about 32× fewer people, so the hit rate falls. Accuracy does not improve, because the re-rank for each user already computes exact distances. Keep large cells for keys, and do the exact ranking per user.
+Each precision-6 cell splits into 32 precision-7 cells. So a busy area could need up to 32× as many keys. Each key is shared by about 32× fewer people, so the hit rate falls.
+
+Accuracy does not improve, because the re-rank for each user already computes exact distances. Keep large cells for keys, and do the exact ranking per user.
 
 </details>
 
@@ -395,7 +397,9 @@ The query layer joins both, the ranker puts them in order, and a cache per cell 
 
 <details><summary>Answer</summary>
 
-That means thousands of lasting writes a second. Each one pays for copying and indexing, for data that is useless 2 minutes later. Redis keeps it in memory at a much lower cost. Losing it costs one minute of re-sends. Use the lasting store for what must survive, and the fast one for what must be fresh.
+That means thousands of lasting writes a second. Each one pays for copying and indexing, for data that is useless 2 minutes later. Redis keeps it in memory at a much lower cost.
+
+Losing it costs one minute of re-sends. Use the lasting store for what must survive, and the fast one for what must be fresh.
 
 </details>
 
@@ -669,7 +673,9 @@ flowchart TB
 
 It is very good for accurate coverage of the whole world.
 
-**H3** (open-sourced by Uber): a world grid of **hexagons** with 16 levels of detail. Each hexagon splits into about 7 smaller ones. Hexagons have one great strength: **all 6 neighbours are the same distance away**. This makes "k-ring" searches (me plus one ring of neighbours) and totals such as "demand per area" clean and even. Ride-hailing, delivery and analytics often use it.
+**H3** (open-sourced by Uber): a world grid of **hexagons** with 16 levels of detail. Each hexagon splits into about 7 smaller ones. Hexagons have one great strength: **all 6 neighbours are the same distance away**.
+
+This makes "k-ring" searches (me plus one ring of neighbours) and totals such as "demand per area" clean and even. Ride-hailing, delivery and analytics often use it.
 
 **R-trees**: the classic database spatial index. They group nearby **bounding boxes** (rectangles around shapes) into a balanced tree, much like a B-tree for rectangles. PostGIS uses GiST-based R-tree-style indexes. They are great for shapes (polygons, routes), not only points.
 
@@ -725,7 +731,9 @@ sequenceDiagram
 
 > **Aha!** The cache stores **candidates**, not **answers**. The expensive part (searching the index) is shared by everyone in the cell. The cheap part (exact distances and the final sort) stays personal. This "rough and shared, then exact and personal" idea also works for feeds, recommendations and pricing.
 
-**Worked example:** cell `tek92e` is about 1.16 km × 0.61 km, so half its diagonal is about 0.65 km. A 3 km search is computed from the cell centre with a 3.65 km radius. Say 2,000 people in that cell search within one 60-second TTL. That is 1 miss and 1,999 hits: one index query instead of 2,000.
+**Worked example:** cell `tek92e` is about 1.16 km × 0.61 km, so half its diagonal is about 0.65 km. A 3 km search is computed from the cell centre with a 3.65 km radius. Say 2,000 people in that cell search within one 60-second TTL.
+
+That is 1 miss and 1,999 hits: one index query instead of 2,000.
 
 > **Boundary check:** the top 200 are chosen by distance from the **centre**. In a very crowded cell, a user at a corner may have a near place that is 250th from the centre, so it is cut. Store more candidates in crowded cells, or use smaller cells there.
 
@@ -826,7 +834,9 @@ public async Task<GeoRadiusResult[]> NearbyLiveAsync(double lat, double lon, dou
 - **Crossing a region border.** Adding to the new cell and removing from the old one cannot happen as one step (different slots). So a seller may appear in both for a moment. Remove duplicates by `sessionId` when joining.
 - **GPS jitter** (small random jumps). A parked stall's position can jump 60 m and pass the 50 m rule. Make the movement limit at least the reported accuracy.
 
-For **watchers** (a buyer watching a moving truck on the map), push position updates over a real-time connection, so the app does not keep asking. For example, use **Azure Web PubSub** with one group per seller session. Limit pushes to about one every 5–10 seconds per viewer. See [Case study 4](#sd-case-chat) for sending real-time messages to many users.
+For **watchers** (a buyer watching a moving truck on the map), push position updates over a real-time connection, so the app does not keep asking. For example, use **Azure Web PubSub** with one group per seller session.
+
+Limit pushes to about one every 5–10 seconds per viewer. See [Case study 4](#sd-case-chat) for sending real-time messages to many users.
 
 ### Deep dive 7 · Ranking, filters, sharding, hot areas and privacy
 

@@ -821,7 +821,9 @@ There are two ways out:
 
 **1. Root cause / core challenge**
 
-A game server holds state (live data), and its work has a natural end: the match finishes. A web pod is different, because you can stop it and retry. AKS drains a node by evicting its pods. So the drain time for each node equals the **longest match still running**, about 45 minutes, whatever the VM size.
+A game server holds state (live data), and its work has a natural end: the match finishes. A web pod is different, because you can stop it and retry. AKS drains a node by evicting its pods.
+
+So the drain time for each node equals the **longest match still running**, about 45 minutes, whatever the VM size.
 
 The surge setting then multiplies that wait. With the default max surge of 1, AKS cordons and drains one node at a time. Take an example pool of 12 nodes:
 
@@ -1212,7 +1214,11 @@ The scaling chain has five steps, and each takes its own time:
 
 Steps 1 and 2 finished in under two minutes. "Pending for 12 minutes" means the slow part is in steps 4 and 5.
 
-The demand itself is the first problem. The Service Bus scaler's `messageCount` (messages per pod) defaults to 5. So 400,000 / 5 = 80,000 pods, limited by `maxReplicaCount` 600. KEDA is not sizing the work. It is simply hitting the upper limit. Say each pod uses 1 vCPU (an example). Then that is 600 vCPU, or roughly 40 new 16-vCPU nodes at once.
+The demand itself is the first problem. The Service Bus scaler's `messageCount` (messages per pod) defaults to 5. So 400,000 / 5 = 80,000 pods, limited by `maxReplicaCount` 600.
+
+KEDA is not sizing the work. It is simply hitting the upper limit. Say each pod uses 1 vCPU (an example).
+
+Then that is 600 vCPU, or roughly 40 new 16-vCPU nodes at once.
 
 The usual blocks at the node level are:
 
@@ -1315,7 +1321,9 @@ Scale-to-zero is good for work that can wait. A card payment check cannot wait 9
 - **Start-up:** downloading the image, starting the runtime and loading the fraud model.
 - **Readiness:** the first successful health check.
 
-The hidden problem is bigger than 06:00. Card payments happen all night. `cooldownPeriod` defaults to 300 s. So every quiet five-minute gap at night scales the workers back to zero. Then the next payment also waits. It either times out to a stand-in decision (approved without a score, or declined), or keeps the customer waiting at the till.
+The hidden problem is bigger than 06:00. Card payments happen all night. `cooldownPeriod` defaults to 300 s.
+
+So every quiet five-minute gap at night scales the workers back to zero. Then the next payment also waits. It either times out to a stand-in decision (approved without a score, or declined), or keeps the customer waiting at the till.
 
 People also often misread one setting. `idleReplicaCount` does not keep pods warm. Its only supported value is 0, and it must be lower than `minReplicaCount`. It means "drop to zero when idle, then jump straight to the minimum when there is work".
 
@@ -1390,7 +1398,9 @@ The warm minimum costs well under 1% of the risk it removes. Finance usually app
 
 **1. Root cause / core challenge**
 
-KEDA 2.15 removed AAD Pod Identity (an old way for pods to sign in) as a sign-in provider. The KEDA changelog lists it as a breaking change. A `TriggerAuthentication` (the object that says how a scaler signs in) with `podIdentity.provider: azure` can no longer get a token. So the Service Bus scaler cannot read the queue length.
+KEDA 2.15 removed AAD Pod Identity (an old way for pods to sign in) as a sign-in provider. The KEDA changelog lists it as a breaking change. A `TriggerAuthentication` (the object that says how a scaler signs in) with `podIdentity.provider: azure` can no longer get a token.
+
+So the Service Bus scaler cannot read the queue length.
 
 The add-on version follows the cluster version. The AKS component table lists:
 
@@ -1408,7 +1418,9 @@ It was silent because nothing failed in an obvious way:
 - The HPA that KEDA created cannot read the external metric. So it keeps the current number of copies.
 - A ScaledObject that was at zero stays at zero, and the queue just grows.
 
-There is a second trap. KEDA 2.17 also removed old Prometheus metrics. So dashboards built on old metric names may have stopped showing data at the same time. Between 2.14 and 2.20 other things were removed too: the `type` field of the CPU and memory triggers (2.18), and several scaler fields (2.20). Read every changelog in the jump, not only the last one.
+There is a second trap. KEDA 2.17 also removed old Prometheus metrics. So dashboards built on old metric names may have stopped showing data at the same time.
+
+Between 2.14 and 2.20 other things were removed too: the `type` field of the CPU and memory triggers (2.18), and several scaler fields (2.20). Read every changelog in the jump, not only the last one.
 
 To prove it:
 
@@ -1581,7 +1593,11 @@ Partitions (the parts a stream is split into) set the upper limit on how many co
 
 And on Standard, you cannot change the partition count after the hub is created.
 
-There is a second clue. KEDA's own Event Hubs scaler limits the lag it reports to partition count × `unprocessedEventThreshold`. That is in the scaler's source code, not on its docs page. So its demand stops at 32 pods. To reach 120, something else must have caused the scale-out. It could be a CPU trigger in the same ScaledObject. Or a custom lag metric from Prometheus or Azure Monitor that knows nothing about partitions.
+There is a second clue. KEDA's own Event Hubs scaler limits the lag it reports to partition count × `unprocessedEventThreshold`. That is in the scaler's source code, not on its docs page.
+
+So its demand stops at 32 pods. To reach 120, something else must have caused the scale-out. It could be a CPU trigger in the same ScaledObject.
+
+Or a custom lag metric from Prometheus or Azure Monitor that knows nothing about partitions.
 
 The maths (an example):
 
@@ -3569,7 +3585,9 @@ spec:
 
 **1. Root cause / core challenge**
 
-PERMISSIVE (accept both encrypted and plain traffic) is Istio's default. A mesh-wide policy with no mode set acts as PERMISSIVE. Clients with a sidecar already switch to mTLS by themselves. So most payments traffic is probably encrypted today. The audit finding is about the *receiving* side. Anything without a sidecar can still connect in plain text with no proof of identity. `AuthorizationPolicy` rules based on principals (identities) cannot identify it.
+PERMISSIVE (accept both encrypted and plain traffic) is Istio's default. A mesh-wide policy with no mode set acts as PERMISSIVE. Clients with a sidecar already switch to mTLS by themselves.
+
+So most payments traffic is probably encrypted today. The audit finding is about the *receiving* side. Anything without a sidecar can still connect in plain text with no proof of identity. `AuthorizationPolicy` rules based on principals (identities) cannot identify it.
 
 The risk of an outage when switching to STRICT comes from plain-text callers that nobody has listed:
 
@@ -3665,7 +3683,9 @@ The mesh did exactly what Envoy's priority maths says it should.
 - Each priority gets traffic equal to its share of healthy copies × the **overprovisioning factor of 1.4** (a built-in safety multiplier), at most 100%.
 - Copies removed by outlier detection count as unhealthy.
 
-Say region A has 6 copies at the local priority, and 3 are removed. Then 50% × 1.4 = **70% stays local and 30% goes** to region B. That is exactly the number in the scenario. Traffic starts to move when fewer than 1/1.4 ≈ 71.4% of copies are healthy. So even 2 failures out of 6 send about 7% to the other region.
+Say region A has 6 copies at the local priority, and 3 are removed. Then 50% × 1.4 = **70% stays local and 30% goes** to region B. That is exactly the number in the scenario.
+
+Traffic starts to move when fewer than 1/1.4 ≈ 71.4% of copies are healthy. So even 2 failures out of 6 send about 7% to the other region.
 
 ```mermaid
 flowchart LR
@@ -3758,7 +3778,9 @@ Store opening makes it worse, because 300 shops open at the same time:
 - Copies are added in steps (1, then 4, 8, 16 and so on).
 - The default `concurrentRequests` (requests each copy should handle) is 10.
 
-So the first copy is cold, and the burst then waits behind several more scale-out steps. The 8 s is usually start-up work inside the app more than the platform itself. Examples are image size, JIT compiling, building the EF (database library) model, and warming up Key Vault and connection pools. This is the same argument as Q64, on a managed platform.
+So the first copy is cold, and the burst then waits behind several more scale-out steps. The 8 s is usually start-up work inside the app more than the platform itself. Examples are image size, JIT compiling, building the EF (database library) model, and warming up Key Vault and connection pools.
+
+This is the same argument as Q64, on a managed platform.
 
 To prove it:
 
@@ -3835,7 +3857,9 @@ There are two separate facts here.
 
 Downloading the model from the internet or from Blob Storage at start-up is usually the largest part.
 
-**The locked environment.** This is documented, not a bug. **Dedicated profiles with GPUs must be set up when the environment is created.** They are only offered in some regions (the profile table lists West US 3 and North Europe). Capacity is given case by case, through a support ticket. So a Dedicated GPU means a **new environment**, and maybe a new region.
+**The locked environment.** This is documented, not a bug. **Dedicated profiles with GPUs must be set up when the environment is created.** They are only offered in some regions (the profile table lists West US 3 and North Europe).
+
+Capacity is given case by case, through a support ticket. So a Dedicated GPU means a **new environment**, and maybe a new region.
 
 To prove it:
 
@@ -3979,7 +4003,9 @@ A 0.3% loss that matches the scale-in minutes proves the cause.
 
 **1. Root cause / core challenge**
 
-Single revision mode did exactly what Learn says it does. A new revision gets the traffic once its copies are running and have passed their start-up and readiness probes. If creating it fails, traffic stays on the old revision. So the only check was "the container starts and answers its probe", not "submissions work". The bug passed that check. And single mode has one active revision, so there was nothing smaller than 100%.
+Single revision mode did exactly what Learn says it does. A new revision gets the traffic once its copies are running and have passed their start-up and readiness probes. If creating it fails, traffic stays on the old revision.
+
+So the only check was "the container starts and answers its probe", not "submissions work". The bug passed that check. And single mode has one active revision, so there was nothing smaller than 100%.
 
 Three things were missing:
 

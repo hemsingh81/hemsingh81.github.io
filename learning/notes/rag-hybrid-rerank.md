@@ -63,13 +63,17 @@ This story shows a missed article that cost customers their drafts. The right ar
 
 DocuMind's support bot has been live since month 2. **Satish Limaye**'s support agents use it on every ticket. It answers questions like "how do I share a folder with an external user?" well, and his team trusts it.
 
-On Monday morning, one of DocuMind's largest customers gets an update to the desktop app. By 08:40 the first ticket arrives: "Sync stopped, error ERR-9042B after the 4.2 update." A support agent pastes the message into the bot. The bot answers with confidence. It explains general sync fixes and ends with: "If the problem persists, uninstall and reinstall the client."
+On Monday morning, one of DocuMind's largest customers gets an update to the desktop app. By 08:40 the first ticket arrives: "Sync stopped, error ERR-9042B after the 4.2 update." A support agent pastes the message into the bot.
+
+The bot answers with confidence. It explains general sync fixes and ends with: "If the problem persists, uninstall and reinstall the client."
 
 There is an article about exactly this error. It is `KB-1187`, written by a senior engineer two weeks earlier. Its first line is in bold: **do not reinstall; reinstalling deletes unsynced offline drafts. Clear the token cache instead.**
 
 The bot never found `KB-1187`. By 15:00, 37 tickets have followed the bot's advice, and 11 customers have lost offline drafts.
 
-At 15:20 Satish stops the bot for sync questions. He walks to Gitanjali's desk with two windows open side by side. On the left is the bot's answer, with links to three real articles. On the right is `KB-1187`, with the bold warning first. "Every citation checks out," he says. "It just never opened the one page that mattered." One of the 11 customers had written a week of field reports offline on a laptop, on trains, and now has nothing left.
+At 15:20 Satish stops the bot for sync questions. He walks to Gitanjali's desk with two windows open side by side. On the left is the bot's answer, with links to three real articles.
+
+On the right is `KB-1187`, with the bold warning first. "Every citation checks out," he says. "It just never opened the one page that mattered." One of the 11 customers had written a week of field reports offline on a laptop, on trains, and now has nothing left.
 
 ### Tuesday: the room
 
@@ -141,7 +145,9 @@ mindmap
 
 <details><summary>Answer</summary>
 
-(1) **Short and rare terms**: a short form that the article never writes. Add the long form to the query (from a glossary, a word list), plus hybrid search. (2) **Exact identifiers**: a field for codes with an analyzer that keeps SKUs whole, then the reranker. (3) **Ranking depth**: the article was found, but too low, so this is the reranker's job. Three reports, three different fixes. That is why Gitanjali sorts before she builds.
+(1) **Short and rare terms**: a short form that the article never writes. Add the long form to the query (from a glossary, a word list), plus hybrid search. (2) **Exact identifiers**: a field for codes with an analyzer that keeps SKUs whole, then the reranker. (3) **Ranking depth**: the article was found, but too low, so this is the reranker's job.
+
+Three reports, three different fixes. That is why Gitanjali sorts before she builds.
 
 </details>
 
@@ -156,9 +162,15 @@ You combine keyword search with vector search, then rerank the best results. **R
 
 Think of two librarians.
 
-The first has read every book and remembers what each one is **about**. Ask her for "something on why sync breaks after updates" and she brings you the right shelf, even if no book uses those words. But ask her for "the leaflet with code ERR-9042B on it" and she gives you the sync error leaflet that she remembers best. She stores the main idea, not the exact letters.
+The first has read every book and remembers what each one is **about**. Ask her for "something on why sync breaks after updates" and she brings you the right shelf, even if no book uses those words.
 
-The second librarian has a card index. Every word in every book has a card that lists where it appears. He does not understand meaning at all. Ask him about "why sync breaks" and he finds every page with "sync" and "breaks", including a page about a broken sync cable. But ask him for `ERR-9042B` and he finds the one page that has it, in a second. He also tells you it is rare, so it matters.
+But ask her for "the leaflet with code ERR-9042B on it" and she gives you the sync error leaflet that she remembers best. She stores the main idea, not the exact letters.
+
+The second librarian has a card index. Every word in every book has a card that lists where it appears. He does not understand meaning at all.
+
+Ask him about "why sync breaks" and he finds every page with "sync" and "breaks", including a page about a broken sync cable. But ask him for `ERR-9042B` and he finds the one page that has it, in a second.
+
+He also tells you it is rare, so it matters.
 
 The first librarian is **dense vector search**. The second is **sparse keyword search**. In Azure AI Search, Elasticsearch, OpenSearch and Lucene, this means **BM25**. The rest of this chapter makes both librarians work on every question. Then a third, slower expert checks their choices.
 
@@ -191,7 +203,11 @@ BM25 ("Best Matching 25", from the Okapi research system in the 1990s) scores a 
 
 **In plain English:** BM25 gives a passage points for every query word it contains. Rare words are worth a lot and common words almost nothing. Saying a word ten times earns only a little more than saying it twice.
 
-**An everyday picture:** finding someone in a phone book. "Smith" does not help much: there are pages of them. "Wojciechowska" gives you one line. A rare surname is **evidence**. A common one is noise. That is IDF. Where this picture is wrong: a phone book has one entry per person, but a chunk can repeat a word to look more relevant. That is why BM25 also needs the saturation part.
+**An everyday picture:** finding someone in a phone book. "Smith" does not help much: there are pages of them. "Wojciechowska" gives you one line.
+
+A rare surname is **evidence**. A common one is noise. That is IDF.
+
+Where this picture is wrong: a phone book has one entry per person, but a chunk can repeat a word to look more relevant. That is why BM25 also needs the saturation part.
 
 The usual formula is:
 
@@ -309,7 +325,9 @@ Cutting is mostly fine for ranking, because `9042b` is still rare. But it has tw
 - `ERR-9042A` shares the token `err` and looks almost the same, so it scores too.
 - A phrase like "pro 4410" matches the SKU in strange ways.
 
-The strong fix is to **take codes out into their own field when you load documents** (one regular expression, a text pattern, for each type of code). Index that field with an analyzer that keeps codes whole, such as a keyword analyzer or a custom pattern tokenizer. Then search both the content field and the codes field. You set the analyzer for each field in the index definition. Check the current docs for the analyzer names your API version supports.
+The strong fix is to **take codes out into their own field when you load documents** (one regular expression, a text pattern, for each type of code). Index that field with an analyzer that keeps codes whole, such as a keyword analyzer or a custom pattern tokenizer.
+
+Then search both the content field and the codes field. You set the analyzer for each field in the index definition. Check the current docs for the analyzer names your API version supports.
 
 > **Watch out!** You cannot change the analyzer of a field in an existing index. You must add a new field or rebuild the index. Gitanjali adds a new `codes` field to `support-kb` and fills it by indexing again. She does not edit `content`. For any data with codes, plan the code fields from day one.
 
@@ -323,17 +341,25 @@ The strong fix is to **take codes out into their own field when you load documen
 
 **In plain English:** an embedding turns a whole chunk into one point that holds its **main idea**. Codes are a very small part of that idea and look alike to the model. So the point hardly moves when the code changes.
 
-**An everyday picture:** a police artist who draws faces. A witness describes a person, and she draws a face you would know: body shape, hair, expression. Ask her for the number plate of the car and she has nothing useful, because a drawing was never meant to hold exact letters. Where this picture is wrong: the artist knows she does not have the plate. An embedding gives you a nearest result with confidence in both cases.
+**An everyday picture:** a police artist who draws faces. A witness describes a person, and she draws a face you would know: body shape, hair, expression. Ask her for the number plate of the car and she has nothing useful, because a drawing was never meant to hold exact letters.
+
+Where this picture is wrong: the artist knows she does not have the plate. An embedding gives you a nearest result with confidence in both cases.
 
 Now the first librarian. [Chapter 6](#rag-embeddings-indexes) explains how `text-embedding-3-large` turns a chunk into a point in space (DocuMind uses 1,024 dimensions with MRL truncation, which means shorter vectors). Three things in that process work against codes.
 
-**1. The code is cut into small pieces.** The embedding model's tokenizer (word cutter) cuts `ERR-9042B` into several pieces, something like `ERR`, `-`, `904`, `2`, `B`. The exact cut depends on the tokenizer. No piece means anything alone. `ERR-9042A` cuts into almost the same pieces. The model has seen millions of error codes in training. It learned that they all roughly "mean" "an error code". It has not learned what `9042B` means, because it cannot.
+**1. The code is cut into small pieces.** The embedding model's tokenizer (word cutter) cuts `ERR-9042B` into several pieces, something like `ERR`, `-`, `904`, `2`, `B`. The exact cut depends on the tokenizer.
+
+No piece means anything alone. `ERR-9042A` cuts into almost the same pieces. The model has seen millions of error codes in training.
+
+It learned that they all roughly "mean" "an error code". It has not learned what `9042B` means, because it cannot.
 
 **2. One vector sums up the whole chunk.** A 400-token chunk about `ERR-9042B` is mostly about token caches, sync and drafts. The code is 5 tokens out of 400. So the topic controls the vector. `KB-1187` lands near every other article about sync problems, and the code hardly moves it.
 
 **3. Similarity is gradual. Identity is not.** Embeddings are built so that similar meanings are close together. That is good for "crash" and "fault". It is bad for `ERR-9042A` and `ERR-9042B`, `DM-PRO-4401` and `DM-PRO-4410`, or clause 14.2 and clause 14.3. For codes, "almost the same" means "wrong".
 
-Short forms fail for a similar reason. "DPA" is three letters with several meanings (data processing agreement, data protection authority and others). The query vector for "DPA" alone is an unclear mix of those meanings. The chunk that says "data processing agreement" in full sits somewhere else. BM25 also struggles here, because the article may never write "DPA". For short forms, **changing the query** (writing "DPA" in full before search) and **reranking** help.
+Short forms fail for a similar reason. "DPA" is three letters with several meanings (data processing agreement, data protection authority and others). The query vector for "DPA" alone is an unclear mix of those meanings.
+
+The chunk that says "data processing agreement" in full sits somewhere else. BM25 also struggles here, because the article may never write "DPA". For short forms, **changing the query** (writing "DPA" in full before search) and **reranking** help.
 
 ```mermaid
 quadrantChart
@@ -386,13 +412,17 @@ The three scores are within about 0.01 of each other. To the model they are the 
 
 <details><summary>Answer</summary>
 
-First, every release adds new codes. So the model is out of date on the day an update adds `ERR-9043C`, and you would have to embed every chunk in `support-kb` again after each training. Second, even a model that knows codes puts a 5-token code into one vector for a 400-token chunk, so the code stays weak. A code field plus BM25 handles new codes as soon as they are indexed, for free.
+First, every release adds new codes. So the model is out of date on the day an update adds `ERR-9043C`, and you would have to embed every chunk in `support-kb` again after each training. Second, even a model that knows codes puts a 5-token code into one vector for a 400-token chunk, so the code stays weak.
+
+A code field plus BM25 handles new codes as soon as they are indexed, for free.
 
 </details>
 
 ### Hybrid search: run both, fuse the ranks
 
-A **hybrid query** runs a full-text (BM25) query and one or more vector queries at the same time. Then it joins the result lists into one. Joining is the hard part, because the two scores use different scales. BM25 gave chunk A 17.9. The vector score for the same chunk might be 0.84. If you add them, BM25 would hide the vector signal on one query and disappear on the next.
+A **hybrid query** runs a full-text (BM25) query and one or more vector queries at the same time. Then it joins the result lists into one. Joining is the hard part, because the two scores use different scales.
+
+BM25 gave chunk A 17.9. The vector score for the same chunk might be 0.84. If you add them, BM25 would hide the vector signal on one query and disappear on the next.
 
 **Reciprocal rank fusion** avoids the scale problem completely. It ignores the scores and uses only each document's **rank** in each list:
 
@@ -401,13 +431,21 @@ RRF_score(d) = sum over result lists r of
                1 / (k + rank_r(d)),   with k = 60
 ```
 
-A document that is not in a list gets nothing from that list. The method comes from Gordon V. Cormack, Charles L. A. Clarke and Stefan Büttcher, "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods" (SIGIR 2009). They report that k = 60 "was fixed during a pilot investigation and not altered during subsequent validation". Azure AI Search uses the same constant.
+A document that is not in a list gets nothing from that list. The method comes from Gordon V. Cormack, Charles L.
 
-Why add k at all? Without it, rank 1 would score 1/1 = 1.0 and rank 2 would score 0.5. The top place in one list would beat everything. With k = 60, rank 1 scores 1/61 ≈ 0.0164 and rank 10 scores 1/70 ≈ 0.0143. The difference is so small that **being found by both searches beats being first in one**. That is what you want: agreement is evidence.
+A. Clarke and Stefan Büttcher, "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods" (SIGIR 2009). They report that k = 60 "was fixed during a pilot investigation and not altered during subsequent validation". Azure AI Search uses the same constant.
+
+Why add k at all? Without it, rank 1 would score 1/1 = 1.0 and rank 2 would score 0.5. The top place in one list would beat everything.
+
+With k = 60, rank 1 scores 1/61 ≈ 0.0164 and rank 10 scores 1/70 ≈ 0.0143. The difference is so small that **being found by both searches beats being first in one**. That is what you want: agreement is evidence.
 
 **In plain English:** ask both searches, then combine their **positions** in the two lists, not their scores. A chunk that both rank fairly high beats a chunk that only one of them loves.
 
-**An everyday picture:** two wine judges. One gives marks out of 20, the other out of 100, and one always gives high marks. You cannot add 17 to 92. But you can combine their **rankings**: a wine that both put in their top five beats a wine that one judge loved and the other never tasted. Where this picture is wrong: RRF ignores **how much** better first place was. A chunk that BM25 rates far above all others gets the same 1/61 as one that won by very little.
+**An everyday picture:** two wine judges. One gives marks out of 20, the other out of 100, and one always gives high marks. You cannot add 17 to 92.
+
+But you can combine their **rankings**: a wine that both put in their top five beats a wine that one judge loved and the other never tasted. Where this picture is wrong: RRF ignores **how much** better first place was.
+
+A chunk that BM25 rates far above all others gets the same 1/61 as one that won by very little.
 
 #### The worked fusion table
 
@@ -425,7 +463,9 @@ Here is Satish's query, "ERR-9042B sync fails after 4.2 update", with the `codes
 
 *RRF moved the right answer from vector rank 9 to joined rank 4, inside the candidate set. It did not make it first.*
 
-That last line is the honest lesson of hybrid search. RRF improves **recall** (finding the right thing at all). It makes sure the right chunk is in the candidate set. It does not improve precision (the best order): chunk A is still behind three chunks that are "quite good" on both lists. Moving A to rank 1 is the reranker's job. That is why the two are always used together.
+That last line is the honest lesson of hybrid search. RRF improves **recall** (finding the right thing at all). It makes sure the right chunk is in the candidate set.
+
+It does not improve precision (the best order): chunk A is still behind three chunks that are "quite good" on both lists. Moving A to rank 1 is the reranker's job. That is why the two are always used together.
 
 ```mermaid
 flowchart LR
@@ -496,11 +536,15 @@ Some Azure details matter in practice:
 
 ### Query transformation: fix the question before you search
 
-Sometimes the documents are fine and the **question** is the problem. Users write "it's broken after the update", "DPA stuff for Germany", or a 300-word ticket where only one line is useful. Query transformation (query change) uses an LLM or rules to turn the user's text into better search input. The beginner list is in [Part 1: Fix the question before you search](#azure-rag-patterns/h-part-1-fix-the-question-before-you-search-pre-retrieval). Here is the engineering view of the four that matter most.
+Sometimes the documents are fine and the **question** is the problem. Users write "it's broken after the update", "DPA stuff for Germany", or a 300-word ticket where only one line is useful. Query transformation (query change) uses an LLM or rules to turn the user's text into better search input.
+
+The beginner list is in [Part 1: Fix the question before you search](#azure-rag-patterns/h-part-1-fix-the-question-before-you-search-pre-retrieval). Here is the engineering view of the four that matter most.
 
 **In plain English:** before searching, rewrite what the user typed into what the index can match. Take out the codes, write the short forms in full, work out what "the German one" means, or ask several versions of the question at once.
 
-**An everyday picture:** a good pharmacist. A customer says "something for my tummy, the thing my sister had". Before taking anything from a shelf, the pharmacist turns this into a clear request: which symptoms, since when, which product the sister used. Where this picture is wrong: the pharmacist asks the customer. A query rewriter guesses without asking, and a wrong guess sends the search in the wrong direction with confidence.
+**An everyday picture:** a good pharmacist. A customer says "something for my tummy, the thing my sister had". Before taking anything from a shelf, the pharmacist turns this into a clear request: which symptoms, since when, which product the sister used.
+
+Where this picture is wrong: the pharmacist asks the customer. A query rewriter guesses without asking, and a wrong guess sends the search in the wrong direction with confidence.
 
 #### Query rewriting
 
@@ -511,15 +555,21 @@ One rewrite turns a chatty or messy question into a search query that makes sens
 - Write out short forms you know from a glossary: "DPA" becomes "DPA data processing agreement".
 - Translate, if most documents are in one language and your embedding model handles that language best.
 
-Rewriting is one small LLM call (a fast model at low or no reasoning effort, with structured output, which means a fixed format). Azure AI Search also has a built-in **query rewrite** step linked to the semantic ranker, which makes up to 10 versions. It is still **preview** as of December 2026. So DocuMind uses its own rewrite in production and tests the built-in one separately.
+Rewriting is one small LLM call (a fast model at low or no reasoning effort, with structured output, which means a fixed format). Azure AI Search also has a built-in **query rewrite** step linked to the semantic ranker, which makes up to 10 versions.
+
+It is still **preview** as of December 2026. So DocuMind uses its own rewrite in production and tests the built-in one separately.
 
 > **Watch out!** A rewrite can delete the very thing you need. An early prompt at DocuMind changed `ERR-9042B` to "error code" because it looked like noise. Always keep codes unchanged: take them out with a regular expression before the LLM call, and add them to whatever the LLM returns.
 
 #### Multi-query expansion and RAG-Fusion
 
-Instead of one rewrite, ask the LLM for three to five **different wordings** of the question. Run a hybrid search for each at the same time, and join all the lists with RRF. This is often called **RAG-Fusion**. It helps when a question can be described with different words. For example, a legal question could match "limitation of liability", "liability cap" or "aggregate liability".
+Instead of one rewrite, ask the LLM for three to five **different wordings** of the question. Run a hybrid search for each at the same time, and join all the lists with RRF. This is often called **RAG-Fusion**.
 
-The cost grows with each version. Five versions means five embedding calls and five search calls. It also means five times the semantic ranker work if you rerank each. The way to keep it cheap is to **join first, rerank once**: join the five lists with RRF in your own code, remove copies, and send one set of 50 to the reranker.
+It helps when a question can be described with different words. For example, a legal question could match "limitation of liability", "liability cap" or "aggregate liability".
+
+The cost grows with each version. Five versions means five embedding calls and five search calls. It also means five times the semantic ranker work if you rerank each.
+
+The way to keep it cheap is to **join first, rerank once**: join the five lists with RRF in your own code, remove copies, and send one set of 50 to the reranker.
 
 ```mermaid
 flowchart TB
@@ -540,9 +590,13 @@ flowchart TB
 
 #### HyDE: search with a fake answer
 
-**HyDE** comes from "Precise Zero-Shot Dense Retrieval without Relevance Labels" by Luyu Gao, Xueguang Ma, Jimmy Lin and Jamie Callan (arXiv 2212.10496). The idea: a question and its answer do not look alike. "What happens if a customer terminates early?" is short and a question. The clause that answers it is long and a statement: "In the event that the Customer terminates this Agreement prior to the end of the Initial Term, the Customer shall pay…". Their vectors are not as close as you would hope.
+**HyDE** comes from "Precise Zero-Shot Dense Retrieval without Relevance Labels" by Luyu Gao, Xueguang Ma, Jimmy Lin and Jamie Callan (arXiv 2212.10496). The idea: a question and its answer do not look alike. "What happens if a customer terminates early?" is short and a question.
 
-HyDE asks an LLM to **write a pretend answer** first, without searching. Then it embeds that pretend answer and searches with it. The pretend answer may have wrong facts, and that is fine. It only needs to **sound like** the documents, so that it lands near the right ones. The real search results then bring back the real documents.
+The clause that answers it is long and a statement: "In the event that the Customer terminates this Agreement prior to the end of the Initial Term, the Customer shall pay…". Their vectors are not as close as you would hope.
+
+HyDE asks an LLM to **write a pretend answer** first, without searching. Then it embeds that pretend answer and searches with it. The pretend answer may have wrong facts, and that is fine.
+
+It only needs to **sound like** the documents, so that it lands near the right ones. The real search results then bring back the real documents.
 
 Where HyDE helps DocuMind:
 
@@ -557,9 +611,13 @@ Where it hurts:
 
 #### Step-back prompting
 
-**Step-back prompting** (Huaixiu Steven Zheng and colleagues at Google DeepMind, "Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models", arXiv 2310.06117; this source was not part of the track's fact check, so check the details) asks the model to first write a more **general** question. Then it uses both. For search, you search with both the exact question and the general question.
+**Step-back prompting** (Huaixiu Steven Zheng and colleagues at Google DeepMind, "Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models", arXiv 2310.06117; this source was not part of the track's fact check, so check the details) asks the model to first write a more **general** question.
 
-Take "Can a German customer on the 2024 master agreement refuse a new sub-processor?". The step back is "What are the sub-processor change rules in DocuMind's data processing terms?". The exact query finds the German amendment. The general query finds the general rule that the amendment changes. Together they give the LLM the rule and the exception. [Chapter 5](#rag-chunking) worried about exactly this pair when chunking cut a clause away from its exception.
+Then it uses both. For search, you search with both the exact question and the general question.
+
+Take "Can a German customer on the 2024 master agreement refuse a new sub-processor?". The step back is "What are the sub-processor change rules in DocuMind's data processing terms?". The exact query finds the German amendment.
+
+The general query finds the general rule that the amendment changes. Together they give the LLM the rule and the exception. [Chapter 5](#rag-chunking) worried about exactly this pair when chunking cut a clause away from its exception.
 
 #### Choosing among them
 
@@ -616,7 +674,9 @@ The rewrite understood "same thing" from the chat history and kept the code unch
 
 <details><summary>Answer</summary>
 
-Not as the main signal. The question has a clause number and a named agreement, which are exact lookups. Filter by the agreement and match `CLAUSE 11.2` in the code field. HyDE would write a general liability clause with an invented cap, which is exactly the harmful drift. If HyDE runs at all here, it must stay an extra, half-weight vector query, as in code section 5.
+Not as the main signal. The question has a clause number and a named agreement, which are exact lookups. Filter by the agreement and match `CLAUSE 11.2` in the code field.
+
+HyDE would write a general liability clause with an invented cap, which is exactly the harmful drift. If HyDE runs at all here, it must stay an extra, half-weight vector query, as in code section 5.
 
 </details>
 
@@ -628,9 +688,15 @@ The first stage (hybrid search) must look at millions of chunks in tens of milli
 
 #### Bi-encoders and cross-encoders
 
-The embedding model is a **bi-encoder**. It processes the query and each document **separately**, and compares the two vectors afterwards. Documents are processed once, when you index, which makes it fast. But the query and document never "see" each other. When indexing, the model has to guess what in this chunk will matter to a question it has not seen.
+The embedding model is a **bi-encoder**. It processes the query and each document **separately**, and compares the two vectors afterwards. Documents are processed once, when you index, which makes it fast.
 
-A reranker is usually a **cross-encoder**. It takes the query and one document **together** as one input and gives one relevance score. Every word in the query can look at every word in the document. It can see that the query says `ERR-9042B` and this chunk says `ERR-9042A`, and that this is a mismatch, not a near-match. It can see that the chunk says "do not reinstall" and the question asks what to do. The cost is that nothing can be prepared in advance. For 50 candidates, you run the model 50 times (in one batch) on every query.
+But the query and document never "see" each other. When indexing, the model has to guess what in this chunk will matter to a question it has not seen.
+
+A reranker is usually a **cross-encoder**. It takes the query and one document **together** as one input and gives one relevance score. Every word in the query can look at every word in the document.
+
+It can see that the query says `ERR-9042B` and this chunk says `ERR-9042A`, and that this is a mismatch, not a near-match. It can see that the chunk says "do not reinstall" and the question asks what to do.
+
+The cost is that nothing can be prepared in advance. For 50 candidates, you run the model 50 times (in one batch) on every query.
 
 It is like hiring. The bi-encoder is a CV keyword filter: fast, runs on thousands of CVs, and judges each CV against a fixed idea of the job. The cross-encoder is the interview: slow, expensive, and only for the short list, but it judges the person against the real questions.
 
@@ -754,7 +820,9 @@ The time budget explains three design choices:
 
 <details><summary>Answer</summary>
 
-The ranker still reads only about 2,000 tokens per document. So it sees each chunk whole, but has less room for title and keywords, and the deciding sentence is mixed with more unrelated text. The top 5 in the prompt grows from about 2,000 to 8,000 tokens. That costs money and puts more text in the "lost in the middle" zone (models miss things in the middle of long input). Better: keep chunks small for ranking, and add the parent section after reranking.
+The ranker still reads only about 2,000 tokens per document. So it sees each chunk whole, but has less room for title and keywords, and the deciding sentence is mixed with more unrelated text. The top 5 in the prompt grows from about 2,000 to 8,000 tokens.
+
+That costs money and puts more text in the "lost in the middle" zone (models miss things in the middle of long input). Better: keep chunks small for ranking, and add the parent section after reranking.
 
 </details>
 
@@ -764,7 +832,9 @@ Two more tools change what comes back, and people often mix them up.
 
 **In plain English:** a filter decides what is **allowed** in the results. A scoring profile decides what is **preferred** among the allowed ones. One is a wall, the other is a small push.
 
-**An everyday picture:** a busy restaurant. The door rule is a filter: no booking, no entry, whoever you are. The host who seats regular guests by the window is a scoring profile: everyone inside still eats, but some get a better table. Where this picture is wrong: in hybrid search with a reranker, the semantic ranker moves everyone again afterwards. So the host's choice may not survive to the end.
+**An everyday picture:** a busy restaurant. The door rule is a filter: no booking, no entry, whoever you are. The host who seats regular guests by the window is a scoring profile: everyone inside still eats, but some get a better table.
+
+Where this picture is wrong: in hybrid search with a reranker, the semantic ranker moves everyone again afterwards. So the host's choice may not survive to the end.
 
 A **filter** is a strict rule: documents that fail it are removed. For example: "only `support-kb` chunks for product version 4.x", "only contracts for this tenant", "only policies with `effective_to` empty". Filters are OData expressions (a query text format) on `filterable` fields. For vector queries, `vectorFilterMode` decides when the filter runs:
 
@@ -780,7 +850,9 @@ A **scoring profile** is a soft preference. It changes BM25 scores but removes n
 - add **magnitude** boosts (based on a number), such as an article's helpfulness rating;
 - add **tag** boosts, such as the user's product line.
 
-For DocuMind's support index, Gitanjali's profile gives `codes` a weight of 5, `title` 2 and `content` 1. It adds a small freshness boost on `last_updated`. How a scoring profile works together with RRF and the semantic ranker has changed between API versions. So test it with `debug` on your API version and check the current docs. Do not assume that a boost on the text side stays the same after joining and reranking.
+For DocuMind's support index, Gitanjali's profile gives `codes` a weight of 5, `title` 2 and `content` 1. It adds a small freshness boost on `last_updated`. How a scoring profile works together with RRF and the semantic ranker has changed between API versions.
+
+So test it with `debug` on your API version and check the current docs. Do not assume that a boost on the text side stays the same after joining and reranking.
 
 | Need | Use a filter | Use a scoring profile |
 |---|---|---|
@@ -814,17 +886,25 @@ The fixed filter is `product_version eq '4.x' or product_version eq null`. A nul
 
 <details><summary>Answer</summary>
 
-A scoring profile, such as a tag or magnitude boost on an `is_negotiated` field. A filter would hide the templates completely, so questions with no agreed clause would get no answer. Then check on the golden set that the boost still matters after the semantic ranker sorts again. If it does not, tell the prompt about the preference, or apply it after reranking.
+A scoring profile, such as a tag or magnitude boost on an `is_negotiated` field. A filter would hide the templates completely, so questions with no agreed clause would get no answer. Then check on the golden set that the boost still matters after the semantic ranker sorts again.
+
+If it does not, tell the prompt about the preference, or apply it after reranking.
 
 </details>
 
 ### Measuring the gains: a small golden set
 
-Every change in this chapter can make things worse. HyDE can drift. A rewrite can remove a code. A scoring profile can push down the right answer. So before Gitanjali releases anything, she builds a **golden set**: 60 real questions from support tickets, contract queries and product questions. Each one is labelled with the IDs of the chunks that answer it. Satish's team labels the support ones and Mrunal labels the legal ones. It takes two people three days.
+Every change in this chapter can make things worse. HyDE can drift. A rewrite can remove a code.
+
+A scoring profile can push down the right answer. So before Gitanjali releases anything, she builds a **golden set**: 60 real questions from support tickets, contract queries and product questions. Each one is labelled with the IDs of the chunks that answer it.
+
+Satish's team labels the support ones and Mrunal labels the legal ones. It takes two people three days.
 
 **In plain English:** write down real questions and the passages that answer them. After every change, run all of them through the search and count how often, and how high, the right passage comes back.
 
-**An everyday picture:** cricket practice with a bowling machine that sends the same balls every week. Because the balls do not change, you can see if the player improved. Where this picture is wrong: real bowlers try new balls. Your users do too. So the golden set needs new questions from new failures every month, or it slowly tests only old problems.
+**An everyday picture:** cricket practice with a bowling machine that sends the same balls every week. Because the balls do not change, you can see if the player improved. Where this picture is wrong: real bowlers try new balls.
+
+Your users do too. So the golden set needs new questions from new failures every month, or it slowly tests only old problems.
 
 It gives three numbers:
 
@@ -853,7 +933,9 @@ Here are DocuMind's results on the 60-question set (example numbers, but the pat
 
 *Hybrid search fixes recall@50. Reranking turns that into good recall@5 and MRR. Multi-query adds a little and costs a lot.*
 
-Read it the way Anand did. The biggest single jump in recall@5 came from the reranker. But the reranker could only do that because hybrid search had raised recall@50 from 0.83 to 0.95. **You cannot rerank what you did not find.** Multi-query was worth it only on the contract route, where Mrunal's questions used the most different words.
+Read it the way Anand did. The biggest single jump in recall@5 came from the reranker. But the reranker could only do that because hybrid search had raised recall@50 from 0.83 to 0.95.
+
+**You cannot rerank what you did not find.** Multi-query was worth it only on the contract route, where Mrunal's questions used the most different words.
 
 > **Try this yourself:** take 20 questions from your own logs, label the correct chunk for each, and calculate recall@5 and MRR for vector-only and hybrid. If your data has any codes, you will see the difference in one afternoon.
 
@@ -883,7 +965,9 @@ Recall@50 = 4/5 = 0.80, recall@5 = 3/5 = 0.60, MRR@10 = 1.75/5 = 0.35. The two m
 
 <details><summary>Answer</summary>
 
-The 0.02 change is about one question (0.02 × 60 = 1.2), so the average proves nothing. Look at **which** questions changed. If the short-form questions improved and nothing got worse, release it, because it is cheap and always behaves the same. If one short-form question improved and another unrelated one got worse, find out why before you call it a gain.
+The 0.02 change is about one question (0.02 × 60 = 1.2), so the average proves nothing. Look at **which** questions changed. If the short-form questions improved and nothing got worse, release it, because it is cheap and always behaves the same.
+
+If one short-form question improved and another unrelated one got worse, find out why before you call it a gain.
 
 </details>
 
@@ -987,7 +1071,9 @@ flowchart TD
 
 The code builds the index, runs the hybrid query and measures the result.
 
-All samples use managed identity (an Azure login for a service, with no password), the OpenAI v1 endpoint on Azure (`/openai/v1/`, no `api-version`), and `azure-search-documents`. Deployment names are placeholders. The embedding deployment is `text-embedding-3-large` at 1,024 dimensions. The rewrite deployment is a small, fast GPT-5.x-family model. Exact SDK method and property names change between versions: check anything marked "shape only" against the current docs.
+All samples use managed identity (an Azure login for a service, with no password), the OpenAI v1 endpoint on Azure (`/openai/v1/`, no `api-version`), and `azure-search-documents`. Deployment names are placeholders. The embedding deployment is `text-embedding-3-large` at 1,024 dimensions.
+
+The rewrite deployment is a small, fast GPT-5.x-family model. Exact SDK method and property names change between versions: check anything marked "shape only" against the current docs.
 
 ### 1. The index: content, vectors and an identifier field
 

@@ -79,11 +79,19 @@ A deadline arrives, the old runbook no longer works and the first rehearsal find
 
 ### Month 9, Monday: the letter from the colocation provider
 
-At 08:50 on Monday of month 9, Prakash Bhandari posts a PDF in the database channel: "Read page two, please." Page two is a table with one row in bold. It shows the last day of month 10. After that, the provider will cut power to ShopScale's cage (its locked server area). Gangadhar opens the server list beside it. Two SQL Server machines, bought before the company had a logo, hold every order ShopScale has ever taken. One of them pays the merchants every hour. Kamala counts days on the wall calendar. "Eight weeks," she says. "And payouts cannot miss a single hour of them."
+At 08:50 on Monday of month 9, Prakash Bhandari posts a PDF in the database channel: "Read page two, please." Page two is a table with one row in bold. It shows the last day of month 10.
 
-ShopScale's oldest database is still where the company started: a two-node SQL Server failover cluster (two servers, one takes over if the other fails) in a rented colocation datacentre. It holds the **order warehouse**: every order since day one, plus reporting tables that finance, merchant support and the fraud team query all day. It also holds a smaller database for the **payouts** service, which works out what ShopScale owes each merchant and pays them every hour.
+After that, the provider will cut power to ShopScale's cage (its locked server area). Gangadhar opens the server list beside it. Two SQL Server machines, bought before the company had a logo, hold every order ShopScale has ever taken.
 
-On Monday of month 9, the colocation provider confirms that the contract ends at the close of month 10. It will not be renewed in that hall. The hardware support for the servers has also ended. Prakash Bhandari sets two goals in one sentence: "Both databases are in Azure by the end of month 10, and no merchant notices."
+One of them pays the merchants every hour. Kamala counts days on the wall calendar. "Eight weeks," she says. "And payouts cannot miss a single hour of them."
+
+ShopScale's oldest database is still where the company started: a two-node SQL Server failover cluster (two servers, one takes over if the other fails) in a rented colocation datacentre. It holds the **order warehouse**: every order since day one, plus reporting tables that finance, merchant support and the fraud team query all day.
+
+It also holds a smaller database for the **payouts** service, which works out what ShopScale owes each merchant and pays them every hour.
+
+On Monday of month 9, the colocation provider confirms that the contract ends at the close of month 10. It will not be renewed in that hall. The hardware support for the servers has also ended.
+
+Prakash Bhandari sets two goals in one sentence: "Both databases are in Azure by the end of month 10, and no merchant notices."
 
 All the systems (the estate), before and after:
 
@@ -115,9 +123,13 @@ Why two different targets?
 
 ### Month 9, week 2: the inherited runbook
 
-A consultancy wrote a warehouse migration plan eighteen months earlier. It was detailed, but two main steps were now impossible. It used Azure Data Studio's migration extension to assess and run the move, and the classic Database Migration Service. Both were retired earlier in the year. Gangadhar Shenoy, reading it on his first day on the project, found a third problem: its "cutover" was a backup and restore over the weekend.
+A consultancy wrote a warehouse migration plan eighteen months earlier. It was detailed, but two main steps were now impossible. It used Azure Data Studio's migration extension to assess and run the move, and the classic Database Migration Service.
 
-The team timed a practice run of that method. Copying a compressed 6 TB full backup over the existing 1 Gbps Site-to-Site VPN (a secure link over the internet) took 19 hours. Restoring it took another 7. That means 26 hours with no writes on the order warehouse. Merchant reports, refunds and fraud checks would stop for a full day. Not acceptable.
+Both were retired earlier in the year. Gangadhar Shenoy, reading it on his first day on the project, found a third problem: its "cutover" was a backup and restore over the weekend.
+
+The team timed a practice run of that method. Copying a compressed 6 TB full backup over the existing 1 Gbps Site-to-Site VPN (a secure link over the internet) took 19 hours. Restoring it took another 7.
+
+That means 26 hours with no writes on the order warehouse. Merchant reports, refunds and fraud checks would stop for a full day. Not acceptable.
 
 ### Month 9, week 3: rehearsal 1 for payouts
 
@@ -280,11 +292,17 @@ The assessment answers four questions. Tools help, but the questions are the sam
 
 Azure SQL Managed Instance supports most of these, which is its main benefit. For SQL Server to PostgreSQL, almost all code inside the database is a blocker until you translate it.
 
-**Who connects?** The database's own records are better than any wiki. ShopScale recorded logins for 30 days (an Extended Events session with host and application name). It found eight callers that nobody had listed: two finance spreadsheets with live connections, a fraud notebook, a vendor's matching job and four scheduled reports on a forgotten VM (virtual machine). Each needs a new connection string, a private network path and an Entra identity (Microsoft sign-in) on the target.
+**Who connects?** The database's own records are better than any wiki. ShopScale recorded logins for 30 days (an Extended Events session with host and application name). It found eight callers that nobody had listed: two finance spreadsheets with live connections, a fraud notebook, a vendor's matching job and four scheduled reports on a forgotten VM (virtual machine).
 
-**How big and how busy?** Data size decides how long the initial load takes. **Change rate** (log created per hour at the busiest time) decides whether capture can keep up, and how much network speed you need after the load. ShopScale's warehouse made about 40 GB of log on a busy day. That is small compared with 6 TB, so "copy once, then send changes" works.
+Each needs a new connection string, a private network path and an Entra identity (Microsoft sign-in) on the target.
 
-**What does the network allow?** 6 TB over 1 Gbps is about 13 hours at full speed. Real transfers rarely pass 60% to 70% of it. ShopScale set up ExpressRoute (a private link to Azure) early, in month 9, and kept the VPN as backup. Network design belongs to the Azure Infrastructure track. The database question is only: how many hours does the copy take, and can capture keep up at busy times?
+**How big and how busy?** Data size decides how long the initial load takes. **Change rate** (log created per hour at the busiest time) decides whether capture can keep up, and how much network speed you need after the load.
+
+ShopScale's warehouse made about 40 GB of log on a busy day. That is small compared with 6 TB, so "copy once, then send changes" works.
+
+**What does the network allow?** 6 TB over 1 Gbps is about 13 hours at full speed. Real transfers rarely pass 60% to 70% of it. ShopScale set up ExpressRoute (a private link to Azure) early, in month 9, and kept the VPN as backup.
+
+Network design belongs to the Azure Infrastructure track. The database question is only: how many hours does the copy take, and can capture keep up at busy times?
 
 > **Watch out!** Assessment tools report **features**, not **behaviour**: capital letters, rounding, date maths and error handling inside procedures. A rehearsal with real traffic finds those. Plan time and money for both.
 
@@ -347,7 +365,11 @@ ShopScale chose **Hyperscale** and did the rewriting first:
 - The 12 Agent jobs moved to scheduled Azure Functions and elastic jobs (check the current docs for elastic job features).
 - The four CLR and linked-server dependencies were rewritten in the app or replaced with CDC feeds.
 
-Gangadhar's note in the decision record is worth copying: "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later. The MI link's built-in failback is a real advantage for rollback." Also remember that leaving Hyperscale is limited. You can move back only to General Purpose, and only for a limited time after moving in (check the current docs for the time and conditions). After that, you must export or copy into a new database. ShopScale was already on vCore and planned to stay on Hyperscale, so this was fine.
+Gangadhar's note in the decision record is worth copying: "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later. The MI link's built-in failback is a real advantage for rollback." Also remember that leaving Hyperscale is limited.
+
+You can move back only to General Purpose, and only for a limited time after moving in (check the current docs for the time and conditions). After that, you must export or copy into a new database.
+
+ShopScale was already on vCore and planned to stay on Hyperscale, so this was fine.
 
 #### Worked example: what the 61 findings cost on each target
 
@@ -382,7 +404,9 @@ On Managed Instance, thirty of the 61 findings almost disappear. On Hyperscale, 
 - At first, deploy **without** non-clustered (extra) indexes, foreign keys and triggers. Indexes slow the bulk load. Foreign keys fail on half-loaded tables. Triggers would fire on copied changes.
 - Add all three after the initial load, online.
 
-**Different engine (payouts).** Translation is software development. The tables are the easy part. Types, identity, collations and procedures are where behaviour changes. ShopScale treated it like a rewrite with tests. Each of the 42 procedures got characterisation tests: the same inputs went through the SQL Server original and the PostgreSQL version, and the outputs were compared. The problems they found have their own section below.
+**Different engine (payouts).** Translation is software development. The tables are the easy part. Types, identity, collations and procedures are where behaviour changes.
+
+ShopScale treated it like a rewrite with tests. Each of the 42 procedures got characterisation tests: the same inputs went through the SQL Server original and the PostgreSQL version, and the outputs were compared. The problems they found have their own section below.
 
 ```mermaid
 erDiagram
@@ -448,7 +472,9 @@ ShopScale's load times (illustrative, from rehearsal 2): the warehouse snapshot 
 
 #### Worked example: one stream per table vs sixteen by range
 
-Three tables held most of the warehouse's 6 TB. The first rehearsal plan copied each table in one stream. The largest table alone set the finish time: about three days (illustrative). Splitting the three large tables into key ranges and running 16 streams cut the load to about 30 hours. 32 streams did not help, because the target's log write rate was already at its limit.
+Three tables held most of the warehouse's 6 TB. The first rehearsal plan copied each table in one stream. The largest table alone set the finish time: about three days (illustrative).
+
+Splitting the three large tables into key ranges and running 16 streams cut the load to about 30 hours. 32 streams did not help, because the target's log write rate was already at its limit.
 
 > **Boundary check:** more parallel streams help only until the network or the target's log rate is full. After that, they only wait. Also, streams that start at different times do not share one snapshot position. Hand over at the **earliest** stream's position, and let safe-to-repeat upserts handle the overlap.
 
@@ -487,7 +513,9 @@ ShopScale's choices:
 
 #### Worked example: the purge that made lag climb
 
-In rehearsal 2, a monthly job deleted 12 million old rows from a warehouse report table in one `DELETE` (illustrative numbers). On the source it took four minutes. Transactional replication sends each row change as its own command. So the target got 12 million single-row deletes. Lag grew from 2 seconds to 40 minutes, and took two hours to clear.
+In rehearsal 2, a monthly job deleted 12 million old rows from a warehouse report table in one `DELETE` (illustrative numbers). On the source it took four minutes. Transactional replication sends each row change as its own command.
+
+So the target got 12 million single-row deletes. Lag grew from 2 seconds to 40 minutes, and took two hours to clear.
 
 The fix was simple: the delete now runs in 50,000-row batches with a short pause. The go/no-go lag rule was also measured over the month-end week, not a quiet Tuesday.
 
@@ -530,7 +558,9 @@ SELECT setval(pg_get_serial_sequence('payouts.payouts', 'payout_id'),
               (SELECT max(payout_id) FROM payouts.payouts));
 ```
 
-Leave a safety gap (ShopScale jumped by 1,000,000). Then a late copied insert cannot clash with a new one. Before version 19, PostgreSQL logical replication does not copy sequence values at all. PostgreSQL 19 adds this. But on Azure Database for PostgreSQL flexible server, version 19 is only a preview in one region today. So plan for 18 and set sequences yourself.
+Leave a safety gap (ShopScale jumped by 1,000,000). Then a late copied insert cannot clash with a new one. Before version 19, PostgreSQL logical replication does not copy sequence values at all.
+
+PostgreSQL 19 adds this. But on Azure Database for PostgreSQL flexible server, version 19 is only a preview in one region today. So plan for 18 and set sequences yourself.
 
 Related changes:
 - `SCOPE_IDENTITY()` becomes `INSERT ... RETURNING payout_id`.
@@ -815,7 +845,9 @@ No step got faster by working harder. The freeze got shorter because work moved 
 
 ### Step 7: instant rollback with reverse replication
 
-A rollback that needs a restore is not instant. A rollback that loses orders taken since cutover is not a real rollback. Reverse replication solves both. From the switch onwards, every change on the new database is sent back to the old one. So the old one is only seconds behind, and switching back loses nothing. Its lag behaves like any replica's lag ([replication lag anomalies](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them)).
+A rollback that needs a restore is not instant. A rollback that loses orders taken since cutover is not a real rollback. Reverse replication solves both.
+
+From the switch onwards, every change on the new database is sent back to the old one. So the old one is only seconds behind, and switching back loses nothing. Its lag behaves like any replica's lag ([replication lag anomalies](#sd-replication-sharding/h-replication-lag-three-anomalies-and-how-to-fix-them)).
 
 **The everyday analogy:** the safety net under a circus trapeze. It goes up before the first jump, someone checks it for holes, and it stays until the act ends. A net folded in a box is not a net. The limit: a net just hangs there. A reverse pipeline is a running system that can fall behind. So its lag can itself trigger a rollback.
 
@@ -1168,7 +1200,9 @@ After cutover, the same code runs with the two databases swapped. It compares Po
 }
 ```
 
-Outline only: check the current Debezium docs for property names in your version, and the Event Hubs docs for Kafka sign-in settings. For payouts, the connector took its own first snapshot, so the handover was automatic. For the 6 TB warehouse, a parallel bulk load was faster, so the handover was done by hand. The setup is explained in [Variant B: Debezium, Azure SQL CDC and Event Hubs](#messaging-outbox/h-7-variant-b-debezium-azure-sql-cdc-and-event-hubs).
+Outline only: check the current Debezium docs for property names in your version, and the Event Hubs docs for Kafka sign-in settings. For payouts, the connector took its own first snapshot, so the handover was automatic.
+
+For the 6 TB warehouse, a parallel bulk load was faster, so the handover was done by hand. The setup is explained in [Variant B: Debezium, Azure SQL CDC and Event Hubs](#messaging-outbox/h-7-variant-b-debezium-azure-sql-cdc-and-event-hubs).
 
 ### 8. PostgreSQL: the cutover and reverse-path queries
 
@@ -1276,7 +1310,9 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q2. How do you make rollback instant after moving from SQL Server to PostgreSQL?**
 
-Copy changes from PostgreSQL back to SQL Server, starting at the switch from PostgreSQL's current position. Use logical decoding and a CDC connector into a sink that upserts. The old SQL Server stays up to date and blocked from users. Rollback is the cutover runbook backwards: freeze writes on PostgreSQL, wait for zero reverse lag, check identity values, switch back. Practise it, including rows with PostgreSQL-made ids and values that collations treat differently. Give it its own lag alert, because a slow way back means a rollback that loses data.
+Copy changes from PostgreSQL back to SQL Server, starting at the switch from PostgreSQL's current position. Use logical decoding and a CDC connector into a sink that upserts. The old SQL Server stays up to date and blocked from users.
+
+Rollback is the cutover runbook backwards: freeze writes on PostgreSQL, wait for zero reverse lag, check identity values, switch back. Practise it, including rows with PostgreSQL-made ids and values that collations treat differently. Give it its own lag alert, because a slow way back means a rollback that loses data.
 
 **Q3. Which T-SQL to PostgreSQL differences have bitten you?**
 
@@ -1287,7 +1323,11 @@ Copy changes from PostgreSQL back to SQL Server, starting at the switch from Pos
 
 **Q4. The runbook you inherited uses Azure Data Studio and classic DMS. What now?**
 
-Both are retired: Azure Data Studio and its migration extension on 2026-02-28, and the classic DMS SQL Server scenarios on 2026-03-15. Microsoft points to the MSSQL extension for VS Code and the current Azure Database Migration Service. Its online and offline support differs by target, so I would check the current docs. More importantly, I would first rewrite the runbook as tool-neutral steps, then match tools to them. Then the next retirement changes one line, not the plan. For SQL Server to PostgreSQL there is no confirmed first-party tool, so use third-party or manual tools with characterisation tests. More cases are in [Tier 3](#db-interview-tier3).
+Both are retired: Azure Data Studio and its migration extension on 2026-02-28, and the classic DMS SQL Server scenarios on 2026-03-15. Microsoft points to the MSSQL extension for VS Code and the current Azure Database Migration Service.
+
+Its online and offline support differs by target, so I would check the current docs. More importantly, I would first rewrite the runbook as tool-neutral steps, then match tools to them. Then the next retirement changes one line, not the plan.
+
+For SQL Server to PostgreSQL there is no confirmed first-party tool, so use third-party or manual tools with characterisation tests. More cases are in [Tier 3](#db-interview-tier3).
 
 ## Check your understanding
 

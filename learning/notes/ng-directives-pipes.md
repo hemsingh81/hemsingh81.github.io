@@ -135,7 +135,9 @@ protected readonly description = computed(() =>
 
 He explains quietly. Shreya's size chart tables had coloured cells. With plain `[innerHTML]`, the colours disappeared, and the console said `WARNING: sanitizing HTML stripped some content`. A popular forum answer said to use `bypassSecurityTrustHtml`. The colours came back.
 
-**15:03.** Vivek Chauhan removes the description through the API. Someone had taken over the seller's account using a password that the seller also used elsewhere. The fake box was live for **3 hours and 10 minutes**. QuickCart's logs show **37 customers** who saw the page and then had an unusual sign-in. All of them must reset their password, and each gets a personal email.
+**15:03.** Vivek Chauhan removes the description through the API. Someone had taken over the seller's account using a password that the seller also used elsewhere. The fake box was live for **3 hours and 10 minutes**.
+
+QuickCart's logs show **37 customers** who saw the page and then had an unusual sign-in. All of them must reset their password, and each gets a personal email.
 
 ### The review
 
@@ -372,7 +374,9 @@ In month 5, the storefront used Zone.js with the old check-everything default ([
 
 Each call built a new `Intl.NumberFormat` and searched 300 promotion rules. That was **1.9 seconds of main-thread work a minute**, to produce the same 48 strings.
 
-So why was it impure? Because of a **mutation** (changing an object in place). The promotion service added rules with `this.rules.push(rule)`: the same array with new contents. The pure pipe saw the same reference and kept the old price. Yash set `pure: false` and the price updated. That is like removing the smoke alarm to stop the noise.
+So why was it impure? Because of a **mutation** (changing an object in place). The promotion service added rules with `this.rules.push(rule)`: the same array with new contents.
+
+The pure pipe saw the same reference and kept the old price. Yash set `pure: false` and the price updated. That is like removing the smoke alarm to stop the noise.
 
 > **Aha!** When a pure pipe shows an old value, the pipe is almost never the problem. Someone **changed** an object instead of replacing it. Replace it (`signal.update(list => [...list, rule])`), and the pure pipe updates by itself.
 
@@ -1435,7 +1439,9 @@ TypeScript measures, and CSS arranges. No other component needs to know the head
 
 ### 7. The safe product-description renderer
 
-The real fix for Thursday was not a better bypass. It was a **better way to store the content**. Sellers do not need to send HTML to get a coloured size chart. Vivek's API now accepts descriptions as **structured blocks** (typed pieces of data). The storefront shows them with normal templates, where every string is escaped.
+The real fix for Thursday was not a better bypass. It was a **better way to store the content**. Sellers do not need to send HTML to get a coloured size chart.
+
+Vivek's API now accepts descriptions as **structured blocks** (typed pieces of data). The storefront shows them with normal templates, where every string is escaped.
 
 About 12,000 older listings still have HTML descriptions. For those, the API runs an HTML sanitiser with an allowlist (list of allowed tags) when they are saved. The storefront binds them with plain `[innerHTML]`, so Angular's sanitiser runs too. There are two guards, and neither is switched off.
 

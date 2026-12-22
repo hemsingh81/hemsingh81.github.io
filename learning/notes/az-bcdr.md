@@ -58,7 +58,9 @@ This section shows a recovery plan that exists only on paper. It sets up the que
 
 ### Month 6, Tuesday 06:40: the dashboard that wouldn't go green
 
-It is 06:40 on a grey Tuesday. Payal Bakshi's phone buzzes next to a half-made packed lunch: `ShipTrack booking: 5xx above 10%` (server errors). She opens her laptop and watches the dashboard tile change from amber to red. Across the UK and the EU, warehouse dispatchers are starting work. The first thing each of them does is book the day's collections.
+It is 06:40 on a grey Tuesday. Payal Bakshi's phone buzzes next to a half-made packed lunch: `ShipTrack booking: 5xx above 10%` (server errors). She opens her laptop and watches the dashboard tile change from amber to red.
+
+Across the UK and the EU, warehouse dispatchers are starting work. The first thing each of them does is book the day's collections.
 
 Payal is AetherCorp's operations and SRE (site reliability) lead, and she is on call this week.
 
@@ -88,7 +90,9 @@ Jitendra Kaul, the CIO, has a customer contract in front of him that promises **
 
 > "Was that promise ever true?"
 
-You do the maths in front of him on the whiteboard, and the answer is no. Even in a perfect month with no regional problem, ShipTrack's design could honestly promise only about **99.7%** (see the worked example below). The contract allowed less than 22 minutes of downtime a month. The design's own maths allowed more than two hours.
+You do the maths in front of him on the whiteboard, and the answer is no. Even in a perfect month with no regional problem, ShipTrack's design could honestly promise only about **99.7%** (see the worked example below).
+
+The contract allowed less than 22 minutes of downtime a month. The design's own maths allowed more than two hours.
 
 Jitendra's instruction is short: "Make it true, prove it with a drill, and give me numbers that the auditor can read." This chapter is that work.
 
@@ -191,7 +195,9 @@ flowchart TB
 
 **The everyday analogy:** old Christmas lights were wired in series (one after another). One broken bulb and the whole string went dark. Newer strings are wired in parallel (side by side), so one broken bulb leaves the others lit. The analogy is not exact in one way: parallel bulbs still share one plug. Two Azure regions share Front Door, Entra ID and your deployment pipeline, so they are never fully independent.
 
-An SLA is a money promise. If the service misses it, you get service credits (money back on your bill). It is **not** an engineering guarantee, and credits never pay for your customers' losses. But SLAs are still the best published numbers you have to estimate your own availability. The maths is simple, and AZ-305 tests it more than any other idea.
+An SLA is a money promise. If the service misses it, you get service credits (money back on your bill). It is **not** an engineering guarantee, and credits never pay for your customers' losses.
+
+But SLAs are still the best published numbers you have to estimate your own availability. The maths is simple, and AZ-305 tests it more than any other idea.
 
 > 🔗 **Workload deep dive:** the System Design track explains the same maths using requests in [Composite availability: chains and pairs](#sd-numbers/h-composite-availability-chains-and-pairs). The Services track applies it to a chain of microservice calls in [The availability maths of a call chain](#services-messaging/h-the-availability-maths-of-a-call-chain).
 
@@ -216,7 +222,9 @@ The chain allows twice as much downtime as one service.
 - 0.001 × 0.001 is the chance that both fail.
 - 1 − 0.001 × 0.001 = 0.999999, or **99.9999%**.
 
-The parallel formula makes one big, hidden assumption: **the failures are independent** (one does not cause the other). Two VMs in the same rack are not independent. Two regions that share a global dependency are not fully independent either. Examples are an identity provider, a DNS provider or your own deployment pipeline. So the parallel maths gives you the *best possible* number, not a prediction.
+The parallel formula makes one big, hidden assumption: **the failures are independent** (one does not cause the other). Two VMs in the same rack are not independent. Two regions that share a global dependency are not fully independent either.
+
+Examples are an identity provider, a DNS provider or your own deployment pipeline. So the parallel maths gives you the *best possible* number, not a prediction.
 
 #### Worked example: ShipTrack's real composite SLA
 
@@ -330,7 +338,9 @@ Both spread your VMs so that one failure does not stop them all. They differ in 
 
 All of this happens **inside one datacentre**. An availability set protects you from a rack failure and from maintenance restarts. It does not protect you from losing a building. The number of fault and update domains differs by region, so check the current limits.
 
-**Availability zones** are separate physical sites inside a region. Each has its own power, cooling and network. They are far enough apart that a local disaster is unlikely to hit two. They are close enough for synchronous replication. Most regions with zones have at least three. Not every region has zones, so check the current list for each region you choose.
+**Availability zones** are separate physical sites inside a region. Each has its own power, cooling and network. They are far enough apart that a local disaster is unlikely to hit two.
+
+They are close enough for synchronous replication. Most regions with zones have at least three. Not every region has zones, so check the current list for each region you choose.
 
 There are three ways to deploy with zones, and AZ-305 often asks about the difference:
 
@@ -670,7 +680,9 @@ At 02:10, ransomware (software that locks your data for money) encrypts `vm-app0
 | Azure Backup, immutable, with MUA | The last recovery point before 02:10 | Yes: restore to a sandbox, scan it, then swap it in |
 | Azure SQL point-in-time restore | The data as at 02:09 | Yes |
 
-Notice the gap. The Enhanced policy below backs up every four hours, in a 16-hour window from 06:00. So an attack at 2 a.m. goes back to the previous evening. That is fine for a server that keeps little data of its own, because its data RPO comes from SQL. But you should know this before the auditor asks.
+Notice the gap. The Enhanced policy below backs up every four hours, in a 16-hour window from 06:00. So an attack at 2 a.m. goes back to the previous evening.
+
+That is fine for a server that keeps little data of its own, because its data RPO comes from SQL. But you should know this before the auditor asks.
 
 > **Boundary check:** Backup does not give region DR unless the vault is GRS with cross-region restore, and even then restores are slow. ASR covers VMs and physical servers, not PaaS. Neither one saves PaaS configuration. That comes from your IaC.
 
@@ -1092,7 +1104,9 @@ Use these tables to match a recovery target to a design.
 
 Now you set up the resilient resources from code. Deploy the recovery region at every release, so it stays ready.
 
-All code below shows the **shape only — check the current API version and property names** in the Bicep resource reference and the AzureRM provider docs. The AzureRM provider is on **5.x** (GA since 2026-07-28). It no longer registers resource providers by default. So register `Microsoft.RecoveryServices` and `Microsoft.DataProtection` on purpose in your subscription vending ([Chapter 6](#az-iac)).
+All code below shows the **shape only — check the current API version and property names** in the Bicep resource reference and the AzureRM provider docs. The AzureRM provider is on **5.x** (GA since 2026-07-28).
+
+It no longer registers resource providers by default. So register `Microsoft.RecoveryServices` and `Microsoft.DataProtection` on purpose in your subscription vending ([Chapter 6](#az-iac)).
 
 ### Bicep: a Recovery Services vault with immutability, soft delete and cross-region restore
 

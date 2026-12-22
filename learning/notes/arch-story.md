@@ -21,7 +21,9 @@ After reading this page, you'll be able to:
 
 This track teaches the main software architecture patterns in plain English. Each pattern has one everyday analogy (comparison). You also learn how to build each one on Microsoft Azure.
 
-The track uses **one story**. You join **MelaPass**, a small UK company that sells tickets. Its first app is just starting to have problems. Over a little more than a year, it grows. It starts as one web app and one database. It ends as a platform that can handle 40,000 fans arriving in the same minute.
+The track uses **one story**. You join **MelaPass**, a small UK company that sells tickets. Its first app is just starting to have problems.
+
+Over a little more than a year, it grows. It starts as one web app and one database. It ends as a platform that can handle 40,000 fans arriving in the same minute.
 
 Every chapter does three things:
 
@@ -64,7 +66,9 @@ Ganesh refreshes a page. "About 38,000 on the event page right now."
 
 On a normal Tuesday, MelaPass sees a few hundred people an hour. In the next sixty seconds it will see around **40,000**.
 
-Ganesh built MelaPass in six weeks. It is one ASP.NET Core application on **Azure App Service**. It talks to one **Azure SQL Database**. This was the right choice. It got MelaPass to market, and it paid every salary in this room. But that was eight months ago. Since then, the app has grown in every direction.
+Ganesh built MelaPass in six weeks. It is one ASP.NET Core application on **Azure App Service**. It talks to one **Azure SQL Database**.
+
+This was the right choice. It got MelaPass to market, and it paid every salary in this room. But that was eight months ago. Since then, the app has grown in every direction.
 
 10:00. The countdown reaches zero.
 

@@ -60,7 +60,9 @@ Each team wrote its consumers in its own way. Three teams copied Tarun's Service
 
 And scaling is done with a spreadsheet.
 
-Chetan Mehta, the SRE lead, keeps it pinned in the war-room (incident) chat: **"Black Friday replica plan v7.xlsx"**. It has forty rows. For each service, it gives a replica count for "normal", "evening peak" and "Black Friday". On the night, engineers raise the numbers by hand with `kubectl scale` and the Azure portal, row by row.
+Chetan Mehta, the SRE lead, keeps it pinned in the war-room (incident) chat: **"Black Friday replica plan v7.xlsx"**. It has forty rows. For each service, it gives a replica count for "normal", "evening peak" and "Black Friday".
+
+On the night, engineers raise the numbers by hand with `kubectl scale` and the Azure portal, row by row.
 
 On Black Friday of year 3, this happened:
 
@@ -106,7 +108,9 @@ Meghna takes one record and looks at it. The payload (data) is not the `OrderCon
 
 Dapr had wrapped every message in a **CloudEvents envelope**. Nobody told the analytics team, because nobody on the Notifications team knew.
 
-There was a second, quieter bug. One team used the envelope's `id` as its **idempotency key**. Dapr makes a new `id` every time a message is published. The outbox relay (the job that sends saved messages) published a batch again after a restart. Every duplicate looked new. Ishita got the "your order has shipped" email for QC-20417 **three times**.
+There was a second, quieter bug. One team used the envelope's `id` as its **idempotency key**. Dapr makes a new `id` every time a message is published.
+
+The outbox relay (the job that sends saved messages) published a batch again after a restart. Every duplicate looked new. Ishita got the "your order has shipped" email for QC-20417 **three times**.
 
 ### The 1,000-pod database meltdown
 
@@ -131,9 +135,15 @@ A **sidecar** is a helper program that runs next to your service. You learn Dapr
 
 **In plain English:** Dapr is a helper program that runs next to your service and talks to the broker for it. Your code learns one way to publish and subscribe. A settings file decides which broker is on the other side.
 
-**The everyday example:** when you travel abroad, you do not rewire your laptop for each country. You carry a **travel adapter**. Your laptop has one plug, and the adapter handles the wall socket. The example has one limit. An adapter changes the plug shape, not the voltage. Dapr changes the API, not how the broker behaves. Delivery is still at-least-once, order is still what the broker gives, and a Service Bus lock still expires.
+**The everyday example:** when you travel abroad, you do not rewire your laptop for each country. You carry a **travel adapter**. Your laptop has one plug, and the adapter handles the wall socket.
 
-Dapr (the Distributed Application Runtime) is that travel adapter for distributed systems (systems made of many services). It runs as a **sidecar**, a small process called `daprd`. It sits beside your app, in the same Kubernetes pod or the same Container App. Your app talks to the sidecar on `localhost` (the same machine), over HTTP or gRPC. The sidecar talks to the real systems.
+The example has one limit. An adapter changes the plug shape, not the voltage. Dapr changes the API, not how the broker behaves.
+
+Delivery is still at-least-once, order is still what the broker gives, and a Service Bus lock still expires.
+
+Dapr (the Distributed Application Runtime) is that travel adapter for distributed systems (systems made of many services). It runs as a **sidecar**, a small process called `daprd`. It sits beside your app, in the same Kubernetes pod or the same Container App.
+
+Your app talks to the sidecar on `localhost` (the same machine), over HTTP or gRPC. The sidecar talks to the real systems.
 
 ```mermaid
 flowchart TB
@@ -257,7 +267,9 @@ These reasons for using Dapr go beyond easy broker changes. People often miss th
 - **mTLS** (encrypted, two-way checked connections) between sidecars, secret references in components, and **scopes**, so only named apps can see a component.
 - **Bulk publish and subscribe** for high-volume paths (check their status for your version).
 
-**The everyday example:** a serviced apartment. You could rent an empty flat and buy your own kettle, bedding and Wi-Fi router. The serviced one has them on day one, all the same model, all looked after by someone else. You cannot choose your own kettle. For forty teams who kept buying broken ones, that is a fair deal.
+**The everyday example:** a serviced apartment. You could rent an empty flat and buy your own kettle, bedding and Wi-Fi router. The serviced one has them on day one, all the same model, all looked after by someone else.
+
+You cannot choose your own kettle. For forty teams who kept buying broken ones, that is a fair deal.
 
 > **Boundary check:** "free" means you did not write it, not that it has no cost. Each feature is configuration that someone must review, test and upgrade. A retry policy with wrong numbers fails as quietly as a hand-written retry loop with wrong numbers.
 
@@ -1338,19 +1350,29 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 ### The sidecar that wasn't ready
 
-After moving to Dapr, some order-api pods failed their **first** publish after every deploy. The app started faster than `daprd`, so the first `PublishEventAsync` reached a sidecar that was not listening yet. The failure happened in fire-and-forget code (nobody waited for the result). So a few `OrderConfirmed` events were lost without any sign on each rollout. **The fix:** wait for the sidecar to be healthy at startup (section 2), send publishes through the outbox, and retry the first publishes.
+After moving to Dapr, some order-api pods failed their **first** publish after every deploy. The app started faster than `daprd`, so the first `PublishEventAsync` reached a sidecar that was not listening yet. The failure happened in fire-and-forget code (nobody waited for the result).
+
+So a few `OrderConfirmed` events were lost without any sign on each rollout. **The fix:** wait for the sidecar to be healthy at startup (section 2), send publishes through the outbox, and retry the first publishes.
 
 ### The component that loaded nothing
 
-A typing mistake in a secret name stopped the `pubsub` component from loading in one environment. The sidecar started, the app started and health checks passed. But **pub/sub simply did nothing**. The app showed no errors, only a warning in the sidecar log that nobody read. It ran like that for six hours in staging. **The lesson:** a component load failure must raise an alert, not just a log line. QuickCart now checks `kubectl get components` and the sidecar metadata endpoint in its deployment smoke test (a quick basic test).
+A typing mistake in a secret name stopped the `pubsub` component from loading in one environment. The sidecar started, the app started and health checks passed. But **pub/sub simply did nothing**.
+
+The app showed no errors, only a warning in the sidecar log that nobody read. It ran like that for six hours in staging. **The lesson:** a component load failure must raise an alert, not just a log line.
+
+QuickCart now checks `kubectl get components` and the sidecar metadata endpoint in its deployment smoke test (a quick basic test).
 
 ### The cron rule nobody removed
 
-Chetan's pre-warm rule for Black Friday kept payments at 40 replicas from 17:00 to 02:00. Someone should have removed it on Monday. Nobody did. It ran **every night for seven weeks** and cost more than the old spreadsheet method ever did. **The lesson:** short-term scale rules need an end date and an owner, like feature flags. Now a pipeline creates them and removes them automatically.
+Chetan's pre-warm rule for Black Friday kept payments at 40 replicas from 17:00 to 02:00. Someone should have removed it on Monday. Nobody did.
+
+It ran **every night for seven weeks** and cost more than the old spreadsheet method ever did. **The lesson:** short-term scale rules need an end date and an owner, like feature flags. Now a pipeline creates them and removes them automatically.
 
 ### The upgrade that touched everything
 
-A normal Dapr upgrade on AKS restarted the control plane. Then, as teams deployed again over two days, every pod got a new sidecar. Two services hit a changed component default. **The lesson:** a Dapr upgrade changes the **whole platform**, not just a version number. Test it in a staging cluster with every component you use, and release it in stages (rings).
+A normal Dapr upgrade on AKS restarted the control plane. Then, as teams deployed again over two days, every pod got a new sidecar. Two services hit a changed component default.
+
+**The lesson:** a Dapr upgrade changes the **whole platform**, not just a version number. Test it in a staging cluster with every component you use, and release it in stages (rings).
 
 ## Interview corner
 

@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Every reporting platform starts by reading from databases that were built to run the business, not to be read by analysts. These **operational (OLTP) databases** take orders, hold stock and update loyalty points thousands of times a minute. Your copy job (extraction job) is a guest in their house. A good guest takes only what it needs, leaves no mess and never blocks the door.
+Every reporting platform starts by reading from databases that were built to run the business, not to be read by analysts. These **operational (OLTP) databases** take orders, hold stock and update loyalty points thousands of times a minute.
+
+Your copy job (extraction job) is a guest in their house. A good guest takes only what it needs, leaves no mess and never blocks the door.
 
 This chapter is about copying changes out of these systems safely and completely:
 
@@ -73,7 +75,9 @@ This story shows a copy job harming the business it reads from. It also shows ro
 
 ### Month 1, Tuesday 11:00: checkout slows every hour
 
-It is 11:02 on a Tuesday, four weeks into the job. You have drunk half your coffee when the store operations channel gets busy. There is a picture of the checkout page with a loading circle that does not stop. The e-commerce team writes: "Is something running on the orders database? Baskets are timing out." Nobody has released anything since Friday. By 11:06 the loading circle is gone and the graphs look normal. You will see the same circle at noon.
+It is 11:02 on a Tuesday, four weeks into the job. You have drunk half your coffee when the store operations channel gets busy. There is a picture of the checkout page with a loading circle that does not stop.
+
+The e-commerce team writes: "Is something running on the orders database? Baskets are timing out." Nobody has released anything since Friday. By 11:06 the loading circle is gone and the graphs look normal. You will see the same circle at noon.
 
 The 6:00 AM job is fixed. The bronze, silver and gold layers from Chapter 1 finish before 03:00. Shubhangi Nerurkar's dashboard has shown one revenue number for three weeks. So the business asks for more: **hourly** sales, for the store operations team.
 
@@ -108,7 +112,9 @@ timeline
 
 ### 11:20: Umesh finds the head blocker
 
-**Umesh Bendre** is the DBA (database administrator) for Azure SQL and PostgreSQL. He has spent years protecting production from reporting queries, and he is not surprised. He runs a query that shows who is blocking whom. At the top is the extract's session. It holds a shared (read) lock on `dbo.Orders` for the **whole table**. 212 sessions wait behind it to insert or update orders.
+**Umesh Bendre** is the DBA (database administrator) for Azure SQL and PostgreSQL. He has spent years protecting production from reporting queries, and he is not surprised. He runs a query that shows who is blocking whom.
+
+At the top is the extract's session. It holds a shared (read) lock on `dbo.Orders` for the **whole table**. 212 sessions wait behind it to insert or update orders.
 
 Two things together caused this:
 
@@ -157,7 +163,9 @@ It also adds a write cost to every order insert and update, on the busiest table
 
 On Wednesday, finance checks the month's totals. It finds **3,100 cancelled orders** still counted as sales in `gold.fact_sales`. Together they are worth about **$210K** (illustrative).
 
-The order service does not mark cancelled orders. After 24 hours, an archive job **hard-deletes** them (removes the row completely) from `dbo.Orders` and moves them to an archive database. A watermark query asks "which rows have `ModifiedAt` after my marker?" A deleted row has no `ModifiedAt`. It has nothing at all. The extract never sees it leave, so silver keeps it for ever.
+The order service does not mark cancelled orders. After 24 hours, an archive job **hard-deletes** them (removes the row completely) from `dbo.Orders` and moves them to an archive database. A watermark query asks "which rows have `ModifiedAt` after my marker?" A deleted row has no `ModifiedAt`.
+
+It has nothing at all. The extract never sees it leave, so silver keeps it for ever.
 
 While he checks this, Dinesh finds two more blind spots:
 
@@ -168,7 +176,9 @@ While he checks this, Dinesh finds two more blind spots:
 
 At 15:00 the inventory team asks for stock levels from the **ERP** (the company's business system). It is a SQL Server 2019 in the distribution centre (warehouse) in Columbus, Ohio. Its server has never been on the internet. The firewall allows no incoming connections, and the network team (correctly) will not allow one.
 
-On Thursday the loyalty team asks for changes in points from `psql-omni-loyalty`, an Azure Database for PostgreSQL flexible server. Nobody on the data team has access, and Umesh is careful. The last time a reporting tool connected to it, the tool kept a transaction open for six hours, and autovacuum (PostgreSQL's clean-up) stopped working. The Databases track tells a story like this in [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back).
+On Thursday the loyalty team asks for changes in points from `psql-omni-loyalty`, an Azure Database for PostgreSQL flexible server. Nobody on the data team has access, and Umesh is careful. The last time a reporting tool connected to it, the tool kept a transaction open for six hours, and autovacuum (PostgreSQL's clean-up) stopped working.
+
+The Databases track tells a story like this in [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back).
 
 ### Why the hourly extract made sense when Dinesh wrote it
 
@@ -181,7 +191,11 @@ When Dinesh wrote the script:
 
 A `SELECT *` with a watermark was the simplest correct choice. It was correct.
 
-Then the system changed around it. An archive job started deleting rows. A vendor turned RCSI off. A batch import started using long transactions. A price job did not set the time column. And someone changed the schedule from nightly to hourly without checking what the query did to production at 11:00. None of these people were careless. Nothing in the platform made them check. There was no list of extracts, no rule about where they could read from, and no way to capture deletes. You fix that this month.
+Then the system changed around it. An archive job started deleting rows. A vendor turned RCSI off.
+
+A batch import started using long transactions. A price job did not set the time column. And someone changed the schedule from nightly to hourly without checking what the query did to production at 11:00.
+
+None of these people were careless. Nothing in the platform made them check. There was no list of extracts, no rule about where they could read from, and no way to capture deletes. You fix that this month.
 
 ### What you write on the whiteboard
 
@@ -220,7 +234,11 @@ This section explains each way to read changes from a database. It then covers t
 
 **In plain English:** a full load throws away yesterday's copy and takes a new one. It is the simplest way to be correct. As the table grows, it is also the most expensive way to stay correct.
 
-A **full load** copies the whole table on every run and replaces the target. It is like counting every item in the warehouse each night to find what changed: slow, but you cannot get it wrong. This example has a limit. People who count stock would notice that a whole row of shelves is missing. A full load trusts whatever the source returns. So an empty or half-finished read looks exactly like a warehouse emptied overnight.
+A **full load** copies the whole table on every run and replaces the target. It is like counting every item in the warehouse each night to find what changed: slow, but you cannot get it wrong.
+
+This example has a limit. People who count stock would notice that a whole row of shelves is missing. A full load trusts whatever the source returns.
+
+So an empty or half-finished read looks exactly like a warehouse emptied overnight.
 
 Full loads have real strengths:
 
@@ -228,7 +246,9 @@ Full loads have real strengths:
 - **They repair themselves.** The next load writes over any bug from an earlier load.
 - **They need nothing from the source**: no time column, no triggers, no database features.
 
-They fail when tables get big. A full load reads every row from the source, on every run, over the network, and rewrites every row in the lake. Its cost grows with the size of the **table**, not with the amount of **change**. OmniRetail has 85 small reference and inventory tables (stores, product categories, warehouses), each under 1 GB. For these, full loads are still the right answer. For 600 million orders, they are not.
+They fail when tables get big. A full load reads every row from the source, on every run, over the network, and rewrites every row in the lake. Its cost grows with the size of the **table**, not with the amount of **change**.
+
+OmniRetail has 85 small reference and inventory tables (stores, product categories, warehouses), each under 1 GB. For these, full loads are still the right answer. For 600 million orders, they are not.
 
 > **Aha!** A full load into the lake does not have to write over old data. Save each full copy (snapshot) in bronze as a new set of rows with a date. Then compare in silver. Rows in today's copy but not in yesterday's are inserts. Rows missing from today's copy are **deletes**. This is how you capture deletes from sources that offer nothing else. The cost is storage in the lake, not work for the source.
 
@@ -279,7 +299,9 @@ Two details matter:
 - The **upper limit** is fixed at the start of the run. So rows written during the copy are taken next time, not half now.
 - The new watermark is that upper limit. You save it **only after** the target is committed, as Chapter 1 showed.
 
-Watermark loads are cheap and simple. They are often the best choice for **append-only** tables (rows are only added: sales events, clickstream, audit logs) that have an indexed column kept by the database. Lakeflow Connect's query-based database connectors (GA 2026-05-29 for SQL Server, PostgreSQL, Oracle, MySQL and others) and Fabric's Copy job offer this pattern as a managed option. They follow a column (the cursor column) instead of using CDC.
+Watermark loads are cheap and simple. They are often the best choice for **append-only** tables (rows are only added: sales events, clickstream, audit logs) that have an indexed column kept by the database. Lakeflow Connect's query-based database connectors (GA 2026-05-29 for SQL Server, PostgreSQL, Oracle, MySQL and others) and Fabric's Copy job offer this pattern as a managed option.
+
+They follow a column (the cursor column) instead of using CDC.
 
 #### A worked example: the 12:00 run, with a lookback
 
@@ -333,9 +355,15 @@ flowchart TB
 - compare full lists of keys from time to time (the Aha! above);
 - use log-based capture, which records deletes as events.
 
-**2. Updates that skip the column.** Any code that updates a row without setting `ModifiedAt` is invisible: a bulk fix, a manual correction by a DBA, or a stored procedure written before the column existed. A trigger can force it to be set, but costs something on every write. The database itself keeps SQL Server's `rowversion`, so it cannot be skipped. That makes it a much better watermark than a time that the application sets.
+**2. Updates that skip the column.** Any code that updates a row without setting `ModifiedAt` is invisible: a bulk fix, a manual correction by a DBA, or a stored procedure written before the column existed.
 
-**3. Late commits.** A row's time is set when the statement runs. Other sessions see the row only when the transaction **commits**. A long transaction can save rows with times that are already behind your marker. The normal defence is a **lookback window**: read from `@last_watermark - 15 minutes`, and let the idempotent MERGE handle the overlap. This makes the problem smaller but cannot remove it, because a transaction can always be longer than your window. Even `rowversion` has this problem: it is set when the row is written, not when it is committed.
+A trigger can force it to be set, but costs something on every write. The database itself keeps SQL Server's `rowversion`, so it cannot be skipped. That makes it a much better watermark than a time that the application sets.
+
+**3. Late commits.** A row's time is set when the statement runs. Other sessions see the row only when the transaction **commits**.
+
+A long transaction can save rows with times that are already behind your marker. The normal defence is a **lookback window**: read from `@last_watermark - 15 minutes`, and let the idempotent MERGE handle the overlap.
+
+This makes the problem smaller but cannot remove it, because a transaction can always be longer than your window. Even `rowversion` has this problem: it is set when the row is written, not when it is committed.
 
 > **Watch out!** A watermark from the copy server's clock ("rows changed since I last ran at 11:00") is worse than one from the data's own highest value ("rows after the highest `ModifiedAt` I loaded"). Clocks on different servers are not the same. Time zones and summer time changes have lost many hours of data. Always set the next watermark from the data, or from a database value such as a change tracking version or a log sequence number.
 
@@ -347,7 +375,9 @@ The deeper point: a watermark asks the **table** what changed. Only the database
 
 <details><summary>Answer</summary>
 
-Only the second. The database raises `rowversion` on every insert and update, so the price correction job can no longer be missed. Deletes are still invisible, because a deleted row has no `rowversion`. Late commits remain, because `rowversion` is set when the row is written, not when the transaction commits. It is a better watermark, not a record of changes.
+Only the second. The database raises `rowversion` on every insert and update, so the price correction job can no longer be missed. Deletes are still invisible, because a deleted row has no `rowversion`.
+
+Late commits remain, because `rowversion` is set when the row is written, not when the transaction commits. It is a better watermark, not a record of changes.
 
 </details>
 
@@ -483,7 +513,9 @@ At 14:02 the ERP moves 40 units of product code (SKU) `TBL-0091` in the Columbus
 | `0x0000A1F3...` | 3 (before) | 120 | 10 |
 | `0x0000A1F3...` | 4 (after) | 80 | 50 |
 
-Both rows have the LSN of the same commit. At 14:30 a second update moves 20 more. The hourly read asks `fn_cdc_get_net_changes` for the range. It returns **one** row for the key, operation 4, with the final values (60 and 70). The full-history function (`fn_cdc_get_all_changes`) would return all four rows. That is what you want for an audit of stock movements.
+Both rows have the LSN of the same commit. At 14:30 a second update moves 20 more. The hourly read asks `fn_cdc_get_net_changes` for the range.
+
+It returns **one** row for the key, operation 4, with the final values (60 and 70). The full-history function (`fn_cdc_get_all_changes`) would return all four rows. That is what you want for an audit of stock movements.
 
 > **Boundary check:** CDC gives you the change, not the reason. It records that 40 units moved, not which order reserved them. It works only if the capture job works. On SQL Server, that means SQL Server Agent must be running.
 
@@ -530,7 +562,9 @@ Both CT and CDC add cost on the source. Umesh needs to see this before he approv
 
 *These defaults come from Microsoft documentation at the time of writing; check the current docs for your version and tier.*
 
-The most important comparison is **retention against your longest failure**. The lake copy may be down for a long weekend (Friday night to Tuesday morning is about 80 hours). If retention is 2 days, you lose your change history and must copy everything again. OmniRetail sets CT retention to **7 days** and CDC retention on the ERP to **5 days**. It alerts when any reader's marker is more than 24 hours behind.
+The most important comparison is **retention against your longest failure**. The lake copy may be down for a long weekend (Friday night to Tuesday morning is about 80 hours). If retention is 2 days, you lose your change history and must copy everything again.
+
+OmniRetail sets CT retention to **7 days** and CDC retention on the ERP to **5 days**. It alerts when any reader's marker is more than 24 hours behind.
 
 #### A worked example: sizing CDC on the ERP
 
@@ -612,7 +646,9 @@ Problems that surprise teams:
 
 Here is the danger that Umesh fears most. A replication slot **guarantees** that WAL is kept until its reader confirms it. That makes it reliable. It also makes it dangerous: **if the reader stops, the WAL keeps growing.**
 
-The reader can stop for simple reasons: Kafka Connect scaled to zero to save money, an expired password, a crashed connector, or a deleted deployment whose slot nobody removed. The slot keeps every WAL file after its `restart_lsn` (restart position). On a busy server that can be tens of gigabytes an hour. When the disk is full, the database stops accepting writes. A slot also stops the clean-up of old rows in the **system catalog** (the database's own tables), through its `catalog_xmin`. So the catalog grows too.
+The reader can stop for simple reasons: Kafka Connect scaled to zero to save money, an expired password, a crashed connector, or a deleted deployment whose slot nobody removed. The slot keeps every WAL file after its `restart_lsn` (restart position).
+
+On a busy server that can be tens of gigabytes an hour. When the disk is full, the database stops accepting writes. A slot also stops the clean-up of old rows in the **system catalog** (the database's own tables), through its `catalog_xmin`. So the catalog grows too.
 
 ```mermaid
 stateDiagram-v2
@@ -657,7 +693,9 @@ The Databases track explains why old data that cannot be cleaned makes the datab
 
 <details><summary>Answer</summary>
 
-Not the "inactive" alert, because the connector is connected. The 5 GB lag alert starts when the lag passes 5 GB (two and a half hours at 2 GB an hour). "Active but not moving" usually means the connector is stuck. A task failed on one event that it cannot convert while the worker stays up, or the reader cannot write to Event Hubs. That is why OmniRetail alerts on **lag in bytes**, not only on `active`.
+Not the "inactive" alert, because the connector is connected. The 5 GB lag alert starts when the lag passes 5 GB (two and a half hours at 2 GB an hour). "Active but not moving" usually means the connector is stuck.
+
+A task failed on one event that it cannot convert while the worker stays up, or the reader cannot write to Event Hubs. That is why OmniRetail alerts on **lag in bytes**, not only on `active`.
 
 </details>
 
@@ -680,7 +718,11 @@ Debezium can run in two ways:
 - **on Kafka Connect**: a group of workers that keeps its settings, positions and status in three Kafka topics. You run it on AKS, Container Apps or VMs.
 - as **Debezium Server**: a single application with a built-in **Azure Event Hubs sink** (output) (`debezium.sink.type=eventhubs`).
 
-**Azure Event Hubs** speaks the Kafka protocol on its Standard, Premium and Dedicated tiers. So a Kafka client (including Kafka Connect) can treat an Event Hubs **namespace** as a Kafka cluster and an **event hub** as a topic. Partitions, consumer groups and offsets (positions) match one to one. The address uses port 9093 with SASL_SSL. You sign in with either Entra ID OAuth (SASL OAUTHBEARER, recommended) or a SAS connection string (SASL PLAIN). The Messaging track covers this in [Event Hubs — Kafka-shaped, Azure-managed](#messaging-kafka/h-event-hubs-kafka-shaped-azure-managed). Entra ID setup for Kafka clients is in [5. Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id).
+**Azure Event Hubs** speaks the Kafka protocol on its Standard, Premium and Dedicated tiers. So a Kafka client (including Kafka Connect) can treat an Event Hubs **namespace** as a Kafka cluster and an **event hub** as a topic.
+
+Partitions, consumer groups and offsets (positions) match one to one. The address uses port 9093 with SASL_SSL. You sign in with either Entra ID OAuth (SASL OAUTHBEARER, recommended) or a SAS connection string (SASL PLAIN).
+
+The Messaging track covers this in [Event Hubs — Kafka-shaped, Azure-managed](#messaging-kafka/h-event-hubs-kafka-shaped-azure-managed). Entra ID setup for Kafka clients is in [5. Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id).
 
 ```mermaid
 sequenceDiagram
@@ -803,7 +845,9 @@ The rule is written down too. Mirroring wins if it is at least as fresh, no heav
 
 <details><summary>Answer</summary>
 
-No. The mirror shows **now**, and by default its Delta history is vacuumed after about a day. You would need Change Data Feed through extended mirroring, turned on before the quarter ended, or a silver table that keeps history (SCD2 or dated snapshots). Chapter 5 tells how OmniRetail answered the auditor with Delta time travel and retention settings ([Week 3: the audit and the vanished history](#de-delta-streaming/h-week-3-the-audit-and-the-vanished-history)).
+No. The mirror shows **now**, and by default its Delta history is vacuumed after about a day. You would need Change Data Feed through extended mirroring, turned on before the quarter ended, or a silver table that keeps history (SCD2 or dated snapshots).
+
+Chapter 5 tells how OmniRetail answered the auditor with Delta time travel and retention settings ([Week 3: the audit and the vanished history](#de-delta-streaming/h-week-3-the-audit-and-the-vanished-history)).
 
 </details>
 
@@ -811,7 +855,9 @@ No. The mirror shows **now**, and by default its Delta history is vacuumed after
 
 **In plain English:** a pipeline is only a plan. Some computer has to run it, and that computer must be able to reach both the source and the lake. The integration runtime is that computer.
 
-All the capture methods above answer "what changed?". The next question is "**which process reads it, and where on the network is that process?**" In Azure Data Factory (ADF), that is the **integration runtime (IR)**. It is the compute that really runs a Copy activity: it reads from the source and writes to the target (sink).
+All the capture methods above answer "what changed?". The next question is "**which process reads it, and where on the network is that process?**" In Azure Data Factory (ADF), that is the **integration runtime (IR)**.
+
+It is the compute that really runs a Copy activity: it reads from the source and writes to the target (sink).
 
 Think of a delivery company. ADF is the dispatcher: it decides which parcels go where and when. The integration runtime is the **van and driver**. The question is where the van is allowed to go:
 
@@ -828,7 +874,9 @@ Think of a delivery company. ADF is the dispatcher: it decides which parcels go 
 
 **An everyday example:** a secure building does not let delivery drivers in. So a worker inside phones head office every few minutes: "any jobs for me?" When there is one, they collect the boxes from the store room and drive them to the depot themselves. Nobody outside ever needs a key to the front door.
 
-The ERP server accepts no incoming connections from the internet, and it never will. A **self-hosted integration runtime (SHIR)** solves this by turning the connection round. It is a Windows service that you install on a machine **inside** the distribution centre's network. It makes **only outgoing HTTPS connections** (port 443) to the Data Factory service to ask for work. No incoming firewall rule is needed.
+The ERP server accepts no incoming connections from the internet, and it never will. A **self-hosted integration runtime (SHIR)** solves this by turning the connection round. It is a Windows service that you install on a machine **inside** the distribution centre's network.
+
+It makes **only outgoing HTTPS connections** (port 443) to the Data Factory service to ask for work. No incoming firewall rule is needed.
 
 ```mermaid
 flowchart LR
@@ -889,13 +937,17 @@ Port 443, outgoing only, to the Data Factory service addresses and the lake's st
 
 </details>
 
-In Fabric, the matching tool is the **on-premises data gateway** (Windows only, no container support, up to 10 nodes in a cluster). Fabric pipelines, Copy jobs, Dataflow Gen2 and mirroring of on-premises SQL Server use it. If OmniRetail moves this work to Fabric Data Factory later, a gateway on the same two machines replaces the SHIR.
+In Fabric, the matching tool is the **on-premises data gateway** (Windows only, no container support, up to 10 nodes in a cluster). Fabric pipelines, Copy jobs, Dataflow Gen2 and mirroring of on-premises SQL Server use it.
+
+If OmniRetail moves this work to Fabric Data Factory later, a gateway on the same two machines replaces the SHIR.
 
 ### Managed VNet IR and private endpoints
 
 **In plain English:** a managed VNet IR is Data Factory's own private network. You add one private door for each Azure resource you want to reach. Then your databases can close their public doors completely.
 
-**An everyday example:** a staff corridor in a hospital. Each ward has a card-lock door to it, and the ward's manager decides whether to accept the card. A porter in the corridor can reach only the wards that said yes. This example has a limit. A porter can knock and ask. A managed private endpoint that the owner never approved just stays **pending** (waiting), and the copy fails with a network error.
+**An everyday example:** a staff corridor in a hospital. Each ward has a card-lock door to it, and the ward's manager decides whether to accept the card. A porter in the corridor can reach only the wards that said yes.
+
+This example has a limit. A porter can knock and ask. A managed private endpoint that the owner never approved just stays **pending** (waiting), and the copy fails with a network error.
 
 The Azure sources have the opposite problem. `sql-omni-orders`, `psql-omni-loyalty` and `stomnilakeprod` are in Azure. But OmniRetail's cloud policy turns off their public network access (from the Azure Infrastructure track's [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint)). The default Azure IR cannot reach them.
 
@@ -955,7 +1007,9 @@ All these connections sign in with the data factory's **managed identity** where
 
 **In plain English:** read from a copy, not from the database that customers are using. Read the data as it was at one moment, without making writers wait. And read slowly enough that nobody notices you were there.
 
-**An everyday example:** in a busy library, you do not take the reference book off the librarian's desk while she is serving a queue. You read the copy in the reading room, and you do not photocopy all 600 pages at once. This example has a limit. The reading-room copy of a database is a few seconds old. That is fine for reports, but wrong for anything that must see the newest order.
+**An everyday example:** in a busy library, you do not take the reference book off the librarian's desk while she is serving a queue. You read the copy in the reading room, and you do not photocopy all 600 pages at once.
+
+This example has a limit. The reading-room copy of a database is a few seconds old. That is fine for reports, but wrong for anything that must see the newest order.
 
 The last part is good manners: how to read from an OLTP database without hurting it.
 
@@ -970,7 +1024,9 @@ Replicas are a little behind, which is fine for reports. But check two things:
 - Does the capture method work on a replica? CT and CDC data live in the database and are copied with it. Check the current docs for which functions you can call on a readable secondary.
 - Does your watermark logic cope with the delay? It does, if the watermark comes from the data.
 
-**2. Use snapshot isolation to get one consistent moment.** A copy job that reads several tables should see them all as they were at one time. `SNAPSHOT` isolation reads row versions as they were when the transaction started. It takes no shared locks and does not block writers. Azure SQL Database needs `ALLOW_SNAPSHOT_ISOLATION ON` for it.
+**2. Use snapshot isolation to get one consistent moment.** A copy job that reads several tables should see them all as they were at one time. `SNAPSHOT` isolation reads row versions as they were when the transaction started.
+
+It takes no shared locks and does not block writers. Azure SQL Database needs `ALLOW_SNAPSHOT_ISOLATION ON` for it.
 
 Keep snapshot transactions **short**. A long snapshot stops the database from cleaning up old row versions (in PostgreSQL, a long transaction holds back vacuum). That is another kind of harm.
 
@@ -1030,7 +1086,9 @@ Here is the same 11:00 extract after the month-1 changes (numbers illustrative):
 
 <details><summary>Answer</summary>
 
-RCSI changes how **every** read-committed transaction behaves, including the vendor's order service, which needs it off. `ALLOW_SNAPSHOT_ISOLATION` only makes row versions **available**. A transaction uses them only if it asks with `SET TRANSACTION ISOLATION LEVEL SNAPSHOT`. So the extractor chooses to use them, and the vendor's code is not affected. The version store (where old row versions are kept) costs you either way, so Umesh watches it.
+RCSI changes how **every** read-committed transaction behaves, including the vendor's order service, which needs it off. `ALLOW_SNAPSHOT_ISOLATION` only makes row versions **available**. A transaction uses them only if it asks with `SET TRANSACTION ISOLATION LEVEL SNAPSHOT`.
+
+So the extractor chooses to use them, and the vendor's code is not affected. The version store (where old row versions are kept) costs you either way, so Umesh watches it.
 
 </details>
 
@@ -1370,7 +1428,9 @@ CREATE TABLE IF NOT EXISTS loyalty.debezium_heartbeat (id int PRIMARY KEY, ts ti
 GRANT INSERT, UPDATE ON loyalty.debezium_heartbeat TO debezium_loyalty;
 ```
 
-On flexible server, `max_slot_wal_keep_size`, `wal_level` and the replication settings are **server parameters**. You set them through the portal, CLI or Bicep, and some need a restart. Whether you can set a parameter, and its allowed range, depend on the version (check the current docs). OmniRetail sets the limit to a size that the disk can hold with room to spare, and plans storage for it. You may need to give the `REPLICATION` attribute through Azure's supported method for the admin role; check the current flexible server docs.
+On flexible server, `max_slot_wal_keep_size`, `wal_level` and the replication settings are **server parameters**. You set them through the portal, CLI or Bicep, and some need a restart. Whether you can set a parameter, and its allowed range, depend on the version (check the current docs).
+
+OmniRetail sets the limit to a size that the disk can hold with room to spare, and plans storage for it. You may need to give the `REPLICATION` attribute through Azure's supported method for the admin role; check the current flexible server docs.
 
 ### 6. PostgreSQL: slot monitoring
 
@@ -1448,7 +1508,9 @@ And this is the connector, registered through the Kafka Connect REST API:
 }
 ```
 
-The password placeholder stands for whatever config provider you use to read Key Vault; that syntax is illustrative. Keep the default error tolerance for a source connector. Skipping a change without a sign is worse than stopping, as long as a stopped connector pages someone. Each `topic.prefix.schema.table` becomes an event hub, so check how many event hubs your tier allows in one namespace.
+The password placeholder stands for whatever config provider you use to read Key Vault; that syntax is illustrative. Keep the default error tolerance for a source connector. Skipping a change without a sign is worse than stopping, as long as a stopped connector pages someone.
+
+Each `topic.prefix.schema.table` becomes an event hub, so check how many event hubs your tier allows in one namespace.
 
 ### 8. PySpark: read the change events into bronze (shape only)
 
@@ -1586,7 +1648,9 @@ Silver keeps deleted members as soft deletes. So gold can decide what "deleted" 
 }
 ```
 
-The stored procedure contains the CDC query from example 3, so ADF only passes the marker. The output folder includes the **run ID**. So a retry writes a new folder and does not mix with files from a failed attempt. The Key Vault linked service uses the factory's managed identity. Chapter 3 turns this into one pipeline, controlled by a settings table, for all 500 tables.
+The stored procedure contains the CDC query from example 3, so ADF only passes the marker. The output folder includes the **run ID**. So a retry writes a new folder and does not mix with files from a failed attempt.
+
+The Key Vault linked service uses the factory's managed identity. Chapter 3 turns this into one pipeline, controlled by a settings table, for all 500 tables.
 
 ### 11. Bicep: data factory, managed VNet IR, managed private endpoint and SHIR (shape only)
 
@@ -1671,7 +1735,9 @@ Property names and API versions: **shape only — check the current docs**.
 
 ### 12. Fabric: what mirroring replaces, and what it doesn't
 
-There is no pipeline code for mirroring. You create a mirrored database item and choose the source connection and tables, and Fabric does the rest. You still write the **silver logic** on top, because mirrored tables are only a copy of the current state. A materialized lake view can keep a cleaned silver table over the mirrored orders (shape only):
+There is no pipeline code for mirroring. You create a mirrored database item and choose the source connection and tables, and Fabric does the rest. You still write the **silver logic** on top, because mirrored tables are only a copy of the current state.
+
+A materialized lake view can keep a cleaned silver table over the mirrored orders (shape only):
 
 ```sql
 CREATE MATERIALIZED LAKE VIEW IF NOT EXISTS silver.orders_from_mirror

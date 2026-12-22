@@ -90,7 +90,9 @@ The test passes. The cart page's Storybook story starts working too. **18:40:** 
 
 She goes back to the cart page. Now *it* also shows 1 item. The charger, case and screen protector are gone from the screen. But Vivek Chauhan later confirms that they are safe in the cart on the server. A full page refresh would show all four. Almost nobody refreshes.
 
-**Saturday and Sunday.** There are **1,140** support contacts. Cart-to-checkout conversion (the share of carts that reach checkout) drops from **41% to 33%**. Hema Wadhwa, the CFO, later says the lost orders were about 6% of the week's revenue. Engineers who try to repeat the bug refresh the page first. They see four items and close the ticket.
+**Saturday and Sunday.** There are **1,140** support contacts. Cart-to-checkout conversion (the share of carts that reach checkout) drops from **41% to 33%**. Hema Wadhwa, the CFO, later says the lost orders were about 6% of the week's revenue.
+
+Engineers who try to repeat the bug refresh the page first. They see four items and close the ticket.
 
 **Sunday, 21:30.** Riya Malhotra repeats the bug on a development build on her own machine, this time without refreshing. In Angular DevTools she selects the header badge, then the cart page. She compares the `CartService` each one received. They are **two different objects**. She removes Yash's line at **21:48**.
 
@@ -149,7 +151,11 @@ Think about a **lamp**. It does not contain a power station. It has a **plug** w
 - The **wiring behind the wall** is a **provider**: the recipe for making the thing ("use this class", "use this value", "call this function").
 - The **socket** is an **injector**. It holds the recipes. It makes each thing **once**, keeps it, and gives it to whoever asks.
 
-Or think of a restaurant kitchen. The chef asks for stock (soup base), and the kitchen staff bring it. The chef does not raise cows. If the restaurant changes supplier, the chef's recipe does not change. In tests, you swap the supplier for a fake. In the EU, you swap the config. The code that **uses** the dependency stays exactly the same.
+Or think of a restaurant kitchen. The chef asks for stock (soup base), and the kitchen staff bring it. The chef does not raise cows.
+
+If the restaurant changes supplier, the chef's recipe does not change. In tests, you swap the supplier for a fake. In the EU, you swap the config.
+
+The code that **uses** the dependency stays exactly the same.
 
 The example is not perfect in one way. A wall socket gives every lamp its own fresh current. An injector gives everyone who asks the **same saved object**. That sharing is the main point of DI. It is also why Saturday's bug could happen.
 
@@ -316,7 +322,9 @@ flowchart TB
   BADGE -.->|"nothing nearby, uses"| ROOT
 ```
 
-Ishita's three extra items went into **instance 2**. The badge and the checkout page read **instance 1**. When she left the cart page, instance 2 was destroyed with it. So when she came back, a new **instance 3** was created, and it had not loaded anything new. First two carts, then three, and no error anywhere.
+Ishita's three extra items went into **instance 2**. The badge and the checkout page read **instance 1**. When she left the cart page, instance 2 was destroyed with it.
+
+So when she came back, a new **instance 3** was created, and it had not loaded anything new. First two carts, then three, and no error anywhere.
 
 > **Limits:** component providers give you **one instance for each copy of the component**. That is exactly right for 48 product cards that each need their own `CardState`. It is exactly wrong for anything that must match the header. These instances also die with the component. So never put work there that must continue after the page closes, such as a save that is not finished.
 
@@ -349,7 +357,9 @@ export class ProductGallery {}
 
 <details><summary>Answer</summary>
 
-With `viewProviders`, the badge gets `null`. Passed-in content cannot see view providers. So the search skips the gallery's provider and finds nothing higher up. Because of `optional: true`, it returns `null` and does not throw an error. With `providers`, the badge would get the gallery's own `GalleryState` instance and could change the gallery's internal data. `viewProviders` exists to stop exactly that.
+With `viewProviders`, the badge gets `null`. Passed-in content cannot see view providers. So the search skips the gallery's provider and finds nothing higher up.
+
+Because of `optional: true`, it returns `null` and does not throw an error. With `providers`, the badge would get the gallery's own `GalleryState` instance and could change the gallery's internal data. `viewProviders` exists to stop exactly that.
 
 </details>
 
@@ -462,7 +472,9 @@ Normally, a second provider for the same token **replaces** the first. With `mul
 
 This is how a list of plugins works: "every analytics sink (a place events are sent)", "every validator", "every startup task". Angular itself used this pattern for years (`HTTP_INTERCEPTORS`, `APP_INITIALIZER`).
 
-**The everyday example:** a shared dinner where guests bring food. Normally only one dish is served for each course, and the last dish brought replaces the first. With `multi: true`, every guest's dish goes on the same table. The example is not perfect: a dinner in the back garden (a child injector) starts a new table, and nobody moves dishes between the tables.
+**The everyday example:** a shared dinner where guests bring food. Normally only one dish is served for each course, and the last dish brought replaces the first. With `multi: true`, every guest's dish goes on the same table.
+
+The example is not perfect: a dinner in the back garden (a child injector) starts a new table, and nobody moves dishes between the tables.
 
 **A real example:** the Admin route adds `{ provide: ANALYTICS_SINKS, useClass: AuditSink, multi: true }`. Components under Admin that inject `ANALYTICS_SINKS` get a list with **one item**, `[AuditSink]`, not three sinks. The child list starts empty. It does not receive the root's two. The root `Analytics` service still sends only to `BeaconSink` and `ConsoleSink`.
 
@@ -732,7 +744,11 @@ The big difference: React Context and Vue's `provide` pass down **values** that 
 
 <details><summary>Answer</summary>
 
-There are two carts again. The header is outside the checkout route, so its search goes up to root and gets the root instance. The checkout page is under the route. The route injector's provider hides root, so the page gets a second instance. This is even harder to see than Saturday's bug. That instance is **not** destroyed when you leave the route, so the two carts become more and more different for the rest of the session. Fix: never provide an app-wide singleton again below root. Add the "same instance" test shown in the production code.
+There are two carts again. The header is outside the checkout route, so its search goes up to root and gets the root instance. The checkout page is under the route.
+
+The route injector's provider hides root, so the page gets a second instance. This is even harder to see than Saturday's bug. That instance is **not** destroyed when you leave the route, so the two carts become more and more different for the rest of the session.
+
+Fix: never provide an app-wide singleton again below root. Add the "same instance" test shown in the production code.
 
 </details>
 
@@ -778,7 +794,9 @@ This section compares old and new ways to register and request services.
 
 <details><summary>Answer</summary>
 
-(a) `providedIn: 'root'`: one session for the whole app, plus a "same instance" test to protect it. (b) A component provider on the table. Each table has its own selection, destroyed with the table. (c) The `providers` of the `/admin/refunds` route: for the whole feature, in the lazy chunk, not visible elsewhere. (d) A component provider on the drawer. Use a `createEnvironmentInjector` scope if the drawer needs providers that only work in environment injectors. Both are destroyed when the drawer closes.
+(a) `providedIn: 'root'`: one session for the whole app, plus a "same instance" test to protect it. (b) A component provider on the table. Each table has its own selection, destroyed with the table. (c) The `providers` of the `/admin/refunds` route: for the whole feature, in the lazy chunk, not visible elsewhere. (d) A component provider on the drawer.
+
+Use a `createEnvironmentInjector` scope if the drawer needs providers that only work in environment injectors. Both are destroyed when the drawer closes.
 
 </details>
 
@@ -798,7 +816,9 @@ These examples show injection used for real jobs: config, flags, analytics, paym
 > [!IMPORTANT]
 > Code that runs in the browser can be read by users. Feature flags hide unfinished work, but they don't protect it.
 
-All code targets Angular 22 with strict TypeScript, standalone components (the default since v19) and the CLI's file names from v20 (`cart-service.ts`, `checkout-page.ts`). Older projects use `cart.service.ts` and `checkout-page.component.ts`. QuickCart's apps are zoneless (they do not use Zone.js), which is the default for new apps since v21. Nothing here is secret: API hosts and flags are public anyway. Anything secret stays on the server ([`#services-security`](#services-security)).
+All code targets Angular 22 with strict TypeScript, standalone components (the default since v19) and the CLI's file names from v20 (`cart-service.ts`, `checkout-page.ts`). Older projects use `cart.service.ts` and `checkout-page.component.ts`. QuickCart's apps are zoneless (they do not use Zone.js), which is the default for new apps since v21.
+
+Nothing here is secret: API hosts and flags are public anyway. Anything secret stays on the server ([`#services-security`](#services-security)).
 
 ### 1. Region config: a token and a provider function
 

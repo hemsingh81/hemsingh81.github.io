@@ -185,7 +185,9 @@ The **inverse Conway manoeuvre** uses the law the other way round. First decide 
 
 **Everyday example:** a block of flats. There is one building (the repo) with many flats (apps), and each flat has its own front door (deploy). A monolith is one house with one door. The example is not perfect. The flats share water pipes, so a bad change in a shared package floods everyone.
 
-A **monorepo** is a decision about the *repository* (many projects, one Git repo). A **monolith** is a decision about *deployment* (everything ships as one unit). PulseStream's goal is **a monorepo with a few apps, and each app is a modular monolith inside** (one deploy, with clearly separated parts). PulseStream Web is one Next.js app. Each team owns its slices, and lint rules enforce the boundaries.
+A **monorepo** is a decision about the *repository* (many projects, one Git repo). A **monolith** is a decision about *deployment* (everything ships as one unit). PulseStream's goal is **a monorepo with a few apps, and each app is a modular monolith inside** (one deploy, with clearly separated parts).
+
+PulseStream Web is one Next.js app. Each team owns its slices, and lint rules enforce the boundaries.
 
 A **workspace** is a monorepo where every folder with a `package.json` is a package. Other packages can depend on it by name. pnpm's workspaces give three things that matter in a large codebase:
 
@@ -272,7 +274,9 @@ flowchart TB
   DA --> ADMIN
 ```
 
-The **remote cache** shares task results between CI runs and laptops. When Mihir pulls `main`, PulseBoard's build is already cached from the merge at 08:50. Turborepo supports Vercel's hosted cache and servers that you host yourself. Nx offers Nx Cloud and self-hosted options. These products change often, so **check each tool's docs** for remote caching, `--affected` flags and prices.
+The **remote cache** shares task results between CI runs and laptops. When Mihir pulls `main`, PulseBoard's build is already cached from the merge at 08:50. Turborepo supports Vercel's hosted cache and servers that you host yourself.
+
+Nx offers Nx Cloud and self-hosted options. These products change often, so **check each tool's docs** for remote caching, `--affected` flags and prices.
 
 > **Try this yourself:** Run `pnpm turbo run build` twice. The second run gets everything from the cache. Change one file in a shared package. Only that package and the ones that depend on it rebuild. Now change an env var that the build reads but `turbo.json` does not list. Nothing rebuilds. The next box explains this bug.
 
@@ -415,7 +419,9 @@ A **micro-frontend** design splits one app that users see into pieces. The piece
 | **Edge or server composition** | The server joins HTML pieces | Content pages with independent sections |
 | **Next.js multi-zones** | Several Next.js apps serve paths of one domain | Splitting a big site by path. Moving between zones is a full page load (check the multi-zones guide) |
 
-**The single-React rule.** Whatever you choose, **one page gets one copy of React and `react-dom`**. React's docs name a duplicate React as a cause of the invalid hook call error. Even without a crash, two copies mean two context systems. In Module Federation, mark `react`, `react-dom` and every library that owns a context as `singleton: true` with a `requiredVersion`.
+**The single-React rule.** Whatever you choose, **one page gets one copy of React and `react-dom`**. React's docs name a duplicate React as a cause of the invalid hook call error. Even without a crash, two copies mean two context systems.
+
+In Module Federation, mark `react`, `react-dom` and every library that owns a context as `singleton: true` with a `requiredVersion`.
 
 ```mermaid
 flowchart LR
@@ -532,7 +538,9 @@ CI fails, because the new file is not on the allow-list. After he changes it to 
 
 **Everyday example:** you replace a sealed all-in-one water heater with parts that a plumber can repair. The example is not perfect. The old heater did jobs that nobody wrote down (env prefixes, SVG imports, a dev proxy). You find them only when they are missing.
 
-**Create React App** hid webpack, Babel, Jest and ESLint behind `react-scripts`. This was nice in 2017, but a trap by year 4: you cannot upgrade one tool when all versions are fixed together. React's docs now recommend a framework, or a build tool such as **Vite**, Parcel or Rsbuild. In development, Vite serves native ES modules (the browser's own `import`). It bundles with **Rolldown** (Vite 8+). The move is mostly routine work:
+**Create React App** hid webpack, Babel, Jest and ESLint behind `react-scripts`. This was nice in 2017, but a trap by year 4: you cannot upgrade one tool when all versions are fixed together. React's docs now recommend a framework, or a build tool such as **Vite**, Parcel or Rsbuild.
+
+In development, Vite serves native ES modules (the browser's own `import`). It bundles with **Rolldown** (Vite 8+). The move is mostly routine work:
 
 1. **Install** `vite`, `@vitejs/plugin-react`, `vitest` and `jsdom`, and remove `react-scripts`.
 2. **Move `public/index.html` to the project root.** Delete every `%PUBLIC_URL%`, and add `<script type="module" src="/src/main.tsx">` to the body.
@@ -568,7 +576,9 @@ CI fails, because the new file is not on the allow-list. After he changes it to 
 
 **In plain English:** a class groups code by *when* it runs. Hooks group code by *what* it does.
 
-**Everyday example:** a school timetable is arranged by time slot, but a textbook is arranged by subject. Hooks are the textbook: everything about "check the queue" is in one chapter. The example is not perfect. In development, Strict Mode runs each effect's setup, cleanup and setup again. So an effect that cannot run twice is a bug.
+**Everyday example:** a school timetable is arranged by time slot, but a textbook is arranged by subject. Hooks are the textbook: everything about "check the queue" is in one chapter. The example is not perfect.
+
+In development, Strict Mode runs each effect's setup, cleanup and setup again. So an effect that cannot run twice is a bug.
 
 Class components still work in React 19, so nobody forces you to rewrite them. You move to hooks because:
 
@@ -627,7 +637,9 @@ Discovery's small creator sign-up site (`apps/creators-site`) still uses the Nex
 | `next/router` | `next/navigation` (`useRouter`, `usePathname`, `useSearchParams`) |
 | `pages/api/*` | Route Handlers (`route.ts`), or Server Actions for mutations |
 
-Add the root layout first. Then move **leaf pages** (pages at the end of a path) with the least shared state. A route lives in only one router at a time. Moving between routers is a full page load, so move closely linked pages together. Put `"use client"` as low as you can, only on interactive parts.
+Add the root layout first. Then move **leaf pages** (pages at the end of a path) with the least shared state. A route lives in only one router at a time.
+
+Moving between routers is a full page load, so move closely linked pages together. Put `"use client"` as low as you can, only on interactive parts.
 
 **A real example** (route names illustrative):
 

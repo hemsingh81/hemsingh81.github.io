@@ -270,7 +270,11 @@ This is also why your own bank "credits" your account when you get paid. Your ac
 
 > **Aha!** A wallet company that thinks customer balances are "our money" will make bad decisions about safeguarding, interest and risk. They are debts. The cash in the safeguarding account backs them, and the two should match every day.
 
-**The everyday example:** a coat desk at a wedding. Each coat taken in adds a coat to the rail (something held) and a ticket to a guest's pocket (something owed). At midnight, coats must equal tickets. If there is one ticket too many, somebody goes home cold. That is Padmini's check, with coats instead of dollars. The example is not perfect: a missing coat has an owner. Money has no name on it. So a shortage belongs to nobody until a ledger lets you follow every movement.
+**The everyday example:** a coat desk at a wedding. Each coat taken in adds a coat to the rail (something held) and a ticket to a guest's pocket (something owed). At midnight, coats must equal tickets.
+
+If there is one ticket too many, somebody goes home cold. That is Padmini's check, with coats instead of dollars. The example is not perfect: a missing coat has an owner.
+
+Money has no name on it. So a shortage belongs to nobody until a ledger lets you follow every movement.
 
 > **Boundary check:** books that balance are not always **correct**. Double-entry catches mistakes that make one side bigger. It cannot catch a mistake made the same way on both sides. Examples: $40 recorded instead of $400 on both lines, the wrong customer credited, a forgotten transaction. A trial balance (check of totals) shows none of these. So the ledger is used together with [reconciliation](#fin-payments/h-reconciliation-proving-the-money-actually-moved) against outside records.
 
@@ -283,7 +287,9 @@ This is also why your own bank "credits" your account when you get paid. Your ac
 
 <details><summary>Answer</summary>
 
-The sides are the wrong way round. Wallets are liabilities. ApexWealth owes B **more** (a credit to B) and A **less** (a debit to A). The trial balance shows nothing, because debits still equal credits. The first sign is two support tickets. So records should come from named, tested templates for each transaction type, not from each caller choosing the sides.
+The sides are the wrong way round. Wallets are liabilities. ApexWealth owes B **more** (a credit to B) and A **less** (a debit to A).
+
+The trial balance shows nothing, because debits still equal credits. The first sign is two support tickets. So records should come from named, tested templates for each transaction type, not from each caller choosing the sides.
 
 </details>
 
@@ -316,7 +322,9 @@ Two design rules go with it:
 
 **In plain English:** the chart is a menu of places where money can be. A record to anything not on the menu is rejected. So "where did the money go?" is a simple search, not an investigation.
 
-**The everyday example:** in a post office, there is a shelf with one labelled box for each street. Labels never change, so Tuesday's worker finds Monday's post where it was left. A new street gets a new box. The **sub-ledger** is a shelf inside a box: box 2010 has a small box inside for each customer.
+**The everyday example:** in a post office, there is a shelf with one labelled box for each street. Labels never change, so Tuesday's worker finds Monday's post where it was left. A new street gets a new box.
+
+The **sub-ledger** is a shelf inside a box: box 2010 has a small box inside for each customer.
 
 ```mermaid
 mindmap
@@ -384,7 +392,9 @@ flowchart LR
 
 **In plain English:** the journal answers "what happened, in order?" The ledger answers "what happened to **this** account?" The facts are the same; only the sorting is different.
 
-**The everyday example:** a cricket score book. The ball-by-ball list is the journal. The batting card for each player is the ledger. At breaks, the scorers check that runs by batters plus extra runs equal the team total: a trial balance. The example is not perfect: a ball touches one batter, but one journal transaction can touch four accounts in two currencies and must balance in **each**.
+**The everyday example:** a cricket score book. The ball-by-ball list is the journal. The batting card for each player is the ledger.
+
+At breaks, the scorers check that runs by batters plus extra runs equal the team total: a trial balance. The example is not perfect: a ball touches one batter, but one journal transaction can touch four accounts in two currencies and must balance in **each**.
 
 **A worked example.** A sends B $40.00 (T1), then takes out $200.00 with the $1.50 fee (T2), as in movements 3 and 4 below.
 
@@ -497,7 +507,9 @@ At the end of the day, ApexWealth's treasury (money team) closes the position. I
 | INR | 1210 FX position INR | ₹168.00 | |
 | INR | 4020 FX revenue | | ₹168.00 |
 
-Now both FX position accounts are zero again (USD: $200 credit, $200 debit; INR: ₹16,632 + ₹168 debit, ₹16,800 credit). The spread (price difference), **₹168.00** (worth **$2.00** at mid), is in FX revenue. In real treasury work, the exchange happens at a market rate that differs from the morning's mid rate. The difference is an FX gain or loss. The principle is the same.
+Now both FX position accounts are zero again (USD: $200 credit, $200 debit; INR: ₹16,632 + ₹168 debit, ₹16,800 credit). The spread (price difference), **₹168.00** (worth **$2.00** at mid), is in FX revenue. In real treasury work, the exchange happens at a market rate that differs from the morning's mid rate.
+
+The difference is an FX gain or loss. The principle is the same.
 
 ```mermaid
 sequenceDiagram
@@ -571,7 +583,11 @@ stateDiagram-v2
 
 *A hold always ends in one of three ways. Take care with "Expired". The rail may report success later for an expired hold, and then the entry is still recorded. So make expiry times longer than the rail's slowest confirmation.*
 
-**The everyday example:** hotel check-in. The receptionist blocks an amount on your card. Your spending limit goes down at once, but nothing is charged. When you leave, they take the minibar bill and free the rest. If you disappear, the block expires. The example is not perfect: the hotel's block is held by your card bank, outside the hotel's books. ApexWealth's hold is in the same database as the balance. So the money check and the hold happen in one transaction. That is why it stops a double spend.
+**The everyday example:** hotel check-in. The receptionist blocks an amount on your card. Your spending limit goes down at once, but nothing is charged.
+
+When you leave, they take the minibar bill and free the rest. If you disappear, the block expires. The example is not perfect: the hotel's block is held by your card bank, outside the hotel's books.
+
+ApexWealth's hold is in the same database as the balance. So the money check and the hold happen in one transaction. That is why it stops a double spend.
 
 > **Boundary check:** a hold reduces what can be **spent**. It is not an entry. So the trial balance never sees it, and safeguarding uses **posted** balances. A hold protects only code that checks it. A batch job that ignores holds can still make a wallet negative. If the rail gives no answer while a hold is active, keep the hold. The transfer waits in `OutcomeUnknown` (see the state machine below) until a status check gives a clear answer.
 
@@ -586,7 +602,9 @@ stateDiagram-v2
 
 The rule has no exceptions: **never UPDATE and never DELETE journal transactions or entries.** Not by the application, not by support, and not by a DBA (database administrator) fixing a bug.
 
-Why so strict? An edit destroys proof. If an entry can change, the ledger cannot show what was true yesterday. An auditor cannot trust it. A bug that damages one entry can silently damage history. A careful accountant with a pen crossed out a mistake and wrote the fix next to it. They never used white correction fluid.
+Why so strict? An edit destroys proof. If an entry can change, the ledger cannot show what was true yesterday.
+
+An auditor cannot trust it. A bug that damages one entry can silently damage history. A careful accountant with a pen crossed out a mistake and wrote the fix next to it. They never used white correction fluid.
 
 A worked example. A support agent sends $40.00 from Customer A to Customer B. It should have gone to Customer D.
 
@@ -648,9 +666,13 @@ A worked example for Customer A (normal balance: credit):
 | Instant withdrawal fee | 1,003,114 | Debit | $1.50 | $471.00 |
 | **Balance now** | | | | **$471.00** |
 
-Every night, a control job calculates each account again as `snapshot + entries since`. It compares this with `account_balance`. Any difference is a **P1 incident** (top priority). Either a bug changed the saved value without an entry, or someone edited it. With an Azure SQL **updatable ledger table** for `account_balance`, even that edit leaves a history that shows tampering (see the data model section).
+Every night, a control job calculates each account again as `snapshot + entries since`. It compares this with `account_balance`. Any difference is a **P1 incident** (top priority).
 
-**The everyday example:** a bank passbook (small account book). Each line shows the balance so far. When the book is full, the new one starts with "balance brought forward". That is a **snapshot**. The example is not perfect: one clerk writes a passbook in a clear order, but a database has many writers. The number order is not always the order of saving (commit).
+Either a bug changed the saved value without an entry, or someone edited it. With an Azure SQL **updatable ledger table** for `account_balance`, even that edit leaves a history that shows tampering (see the data model section).
+
+**The everyday example:** a bank passbook (small account book). Each line shows the balance so far. When the book is full, the new one starts with "balance brought forward".
+
+That is a **snapshot**. The example is not perfect: one clerk writes a passbook in a clear order, but a database has many writers. The number order is not always the order of saving (commit).
 
 > **Boundary check:** you can trust a saved total only as much as the check that compares it with the entries. If someone turns off the nightly job, or only marks its alerts as seen and never solves them, the saved total slowly becomes the truth again.
 
@@ -663,7 +685,9 @@ Every night, a control job calculates each account again as `snapshot + entries 
 
 **In plain English:** count money in whole cents (or paise, or yen). Do rate maths in a decimal type that works in base 10. Change the answer back to whole units once, with a rounding rule that someone chose on purpose.
 
-**The everyday example:** a shop's cash box holds only whole coins. When a bill comes to $10.004, the cashier applies the shop's rule once and prints a receipt in whole cents. `double` is a cashier who **weighs** the coins instead of counting them: nearly right for most customers, slightly wrong for some. The example is not perfect: a cash box has one currency. A ledger has yen, dollars and dinars, each with a different smallest coin.
+**The everyday example:** a shop's cash box holds only whole coins. When a bill comes to $10.004, the cashier applies the shop's rule once and prints a receipt in whole cents. `double` is a cashier who **weighs** the coins instead of counting them: nearly right for most customers, slightly wrong for some.
+
+The example is not perfect: a cash box has one currency. A ledger has yen, dollars and dinars, each with a different smallest coin.
 
 #### Why `double` fails
 
@@ -697,7 +721,9 @@ In APIs and messages, send amounts in one of two ways: integer minor units with 
 | Bahraini dinar | BHD | 3 | BHD 1.000 |
 | Unidad de Fomento (Chile) | CLF | 4 | CLF 0.1000 |
 
-Take the exponent from the ISO 4217 list (kept by SIX), not from `* 100` written in your code. The list changes: Bulgaria moved to the euro on 1 January 2026, so BGN is now an old, unused code. A system that assumes two decimals everywhere will one day give a yen customer 100 times too much, or a dinar customer 10 times too little.
+Take the exponent from the ISO 4217 list (kept by SIX), not from `* 100` written in your code. The list changes: Bulgaria moved to the euro on 1 January 2026, so BGN is now an old, unused code.
+
+A system that assumes two decimals everywhere will one day give a yen customer 100 times too much, or a dinar customer 10 times too little.
 
 #### Rounding modes
 
@@ -771,7 +797,9 @@ The fix is **allocation by largest remainder**:
 | KWD 10.000 | 3 equal | KWD 3.333 × 3 | 1 fils | **KWD 3.334**, KWD 3.333, KWD 3.333 | KWD 10.000 |
 | $10.00 | 47.5% / 31.25% / 21.25% | $4.75, $3.12, $2.12 (exact $3.125, $2.125) | 1 cent | $4.75, **$3.13**, $2.12 | $10.00 |
 
-In the last row, the second and third shares have the same fraction (0.5 of a cent each). The extra cent goes to the earlier share by list order. Whatever tie rule you choose, make it always give the same result and write it down, because someone will ask why their share got the extra cent. In year 2, the same method splits a fund's fees across share classes ([Chapter 5](#fin-portfolio-nav)).
+In the last row, the second and third shares have the same fraction (0.5 of a cent each). The extra cent goes to the earlier share by list order. Whatever tie rule you choose, make it always give the same result and write it down, because someone will ask why their share got the extra cent.
+
+In year 2, the same method splits a fund's fees across share classes ([Chapter 5](#fin-portfolio-nav)).
 
 > **Boundary check:** integer minor units make **storing and adding** exact, but not **multiplying by a rate**. That still needs `decimal` and one rounding step. And `decimal` is exact only within 28–29 significant digits: 1 ÷ 3 is still cut off. You get exact results by rounding at the right place with the right mode, not just from a type.
 
@@ -787,7 +815,11 @@ The $500 double spend was a **lost update**: two transactions read the same bala
 
 **In plain English:** "is there enough?" and "take it" must be one step, with nothing possible between them. If two requests can both ask before either takes the money, both hear "yes".
 
-**The everyday example:** a library has one copy of a popular book. Two readers see "available" online, and one finds the shelf empty. A good library makes you reserve at the desk, where the librarian checks the shelf and writes your name in one step. The desk is the row lock. The people waiting behind you are the waiting requests. The example is not perfect: two readers may each hold one book and wait for the other's. A library only gets annoyed. A database finds this **deadlock** and stops one of them. The ordering rule below prevents it.
+**The everyday example:** a library has one copy of a popular book. Two readers see "available" online, and one finds the shelf empty. A good library makes you reserve at the desk, where the librarian checks the shelf and writes your name in one step.
+
+The desk is the row lock. The people waiting behind you are the waiting requests. The example is not perfect: two readers may each hold one book and wait for the other's.
+
+A library only gets annoyed. A database finds this **deadlock** and stops one of them. The ordering rule below prevents it.
 
 | Approach | How it works | Strengths | Weaknesses | ApexWealth use |
 |---|---|---|---|---|
@@ -835,7 +867,9 @@ The [flash-sale case study](#sd-case-flash-sale) in the System Design track cove
 
 <details><summary>Answer</summary>
 
-Both requests read $500.00 outside the transaction, and both pass. Then each one locks and records, one after the other. The lock puts the **writes** in a line, but not the **decision**. So again $800 goes out from a $500 balance (or the `version` check throws a confusing error instead of a clear "insufficient funds"). The check must use the locked row, inside the transaction. Get speed by keeping that transaction short.
+Both requests read $500.00 outside the transaction, and both pass. Then each one locks and records, one after the other. The lock puts the **writes** in a line, but not the **decision**.
+
+So again $800 goes out from a $500 balance (or the `version` check throws a confusing error instead of a clear "insufficient funds"). The check must use the locked row, inside the transaction. Get speed by keeping that transaction short.
 
 </details>
 
@@ -852,7 +886,9 @@ A client that gets no answer in time will retry. Without protection, the retry r
 
 The key and the entries are saved together. So the money can never move without the key being recorded. For the general pattern, see [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). The outbox message carries the journal transaction ID as its `MessageId`, so the receivers can remove repeats too ([Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless)).
 
-**The everyday example:** registered post. You are not sure your parcel was sent, so you show the receipt. The clerk says "already sent" and does not charge again. A new parcel without a receipt is a second send, which is right, because you wanted a second one. The example is not perfect: in an app, the key must be created **before** the first try and survive retries and restarts. If not, the retry looks like a new parcel.
+**The everyday example:** registered post. You are not sure your parcel was sent, so you show the receipt. The clerk says "already sent" and does not charge again.
+
+A new parcel without a receipt is a second send, which is right, because you wanted a second one. The example is not perfect: in an app, the key must be created **before** the first try and survive retries and restarts. If not, the retry looks like a new parcel.
 
 **A worked example** (IDs illustrative). A customer is on a train.
 
@@ -1126,7 +1162,9 @@ erDiagram
 
 *Entries are the truth. Everything with a `version` or a `state` is a saved result or a process, and can be rebuilt or checked from the truth.*
 
-**The everyday example:** a railway. The record of which trains really left is never changed: these are the entries. Departure boards are saved views, seat reservations are holds, "you already bought this ticket" is `transfer_request`, and the platform announcement is the outbox. The example is not perfect: a wrong board makes you miss a train. A wrong `account_balance` approves money that is not there, so it is changed in the same transaction as the entries.
+**The everyday example:** a railway. The record of which trains really left is never changed: these are the entries. Departure boards are saved views, seat reservations are holds, "you already bought this ticket" is `transfer_request`, and the platform announcement is the outbox.
+
+The example is not perfect: a wrong board makes you miss a train. A wrong `account_balance` approves money that is not there, so it is changed in the same transaction as the entries.
 
 **A worked example.** One $40.00 transfer with key `t-19ab` writes all of this in one commit:
 
@@ -1155,7 +1193,9 @@ If any statement fails, none of this exists.
 
 <details><summary>Answer</summary>
 
-The nightly **projection check** (control query 2) finds that the balance no longer equals its entries. `account_balance` is an **updatable ledger table**, so the old version and the change are in the history and the hash chain. If the DBA also changed those, the **digest check** (query 4) against Azure confidential ledger fails. The ledger cannot stop the update, but the update cannot be hidden. To stop it, remove the write access.
+The nightly **projection check** (control query 2) finds that the balance no longer equals its entries. `account_balance` is an **updatable ledger table**, so the old version and the change are in the history and the hash chain.
+
+If the DBA also changed those, the **digest check** (query 4) against Azure confidential ledger fails. The ledger cannot stop the update, but the update cannot be hidden. To stop it, remove the write access.
 
 </details>
 
@@ -1607,13 +1647,17 @@ Points to notice:
 
 <details><summary>Answer</summary>
 
-The event is sent **before** the money is saved. Sometimes the commit fails (a deadlock victim, a failover). Then B hears about $40.00 that never arrived. On retry, the event is sent **again**. This is the dual-write trap (two separate writes that can disagree). With the outbox row inside the transaction, the event exists only if the money moved ([the outbox](#messaging-outbox)).
+The event is sent **before** the money is saved. Sometimes the commit fails (a deadlock victim, a failover). Then B hears about $40.00 that never arrived.
+
+On retry, the event is sent **again**. This is the dual-write trap (two separate writes that can disagree). With the outbox row inside the transaction, the event exists only if the money moved ([the outbox](#messaging-outbox)).
 
 </details>
 
 ### 4. The outbox relay
 
-The relay reads unsent `outbox_message` rows in order. It sends each one to a Service Bus topic with `MessageId` set to the journal transaction ID. So Service Bus duplicate detection drops a repeat inside its window (default 10 minutes, can be set up to 7 days). Receivers still keep an inbox, because duplicate detection works only on the sending side. The relay design (single leader, batching, ordering, marking rows sent) is in [the outbox chapter's relay section](#messaging-outbox/h-3-the-relay-a-single-leader-backgroundservice) and [the outbox table design](#messaging-outbox/h-1-design-the-outbox-table). It is not repeated here.
+The relay reads unsent `outbox_message` rows in order. It sends each one to a Service Bus topic with `MessageId` set to the journal transaction ID. So Service Bus duplicate detection drops a repeat inside its window (default 10 minutes, can be set up to 7 days).
+
+Receivers still keep an inbox, because duplicate detection works only on the sending side. The relay design (single leader, batching, ordering, marking rows sent) is in [the outbox chapter's relay section](#messaging-outbox/h-3-the-relay-a-single-leader-backgroundservice) and [the outbox table design](#messaging-outbox/h-1-design-the-outbox-table). It is not repeated here.
 
 > **Boundary check:** duplicate detection works only **inside its window**. Suppose the relay is down longer than that, and then sends a partly sent batch again. Service Bus accepts these repeats. That is why receivers keep their own inbox.
 
@@ -1661,7 +1705,9 @@ EXECUTE sys.sp_verify_database_ledger_from_digest_storage @locations;
 
 In production, query 2 starts from the last snapshot and does not read all history.
 
-A **database digest** is the hash of the latest block in the ledger's hash chain. Azure SQL Database writes digests automatically to the place you set: **immutable Blob Storage** or **Azure confidential ledger**. ApexWealth sends them to a confidential ledger. The close job also writes its own signed summary of the day: the trial-balance totals, the safeguarding figure and the recon result from [Chapter 1](#fin-payments).
+A **database digest** is the hash of the latest block in the ledger's hash chain. Azure SQL Database writes digests automatically to the place you set: **immutable Blob Storage** or **Azure confidential ledger**. ApexWealth sends them to a confidential ledger.
+
+The close job also writes its own signed summary of the day: the trial-balance totals, the safeguarding figure and the recon result from [Chapter 1](#fin-payments).
 
 ```csharp
 using Azure;
@@ -1691,7 +1737,9 @@ public sealed record DailyCloseSummary(
     int OpenReconBreaks);
 ```
 
-Azure confidential ledger runs inside hardware trusted execution environments (protected areas of the chip). It is append-only and shows tampering. It returns a **Merkle-tree receipt** (proof) for each transaction. When you create it, choose a **private** (encrypted) or **public** ledger, because you cannot change this later. Deleting a ledger deletes it permanently. (Azure Managed CCF, the older related service, retired in November 2024.)
+Azure confidential ledger runs inside hardware trusted execution environments (protected areas of the chip). It is append-only and shows tampering. It returns a **Merkle-tree receipt** (proof) for each transaction.
+
+When you create it, choose a **private** (encrypted) or **public** ledger, because you cannot change this later. Deleting a ledger deletes it permanently. (Azure Managed CCF, the older related service, retired in November 2024.)
 
 Last, the job does this:
 
@@ -1766,7 +1814,9 @@ These are short answers. The full answers, with follow-ups from Chief Risk Offic
 
 A balance column tells you only the current number. It cannot say why it changed. You cannot check it line by line against the bank or processor. Someone can edit it without a trace.
 
-Double-entry records every movement as balanced debits and credits across accounts. So the books always add to zero in each currency. Every balance can be rebuilt from history. Customer wallets show correctly as liabilities that must match the safeguarded cash. At ApexWealth, a balance column hid a $14,000 gap that nobody could trace to accounts. The new ledger traced every cent.
+Double-entry records every movement as balanced debits and credits across accounts. So the books always add to zero in each currency. Every balance can be rebuilt from history.
+
+Customer wallets show correctly as liabilities that must match the safeguarded cash. At ApexWealth, a balance column hid a $14,000 gap that nobody could trace to accounts. The new ledger traced every cent.
 
 **Q2. Two $400 transfers hit a $500 balance at the same moment. How do you make sure only one succeeds?**
 
@@ -1776,15 +1826,25 @@ Make the check and the debit one step. Inside one transaction:
 2. Check the available money.
 3. Insert the entries, update the saved balance and commit.
 
-The second request waits for the lock, then sees $100 and is rejected. When you lock several accounts, use a fixed order to avoid deadlocks. Other options are an atomic conditional update, or an optimistic version check with retries. For slow actions, such as an outgoing payment, place a hold first, so the available money goes down at once. Use idempotency keys so a retried request does not become a third transfer.
+The second request waits for the lock, then sees $100 and is rejected. When you lock several accounts, use a fixed order to avoid deadlocks. Other options are an atomic conditional update, or an optimistic version check with retries.
+
+For slow actions, such as an outgoing payment, place a hold first, so the available money goes down at once. Use idempotency keys so a retried request does not become a third transfer.
 
 **Q3. How should a system store and round money?**
 
-Store integer minor units with an ISO 4217 currency code, and take the exponent from the currency (JPY 0, USD 2, KWD 3). Calculate in `decimal`, never binary floating point. Round once, when an amount becomes a ledger record. The product or the rules choose a named mode (half-up for many customer fees, half-even for interest). When you split, give out leftovers by largest remainder, so the shares always add up to the first amount. At ApexWealth, cutting off, rounding at each step and `double` FX sums added up to $14,000 over 8 million operations.
+Store integer minor units with an ISO 4217 currency code, and take the exponent from the currency (JPY 0, USD 2, KWD 3). Calculate in `decimal`, never binary floating point. Round once, when an amount becomes a ledger record.
+
+The product or the rules choose a named mode (half-up for many customer fees, half-even for interest). When you split, give out leftovers by largest remainder, so the shares always add up to the first amount.
+
+At ApexWealth, cutting off, rounding at each step and `double` FX sums added up to $14,000 over 8 million operations.
 
 **Q4. Would you event-source the ledger?**
 
-I would keep the money ledger relational. It has append-only journal and entry tables, saved balances updated in the same ACID transaction, and ledger tables with digests stored outside the database to show tampering. The entries are already an unchangeable log of money events. One transaction can debit A and credit B together, which is hard across event streams. I would use event history for processes around the ledger (transfer lifecycle, disputes, KYC cases). I would publish ledger events through an outbox for read models. The System Design track asks the whole-system version in [Q58, a payment ledger with double-entry and reconciliation](#sd-interview-tier3/h-q58-design-pulsestream-s-payment-ledger-purchases-creator-payouts-refunds-and-fees-with-double-entry-accounting-and-reconciliation).
+I would keep the money ledger relational. It has append-only journal and entry tables, saved balances updated in the same ACID transaction, and ledger tables with digests stored outside the database to show tampering. The entries are already an unchangeable log of money events.
+
+One transaction can debit A and credit B together, which is hard across event streams. I would use event history for processes around the ledger (transfer lifecycle, disputes, KYC cases). I would publish ledger events through an outbox for read models.
+
+The System Design track asks the whole-system version in [Q58, a payment ledger with double-entry and reconciliation](#sd-interview-tier3/h-q58-design-pulsestream-s-payment-ledger-purchases-creator-payouts-refunds-and-fees-with-double-entry-accounting-and-reconciliation).
 
 ## Check your understanding
 

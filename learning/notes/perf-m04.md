@@ -476,7 +476,9 @@ A higher quota does not create capacity. Reserved instances and savings plans ar
 
 Last year's plan depended on one VM size in two regions, on the busiest day of the year for every retailer. When that size ran out, the autoscaler had nothing else to ask for. So scale-out stopped at 70%.
 
-Finance's objection is based on a wrong idea. **On-demand capacity reservations have no minimum term.** Learn says you can create and delete them at any time. While they exist, you pay the normal pay-as-you-go price of the VM size, used or not. Existing reserved instances and savings plans apply to them automatically. So the retailer can reserve for five or six weeks, not a year.
+Finance's objection is based on a wrong idea. **On-demand capacity reservations have no minimum term.** Learn says you can create and delete them at any time. While they exist, you pay the normal pay-as-you-go price of the VM size, used or not.
+
+Existing reserved instances and savings plans apply to them automatically. So the retailer can reserve for five or six weeks, not a year.
 
 There are limits, and you should say them honestly:
 
@@ -621,7 +623,9 @@ Three effects make the real jump bigger than the table shows:
 | 70% | 21% more than 85% | SLO holds during bursts, but not during a zone loss |
 | 46% | About 1.85 times the servers needed at 85% | SLO holds during a zone loss |
 
-**Where this stops working:** sometimes arrivals have no upper limit at a known moment. For example, every slot for Christmas week opens at 8 a.m. Then no utilisation target will work, because the burst is bigger than any server fleet you can afford. In that case, admission control (limiting who gets in) and releasing slots at different times decide p99, not capacity.
+**Where this stops working:** sometimes arrivals have no upper limit at a known moment. For example, every slot for Christmas week opens at 8 a.m. Then no utilisation target will work, because the burst is bigger than any server fleet you can afford.
+
+In that case, admission control (limiting who gets in) and releasing slots at different times decide p99, not capacity.
 
 **Edge cases and exceptions:**
 
@@ -661,7 +665,9 @@ Now compare last year's peak with the limits:
 - **Namespace:** each throughput unit (TU, a block of capacity) allows 1 MB/s or 1,000 events a second coming in. Standard allows at most **40 TUs**, which is 40,000 events a second. The peak was exactly at the limit.
 - **Consumers:** each consumer group can have at most one active consumer per partition, so at most 32.
 
-It is now mid-December 2026, so last year's peak was 12 months ago. Growth of 9% a month, compounded, is 1.09^12 = 2.81 times. Suppose New Year's Eve is the same multiple of a normal December day as before. Then this year's peak is about **112,000 uploads a second**. It is two weeks away, and the pipeline reached its limit at 40,000.
+It is now mid-December 2026, so last year's peak was 12 months ago. Growth of 9% a month, compounded, is 1.09^12 = 2.81 times. Suppose New Year's Eve is the same multiple of a normal December day as before.
+
+Then this year's peak is about **112,000 uploads a second**. It is two weeks away, and the pipeline reached its limit at 40,000.
 
 **2. Production architectural fix**
 
@@ -734,7 +740,9 @@ Email requests cause two problems at the same time.
 
 Nothing in the clusters controlled who could take what. So the viral feature's pods took every free node. The autoscaler then hit a limit (maximum node count, subscription vCPU quota or subnet IP addresses). Pods of three other teams stayed pending (waiting to start).
 
-The promise of 20 times cannot mean reserving 20 times for each of 300 teams. That would make the fleet many times bigger. It must mean a **shared burst pool** that works because spikes are rare and do not happen together. This is called statistical multiplexing (many users share spare capacity). Suppose only a few teams spike at once, and each needs 19 times its normal size as extra capacity. Then you size the pool for those few, not for all 300.
+The promise of 20 times cannot mean reserving 20 times for each of 300 teams. That would make the fleet many times bigger. It must mean a **shared burst pool** that works because spikes are rare and do not happen together.
+
+This is called statistical multiplexing (many users share spare capacity). Suppose only a few teams spike at once, and each needs 19 times its normal size as extra capacity. Then you size the pool for those few, not for all 300.
 
 **How to prove it:** for the incident, get:
 
@@ -841,7 +849,9 @@ Start with the numbers.
 
 End-to-end capacity is the smallest value, across all tiers, of capacity ÷ visits per order. A FIX order (FIX is a standard trading message format) usually creates several messages: the order, an acknowledgement and one or more execution reports. So the gateway receives several times the order rate.
 
-The real limit here is a **deadline**, not a rate. Orders must reach the trading venue before its closing time. If any tier is slower than the arrival rate, a backlog builds. That backlog must clear before the closing time, or orders miss the close. So for each tier the model asks: does the queue from the burst clear before the deadline?
+The real limit here is a **deadline**, not a rate. Orders must reach the trading venue before its closing time. If any tier is slower than the arrival rate, a backlog builds.
+
+That backlog must clear before the closing time, or orders miss the close. So for each tier the model asks: does the queue from the burst clear before the deadline?
 
 Vendor tiers add another problem. Their capacity is set by the contract. Suppose the limit is 500 messages a second per FIX session (illustrative). No amount of scaling on your side changes that.
 
@@ -956,7 +966,9 @@ Where the analogy fails: a receptionist can see the crowd outside. A closed load
 
 In a closed model, a fixed number of users repeat a loop: send, wait for the answer, think, send again. Throughput is X = N ÷ (R + Z). N is the number of users, R the response time and Z the think time (the pause between actions).
 
-With 5,000 users, no think time and R = 0.24 s, the test sends about 20,800 requests a second. The problem is what happens when the system slows. If R rises to 1 second, the same 5,000 users can send only 5,000 a second. **The load generator slows down exactly when the system is struggling.** So there can never be more than 5,000 requests in progress. The test measured a system that its own load generator was protecting.
+With 5,000 users, no think time and R = 0.24 s, the test sends about 20,800 requests a second. The problem is what happens when the system slows. If R rises to 1 second, the same 5,000 users can send only 5,000 a second.
+
+**The load generator slows down exactly when the system is struggling.** So there can never be more than 5,000 requests in progress. The test measured a system that its own load generator was protecting.
 
 Real fans are an open system. When they arrive depends on the sale's opening time, not on your response time. An illustrative example:
 
@@ -1005,7 +1017,9 @@ rate(30000/sec) pause(1 min)
 | Open | Public launches, ticket sales, APIs called by many clients | Needs many load generators. It can overload the system, on purpose. |
 | Open with retries and abandonment | Behaves like real fans | More modelling work. Tune it using logs. |
 
-**Where this stops working:** a pure open model ignores feedback. Real fans give up when the wait is long, and a waiting room changes what they do. Once a waiting room is in front of the API, the API receives a controlled flow, similar to a closed model. Then test the two parts separately: open arrivals into the waiting room, and controlled admission behind it.
+**Where this stops working:** a pure open model ignores feedback. Real fans give up when the wait is long, and a waiting room changes what they do. Once a waiting room is in front of the API, the API receives a controlled flow, similar to a closed model.
+
+Then test the two parts separately: open arrivals into the waiting room, and controlled admission behind it.
 
 **Edge cases and exceptions:**
 
@@ -1162,7 +1176,9 @@ flowchart LR
 | Replay with cohort swap | More load with real shapes | Engineering work, and still not exact |
 | Dedicated read replica | The live path is protected | Costs money, and the replica may lag during the test |
 
-**Where this stops working:** the new service's limit may be a shared global store, not the cell. Then cell concentration will not find it. You must test that store at 3 times directly, in a planned time window, with live traffic given priority. Or create the launch-size store first and test it before any user depends on it.
+**Where this stops working:** the new service's limit may be a shared global store, not the cell. Then cell concentration will not find it. You must test that store at 3 times directly, in a planned time window, with live traffic given priority.
+
+Or create the launch-size store first and test it before any user depends on it.
 
 **Edge cases and exceptions:**
 
@@ -1194,7 +1210,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-Thirty passing tests do not add up to one end-to-end result. Each team replaced the shared parts with fakes (stubs) that answer at once and never run out of capacity. So the tests removed exactly the limits that fail on payday: mainframe MIPS, fraud engine delay and queues in shared middleware. Their latency results cannot be added either, because percentiles do not add.
+Thirty passing tests do not add up to one end-to-end result. Each team replaced the shared parts with fakes (stubs) that answer at once and never run out of capacity. So the tests removed exactly the limits that fail on payday: mainframe MIPS, fraud engine delay and queues in shared middleware.
+
+Their latency results cannot be added either, because percentiles do not add.
 
 Regulators ask for this evidence directly.
 
@@ -1289,7 +1307,9 @@ Evidence pack, per test run
 - Some healthy people are sent for more tests.
 - A patient whose pressure has risen 25%, but is still under the limit, is missed.
 
-A good doctor takes three readings, compares them with your history and checks other signs. In testing, these are repeated runs, a baseline (a normal result to compare with) and server-side metrics. Where the analogy fails: you cannot copy a patient. But you can run the old and new build side by side in the same hour, which is a stronger test than any clinic can do.
+A good doctor takes three readings, compares them with your history and checks other signs. In testing, these are repeated runs, a baseline (a normal result to compare with) and server-side metrics. Where the analogy fails: you cannot copy a patient.
+
+But you can run the old and new build side by side in the same hour, which is a stronger test than any clinic can do.
 
 #### Architectural answer
 
@@ -1765,7 +1785,9 @@ The drill met its recovery time target but missed the target that really matters
 - With empty connection pools, thousands of TLS and database handshakes happen at once. This can reach the server's connection limit.
 - Runtime JIT (compiling code) and dependencies (HSM sessions, payment scheme gateways) warm up using live payments.
 
-**The deadline is shorter than it looks.** Regulation (EU) 2024/886 requires the money to arrive within 10 seconds. The SCT Inst rulebook (the euro instant payment rules) gives the payer's PSP (payment service provider), the payee's PSP and the clearing system **9 seconds in total**. The processor gets only a part of that. So with a 3.5-second p99, the slowest payments go over budget once network and other parties are added.
+**The deadline is shorter than it looks.** Regulation (EU) 2024/886 requires the money to arrive within 10 seconds. The SCT Inst rulebook (the euro instant payment rules) gives the payer's PSP (payment service provider), the payee's PSP and the clearing system **9 seconds in total**.
+
+The processor gets only a part of that. So with a 3.5-second p99, the slowest payments go over budget once network and other parties are added.
 
 **How to prove it:** on one timeline from the drill, plot pending pod count, node count, cache hit ratio, new database connections per second and p99.
 
@@ -2445,7 +2467,9 @@ The board is green because every team answers a different question, and none of 
 - **Measurement is in the wrong place.** Teams time their own code, after the request has already waited in a gateway or a pool. The customer's wait is in nobody's number.
 - **Percentiles cannot be added up.** You cannot average 900 p99 values into one board number. So the report counts "APIs that meet their own target", which is always green by design.
 
-**How to prove it:** take the five journeys with the most complaints. Use the edge access logs (Front Door logs the time of each request; its built-in metrics give only average, minimum and maximum, so use the logs). Work out the share of requests slower than 1 second for each hour, and plot it next to the number of complaints. Put the teams' reported numbers for the same journeys beside it. That difference is the business case.
+**How to prove it:** take the five journeys with the most complaints. Use the edge access logs (Front Door logs the time of each request; its built-in metrics give only average, minimum and maximum, so use the logs).
+
+Work out the share of requests slower than 1 second for each hour, and plot it next to the number of complaints. Put the teams' reported numbers for the same journeys beside it. That difference is the business case.
 
 **2. Production architectural fix**
 
@@ -2519,7 +2543,9 @@ Three effects add together.
 - **Slow tails combine.** Suppose each of the 11 calls goes over its own p99 1% of the time, independently. Then 1 − 0.99^11 ≈ 10.5% of checkouts hit at least one call slower than that call's p99. So checkout's p99 depends on roughly each service's **p99.9** (0.99^(1/11) ≈ 0.9991). A team's 150 ms p99 says nothing about its p99.9, which may well be 600 ms.
 - **Nobody owns the gaps.** Each team measures time on the server side. Waiting for a client connection pool, retries (a 150 ms timeout plus one retry costs over 300 ms), gateway queues and calls between zones are not inside anyone's measured time.
 
-**How to prove it:** take the slowest 1% of checkout traces. Split each into the parts on the critical path (the chain that decides total time). For every call, compare the caller's client span (timed section) with the called service's server span. The difference is network, pool waiting and retries. Expect a few calls at their p99.9 plus gap time, not one slow service.
+**How to prove it:** take the slowest 1% of checkout traces. Split each into the parts on the critical path (the chain that decides total time). For every call, compare the caller's client span (timed section) with the called service's server span.
+
+The difference is network, pool waiting and retries. Expect a few calls at their p99.9 plus gap time, not one slow service.
 
 **2. Production architectural fix**
 
@@ -2596,7 +2622,9 @@ The SLO watches a percentile that cannot see the problem, over a time window tha
 - **Timing matters.** Stalls are not random. They happen when message rates jump, after a price moves. That is exactly when members are racing for fills (completed trades). So a p99.99 over the whole day makes the harm in the important seconds look too small.
 - **The measurement may be wrong too.** If the gateway records the time in software after it takes a message off the queue, a stall also delays the timestamp. So the stall is recorded as shorter than it was (coordinated omission). Histogram buckets of 1 ms cannot measure a 40 µs p99 at all.
 
-**How to prove it:** record hardware timestamps at the incoming and outgoing network cards (NICs), or with a network tap that adds timestamps. Calculate the time from wire in to wire out for each message. Then compare each spike over 1 ms with per-core counters at the same moment: context switches, interrupts, page faults, memory clean-up or allocation events, and the incoming packet rate.
+**How to prove it:** record hardware timestamps at the incoming and outgoing network cards (NICs), or with a network tap that adds timestamps. Calculate the time from wire in to wire out for each message.
+
+Then compare each spike over 1 ms with per-core counters at the same moment: context switches, interrupts, page faults, memory clean-up or allocation events, and the incoming packet rate.
 
 **2. Production architectural fix**
 
@@ -2746,7 +2774,9 @@ This is a shared resource problem (everyone uses it, nobody protects it), with a
 - **The feed budget has no owner.** Feed load time is the total of many teams' parts of the critical path. Each team's SLO measures its own service. So all 200 can be green while the feed gets 78% slower.
 - **No result means no trade-off.** If milliseconds have no price, every feature that adds 2 ms is free for the team that ships it, and everyone pays.
 
-**How to prove it:** use traces to split today's p99 feed load by the team that owns each part of the critical path. Compare it with the same split a year ago. The differences form a list of who added what. Usually 15 to 20 teams cause most of the growth. Some of the growth comes from demand (bigger feeds), not from code.
+**How to prove it:** use traces to split today's p99 feed load by the team that owns each part of the critical path. Compare it with the same split a year ago. The differences form a list of who added what.
+
+Usually 15 to 20 teams cause most of the growth. Some of the growth comes from demand (bigger feeds), not from code.
 
 **2. Production architectural fix**
 
@@ -2894,7 +2924,9 @@ Both failures come from one design. The baseline asks "is this number unusual fo
 - **The missed Tuesday problem.** At night there is little traffic. A p99 over a few hundred requests varies a lot, so the allowed band is wide. Learn also notes that limits are calculated from the last 10 days, and slow changes in behaviour probably will not raise an alert. After nine days, the regression *is* the baseline.
 - **No release information.** Nothing compared the hours after the deployment with similar hours before it.
 
-**How to prove it:** plot p99 for each endpoint, hour by hour over five weeks, with deployment markers on top. Next to it, plot the server work for each request (CPU milliseconds, database calls). The Tuesday release shows a jump in work per request while load stays flat. Saturday shows a change in load and mix, while work per request stays flat.
+**How to prove it:** plot p99 for each endpoint, hour by hour over five weeks, with deployment markers on top. Next to it, plot the server work for each request (CPU milliseconds, database calls). The Tuesday release shows a jump in work per request while load stays flat.
+
+Saturday shows a change in load and mix, while work per request stays flat.
 
 **Worked example:** use the illustrative numbers from the follow-up: a p99 of 300 ms that rose 35% to 405 ms. When limits are computed from the last 10 days, the regression slowly takes over the history:
 
@@ -3055,7 +3087,9 @@ There are two problems: a contract that gives no power, and a design that puts t
 - **No agreed measurement points.** The vendor measures where requests arrive at its side. The bank measures where they leave its side. The difference (network distance, TLS setup, reusing connections) belongs to nobody.
 - **The real question:** should a balance query go to the official record (book of record) at all, while the user waits? Most balance reads do not need to.
 
-**How to prove it:** send test requests from the bank's side of the private connection. Split the 450 ms into network round trips, TLS and connection setup, and vendor processing. Use a vendor server-timing header if there is one. Pass the W3C `traceparent` header so both sides can join their traces. If a third of the time is network or handshakes, part of the gap is the bank's job to fix.
+**How to prove it:** send test requests from the bank's side of the private connection. Split the 450 ms into network round trips, TLS and connection setup, and vendor processing. Use a vendor server-timing header if there is one.
+
+Pass the W3C `traceparent` header so both sides can join their traces. If a third of the time is network or handshakes, part of the gap is the bank's job to fix.
 
 **Worked example:** split the 300 ms mobile budget. Only 300 ms and 450 ms come from the question:
 
@@ -3166,7 +3200,9 @@ Fan-out means one request calls many services at once. A shard is one slice of t
 
 So anything that slows any one shard (garbage collection, data compaction, a noisy neighbour) sets the feed's latency. A well-known paper on tail latency at large scale says the same: if 1 server in 100 is slow, a request that uses 100 servers is slow 63% of the time.
 
-**How to prove it:** record the latency of each shard for every feed request, as span events or one detailed event. Check that the slowest shard explains the feed time. Also check that the slow shard is different from request to request (random slowness). If it is always the same one (a hot shard), you need to rebalance data instead.
+**How to prove it:** record the latency of each shard for every feed request, as span events or one detailed event. Check that the slowest shard explains the feed time. Also check that the slow shard is different from request to request (random slowness).
+
+If it is always the same one (a hot shard), you need to rebalance data instead.
 
 **2. Production architectural fix**
 
@@ -3244,7 +3280,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-A CPU limit is not a speed limit. It is an amount of CPU time that refills every period. Linux CFS (the Completely Fair Scheduler) bandwidth control gives the container a quota for each 100 ms period, counted across **all** its threads. A 2-CPU limit means 200 ms of CPU time in each 100 ms of real time.
+A CPU limit is not a speed limit. It is an amount of CPU time that refills every period. Linux CFS (the Completely Fair Scheduler) bandwidth control gives the container a quota for each 100 ms period, counted across **all** its threads.
+
+A 2-CPU limit means 200 ms of CPU time in each 100 ms of real time.
 
 - With 40 threads ready to run at once, the pod uses the 200 ms quota in **5 ms** of real time. It is then frozen for the other **95 ms**, even if the server (node) has free cores.
 - Average use is 35% of the limit (about 70 ms of CPU per period). But it arrives in bursts. A measure averaged over a minute hides the bursts. The throttle counters (which count pauses) do not.
@@ -3619,7 +3657,9 @@ So measure the period and its **phase** (which second it starts). Find which spa
 | Scheduled job, for example a per-minute CronJob | Starts at second 0 of the clock. Shared database or queue latency rises. |
 | Connection recycling | `http.client.open_connections` drops, and there are new TLS handshakes |
 
-DNS needs a careful look. A pod's DNS resolver uses `ndots:5`. So an outside name with fewer dots is first tried with each search domain added, which creates many more queries. When a 60-second record expires in a shared cache, every client looks it up again at the same time. Learn notes that Azure's DNS limits the query rate for each VM. A dropped query then waits for the resolver's retry timer.
+DNS needs a careful look. A pod's DNS resolver uses `ndots:5`. So an outside name with fewer dots is first tried with each search domain added, which creates many more queries.
+
+When a 60-second record expires in a shared cache, every client looks it up again at the same time. Learn notes that Azure's DNS limits the query rate for each VM. A dropped query then waits for the resolver's retry timer.
 
 **Worked example:** work out how many requests are affected, using the question's numbers.
 
@@ -3940,7 +3980,9 @@ The architecture board decides, using **cost per p99 millisecond**. That is each
 
 <details><summary>Answer</summary>
 
-**The search p99.** Waiting for all 40 shards means the search p99 is the shard percentile q where q^40 = 0.99. That gives q ≈ 0.99975. That is beyond the shard p99.9, so the search p99 is above 110 ms. Even normal queries suffer: 1 − 0.99^40 ≈ 33% wait for at least one shard slower than 20 ms.
+**The search p99.** Waiting for all 40 shards means the search p99 is the shard percentile q where q^40 = 0.99. That gives q ≈ 0.99975. That is beyond the shard p99.9, so the search p99 is above 110 ms.
+
+Even normal queries suffer: 1 − 0.99^40 ≈ 33% wait for at least one shard slower than 20 ms.
 
 **Where 110 ms comes from:**
 
@@ -4107,7 +4149,9 @@ Neither rule says "write to a remote place before you confirm the order". They n
 
 Background (asynchronous) designs move the effort from delay into operations and audit evidence. PTP master clocks and network taps are an equipment cost at each site.
 
-**Where this stops working:** the regulator or the firm's own policy may clearly require the remote write before confirmation. Then you have no choice about the design. Instead, shorten the distance: put a copied, add-only store in the same data centre near the exchange. The waiting write then costs tens of microseconds, and you copy to the remote site in the background.
+**Where this stops working:** the regulator or the firm's own policy may clearly require the remote write before confirmation. Then you have no choice about the design. Instead, shorten the distance: put a copied, add-only store in the same data centre near the exchange.
+
+The waiting write then costs tens of microseconds, and you copy to the remote site in the background.
 
 **Edge cases and exceptions:**
 
@@ -4185,7 +4229,9 @@ So the options that keep the smaller scope are the first three. Placing the vaul
 - **Hosted fields** limit how you style and check the card form. They also make the browser page a security control, and you must keep evidence that it is protected from script attacks.
 - **Running checkout steps in parallel** means you need actions to undo work when the card fails, such as releasing reserved stock.
 
-**Where this stops working:** the business may need to run card logic itself, for example its own routing that reads which bank issued the card, across many providers. Then card data must reach your services. So you cannot keep the small scope. You need a well separated cardholder data environment, and placing the vault yourself becomes the right answer.
+**Where this stops working:** the business may need to run card logic itself, for example its own routing that reads which bank issued the card, across many providers. Then card data must reach your services.
+
+So you cannot keep the small scope. You need a well separated cardholder data environment, and placing the vault yourself becomes the right answer.
 
 **Edge cases and exceptions:**
 
@@ -4226,7 +4272,9 @@ Splitting one pool loses three benefits of size (economies of scale) at once.
 - **Spare capacity.** Peaks in a smaller pool are relatively bigger, because variation grows roughly with the square root of load, not in a straight line. Each of three pools needs a larger share of spare capacity than one pool.
 - **Fixed costs.** Three of every model server, index and control plane, each underused outside peak.
 
-Note what the law asks. Neither the GDPR nor India's DPDP Act, as passed, is a general law requiring all data to stay in the country. The strict in-region rule here comes from the stated regulatory and contract promises. Treat those as the limit, and let the lawyers and the DPO (data protection officer) define exactly which data it covers.
+Note what the law asks. Neither the GDPR nor India's DPDP Act, as passed, is a general law requiring all data to stay in the country. The strict in-region rule here comes from the stated regulatory and contract promises.
+
+Treat those as the limit, and let the lawyers and the DPO (data protection officer) define exactly which data it covers.
 
 **2. Production architectural fix**
 
@@ -4294,7 +4342,9 @@ Note what the law asks. Neither the GDPR nor India's DPDP Act, as passed, is a g
 
 **1. Root cause / core challenge**
 
-Teams find out about performance at the end instead of designing for it. A diagram shows boxes and arrows, but no arrival rate, percentile, data size or limit of a dependency. So the first real evidence is the load test two weeks before launch. By then the only options are to delay or to launch with poor performance. 9 out of 14 is 64% of major launches.
+Teams find out about performance at the end instead of designing for it. A diagram shows boxes and arrows, but no arrival rate, percentile, data size or limit of a dependency. So the first real evidence is the load test two weeks before launch.
+
+By then the only options are to delay or to launch with poor performance. 9 out of 14 is 64% of major launches.
 
 There are three gaps:
 
@@ -4384,7 +4434,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A sidecar mesh puts **two proxies on every hop**: one next to the caller and one next to the called service. Each one ends and restarts the mTLS connection (mutual TLS, where both sides prove who they are). In a typical (p50) case, this usually costs much less than a millisecond. The 2–4 ms the teams see at p99 usually comes from causes that can be avoided:
+A sidecar mesh puts **two proxies on every hop**: one next to the caller and one next to the called service. Each one ends and restarts the mTLS connection (mutual TLS, where both sides prove who they are).
+
+In a typical (p50) case, this usually costs much less than a millisecond. The 2–4 ms the teams see at p99 usually comes from causes that can be avoided:
 
 - **Throttled sidecars.** CPU limits are too low for bursts (see [Q193](#perf-m04/h-q193-cpu-limit-throttling-at-35-percent-use)).
 - **Full access logs and monitoring data** for every request.
@@ -4537,7 +4589,9 @@ flowchart LR
 | Length-class queues and ageing | Long videos no longer block short ones | More queues to run |
 | Scheduled GPU pre-scale | Capacity is ready at peak | You pay for idle GPUs if the forecast is too high |
 
-**Where this stops working:** a regulator may require a particular deep analysis on every upload, so you cannot skip Tier 2 for any of them. Then the only options are more capacity, better use of each GPU and running at the same time as transcoding. Cost then grows in line with uploads, and the business case must pay for it.
+**Where this stops working:** a regulator may require a particular deep analysis on every upload, so you cannot skip Tier 2 for any of them. Then the only options are more capacity, better use of each GPU and running at the same time as transcoding.
+
+Cost then grows in line with uploads, and the business case must pay for it.
 
 **Edge cases and exceptions:**
 
@@ -4660,7 +4714,9 @@ See [Q201](#perf-m04/h-q201-hsm-signing-caps-month-end-payment-throughput) and [
 
 <details><summary>Answer</summary>
 
-The transaction log fills up first. Azure SQL limits how fast each database can write its log. Learn's tables give General Purpose 50 MiB/s and Business Critical standard-series 96 MiB/s from 8 vCores upwards. So above that size, more vCores buy more CPU, not more log speed. Carts, sessions, reservations and orders all become log bytes on one primary database.
+The transaction log fills up first. Azure SQL limits how fast each database can write its log. Learn's tables give General Purpose 50 MiB/s and Business Critical standard-series 96 MiB/s from 8 vCores upwards.
+
+So above that size, more vCores buy more CPU, not more log speed. Carts, sessions, reservations and orders all become log bytes on one primary database.
 
 To prove it: `avg_log_write_percent` stays near 100 in `sys.dm_db_resource_stats` while CPU is moderate, and `LOG_RATE_GOVERNOR` waits are the largest in the wait statistics. See [Q157](#perf-m04/h-q157-designer-drop-exhausts-sql-log-throughput-first).
 
@@ -4670,7 +4726,9 @@ To prove it: `avg_log_write_percent` stays near 100 in `sys.dm_db_resource_stats
 
 <details><summary>Answer</summary>
 
-1.09^12 ≈ 2.81, so this year's peak is about 112,000 a second. Each hub is limited by its partitions to 32 × 1,000 = 32,000 a second (a namespace's 40 TUs would allow 40,000). So you need 112,000 ÷ 32,000 = 3.5, rounded up to four hubs in separate namespaces. That gives 128,000 a second and 128 consumers. This is only about 14% spare, so also send only metadata and a reference to the stored file, never the image bytes. Standard cannot change the number of partitions after creation. See [Q163](#perf-m04/h-q163-forecasting-uploads-past-a-fixed-partition-count).
+1.09^12 ≈ 2.81, so this year's peak is about 112,000 a second. Each hub is limited by its partitions to 32 × 1,000 = 32,000 a second (a namespace's 40 TUs would allow 40,000). So you need 112,000 ÷ 32,000 = 3.5, rounded up to four hubs in separate namespaces.
+
+That gives 128,000 a second and 128 consumers. This is only about 14% spare, so also send only metadata and a reference to the stored file, never the image bytes. Standard cannot change the number of partitions after creation. See [Q163](#perf-m04/h-q163-forecasting-uploads-past-a-fixed-partition-count).
 
 </details>
 
@@ -4678,7 +4736,11 @@ To prove it: `avg_log_write_percent` stays near 100 in `sys.dm_db_resource_stats
 
 <details><summary>Answer</summary>
 
-The load generator fills up first. Linux's default local port range, 32768 to 60999, gives about 28,200 ports for each source IP to one destination IP and port. So 21 engines with one IP each stop near 600,000 connections. Engine CPU at 95% confirms it. Use half the connections per engine and twice the engines. If the flat line moves, the generator was the limit. Mark any run with an engine above 75% CPU as invalid, not failed. See [Q171](#perf-m04/h-q171-load-generators-saturate-before-the-service).
+The load generator fills up first. Linux's default local port range, 32768 to 60999, gives about 28,200 ports for each source IP to one destination IP and port. So 21 engines with one IP each stop near 600,000 connections.
+
+Engine CPU at 95% confirms it. Use half the connections per engine and twice the engines. If the flat line moves, the generator was the limit.
+
+Mark any run with an engine above 75% CPU as invalid, not failed. See [Q171](#perf-m04/h-q171-load-generators-saturate-before-the-service).
 
 </details>
 
@@ -4686,7 +4748,11 @@ The load generator fills up first. Linux's default local port range, 32768 to 60
 
 <details><summary>Answer</summary>
 
-Keep warm capacity ready. A cold standby that scales automatically takes 20 to 30 minutes to get back to the SLO. But the scheme gives the payer's PSP, the payee's PSP and the clearing system only 9 seconds in total. Placeholder pods at PriorityClass -10 plus zonal on-demand capacity reservations get there in about 2 to 5 minutes. You pay pay-as-you-go prices for the reservations whether you use them or not. Active-active, sized for 100%, is ready in seconds, at about double the compute. Measure time to SLO, not time to move traffic. See [Q175](#perf-m04/h-q175-cold-secondary-region-breaks-the-instant-payment-deadline).
+Keep warm capacity ready. A cold standby that scales automatically takes 20 to 30 minutes to get back to the SLO. But the scheme gives the payer's PSP, the payee's PSP and the clearing system only 9 seconds in total.
+
+Placeholder pods at PriorityClass -10 plus zonal on-demand capacity reservations get there in about 2 to 5 minutes. You pay pay-as-you-go prices for the reservations whether you use them or not. Active-active, sized for 100%, is ready in seconds, at about double the compute.
+
+Measure time to SLO, not time to move traffic. See [Q175](#perf-m04/h-q175-cold-secondary-region-breaks-the-instant-payment-deadline).
 
 </details>
 
@@ -4694,7 +4760,9 @@ Keep warm capacity ready. A cold standby that scales automatically takes 20 to 3
 
 <details><summary>Answer</summary>
 
-Every write goes to the single write region, whatever the SDK's preferred region list says. So each European post crosses the Atlantic and back. In the drill, p99 rose from 15 ms to 180 ms. The read region with the next failover priority became the write region, because nobody ranked the regions by where the writers are. In a real outage, service-managed failover can take an hour or more. Give a second European region failover priority 1, or move posts to multi-region writes. See [Q177](#perf-m04/h-q177-write-region-failover-moves-european-writes-abroad).
+Every write goes to the single write region, whatever the SDK's preferred region list says. So each European post crosses the Atlantic and back. In the drill, p99 rose from 15 ms to 180 ms.
+
+The read region with the next failover priority became the write region, because nobody ranked the regions by where the writers are. In a real outage, service-managed failover can take an hour or more. Give a second European region failover priority 1, or move posts to multi-region writes. See [Q177](#perf-m04/h-q177-write-region-failover-moves-european-writes-abroad).
 
 </details>
 
@@ -4702,7 +4770,9 @@ Every write goes to the single write region, whatever the SDK's preferred region
 
 <details><summary>Answer</summary>
 
-The error budget is used up very fast. Thirty days at 100 a second is about 259 million payments, so the 0.05% budget allows about 130,000 slow ones. Three hours at 100 a second is 1.08 million slow payments. That is about eight months of budget in one afternoon, a burn rate of 2,000 times. But if the impact tolerance counts only failed payments, its timer never starts. The fix is to define a disrupted minute using latency too, for example over 10 seconds. See [Q186](#perf-m04/h-q186-latency-slos-versus-regulatory-impact-tolerances).
+The error budget is used up very fast. Thirty days at 100 a second is about 259 million payments, so the 0.05% budget allows about 130,000 slow ones. Three hours at 100 a second is 1.08 million slow payments.
+
+That is about eight months of budget in one afternoon, a burn rate of 2,000 times. But if the impact tolerance counts only failed payments, its timer never starts. The fix is to define a disrupted minute using latency too, for example over 10 seconds. See [Q186](#perf-m04/h-q186-latency-slos-versus-regulatory-impact-tolerances).
 
 </details>
 
@@ -4710,7 +4780,11 @@ The error budget is used up very fast. Thirty days at 100 a second is about 259 
 
 <details><summary>Answer</summary>
 
-Balance the calls on the client. One connection can carry at most streams ÷ latency. A ClusterIP Service ties each connection to one pod, so a few inventory pods are very busy while the average looks idle. Raising `MaxStreamsPerConnection` hides the uneven load. It also causes competition when writing and TCP head-of-line blocking, and Learn advises against it. Use a headless Service, a `dns:///` address with the `round_robin` policy and a regular DNS refresh. Then calls spread evenly with no proxy step. See [Q196](#perf-m04/h-q196-single-grpc-connection-queues-pricing-calls).
+Balance the calls on the client. One connection can carry at most streams ÷ latency. A ClusterIP Service ties each connection to one pod, so a few inventory pods are very busy while the average looks idle.
+
+Raising `MaxStreamsPerConnection` hides the uneven load. It also causes competition when writing and TCP head-of-line blocking, and Learn advises against it. Use a headless Service, a `dns:///` address with the `round_robin` policy and a regular DNS refresh.
+
+Then calls spread evenly with no proxy step. See [Q196](#perf-m04/h-q196-single-grpc-connection-queues-pricing-calls).
 
 </details>
 
@@ -4718,7 +4792,9 @@ Balance the calls on the client. One connection can carry at most streams ÷ lat
 
 <details><summary>Answer</summary>
 
-15,000 a minute is 250 a second. By Little's law, 250 × 540 seconds is about 135,000 uploads in the pipeline, compared with about 5,000 at the old 20 seconds. Scanning needs 250 × 8 = 2,000 GPU-seconds of work every second, which is 2,000 busy slots. At a 70% target, provide 2,000 ÷ 0.7, about 2,900. Checking in tiers lowers this cost for most uploads, because only the uncertain share needs the deep model. See [Q207](#perf-m04/h-q207-mandatory-content-scanning-backs-up-publishing).
+15,000 a minute is 250 a second. By Little's law, 250 × 540 seconds is about 135,000 uploads in the pipeline, compared with about 5,000 at the old 20 seconds. Scanning needs 250 × 8 = 2,000 GPU-seconds of work every second, which is 2,000 busy slots.
+
+At a 70% target, provide 2,000 ÷ 0.7, about 2,900. Checking in tiers lowers this cost for most uploads, because only the uncertain share needs the deep model. See [Q207](#perf-m04/h-q207-mandatory-content-scanning-backs-up-publishing).
 
 </details>
 

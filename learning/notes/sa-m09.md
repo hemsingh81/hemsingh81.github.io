@@ -38,7 +38,9 @@ This page has the full answers to Module 9 of the [Solution Architect Interview 
 - [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG).
 - [Module 8 answers](#sa-m08) (AI agents and Responsible AI).
 
-Runtime behaviour, default values and setting names were checked against Microsoft Learn and official .NET documentation in December 2026. The pages used are listed under Sources. Defaults change between .NET versions. Anything that could not be confirmed is marked "check the current docs". Code marked "shape only" shows the idea, not a tested API call. All companies and numbers in the questions are made up.
+Runtime behaviour, default values and setting names were checked against Microsoft Learn and official .NET documentation in December 2026. The pages used are listed under Sources. Defaults change between .NET versions.
+
+Anything that could not be confirmed is marked "check the current docs". Code marked "shape only" shows the idea, not a tested API call. All companies and numbers in the questions are made up.
 
 ## How each answer is built
 
@@ -276,14 +278,18 @@ public async Task<ClaimSummary> GetSummaryAsync(CancellationToken ct = default)
 
 **1. Root cause / core challenge**
 
-A `TaskCompletionSource` (TCS) is an object that you complete by hand to finish a task. By default, it can run the waiting code **at once, on the thread that completes it**. Here that thread is the price feed's callback thread. It also completes the task while holding the order book lock, a `SemaphoreSlim(1)`. So the feed thread:
+A `TaskCompletionSource` (TCS) is an object that you complete by hand to finish a task. By default, it can run the waiting code **at once, on the thread that completes it**. Here that thread is the price feed's callback thread.
+
+It also completes the task while holding the order book lock, a `SemaphoreSlim(1)`. So the feed thread:
 
 1. takes the book lock;
 2. calls `tcs.SetResult(tick)`;
 3. runs the waiting pricing code right there, which reaches a blocking `_bookLock.Wait()`;
 4. waits forever for a permit (a free slot) that it already holds. `SemaphoreSlim` has no owner and does not let the same thread enter twice. A `lock` would have let it in again silently, and damaged the order book data instead.
 
-The freeze happens only "sometimes". The code runs on the feed thread only if it started waiting before the task completed, and that happens more often under load. It lasts "minutes" because the wait has a long timeout, or a watchdog (a monitor process) restarts the feed in the end. During that time no price ticks (updates) arrive. So customers get old currency exchange (FX) prices.
+The freeze happens only "sometimes". The code runs on the feed thread only if it started waiting before the task completed, and that happens more often under load. It lasts "minutes" because the wait has a long timeout, or a watchdog (a monitor process) restarts the feed in the end.
+
+During that time no price ticks (updates) arrive. So customers get old currency exchange (FX) prices.
 
 How to prove it:
 
@@ -357,9 +363,13 @@ void OnFeedTick(Tick tick)               // runs on the vendor's feed thread
 
 A `SemaphoreSlim` is a counter of free slots (permits), not a lock with an owner. You must call `Release()` exactly once for each successful acquire (take), and nothing forces this.
 
-The code takes a permit and then calls the partner. When all goes well, it releases at the end. But an `OperationCanceledException` skips that line. The cancel can come from a client disconnect, an `HttpClient` timeout or a cancelled request token. It happens after the permit is taken, during the partner call. Each time, one permit is lost for ever.
+The code takes a permit and then calls the partner. When all goes well, it releases at the end. But an `OperationCanceledException` skips that line.
 
-20 permits over about six days is about 3.3 lost permits a day per pod. That is a rare path. It usually happens only when the partner is so slow that callers give up. When `CurrentCount` reaches 0, every `WaitAsync()` with no timeout waits for ever. A restart creates a new semaphore, so only a restart clears it.
+The cancel can come from a client disconnect, an `HttpClient` timeout or a cancelled request token. It happens after the permit is taken, during the partner call. Each time, one permit is lost for ever.
+
+20 permits over about six days is about 3.3 lost permits a day per pod. That is a rare path. It usually happens only when the partner is so slow that callers give up.
+
+When `CurrentCount` reaches 0, every `WaitAsync()` with no timeout waits for ever. A restart creates a new semaphore, so only a restart clears it.
 
 The opposite bug is just as common. If `WaitAsync(ct)` is *inside* the `try`, a cancel before the acquire still runs `Release()` in `finally`. That silently adds permits above 20 and overloads the partner.
 
@@ -499,7 +509,11 @@ public async Task ApplyAsync(Guid player, Change c, CancellationToken ct)
 
 **1. Root cause / core challenge**
 
-The proposal treats only the sign of the problem. `Task.Run` around a blocking call does not remove the blocking. It moves it to another thread pool thread. Learn's ASP.NET Core guidance is very clear. Don't call `Task.Run` and await it at once. Don't use it to make a synchronous API asynchronous. It says: "Even if the scheduled code would block a thread, `Task.Run` does not prevent that."
+The proposal treats only the sign of the problem. `Task.Run` around a blocking call does not remove the blocking. It moves it to another thread pool thread.
+
+Learn's ASP.NET Core guidance is very clear. Don't call `Task.Run` and await it at once. Don't use it to make a synchronous API asynchronous.
+
+It says: "Even if the scheduled code would block a thread, `Task.Run` does not prevent that."
 
 A minimum of 2,000 threads hides starvation by paying for it in advance:
 
@@ -562,7 +576,9 @@ It is fine to stay synchronous for paths with little traffic, such as nightly ba
 
 This is **ReDoS** (regular expression denial of service). An attacker makes a regular expression (regex) run for a very long time through catastrophic backtracking (trying a huge number of ways to match).
 
-Take a pattern such as `^([A-Z0-9]+-?)+$`. It has a repeat inside a repeat (nested quantifier), with an optional separator. For an input like `AAAA…A!`, the engine can split the run of letters between the inner and outer loops in a huge number of ways. The number grows exponentially. It tries every split before it decides there is no match. Learn warns that an input that almost matches can make a regex seem to stop responding "over the course of hours or even days".
+Take a pattern such as `^([A-Z0-9]+-?)+$`. It has a repeat inside a repeat (nested quantifier), with an optional separator. For an input like `AAAA…A!`, the engine can split the run of letters between the inner and outer loops in a huge number of ways.
+
+The number grows exponentially. It tries every split before it decides there is no match. Learn warns that an input that almost matches can make a regex seem to stop responding "over the course of hours or even days".
 
 Three default settings turned this into an outage:
 
@@ -1130,7 +1146,9 @@ await db.SaveChangesAsync(ct);   // both rows or neither
 
 A `[ThreadStatic]` field belongs to a **thread**, not to a **request**. Learn says it simply: each thread has its own copy, and if you read the field on a different thread, you get a different value.
 
-While the repository was synchronous, each request ran on one pool thread, so the bug stayed hidden. Now, each `await` that does not finish at once gives the rest of the method to any free pool thread. That thread's copy still holds the tenant of the last request whose middleware ran on it. Clean-up is wrong too: a `finally` that clears the field may run on another thread and delete someone else's tenant.
+While the repository was synchronous, each request ran on one pool thread, so the bug stayed hidden. Now, each `await` that does not finish at once gives the rest of the method to any free pool thread.
+
+That thread's copy still holds the tenant of the last request whose middleware ran on it. Clean-up is wrong too: a `finally` that clears the field may run on another thread and delete someone else's tenant.
 
 ```mermaid
 sequenceDiagram
@@ -1207,7 +1225,9 @@ public class HrDb(DbContextOptions<HrDb> o, ITenantContext t) : DbContext(o)
 
 Learn's thread safety note for `Dictionary<TKey,TValue>` allows many readers only while nothing changes the dictionary. If you mix reads and writes, you must add your own locking. Two requests that add entries at the same time can damage its internal `buckets`, `entries` and `next` chains (linked lists). This is most likely while the dictionary is growing. A chain can end up pointing back to itself.
 
-On .NET Framework, a lookup that followed such a loop ran for ever: 100% of a core, no exception and so no log. That is the classic picture. **On .NET 10, this picture needs a correction.** The current runtime source code protects every walk along a chain. After more steps than there are entries, it throws `InvalidOperationException` with the message "Operations that change non-concurrent collections must have exclusive access…". So a .NET 10 pod that loops for ever with nothing in the logs usually has one of these causes:
+On .NET Framework, a lookup that followed such a loop ran for ever: 100% of a core, no exception and so no log. That is the classic picture. **On .NET 10, this picture needs a correction.** The current runtime source code protects every walk along a chain.
+
+After more steps than there are entries, it throws `InvalidOperationException` with the message "Operations that change non-concurrent collections must have exclusive access…". So a .NET 10 pod that loops for ever with nothing in the logs usually has one of these causes:
 
 - **A swallowed exception (caught and ignored).** A `catch { }` around the state update, or a loop that retries until it succeeds. Each retry can walk the full number of entries again. With an illustrative 200,000 vehicles, that is 200,000 steps per call before the throw. This repeats for every request that hits the damaged bucket.
 - **Damage without a loop.** Lost updates, duplicate keys or a wrong `Count` make your own loop (`while (!TryAdd…)`) run for ever.
@@ -1265,7 +1285,9 @@ public VehicleState Apply(Telemetry t) =>
 
 **1. Root cause / core challenge**
 
-A hold is "read, check, write": is the seat free, is it already held, is the buyer under the limit? Two holds for one seat must never both succeed. So each event needs **one single order** of writes. Doing writes one at a time is not slow. 20,000 holds a second gives each hold 1 s ÷ 20,000 = **50 µs per hold**. A check and mark in memory takes much less than that. The real risks are elsewhere:
+A hold is "read, check, write": is the seat free, is it already held, is the buyer under the limit? Two holds for one seat must never both succeed. So each event needs **one single order** of writes.
+
+Doing writes one at a time is not slow. 20,000 holds a second gives each hold 1 s ÷ 20,000 = **50 µs per hold**. A check and mark in memory takes much less than that. The real risks are elsewhere:
 
 - **Contention.** Many request threads fight for one lock.
 - **Work inside the locked section.** Logging, I/O or saving while the lock is held.
@@ -1352,7 +1374,11 @@ This is not a cache. It is a list of every search, kept in memory:
 - **The key is in practice new for each click.** The tracking parameter makes each request a new key. So almost no request finds its entry, and every entry is written once and never read again.
 - **Nothing is ever removed (no eviction).** Nothing has a size limit or an expiry time.
 
-The numbers fit. 1.5 GB a day × 30 ⁄ 24 ≈ 1.9 GB of growth by the time the kernel kills the pod. So the container limit is about the normal memory plus that. In a container, Learn says the GC heap hard limit (maximum managed memory) is by default 75% of the container memory limit. So the process dies in one of two ways. It gets an `OutOfMemoryException` at the heap limit. Or the kernel kills it (OOMKill) when heap plus native memory passes the cgroup (container) limit.
+The numbers fit. 1.5 GB a day × 30 ⁄ 24 ≈ 1.9 GB of growth by the time the kernel kills the pod. So the container limit is about the normal memory plus that.
+
+In a container, Learn says the GC heap hard limit (maximum managed memory) is by default 75% of the container memory limit. So the process dies in one of two ways. It gets an `OutOfMemoryException` at the heap limit.
+
+Or the kernel kills it (OOMKill) when heap plus native memory passes the cgroup (container) limit.
 
 To prove it:
 
@@ -1412,13 +1438,17 @@ public sealed class SearchCache
 
 **1. Root cause / core challenge**
 
-`fleet.FleetStatusChanged += OnChanged` stores a delegate (a pointer to a method) that points to the handler instance. It stores it inside an object that lives as long as the process. Learn's weak-event article describes exactly this: subscribing creates a strong reference from the event source to the listener. Unless you remove the handler, the listener lives as long as the source.
+`fleet.FleetStatusChanged += OnChanged` stores a delegate (a pointer to a method) that points to the handler instance. It stores it inside an object that lives as long as the process. Learn's weak-event article describes exactly this: subscribing creates a strong reference from the event source to the listener.
+
+Unless you remove the handler, the listener lives as long as the source.
 
 When the request ends, DI calls `Dispose` on the scoped handler. **Disposing does not remove references.** The singleton can still reach the handler and everything it holds: the `DbContext`, request data and captured values. That gives the 200 MB an hour.
 
 Raising the event is a synchronous loop over the whole list of subscribers. 4 s ÷ 1,000,000 ≈ **4 µs per dead handler**. Each one probably uses a disposed `DbContext` and throws. All of it runs on the thread that raised the event.
 
-Subscribing also gets slower. Delegates cannot be changed. So each `+=` builds a new list of subscribers by copying every entry. Each subscription costs O(n) (time grows with the list size), so the total grows with the square of the count. When many requests subscribe at once, the compiler's compare-exchange loop for simple events can do that copy again.
+Subscribing also gets slower. Delegates cannot be changed. So each `+=` builds a new list of subscribers by copying every entry.
+
+Each subscription costs O(n) (time grows with the list size), so the total grows with the square of the count. When many requests subscribe at once, the compiler's compare-exchange loop for simple events can do that copy again.
 
 Scope validation does not catch this. It finds a singleton that takes a scoped service in its constructor. It does not find a scoped object that subscribes itself while running.
 
@@ -1488,7 +1518,9 @@ public sealed class FleetStatusHub
 
 The leak is not on the GC heap (managed memory). That is why the snapshot looks clean.
 
-To serialise fast, `XmlSerializer` creates a dynamic assembly (code built while the program runs), with IL (.NET intermediate code) that reads and writes the type. Learn's "Dynamically generated assemblies" note says these assemblies are reused **only** for `XmlSerializer(Type)` and `XmlSerializer(Type, String)`. With any other constructor, including `XmlSerializer(Type, XmlRootAttribute)`, "multiple versions of the same assembly are generated and never unloaded". The .NET 10 source code confirms it. That constructor calls `GenerateTempAssembly` every time and creates a new assembly named `Microsoft.GeneratedCode`.
+To serialise fast, `XmlSerializer` creates a dynamic assembly (code built while the program runs), with IL (.NET intermediate code) that reads and writes the type. Learn's "Dynamically generated assemblies" note says these assemblies are reused **only** for `XmlSerializer(Type)` and `XmlSerializer(Type, String)`.
+
+With any other constructor, including `XmlSerializer(Type, XmlRootAttribute)`, "multiple versions of the same assembly are generated and never unloaded". The .NET 10 source code confirms it. That constructor calls `GenerateTempAssembly` every time and creates a new assembly named `Microsoft.GeneratedCode`.
 
 So every SOAP message leaves behind:
 
@@ -1550,7 +1582,9 @@ public static XmlSerializer For(Type type, string root, string ns) =>
 
 The runtime keeps an active timer alive from a global timer queue. That queue holds the callback delegate and its `state`, and through them everything they refer to.
 
-Learn adds a fine point: a `Timer` object that nothing refers to *can* be collected, even while active. In .NET, the public `Timer` wraps an internal object. Its finaliser (clean-up run by the GC) removes the queue entry when the `Timer` itself is collected. So a timer that nobody refers to cleans itself up. The bug here is a **loop of references held by a GC root**:
+Learn adds a fine point: a `Timer` object that nothing refers to *can* be collected, even while active. In .NET, the public `Timer` wraps an internal object. Its finaliser (clean-up run by the GC) removes the queue entry when the `Timer` itself is collected.
+
+So a timer that nobody refers to cleans itself up. The bug here is a **loop of references held by a GC root**:
 
 - the timer queue (a root) → the queue entry → the callback `session.SendHeartbeat` → the `ClassroomSession`;
 - the `ClassroomSession` → its `_heartbeat` field → the `Timer`.
@@ -1615,7 +1649,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A linked token source (one that cancels when its parent cancels) works by subscribing to its parents. In the .NET 10 source code, `CreateLinkedTokenSource(token1, token2)` builds an internal `Linked2CancellationTokenSource`. It calls `Register` on **both** parent tokens and passes itself as the callback data. Only its `Dispose` removes those callbacks. Nothing else does: not finishing the work, not going out of scope, not the GC.
+A linked token source (one that cancels when its parent cancels) works by subscribing to its parents. In the .NET 10 source code, `CreateLinkedTokenSource(token1, token2)` builds an internal `Linked2CancellationTokenSource`. It calls `Register` on **both** parent tokens and passes itself as the callback data.
+
+Only its `Dispose` removes those callbacks. Nothing else does: not finishing the work, not going out of scope, not the GC.
 
 The two parents live for very different times:
 
@@ -2201,7 +2237,11 @@ public sealed class AuctionRing
 
 **1. Root cause / core challenge**
 
-Each connection creates a normal `byte[]` on the small object heap and pins it (tells the GC not to move it). The pin comes from a pinned `GCHandle` or from a read that is still waiting (overlapped read). It lasts as long as the connection, which can be hours. The GC cannot move a pinned object. When it compacts Gen0, it must leave every pinned object where it is. The dead space in front of each one becomes a free gap.
+Each connection creates a normal `byte[]` on the small object heap and pins it (tells the GC not to move it). The pin comes from a pinned `GCHandle` or from a read that is still waiting (overlapped read).
+
+It lasts as long as the connection, which can be hours. The GC cannot move a pinned object. When it compacts Gen0, it must leave every pinned object where it is.
+
+The dead space in front of each one becomes a free gap.
 
 The memory guide by the GC architect explains what happens next. The GC **demotes** pinned objects (keeps them in Gen0), so that new allocations can reuse the gaps between them. But it cannot demote without limit, because every pin left in Gen0 must be checked again on every Gen0 GC. With thousands of long-lived pins spread among short-lived objects:
 
@@ -2879,9 +2919,17 @@ A **channel** is a queue inside one process. A **BackgroundService** runs long w
 
 **1. Root cause / core challenge**
 
-The 202 (accepted) response promised that data was safe, but the design never made it safe. On an unbounded channel (a queue in memory with no size limit), `TryWrite` always returns `true` unless the writer has been completed. Learn says writes to an unbounded channel happen synchronously, because there is always room. So the API said "accepted" as soon as a reading reached the replica's memory.
+The 202 (accepted) response promised that data was safe, but the design never made it safe. On an unbounded channel (a queue in memory with no size limit), `TryWrite` always returns `true` unless the writer has been completed.
 
-A queue with no limit still has a limit: the container's memory. You find that limit when the container is killed for using too much memory (OOM kill). When the database slowed down, the consumer handled items more slowly than they arrived, and the backlog grew in a straight line. Rough sums: 2 million readings in 15 minutes is about 2,200 readings a second across all replicas. The kernel then killed each replica with no warning. SIGKILL runs no `StopAsync` and empties no queue, so every buffered reading was lost with the process. HTTP autoscaling made it worse: new replicas only opened more memory buffers in front of the same slow database. The head-end (the system that sends the readings) may delete a reading once it gets a 202. If so, those readings now exist nowhere. [Q296](#sa-m06/h-q296-buffered-producer-loses-70-000-events-on-oom-kill) is the same trade-off with the Event Hubs buffered producer.
+Learn says writes to an unbounded channel happen synchronously, because there is always room. So the API said "accepted" as soon as a reading reached the replica's memory.
+
+A queue with no limit still has a limit: the container's memory. You find that limit when the container is killed for using too much memory (OOM kill). When the database slowed down, the consumer handled items more slowly than they arrived, and the backlog grew in a straight line.
+
+Rough sums: 2 million readings in 15 minutes is about 2,200 readings a second across all replicas. The kernel then killed each replica with no warning. SIGKILL runs no `StopAsync` and empties no queue, so every buffered reading was lost with the process.
+
+HTTP autoscaling made it worse: new replicas only opened more memory buffers in front of the same slow database. The head-end (the system that sends the readings) may delete a reading once it gets a 202.
+
+If so, those readings now exist nowhere. [Q296](#sa-m06/h-q296-buffered-producer-loses-70-000-events-on-oom-kill) is the same trade-off with the Event Hubs buffered producer.
 
 To prove it:
 
@@ -3081,9 +3129,17 @@ protected override async Task ExecuteAsync(CancellationToken stop)
 
 **1. Root cause / core challenge**
 
-`SingleReader = true` is a promise that you make to the channel, not a rule that it enforces. Learn defines it as a guarantee that "there will only ever be at most one read operation at a time". The notes say the channel "may be able to optimize certain operations" because of it. Nothing checks the promise while the program runs. So breaking it does not throw an error. It just damages data.
+`SingleReader = true` is a promise that you make to the channel, not a rule that it enforces. Learn defines it as a guarantee that "there will only ever be at most one read operation at a time".
 
-In the current runtime source code, `Channel.CreateUnbounded` with `SingleReader = true` returns a `SingleConsumerUnboundedChannel`. It keeps items in a queue that, as its own comments say, "supports at most one writer and one reader at a time". Writers are protected by a lock, but readers are not. Four readers that take from the queue at the same moment can both take the same item (processed twice) or jump past one (skipped). The class also keeps only one place for a waiting reader. Its code comment says that a second waiter means the channel "is being used erroneously", so it cancels the earlier read. That can end a `ReadAllAsync` loop with an unexpected cancel. Bounded channels ignore the setting today. But that is an internal detail: the documented contract is your promise.
+The notes say the channel "may be able to optimize certain operations" because of it. Nothing checks the promise while the program runs. So breaking it does not throw an error. It just damages data.
+
+In the current runtime source code, `Channel.CreateUnbounded` with `SingleReader = true` returns a `SingleConsumerUnboundedChannel`. It keeps items in a queue that, as its own comments say, "supports at most one writer and one reader at a time".
+
+Writers are protected by a lock, but readers are not. Four readers that take from the queue at the same moment can both take the same item (processed twice) or jump past one (skipped). The class also keeps only one place for a waiting reader.
+
+Its code comment says that a second waiter means the channel "is being used erroneously", so it cancels the earlier read. That can end a `ReadAllAsync` loop with an unexpected cancel. Bounded channels ignore the setting today.
+
+But that is an internal detail: the documented contract is your promise.
 
 There is a second, separate bug. With four readers that compete for items, even with correct settings, events for one parcel run at the same time. "Out for delivery" can be saved after "delivered".
 
@@ -3212,7 +3268,9 @@ What would change my mind:
 
 **1. Root cause / core challenge**
 
-The default did exactly what it says. Since .NET 6, an exception that gets out of `ExecuteAsync` is logged and, by default, **stops the host**. `HostOptions.BackgroundServiceExceptionBehavior` is `StopHost` by default; the other choice is `Ignore`. Learn's reason is that unhandled exceptions "shouldn't be ignored". Before .NET 6 the exception was lost, and the worker stopped silently.
+The default did exactly what it says. Since .NET 6, an exception that gets out of `ExecuteAsync` is logged and, by default, **stops the host**. `HostOptions.BackgroundServiceExceptionBehavior` is `StopHost` by default; the other choice is `Ignore`.
+
+Learn's reason is that unhandled exceptions "shouldn't be ignored". Before .NET 6 the exception was lost, and the worker stopped silently.
 
 Three design choices turned one bad message into an outage:
 
@@ -3432,7 +3490,11 @@ while (!stoppingToken.IsCancellationRequested)
 
 **1. Root cause / core challenge**
 
-This is a **captive dependency** (a short-lived service held for ever by a long-lived one). `AddHostedService` registers the worker as a **singleton**, and Learn says no scope is created for a hosted service by default. The scoped tariff (price rules) service was created from the root provider when the worker was built. It then lived as long as the process. Learn's service lifetimes page warns that getting a scoped service from a singleton "causes the scoped service to behave like a singleton". The rules loaded at start-up were used until the next deployment. So every tariff change between deployments was not applied to prices.
+This is a **captive dependency** (a short-lived service held for ever by a long-lived one). `AddHostedService` registers the worker as a **singleton**, and Learn says no scope is created for a hosted service by default.
+
+The scoped tariff (price rules) service was created from the root provider when the worker was built. It then lived as long as the process. Learn's service lifetimes page warns that getting a scoped service from a singleton "causes the scoped service to behave like a singleton".
+
+The rules loaded at start-up were used until the next deployment. So every tariff change between deployments was not applied to prices.
 
 Why nothing caught it:
 
@@ -3509,7 +3571,11 @@ Erasing data (deleting a person's data) from several stores is **one operation s
 - **The worker deletes from the system of record first** (the main, official store). If the next run finds its work by searching the case store, a citizen already removed there will **never be found again**. The copies in search and exports stay for ever with no owner.
 - **There is no proof.** Nothing records which stores were cleaned, when, or how that was checked.
 
-The compliance risk is real. Confirm the exact position with your DPO and legal advisers. The ICO says you must act on an erasure request "without undue delay", and at the latest within one month. This can be extended by two months for complex requests. You must also tell those you shared the data with, unless that is impossible or takes too much effort. Suppose you tell a citizen their data is erased while search still returns it. Then you are still processing data with no lawful basis. You also cannot show that you follow the rules, as the accountability principle requires.
+The compliance risk is real. Confirm the exact position with your DPO and legal advisers. The ICO says you must act on an erasure request "without undue delay", and at the latest within one month.
+
+This can be extended by two months for complex requests. You must also tell those you shared the data with, unless that is impossible or takes too much effort. Suppose you tell a citizen their data is erased while search still returns it.
+
+Then you are still processing data with no lawful basis. You also cannot show that you follow the rules, as the accountability principle requires.
 
 To measure the size of the problem, look for people with an erasure request. Find those who are gone from the case store but still appear in the search index or export lists (manifests).
 

@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is the page that FinPulse's AI engineers always keep open. It does not teach. The chapters teach. This page helps you **calculate and decide**: which measure, formula, threshold (pass mark), evaluator (scoring tool), release method, guardrail (safety filter) and cost control. Every formula has a worked example with FinPulse numbers. Every section links to the chapter that explains why.
+This is the page that FinPulse's AI engineers always keep open. It does not teach. The chapters teach.
+
+This page helps you **calculate and decide**: which measure, formula, threshold (pass mark), evaluator (scoring tool), release method, guardrail (safety filter) and cost control. Every formula has a worked example with FinPulse numbers. Every section links to the chapter that explains why.
 
 Three things on this page end most arguments:
 
@@ -184,7 +186,9 @@ The best chunk is at position 2, not 1. This loses 16.5% of the ideal score. A r
 
 These measures score the written answer. They need a grader, so each case costs more.
 
-Generation metrics measure the written answer. They need a grader (scorer): an LLM judge (a model that grades), a fine-tuned evaluator model, or a service such as Groundedness Pro. Each case costs money and time. So run them on the golden set and on a *sample* of production (live traffic). Never make a live request wait for them.
+Generation metrics measure the written answer. They need a grader (scorer): an LLM judge (a model that grades), a fine-tuned evaluator model, or a service such as Groundedness Pro. Each case costs money and time.
+
+So run them on the golden set and on a *sample* of production (live traffic). Never make a live request wait for them.
 
 ### Groundedness and faithfulness
 
@@ -384,7 +388,9 @@ sequenceDiagram
 
 ### Tool Call Accuracy and Tool Call F1
 
-Foundry gives you **Tool Call Accuracy**, plus more detailed evaluators: Tool Selection, Tool Input Accuracy, Tool Output Utilization and Tool Call Success. None had a preview label on Learn when this was checked. RAGAS offers **Tool Call Accuracy** and **Tool Call F1**. F1 (one score that joins precision and recall) is the easiest to calculate by hand:
+Foundry gives you **Tool Call Accuracy**, plus more detailed evaluators: Tool Selection, Tool Input Accuracy, Tool Output Utilization and Tool Call Success. None had a preview label on Learn when this was checked. RAGAS offers **Tool Call Accuracy** and **Tool Call F1**.
+
+F1 (one score that joins precision and recall) is the easiest to calculate by hand:
 
 - `Tool precision = correct calls / calls made`
 - `Tool recall = expected calls that were made / expected calls`
@@ -419,7 +425,9 @@ Check the *state* (what really changed), not the agent's message. "Dispute filed
 - Task completion = 92 / 120 = **76.7%**, against a gate of at least 90%
 - Final-answer pass rate = 110 / 120 = **91.7%**. The 15-point gap is failures that only the end state shows.
 
-**Reliability across runs.** Agents are non-deterministic (results change between runs). So run each task several times. Say one run succeeds with probability 0.9, and runs do not affect each other. Then all of 3 runs succeed with probability 0.9 × 0.9 × 0.9 = **0.729**. Tests such as τ-bench report this "pass^k" view, because customers feel the worst run, not the average one.
+**Reliability across runs.** Agents are non-deterministic (results change between runs). So run each task several times. Say one run succeeds with probability 0.9, and runs do not affect each other.
+
+Then all of 3 runs succeed with probability 0.9 × 0.9 × 0.9 = **0.729**. Tests such as τ-bench report this "pass^k" view, because customers feel the worst run, not the average one.
 
 ## Safety metrics
 
@@ -474,7 +482,9 @@ These measures show how long users wait for the first word and for the whole ans
 - `TPOT = (time of last token − time of first token) / (output tokens − 1)`
 - `End-to-end latency = TTFT + TPOT × (output tokens − 1)`
 
-TTFT (time to first token) is what the customer *feels*: the wait before anything appears. TPOT (time per output token) is how fast the rest of the answer then appears. Long prompts mostly make TTFT worse. Long answers mostly make the total time worse. Reasoning models think before the first visible token, so their TTFT includes thinking time.
+TTFT (time to first token) is what the customer *feels*: the wait before anything appears. TPOT (time per output token) is how fast the rest of the answer then appears. Long prompts mostly make TTFT worse.
+
+Long answers mostly make the total time worse. Reasoning models think before the first visible token, so their TTFT includes thinking time.
 
 ```mermaid
 sequenceDiagram
@@ -824,7 +834,9 @@ For new .NET, Node.js and Python apps, Microsoft now recommends the **Microsoft 
 | `pulse.tenant` | A hashed (scrambled) tenant ID | Custom; for cost and misuse |
 | `pulse.retrieval.chunk_ids` | A list of chunk IDs | Custom; IDs, never chunk text |
 
-The metric names `gen_ai.client.token.usage` and `gen_ai.client.operation.duration` were not checked again in the new repository. Treat them as shape only and check the current docs. Saving prompt and answer *content* should be off by default. If you need it for debugging, remove card numbers and personal data before you send it. FinPulse learned this in month 5 ([Chapter 7](#llmops-telemetry)).
+The metric names `gen_ai.client.token.usage` and `gen_ai.client.operation.duration` were not checked again in the new repository. Treat them as shape only and check the current docs. Saving prompt and answer *content* should be off by default.
+
+If you need it for debugging, remove card numbers and personal data before you send it. FinPulse learned this in month 5 ([Chapter 7](#llmops-telemetry)).
 
 > 🔗 **Deep dive:** [Services Ch 4 · Correlation ID, trace ID, span ID, request ID](#services-observability/h-correlation-id-trace-id-span-id-request-id-untangling-the-words) explains trace IDs, span IDs and W3C Trace Context. This table only adds the GenAI attributes.
 
@@ -1001,7 +1013,9 @@ This is one control mapped to three frameworks (rule sets).
 
 The article and clause numbers only help engineers find the text. This is not legal advice. ISO/IEC 42001 Annex A control numbers are not listed here, so check the standard's text.
 
-It is a legal question whether Pulse Assist or Pulse Agent is **high-risk** under the Act. A customer-service assistant usually has transparency (openness) duties under Article 50. An agent that judges if a person can repay credit, for example to raise a credit limit, can fall under Annex III. Prashant takes legal advice. His lawyers ask for the engineering proof above in both cases.
+It is a legal question whether Pulse Assist or Pulse Agent is **high-risk** under the Act. A customer-service assistant usually has transparency (openness) duties under Article 50. An agent that judges if a person can repay credit, for example to raise a credit limit, can fall under Annex III.
+
+Prashant takes legal advice. His lawyers ask for the engineering proof above in both cases.
 
 FinPulse is both the **provider** and the **deployer** (user) of Pulse Assist and Pulse Agent. So it has both sets of duties for them. The duties for the general-purpose AI models underneath fall mainly on the model providers. FinPulse keeps their documents in its own technical file.
 

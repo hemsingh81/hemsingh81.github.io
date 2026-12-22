@@ -86,7 +86,11 @@ This story shows a dashboard that was wrong while every status light was green. 
 
 ### Month 2, Monday 02:14: the failure nobody saw
 
-At 08:31 on Monday, Shubhangi stands at your desk. She holds her phone with the dashboard open. Every tile is green. "It says we have 1,400 coffee machines in Columbus," she says. "We have 300. Every light on this screen is green. So which light was supposed to be red?" You open the ADF monitor. It shows five hundred rows, and every one says **Succeeded**. This chapter answers her question.
+At 08:31 on Monday, Shubhangi stands at your desk. She holds her phone with the dashboard open. Every tile is green.
+
+"It says we have 1,400 coffee machines in Columbus," she says. "We have 300. Every light on this screen is green. So which light was supposed to be red?" You open the ADF monitor.
+
+It shows five hundred rows, and every one says **Succeeded**. This chapter answers her question.
 
 By month 2, the 6:00 AM crash from week 1 is fixed. **Dinesh Lokhande** wrote nightly cron scripts (jobs on a timer) years ago. They ran OmniRetail's reports for longer than anyone expected. Azure Data Factory has now replaced them.
 
@@ -112,7 +116,9 @@ The failure path succeeded. So ADF marks all nineteen **pipeline runs as Succeed
 
 At 06:00 the gold refresh (building the final report tables) runs on time. It uses Sunday's inventory, because Monday's never arrived. At 07:00 **Shubhangi Nerurkar**'s dashboard for senior managers loads with no problem. No red tiles and no errors. But every number is one day old.
 
-At 08:20 a regional manager calls. The dashboard says 1,400 units of a coffee machine on offer are in the distribution centre. The warehouse floor says 300. Store managers have spent an hour ordering stock that had already shipped on Sunday. Shubhangi asks you a short question: "How did the platform know and not tell anyone?"
+At 08:20 a regional manager calls. The dashboard says 1,400 units of a coffee machine on offer are in the distribution centre. The warehouse floor says 300.
+
+Store managers have spent an hour ordering stock that had already shipped on Sunday. Shubhangi asks you a short question: "How did the platform know and not tell anyone?"
 
 ### Tuesday 10:05: the backfill storm
 
@@ -127,7 +133,9 @@ ADF does exactly what it is told. Each trigger now has about 4,300 hourly window
 
 Every run opens a connection to the loyalty database on Azure Database for PostgreSQL flexible server. ADF puts the rest in a queue. But enough runs start to use up all the server's connections and keep its CPU at full load.
 
-At 10:35 the tills in the shops start to time out when they look up loyalty points. Customers cannot use their points. **Umesh Bendre** is the DBA (database administrator). He has feared exactly this since week 1. He ends database sessions by hand, then turns off all 64 triggers at 10:52. Thousands of windows stay in the triggers' queue. Someone must decide what to do with them.
+At 10:35 the tills in the shops start to time out when they look up loyalty points. Customers cannot use their points. **Umesh Bendre** is the DBA (database administrator).
+
+He has feared exactly this since week 1. He ends database sessions by hand, then turns off all 64 triggers at 10:52. Thousands of windows stay in the triggers' queue. Someone must decide what to do with them.
 
 ```mermaid
 timeline
@@ -229,7 +237,9 @@ This section explains the parts of Azure Data Factory and how they work together
 
 Most confusion about ADF comes from blaming one part for what the other part does.
 
-**The everyday example:** think of ADF as an **air traffic control tower**. The tower does not fly planes. It keeps the schedule, gives permission, tracks every flight and raises the alarm when one goes missing. The planes are the **integration runtimes**: the machines that really connect to a source, read data and write it somewhere else.
+**The everyday example:** think of ADF as an **air traffic control tower**. The tower does not fly planes. It keeps the schedule, gives permission, tracks every flight and raises the alarm when one goes missing.
+
+The planes are the **integration runtimes**: the machines that really connect to a source, read data and write it somewhere else.
 
 This split explains most of what ADF does:
 
@@ -404,13 +414,17 @@ Nothing here is special to this one table.
 
 **In plain English:** activities are the actions of a pipeline: read a list, loop over it, choose a path, call another pipeline, call a web address, wait, copy, run SQL. Eight actions are enough for almost any loading framework. Each has one habit that surprises people.
 
-**The everyday example:** a recipe card. "For each guest, if they are vegetarian, use the other pan. Keep stirring until it is thick." The card never touches food. Where the example is wrong: a cook can read the card again for free. In ADF, every activity run costs money, including the steps that only run the loop.
+**The everyday example:** a recipe card. "For each guest, if they are vegetarian, use the other pan. Keep stirring until it is thick." The card never touches food.
+
+Where the example is wrong: a cook can read the card again for free. In ADF, every activity run costs money, including the steps that only run the loop.
 
 You can build almost any loading framework with eight activities. Here is what each one does, and the one problem to watch for.
 
 **Lookup.** It runs a query or reads a file. It gives the result back to the pipeline, as `firstRow` or as a `value` array (list). The master pipeline uses it to read `etl.ingestion_control`.
 
-It is for reading *settings*, not data. The output has a limit: documented as 5,000 rows and a few MB at the time of writing (check the current docs). If your control table grows past that, read it in pages. Or let the Lookup call a stored procedure that returns one batch group at a time.
+It is for reading *settings*, not data. The output has a limit: documented as 5,000 rows and a few MB at the time of writing (check the current docs). If your control table grows past that, read it in pages.
+
+Or let the Lookup call a stored procedure that returns one batch group at a time.
 
 **ForEach.** It loops over a list (`items`) and runs its inner activities once for each item, available as `@item()`. Two settings matter:
 
@@ -423,9 +437,13 @@ You cannot put a ForEach directly inside another ForEach. Put the inner loop in 
 
 **Execute Pipeline.** It calls another pipeline with parameters. With `waitOnCompletion: true`, the parent waits for the child and gets the child's success or failure. This lets you split work into parts, reuse them (the same child for a backfill and the nightly run) and keep them apart.
 
-**Web.** It calls an HTTP address. Examples: a Logic App that posts to Teams, the Databricks Jobs API, or a SaaS API that needs a "start export" call. It can log in with the factory's managed identity (an identity Azure manages, with no password) to any endpoint protected by Entra ID. For long remote work, start it with Web and check it with Until, because Web has a time limit for the reply (check the current docs).
+**Web.** It calls an HTTP address. Examples: a Logic App that posts to Teams, the Databricks Jobs API, or a SaaS API that needs a "start export" call. It can log in with the factory's managed identity (an identity Azure manages, with no password) to any endpoint protected by Entra ID.
 
-**Until.** It loops until an expression is true, with a time limit. The usual use is polling (asking again and again): "call the SaaS export API every 60 seconds until the status is `ready`". Always set a time limit, and put a Wait inside the loop. An Until with no Wait loops very fast and uses up paid activity runs.
+For long remote work, start it with Web and check it with Until, because Web has a time limit for the reply (check the current docs).
+
+**Until.** It loops until an expression is true, with a time limit. The usual use is polling (asking again and again): "call the SaaS export API every 60 seconds until the status is `ready`". Always set a time limit, and put a Wait inside the loop.
+
+An Until with no Wait loops very fast and uses up paid activity runs.
 
 **Copy.** It moves data from source to sink through an integration runtime. These settings matter for large data:
 
@@ -441,7 +459,9 @@ Three things set the speed of a copy, in this order:
 2. The integration runtime. On a SHIR, the node's CPU usually limits speed, because the node creates the Parquet files itself.
 3. The sink format.
 
-**Script.** It runs one or more SQL statements against a database (Azure SQL, SQL Server, Snowflake, Oracle and others; check the connector list). It can return result sets. It replaces many uses of the older Stored Procedure activity, and the trick of using Lookup to run commands. OmniRetail uses it for small control jobs. The watermark update stays in a stored procedure, so the logic has version history with the database.
+**Script.** It runs one or more SQL statements against a database (Azure SQL, SQL Server, Snowflake, Oracle and others; check the connector list). It can return result sets. It replaces many uses of the older Stored Procedure activity, and the trick of using Lookup to run commands.
+
+OmniRetail uses it for small control jobs. The watermark update stays in a stored procedure, so the logic has version history with the database.
 
 The framework also uses two more activities, because they make failures honest:
 
@@ -454,7 +474,9 @@ The framework also uses two more activities, because they make failures honest:
 - Each child makes about 7 activity runs when all goes well: two Lookups, two Set Variables, a Delete, a Copy and a stored procedure.
 - That is about 1,500 activity runs an hour, and 36,000 a day, before any retry.
 
-The old setup made two or three runs per table: a Copy, sometimes a watermark step, and the log step only on failure. So the framework uses *more* activity runs per table. The benefit is that 497 pipelines no longer need anyone to look after them. The benefit is not a smaller bill. Counts are illustrative.
+The old setup made two or three runs per table: a Copy, sometimes a watermark step, and the log step only on failure. So the framework uses *more* activity runs per table. The benefit is that 497 pipelines no longer need anyone to look after them.
+
+The benefit is not a smaller bill. Counts are illustrative.
 
 > **Limit check:** activities are for small control data: a list of tables, a status, a watermark. Sometimes an activity's output is really a dataset (thousands of rows from a Lookup, a big JSON reply from Web). Then you hit output limits, and the control plane carries data it was never built to hold. Use Copy to put the data in storage, and pass the *path* instead.
 
@@ -468,7 +490,9 @@ The old setup made two or three runs per table: a Copy, sometimes a watermark st
 
 **In plain English:** each arrow in a pipeline says *when* the next step may run: after success, after failure, after either, or when the earlier step was skipped. The pipeline's final result comes from the last step on each branch. That rule decides whether your alert fires.
 
-**The everyday example:** a smoke alarm that writes in a notebook and makes no sound. When it sees smoke, it writes "smoke, 02:14" in the notebook and reports that its job is done. It is done. Nobody wakes up. Where the example is wrong: a smoke alarm never has to decide if the fire was dealt with. ADF does decide, and it looks only at the last step on each branch.
+**The everyday example:** a smoke alarm that writes in a notebook and makes no sound. When it sees smoke, it writes "smoke, 02:14" in the notebook and reports that its job is done. It is done.
+
+Nobody wakes up. Where the example is wrong: a smoke alarm never has to decide if the fire was dealt with. ADF does decide, and it looks only at the last step on each branch.
 
 Every arrow between activities has a condition: **Succeeded**, **Failed**, **Completed** (either one) or **Skipped**. Together they give you if-then-else and try-catch (do this, and if it fails do that) without code.
 
@@ -609,7 +633,9 @@ Umesh's worst case is 6 ERP queries at once. All numbers are OmniRetail's settin
 
 > 🔗 **Deep dive:** for the network side, private endpoints and the DNS (name lookup) that makes them work, see [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint). For the path to the company's building, see [Hybrid connectivity: Site-to-Site VPN vs ExpressRoute](#az-hub-spoke/h-hybrid-connectivity-site-to-site-vpn-vs-expressroute) in the Azure Infrastructure track.
 
-**Identity.** The factory has a **managed identity**. Azure SQL, PostgreSQL (with Entra authentication), ADLS Gen2 and Key Vault all accept it. So the linked services in the framework store no passwords. The on-premises ERP cannot accept an Entra token. So the password of its read-only login is kept in **Key Vault**, and the linked service points to the secret by name. The SHIR gets it through the factory during the run.
+**Identity.** The factory has a **managed identity**. Azure SQL, PostgreSQL (with Entra authentication), ADLS Gen2 and Key Vault all accept it. So the linked services in the framework store no passwords.
+
+The on-premises ERP cannot accept an Entra token. So the password of its read-only login is kept in **Key Vault**, and the linked service points to the secret by name. The SHIR gets it through the factory during the run.
 
 > 🔗 **Deep dive:** why a managed identity is better than a connection string, and how tokens reach the service, is explained in [What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is) in the Security and Identity track.
 
@@ -631,7 +657,9 @@ Where the example is wrong: the shop's ticket machine does not print tickets for
 
 A trigger decides **when** a pipeline runs and **what it is told** about why. There are three types worth knowing well.
 
-**Schedule trigger.** It repeats by the clock: "every day at 05:00 UTC", "every 15 minutes". It starts the run and forgets about it. It does not remember missed runs and does not load the past. Two runs can overlap if one is slow. It is good for jobs that always handle "now" or "everything new since the watermark".
+**Schedule trigger.** It repeats by the clock: "every day at 05:00 UTC", "every 15 minutes". It starts the run and forgets about it. It does not remember missed runs and does not load the past.
+
+Two runs can overlap if one is slow. It is good for jobs that always handle "now" or "everything new since the watermark".
 
 **Tumbling window trigger.** It makes a series of time windows of the same size, one after another with no gaps and no overlap, from a start time. Each window is one run, and gets `windowStartTime` and `windowEndTime`. It has state (memory): the trigger knows which windows succeeded, failed or are waiting. That gives you:
 
@@ -666,7 +694,9 @@ stateDiagram-v2
 >
 > </details>
 
-**Storage event trigger.** It fires when a blob (file) is created or deleted in a storage account. You filter by the start and end of the path. It uses Azure Event Grid, so the subscription needs the Event Grid resource provider registered. The trigger passes `folderPath` and `fileName` to the pipeline. It suits files that arrive at any time, like the CSV files that SaaS partners send to OmniRetail.
+**Storage event trigger.** It fires when a blob (file) is created or deleted in a storage account. You filter by the start and end of the path. It uses Azure Event Grid, so the subscription needs the Event Grid resource provider registered.
+
+The trigger passes `folderPath` and `fileName` to the pipeline. It suits files that arrive at any time, like the CSV files that SaaS partners send to OmniRetail.
 
 Two warnings:
 
@@ -704,7 +734,9 @@ If the 04:00 window had failed, the 05:00 window would stay in WaitingOnDependen
 
 **In plain English:** a backfill means loading past data again. The danger is not the amount of work. The danger is doing it all at once. Throttling (slowing on purpose) means that before you press start, you decide how much load the source can take. Then you set every layer so it cannot go over that.
 
-**The everyday example:** a dam. If you open every gate at once, the village floods. If you open four, the same water passes over one night and nobody notices. Where the example is wrong: a dam has one set of gates. ADF has five (trigger, pipeline, loop, copy and runtime), and their effects multiply. They do not just add up.
+**The everyday example:** a dam. If you open every gate at once, the village floods. If you open four, the same water passes over one night and nobody notices.
+
+Where the example is wrong: a dam has one set of gates. ADF has five (trigger, pipeline, loop, copy and runtime), and their effects multiply. They do not just add up.
 
 Here is Tuesday as the database saw it, and the same backfill with limits. The numbers are illustrative.
 
@@ -759,7 +791,9 @@ Multiply the values in the right-hand column to get the real worst case: 4 windo
 - 64 triggers × 4,320 windows = 276,480 runs to do. This is the "276,000 runs" in the review.
 - 64 triggers × `maxConcurrency` 50 = 3,200 runs allowed at once, each opening at least one connection.
 
-The limited design has **one** backfill trigger for the whole loyalty batch group, not 64. So the worst case is 4 windows × 8 tables = 32 copies at once, or 64 if each copy splits its read in two. Umesh says his read replica can easily take this (his estimate), so the backfill runs. Peak connections fall 100 times, for a few more hours of running.
+The limited design has **one** backfill trigger for the whole loyalty batch group, not 64. So the worst case is 4 windows × 8 tables = 32 copies at once, or 64 if each copy splits its read in two.
+
+Umesh says his read replica can easily take this (his estimate), so the backfill runs. Peak connections fall 100 times, for a few more hours of running.
 
 > **Limit check:** throttling limits the *speed*, not the *total*. 276,000 hourly windows are still 276,000 pipeline runs of activity runs, at any level of parallel work. Where you can, use bigger windows on the backfill trigger (daily, or one window per month). This cuts the number of runs by 24 times or more, and the source does not work harder.
 
@@ -776,7 +810,9 @@ This section shows what ADF is good at and what it isn't. It also lists mistakes
 
 **In plain English:** ADF is very good at reliably moving many similar tables from many places, especially places behind firewalls. It is bad as a tool for heavy data changes or for real-time work.
 
-**The everyday example:** a group of moving vans. They are very good at moving 500 households on a schedule, even from flats with difficult back doors. They are useless as a kitchen and too slow to be an ambulance. Where the example is wrong: moving companies charge per job. ADF charges per activity run and per amount of data moved. So a framework that does many small steps per table costs more per table than you would guess from the data size.
+**The everyday example:** a group of moving vans. They are very good at moving 500 households on a schedule, even from flats with difficult back doors. They are useless as a kitchen and too slow to be an ambulance.
+
+Where the example is wrong: moving companies charge per job. ADF charges per activity run and per amount of data moved. So a framework that does many small steps per table costs more per table than you would guess from the data size.
 
 ADF with the metadata-driven pattern is worth using when:
 
@@ -1115,7 +1151,9 @@ sequenceDiagram
 
 ### 1. The control tables (T-SQL, Azure SQL)
 
-The control database is a small Azure SQL database, `sqldb-omni-etl`, owned by the data platform team. Only the deployment pipeline and the platform team's Entra group can write to it. [Chapter 1](#de-elt-medallion) created `etl.watermarks` and `etl.run_log` for a single source. [Chapter 2](#de-oltp-ingestion) gave a first outline of `etl.ingestion_control` with its `load_pattern` column. These are the full definitions the framework runs on.
+The control database is a small Azure SQL database, `sqldb-omni-etl`, owned by the data platform team. Only the deployment pipeline and the platform team's Entra group can write to it. [Chapter 1](#de-elt-medallion) created `etl.watermarks` and `etl.run_log` for a single source.
+
+[Chapter 2](#de-oltp-ingestion) gave a first outline of `etl.ingestion_control` with its `load_pattern` column. These are the full definitions the framework runs on.
 
 ```mermaid
 erDiagram
@@ -1280,7 +1318,9 @@ WHERE t.is_ms_shipped = 0
 GROUP BY s.name, t.name;
 ```
 
-In the review, owners fill in `owner`, `key_columns`, `sla_minutes` and `downstream_consumers`. The DBA confirms the load pattern. This review found the 31 tables with no usable watermark column. They became `full` (small tables) or `change_tracking` and `cdc` ([Chapter 2](#de-oltp-ingestion)). The same pull request adds the starting row in `etl.watermarks` for each incremental source. So the framework never has to guess where a first load starts.
+In the review, owners fill in `owner`, `key_columns`, `sla_minutes` and `downstream_consumers`. The DBA confirms the load pattern. This review found the 31 tables with no usable watermark column.
+
+They became `full` (small tables) or `change_tracking` and `cdc` ([Chapter 2](#de-oltp-ingestion)). The same pull request adds the starting row in `etl.watermarks` for each incremental source. So the framework never has to guess where a first load starts.
 
 ### 3. Linked services with managed identity
 
@@ -1409,7 +1449,9 @@ bronze/<target_path>/
     part-<pipeline_run_id>.parquet
 ```
 
-The window end in the path makes reruns **idempotent**. A rerun of a window writes into the same folder. The child pipeline first deletes what is in the folder (a Delete activity), so a retry replaces files and does not duplicate them. Later, Databricks reads each window folder once, as [Chapter 1](#de-elt-medallion) explains for the bronze layer.
+The window end in the path makes reruns **idempotent**. A rerun of a window writes into the same folder. The child pipeline first deletes what is in the folder (a Delete activity), so a retry replaces files and does not duplicate them.
+
+Later, Databricks reads each window folder once, as [Chapter 1](#de-elt-medallion) explains for the bronze layer.
 
 > 🔗 **Deep dive:** why "safe to repeat" matters more than "exactly once" is covered in [Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless) in the Messaging track.
 
@@ -1712,7 +1754,9 @@ CI (automatic build) creates the twins from one template, so they cannot become 
 
 ### 7. Watermark and run-log procedures (T-SQL)
 
-The watermark moves **only** in `etl.advance_watermark`. It moves in the **same transaction** as the run-log update, as in Chapter 1. If the procedure fails, neither changes. The next run then loads the same range into the same window folder, which is idempotent. This is Chapter 1's procedure made more general: the value is a string, and the check that only allows forward moves compares window ends.
+The watermark moves **only** in `etl.advance_watermark`. It moves in the **same transaction** as the run-log update, as in Chapter 1. If the procedure fails, neither changes.
+
+The next run then loads the same range into the same window folder, which is idempotent. This is Chapter 1's procedure made more general: the value is a string, and the check that only allows forward moves compares window ends.
 
 ```sql
 CREATE OR ALTER PROCEDURE etl.get_tables_for_batch
@@ -1827,7 +1871,9 @@ There are three layers, because each one catches what the others miss.
 
 **Layer 1: the failure is real.** Every failure path ends in a Fail activity, so ADF's own metrics count it. An Azure Monitor metric alert on **failed pipeline runs** for the factory fires within minutes. It goes to the on-call channel.
 
-**Layer 2: the alert names an owner.** For the master run, `pl_alert` reads the failed rows from `etl.run_log` and matches them to `owner`. It then calls a Logic App (a low-code automation) with the factory's managed identity. The Logic App posts one message to each owner, with the table names, errors and a link to the run.
+**Layer 2: the alert names an owner.** For the master run, `pl_alert` reads the failed rows from `etl.run_log` and matches them to `owner`. It then calls a Logic App (a low-code automation) with the factory's managed identity.
+
+The Logic App posts one message to each owner, with the table names, errors and a link to the run.
 
 ```json
 {
@@ -1879,7 +1925,9 @@ There are three layers, because each one catches what the others miss.
 
 Shape only — the Logic App URL and the MSI (managed identity) audience depend on how the Logic App's trigger is protected. Check the current docs.
 
-**Layer 3: check how fresh the data is, not only failures.** A pipeline that never starts (a disabled trigger, a stuck SHIR) makes no failure. So a scheduled query compares the run log with each table's SLA. Azure Monitor alerts on tables that are too old. ADF's diagnostic settings send pipeline, activity and trigger runs to Log Analytics (Azure's log store). The `ADFPipelineRun` and `ADFActivityRun` tables keep them there.
+**Layer 3: check how fresh the data is, not only failures.** A pipeline that never starts (a disabled trigger, a stuck SHIR) makes no failure. So a scheduled query compares the run log with each table's SLA.
+
+Azure Monitor alerts on tables that are too old. ADF's diagnostic settings send pipeline, activity and trigger runs to Log Analytics (Azure's log store). The `ADFPipelineRun` and `ADFActivityRun` tables keep them there.
 
 ```sql
 -- Freshness check: tables past their SLA. Run every 15 minutes by an Azure Monitor scheduled query
@@ -2131,7 +2179,9 @@ steps:
       artifact: adf-arm
 ```
 
-**Release: stop triggers, deploy, start triggers.** If you deploy a factory while its triggers run, a trigger can point at a half-updated pipeline. So the release stops triggers first and starts them after. Microsoft gives a PowerShell script for before and after deployment. The service connection uses **workload identity federation** (login by trust, with no stored password), so the release holds no secret.
+**Release: stop triggers, deploy, start triggers.** If you deploy a factory while its triggers run, a trigger can point at a half-updated pipeline. So the release stops triggers first and starts them after. Microsoft gives a PowerShell script for before and after deployment.
+
+The service connection uses **workload identity federation** (login by trust, with no stored password), so the release holds no secret.
 
 ```yaml
 # Release stage for production (abbreviated)
@@ -2268,7 +2318,9 @@ The failure path writes a log and then uses a Fail activity. Alerts fire on fail
 
 **Q3. A tumbling window trigger's start time was moved six months back and the source database fell over. Explain what happened and how you'd run the backfill properly.**
 
-A tumbling window trigger creates one window for each interval from its start time, including past ones. It runs up to `maxConcurrency` of them at a time. Six months of hourly windows is about 4,300 per trigger. With a high `maxConcurrency`, many triggers, and a ForEach of parallel copies in each run, the load grows to thousands of queries at once.
+A tumbling window trigger creates one window for each interval from its start time, including past ones. It runs up to `maxConcurrency` of them at a time. Six months of hourly windows is about 4,300 per trigger.
+
+With a high `maxConcurrency`, many triggers, and a ForEach of parallel copies in each run, the load grows to thousands of queries at once.
 
 To do it properly:
 

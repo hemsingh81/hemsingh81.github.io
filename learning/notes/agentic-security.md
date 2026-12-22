@@ -747,7 +747,9 @@ Where the comparison stops working: Claude Code's sandbox covers only the shell.
 
 > **Watch out!** The sandbox covers **shell commands only**. Claude Code's file tools (Read, Edit, Write), hooks and MCP servers run outside it. So you still need permission rules for file tools, a review of hooks and an allow-list for MCP. The sandbox is a wall around `Bash`, not around the whole agent.
 
-**Devcontainers.** A devcontainer runs the whole development setup, including the agent, inside a container. Anthropic publishes an example devcontainer for Claude Code. Its firewall allows only the domains that it needs (check the current docs). The container covers file tools, hooks and MCP too. A container that you can throw away is the only reasonable place for `bypassPermissions`.
+**Devcontainers.** A devcontainer runs the whole development setup, including the agent, inside a container. Anthropic publishes an example devcontainer for Claude Code. Its firewall allows only the domains that it needs (check the current docs).
+
+The container covers file tools, hooks and MCP too. A container that you can throw away is the only reasonable place for `bypassPermissions`.
 
 **Azure Container Apps dynamic sessions.** For many agents working together (CI, internal agent services, test farms) you want a new, separate box for each task. Dynamic sessions give you:
 

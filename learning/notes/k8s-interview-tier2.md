@@ -99,7 +99,9 @@ For new clusters the default answer is **Overlay with Cilium**, which is what AK
 
 **Full answer:**
 
-Think of a block of flats. Flat CNI gives every **flat its own street address**, so the postman delivers straight to the door, but the town runs out of addresses. Overlay gives flats **internal numbers** (Flat 3B) and one street address for the block. Post goes through the porter at the door. Cilium replaces the porter's paper list (iptables) with a fast card index (eBPF maps).
+Think of a block of flats. Flat CNI gives every **flat its own street address**, so the postman delivers straight to the door, but the town runs out of addresses. Overlay gives flats **internal numbers** (Flat 3B) and one street address for the block.
+
+Post goes through the porter at the door. Cilium replaces the porter's paper list (iptables) with a fast card index (eBPF maps).
 
 ```mermaid
 flowchart LR
@@ -123,9 +125,13 @@ flowchart LR
 | Services and policy | kube-proxy plus a policy engine | kube-proxy plus a policy engine | kube-proxy plus a policy engine | **eBPF**, no kube-proxy |
 | CloudCart verdict | The month-3 crisis | Better, still uses VNet space | The target | The target |
 
-**CloudCart's month-3 crisis:** the cluster was created with **flat Azure CNI** in a **/24** subnet, `snet-aks` at `10.40.1.0/24`. The reason was "a /24 is 256 addresses and we'll only have a handful of nodes". With flat CNI, AKS **reserves** IPs on each node in advance, for its maximum number of pods. At 02:07 on a Saturday, during the nightly price import, the autoscaler tried to add a node and could not. The subnet had no addresses left. Pods stayed `Pending`. Q18 shows the maths.
+**CloudCart's month-3 crisis:** the cluster was created with **flat Azure CNI** in a **/24** subnet, `snet-aks` at `10.40.1.0/24`. The reason was "a /24 is 256 addresses and we'll only have a handful of nodes". With flat CNI, AKS **reserves** IPs on each node in advance, for its maximum number of pods.
 
-**The Cilium extras:** with Azure CNI Powered by Cilium (GA, generally available), you get eBPF service routing, Cilium network policy and better scale for large sets of policies. **ACNS** (Advanced Container Networking Services) is a **paid** add-on on top. It gives views of traffic flow, **egress filtering by domain name (FQDN)** (Cilium only) and **L7 (HTTP level) policy**. Do not buy ACNS by default. Buy it when Shekhar needs a rule like "the `checkout` namespace may only call `api.payments.example` on 443".
+At 02:07 on a Saturday, during the nightly price import, the autoscaler tried to add a node and could not. The subnet had no addresses left. Pods stayed `Pending`. Q18 shows the maths.
+
+**The Cilium extras:** with Azure CNI Powered by Cilium (GA, generally available), you get eBPF service routing, Cilium network policy and better scale for large sets of policies. **ACNS** (Advanced Container Networking Services) is a **paid** add-on on top.
+
+It gives views of traffic flow, **egress filtering by domain name (FQDN)** (Cilium only) and **L7 (HTTP level) policy**. Do not buy ACNS by default. Buy it when Shekhar needs a rule like "the `checkout` namespace may only call `api.payments.example` on 443".
 
 > 🔗 **Deep dive:** [Chapter 4](#k8s-networking) follows every packet path. VNet design, hub-and-spoke and outgoing traffic through Azure Firewall are in [Azure: hub-and-spoke](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
 
@@ -146,7 +152,9 @@ Tonight: expose `catalog-api` through an **internal LoadBalancer Service** or th
 
 **Interviewer follow-up:** *Why might egress from Overlay pods suddenly fail to reach a partner API that allow-lists IPs?*
 
-**Answer:** Because in the end, outgoing pod traffic uses whatever public IP the **exit path** has: the cluster's outbound load balancer, a NAT Gateway or, at CloudCart, the hub **Azure Firewall**. The path may have changed: a new outbound type, more public IPs on a scaled-out firewall, or a new node pool with a different subnet and route. Then the partner sees a new source IP. Fix the exit to a known set of public IPs on the firewall or NAT Gateway, and give the partner that list. Never give them node or pod IPs.
+**Answer:** Because in the end, outgoing pod traffic uses whatever public IP the **exit path** has: the cluster's outbound load balancer, a NAT Gateway or, at CloudCart, the hub **Azure Firewall**. The path may have changed: a new outbound type, more public IPs on a scaled-out firewall, or a new node pool with a different subnet and route.
+
+Then the partner sees a new source IP. Fix the exit to a known set of public IPs on the firewall or NAT Gateway, and give the partner that list. Never give them node or pod IPs.
 
 ---
 
@@ -161,7 +169,9 @@ Tonight: expose `catalog-api` through an **internal LoadBalancer Service** or th
 - plus IPs for internal load balancers and private endpoints;
 - plus spare room.
 
-With **flat Azure CNI**, each node uses **1 + max-pods** VNet IPs, reserved whether or not the pods exist. A /24 has 251 usable addresses after Azure keeps 5. With 30 max pods per node, only **8 nodes** fit. With **Overlay**, each node uses one VNet IP and pods come from a separate overlay range. So the same /24 fits hundreds of nodes. Also choose the **service CIDR** and **pod CIDR** so they never overlap anything you will ever connect to.
+With **flat Azure CNI**, each node uses **1 + max-pods** VNet IPs, reserved whether or not the pods exist. A /24 has 251 usable addresses after Azure keeps 5. With 30 max pods per node, only **8 nodes** fit.
+
+With **Overlay**, each node uses one VNet IP and pods come from a separate overlay range. So the same /24 fits hundreds of nodes. Also choose the **service CIDR** and **pod CIDR** so they never overlap anything you will ever connect to.
 
 **Full answer:**
 
@@ -234,7 +244,9 @@ Tomorrow, plan the move to Overlay (Q19 covers the in-place way).
 
 **Interviewer follow-up:** *Why did CloudCart's node-image upgrade fail on the same night as the 2 a.m. incident?*
 
-**Answer:** Surge. An upgrade adds new nodes **before** it drains the old ones. With flat CNI, each surge node needs 31 IPs, and the subnet had none free. So the upgrade could not create its surge node, and it failed. A full subnet blocks scale-out **and** upgrades. That is why it is a risk to availability, not only to capacity.
+**Answer:** Surge. An upgrade adds new nodes **before** it drains the old ones. With flat CNI, each surge node needs 31 IPs, and the subnet had none free.
+
+So the upgrade could not create its surge node, and it failed. A full subnet blocks scale-out **and** upgrades. That is why it is a risk to availability, not only to capacity.
 
 ---
 
@@ -242,7 +254,11 @@ Tomorrow, plan the move to Overlay (Q19 covers the in-place way).
 
 > **The idea:** kubenet needs a routing table to connect pods across nodes, and it has an end date. The move changes how the nodes' network works, so plan it.
 
-**Short answer:** kubenet gives pods IPs from a private range. It uses **user-defined routes** in the node subnet's route table to reach pods on other nodes. This limits cluster size (the route table holds only so many entries), has no future for Azure network policy, and kubenet **retires on 2028-03-31**. Move to **Azure CNI Overlay**. It keeps the same idea ("pods do not use VNet IPs") without the route table. AKS supports an **in-place upgrade** from kubenet to Overlay with `az aks update`. This reimages (rebuilds) the nodes, so treat it like an upgrade: a maintenance window, PDBs in place and a practice run on a non-production cluster first. Add the Cilium data plane at the same time or as a second step.
+**Short answer:** kubenet gives pods IPs from a private range. It uses **user-defined routes** in the node subnet's route table to reach pods on other nodes. This limits cluster size (the route table holds only so many entries), has no future for Azure network policy, and kubenet **retires on 2028-03-31**.
+
+Move to **Azure CNI Overlay**. It keeps the same idea ("pods do not use VNet IPs") without the route table. AKS supports an **in-place upgrade** from kubenet to Overlay with `az aks update`.
+
+This reimages (rebuilds) the nodes, so treat it like an upgrade: a maintenance window, PDBs in place and a practice run on a non-production cluster first. Add the Cilium data plane at the same time or as a second step.
 
 **Full answer:**
 
@@ -297,11 +313,17 @@ az aks update -g rg-cloudcart-prod-uks -n aks-cloudcart-prod-uks --network-datap
 
 **Interviewer follow-up:** *At 3 a.m., half-way through the in-place migration, `basket-api` has only one ready pod out of six. What went wrong, and what do you do?*
 
-**Answer:** The drain is moving faster than the workload can recover. Either there is no PDB (so several pods were removed at once), or new pods cannot become Ready on the migrated nodes. For example, a NetworkPolicy behaves differently on the new data plane, or a firewall rule for a pod range no longer matches. `kubectl get pods -o wide` shows which nodes the failing pods are on. If new pods fail on migrated nodes, pause the rollout and fix the policy or rule. If only the drain is too fast, add a PDB and let it continue. Then add PDB checks to the list of checks before the production run.
+**Answer:** The drain is moving faster than the workload can recover. Either there is no PDB (so several pods were removed at once), or new pods cannot become Ready on the migrated nodes. For example, a NetworkPolicy behaves differently on the new data plane, or a firewall rule for a pod range no longer matches.
+
+`kubectl get pods -o wide` shows which nodes the failing pods are on. If new pods fail on migrated nodes, pause the rollout and fix the policy or rule. If only the drain is too fast, add a PDB and let it continue.
+
+Then add PDB checks to the list of checks before the production run.
 
 **Interviewer follow-up:** *What's the cheapest way to find everything that depends on kubenet's route table?*
 
-**Answer:** Read the route table and the firewall. The route table that AKS manages lists one route for each node's pod range. Search the hub firewall rules, NSGs (firewall rules on subnets) and on-premises routing for those ranges. Anything that matches was talking to pods directly, and Overlay does not allow that from outside. Then check VNet flow logs for traffic to pod ranges from outside the cluster. This finds the dependencies that nobody wrote down.
+**Answer:** Read the route table and the firewall. The route table that AKS manages lists one route for each node's pod range. Search the hub firewall rules, NSGs (firewall rules on subnets) and on-premises routing for those ranges.
+
+Anything that matches was talking to pods directly, and Overlay does not allow that from outside. Then check VNet flow logs for traffic to pod ranges from outside the cluster. This finds the dependencies that nobody wrote down.
 
 ---
 
@@ -344,7 +366,9 @@ sequenceDiagram
 | **nftables** | Like iptables, with sets and maps | Much faster updates | Check the current docs for GA status and AKS support |
 | **eBPF (Cilium)** | Hash maps, Maglev (a consistent method) optional | Works for large clusters; no kube-proxy | AKS: Azure CNI Powered by Cilium |
 
-**CloudCart's month-3 observation:** there were about 300 Services and a few thousand endpoints. Updating iptables rules on each node took so long that, during big rollouts, nodes sometimes sent traffic to pods that had already stopped. This added to the rollout 502 errors (the full story is in [Tier 3](#k8s-interview-tier3)). Moving to Cilium made updates faster, and Cilium's own tools let you inspect the connection and service tables.
+**CloudCart's month-3 observation:** there were about 300 Services and a few thousand endpoints. Updating iptables rules on each node took so long that, during big rollouts, nodes sometimes sent traffic to pods that had already stopped.
+
+This added to the rollout 502 errors (the full story is in [Tier 3](#k8s-interview-tier3)). Moving to Cilium made updates faster, and Cilium's own tools let you inspect the connection and service tables.
 
 **What great candidates add:**
 - **conntrack** (the kernel's connection table) is the hidden limit. Long-lived connections keep going to the old pod even after endpoints change. A full conntrack table drops new connections. Watch `nf_conntrack` use on busy nodes.
@@ -358,7 +382,9 @@ sequenceDiagram
 
 **Interviewer follow-up:** *At 3 a.m., after scaling `catalog-api` from 4 to 20 pods, the 4 old pods still take almost all the traffic. Why?*
 
-**Answer:** Connections are reused. Callers keep HTTP/1.1 keep-alive or HTTP/2 connections open. These were balanced once, when they connected, to the first 4 pods. New pods only get **new** connections. Short term: restart the biggest callers, or set a maximum connection lifetime in their HTTP clients (for .NET, `SocketsHttpHandler.PooledConnectionLifetime`). Long term: balance per request through the Gateway or a mesh for gRPC, and set connection lifetimes on every client.
+**Answer:** Connections are reused. Callers keep HTTP/1.1 keep-alive or HTTP/2 connections open. These were balanced once, when they connected, to the first 4 pods.
+
+New pods only get **new** connections. Short term: restart the biggest callers, or set a maximum connection lifetime in their HTTP clients (for .NET, `SocketsHttpHandler.PooledConnectionLifetime`). Long term: balance per request through the Gateway or a mesh for gRPC, and set connection lifetimes on every client.
 
 **Interviewer follow-up:** *How do you check what the data plane thinks a Service's backends are, on one node?*
 
@@ -461,7 +487,9 @@ Start a busybox pod with `kubectl run`. Compare `nslookup kubernetes.default` wi
 
 **Interviewer follow-up:** *Why 5 seconds, specifically?*
 
-**Answer:** It is the default wait time of the glibc resolver. When a UDP DNS query is lost, the resolver waits 5 seconds before it tries again. In the past this often happened through a conntrack race, when A and AAAA queries left the same socket at once. So unexplained 5-second delays point to DNS. A node-local cache, resolver options such as `single-request-reopen`, or TCP for DNS remove the problem.
+**Answer:** It is the default wait time of the glibc resolver. When a UDP DNS query is lost, the resolver waits 5 seconds before it tries again. In the past this often happened through a conntrack race, when A and AAAA queries left the same socket at once.
+
+So unexplained 5-second delays point to DNS. A node-local cache, resolver options such as `single-request-reopen`, or TCP for DNS remove the problem.
 
 ---
 
@@ -483,7 +511,9 @@ Header matching, traffic **weights**, mirroring (copying traffic), redirects and
 
 **Full answer:**
 
-Ingress is **one shared whiteboard** in an office lobby. Every team writes its own directions in its own short form, and sometimes rubs out someone else's. Gateway API is a **building directory with locked panels**. The building managers own the frame and the doors. Each tenant owns its own panel, and can only add its name where the managers allow.
+Ingress is **one shared whiteboard** in an office lobby. Every team writes its own directions in its own short form, and sometimes rubs out someone else's. Gateway API is a **building directory with locked panels**.
+
+The building managers own the frame and the doors. Each tenant owns its own panel, and can only add its name where the managers allow.
 
 ```mermaid
 flowchart TB
@@ -581,7 +611,11 @@ The answer is almost always in these conditions. This is the big practical advan
 
 **Interviewer follow-up:** *Two teams create HTTPRoutes for the same host and path. Who wins?*
 
-**Answer:** Gateway API has rules for **conflicts**. A more exact match wins. For equal matches, the **oldest** route (by creation time) wins, then alphabetical order. So the result is always predictable, unlike many Ingress controllers. But the real fix is clear ownership. Give each team its own hostname or path prefix. Enforce it with `allowedRoutes` and a policy check, so conflicts cannot happen.
+**Answer:** Gateway API has rules for **conflicts**. A more exact match wins. For equal matches, the **oldest** route (by creation time) wins, then alphabetical order.
+
+So the result is always predictable, unlike many Ingress controllers. But the real fix is clear ownership. Give each team its own hostname or path prefix.
+
+Enforce it with `allowedRoutes` and a policy check, so conflicts cannot happen.
 
 ---
 
@@ -589,7 +623,9 @@ The answer is almost always in these conditions. This is the big practical advan
 
 > **The idea:** Your public entry point needs security fixes. Build the new path beside the old one, then move traffic in steps you can undo.
 
-**Short answer:** Treat it as a security deadline that has **already passed**. The open-source **ingress-nginx** project stopped releases and CVE (security flaw) fixes after **March 2026**. The AKS **app routing add-on's managed NGINX** got patches only until **2026-11-30**. The AKS replacement is **app routing Gateway API on Istio** (`--enable-app-routing-istio`) with **managed Gateway API CRDs** (`--enable-gateway-api`). Both are GA since AKS release **v20260428**.
+**Short answer:** Treat it as a security deadline that has **already passed**. The open-source **ingress-nginx** project stopped releases and CVE (security flaw) fixes after **March 2026**. The AKS **app routing add-on's managed NGINX** got patches only until **2026-11-30**.
+
+The AKS replacement is **app routing Gateway API on Istio** (`--enable-app-routing-istio`) with **managed Gateway API CRDs** (`--enable-gateway-api`). Both are GA since AKS release **v20260428**.
 
 Migrate side by side, not in place:
 
@@ -667,7 +703,9 @@ Tonight, move that hostname's weight back to NGINX in Front Door (seconds, no de
 
 > **The idea:** The main difference is where the proxy runs. One sits outside your nodes and Azure manages it; the other runs inside the cluster.
 
-**Short answer:** **Application Gateway for Containers (AGC)** is an **L7 (HTTP level) load balancer outside the cluster that Azure manages**. The **ALB Controller** controls it from Kubernetes through Gateway API (or Ingress). Its traffic-handling part is not on your nodes and scales on its own. It supports traffic splitting and mTLS (two-way TLS) to backends, and its **WAF (web firewall) went GA in November 2025** (DRS 2.1).
+**Short answer:** **Application Gateway for Containers (AGC)** is an **L7 (HTTP level) load balancer outside the cluster that Azure manages**. The **ALB Controller** controls it from Kubernetes through Gateway API (or Ingress). Its traffic-handling part is not on your nodes and scales on its own.
+
+It supports traffic splitting and mTLS (two-way TLS) to backends, and its **WAF (web firewall) went GA in November 2025** (DRS 2.1).
 
 **App routing Gateway API on Istio** runs the proxy **inside the cluster** as an add-on that AKS manages.
 
@@ -717,11 +755,15 @@ flowchart LR
 
 **Interviewer follow-up:** *At 3 a.m. AGC returns 502 for `checkout` right after a rollout, while the in-cluster Gateway path doesn't. What's different?*
 
-**Answer:** AGC sends to pod IPs directly. So it depends on how fast the ALB Controller sees EndpointSlice changes and passes them on, and on how pods shut down. If old pods exit at once on SIGTERM, AGC may still send requests to them for a few seconds. The fix is the usual one for this timing race: a `preStop` delay, and readiness that starts failing before shutdown. Then the pod keeps serving while it is being removed. Check the ALB Controller logs for delays in sending settings, and the AGC backend health metrics.
+**Answer:** AGC sends to pod IPs directly. So it depends on how fast the ALB Controller sees EndpointSlice changes and passes them on, and on how pods shut down. If old pods exit at once on SIGTERM, AGC may still send requests to them for a few seconds.
+
+The fix is the usual one for this timing race: a `preStop` delay, and readiness that starts failing before shutdown. Then the pod keeps serving while it is being removed. Check the ALB Controller logs for delays in sending settings, and the AGC backend health metrics.
 
 **Interviewer follow-up:** *Shekhar wants a WAF in front of `checkout`. Front Door already has one. Do you add AGC's WAF?*
 
-**Answer:** Only if something can reach `checkout` without going through Front Door, or a compliance area needs a WAF in the region. First, prove the bypass is closed: the origin accepts only Front Door's traffic (a Private Link origin, or a check of the `X-Azure-FDID` header plus service tags). If it is closed, one WAF in prevention mode with tuned rules is better than two that both block good requests by mistake.
+**Answer:** Only if something can reach `checkout` without going through Front Door, or a compliance area needs a WAF in the region. First, prove the bypass is closed: the origin accepts only Front Door's traffic (a Private Link origin, or a check of the `X-Azure-FDID` header plus service tags).
+
+If it is closed, one WAF in prevention mode with tuned rules is better than two that both block good requests by mistake.
 
 ---
 
@@ -734,7 +776,9 @@ flowchart LR
 - an **Issuer** or **ClusterIssuer** (who signs: ACME such as Let's Encrypt, a private CA, or Key Vault through another integration);
 - a **Certificate** (names, lifetime, which Secret to write).
 
-For ACME (the automatic certificate protocol), you prove you control the domain with an **HTTP-01** or **DNS-01** challenge. DNS-01 with **Azure DNS** and **Workload ID** supports wildcard certificates and needs no incoming traffic. cert-manager renews automatically, by default after two-thirds of the lifetime. Outages now come from **renewal that fails silently**. So **alert on certificate expiry and on `Ready=False`**. Do not just trust the automation.
+For ACME (the automatic certificate protocol), you prove you control the domain with an **HTTP-01** or **DNS-01** challenge. DNS-01 with **Azure DNS** and **Workload ID** supports wildcard certificates and needs no incoming traffic. cert-manager renews automatically, by default after two-thirds of the lifetime.
+
+Outages now come from **renewal that fails silently**. So **alert on certificate expiry and on `Ready=False`**. Do not just trust the automation.
 
 **Full answer:**
 
@@ -757,7 +801,11 @@ sequenceDiagram
   Note over CM: renew again at two thirds of the lifetime
 ```
 
-**CloudCart's month-4 outage:** a contractor had bought the `api.cloudcart.example` certificate by hand a year earlier and uploaded it as a TLS Secret for one Ingress. The renewal reminders went to the contractor's mailbox, which was turned off when they left. The certificate expired at midnight going into a Saturday. The web shop used a different certificate that renewed itself, so it kept working. The mobile apps failed with TLS errors. Indira was paged at 07:42. Mobile traffic recovered at 10:22, after someone bought and uploaded a new certificate by hand. That was about 7.5 hours of partial outage, with an illustrative £60,000 of lost and delayed orders. Nobody was careless. The system depended on someone remembering.
+**CloudCart's month-4 outage:** a contractor had bought the `api.cloudcart.example` certificate by hand a year earlier and uploaded it as a TLS Secret for one Ingress. The renewal reminders went to the contractor's mailbox, which was turned off when they left.
+
+The certificate expired at midnight going into a Saturday. The web shop used a different certificate that renewed itself, so it kept working. The mobile apps failed with TLS errors.
+
+Indira was paged at 07:42. Mobile traffic recovered at 10:22, after someone bought and uploaded a new certificate by hand. That was about 7.5 hours of partial outage, with an illustrative £60,000 of lost and delayed orders. Nobody was careless. The system depended on someone remembering.
 
 The fix:
 
@@ -915,7 +963,9 @@ spec:
   serviceAccountName: basket-api
 ```
 
-**Why this replaced pod-managed identity:** the old method caught calls from pods to **IMDS** (the VM's identity service). It was fragile, and it meant pods could reach the node's IMDS at all. The open-source project for pod-managed identity was deprecated in 2022 and archived in 2023. Move anything that still uses it. Workload ID does not use IMDS, so you can also **block** pods from reaching IMDS (Q28).
+**Why this replaced pod-managed identity:** the old method caught calls from pods to **IMDS** (the VM's identity service). It was fragile, and it meant pods could reach the node's IMDS at all. The open-source project for pod-managed identity was deprecated in 2022 and archived in 2023.
+
+Move anything that still uses it. Workload ID does not use IMDS, so you can also **block** pods from reaching IMDS (Q28).
 
 > 🔗 **Deep dive:** federation in general is [Security: workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) and [Security Q31](#sec-interview-tier2/h-q31-what-is-workload-identity-federation-and-how-does-it-remove-secrets-from-github-actions-and-aks). The code for AKS is in [Security: AKS Workload ID for a pod](#sec-managed-identity/h-7-aks-workload-id-for-a-pod).
 
@@ -931,7 +981,9 @@ spec:
 
 **Interviewer follow-up:** *At 3 a.m., after moving `basket-api` to a new namespace `basket-v2`, it gets `AADSTS70021: No matching federated identity record found`. Fix?*
 
-**Answer:** The subject changed. The federated credential trusts `system:serviceaccount:basket:basket-api`, but the pod now shows `system:serviceaccount:basket-v2:basket-api`. Add a federated credential for the new subject (or change the old one). The next token request works within a minute or two. You see the same error after rebuilding a cluster, because the **issuer URL** changes. So take the issuer and subject from the cluster's IaC output, and create the federated credentials in the same pipeline.
+**Answer:** The subject changed. The federated credential trusts `system:serviceaccount:basket:basket-api`, but the pod now shows `system:serviceaccount:basket-v2:basket-api`. Add a federated credential for the new subject (or change the old one).
+
+The next token request works within a minute or two. You see the same error after rebuilding a cluster, because the **issuer URL** changes. So take the issuer and subject from the cluster's IaC output, and create the federated credentials in the same pipeline.
 
 **Interviewer follow-up:** *Workload ID works in one pod but the same code fails in a Job in the same namespace. Why?*
 
@@ -943,7 +995,9 @@ spec:
 
 > **The idea:** The driver brings secrets into the pod as files. A new value in the file helps only if the app reads it again.
 
-**Short answer:** The **Secrets Store CSI driver** with the **Azure Key Vault provider** (the `azure-keyvault-secrets-provider` add-on) mounts Key Vault secrets, keys and certificates as **files in memory (tmpfs)** when the pod starts. It signs in with **Workload ID**. A **`SecretProviderClass`** says which items to fetch. It can also **copy** them into a Kubernetes Secret (`secretObjects`). You need that for env vars or a Gateway's TLS reference.
+**Short answer:** The **Secrets Store CSI driver** with the **Azure Key Vault provider** (the `azure-keyvault-secrets-provider` add-on) mounts Key Vault secrets, keys and certificates as **files in memory (tmpfs)** when the pod starts. It signs in with **Workload ID**.
+
+A **`SecretProviderClass`** says which items to fetch. It can also **copy** them into a Kubernetes Secret (`secretObjects`). You need that for env vars or a Gateway's TLS reference.
 
 With `--enable-secret-rotation`, the driver **checks** Key Vault regularly (by default every **2 minutes**). It updates the **mounted files** and copied Secrets. It does not restart pods and cannot change **env vars** in running containers. So the app must read the files again, or you restart it after a change.
 
@@ -1039,7 +1093,9 @@ Fix the cause. Meanwhile, do not restart the healthy old pods, because they woul
 
 **Interviewer follow-up:** *Rotation is on, but the Gateway still serves the old TLS certificate a day later. Why?*
 
-**Answer:** The certificate reaches the Gateway through a **copied Kubernetes Secret**. Either nothing mounts the volume any more (so copying stopped), or the proxy does not reload that Secret by itself. Compare the copied Secret with Key Vault's current version. Keep a small "sync" pod that mounts the TLS items. Or let cert-manager or the Gateway implementation own the TLS certificates directly.
+**Answer:** The certificate reaches the Gateway through a **copied Kubernetes Secret**. Either nothing mounts the volume any more (so copying stopped), or the proxy does not reload that Secret by itself. Compare the copied Secret with Key Vault's current version.
+
+Keep a small "sync" pod that mounts the TLS items. Or let cert-manager or the Gateway implementation own the TLS certificates directly.
 
 ---
 
@@ -1049,7 +1105,9 @@ Fix the cause. Meanwhile, do not restart the healthy old pods, because they woul
 
 > **The idea:** At first every pod can talk to every pod. Learn the real traffic before you block the rest.
 
-**Short answer:** By default, Kubernetes networking is **flat: every pod can reach every pod**, in every namespace. It can also reach whatever the node can reach, including the **Instance Metadata Service (IMDS)** at 169.254.169.254. A **NetworkPolicy** selects pods and lists the incoming (ingress) and outgoing (egress) traffic that is **allowed**. Once a policy selects a pod for one direction, everything else in that direction is blocked. Policies need an **engine that enforces them**. On AKS this is **Cilium** (with Azure CNI Powered by Cilium) or Calico. Azure NPM on Linux retires on **2028-09-30**.
+**Short answer:** By default, Kubernetes networking is **flat: every pod can reach every pod**, in every namespace. It can also reach whatever the node can reach, including the **Instance Metadata Service (IMDS)** at 169.254.169.254. A **NetworkPolicy** selects pods and lists the incoming (ingress) and outgoing (egress) traffic that is **allowed**.
+
+Once a policy selects a pod for one direction, everything else in that direction is blocked. Policies need an **engine that enforces them**. On AKS this is **Cilium** (with Azure CNI Powered by Cilium) or Calico. Azure NPM on Linux retires on **2028-09-30**.
 
 Roll out default-deny (block everything) **one namespace at a time**:
 
@@ -1060,7 +1118,9 @@ Roll out default-deny (block everything) **one namespace at a time**:
 
 **Full answer:**
 
-**Shekhar's month-7 security test:** the testers started with a shell (command line) in `image-resizer`, a `catalog` worker that reads supplier photos it cannot trust, as if a library bug had been exploited. From there they could reach `checkout-api`'s admin port, a Redis with no password in the `platform` namespace, and IMDS, which gave them a token for the kubelet identity. Nobody had made a mistake. The cluster was simply running with the default settings.
+**Shekhar's month-7 security test:** the testers started with a shell (command line) in `image-resizer`, a `catalog` worker that reads supplier photos it cannot trust, as if a library bug had been exploited. From there they could reach `checkout-api`'s admin port, a Redis with no password in the `platform` namespace, and IMDS, which gave them a token for the kubelet identity.
+
+Nobody had made a mistake. The cluster was simply running with the default settings.
 
 ```mermaid
 flowchart TB
@@ -1138,11 +1198,17 @@ Outgoing traffic to Azure services (Private Endpoints in the VNet) uses `ipBlock
 
 **Interviewer follow-up:** *At 3 a.m., just after default-deny went live in `checkout`, every request to the payment provider times out. Internal calls are fine. What's missing?*
 
-**Answer:** Outgoing traffic to the internet. The policies allow DNS and traffic inside the cluster, but nothing allows traffic to the payment provider (through the hub firewall). Tonight, add an egress allow rule from `checkout-api` to the firewall's subnet on 443 (or with ACNS, a domain name rule for the provider's host). Or roll back the `default-deny` policy in that namespace only. Afterwards, check why watching the traffic missed it. Payment calls such as nightly settlement may be rare. This is why two weeks of logs is better than two days.
+**Answer:** Outgoing traffic to the internet. The policies allow DNS and traffic inside the cluster, but nothing allows traffic to the payment provider (through the hub firewall). Tonight, add an egress allow rule from `checkout-api` to the firewall's subnet on 443 (or with ACNS, a domain name rule for the provider's host).
+
+Or roll back the `default-deny` policy in that namespace only. Afterwards, check why watching the traffic missed it. Payment calls such as nightly settlement may be rare.
+
+This is why two weeks of logs is better than two days.
 
 **Interviewer follow-up:** *How do you prove to Shekhar that `loyalty` can't reach `checkout-api`?*
 
-**Answer:** Test it, do not argue about it. Run a temporary pod in `loyalty` and `curl` `checkout-api.checkout:80`. It must time out. Show the dropped traffic in the flow logs. Then turn this into a **continuous test**: a scheduled job that tries the forbidden connections and alerts if any succeed. Policies change over time, and a test is evidence that an auditor accepts.
+**Answer:** Test it, do not argue about it. Run a temporary pod in `loyalty` and `curl` `checkout-api.checkout:80`. It must time out.
+
+Show the dropped traffic in the flow logs. Then turn this into a **continuous test**: a scheduled job that tries the forbidden connections and alerts if any succeed. Policies change over time, and a test is evidence that an auditor accepts.
 
 ---
 
@@ -1156,7 +1222,9 @@ Outgoing traffic to Azure services (Private Endpoints in the VNet) uses `ipBlock
 - **baseline:** blocks known ways to gain extra rights (privileged containers, host namespaces, `hostPath`, dangerous capabilities);
 - **restricted:** baseline plus non-root, all capabilities removed, no gaining of extra rights, and a seccomp profile.
 
-You set it per **namespace** with labels, in three **modes**: `enforce` (reject), `audit` (log) and `warn` (tell the user). To migrate, first turn on `warn` and `audit` at `restricted` everywhere. Then fix the workloads, then enforce one namespace at a time. Azure Policy for AKS (based on Gatekeeper) adds rules that PSA does not have, such as allowed registries and required labels.
+You set it per **namespace** with labels, in three **modes**: `enforce` (reject), `audit` (log) and `warn` (tell the user). To migrate, first turn on `warn` and `audit` at `restricted` everywhere. Then fix the workloads, then enforce one namespace at a time.
+
+Azure Policy for AKS (based on Gatekeeper) adds rules that PSA does not have, such as allowed registries and required labels.
 
 **Full answer:**
 
@@ -1223,11 +1291,17 @@ The server-side dry run (a test that saves nothing) prints a warning for every r
 
 **Interviewer follow-up:** *At 3 a.m. a GitOps sync deploys a new `loyalty` release, sync says healthy, but there are zero new pods. PSA went to `enforce` yesterday. What do you check?*
 
-**Answer:** `kubectl describe rs -n loyalty` for the newest ReplicaSet. It shows `FailedCreate` with "violates PodSecurity restricted" and the exact field. Often it is `runAsNonRoot`, because the new image's Dockerfile lost its `USER` line, or a new init container has no `securityContext`. Tonight: go back to the previous version in Git. Tomorrow: add a CI step that does a server-side dry run of the final manifests against a restricted namespace, so this fails in the pull request. Also add a GitOps health check that waits for the rollout to finish.
+**Answer:** `kubectl describe rs -n loyalty` for the newest ReplicaSet. It shows `FailedCreate` with "violates PodSecurity restricted" and the exact field. Often it is `runAsNonRoot`, because the new image's Dockerfile lost its `USER` line, or a new init container has no `securityContext`.
+
+Tonight: go back to the previous version in Git. Tomorrow: add a CI step that does a server-side dry run of the final manifests against a restricted namespace, so this fails in the pull request.
+
+Also add a GitOps health check that waits for the rollout to finish.
 
 **Interviewer follow-up:** *A vendor's agent needs `hostPath` and `NET_ADMIN`. How do you allow it without weakening everything?*
 
-**Answer:** Give it its own namespace, `platform-agents`, at `privileged`. Use strict RBAC so only the platform team can deploy there. Add a policy that allows only that vendor's signed image in that namespace. Review exactly which host paths it mounts. The app namespaces stay `restricted`. You have one exception that is fenced in, written down and reviewed, not a lower standard for everyone.
+**Answer:** Give it its own namespace, `platform-agents`, at `privileged`. Use strict RBAC so only the platform team can deploy there. Add a policy that allows only that vendor's signed image in that namespace.
+
+Review exactly which host paths it mounts. The app namespaces stay `restricted`. You have one exception that is fenced in, written down and reviewed, not a lower standard for everyone.
 
 ---
 
@@ -1326,11 +1400,19 @@ roleRef:
 
 **Interviewer follow-up:** *At 3 a.m. during an incident, Indira can't `exec` into a `checkout` pod: Forbidden. The incident is live. What's the right move?*
 
-**Answer:** Use the planned path. She turns on her PIM-eligible on-call role for `checkout`. This takes a minute, is logged, and she carries on. If PIM itself is broken (an Entra outage), use the written break-glass process, which alerts security when used. Do not hand out `--admin` credentials or turn local accounts back on in a panic. That is how the month 7 problems come back. Afterwards, check whether `exec` was even needed. Temporary debug containers and logs are often enough.
+**Answer:** Use the planned path. She turns on her PIM-eligible on-call role for `checkout`. This takes a minute, is logged, and she carries on.
+
+If PIM itself is broken (an Entra outage), use the written break-glass process, which alerts security when used. Do not hand out `--admin` credentials or turn local accounts back on in a panic. That is how the month 7 problems come back.
+
+Afterwards, check whether `exec` was even needed. Temporary debug containers and logs are often enough.
 
 **Interviewer follow-up:** *A developer left last week. How do you know they can't still reach the cluster?*
 
-**Answer:** With Entra integration on and local accounts off, access follows their Entra account. A disabled account gets no token and no access. Group removals apply at the next token. Check that no fixed credentials exist: no `--admin` kubeconfig (local accounts disabled), no long-lived service account tokens they created (search Secrets of type `kubernetes.io/service-account-token`), and no personal identity in CI. Before month 7, the honest answer was "we cannot know". The shared admin certificate could not be cancelled without rotating the cluster's certificates.
+**Answer:** With Entra integration on and local accounts off, access follows their Entra account. A disabled account gets no token and no access. Group removals apply at the next token.
+
+Check that no fixed credentials exist: no `--admin` kubeconfig (local accounts disabled), no long-lived service account tokens they created (search Secrets of type `kubernetes.io/service-account-token`), and no personal identity in CI. Before month 7, the honest answer was "we cannot know".
+
+The shared admin certificate could not be cancelled without rotating the cluster's certificates.
 
 ---
 
@@ -1346,7 +1428,9 @@ roleRef:
 - **KEDA** gives the HPA **metrics from event sources** (Service Bus queue length, Kafka lag, Prometheus queries, time schedules) and adds **scaling to and from zero**. It creates and manages an HPA for you.
 - The **VPA** (Vertical Pod Autoscaler) changes **requests and limits** of each pod based on measured use.
 
-They fight when **VPA and HPA both act on the same CPU or memory signal**. VPA raises requests, the use percentage drops, HPA removes pods, use per pod rises, VPA raises requests again. Use HPA or KEDA for the number of replicas. Use VPA in **recommendation mode** (or for workloads that HPA does not scale) to set good requests. On AKS 1.37, the KEDA add-on is **2.20.2** and the VPA add-on is **1.7.1**.
+They fight when **VPA and HPA both act on the same CPU or memory signal**. VPA raises requests, the use percentage drops, HPA removes pods, use per pod rises, VPA raises requests again. Use HPA or KEDA for the number of replicas.
+
+Use VPA in **recommendation mode** (or for workloads that HPA does not scale) to set good requests. On AKS 1.37, the KEDA add-on is **2.20.2** and the VPA add-on is **1.7.1**.
 
 **Full answer:**
 
@@ -1373,7 +1457,11 @@ flowchart LR
 | Reaction speed | Tens of seconds, plus pod start | Check interval plus pod start | Slow on purpose |
 | CloudCart | `catalog-api`, `basket-api` | `order-worker` on the `orders` queue | Recommendations for every service |
 
-**CloudCart's month-8 flash sale, the Big Basket Weekend:** `order-worker` had no autoscaler at all, only ten fixed replicas waiting on slow payment calls. So the `orders` queue grew to 30,000 messages. An HPA on **CPU** would not have helped. The workers were waiting for replies (I/O), so CPU stayed low. Customers got "order received" e-mails, then nothing for 47 minutes. The fix was to scale on **what really matters, the waiting messages**, with KEDA (Q32). The team also tuned the HPA's `behavior` for the APIs: scale out fast, scale in slowly.
+**CloudCart's month-8 flash sale, the Big Basket Weekend:** `order-worker` had no autoscaler at all, only ten fixed replicas waiting on slow payment calls. So the `orders` queue grew to 30,000 messages. An HPA on **CPU** would not have helped.
+
+The workers were waiting for replies (I/O), so CPU stayed low. Customers got "order received" e-mails, then nothing for 47 minutes. The fix was to scale on **what really matters, the waiting messages**, with KEDA (Q32).
+
+The team also tuned the HPA's `behavior` for the APIs: scale out fast, scale in slowly.
 
 ```yaml
 # HPA behaviour for catalog-api: react fast, calm down slowly
@@ -1400,7 +1488,11 @@ behavior:
 
 **Interviewer follow-up:** *At 3 a.m. `catalog-api` flaps between 6 and 30 replicas every few minutes. What's going on?*
 
-**Answer:** A feedback loop. Usually the wait before scaling down is short, and the metric reacts to the scaling itself. New pods start cold, are slow and show high CPU. Then they cool down and cause scale-in. Check `kubectl describe hpa` for events and the metric values over time. Fix: wait 5 minutes before scaling down (stabilisation window), add a startup probe so cold pods do not take traffic too early, and set CPU requests from real use. If VPA also acts on CPU for this Deployment, change it to recommendation only.
+**Answer:** A feedback loop. Usually the wait before scaling down is short, and the metric reacts to the scaling itself. New pods start cold, are slow and show high CPU.
+
+Then they cool down and cause scale-in. Check `kubectl describe hpa` for events and the metric values over time. Fix: wait 5 minutes before scaling down (stabilisation window), add a startup probe so cold pods do not take traffic too early, and set CPU requests from real use.
+
+If VPA also acts on CPU for this Deployment, change it to recommendation only.
 
 **Interviewer follow-up:** *The HPA says `<unknown>` for its CPU target. Why?*
 
@@ -1507,7 +1599,9 @@ Tonight, `kubectl scale deploy/order-worker --replicas=20` processes the waiting
 
 **Interviewer follow-up:** *Messages are being processed twice after big scale-ins. Why?*
 
-**Answer:** Workers are killed after they receive a message but before they confirm it. The lock ends and Service Bus sends the message again. Fix the shutdown: stop receiving on SIGTERM and finish current work within the grace period. Also make the handler **idempotent** (safe to repeat), using the order ID as the key. Delivery is "at least once", so copies will happen anyway.
+**Answer:** Workers are killed after they receive a message but before they confirm it. The lock ends and Service Bus sends the message again. Fix the shutdown: stop receiving on SIGTERM and finish current work within the grace period.
+
+Also make the handler **idempotent** (safe to repeat), using the order ID as the key. Delivery is "at least once", so copies will happen anyway.
 
 ---
 
@@ -1515,7 +1609,13 @@ Tonight, `kubectl scale deploy/order-worker --replicas=20` processes the waiting
 
 > **The idea:** One adds copies of machines you chose earlier. The other picks a machine to fit the pods that are waiting.
 
-**Short answer:** The **cluster autoscaler** grows and shrinks **existing node pools** (VM scale sets) between a minimum and maximum, when pods are Pending or nodes are under-used. You choose every pool's VM size in advance. **Node Auto Provisioning (NAP)** is GA since **2025-07-17** and based on **Karpenter**. It looks at what the Pending pods need (CPU, memory, CPU type, zone, GPU, spot) and **creates nodes of the right size** from the VM families you allow. It then **consolidates**: it replaces under-used nodes with cheaper ones. NAP is the default in AKS Automatic. It does not support **Windows** node pools or **IPv6**. CloudCart uses NAP for `apps` and `batch` and a fixed `system` pool.
+**Short answer:** The **cluster autoscaler** grows and shrinks **existing node pools** (VM scale sets) between a minimum and maximum, when pods are Pending or nodes are under-used. You choose every pool's VM size in advance.
+
+**Node Auto Provisioning (NAP)** is GA since **2025-07-17** and based on **Karpenter**. It looks at what the Pending pods need (CPU, memory, CPU type, zone, GPU, spot) and **creates nodes of the right size** from the VM families you allow.
+
+It then **consolidates**: it replaces under-used nodes with cheaper ones. NAP is the default in AKS Automatic. It does not support **Windows** node pools or **IPv6**.
+
+CloudCart uses NAP for `apps` and `batch` and a fixed `system` pool.
 
 **Full answer:**
 
@@ -1573,7 +1673,11 @@ spec:
 
 **Interviewer follow-up:** *At 3 a.m. NAP keeps creating and removing nodes every few minutes, and pods keep restarting. What's wrong?*
 
-**Answer:** Consolidation churn (constant change). NAP sees under-used nodes and merges them. The moved pods land on fewer nodes. Then a scale-out creates nodes again. The cause is often requests far below real use (so nodes look empty), or an HPA that goes up and down. Tonight, set `consolidationPolicy: WhenEmpty`, or change the disruption budget's schedule so consolidation runs only outside busy hours. Then set requests from VPA recommendations, so the packing matches reality.
+**Answer:** Consolidation churn (constant change). NAP sees under-used nodes and merges them. The moved pods land on fewer nodes.
+
+Then a scale-out creates nodes again. The cause is often requests far below real use (so nodes look empty), or an HPA that goes up and down. Tonight, set `consolidationPolicy: WhenEmpty`, or change the disruption budget's schedule so consolidation runs only outside busy hours.
+
+Then set requests from VPA recommendations, so the packing matches reality.
 
 **Interviewer follow-up:** *Pods are Pending, but neither the autoscaler nor NAP adds nodes. Why?*
 
@@ -1593,7 +1697,9 @@ spec:
 
 > **The idea:** A budget says how many pods may be taken away on purpose. If it allows none, the upgrade has to wait.
 
-**Short answer:** A **PodDisruptionBudget (PDB)** limits **planned** disruptions (drains for upgrades, consolidation, `kubectl drain`). It sets `minAvailable` or `maxUnavailable` for the pods it selects. The **eviction API** refuses to remove a pod if that would break the budget, so the drain waits. An AKS upgrade adds **surge** (extra) nodes, then cordons and drains old nodes in groups, and respects PDBs. There are two ways it fails:
+**Short answer:** A **PodDisruptionBudget (PDB)** limits **planned** disruptions (drains for upgrades, consolidation, `kubectl drain`). It sets `minAvailable` or `maxUnavailable` for the pods it selects. The **eviction API** refuses to remove a pod if that would break the budget, so the drain waits.
+
+An AKS upgrade adds **surge** (extra) nodes, then cordons and drains old nodes in groups, and respects PDBs. There are two ways it fails:
 
 - **No PDB:** a drain removes every replica on a node at once.
 - **An impossible PDB** (`minAvailable` equal to the number of replicas, or a one-replica app with `minAvailable: 1`): the drain can never finish, and the upgrade fails after the **drain timeout**.
@@ -1688,7 +1794,9 @@ Choose Flux for light, AKS-native automation on each cluster. Choose Argo CD whe
 
 **Full answer:**
 
-**CloudCart's month-9 crisis:** CI pipelines and engineers' laptops ran `kubectl apply`. Production differed from Git in 41 objects. There was a ConfigMap edited live during the flash sale, an apply from a laptop with an old branch, and a CronJob nobody could trace. To roll back, people had to guess what "the last good state" was.
+**CloudCart's month-9 crisis:** CI pipelines and engineers' laptops ran `kubectl apply`. Production differed from Git in 41 objects. There was a ConfigMap edited live during the flash sale, an apply from a laptop with an old branch, and a CronJob nobody could trace.
+
+To roll back, people had to guess what "the last good state" was.
 
 ```mermaid
 flowchart LR
@@ -1730,11 +1838,15 @@ az k8s-configuration flux create -g rg-cloudcart-prod-uks -c aks-cloudcart-prod-
 
 **Interviewer follow-up:** *At 3 a.m. Indira scales `checkout-api` to 20 replicas by hand for an incident, and a minute later it's back to 6. What happened, and what should the process be?*
 
-**Answer:** Flux undid the manual change. That is its job. If the HPA owns the replica count, the manifest should not set `replicas` at all. Then a manual scale stays until the HPA changes it. For real emergencies, the runbook says: pause that Kustomization (`flux suspend kustomization apps`), make the change, then commit it to Git and resume. A pause raises an alert, so nobody forgets.
+**Answer:** Flux undid the manual change. That is its job. If the HPA owns the replica count, the manifest should not set `replicas` at all.
+
+Then a manual scale stays until the HPA changes it. For real emergencies, the runbook says: pause that Kustomization (`flux suspend kustomization apps`), make the change, then commit it to Git and resume. A pause raises an alert, so nobody forgets.
 
 **Interviewer follow-up:** *Git is down at 3 a.m. Can you still deploy a fix?*
 
-**Answer:** The cluster keeps running the last applied state, and nothing breaks. To deploy, use an OCI source (manifests pushed to ACR, which CloudCart keeps as a copy). Or pause reconciliation and apply a reviewed manifest by hand as an emergency action, then commit it when Git is back. A second source of manifests is why OCI packages are worth considering.
+**Answer:** The cluster keeps running the last applied state, and nothing breaks. To deploy, use an OCI source (manifests pushed to ACR, which CloudCart keeps as a copy). Or pause reconciliation and apply a reviewed manifest by hand as an emergency action, then commit it when Git is back.
+
+A second source of manifests is why OCI packages are worth considering.
 
 ---
 
@@ -1742,7 +1854,11 @@ az k8s-configuration flux create -g rg-cloudcart-prod-uks -c aks-cloudcart-prod-
 
 > **The idea:** One fills in templates and ships a package. The other changes plain YAML with small patches.
 
-**Short answer:** **Helm** is a **package manager and template tool**. A chart is Go templates plus `values.yaml`, installed as a versioned **release** with install, upgrade, rollback and hooks. It is very good for **sharing** software with many options (cert-manager, KEDA, a vendor's agent). **Kustomize** **patches YAML without templates**: plain YAML **bases** plus **overlays** that change them for each environment. It is built into `kubectl -k`. It is very good for **your own** services across dev, test and prod. CloudCart uses Helm for outside software (through Flux `HelmRelease`) and Kustomize bases and overlays for its 30 services.
+**Short answer:** **Helm** is a **package manager and template tool**. A chart is Go templates plus `values.yaml`, installed as a versioned **release** with install, upgrade, rollback and hooks. It is very good for **sharing** software with many options (cert-manager, KEDA, a vendor's agent).
+
+**Kustomize** **patches YAML without templates**: plain YAML **bases** plus **overlays** that change them for each environment. It is built into `kubectl -k`. It is very good for **your own** services across dev, test and prod.
+
+CloudCart uses Helm for outside software (through Flux `HelmRelease`) and Kustomize bases and overlays for its 30 services.
 
 **Full answer:**
 
@@ -1802,7 +1918,9 @@ configMapGenerator:
 
 **Interviewer follow-up:** *At 3 a.m. a values change to a shared in-house Helm chart takes down 12 services at once. How do you prevent a repeat?*
 
-**Answer:** The damage spread because one change to a shared chart reaches every service that uses it in one sync. So fix the chart **version** for each service, and adopt a new chart version one service at a time. In CI, on a chart change, render every user of the chart and compare. Move the change through dev and staging before prod. Tonight: undo the commit and let GitOps apply it. That is the rollback.
+**Answer:** The damage spread because one change to a shared chart reaches every service that uses it in one sync. So fix the chart **version** for each service, and adopt a new chart version one service at a time.
+
+In CI, on a chart change, render every user of the chart and compare. Move the change through dev and staging before prod. Tonight: undo the commit and let GitOps apply it. That is the rollback.
 
 **Interviewer follow-up:** *Why does CloudCart write image digests in overlays, not tags?*
 
@@ -1866,7 +1984,9 @@ flowchart LR
 
 **Interviewer follow-up:** *At 3 a.m. push protection blocks an urgent hotfix because it detected a secret. The engineer asks you to bypass it. What do you do?*
 
-**Answer:** Look at what it found. If it is a real secret, the block just saved you from a rotation. Move the value to Key Vault, point to it, and push again. That takes minutes. If it is a false alarm (test data), a bypass with a written reason is fine and is logged. Do not turn off push protection for the repository during an incident.
+**Answer:** Look at what it found. If it is a real secret, the block just saved you from a rotation. Move the value to Key Vault, point to it, and push again.
+
+That takes minutes. If it is a false alarm (test data), a bypass with a written reason is fine and is logged. Do not turn off push protection for the repository during an incident.
 
 **Interviewer follow-up:** *Flux fails to apply after a SOPS key rotation. Why?*
 
@@ -1878,7 +1998,11 @@ flowchart LR
 
 > **The idea:** Send a little real traffic to the new version and watch it. Weights in the route let you go forward or back quickly.
 
-**Short answer:** A canary release sends a small share of traffic to the new version first. Run the new version as a **separate Deployment and Service** (`basket-api-canary`). Give the **HTTPRoute** two `backendRefs` with **weights** (for example 95 and 5). Raise the weight in steps (5, 25, 50, 100) while you watch the canary's own error rate and latency. If they pass a limit, set the canary's weight back to 0. To do this **automatically**, use a progressive delivery controller: **Argo Rollouts** (with its Gateway API plugin) or **Flagger** (which works with Flux), driven by metric analysis. Weighted routing is in the Gateway API **standard** channel. So the same method works on app routing Istio and AGC.
+**Short answer:** A canary release sends a small share of traffic to the new version first. Run the new version as a **separate Deployment and Service** (`basket-api-canary`). Give the **HTTPRoute** two `backendRefs` with **weights** (for example 95 and 5).
+
+Raise the weight in steps (5, 25, 50, 100) while you watch the canary's own error rate and latency. If they pass a limit, set the canary's weight back to 0. To do this **automatically**, use a progressive delivery controller: **Argo Rollouts** (with its Gateway API plugin) or **Flagger** (which works with Flux), driven by metric analysis.
+
+Weighted routing is in the Gateway API **standard** channel. So the same method works on app routing Istio and AGC.
 
 **Full answer:**
 
@@ -1938,11 +2062,17 @@ The rollback takes seconds, and nobody needs to be awake.
 
 **Interviewer follow-up:** *At 3 a.m. the canary is at 25% and the controller rolled it back, but customers still report errors. Why?*
 
-**Answer:** Something stayed after the traffic moved back. The canary may have written data in a new format that the stable version cannot read (a change to the data or message format). Or it sent events with a new shape to the `orders` queue, and now `order-worker` fails on them. Moving traffic back does not move **data** back. Check the stable version's errors for failures to read the data. Fix the reader, or move the bad messages to a dead-letter queue (a queue for failed messages). The lesson: for every format change, add the new form first and remove the old one later.
+**Answer:** Something stayed after the traffic moved back. The canary may have written data in a new format that the stable version cannot read (a change to the data or message format). Or it sent events with a new shape to the `orders` queue, and now `order-worker` fails on them.
+
+Moving traffic back does not move **data** back. Check the stable version's errors for failures to read the data. Fix the reader, or move the bad messages to a dead-letter queue (a queue for failed messages).
+
+The lesson: for every format change, add the new form first and remove the old one later.
 
 **Interviewer follow-up:** *Does GitOps fight the progressive-delivery controller over the HTTPRoute weights?*
 
-**Answer:** It can, if both own the same fields. Let Git declare the route with the stable backend. Let the rollout controller own the weights (Argo Rollouts and Flagger manage the route or one they create). Tell the GitOps tool to ignore those fields. Server-side apply records who owns each field, so the split is clear.
+**Answer:** It can, if both own the same fields. Let Git declare the route with the stable backend. Let the rollout controller own the weights (Argo Rollouts and Flagger manage the route or one they create).
+
+Tell the GitOps tool to ignore those fields. Server-side apply records who owns each field, so the split is clear.
 
 ---
 

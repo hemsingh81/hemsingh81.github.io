@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This track teaches **security and identity architecture**, which means how to design who can sign in and what they can do. It is told as one story. You are the new principal (very senior) security and identity architect at **VaultPay**, a fintech (financial technology company). VaultPay has just leaked a secret and leaked a merchant's invoices. It has also promised an auditor that it will be ready in six months.
+This track teaches **security and identity architecture**, which means how to design who can sign in and what they can do. It is told as one story. You are the new principal (very senior) security and identity architect at **VaultPay**, a fintech (financial technology company).
+
+VaultPay has just leaked a secret and leaked a merchant's invoices. It has also promised an auditor that it will be ready in six months.
 
 The topics are:
 
@@ -26,9 +28,13 @@ The topics are:
 - Managed identities and workload identity federation, Key Vault, Zero Trust networking.
 - STRIDE threat modelling, and the OWASP Top 10 lists for web, API and LLM applications.
 
-This track is the **single source of truth for security on the site**. Other tracks keep the code that belongs to their framework: the Angular interceptor, the React sanitiser, the APIM policy for an AI gateway. This page shows exactly where each of those is. It also shows what this track explains once, so the others do not need to.
+This track is the **single source of truth for security on the site**. Other tracks keep the code that belongs to their framework: the Angular interceptor, the React sanitiser, the APIM policy for an AI gateway.
 
-Every chapter follows the same steps: a breach or audit failure, the protocol step by step, the limits and traps, copy-paste templates, and the Entra and Azure implementation. At the end, you can pick the right OAuth flow in ten seconds. You can run a threat model in an hour. You can defend both to a QSA (card security assessor) or an interview panel.
+This page shows exactly where each of those is. It also shows what this track explains once, so the others do not need to.
+
+Every chapter follows the same steps: a breach or audit failure, the protocol step by step, the limits and traps, copy-paste templates, and the Entra and Azure implementation. At the end, you can pick the right OAuth flow in ten seconds.
+
+You can run a threat model in an hour. You can defend both to a QSA (card security assessor) or an interview panel.
 
 ## Words you need
 
@@ -60,13 +66,19 @@ These events start the whole course. A storage key is found in a public copy of 
 
 You've been at VaultPay for exactly fifty-two minutes. Your laptop is still installing updates when Mukund Saran, the CISO, puts his phone face up on your desk.
 
-The email is polite, and that somehow makes it worse. A security researcher was looking at forks (copies) of VaultPay's public merchant SDK (developer kit) on GitHub. In an old commit, they found a file called `appsettings.Development.json`. It contains a connection string for an Azure Storage account, including the account key. They only checked that the account name exists. They tested nothing else. They want to know where to report it properly. They also ask if VaultPay has a disclosure policy (rules for reporting security problems).
+The email is polite, and that somehow makes it worse. A security researcher was looking at forks (copies) of VaultPay's public merchant SDK (developer kit) on GitHub. In an old commit, they found a file called `appsettings.Development.json`.
+
+It contains a connection string for an Azure Storage account, including the account key. They only checked that the account name exists. They tested nothing else.
+
+They want to know where to report it properly. They also ask if VaultPay has a disclosure policy (rules for reporting security problems).
 
 "Does it work?" you ask.
 
 Mukund has already checked. "It works. It is the receipts account. Every receipt image that every merchant has ever uploaded is there. Names, addresses, and the last four card digits on the printed slips."
 
-The commit is fourteen months old. Keshav Nanda, a backend developer, pushed it while testing the SDK's sample app against a real environment. He noticed within an hour and pushed a second commit that deleted the file. The repository looked clean. But Git keeps history. Someone made a community fork during that hour, and the fork kept the history too.
+The commit is fourteen months old. Keshav Nanda, a backend developer, pushed it while testing the SDK's sample app against a real environment. He noticed within an hour and pushed a second commit that deleted the file.
+
+The repository looked clean. But Git keeps history. Someone made a community fork during that hour, and the fork kept the history too.
 
 Keshav is in the room by 09:20, looking pale. You say the first useful thing of your new job: "This is not your fault. If one key press can publish a production key to the internet, the system has a problem. We are going to fix the system."
 
@@ -96,7 +108,11 @@ By 11:00 the key is rotated (replaced). The logs show one anonymous read in four
 
 On Wednesday, support passes up a ticket with the subject line "Is this a joke?"
 
-The finance manager at a regional chain of garden centres, one of VaultPay's merchants, opened an invoice in the web app. They copied the link to send to a colleague, and typed one digit wrong. The page loaded fine. It was an invoice. It just was not theirs. It belonged to a dental practice two hundred miles away. It showed amounts, line items, and the practice's bank details for payment.
+The finance manager at a regional chain of garden centres, one of VaultPay's merchants, opened an invoice in the web app. They copied the link to send to a colleague, and typed one digit wrong.
+
+The page loaded fine. It was an invoice. It just was not theirs.
+
+It belonged to a dental practice two hundred miles away. It showed amounts, line items, and the practice's bank details for payment.
 
 Revati Dixit's team owns the invoices API. She has already reproduced the bug before you finish reading the ticket.
 
@@ -114,7 +130,11 @@ sequenceDiagram
   Note over API: The token proved who the caller is. Nobody checked whether this invoice is theirs.
 ```
 
-"We check the token on every call," Revati says, and she is right. Authentication (who are you) was perfect. **Authorisation** (what may you see) was missing. Nothing compared the invoice's merchant with the caller's merchant. This is the number one item on the OWASP API Security Top 10: **Broken Object Level Authorization (BOLA)**. Invoice IDs were numbers in order, 1, 2, 3 and so on. So one typing mistake could lead a user into other businesses' records.
+"We check the token on every call," Revati says, and she is right. Authentication (who are you) was perfect. **Authorisation** (what may you see) was missing.
+
+Nothing compared the invoice's merchant with the caller's merchant. This is the number one item on the OWASP API Security Top 10: **Broken Object Level Authorization (BOLA)**. Invoice IDs were numbers in order, 1, 2, 3 and so on.
+
+So one typing mistake could lead a user into other businesses' records.
 
 Brijesh Talwar, the CEO, phones the dental practice himself that evening. They are kind about it. The garden centre is not. They want to know, in writing, what else VaultPay does not check.
 
@@ -197,7 +217,9 @@ Before this track, security content on this site was in a dozen places:
 
 Each one is right for its context. Each one explains OAuth in a slightly different way.
 
-VaultPay's code looked like that too: twenty services with twenty slightly different ideas of a valid token. The fix for both is the same. **Explain the protocol once, in one place, and let each implementation link to it.** This track owns the *why* and the *which*: which flow, which token, which identity, which threat. The other tracks own the *how* in their framework, and this page tells you where.
+VaultPay's code looked like that too: twenty services with twenty slightly different ideas of a valid token. The fix for both is the same. **Explain the protocol once, in one place, and let each implementation link to it.** This track owns the *why* and the *which*: which flow, which token, which identity, which threat.
+
+The other tracks own the *how* in their framework, and this page tells you where.
 
 ### What this track is not
 
@@ -727,7 +749,9 @@ This short section says what the track will show you honestly, including decisio
 
 This track will not just say that security is everyone's job and stop there. It will show you exactly which job belongs to whom: what the protocol guarantees, what the platform does for you, and what your code must still do itself.
 
-It also will not pretend that VaultPay does everything right. Aniket's first tenant design is wrong in month 1 and fixed in month 2. A firewall rule that looked sensible in month 3 blocks payouts for an hour. Mukund accepts two risks on paper, with expiry dates, because fixing them before the audit would cost more than they are worth. That is not failure. Real security architecture looks like this.
+It also will not pretend that VaultPay does everything right. Aniket's first tenant design is wrong in month 1 and fixed in month 2. A firewall rule that looked sensible in month 3 blocks payouts for an hour.
+
+Mukund accepts two risks on paper, with expiry dates, because fixing them before the audit would cost more than they are worth. That is not failure. Real security architecture looks like this.
 
 The goal is not to memorise RFC numbers. The goal is to look at any design and ask these questions for each arrow:
 

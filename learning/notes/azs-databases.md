@@ -75,13 +75,17 @@ This story shows a database that struggled during a big sale. It sets up the cho
 
 It is **month 5** at HorizonCloud. The spring sale has just ended. It was the company's best weekend for income and its worst for the database.
 
-At 10:12 on Saturday, Jeevan Pawaskar has the income dashboard on one screen and the checkout delay graph on the other. Both lines are going up, and only one is good news. Each order takes 1 second, then 3, then 8. In the team chat, a support worker pastes the same customer message three times in five minutes: "Has my order gone through? It's just spinning."
+At 10:12 on Saturday, Jeevan Pawaskar has the income dashboard on one screen and the checkout delay graph on the other. Both lines are going up, and only one is good news. Each order takes 1 second, then 3, then 8.
+
+In the team chat, a support worker pastes the same customer message three times in five minutes: "Has my order gone through? It's just spinning."
 
 Mangesh opens the database page and sees one number, **DTU 100%**, with nothing that says why. "Do we scale it?" he asks. Rasika remembers that the last resize dropped every open connection for a moment. Buyers are in the middle of paying, so nobody presses the button.
 
 On Saturday morning, Horizon Shop's checkout slowed to more than eight seconds per order for forty minutes. The orders database is an Azure SQL Database that Mangesh Ingle created in month 1. He chose the **DTU** model and the **Standard S3** size because the portal showed it first and it was cheap. It ran well for four months.
 
-During the sale, DTU use stayed at 100%. The team could see that the database was full, but not **which** resource had run out. CPU, data IO (disk reads and writes) and log IO (writing the change log) are all mixed into one DTU number. Scaling up during the sale would take a few minutes and drop connections, so the team waited.
+During the sale, DTU use stayed at 100%. The team could see that the database was full, but not **which** resource had run out. CPU, data IO (disk reads and writes) and log IO (writing the change log) are all mixed into one DTU number.
+
+Scaling up during the sale would take a few minutes and drop connections, so the team waited.
 
 Pushpa Hardikar wants three things from the incident review:
 
@@ -241,7 +245,9 @@ You connect to a logical server name such as `sql-horizon-shop-prod-uks.database
 
 **The everyday analogy:** a serviced flat. You choose the flat size and service level. The landlord handles the boiler, locks and building insurance. You cannot knock down walls (there is no OS access and no server-wide features). But you never get a 3 a.m. call about the roof.
 
-Where this comparison stops working: a lease fixes a flat's size, but you can resize this database without moving. The catch is the switch itself. Most scale changes end with a short switchover that drops open connections. That is why the team waited during the sale. Plan resizes before known busy times, and make sure the app tries again when a connection drops.
+Where this comparison stops working: a lease fixes a flat's size, but you can resize this database without moving. The catch is the switch itself. Most scale changes end with a short switchover that drops open connections.
+
+That is why the team waited during the sale. Plan resizes before known busy times, and make sure the app tries again when a connection drops.
 
 There are **two ways to buy**, and the choice matters more than it seems:
 
@@ -270,7 +276,9 @@ Within vCore you also choose a **compute tier**:
 - The **log service** gets the primary's change records and sends them to the other copies and the page servers.
 - **Azure Storage** holds the permanent data files and snapshots. So backups are almost instant, and restores are fast at any size.
 
-You can add up to **30 named replicas** to a primary, and each can have up to **4 HA replicas**. Each named replica has its own compute size. So each can serve a different read job, such as reporting, search indexing or a partner API. Sources disagree on Hyperscale's maximum database size (they quote both 100 TB and 128 TB), so check the current docs.
+You can add up to **30 named replicas** to a primary, and each can have up to **4 HA replicas**. Each named replica has its own compute size. So each can serve a different read job, such as reporting, search indexing or a partner API.
+
+Sources disagree on Hyperscale's maximum database size (they quote both 100 TB and 128 TB), so check the current docs.
 
 Remember one rule: **Hyperscale cannot move back to DTU.** A limited move back to General Purpose exists, with conditions. Check the current docs before you depend on it.
 
@@ -482,7 +490,9 @@ The DTU model did not cause the problem. It hid it. Mangesh's S3 choice was sens
 
 **In plain English:** Managed Instance is a whole SQL Server, with its Agent, system databases and cross-database features. Microsoft runs it inside your own network.
 
-SQL Managed Instance (SQL MI) is a **whole SQL Server instance** as a managed service. Azure SQL Database gives you one database behind a gateway. Managed Instance gives you a server with many databases, a `master` and `msdb`, SQL Agent and nearly every server-level feature of SQL Server. Microsoft still patches it, backs it up and keeps it highly available.
+SQL Managed Instance (SQL MI) is a **whole SQL Server instance** as a managed service. Azure SQL Database gives you one database behind a gateway. Managed Instance gives you a server with many databases, a `master` and `msdb`, SQL Agent and nearly every server-level feature of SQL Server.
+
+Microsoft still patches it, backs it up and keeps it highly available.
 
 **The everyday analogy:** if Azure SQL Database is a serviced flat, Managed Instance is a serviced **house**. You get the whole building with its garage and shed (SQL Agent, queries across databases, linked servers), and the landlord still fixes the roof. You still cannot dig new foundations: there is no OS access.
 
@@ -1249,9 +1259,13 @@ Two newer features work only with provisioned throughput:
 | **Physical partition** (the unit Cosmos DB places on servers) | Up to **10,000 RU/s** and **50 GB** |
 | **Hierarchical partition keys** (keys with levels) | Up to **3 levels**, set when you create the container (GA 2023-05-23) |
 
-A logical partition can never be split. If one customer, user or device can pass 20 GB or needs more than about 10,000 RU/s, the key is wrong. **Hierarchical partition keys** fix this. With a key of `/tenantId` then `/learnerId`, one large customer spreads over many physical partitions. Queries that name the customer still go only to that customer's partitions.
+A logical partition can never be split. If one customer, user or device can pass 20 GB or needs more than about 10,000 RU/s, the key is wrong. **Hierarchical partition keys** fix this.
 
-Since 2026-06-02, **changing a container's partition key** is GA. So a wrong key no longer means building everything again. It is still a data migration, so treat it as a project, not a setting. The partitioning documents also describe **global secondary indexes** as an option for queries on other fields. Their GA status is not confirmed, so check the current docs.
+With a key of `/tenantId` then `/learnerId`, one large customer spreads over many physical partitions. Queries that name the customer still go only to that customer's partitions.
+
+Since 2026-06-02, **changing a container's partition key** is GA. So a wrong key no longer means building everything again. It is still a data migration, so treat it as a project, not a setting.
+
+The partitioning documents also describe **global secondary indexes** as an option for queries on other fields. Their GA status is not confirmed, so check the current docs.
 
 **Consistency** (how up to date your reads are). Cosmos DB offers five levels, from strongest to weakest: **Strong**, **Bounded staleness**, **Session** (the default), **Consistent prefix** and **Eventual**. With Session, each client always sees its own writes. Most applications expect this, and it is cheap.
 
@@ -1310,7 +1324,9 @@ Each learner has one item that changes, a "progress summary". It uses last write
 | Save the learner's message | Insert, about 2 KB, with `turnText` not indexed | About 10 RU |
 | Save the assistant's reply | Insert, about 2 KB | About 10 RU |
 
-So one question and answer costs about 25 RU. Say the busiest time has 400 of them a second (illustrative). That is 10,000 RU/s. So the autoscale maximum is set to 20,000. This leaves room for the job that reads the change feed, and for sudden peaks. Autoscale bills each hour for the highest level it actually reached, never less than 10% of the maximum.
+So one question and answer costs about 25 RU. Say the busiest time has 400 of them a second (illustrative). That is 10,000 RU/s.
+
+So the autoscale maximum is set to 20,000. This leaves room for the job that reads the change feed, and for sudden peaks. Autoscale bills each hour for the highest level it actually reached, never less than 10% of the maximum.
 
 > **Boundary check:** the few-millisecond promise is only for point reads and writes in your local region. Queries across partitions, large items and stronger consistency across regions cost more RUs and more time. Transactions (through stored procedures or transactional batch) cover only items in one logical partition. There is no transaction across two learners.
 
@@ -1452,7 +1468,9 @@ This shows the shape only. Check the current API version. Vector embedding and f
 
 **War story.** In the first load test, the assistant's container returns HTTP **429** (too many requests) when it uses only 30% of its total RU/s.
 
-The first version used only `/tenantId` as the partition key. In the load test, as in real life, one company customer made half the traffic. All its writes went to one logical partition. That partition cannot use more than about 10,000 RU/s, however much the container has. The RU measurement per partition showed one partition at 100% and the others almost idle.
+The first version used only `/tenantId` as the partition key. In the load test, as in real life, one company customer made half the traffic. All its writes went to one logical partition.
+
+That partition cannot use more than about 10,000 RU/s, however much the container has. The RU measurement per partition showed one partition at 100% and the others almost idle.
 
 They moved to the hierarchical key `/tenantId` then `/learnerId`. This spread the customer across partitions, and the 429 errors stopped at the same total RU/s. The first choice looked sensible on a whiteboard. The per-partition measurement is now on the launch checklist.
 
@@ -1766,7 +1784,9 @@ Which resource is full: CPU, data IO, log IO or workers. DTU mixes them into one
 
 <details><summary>Answer</summary>
 
-SQL Agent and queries across databases mean you need at least Managed Instance. `xp_cmdshell` needs the operating system, which would push it to a VM. So ask the vendor if that job can change (for example, to write to Blob Storage). If it can, use Managed Instance. If not, use a VM with a named reason.
+SQL Agent and queries across databases mean you need at least Managed Instance. `xp_cmdshell` needs the operating system, which would push it to a VM. So ask the vendor if that job can change (for example, to write to Blob Storage).
+
+If it can, use Managed Instance. If not, use a VM with a named reason.
 
 </details>
 

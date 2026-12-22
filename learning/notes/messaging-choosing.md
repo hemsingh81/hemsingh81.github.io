@@ -26,7 +26,9 @@ There is no best broker. There is only the right broker **for one kind of traffi
 
 > **Related tracks:** [Azure Services Field Guide: Which Azure service should I pick? The master lookup](#azs-chooser); [Azure Services Field Guide: Ch 5 · Messaging, events, APIs and workflows](#azs-integration).
 
-Most large systems have **two kinds of traffic**: a very large stream of events (a firehose) and a stream of commands. So the honest answer is often **two brokers, chosen on purpose, with the border between them written down**. This chapter shows how to reach that answer and how to explain it to a finance chief (CFO).
+Most large systems have **two kinds of traffic**: a very large stream of events (a firehose) and a stream of commands. So the honest answer is often **two brokers, chosen on purpose, with the border between them written down**.
+
+This chapter shows how to reach that answer and how to explain it to a finance chief (CFO).
 
 ## Words you need
 
@@ -162,11 +164,17 @@ Look at what really flows through a system like QuickCart's. It splits into two 
 | Grammar | **Past tense**: `OrderPlaced`, `ProductViewed` | **Command form**: `CapturePayment`, `AllocateShipment` |
 | Best home | **Log** (Kafka / Event Hubs) | **Queue** (Service Bus / RabbitMQ) |
 
-If your system has only one kind, use one broker. It may have **both**. If you force both onto one product, you must build the other product's strengths in your own code, badly and for ever. Teams that put job queues on Kafka end up building retry topics, scheduling, priority and dead-lettering by hand. Teams that put clickstreams on Service Bus get throttled (slowed) and a five-figure bill.
+If your system has only one kind, use one broker. It may have **both**. If you force both onto one product, you must build the other product's strengths in your own code, badly and for ever.
 
-**An everyday example:** a city has a river and a postal service. The river carries a huge amount, nobody signs for one drop, and anyone downstream can take water. The post carries much less. But every registered letter has one receiver, a receipt, and a return path when the address is wrong. Nobody sends letters down the river, and nobody posts the river.
+Teams that put job queues on Kafka end up building retry topics, scheduling, priority and dead-lettering by hand. Teams that put clickstreams on Service Bus get throttled (slowed) and a five-figure bill.
 
-**QuickCart's Black Friday, sorted by kind.** At the planned peak, about 100,000 events a second are facts: clicks, `OrderPlaced`, `InventoryLevelChanged`. Only about 3,000 a second are commands: `CapturePayment`, `ReserveStock`, `AllocateShipment`. The commands are 3% of the traffic and almost all of the money. If you put them on the log, you build retries and dead-lettering by hand for the most important 3%. If you put the facts on the queue, you pay per operation or per unit for the least important 97%.
+**An everyday example:** a city has a river and a postal service. The river carries a huge amount, nobody signs for one drop, and anyone downstream can take water. The post carries much less.
+
+But every registered letter has one receiver, a receipt, and a return path when the address is wrong. Nobody sends letters down the river, and nobody posts the river.
+
+**QuickCart's Black Friday, sorted by kind.** At the planned peak, about 100,000 events a second are facts: clicks, `OrderPlaced`, `InventoryLevelChanged`. Only about 3,000 a second are commands: `CapturePayment`, `ReserveStock`, `AllocateShipment`. The commands are 3% of the traffic and almost all of the money.
+
+If you put them on the log, you build retries and dead-lettering by hand for the most important 3%. If you put the facts on the queue, you pay per operation or per unit for the least important 97%.
 
 > **Boundary check:** Amount alone does not decide the split. A small system with both kinds (a few hundred facts and commands a second) still has two kinds. But at that size, one well-chosen broker usually covers both. Two brokers are worth the extra operations cost only when the amount or the need for replay makes one product painful.
 
@@ -346,7 +354,9 @@ Service Bus is not Azure's only messaging service. Two of the cheapest are often
 | **What it lacks** | Not full Kafka: no managed Connect or Streams; check the current feature list for compaction (Premium/Dedicated) and transactions | Not a work queue: no sessions, no long backlog for slow consumers | Small messages (64 KB), no topics, no sessions, no built-in dead-letter queue |
 | **Watch out** | Partition number: fixed at creation on Standard; on Premium/Dedicated you can **increase it but never reduce it** (check) | Subscribers must be reachable and fast, or events pile up in dead-letter storage | Speed target per queue (around 2,000 small messages/sec; check current targets) |
 
-**An everyday example:** a hospital does not use one kind of message for everything. The pager beep (Event Grid) says "something happened, come now". The patient's notes (Event Hubs) are the full history that anyone can read. The porter's job list (Service Bus) gives each task to exactly one porter. The message box by the door (Storage Queues) is for small things that are not urgent.
+**An everyday example:** a hospital does not use one kind of message for everything. The pager beep (Event Grid) says "something happened, come now". The patient's notes (Event Hubs) are the full history that anyone can read.
+
+The porter's job list (Service Bus) gives each task to exactly one porter. The message box by the door (Storage Queues) is for small things that are not urgent.
 
 **Special cases:**
 
@@ -430,7 +440,9 @@ Find the row that matches what you are building, and **read the "why" column**. 
 
 ### One problem, three ways
 
-**The requirement.** Ishita places order `QC-20417`. Five things must happen: capture payment, reserve stock, allocate (assign) a shipment, tell her, and record the event for analytics. Payment steps of one order must run in sequence. Failed payments retry three times with waits, then go to a person. Analytics must survive a bug and must be able to be processed again.
+**The requirement.** Ishita places order `QC-20417`. Five things must happen: capture payment, reserve stock, allocate (assign) a shipment, tell her, and record the event for analytics. Payment steps of one order must run in sequence.
+
+Failed payments retry three times with waits, then go to a person. Analytics must survive a bug and must be able to be processed again.
 
 **With Kafka (or Event Hubs).** The Order API writes to an **outbox**. CDC publishes `OrderPlaced` to `orders.v1`, with `orderId` as the key. Five consumer groups read the same log separately. Order for each order ID is free, a sixth reader costs nothing, and processing analytics again is just moving the offset back.
 
@@ -760,7 +772,9 @@ Then you filled it in twice, with the rough numbers from the source material's m
 
 Self-hosted looks cheaper if you count only infrastructure, and that is the number in most spreadsheets. **When you add the people, the result is the opposite**, and the managed design reaches production about two months sooner.
 
-**The Service Bus calculation mistake.** On the **Standard** tier you pay for each **operation**, not each message. One message through a topic with three subscriptions, all completed, is **1 send + 3 deliveries + 3 completions = 7 operations**. Teams calculate Standard 5–10× too low because they count messages. For very large streams, the answer is **Premium's** fixed price per unit, or a log.
+**The Service Bus calculation mistake.** On the **Standard** tier you pay for each **operation**, not each message. One message through a topic with three subscriptions, all completed, is **1 send + 3 deliveries + 3 completions = 7 operations**.
+
+Teams calculate Standard 5–10× too low because they count messages. For very large streams, the answer is **Premium's** fixed price per unit, or a log.
 
 > **Boundary check:** The method is only as honest as the numbers you put in. "People" means the full cost of a person, on-call included. "Infrastructure" means capacity for the peak, unless you have planned dates to reduce it. All numbers here are only examples. The method stays true when prices change; the numbers do not.
 
@@ -1094,7 +1108,11 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 ### The bill nobody saw coming
 
-A team put product-view tracking, a typical very large stream, on **Service Bus Standard**, because "it's our messaging service". Standard charges for each **operation**. Every event went to a topic with four subscriptions, and consumers checked all the time, including empty receives. Nobody calculated operations, only messages. Finance found the **five-figure monthly bill** months later in a cost review. The fix took a week: the clickstream moved to **Event Hubs**, and Service Bus returned to commands. The lesson: **a very large stream on per-operation billing is a design mistake, not a price surprise.**
+A team put product-view tracking, a typical very large stream, on **Service Bus Standard**, because "it's our messaging service". Standard charges for each **operation**. Every event went to a topic with four subscriptions, and consumers checked all the time, including empty receives.
+
+Nobody calculated operations, only messages. Finance found the **five-figure monthly bill** months later in a cost review. The fix took a week: the clickstream moved to **Event Hubs**, and Service Bus returned to commands.
+
+The lesson: **a very large stream on per-operation billing is a design mistake, not a price surprise.**
 
 ### The log that became a job queue
 
@@ -1111,11 +1129,15 @@ stateDiagram-v2
   Done --> [*]
 ```
 
-The team raised the poll interval twice. Then they started to build retry topics, a scheduler and a dead-letter tool. After three weeks, someone asked the right question: *"Is this a stream or a set of jobs?"* It was jobs. They moved it to a Service Bus queue in two days, with retries and dead-lettering built in.
+The team raised the poll interval twice. Then they started to build retry topics, a scheduler and a dead-letter tool. After three weeks, someone asked the right question: *"Is this a stream or a set of jobs?"* It was jobs.
+
+They moved it to a Service Bus queue in two days, with retries and dead-lettering built in.
 
 ### The hybrid that nobody designed
 
-Before the review, QuickCart already had a "mixed design": three brokers, no written boundary, and a bridge from RabbitMQ to Service Bus. A contractor wrote the bridge as a small console app on one VM. When the VM was patched and restarted, the bridge did not start again, and shipment confirmations stopped for four hours. Nobody owned it, nobody monitored it, and only Jayant knew which messages went where. **On an architecture diagram, a good mixed design and a bad one look the same.** The difference is a written rule, an owner and tests.
+Before the review, QuickCart already had a "mixed design": three brokers, no written boundary, and a bridge from RabbitMQ to Service Bus. A contractor wrote the bridge as a small console app on one VM.
+
+When the VM was patched and restarted, the bridge did not start again, and shipment confirmations stopped for four hours. Nobody owned it, nobody monitored it, and only Jayant knew which messages went where. **On an architecture diagram, a good mixed design and a bad one look the same.** The difference is a written rule, an owner and tests.
 
 ---
 

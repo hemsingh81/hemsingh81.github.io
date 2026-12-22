@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A **security master** is the phone book of everything your customers can own. A security is something you can invest in, such as a share or a bond. Each share, bond, fund unit and option contract has one entry. The entry holds its names, identifiers (ID codes), currency, how its price is quoted and what has happened to it over time. Every other system looks things up in it: portfolios, NAV (net asset value), trading and tax.
+A **security master** is the phone book of everything your customers can own. A security is something you can invest in, such as a share or a bond. Each share, bond, fund unit and option contract has one entry.
+
+The entry holds its names, identifiers (ID codes), currency, how its price is quoted and what has happened to it over time. Every other system looks things up in it: portfolios, NAV (net asset value), trading and tax.
 
 When the phone book is wrong, every system after it is wrong and looks sure of itself. This chapter's crisis shows this. One missed **stock split** made 50,000 portfolios show a 900% gain.
 
@@ -60,13 +62,17 @@ This section shows what happens when the list of securities is wrong. One missed
 
 ### Year 2, month 2, Monday 07:05: the 900% morning
 
-ApexWealth & Trade launched its **robo-advisor** (software that manages investments) at the start of year 2. Customers answer questions about risk. The platform then builds and looks after a mixed (diversified) portfolio for them. By month 2 there are **210,000** managed portfolios. The model portfolio for growth investors holds a mid-sized industrial company, **NorthPeak Industries (ticker NPKIND)**. So **50,000** portfolios own some NPKIND.
+ApexWealth & Trade launched its **robo-advisor** (software that manages investments) at the start of year 2. Customers answer questions about risk. The platform then builds and looks after a mixed (diversified) portfolio for them.
+
+By month 2 there are **210,000** managed portfolios. The model portfolio for growth investors holds a mid-sized industrial company, **NorthPeak Industries (ticker NPKIND)**. So **50,000** portfolios own some NPKIND.
 
 Six weeks earlier, NorthPeak announced a **10-for-1 stock split**. Each share becomes ten shares, each worth one tenth as much. Nothing about the company changes. If you held 12 shares at $482.00, you now hold 120 shares at $48.20. Your $5,784.00 is still $5,784.00.
 
 At 07:05 on the Monday the split started, the first customer emails arrived. By 07:30 there were 2,000.
 
-Smita's phone buzzes on the kitchen counter before she pours her coffee. The support lead has sent one screenshot and four words: "Is this real? Urgent." The screenshot shows a customer's growth portfolio. It went from **$31,400** to **$83,456** overnight (illustrative figures for one customer). The app even added a confetti animation for "a record day".
+Smita's phone buzzes on the kitchen counter before she pours her coffee. The support lead has sent one screenshot and four words: "Is this real? Urgent." The screenshot shows a customer's growth portfolio.
+
+It went from **$31,400** to **$83,456** overnight (illustrative figures for one customer). The app even added a confetti animation for "a record day".
 
 Nobody at ApexWealth has written any code since Friday. Nothing was deployed. The market is not even open. Every wrong number on that screen was already in a file somewhere, waiting for Monday.
 
@@ -89,7 +95,9 @@ ApexWealth's **security master** did not know about the split either. The system
 | 10:00, after the open | 120 shares | $48.20, live | $5,784.00 | $5,784.00 | Correct |
 | 10:00, after the open | 1.5 shares (internal book, split not applied) | $48.20, live | **$72.30** | $723.00 | **−90%** |
 
-At 10:20 the robo-advisor's rebalancer (the tool that restores the target mix) ran. It saw those 12,000 portfolios as badly **underweight** (holding too little) NPKIND, because 1.5 shares at $48.20 looked very small. It queued **buy** orders for all of them. **Ambika Sawant** is the quant (maths specialist) who owns the rebalancing models. She saw the order count jump on her dashboard. She paused the rebalancer at 10:31, nine minutes before the orders would have gone to the broker.
+At 10:20 the robo-advisor's rebalancer (the tool that restores the target mix) ran. It saw those 12,000 portfolios as badly **underweight** (holding too little) NPKIND, because 1.5 shares at $48.20 looked very small. It queued **buy** orders for all of them.
+
+**Ambika Sawant** is the quant (maths specialist) who owns the rebalancing models. She saw the order count jump on her dashboard. She paused the rebalancer at 10:31, nine minutes before the orders would have gone to the broker.
 
 ```mermaid
 timeline
@@ -130,17 +138,27 @@ One customer had two different bugs. The total was wrong by about 8.5 times. Tha
 
 On Friday, a second problem appeared. A made-up logistics company, **Vindhya Logistics**, changed its name to Vindhya Global. Its ticker changed from **VINDLG** to **VINDGL**.
 
-A small team in a hurry built ApexWealth's first portfolio service in year 1. Then the only "security" was cash. They used the **ticker as the primary key** (the unique ID) of the security table. Positions, prices, tax lots (records of each purchase) and performance history all pointed at `"VINDLG"`. On Friday, the vendor feed sent prices for `"VINDGL"`. The system did the only thing it could: it created a **new security** called VINDGL with no history.
+A small team in a hurry built ApexWealth's first portfolio service in year 1. Then the only "security" was cash. They used the **ticker as the primary key** (the unique ID) of the security table.
 
-For **3,100** customers, the app showed that they had "sold" VINDLG and "bought" VINDGL. Their performance charts broke at Friday. Worse, the tax lots were created again with Friday's date. So shares held for a long time looked newly bought. This would have printed wrong tax forms at year end. Nobody on that year-1 team did anything unreasonable. The database design just had no way to say "this is the same security with a new name".
+Positions, prices, tax lots (records of each purchase) and performance history all pointed at `"VINDLG"`. On Friday, the vendor feed sent prices for `"VINDGL"`. The system did the only thing it could: it created a **new security** called VINDGL with no history.
+
+For **3,100** customers, the app showed that they had "sold" VINDLG and "bought" VINDGL. Their performance charts broke at Friday. Worse, the tax lots were created again with Friday's date.
+
+So shares held for a long time looked newly bought. This would have printed wrong tax forms at year end. Nobody on that year-1 team did anything unreasonable.
+
+The database design just had no way to say "this is the same security with a new name".
 
 > **Aha!** A primary key makes a promise: "this value identifies this thing, forever". A ticker cannot keep that promise, because the exchange and the company can change it any Friday. Choose keys you control.
 
 ### The bond that cost 100 times too much
 
-**Venkatesh Gowda** runs operations and reconciliation (matching one set of records against another). He found the third problem while reconciling the conservative (low-risk) model portfolio. It held a made-up company bond, **Kaveri Power 6.00% 2031**. The vendor quoted its price as **101.25**. ApexWealth's valuation engine was built for shares. It read that as **$101.25 per bond**.
+**Venkatesh Gowda** runs operations and reconciliation (matching one set of records against another). He found the third problem while reconciling the conservative (low-risk) model portfolio. It held a made-up company bond, **Kaveri Power 6.00% 2031**.
 
-Bond prices are quoted as a **percentage of face value**. Each bond has a face value of $1,000. So the clean price is **$1,012.50**, and the buyer also owes **accrued interest** (explained below). The engine had valued 50 bonds at $5,062.50 instead of about **$51,083**. The conservative portfolios looked 90% smaller than they were, and their reported returns were nonsense.
+The vendor quoted its price as **101.25**. ApexWealth's valuation engine was built for shares. It read that as **$101.25 per bond**.
+
+Bond prices are quoted as a **percentage of face value**. Each bond has a face value of $1,000. So the clean price is **$1,012.50**, and the buyer also owes **accrued interest** (explained below).
+
+The engine had valued 50 bonds at $5,062.50 instead of about **$51,083**. The conservative portfolios looked 90% smaller than they were, and their reported returns were nonsense.
 
 ```mermaid
 flowchart TB
@@ -182,7 +200,9 @@ Here you learn what customers can own and how each thing is identified and price
 
 An **asset class** is a family of things you can own that behave alike. For a security master, each family has different fields, price rules and events.
 
-**The everyday example:** a hospital's patient records. Every patient has a name, a date of birth and a record number. A pregnant patient also has a due date. A heart patient has a medicine history. One form for everyone wastes fields or loses information. A security master is the same: a shared core (ID, issuer, currency, quote type) plus a section for each asset class.
+**The everyday example:** a hospital's patient records. Every patient has a name, a date of birth and a record number. A pregnant patient also has a due date.
+
+A heart patient has a medicine history. One form for everyone wastes fields or loses information. A security master is the same: a shared core (ID, issuer, currency, quote type) plus a section for each asset class.
 
 ```mermaid
 mindmap
@@ -236,7 +256,9 @@ For a share, the security master stores:
 
 A **bond** is a loan you can buy and sell. The issuer borrows money. It promises to pay interest (the **coupon**) on fixed dates, and to pay back the **face value** (also called par or principal) at **maturity** (the end date).
 
-**The everyday example:** a bond is an IOU (a written promise to pay) that you can sell to a stranger. Your friend borrowed $1,000 and promised $30 every six months, and the $1,000 back in 2031. If you need cash now, you sell the IOU. The buyer pays what that promise is worth today. Where this comparison fails: your friend usually cannot "call" (repay) the IOU early, but many bonds let the issuer do exactly that.
+**The everyday example:** a bond is an IOU (a written promise to pay) that you can sell to a stranger. Your friend borrowed $1,000 and promised $30 every six months, and the $1,000 back in 2031.
+
+If you need cash now, you sell the IOU. The buyer pays what that promise is worth today. Where this comparison fails: your friend usually cannot "call" (repay) the IOU early, but many bonds let the issuer do exactly that.
 
 Take the made-up **Kaveri Power 6.00% 2031**:
 
@@ -267,7 +289,9 @@ Take the made-up **Kaveri Power 6.00% 2031**:
 
 **Current yield** is the coupon divided by the price you pay. At a price of 98.00 ($980): $60 ÷ $980 = **6.12%**.
 
-Current yield misses something. If you pay $980 and get $1,000 back at maturity, you also gain $20. **Yield to maturity (YTM)** is one interest rate with a special property. Take all the bond's future payments and reduce (discount) them to today's value using that rate. The total equals the price you pay. It is the bond's full yearly return, if you hold it to maturity and every payment arrives.
+Current yield misses something. If you pay $980 and get $1,000 back at maturity, you also gain $20. **Yield to maturity (YTM)** is one interest rate with a special property.
+
+Take all the bond's future payments and reduce (discount) them to today's value using that rate. The total equals the price you pay. It is the bond's full yearly return, if you hold it to maturity and every payment arrives.
 
 A worked example: a bond with exactly **5 years** left, a 6% coupon paid twice a year, priced at **96.00** ($960).
 
@@ -286,7 +310,9 @@ The same bond priced at **104.00** has a YTM of about **5.08%**, below its coupo
 
 <details><summary>Answer</summary>
 
-**Below** 6.00%, because the price is above 100. The buyer pays $12.50 more than they get back at maturity. The current yield is $60 ÷ $1,012.50 = **5.93%**. It ignores the $12.50 loss, so it is a little higher than the YTM. Both are "yields". That is why the security master stores a **yield type** next to every yield.
+**Below** 6.00%, because the price is above 100. The buyer pays $12.50 more than they get back at maturity. The current yield is $60 ÷ $1,012.50 = **5.93%**.
+
+It ignores the $12.50 loss, so it is a little higher than the YTM. Both are "yields". That is why the security master stores a **yield type** next to every yield.
 
 </details>
 
@@ -294,7 +320,9 @@ The same bond priced at **104.00** has a YTM of about **5.08%**, below its coupo
 
 Coupons are paid every six months, but bonds trade every day. If you sell a bond halfway between two coupon dates, you have "earned" half a coupon that the buyer will receive. So the buyer pays you that interest on top of the quoted price.
 
-**The everyday example:** selling a car with a full tank. The advertised price (clean) is for the car. If the tank is three-quarters full, the buyer fairly pays for the fuel on top (accrued). The money paid (dirty) is car plus fuel. Dealers advertise without the fuel because the fuel level changes every day. Bond markets quote clean prices for the same reason.
+**The everyday example:** selling a car with a full tank. The advertised price (clean) is for the car. If the tank is three-quarters full, the buyer fairly pays for the fuel on top (accrued).
+
+The money paid (dirty) is car plus fuel. Dealers advertise without the fuel because the fuel level changes every day. Bond markets quote clean prices for the same reason.
 
 - The **clean price** is the quoted price, without interest. Markets quote clean prices because they do not jump on coupon dates.
 - **Accrued interest** is the coupon earned since the last coupon date.
@@ -333,7 +361,9 @@ Rounding: where the market rule says so, calculate accrued interest on the whole
 
 </details>
 
-An Indian government security works the same way with different numbers. Face value is **₹100** per unit. A 7.10% G-sec (government bond) priced at **₹101.50** means ₹101.50 per ₹100 of face. Buying ₹10,00,000 of face (10,000 units) costs ₹10,15,000 clean, plus accrued interest by that market's rule. Check the current market rules before you code them.
+An Indian government security works the same way with different numbers. Face value is **₹100** per unit. A 7.10% G-sec (government bond) priced at **₹101.50** means ₹101.50 per ₹100 of face.
+
+Buying ₹10,00,000 of face (10,000 units) costs ₹10,15,000 clean, plus accrued interest by that market's rule. Check the current market rules before you code them.
 
 > **Watch out!** Never store just a `Price` column without a **quote type**. A bond's 101.25 (percent of face), a share's 101.25 (dollars per share) and a yield of 5.08 (percent) are different things. ApexWealth's bond bug came from one missing column.
 
@@ -341,7 +371,9 @@ An Indian government security works the same way with different numbers. Face va
 
 Both pool many investors' money into one portfolio. The difference is **how you buy and sell**.
 
-**The everyday example:** a mutual fund is a bakery that sells today's bread at one price. The price is set after closing, for everyone who ordered before 3 p.m. An ETF is the same bread sold at a market stall all day. The price moves a little above or below the cost. A few big wholesalers (the authorised participants) keep it honest.
+**The everyday example:** a mutual fund is a bakery that sells today's bread at one price. The price is set after closing, for everyone who ordered before 3 p.m. An ETF is the same bread sold at a market stall all day.
+
+The price moves a little above or below the cost. A few big wholesalers (the authorised participants) keep it honest.
 
 | | Mutual fund | Exchange-traded fund (ETF) |
 |---|---|---|
@@ -401,7 +433,9 @@ For the security master, a fund is not one security. It has **share classes** (i
 
 <details><summary>Answer</summary>
 
-The **last struck (calculated) NAV**, here yesterday's $9.80, labelled with its valuation date. Add a note that today's orders will use **today's** NAV, which is not known yet. Showing a live estimate as if it were the order price causes complaints, because the customer will get a different number. ETFs are different: their live market price is the trading price.
+The **last struck (calculated) NAV**, here yesterday's $9.80, labelled with its valuation date. Add a note that today's orders will use **today's** NAV, which is not known yet. Showing a live estimate as if it were the order price causes complaints, because the customer will get a different number.
+
+ETFs are different: their live market price is the trading price.
 
 </details>
 
@@ -409,7 +443,9 @@ The **last struck (calculated) NAV**, here yesterday's $9.80, labelled with its 
 
 A **derivative** is a contract whose value depends on another thing, the **underlying**.
 
-**The everyday example:** an option is like a non-refundable deposit on a house. You pay a small fee now for the right to buy at an agreed price within three months. If prices rise, you use the right. If they fall, you walk away and lose only the fee. A future is the same deal with no walking away. Both sides must complete, and every evening they settle the change in price.
+**The everyday example:** an option is like a non-refundable deposit on a house. You pay a small fee now for the right to buy at an agreed price within three months. If prices rise, you use the right.
+
+If they fall, you walk away and lose only the fee. A future is the same deal with no walking away. Both sides must complete, and every evening they settle the change in price.
 
 An **option** gives a right, not a duty, to buy (**call**) or sell (**put**) the underlying at a fixed **strike** price, before or at **expiry** (the end date). You pay a **premium** (fee) for that right. US-listed share options usually cover **100 shares** per contract (the **multiplier**).
 
@@ -427,7 +463,9 @@ A **future** is a **duty** to buy or sell at a fixed price on a future date. The
 
 Buy one equity-index future with an illustrative multiplier of **$50** at **5,000.00**. The notional exposure (the value you are tied to) is **$250,000**. If the index closes at 5,040.00, you receive **$2,000** of variation margin (the daily gain) that evening. If it closes at 4,960.00, you pay $2,000.
 
-For the security master, a derivative has a **link to its underlying**, a strike, an expiry, a multiplier and a settlement type. When the underlying has a corporate action, the clearing house (the middle party that guarantees trades) adjusts listed options. For example, after a split, the strike or what gets delivered changes, so the position's value stays the same. Check the clearing house's notice for each event. Do not assume.
+For the security master, a derivative has a **link to its underlying**, a strike, an expiry, a multiplier and a settlement type. When the underlying has a corporate action, the clearing house (the middle party that guarantees trades) adjusts listed options.
+
+For example, after a split, the strike or what gets delivered changes, so the position's value stays the same. Check the clearing house's notice for each event. Do not assume.
 
 > **Boundary check:** the 100-share multiplier is a custom for standard US share options, not a law. Adjusted options, index options, Indian equity derivatives (traded in lot sizes set by the exchange) and futures have their own multiplier or lot size, and lot sizes change. Never write 100 into the code.
 
@@ -441,7 +479,9 @@ For the security master, a derivative has a **link to its underlying**, a strike
 
 <details><summary>Answer</summary>
 
-For a whole-number split like this, a common adjustment is to turn the contract into **10 contracts at a $50.00 strike**, each on 100 shares. The value stays the same: the right to buy 1,000 new shares for $50,000, like 100 old shares for $50,000. The clearing house chooses the exact method. So the processor reads it from the adjustment notice and does not assume.
+For a whole-number split like this, a common adjustment is to turn the contract into **10 contracts at a $50.00 strike**, each on 100 shares. The value stays the same: the right to buy 1,000 new shares for $50,000, like 100 old shares for $50,000.
+
+The clearing house chooses the exact method. So the processor reads it from the adjustment notice and does not assume.
 
 </details>
 
@@ -599,13 +639,17 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-Match on the FIGI to `SEC-000221`, then raise a **break**. One identifier says "known security" and the other says "unknown". Possible causes are a new ISIN after a corporate action (add a dated row once confirmed) or a vendor error. A new security would split one holding's history in two. That is the VINDLG bug again.
+Match on the FIGI to `SEC-000221`, then raise a **break**. One identifier says "known security" and the other says "unknown". Possible causes are a new ISIN after a corporate action (add a dated row once confirmed) or a vendor error.
+
+A new security would split one holding's history in two. That is the VINDLG bug again.
 
 </details>
 
 #### Reconciling vendor feeds
 
-The NPKIND split was in **both** vendors' files. The parser skipped vendor A's record. Vendor B's was never compared, because ApexWealth only used vendor A. A comparison would have shown: "vendor B announces a 10-for-1 split on NPKIND effective Monday; vendor A has no event." That is a **break**. Venkatesh's team would have seen it weeks before the ex-date (the day the split takes effect for trading).
+The NPKIND split was in **both** vendors' files. The parser skipped vendor A's record. Vendor B's was never compared, because ApexWealth only used vendor A.
+
+A comparison would have shown: "vendor B announces a 10-for-1 split on NPKIND effective Monday; vendor A has no event." That is a **break**. Venkatesh's team would have seen it weeks before the ex-date (the day the split takes effect for trading).
 
 Every day, the reconciliation compares golden-record fields and corporate actions between sources. It sorts the differences into types:
 
@@ -623,7 +667,9 @@ pie title Reference-data breaks in the first month after the fix
 
 Each break has an owner, an age and a **materiality** (how much it matters). A break on a security nobody holds can wait. A break on a security held in 50,000 portfolios, with an ex-date in three days, is urgent.
 
-**The everyday example:** two people who saw the same car accident. When their stories match, you trust them more. If one saw a red car and the other a blue one, you do not mix them into purple. You ask a third source, such as the security camera. Here that is the exchange's or issuer's notice.
+**The everyday example:** two people who saw the same car accident. When their stories match, you trust them more. If one saw a red car and the other a blue one, you do not mix them into purple.
+
+You ask a third source, such as the security camera. Here that is the exchange's or issuer's notice.
 
 > **Boundary check:** comparing two vendors finds disagreements. It cannot find an event both vendors missed. It also adds a day of false alarms when one vendor is just later than the other. Allow known delays for a set time, then escalate.
 
@@ -686,7 +732,9 @@ gantt
 
 </details>
 
-Azure SQL's **system-versioned temporal tables** give you system time for free. SQL Server keeps a history table and supports `FOR SYSTEM_TIME AS OF` queries. They do **not** give you valid time. You model that yourself with `ValidFrom` and `ValidTo` columns. In PostgreSQL you can use range types with exclusion constraints (rules) to stop valid periods overlapping. To change these tables without downtime, use the techniques in [Schema migrations](#db-schema-migrations).
+Azure SQL's **system-versioned temporal tables** give you system time for free. SQL Server keeps a history table and supports `FOR SYSTEM_TIME AS OF` queries. They do **not** give you valid time.
+
+You model that yourself with `ValidFrom` and `ValidTo` columns. In PostgreSQL you can use range types with exclusion constraints (rules) to stop valid periods overlapping. To change these tables without downtime, use the techniques in [Schema migrations](#db-schema-migrations).
 
 ### Multi-currency: FX rates and snapshot time
 
@@ -694,7 +742,11 @@ A customer in India may hold US shares priced in USD, and a fund may hold bonds 
 
 **The everyday example:** an airport money exchange booth shows two prices for each currency, one to buy and one to sell, and both change during the day. "What is the euro worth?" has no answer until you say which side, at what time, at which booth.
 
-**Snapshot time.** An FX rate changes every second. A portfolio valued at the US close (4:00 p.m. New York time) should use FX rates taken at the same moment. Do not use a morning rate, or a rate from another market's close. The security master stores the **FX source and snapshot time** with each rate. Each valuation names the snapshot it used. Chapter 5's NAV crisis is partly a wrong snapshot, so the full details are in [Chapter 5](#fin-portfolio-nav).
+**Snapshot time.** An FX rate changes every second. A portfolio valued at the US close (4:00 p.m. New York time) should use FX rates taken at the same moment.
+
+Do not use a morning rate, or a rate from another market's close. The security master stores the **FX source and snapshot time** with each rate. Each valuation names the snapshot it used.
+
+Chapter 5's NAV crisis is partly a wrong snapshot, so the full details are in [Chapter 5](#fin-portfolio-nav).
 
 **Triangulation** (going through a third currency). Data vendors do not quote every currency pair. To get EUR/INR, you go through USD:
 
@@ -785,7 +837,9 @@ Tax rules differ by country and by the legal form of the event. So the "cost bas
 
 Nothing changes in value. The portfolio value and the customer's gain are the same. That is why a 900% "gain" is always a data bug.
 
-**Reverse split, 1-for-10, with cash in lieu (cash instead).** A made-up miner, **Tungabhadra Mining**, joins 10 shares into 1. A customer holds **125** shares. They get 12 new shares and 0.5 of a share. The company does not issue part shares. Instead it pays **cash in lieu** at, say, $31.40 per new share: 0.5 × $31.40 = **$15.70**.
+**Reverse split, 1-for-10, with cash in lieu (cash instead).** A made-up miner, **Tungabhadra Mining**, joins 10 shares into 1. A customer holds **125** shares. They get 12 new shares and 0.5 of a share.
+
+The company does not issue part shares. Instead it pays **cash in lieu** at, say, $31.40 per new share: 0.5 × $31.40 = **$15.70**.
 
 **Cash dividend.** NPKIND pays **$0.08** per share. 120 shares × $0.08 = **$9.60**, before any withholding tax (tax taken before you are paid). This tax depends on the investor's country and any tax treaty, so check the current rules.
 
@@ -800,7 +854,9 @@ Nothing changes in value. The portfolio value and the customer's gain are the sa
 
 Godavari's history **ends**. It does not become Narmada's history. The customer's performance shows a sale and a purchase linked by the event.
 
-**Spin-off, 1-for-4.** The made-up **Saffron Bay Foods** splits off **Saffron Bay Dairy** as a new company: one Dairy share for every 4 Foods shares. A customer holds **400** Foods shares that cost **$20,000**. They receive **100** Dairy shares. The cost is split by relative value, using prices the issuer states (here, first-day prices of $45.00 for Foods and $30.00 for Dairy):
+**Spin-off, 1-for-4.** The made-up **Saffron Bay Foods** splits off **Saffron Bay Dairy** as a new company: one Dairy share for every 4 Foods shares. A customer holds **400** Foods shares that cost **$20,000**. They receive **100** Dairy shares.
+
+The cost is split by relative value, using prices the issuer states (here, first-day prices of $45.00 for Foods and $30.00 for Dairy):
 
 | | Value | Share of total | Cost allocated |
 |---|---|---|---|
@@ -855,7 +911,9 @@ NPKIND's prices around the split, raw and adjusted:
 
 Factors **compound** (multiply together). The total factor for a date is all the factors for events after it, multiplied. If NPKIND later has a 2-for-1 split, prices before the first split get 0.1 × 0.5 = 0.05.
 
-The rule that protects history: **store raw prices once, store factors as events, and calculate adjusted prices when you read** (or in a second table you can rebuild). Never overwrite the raw rows. Raw prices are what really traded. You need them for trade checks, tax and audit. Adjusted prices are for charts, returns and models.
+The rule that protects history: **store raw prices once, store factors as events, and calculate adjusted prices when you read** (or in a second table you can rebuild). Never overwrite the raw rows. Raw prices are what really traded.
+
+You need them for trade checks, tax and audit. Adjusted prices are for charts, returns and models.
 
 ```mermaid
 flowchart LR
@@ -897,7 +955,11 @@ Four dates matter:
 | **Record date** | The day the company checks its share register to see who gets the benefit. |
 | **Pay date** | Cash or new shares are delivered. |
 
-The ex-date exists because trades take time to settle. The US moved to **T+1** on **28 May 2024**. Since then, the ex-date and record date for regular cash dividends usually fall on the same business day. Some events, such as large share distributions and splits, follow other ex-date rules set by the exchange. Some ex-dates come after the pay date. India also uses T+1, with optional T+0 for some shares. Always take the dates from the exchange's or issuer's notice, and check the current rules.
+The ex-date exists because trades take time to settle. The US moved to **T+1** on **28 May 2024**. Since then, the ex-date and record date for regular cash dividends usually fall on the same business day.
+
+Some events, such as large share distributions and splits, follow other ex-date rules set by the exchange. Some ex-dates come after the pay date. India also uses T+1, with optional T+0 for some shares.
+
+Always take the dates from the exchange's or issuer's notice, and check the current rules.
 
 **The everyday example:** a wedding invitation. The announcement is the invitation arriving. The reply deadline (ex-date) decides who is on the list. The caterer counts guests on the record date. The meal comes on the pay date. If you reply after the deadline, you do not get fed.
 
@@ -1151,7 +1213,9 @@ If a split produces any cash entry, it is a bug.
 
 <details><summary>Answer</summary>
 
-Sessions guarantee order, not exactly-once delivery. Say the processor crashes after saving the holding but before marking the message done. The event is sent again. Without the key, NPKIND is multiplied by 10 again: 120 becomes 1,200. The value check would catch it only if it ran, and a crash between steps does not guarantee that. The database rule is the guarantee.
+Sessions guarantee order, not exactly-once delivery. Say the processor crashes after saving the holding but before marking the message done. The event is sent again.
+
+Without the key, NPKIND is multiplied by 10 again: 120 becomes 1,200. The value check would catch it only if it ran, and a crash between steps does not guarantee that. The database rule is the guarantee.
 
 </details>
 
@@ -1381,7 +1445,9 @@ public static class CaRules
 - **A fraction bigger than the newest lot.** Two lots of 3 shares in a 1-for-10 reverse split become 0.3 and 0.3, a 0.6 fraction in total. The loop takes it from the newest lot, then the next. It never makes one lot negative.
 - **A cash-in-lieu price that differs from the last close.** Fractions are often sold all together at whatever the market pays. Then the host's one-cent value check would stop a correct event. Use the cash-in-lieu price in the check, or an allowed difference set by the CA terms.
 
-For the NPKIND customer, `ApplySplit` turns one lot of 12 shares costing 480,000 cents into 120 shares costing 480,000 cents. It keeps the purchase date and creates no cash entries. For Tungabhadra Mining, 125 shares with `AllowFractions = false` become 12 shares, and 0.5 × 3,140 cents gives a 1,570-cent ($15.70) cash-in-lieu pair of entries. ApexWealth's internal fractional records use `AllowFractions = true`, so 1.5 NPKIND shares become exactly 15.
+For the NPKIND customer, `ApplySplit` turns one lot of 12 shares costing 480,000 cents into 120 shares costing 480,000 cents. It keeps the purchase date and creates no cash entries. For Tungabhadra Mining, 125 shares with `AllowFractions = false` become 12 shares, and 0.5 × 3,140 cents gives a 1,570-cent ($15.70) cash-in-lieu pair of entries.
+
+ApexWealth's internal fractional records use `AllowFractions = true`, so 1.5 NPKIND shares become exactly 15.
 
 The host applies each event once per account, in order for each security, and checks that the value did not change:
 

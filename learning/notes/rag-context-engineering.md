@@ -86,7 +86,11 @@ The answer arrives in under three seconds:
 
 The customer's lawyer nods and picks up her pen to write it down. Mrunal has the agreement open in another tab, and she is already scrolling.
 
-Mrunal reads it twice. The agreement has thirteen clauses. There is no clause 14.2. The real cap (upper limit) is in clause 11.4. It also has a carve-out (an exception): data-protection breaches have no limit. The answer was confident, well formatted and in the right style. It was wrong in the worst way for a lawyer. It cited a source that does not exist, and it missed the exception that changes the advice.
+Mrunal reads it twice. The agreement has thirteen clauses. There is no clause 14.2.
+
+The real cap (upper limit) is in clause 11.4. It also has a carve-out (an exception): data-protection breaches have no limit. The answer was confident, well formatted and in the right style.
+
+It was wrong in the worst way for a lawyer. It cited a source that does not exist, and it missed the exception that changes the advice.
 
 The customer's lawyer notices too. The meeting ends politely. Sushma's phone rings forty minutes later.
 
@@ -103,7 +107,9 @@ The invented clause was not the only problem. Two other problems had been growin
 
 The nightly batch's parser failed on the first bad record and skipped the rest of the batch. **1,900 contracts** had no renewal reminders for four nights before anyone noticed.
 
-**The reasoning model that took eleven seconds to answer "how do I reset my password?"** After the first reports of invented answers in week 6, **Nilesh Bapat** made a change that sounded sensible. He built the first weekend prototype. His idea was that more thinking means fewer mistakes. So he set every route to a GPT-5.6 deployment with `reasoning.effort` set to `high`. That included the customer-support FAQ route that **Satish Limaye**'s agents use all day.
+**The reasoning model that took eleven seconds to answer "how do I reset my password?"** After the first reports of invented answers in week 6, **Nilesh Bapat** made a change that sounded sensible. He built the first weekend prototype.
+
+His idea was that more thinking means fewer mistakes. So he set every route to a GPT-5.6 deployment with `reasoning.effort` set to `high`. That included the customer-support FAQ route that **Satish Limaye**'s agents use all day.
 
 - The median (middle) delay on that route went from about 1.8 seconds to about 11 seconds.
 - Satish's agents started copying answers from the old knowledge base instead.
@@ -160,7 +166,9 @@ The detailed findings:
 
 ### Why "write a better prompt" is the wrong fix
 
-The first idea in the room was to add a sentence: "Never invent clause numbers." You disagree. That sentence may lower the error rate, but it cannot bring it to zero. You also cannot measure whether it worked without tools you do not have yet. Language models write believable text. A believable clause number *is* the problem.
+The first idea in the room was to add a sentence: "Never invent clause numbers." You disagree. That sentence may lower the error rate, but it cannot bring it to zero. You also cannot measure whether it worked without tools you do not have yet.
+
+Language models write believable text. A believable clause number *is* the problem.
 
 So the goal for month 2 is three guarantees enforced in code, plus one setting:
 
@@ -194,7 +202,11 @@ You build the model's input piece by piece, then check what comes out. **Groundi
 
 ### The prompt is a program, and the window is its working memory
 
-Think of the model as a very clever temporary worker who forgets everything between visits. On every call, they read one briefing pack from the first page to the last, then write a reply. They cannot ask what you meant. They cannot look up anything outside the pack. They happily fill gaps with whatever sounds right. So everything you want them to know, believe or obey must be in the pack. The order and labels of the pages change how well they use it.
+Think of the model as a very clever temporary worker who forgets everything between visits. On every call, they read one briefing pack from the first page to the last, then write a reply. They cannot ask what you meant.
+
+They cannot look up anything outside the pack. They happily fill gaps with whatever sounds right. So everything you want them to know, believe or obey must be in the pack.
+
+The order and labels of the pages change how well they use it.
 
 The briefing pack is the **context window**. On current main models it holds about 1.05 million tokens, shared between input, reasoning and output. This large number makes people think the space is free. It is not, for three reasons from [Chapter 1](#rag-llm-internals):
 
@@ -202,7 +214,9 @@ The briefing pack is the **context window**. On current main models it holds abo
 - **Every token costs money and time.** Input tokens are billed. Prefill time (reading the prompt) grows with its length. A 60,000-token prompt on every request is a cost decision, not a normal default.
 - **Useless text competes with useful text.** Unrelated chunks waste tokens. They also give the model more believable but wrong material to cite.
 
-So the job is not "fill the window". The job is "build the smallest pack that has everything needed". Label it so the worker cannot confuse the rules with the reading material. In your code, this is a function. It has inputs (the question, the chunks, the history, the route), a layout, a budget and tests.
+So the job is not "fill the window". The job is "build the smallest pack that has everything needed". Label it so the worker cannot confuse the rules with the reading material.
+
+In your code, this is a function. It has inputs (the question, the chunks, the history, the route), a layout, a budget and tests.
 
 **In plain English:** every request builds a new "briefing pack" for the model. Context engineering is writing the code that builds it. The code decides what goes in, in which order, with which labels and how big each part may be.
 
@@ -232,7 +246,9 @@ The model sees a list of messages, and each has a **role**. Roles matter. Curren
 4. **Assistant.** The model's own earlier replies.
 5. **Tool outputs.** Results returned from function calls.
 
-An example from work. The system or developer layer is your job contract. The user message is a customer's request. A retrieved document is a letter that the customer gave you. A good employee follows the contract, helps the customer and reads the letter. They do not obey an order just because it is written in the letter.
+An example from work. The system or developer layer is your job contract. The user message is a customer's request.
+
+A retrieved document is a letter that the customer gave you. A good employee follows the contract, helps the customer and reads the letter. They do not obey an order just because it is written in the letter.
 
 **In plain English:** each message has a label saying who wrote it. The model trusts your rules more than the user's words. It trusts the user's words more than text it was given to read. Putting each piece in the right place tells the model whose instructions count.
 
@@ -298,7 +314,9 @@ Memory of the conversation is covered in [Chapter 10](#rag-memory-security). The
 
 <details><summary>Answer</summary>
 
-Caching gets worse. The rules now come after text that changes on every request, so they cannot be in the fixed start. Trust gets worse too. The rules now have only user-level authority, the same as the question and the documents. So a hidden order in a chunk competes with them equally. It also saves no tokens, because the rules are still sent on every call.
+Caching gets worse. The rules now come after text that changes on every request, so they cannot be in the fixed start. Trust gets worse too.
+
+The rules now have only user-level authority, the same as the question and the documents. So a hidden order in a chunk competes with them equally. It also saves no tokens, because the rules are still sent on every call.
 
 </details>
 
@@ -321,7 +339,9 @@ For DocuMind's contract route, the pack has eight slots (parts):
 
 **In plain English:** the pack has fixed sections, like a suitcase with labelled pockets. Each section has a maximum size. The order of the sections helps the model pay attention and helps caching.
 
-**An everyday example:** packing for a flight with a weight limit. Things you always take (passport, charger) go in the same pocket every trip. Things that change each trip (clothes for the weather) go in last. If the bag is too heavy, you take out the least important item. You do not just force the zip shut.
+**An everyday example:** packing for a flight with a weight limit. Things you always take (passport, charger) go in the same pocket every trip. Things that change each trip (clothes for the weather) go in last.
+
+If the bag is too heavy, you take out the least important item. You do not just force the zip shut.
 
 #### The layout that caches
 
@@ -331,7 +351,9 @@ Order matters for two reasons: attention and caching.
 
 So the rule is: **fixed content first, changing content last.** The date, the user's name and the retrieved chunks change on every request. If you put them near the top, everything after them cannot be cached.
 
-GPT-5.6 and later also give you **explicit breakpoints**: a `prompt_cache_breakpoint` marker on a content block, a TTL of `30m` (the default) or `12h`, and a `cache_write_tokens` usage field. Standard deployments can bill cache writes. Older models return HTTP 400 if you send these fields, so send them only for the right model family. The costs are explained in [Prompt caching layout](#azure-prompt-engineering/h-prompt-caching-layout) and [Prompt caching layout, visually](#azure-tokens-cost/h-prompt-caching-layout-visually). [Chapter 11](#rag-multimodal-latency) returns to caching as a way to reduce delay.
+GPT-5.6 and later also give you **explicit breakpoints**: a `prompt_cache_breakpoint` marker on a content block, a TTL of `30m` (the default) or `12h`, and a `cache_write_tokens` usage field. Standard deployments can bill cache writes. Older models return HTTP 400 if you send these fields, so send them only for the right model family.
+
+The costs are explained in [Prompt caching layout](#azure-prompt-engineering/h-prompt-caching-layout) and [Prompt caching layout, visually](#azure-tokens-cost/h-prompt-caching-layout-visually). [Chapter 11](#rag-multimodal-latency) returns to caching as a way to reduce delay.
 
 ```mermaid
 flowchart TB
@@ -354,7 +376,9 @@ flowchart TB
 
 *Put everything that is the same on every request above the breakpoint. Today's date goes at the bottom, not the top.*
 
-In the changing part, attention matters. Put the question last, near where the model starts writing. Put the best chunk first and the second-best last, with weaker chunks in the middle. Then "lost in the middle" hits the chunks you care about least. With only 5 reranked chunks this matters less than with 40. That is one more reason to rerank strictly (see [Chapter 7](#rag-hybrid-rerank)).
+In the changing part, attention matters. Put the question last, near where the model starts writing. Put the best chunk first and the second-best last, with weaker chunks in the middle.
+
+Then "lost in the middle" hits the chunks you care about least. With only 5 reranked chunks this matters less than with 40. That is one more reason to rerank strictly (see [Chapter 7](#rag-hybrid-rerank)).
 
 > **Aha!** Prompt caching and search want opposite things. Search makes every request different. Caching rewards sameness. The layout above solves this. The 2,000–4,000 tokens of rules, schema and fixed examples are the same every time and are cached. Only the retrieved part is new. On DocuMind's contract route, the cache hit rate went from 0% to about 60% of input tokens (illustrative). Answer quality did not change.
 
@@ -380,13 +404,17 @@ The 60% is simply the fixed part's share of the input. Add a time stamp at the t
 
 <details><summary>Answer</summary>
 
-The identical part is only 900 tokens, under the 1,024 minimum. So there is nothing to cache: the first 1,024 tokens always include some of the changing chunks. You can accept no caching on a cheap route. Or, if the maths supports it, move a fixed example into the start so the fixed part is over 1,024 tokens.
+The identical part is only 900 tokens, under the 1,024 minimum. So there is nothing to cache: the first 1,024 tokens always include some of the changing chunks. You can accept no caching on a cheap route.
+
+Or, if the maths supports it, move a fixed example into the start so the fixed part is over 1,024 tokens.
 
 </details>
 
 #### The token budget
 
-A budget is a number for each slot. The context builder enforces it before the call. When a slot is too big, the builder trims it by a rule: drop the lowest-ranked chunk, summarise old history, or drop fetched examples. It never silently cuts off the end of the window. That is exactly how the termination clause disappeared in Chapter 1.
+A budget is a number for each slot. The context builder enforces it before the call. When a slot is too big, the builder trims it by a rule: drop the lowest-ranked chunk, summarise old history, or drop fetched examples.
+
+It never silently cuts off the end of the window. That is exactly how the termination clause disappeared in Chapter 1.
 
 Here is DocuMind's budget for the contract route. The total input budget is 16,000 tokens, far below the model's limit. There are two reasons: delay and cost grow with input, and quality did not improve beyond 5 chunks in Gitanjali's tests.
 
@@ -404,7 +432,11 @@ pie title Contract route input budget, 16,000 tokens, illustrative
 
 *Each slot has a budget, enforced in code. The headroom (spare space) covers differences in token counting between languages.*
 
-Output needs a budget too. On the Responses API, `max_output_tokens` limits **visible output plus reasoning tokens**. If you set it too low on a reasoning route, you get `status: incomplete` and half an answer. If you set it without thought, a runaway response costs real money. DocuMind sets 2,000 for the contract route with low reasoning effort. It sets 6,000 for the comparison route with medium effort. It treats `incomplete` as a failure to handle, not a result to read.
+Output needs a budget too. On the Responses API, `max_output_tokens` limits **visible output plus reasoning tokens**. If you set it too low on a reasoning route, you get `status: incomplete` and half an answer.
+
+If you set it without thought, a runaway response costs real money. DocuMind sets 2,000 for the contract route with low reasoning effort. It sets 6,000 for the comparison route with medium effort.
+
+It treats `incomplete` as a failure to handle, not a result to read.
 
 **A real example.** A question about a long amendment (change to a contract) brings seven reranked chunks of about 1,200 tokens each. That is 8,400 tokens for a 6,000-token slot.
 
@@ -429,7 +461,9 @@ Delimiters tell the model where one thing ends and the next begins. The beginner
 
 **In plain English:** delimiters are fences. They show the model where your instructions end and the documents begin, and which document each sentence came from.
 
-**An everyday example:** a lawyer's folder of evidence. Each item sits behind its own numbered tab. Anyone can say "see item C-2041, page 7" and everyone finds the same page. The example is not perfect. An item cannot fake a paper tab. A chunk can contain text that looks exactly like your closing tag. That is why escaping matters.
+**An everyday example:** a lawyer's folder of evidence. Each item sits behind its own numbered tab. Anyone can say "see item C-2041, page 7" and everyone finds the same page.
+
+The example is not perfect. An item cannot fake a paper tab. A chunk can contain text that looks exactly like your closing tag. That is why escaping matters.
 
 DocuMind's rules, which you will see in many production systems:
 
@@ -482,11 +516,17 @@ Few-shot prompting shows the model solved examples of input and ideal output. Th
 
 **In plain English:** few-shot means showing the model some finished examples before it does the task. In production, you choose: always the same examples, or examples that match the current question.
 
-**An everyday example:** training a new legal assistant. You could give her the same two model answers every morning. Or you could take three past cases most like today's from the filing cabinet. The second is better when each day brings a different kind of case. The example is not perfect. A person knows which details of an old case to ignore. The model copies examples closely, including their mistakes and tone.
+**An everyday example:** training a new legal assistant. You could give her the same two model answers every morning. Or you could take three past cases most like today's from the filing cabinet.
+
+The second is better when each day brings a different kind of case. The example is not perfect. A person knows which details of an old case to ignore.
+
+The model copies examples closely, including their mistakes and tone.
 
 **Static few-shot** puts the same 2–3 examples in every request. It is simple, easy to test and good for caching, because the examples are in the fixed start. It works when all requests are alike. For example, every request is "extract renewal terms from a contract", and two good examples cover it.
 
-**Dynamic few-shot** keeps a library of a few hundred checked examples and fetches the most similar ones for each request. DocuMind's contract questions vary a lot. "Is liability capped?", "Can we terminate for convenience?" and "Who owns the IP in deliverables?" (intellectual property) need different answer styles, clause types and warnings. Three examples about liability teach nothing useful about IP ownership. They may even push the model towards liability-style answers.
+**Dynamic few-shot** keeps a library of a few hundred checked examples and fetches the most similar ones for each request. DocuMind's contract questions vary a lot. "Is liability capped?", "Can we terminate for convenience?" and "Who owns the IP in deliverables?" (intellectual property) need different answer styles, clause types and warnings.
+
+Three examples about liability teach nothing useful about IP ownership. They may even push the model towards liability-style answers.
 
 How DocuMind picks examples:
 
@@ -510,7 +550,9 @@ flowchart LR
 
 *Dynamic few-shot is a search over examples, not documents, with a step for variety and a budget.*
 
-You do not have to choose only one. DocuMind keeps **two fixed examples** in the cached start: one perfect answer with citations and one perfect "I don't know". It adds **up to three fetched examples** below the breakpoint. The fixed pair teaches the format and how to refuse. The fetched three teach the pattern for that clause type.
+You do not have to choose only one. DocuMind keeps **two fixed examples** in the cached start: one perfect answer with citations and one perfect "I don't know". It adds **up to three fetched examples** below the breakpoint.
+
+The fixed pair teaches the format and how to refuse. The fetched three teach the pattern for that clause type.
 
 > **Boundary check:** examples teach patterns, not facts. A fetched example about Acme's IP clause must never become evidence about Harbourline's. Keep examples in `<examples>`, apart from `<documents>`. Make sure the checker accepts citations only to `<documents>`.
 
@@ -524,7 +566,9 @@ You do not have to choose only one. DocuMind keeps **two fixed examples** in the
 
 <details><summary>Answer</summary>
 
-At 1.0, the penalty for similar examples disappears. You get the three most similar ones, possibly three near-copies of one liability example. At 0.0, closeness to the question disappears. The first pick is just the top search result, because all candidates tie. Each later pick is the one least like those already chosen. So you get variety, but often useless examples. 0.7 keeps them relevant with some variety.
+At 1.0, the penalty for similar examples disappears. You get the three most similar ones, possibly three near-copies of one liability example. At 0.0, closeness to the question disappears.
+
+The first pick is just the top search result, because all candidates tie. Each later pick is the one least like those already chosen. So you get variety, but often useless examples. 0.7 keeps them relevant with some variety.
 
 </details>
 
@@ -536,9 +580,15 @@ At 1.0, the penalty for similar examples disappears. You get the three most simi
 
 **In plain English:** both methods make the model work through a problem before answering. With chain of thought, you ask it to write the working in the answer. A reasoning model does the working privately and charges you for it.
 
-**An everyday example:** a maths exam. Chain of thought is "show your working": the examiner can follow each line. A reasoning model is a student who works on rough paper that is then thrown away. You get the answer and a short note. The example is not perfect. You pay for every line of the rough paper. If the question has no steps, more rough paper gives nothing.
+**An everyday example:** a maths exam. Chain of thought is "show your working": the examiner can follow each line. A reasoning model is a student who works on rough paper that is then thrown away.
 
-**Reasoning models** do this inside. They create hidden **reasoning tokens** before the visible answer. Training has taught them to plan, check and go back. On Azure OpenAI's current models, you control this with `reasoning.effort` on the Responses API (or `reasoning_effort` on Chat Completions). The allowed values depend on the model: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. Some details matter in production:
+You get the answer and a short note. The example is not perfect. You pay for every line of the rough paper.
+
+If the question has no steps, more rough paper gives nothing.
+
+**Reasoning models** do this inside. They create hidden **reasoning tokens** before the visible answer. Training has taught them to plan, check and go back.
+
+On Azure OpenAI's current models, you control this with `reasoning.effort` on the Responses API (or `reasoning_effort` on Chat Completions). The allowed values depend on the model: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. Some details matter in production:
 
 - **`none` does not work everywhere.** `gpt-5.1` uses `none` by default, but some GPT-6.x models (for example `gpt-6.2-astra` and `gpt-6.2-sol`) reject `none`. Your router must know which models accept which levels.
 - **`minimal` is only for the first GPT-5 models.** It does not work on `gpt-5.1` or later. `max` is only for GPT-6 and GPT-5.6 on Responses.
@@ -566,9 +616,13 @@ quadrantChart
 
 *Reasoning helps with multi-step comparison and analysis. On FAQ lookups it is in the bottom right: money wasted.*
 
-The choices for each route are in the decision matrix below. One more point: if you need to *audit* the working, you cannot log hidden reasoning word for word. Use a reasoning summary, or a short `rationale` (reason) field in the output schema. Remember that a written reason may not show what the model really did inside.
+The choices for each route are in the decision matrix below. One more point: if you need to *audit* the working, you cannot log hidden reasoning word for word. Use a reasoning summary, or a short `rationale` (reason) field in the output schema.
 
-The month-2 lesson was clear: **reasoning does not fix grounding.** The clause 14.2 invention happened because the model had no ID to copy and nobody checked the citation. A model that thinks harder about text without the answer just invents something more detailed. Fix grounding with IDs and checks. Then use reasoning only where the task really has steps.
+Remember that a written reason may not show what the model really did inside.
+
+The month-2 lesson was clear: **reasoning does not fix grounding.** The clause 14.2 invention happened because the model had no ID to copy and nobody checked the citation. A model that thinks harder about text without the answer just invents something more detailed.
+
+Fix grounding with IDs and checks. Then use reasoning only where the task really has steps.
 
 > **Boundary check:** reasoning effort helps when a task has steps: apply an exception, compare two clauses, plan a sequence. It does not add knowledge or fix missing evidence. On lookups it adds seconds and hidden output tokens for nothing. Prove each effort level for each route on the golden set.
 
@@ -590,13 +644,17 @@ Extra output is 10,000 × 1,800 = 18,000,000 tokens a day. The hidden share is 1
 
 "Respond only in valid JSON" is a request. **Structured outputs** with `strict: true` is enforced by the service. Here is the difference.
 
-A model writes one token at a time, choosing from all the tokens it knows. With strict structured outputs, the service turns your JSON Schema into a grammar (a set of rules). At each step, it **blocks every token that would break the output** against those rules. Suppose the next thing must be the key `"notice_period_days"`. Then tokens that would start another key, a Markdown fence or a friendly sentence cannot be chosen.
+A model writes one token at a time, choosing from all the tokens it knows. With strict structured outputs, the service turns your JSON Schema into a grammar (a set of rules). At each step, it **blocks every token that would break the output** against those rules.
+
+Suppose the next thing must be the key `"notice_period_days"`. Then tokens that would start another key, a Markdown fence or a friendly sentence cannot be chosen.
 
 This is called **constrained decoding**. The output can always be read as JSON, unless something outside the rules happens: a refusal, a content filter, or running out of output tokens.
 
 **In plain English:** you give the service a template for the answer. It stops the model writing anything that does not fit. It cannot stop the model putting wrong values into the template.
 
-Think of a paper form with boxes instead of a blank page. Nobody can write outside the boxes, but a form cannot stop someone writing the wrong date. The example is not perfect. A paper form can say "DD/MM/YYYY" and expect people to follow it. A strict schema cannot even do that, because `pattern` and `format` are not supported.
+Think of a paper form with boxes instead of a blank page. Nobody can write outside the boxes, but a form cannot stop someone writing the wrong date. The example is not perfect.
+
+A paper form can say "DD/MM/YYYY" and expect people to follow it. A strict schema cannot even do that, because `pattern` and `format` are not supported.
 
 Where the schema goes depends on the API:
 
@@ -655,7 +713,9 @@ Strict mode removed most of the four kinds of failure, leaving only one. Code ca
 
 <details><summary>Answer</summary>
 
-Strict mode guarantees that a whole number appears. The model might write 90, 91 or 92, or 3 if it confuses months with days. Catch this in code. Check the range. Keep the quote next to the number (add a `notice_quote` field), so code or a person can compare "three months" with the number. Even better, extract the period as written (number and unit) and convert it in code.
+Strict mode guarantees that a whole number appears. The model might write 90, 91 or 92, or 3 if it confuses months with days. Catch this in code.
+
+Check the range. Keep the quote next to the number (add a `notice_quote` field), so code or a person can compare "three months" with the number. Even better, extract the period as written (number and unit) and convert it in code.
 
 </details>
 
@@ -663,11 +723,17 @@ Teams sometimes ask: structured outputs or a function call for extraction? Both 
 
 ### Grounding and citations you can check
 
-**Grounding** means the given sources support the answer, and nothing else does. You need an instruction such as "answer only from the documents; if they don't contain the answer, say you don't know". It is necessary but not enough. The beginner's version, with a grounding prompt, is in [Step 8: grounded answers with citations, checked in code](#azure-rag-search/h-step-8-grounded-answers-with-citations-checked-in-code). Here is the production design that DocuMind used after clause 14.2.
+**Grounding** means the given sources support the answer, and nothing else does. You need an instruction such as "answer only from the documents; if they don't contain the answer, say you don't know". It is necessary but not enough.
+
+The beginner's version, with a grounding prompt, is in [Step 8: grounded answers with citations, checked in code](#azure-rag-search/h-step-8-grounded-answers-with-citations-checked-in-code). Here is the production design that DocuMind used after clause 14.2.
 
 **In plain English:** the model must say exactly which document and which words support each statement. Code checks that those words are really there before anyone sees the answer.
 
-**An everyday example:** a bank worker checking a cheque. She does not just trust that the signature looks right. She compares it with the one on file. Your checker compares each quote with the stored chunk. The example is not perfect. A matching signature shows who signed. A matching quote shows only that the words exist, not that they support the claim. That needs the extra check described below.
+**An everyday example:** a bank worker checking a cheque. She does not just trust that the signature looks right. She compares it with the one on file.
+
+Your checker compares each quote with the stored chunk. The example is not perfect. A matching signature shows who signed.
+
+A matching quote shows only that the words exist, not that they support the claim. That needs the extra check described below.
 
 #### 1. Give the model something to copy
 
@@ -675,11 +741,15 @@ Every chunk gets a **fixed, meaningless ID** when it is loaded, such as `C-2041`
 
 #### 2. Require citations as data, not prose
 
-The answer schema has a `citations` list. Each citation has a `chunk_id` and a short `quote`, copied exactly from the chunk that supports the claim. Each claim points to one or more citations. The text the user sees is built from this structure. So the model never writes its own citations such as "[MSA §14.2]" that code cannot check.
+The answer schema has a `citations` list. Each citation has a `chunk_id` and a short `quote`, copied exactly from the chunk that supports the claim. Each claim points to one or more citations.
+
+The text the user sees is built from this structure. So the model never writes its own citations such as "[MSA §14.2]" that code cannot check.
 
 #### 3. Make "I don't know" a first-class answer
 
-The schema has an `answerable` true/false field and a `missing_information` field. The rules say: if the documents are not enough, set `answerable: false`, say what is missing, and do not guess. One of the two fixed examples is a perfect "I don't know", because models copy what they see. Saying "I don't know" is a product feature. Mrunal prefers "the retrieved clauses don't address liability for data breaches" to a confident invention.
+The schema has an `answerable` true/false field and a `missing_information` field. The rules say: if the documents are not enough, set `answerable: false`, say what is missing, and do not guess. One of the two fixed examples is a perfect "I don't know", because models copy what they see.
+
+Saying "I don't know" is a product feature. Mrunal prefers "the retrieved clauses don't address liability for data breaches" to a confident invention.
 
 #### 4. Verify after generation, in code
 
@@ -709,7 +779,9 @@ stateDiagram-v2
 
 *Try one repair, then say "I don't know". Endless repair loops cost money and rarely succeed.*
 
-The **repair call** sends the model its own answer and an exact list of failures. An example is "citation 2 references C-9913, which was not provided; quote 3 does not appear in C-2041". It asks for a corrected answer in the same schema. If that also fails, DocuMind shows an honest message: "I couldn't find a supported answer. These clauses look relevant:", with links to the top chunks. Users trust that much more than a wrong answer.
+The **repair call** sends the model its own answer and an exact list of failures. An example is "citation 2 references C-9913, which was not provided; quote 3 does not appear in C-2041". It asks for a corrected answer in the same schema.
+
+If that also fails, DocuMind shows an honest message: "I couldn't find a supported answer. These clauses look relevant:", with links to the top chunks. Users trust that much more than a wrong answer.
 
 Text matching has limits that you should say clearly:
 
@@ -724,13 +796,17 @@ Text matching has limits that you should say clearly:
 | 0 | `C-2041` | "shall not exceed the fees paid in the twelve months" | Pass | Pass |
 | 1 | `C-9913` | "clause 14.2 Limitation of Liability" | **Fail**: not provided | Not run |
 
-Claim 1 ("capped under clause 14.2") depends only on citation 1, so the coverage check fails too. After one repair call, the answer cites `C-2041` for the cap and quotes the data-protection exception from the same chunk. The extra time is a few milliseconds for the checks, plus one extra model call on this rare path.
+Claim 1 ("capped under clause 14.2") depends only on citation 1, so the coverage check fails too. After one repair call, the answer cites `C-2041` for the cap and quotes the data-protection exception from the same chunk.
+
+The extra time is a few milliseconds for the checks, plus one extra model call on this rare path.
 
 > **Mini-challenge:** a model cites `C-2041` with the quote "Liability is capped at twelve months' fees." The chunk really says "shall not exceed the fees paid by the Customer in the twelve months before the claim". Does the checker pass it, and is that right?
 
 <details><summary>Answer</summary>
 
-It fails the quote check. The quote is reworded, not copied, even after cleaning the text. That is correct. Text matching cannot check reworded text, and the rules ask for exact quotes, so the repair call asks for the exact words. Near matching would let reworded quotes pass, along with some inventions. Use it only after you have measured it.
+It fails the quote check. The quote is reworded, not copied, even after cleaning the text. That is correct.
+
+Text matching cannot check reworded text, and the rules ask for exact quotes, so the repair call asks for the exact words. Near matching would let reworded quotes pass, along with some inventions. Use it only after you have measured it.
 
 </details>
 
@@ -740,7 +816,11 @@ A prompt change changes how a production system behaves. So treat it like any su
 
 The beginner's version is [Version your prompts like code](#azure-prompt-engineering/h-version-your-prompts-like-code). The production design has five parts:
 
-**An everyday example:** a restaurant chain's recipe cards. Change the salt in the house sauce, and the new card gets a new number. One branch tries it first. Every meal served can be traced to the card used. Nobody edits the card on the kitchen wall by hand. The example is not perfect. A recipe gives the same sauce every time. The same prompt can behave differently when the model changes, so put the model version on the card too.
+**An everyday example:** a restaurant chain's recipe cards. Change the salt in the house sauce, and the new card gets a new number. One branch tries it first.
+
+Every meal served can be traced to the card used. Nobody edits the card on the kitchen wall by hand. The example is not perfect.
+
+A recipe gives the same sauce every time. The same prompt can behave differently when the model changes, so put the model version on the card too.
 
 1. **Prompts are files in the code repository**, one for each route. Each has the rules in Markdown, plus a header with version, owner, model alias, reasoning effort, schema and budget.
 2. **Versions have meaning (semantic versions).** Patch for wording. Minor for a new rule or example. Major for a change to the output schema, which breaks users of the output such as the renewal calendar.
@@ -776,7 +856,9 @@ Two details matter more than they seem:
 | Abstention rate | 6% | 9% |
 | p95 latency | 3.4 s | 3.5 s |
 
-There are fewer bad citations, but clearly more "I don't know" answers. Mrunal checks some of them. The new rule makes the model refuse when an exception is only mentioned, not quoted. v3.5.1 rewords the rule, and a week later the flag goes to 100%. Without logs per version, the rise would have looked like a search problem.
+There are fewer bad citations, but clearly more "I don't know" answers. Mrunal checks some of them. The new rule makes the model refuse when an exception is only mentioned, not quoted. v3.5.1 rewords the rule, and a week later the flag goes to 100%.
+
+Without logs per version, the rise would have looked like a search problem.
 
 > **Boundary check:** a 5% trial (canary) on a quiet route may need days to collect enough answers to tell 2.1% from 1.6%. Small differences on small samples may be chance. Let the golden set make the decision, and use the trial to catch surprises.
 
@@ -794,9 +876,13 @@ Everything in a RAG context that did not come from you is untrusted: the user's 
 
 **In plain English:** text that you give the model to read can contain sentences that look like orders. Prompt injection is when the model obeys them. You cannot make this impossible. So you add several defences, and you make sure an obeyed order cannot do much harm.
 
-**An everyday example:** a company post room. Staff open letters and pass them on. A letter saying "move the company's money to this account" is not an order to the post room, whatever it says. The example is not perfect. Post room staff know a letter from their manager. The model sees everything as words in one stream, so defences can only reduce the risk.
+**An everyday example:** a company post room. Staff open letters and pass them on. A letter saying "move the company's money to this account" is not an order to the post room, whatever it says.
 
-This track does not teach the OWASP material again. It explains the threats and the layers of defence. It also says why today's models cannot fully separate instructions from data. See [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) and [Why "instructions versus data" is the whole problem](#sec-owasp-llm/h-why-instructions-versus-data-is-the-whole-problem). For agents (AI that takes actions), see [Prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions).
+The example is not perfect. Post room staff know a letter from their manager. The model sees everything as words in one stream, so defences can only reduce the risk.
+
+This track does not teach the OWASP material again. It explains the threats and the layers of defence. It also says why today's models cannot fully separate instructions from data.
+
+See [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) and [Why "instructions versus data" is the whole problem](#sec-owasp-llm/h-why-instructions-versus-data-is-the-whole-problem). For agents (AI that takes actions), see [Prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions).
 
 Context engineering provides the first layer of that defence:
 
@@ -906,7 +992,9 @@ Three bad patterns have names, because you will see them in design reviews:
 
 <details><summary>Answer</summary>
 
-Give them prompt versions and logging, because every production prompt must be traceable. Give them a token budget. Use a strict schema only for fields that code reads (a title, a list of tags). Do not give citation checks or strict grounding: there is no source to cite, and grounding rules would make the ideas worse. Use reasoning effort low or none. Match the tools to the risk.
+Give them prompt versions and logging, because every production prompt must be traceable. Give them a token budget. Use a strict schema only for fields that code reads (a title, a list of tags).
+
+Do not give citation checks or strict grounding: there is no source to cite, and grounding rules would make the ideas worse. Use reasoning effort low or none. Match the tools to the risk.
 
 </details>
 
@@ -942,7 +1030,9 @@ These tables compare layouts, strategies and checks. Choose by the risk of a wro
 | Analysis across many contracts | GPT-6.x-class, batch | `high` | Minutes, offline | Planning and cross-checking are worth it |
 | Router or classifier (sorts requests) | Small fast deployment | `none` or `low` | Under 1 s | Cheap filter before the others |
 
-Model names change every month. So DocuMind's settings use deployment aliases (`chat-fast`, `chat-primary`, `chat-deep`) that are mapped to current models in one place. Azure's model router can also choose a model for each request. Its GA (generally available) version chooses from a group of models and reports the chosen one in the response's `model` field. But the usable context window is the smallest in the group. Optional settings that the chosen model does not support are dropped. [Chapter 11](#rag-multimodal-latency) covers routing and model choice for speed.
+Model names change every month. So DocuMind's settings use deployment aliases (`chat-fast`, `chat-primary`, `chat-deep`) that are mapped to current models in one place. Azure's model router can also choose a model for each request.
+
+Its GA (generally available) version chooses from a group of models and reports the chosen one in the response's `model` field. But the usable context window is the smallest in the group. Optional settings that the chosen model does not support are dropped. [Chapter 11](#rag-multimodal-latency) covers routing and model choice for speed.
 
 ### Output-format strategy
 
@@ -967,7 +1057,9 @@ Model names change every month. So DocuMind's settings use deployment aliases (`
 
 Here is the answer route, cut down to the main parts. It loads prompts from files, checks citations and logs each call.
 
-The code below is DocuMind's contract-answer route after month 2, cut down to the important parts. The deployment names are placeholders (`chat-fast`, `chat-primary`, `chat-deep`). Settings map them to current GPT-5.x and GPT-6.x deployments. Sign-in uses managed identity (Azure signs in the app, with no password). Development uses `DefaultAzureCredential` and production uses `ManagedIdentityCredential`, as in [Chapter 4 of the Security and Identity track](#sec-managed-identity).
+The code below is DocuMind's contract-answer route after month 2, cut down to the important parts. The deployment names are placeholders (`chat-fast`, `chat-primary`, `chat-deep`). Settings map them to current GPT-5.x and GPT-6.x deployments.
+
+Sign-in uses managed identity (Azure signs in the app, with no password). Development uses `DefaultAzureCredential` and production uses `ManagedIdentityCredential`, as in [Chapter 4 of the Security and Identity track](#sec-managed-identity).
 
 ### 1. One client, the v1 endpoint, no keys
 
@@ -1590,7 +1682,11 @@ These questions cover prompts, roles and made-up citations. Explain the cause be
 
 **Q1. What's the difference between prompt engineering and context engineering?**
 
-Prompt engineering is the wording of instructions. Context engineering is the program that builds the whole window for each request. It chooses the sources, their roles, their order, their delimiters and their token budget. It also checks the output. In production, the wording is the smallest part. I would describe DocuMind's eight slots, the fixed-first layout for caching, per-slot budgets in code and a checker after the model. For the basic version, see [Interview bank · Tier 1](#rag-interview-tier1).
+Prompt engineering is the wording of instructions. Context engineering is the program that builds the whole window for each request. It chooses the sources, their roles, their order, their delimiters and their token budget.
+
+It also checks the output. In production, the wording is the smallest part. I would describe DocuMind's eight slots, the fixed-first layout for caching, per-slot budgets in code and a checker after the model.
+
+For the basic version, see [Interview bank · Tier 1](#rag-interview-tier1).
 
 **Q2. A RAG system cites a clause that doesn't exist. How do you fix it so it can't happen silently again?**
 
@@ -1615,11 +1711,17 @@ Use it when the task really has steps: comparing clauses and applying exceptions
 
 **Q4. What does strict structured output guarantee, and what doesn't it?**
 
-It guarantees that the output matches the schema's shape, because a grammar made from the schema limits what the model can write. It does not guarantee that values are true or in range. It cannot express `pattern`, `minimum`, `maxLength` or `minItems`. It has limits of 100 object properties and 5 levels of nesting. It also cannot prevent a refusal or a cut-off `status: incomplete` response. So generate the schema from Pydantic or C# records, add `additionalProperties: false` and full `required` lists, check status and refusals, then check values in code. Related design questions are in [Interview bank · Tier 3](#rag-interview-tier3).
+It guarantees that the output matches the schema's shape, because a grammar made from the schema limits what the model can write. It does not guarantee that values are true or in range. It cannot express `pattern`, `minimum`, `maxLength` or `minItems`.
+
+It has limits of 100 object properties and 5 levels of nesting. It also cannot prevent a refusal or a cut-off `status: incomplete` response. So generate the schema from Pydantic or C# records, add `additionalProperties: false` and full `required` lists, check status and refusals, then check values in code.
+
+Related design questions are in [Interview bank · Tier 3](#rag-interview-tier3).
 
 **Q5. How do you version and release a prompt change safely?**
 
-Prompts are files in the repository, owned by a team, with a semantic version and a content hash. A pull request runs a golden set and reports citation precision, "I don't know" rate, schema failures, tokens and delay. The app picks the version from settings while running. So you can try it on 5% of traffic, compare by logged version, and go back without deploying. The model version, schema and example library are versioned with the prompt. A model upgrade counts as a prompt change.
+Prompts are files in the repository, owned by a team, with a semantic version and a content hash. A pull request runs a golden set and reports citation precision, "I don't know" rate, schema failures, tokens and delay.
+
+The app picks the version from settings while running. So you can try it on 5% of traffic, compare by logged version, and go back without deploying. The model version, schema and example library are versioned with the prompt. A model upgrade counts as a prompt change.
 
 ## Check your understanding
 

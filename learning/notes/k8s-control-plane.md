@@ -70,7 +70,11 @@ Four problems hit CloudCart here: a batch job that harms DNS, an uptime question
 
 ### Month 1, Thursday 01:40: the batch job that took DNS with it
 
-At 01:45 Indira's phone wakes her. The alert reads `checkout-api: 5xx rate 38%`. She opens her laptop and types `kubectl get pods -n kube-system`. The answer takes eleven seconds. Two lines are important: `coredns-7d9f...  0/1  Pending`. "DNS is down," she types into the incident channel. "Not the provider's. Ours." Somewhere in the UK, buyers are still waiting on the payment page.
+At 01:45 Indira's phone wakes her. The alert reads `checkout-api: 5xx rate 38%`. She opens her laptop and types `kubectl get pods -n kube-system`.
+
+The answer takes eleven seconds. Two lines are important: `coredns-7d9f...  0/1  Pending`. "DNS is down," she types into the incident channel.
+
+"Not the provider's. Ours." Somewhere in the UK, buyers are still waiting on the payment page.
 
 It is the end of your first month. `aks-cloudcart-prod-uks` now runs nine services. It is still set up the way the contractor left it:
 
@@ -79,11 +83,19 @@ It is the end of your first month. `aks-cloudcart-prod-uks` now runs nine servic
 - on Kubernetes 1.35;
 - with automatic upgrades switched off.
 
-At 01:30 every night, a CronJob (a job on a timer) called `order-reconcile` starts. It compares the day's orders with the payment provider's settlement file (the record of money paid). A careful developer on the checkout team wrote it. He set the pods' memory requests to match what he measured in testing: 1.5 GiB each. The job runs 40 pods at the same time, to finish before morning. At 01:30 the scheduler places them on the six nodes. Almost all the nodes' allocatable (usable) memory is now *requested*.
+At 01:30 every night, a CronJob (a job on a timer) called `order-reconcile` starts. It compares the day's orders with the payment provider's settlement file (the record of money paid). A careful developer on the checkout team wrote it.
 
-Then the job starts to look up the email domain of every customer whose order needs a check. That is tens of thousands of DNS lookups a minute. **CoreDNS**, the cluster's DNS server, runs as two pods on the same nodes. Its cache and connection count grow. Its memory use goes above its own small request. At the same time, the nodes' free memory falls below the kubelet's eviction threshold (the point where it must remove pods).
+He set the pods' memory requests to match what he measured in testing: 1.5 GiB each. The job runs 40 pods at the same time, to finish before morning. At 01:30 the scheduler places them on the six nodes.
 
-The kubelet must evict (remove) something. Its ranking rule surprised everyone that night: **pods using more memory than they requested go first; priority only orders pods within that group.** The batch pods are within their large requests. CoreDNS has the highest priority class in the cluster, but it is over its small request. At 01:41 the kubelet evicts both CoreDNS pods.
+Almost all the nodes' allocatable (usable) memory is now *requested*.
+
+Then the job starts to look up the email domain of every customer whose order needs a check. That is tens of thousands of DNS lookups a minute. **CoreDNS**, the cluster's DNS server, runs as two pods on the same nodes.
+
+Its cache and connection count grow. Its memory use goes above its own small request. At the same time, the nodes' free memory falls below the kubelet's eviction threshold (the point where it must remove pods).
+
+The kubelet must evict (remove) something. Its ranking rule surprised everyone that night: **pods using more memory than they requested go first; priority only orders pods within that group.** The batch pods are within their large requests.
+
+CoreDNS has the highest priority class in the cluster, but it is over its small request. At 01:41 the kubelet evicts both CoreDNS pods.
 
 ```mermaid
 timeline
@@ -104,7 +116,9 @@ timeline
 
 *Nine minutes without cluster DNS. The batch job did its work correctly. The cluster's design let it break everything else.*
 
-The new CoreDNS pods are created at once, but they stay in `Pending` (waiting). No node has enough memory left to request. In the end the scheduler **preempts** (evicts) lower-priority batch pods to make room. Preemption and graceful termination (clean shutdown) take minutes. For nine minutes, nothing in the cluster can look up a name. **Indira Bhagat**, the person on call, gets the alert at 01:45 and finds that even `kubectl` is slow.
+The new CoreDNS pods are created at once, but they stay in `Pending` (waiting). No node has enough memory left to request. In the end the scheduler **preempts** (evicts) lower-priority batch pods to make room.
+
+Preemption and graceful termination (clean shutdown) take minutes. For nine minutes, nothing in the cluster can look up a name. **Indira Bhagat**, the person on call, gets the alert at 01:45 and finds that even `kubectl` is slow.
 
 In the review, **Sarita Paranjape** asks the main question of this chapter: "Why were CoreDNS and a batch job competing for the same nodes at all?"
 
@@ -118,19 +132,29 @@ In the review, **Sarita Paranjape** asks the main question of this chapter: "Why
 
 ### Thursday 09:00: "what's our SLA?"
 
-At the morning review, **Mahesh Ranganathan** asks a simple question: "What uptime do we promise for the cluster?" The answer is: none. The cluster is on the **Free tier**. That tier has no SLA and is meant for small clusters that are not production. Its API server has fewer resources than a Standard-tier one. Production has been running on a tier designed for experiments.
+At the morning review, **Mahesh Ranganathan** asks a simple question: "What uptime do we promise for the cluster?" The answer is: none. The cluster is on the **Free tier**. That tier has no SLA and is meant for small clusters that are not production.
+
+Its API server has fewer resources than a Standard-tier one. Production has been running on a tier designed for experiments.
 
 ### Month 1, the next Tuesday: the CI script and the 429s
 
 The next Tuesday, around 11:00, deployments start to fail. The error is `the server has received too many requests and has asked us to try again later` (HTTP 429). Engineers on the incident channel can't run `kubectl get pods`.
 
-The cause is a CI script (part of the build pipeline) that was meant to help. Someone wanted to show rollout progress live in the pipeline logs. So they wrote a loop that runs `kubectl get pods -A -o json` every two seconds until the deployment finishes. People copied it into 30 service pipelines. On a busy morning, a dozen run at once. Each call lists *every pod in every namespace* as JSON. A home-made dashboard also asks for events every second. The API server spends its time answering the same costly question again and again.
+The cause is a CI script (part of the build pipeline) that was meant to help. Someone wanted to show rollout progress live in the pipeline logs. So they wrote a loop that runs `kubectl get pods -A -o json` every two seconds until the deployment finishes.
+
+People copied it into 30 service pipelines. On a busy morning, a dozen run at once. Each call lists *every pod in every namespace* as JSON.
+
+A home-made dashboard also asks for events every second. The API server spends its time answering the same costly question again and again.
 
 The API server *did* protect itself. **API Priority and Fairness** put the flood into one priority level. It filled that level's queues and rejected the extra requests with 429s. But nobody had told APF that the CI script matters less than people fixing an incident. So everyone in the same priority level suffered together.
 
 ### The upgrade nobody wanted to press
 
-The last problem is the least visible one. The cluster runs 1.35. The nodes' OS image is three months old. When someone suggests an upgrade, nobody wants to do it. Two months before you arrived, the contractor tried a node pool upgrade. It was stuck for an hour on one node and then failed. A service with one replica had a `PodDisruptionBudget` (a rule that limits how many pods may be removed) with `minAvailable: 1`. So the node could never be drained. Since then, "upgrade" has meant "risk".
+The last problem is the least visible one. The cluster runs 1.35. The nodes' OS image is three months old.
+
+When someone suggests an upgrade, nobody wants to do it. Two months before you arrived, the contractor tried a node pool upgrade. It was stuck for an hour on one node and then failed.
+
+A service with one replica had a `PodDisruptionBudget` (a rule that limits how many pods may be removed) with `minAvailable: 1`. So the node could never be drained. Since then, "upgrade" has meant "risk".
 
 On Friday you draw the root causes on the whiteboard:
 
@@ -353,7 +377,11 @@ Where this comparison fails: the newsroom only keeps recent old issues. After co
 
 #### Worked example: the Tuesday morning, in numbers
 
-Illustrative. Twelve pipelines each list every pod every two seconds. That is six full lists a second. With about 1,500 pods and roughly 10 KB of JSON each, that is about 90 MB a second of data that nobody reads. After the fix, each pipeline makes one small list of one Deployment's pods. Then it receives a few kilobytes for each pod change. It gets the same information with a few thousand times less work.
+Illustrative. Twelve pipelines each list every pod every two seconds. That is six full lists a second.
+
+With about 1,500 pods and roughly 10 KB of JSON each, that is about 90 MB a second of data that nobody reads. After the fix, each pipeline makes one small list of one Deployment's pods.
+
+Then it receives a few kilobytes for each pod change. It gets the same information with a few thousand times less work.
 
 > **Boundary check:** a watch tells you about changes, but not about every step in between. After a reconnect or a new list, an object may have changed three times and you see only the latest version. That is fine for level-triggered controllers (they act on the current state). It is wrong for anything that tries to count events.
 
@@ -425,13 +453,17 @@ Where this comparison fails: a hospital sees everyone in the end. When the queue
 >
 > </details>
 
-Kubernetes comes with suggested FlowSchemas and priority levels (`exempt`, `system`, `leader-election`, `node-high`, `workload-high`, `workload-low`, `global-default`, `catch-all`). You can add your own on AKS as normal API objects. Do not change the mandatory (required) ones. Every response has headers that name the FlowSchema and priority level that handled it. This is the fastest way to debug a 429. The YAML is in step 5.
+Kubernetes comes with suggested FlowSchemas and priority levels (`exempt`, `system`, `leader-election`, `node-high`, `workload-high`, `workload-low`, `global-default`, `catch-all`). You can add your own on AKS as normal API objects. Do not change the mandatory (required) ones.
+
+Every response has headers that name the FlowSchema and priority level that handled it. This is the fastest way to debug a 429. The YAML is in step 5.
 
 The tier matters too. On the **Free** tier the API server has fewer resources, so it reaches its limits sooner. The **Standard** tier gives the control plane more capacity and grows it with the cluster. Check the current docs for the exact limits.
 
 ### etcd: the cluster's memory, kept by Raft
 
-**etcd** stores every Kubernetes object as a key and a value. The key looks like `/registry/deployments/basket/basket-api`. The value is the object in protobuf (a compact binary format). etcd is small on purpose. Kubernetes limits one object to about 1.5 MiB in etcd, and ConfigMaps and Secrets to 1 MiB. The whole database should stay at a few gigabytes. It is not a place for application data.
+**etcd** stores every Kubernetes object as a key and a value. The key looks like `/registry/deployments/basket/basket-api`. The value is the object in protobuf (a compact binary format). etcd is small on purpose.
+
+Kubernetes limits one object to about 1.5 MiB in etcd, and ConfigMaps and Secrets to 1 MiB. The whole database should stay at a few gigabytes. It is not a place for application data.
 
 etcd's job is to be **correct**, even when machines fail. It runs as an odd number of members (copies), usually three or five. It uses the **Raft** consensus (agreement) algorithm:
 
@@ -466,7 +498,9 @@ sequenceDiagram
 
 *The write is confirmed when a majority has it, not when everyone has it. So one slow member doesn't slow the cluster. Losing two of three stops writes.*
 
-Look at the "if mod revision is" condition in the first message. The API server uses etcd **transactions** for **optimistic concurrency**. This means an update works only if the object did not change since the client read it. If two controllers update the same object at once, one gets a `409 Conflict`. It must read again and retry. That is why Kubernetes objects carry `metadata.resourceVersion`, and why a controller never needs locks.
+Look at the "if mod revision is" condition in the first message. The API server uses etcd **transactions** for **optimistic concurrency**. This means an update works only if the object did not change since the client read it.
+
+If two controllers update the same object at once, one gets a `409 Conflict`. It must read again and retry. That is why Kubernetes objects carry `metadata.resourceVersion`, and why a controller never needs locks.
 
 etcd also keeps old **revisions** (versions) of each key, so watchers can continue from an old revision. The API server **compacts** (removes) old revisions regularly (every five minutes by default upstream). That is why a watch that was disconnected for too long gets a "too old resource version" error and must list again.
 
@@ -570,7 +604,11 @@ A **controller** is a loop that never ends:
 4. **Report**: write what it saw into `status`.
 5. Repeat whenever something changes, and periodically anyway.
 
-A thermostat (heating control) is a good comparison. You set 20°C. The thermostat doesn't remember what it did five minutes ago. It reads the temperature now and turns the heating on or off. Kubernetes controllers are **level-triggered** like that, not edge-triggered. They act on the current state, not on a history of events. A controller may crash and miss ten events. When it restarts, it reads the current state and still does the right thing. This is the most important design idea in Kubernetes. GitOps builds on it in [Chapter 10](#k8s-gitops).
+A thermostat (heating control) is a good comparison. You set 20°C. The thermostat doesn't remember what it did five minutes ago.
+
+It reads the temperature now and turns the heating on or off. Kubernetes controllers are **level-triggered** like that, not edge-triggered. They act on the current state, not on a history of events.
+
+A controller may crash and miss ten events. When it restarts, it reads the current state and still does the right thing. This is the most important design idea in Kubernetes. GitOps builds on it in [Chapter 10](#k8s-gitops).
 
 **kube-controller-manager** runs many controllers in one process, each with its own loop: Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob, EndpointSlice, Namespace, ServiceAccount, garbage collector, node lifecycle and more. It uses a **Lease** object for **leader election** (choosing one active copy). So if several replicas run, only one acts. On AKS Microsoft manages it for you.
 
@@ -611,7 +649,11 @@ Where the thermostat comparison fails: a thermostat has one owner. In a cluster,
 >
 > </details>
 
-The **node lifecycle controller** is the important one when a node fails. Each kubelet renews a **Lease** in the `kube-node-lease` namespace every few seconds. If the renewals stop, the controller marks the node `NotReady` or `Unknown`. It also taints it with `node.kubernetes.io/unreachable:NoExecute`. By default, pods accept that taint for 300 seconds. Then they are evicted, and their controllers create them again elsewhere. Five minutes is a long time for a stateless API. For important Deployments you can lower `tolerationSeconds`.
+The **node lifecycle controller** is the important one when a node fails. Each kubelet renews a **Lease** in the `kube-node-lease` namespace every few seconds. If the renewals stop, the controller marks the node `NotReady` or `Unknown`.
+
+It also taints it with `node.kubernetes.io/unreachable:NoExecute`. By default, pods accept that taint for 300 seconds. Then they are evicted, and their controllers create them again elsewhere.
+
+Five minutes is a long time for a stateless API. For important Deployments you can lower `tolerationSeconds`.
 
 ### The worker node: kubelet, containerd and kube-proxy
 
@@ -649,7 +691,9 @@ flowchart TB
 
 *The kubelet is the only part that turns API objects into running processes. If it is unhealthy, the node is just a VM.*
 
-The kubelet also protects the node from the pods. AKS keeps some CPU and memory for the OS and the kubelet (**kube-reserved** and **system-reserved**) and sets an eviction threshold. So the node's **allocatable** (usable by pods) is less than its full capacity. The exact amounts depend on the AKS version and VM size. Check the current docs, and run `kubectl describe node` to see `Capacity` and `Allocatable` next to each other.
+The kubelet also protects the node from the pods. AKS keeps some CPU and memory for the OS and the kubelet (**kube-reserved** and **system-reserved**) and sets an eviction threshold. So the node's **allocatable** (usable by pods) is less than its full capacity.
+
+The exact amounts depend on the AKS version and VM size. Check the current docs, and run `kubectl describe node` to see `Capacity` and `Allocatable` next to each other.
 
 **An everyday comparison:** a building site.
 
@@ -713,7 +757,9 @@ sequenceDiagram
 
 *`kubectl apply` returns at step 7. After that, controllers react to watch events. So "applied" never means "running". Use `kubectl rollout status` to wait for the real result.*
 
-Read the diagram again and notice what is missing. No part calls another directly. The Deployment controller doesn't tell the scheduler anything; it creates a pod, and the scheduler notices. The scheduler doesn't tell the kubelet; it writes a node name, and the kubelet notices. Every step is passed on by a write to the API server and a watch event. That is why Kubernetes copes so well when parts restart, and why a slow API server slows everything.
+Read the diagram again and notice what is missing. No part calls another directly. The Deployment controller doesn't tell the scheduler anything; it creates a pod, and the scheduler notices.
+
+The scheduler doesn't tell the kubelet; it writes a node name, and the kubelet notices. Every step is passed on by a write to the API server and a watch event. That is why Kubernetes copes so well when parts restart, and why a slow API server slows everything.
 
 > **Try this yourself:** run `kubectl get events -n basket --watch` in one terminal. Run `kubectl rollout restart deployment/basket-api -n basket` in another. You will see `ScalingReplicaSet`, `SuccessfulCreate`, `Scheduled`, `Pulling`, `Pulled`, `Created` and `Started` in the same order as the diagram. A different part sends each one.
 
@@ -792,7 +838,11 @@ On AKS, Microsoft provides the patched node image. But your PodDisruptionBudgets
 
 On Standard and Premium you pay per cluster-hour, on top of node costs. Check the pricing page for current numbers. Don't put them in a design document without a date. You can move a cluster between Free and Standard without rebuilding it (`az aks update --tier standard`), with no downtime for workloads.
 
-Read this about **LTS** carefully. You turn it on with Premium (`--k8s-support-plan AKSLongTermSupport`). Then every version that AKS supports can use LTS. Each version gets one year of support, matching the community, plus one more year of LTS. For example, the version table shows 1.37 reaching AKS end of life in October 2027, and LTS ending in October 2028. LTS gives you more time; it doesn't remove the upgrade. CloudCart chose **Standard**. The team wants to build the habit of upgrading, not pay to delay it.
+Read this about **LTS** carefully. You turn it on with Premium (`--k8s-support-plan AKSLongTermSupport`). Then every version that AKS supports can use LTS.
+
+Each version gets one year of support, matching the community, plus one more year of LTS. For example, the version table shows 1.37 reaching AKS end of life in October 2027, and LTS ending in October 2028.
+
+LTS gives you more time; it doesn't remove the upgrade. CloudCart chose **Standard**. The team wants to build the habit of upgrading, not pay to delay it.
 
 > **Mini-challenge:** a company that makes payment terminals approves its agent only on Kubernetes 1.35. It promises the next approval "within eighteen months". The rest of CloudCart is on 1.37. Which tier do you use for the cluster that runs the agent? What date goes in the risk register (list of known risks)?
 >
@@ -812,7 +862,9 @@ Read this about **LTS** carefully. You turn it on with Premium (`--k8s-support-p
 - from Kubernetes 1.36, **Gateway API** through the app routing add-on for ingress;
 - safer default settings, such as Workload Identity, managed upgrades and deployment safeguards (check the current docs for the full list, which changes).
 
-Automatic is still AKS. You get `kubectl`, the Kubernetes API, CRDs (your own object types) and operators. You give up some infrastructure choices, such as your own node pool layouts and some networking options. NAP's current limits also apply (no Windows nodes, no IPv6). Moving CloudCart's current cluster to Automatic would mean a new cluster. The team uses Automatic for the new loyalty squad's test cluster. They compare it with Container Apps in [Chapter 11](#k8s-aks-vs-aca).
+Automatic is still AKS. You get `kubectl`, the Kubernetes API, CRDs (your own object types) and operators. You give up some infrastructure choices, such as your own node pool layouts and some networking options.
+
+NAP's current limits also apply (no Windows nodes, no IPv6). Moving CloudCart's current cluster to Automatic would mean a new cluster. The team uses Automatic for the new loyalty squad's test cluster. They compare it with Container Apps in [Chapter 11](#k8s-aks-vs-aca).
 
 **An everyday comparison:** a restaurant's set menu. The chef chose good dishes that go together, and dinner arrives faster. You can still use your own fork and knife (`kubectl`, CRDs, operators). But you can't send one dish back and order from the full menu.
 
@@ -970,7 +1022,11 @@ These settings control it, for each node pool:
 - both 02:00 to 06:00 UTC, which is UK time in winter. The `--utc-offset +00:00` below doesn't follow British Summer Time, so in summer the window is 03:00 to 07:00 UK time;
 - never on a Friday, never just before a sales promotion.
 
-Last, **who goes first**. CloudCart has dev, staging and production clusters, and will add a disaster-recovery cluster later. **Azure Kubernetes Fleet Manager update runs** (GA) upgrade several clusters in **stages**: dev first, then staging after a wait, then production. An **update strategy** defines the stages and their groups. You can stop a run if a stage fails. Fleet can also apply auto-upgrade profiles, so all clusters follow one channel together. A "maximum allowed failures" setting for update runs is in preview. Check the current Fleet docs for the exact command shapes.
+Last, **who goes first**. CloudCart has dev, staging and production clusters, and will add a disaster-recovery cluster later. **Azure Kubernetes Fleet Manager update runs** (GA) upgrade several clusters in **stages**: dev first, then staging after a wait, then production.
+
+An **update strategy** defines the stages and their groups. You can stop a run if a stage fails. Fleet can also apply auto-upgrade profiles, so all clusters follow one channel together.
+
+A "maximum allowed failures" setting for update runs is in preview. Check the current Fleet docs for the exact command shapes.
 
 ```mermaid
 flowchart LR
@@ -989,7 +1045,11 @@ flowchart LR
 
 **In plain English:** an upgrade adds a few new machines. It moves the work off one old machine at a time and removes that old one. Your settings decide how many new machines, how long to wait for slow pods, and when it may happen.
 
-**An everyday comparison:** replacing the carriages of a train while it runs. First you connect a spare carriage (surge). Then you move the passengers across (drain). Only then you disconnect the old one. A passenger who refuses to move (a PDB that allows zero disruptions) holds up the whole train. Where this comparison fails: you can't disconnect the new engine and put the old one back. AKS doesn't downgrade a Kubernetes minor version. So you go forward, or you rebuild the cluster.
+**An everyday comparison:** replacing the carriages of a train while it runs. First you connect a spare carriage (surge). Then you move the passengers across (drain).
+
+Only then you disconnect the old one. A passenger who refuses to move (a PDB that allows zero disruptions) holds up the whole train. Where this comparison fails: you can't disconnect the new engine and put the old one back.
+
+AKS doesn't downgrade a Kubernetes minor version. So you go forward, or you rebuild the cluster.
 
 #### Worked example: the apps pool goes to 1.37
 
@@ -1087,7 +1147,9 @@ The month-1 problems match up clearly.
 - The CI script flood can't happen either, because there is no Kubernetes API to flood.
 - The fear of upgrades goes away, because upgrades are not your job.
 
-That is the main benefit of ACA: it takes the control plane out of your job. But it also takes away the Kubernetes API itself. CloudCart's platform team needs that API for operators, GitOps controllers and policy. In month 10, Mahesh leads a debate on this trade across twelve areas in [Chapter 11](#k8s-aks-vs-aca). It builds on [Q51. For the whole organisation, would you standardise on Azure Container Apps or AKS?](#services-interview-principal/h-q51-for-the-whole-organisation-would-you-standardise-on-azure-container-apps-or-aks) in the Services track.
+That is the main benefit of ACA: it takes the control plane out of your job. But it also takes away the Kubernetes API itself. CloudCart's platform team needs that API for operators, GitOps controllers and policy.
+
+In month 10, Mahesh leads a debate on this trade across twelve areas in [Chapter 11](#k8s-aks-vs-aca). It builds on [Q51. For the whole organisation, would you standardise on Azure Container Apps or AKS?](#services-interview-principal/h-q51-for-the-whole-organisation-would-you-standardise-on-azure-container-apps-or-aks) in the Services track.
 
 > **Boundary check:** ACA hides the control plane. It doesn't remove capacity limits, cold starts (slow first start) or noisy neighbours inside a shared environment.
 
@@ -1521,11 +1583,19 @@ Every step is a write plus a watch. More in [k8s-interview-tier1](#k8s-interview
 
 **Q2. Why does etcd need an odd number of members, and what happens when it loses quorum?**
 
-Raft commits a write when a majority has stored it. Three members survive one failure. Five survive two. Four survive only one, the same as three, and cost more to copy data. Without a majority, no leader can be chosen and etcd refuses writes. So the API server can't change anything. Running pods keep running, because kubelets and containers don't need etcd to stay up. On AKS, Microsoft runs etcd. So your job is not quorum; it is to avoid misusing it: small objects, few changes, cleaned-up Helm history.
+Raft commits a write when a majority has stored it. Three members survive one failure. Five survive two.
+
+Four survive only one, the same as three, and cost more to copy data. Without a majority, no leader can be chosen and etcd refuses writes. So the API server can't change anything.
+
+Running pods keep running, because kubelets and containers don't need etcd to stay up. On AKS, Microsoft runs etcd. So your job is not quorum; it is to avoid misusing it: small objects, few changes, cleaned-up Helm history.
 
 **Q3. What's the difference between taints and tolerations and node affinity? How do you dedicate a pool?**
 
-A taint on a node keeps away pods that don't tolerate it. A toleration allows a pod onto a tainted node but doesn't send it there. Node affinity pulls a pod to labelled nodes but doesn't keep others away. To give a pool to one workload you need both halves. Use a taint so other pods stay off. Use a toleration plus required node affinity so the workload goes there and only there. For the system pool, AKS uses `CriticalAddonsOnly=true:NoSchedule`, which its add-ons tolerate.
+A taint on a node keeps away pods that don't tolerate it. A toleration allows a pod onto a tainted node but doesn't send it there. Node affinity pulls a pod to labelled nodes but doesn't keep others away.
+
+To give a pool to one workload you need both halves. Use a taint so other pods stay off. Use a toleration plus required node affinity so the workload goes there and only there.
+
+For the system pool, AKS uses `CriticalAddonsOnly=true:NoSchedule`, which its add-ons tolerate.
 
 **Q4. How do you upgrade AKS without fear?**
 

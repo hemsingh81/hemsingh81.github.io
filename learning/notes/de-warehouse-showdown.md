@@ -102,9 +102,13 @@ pie title Month 5 compute, about $60K, illustrative
 
 ### What the review found
 
-**The X-Large that never slept.** In month 3 a UK finance analyst made the month-end warehouse X-Large to finish the close overnight. The analyst also turned auto-suspend off, because "the first query of the morning was slow". The close finished. The warehouse kept running, 24 hours a day, for two months, mostly idle. Nobody had a resource monitor (a spending limit alarm) on it.
+**The X-Large that never slept.** In month 3 a UK finance analyst made the month-end warehouse X-Large to finish the close overnight. The analyst also turned auto-suspend off, because "the first query of the morning was slow".
 
-**Interactive clusters doing batch work.** Thirty-one scheduled Databricks jobs ran on **all-purpose** clusters. That is how the notebooks were developed, and "Run as job" picked the existing cluster. All-purpose compute is meant for people working by hand, and usually costs more than jobs compute (check your price list). Several of those clusters also had auto-termination (stop when idle) set to two hours, so they sat idle between runs.
+The close finished. The warehouse kept running, 24 hours a day, for two months, mostly idle. Nobody had a resource monitor (a spending limit alarm) on it.
+
+**Interactive clusters doing batch work.** Thirty-one scheduled Databricks jobs ran on **all-purpose** clusters. That is how the notebooks were developed, and "Run as job" picked the existing cluster. All-purpose compute is meant for people working by hand, and usually costs more than jobs compute (check your price list).
+
+Several of those clusters also had auto-termination (stop when idle) set to two hours, so they sat idle between runs.
 
 **The query that could not skip.** The most expensive dashboard query in Databricks SQL filtered `gold.fact_sales` like this:
 
@@ -112,9 +116,13 @@ pie title Month 5 compute, about $60K, illustrative
 WHERE date_format(order_date, 'yyyy-MM') = '2026-10'
 ```
 
-Putting the column inside a function hides it from the file statistics. So every file in the table was read to answer a question about one month. The same report in Snowflake had a similar problem: a `TO_CHAR(order_date, 'YYYY-MM')` filter that stopped micro-partition pruning. It refreshed thirty times a day, and each time it read everything.
+Putting the column inside a function hides it from the file statistics. So every file in the table was read to answer a question about one month. The same report in Snowflake had a similar problem: a `TO_CHAR(order_date, 'YYYY-MM')` filter that stopped micro-partition pruning.
 
-**Fabric throttling, "fixed" by buying bigger.** On the last working day of month 4, Shubhangi's 7:00 AM dashboard failed with `CapacityLimitExceeded`. Fabric counts overnight Warehouse loads as **background** work and spreads their cost over 24 hours. These loads had used up so much future capacity that new **interactive** requests (from people) were rejected. The quick fix was to change F64 to F128. It worked, and nobody changed it back.
+It refreshed thirty times a day, and each time it read everything.
+
+**Fabric throttling, "fixed" by buying bigger.** On the last working day of month 4, Shubhangi's 7:00 AM dashboard failed with `CapacityLimitExceeded`. Fabric counts overnight Warehouse loads as **background** work and spreads their cost over 24 hours.
+
+These loads had used up so much future capacity that new **interactive** requests (from people) were rejected. The quick fix was to change F64 to F128. It worked, and nobody changed it back.
 
 **Idle development warehouses.** Five Databricks SQL warehouses for development had auto-stop set to the maximum. Two classic (not serverless) warehouses stayed running all weekend.
 
@@ -271,7 +279,9 @@ Databricks SQL warehouses and the Fabric Warehouse also keep storage and compute
 - The kitchens are warehouses: each can open, close and be any size.
 - The front desk is cloud services. It knows every booking, checks every guest's key and tells each kitchen which store room to visit.
 
-The front desk never closes, even when every kitchen is dark. Where the example is wrong: the front desk is not quite free. Snowflake documents that cloud services use is billed only when it is more than a share of daily warehouse use (documented as 10%; check the current docs). So thousands of tiny metadata (data about data) queries can appear on the bill.
+The front desk never closes, even when every kitchen is dark. Where the example is wrong: the front desk is not quite free. Snowflake documents that cloud services use is billed only when it is more than a share of daily warehouse use (documented as 10%; check the current docs).
+
+So thousands of tiny metadata (data about data) queries can appear on the bill.
 
 Snowflake describes its design as three layers:
 
@@ -303,7 +313,9 @@ Follow one real query through the layers. At 07:00 a UK finance analyst runs `SE
 
 **In plain English:** Snowflake cuts every table into thousands of small, sealed blocks. It writes the lowest and highest value of every column on the outside of each block. A query that can read these labels can skip most blocks without opening them.
 
-Snowflake splits every table into **micro-partitions**: blocks that never change, stored by column, each with a modest amount of data. Snowflake documents about 50 to 500 MB uncompressed (check the current docs). You never define them. Snowflake creates them in the order data arrives. For each one, it records statistics for each column, including the lowest and highest values.
+Snowflake splits every table into **micro-partitions**: blocks that never change, stored by column, each with a modest amount of data. Snowflake documents about 50 to 500 MB uncompressed (check the current docs). You never define them.
+
+Snowflake creates them in the order data arrives. For each one, it records statistics for each column, including the lowest and highest values.
 
 Think of a filing cabinet where every drawer has a label: "Orders dated 3 Oct to 5 Oct, store IDs 12 to 340". To find orders from 4 October, you open only the drawers whose labels include that date. That is **pruning**. The query profile shows it as "partitions scanned" out of "partitions total".
 
@@ -364,7 +376,11 @@ The query's time went into reading, so its credits (billing units) fell about as
 
 **In plain English:** a clustering key tells Snowflake "keep rows with similar values of these columns together". Then the labels on each block stay narrow for the filters people really use.
 
-**The everyday example:** a library where returned books go on the nearest free shelf. For a month it is fine. After a year, every shelf holds every subject. A clustering key is like hiring a librarian to keep sorting the shelves by subject in the background. Finding books is fast again, and the librarian is paid every day that returns keep coming. Where the example is wrong: the librarian only moves what is out of place. So a table that rarely changes costs almost nothing to keep tidy once it is clustered.
+**The everyday example:** a library where returned books go on the nearest free shelf. For a month it is fine. After a year, every shelf holds every subject.
+
+A clustering key is like hiring a librarian to keep sorting the shelves by subject in the background. Finding books is fast again, and the librarian is paid every day that returns keep coming. Where the example is wrong: the librarian only moves what is out of place.
+
+So a table that rarely changes costs almost nothing to keep tidy once it is clustered.
 
 Natural load order gives good pruning on the date you load by. For other columns you can define a **clustering key**: `ALTER TABLE fact_sales CLUSTER BY (order_date, store_id)`. Snowflake's **automatic clustering** service then reorganises micro-partitions in the background. Rows with similar key values end up together, so the ranges for those columns become narrow.
 
@@ -374,7 +390,9 @@ Three things to know:
 - **It suits large tables only.** Snowflake's advice is that clustering keys matter for tables of several terabytes where queries filter on columns that do not follow load order. Small tables prune well enough already.
 - **Measure clustering quality** with `SYSTEM$CLUSTERING_INFORMATION`. It reports the average **clustering depth**: how many micro-partitions overlap for one value. Lower is better.
 
-**Worked example.** Store managers run "my store, last month" reports on `fact_sales`. The table is loaded by date, so every block holds all 340 stores. A one-store, one-month query can skip by date but not by store: about 2,000 blocks for a month. With `CLUSTER BY (order_date, store_id)`, blocks inside each month hold only a band of stores, and the same query reads a small part of them. The steps, with illustrative numbers:
+**Worked example.** Store managers run "my store, last month" reports on `fact_sales`. The table is loaded by date, so every block holds all 340 stores. A one-store, one-month query can skip by date but not by store: about 2,000 blocks for a month.
+
+With `CLUSTER BY (order_date, store_id)`, blocks inside each month hold only a band of stores, and the same query reads a small part of them. The steps, with illustrative numbers:
 
 1. Before: `SYSTEM$CLUSTERING_INFORMATION` on `(order_date, store_id)` reports an average depth of about 180. The store report reads about 2,000 blocks.
 2. Turn on the key and let automatic clustering run for a few days.
@@ -389,21 +407,31 @@ Three things to know:
 - **Key order.** Snowflake's advice is to order keys with several columns from fewer different values to more (check the current docs): date before store, not the other way round.
 - **Big backfills.** Loading three years of history again can cause a large burst of clustering. Snowflake lets you pause and restart clustering per table. Do the backfill in key order and restart afterwards.
 
-Compare this with Databricks. **Liquid clustering** with `CLUSTER BY AUTO` does the same job on Delta and Iceberg tables. It picks keys from the query history, and predictive optimization keeps it up. The idea is the same: keep similar rows together, so that file or block statistics are narrow. Neither is free. Both pay for themselves only when queries filter on the keys.
+Compare this with Databricks. **Liquid clustering** with `CLUSTER BY AUTO` does the same job on Delta and Iceberg tables. It picks keys from the query history, and predictive optimization keeps it up.
+
+The idea is the same: keep similar rows together, so that file or block statistics are narrow. Neither is free. Both pay for themselves only when queries filter on the keys.
 
 ### Zero-copy clone
 
 **In plain English:** a clone is a new name for the same data. It costs nothing until someone changes something. Then only the changed blocks are stored twice.
 
-**The everyday example:** you do not photocopy a 600-page recipe book for a second cook. You give them the same book and a pad of sticky notes. Their changes go on their notes, and the first cook never sees them. Where the example is wrong: if the first cook throws the book away, the pages the second cook still uses are not destroyed. They stay, and keep costing storage, for as long as any clone needs them.
+**The everyday example:** you do not photocopy a 600-page recipe book for a second cook. You give them the same book and a pad of sticky notes. Their changes go on their notes, and the first cook never sees them.
 
-`CREATE TABLE fact_sales_test CLONE fact_sales` (or `CREATE DATABASE omni_dev CLONE omni_prod`) creates a new object that **points at the same micro-partitions** as the original. No data is copied. So it finishes quickly at any size, and adds no storage until one side changes. When either side updates rows, new micro-partitions are written for that side only.
+Where the example is wrong: if the first cook throws the book away, the pages the second cook still uses are not destroyed. They stay, and keep costing storage, for as long as any clone needs them.
+
+`CREATE TABLE fact_sales_test CLONE fact_sales` (or `CREATE DATABASE omni_dev CLONE omni_prod`) creates a new object that **points at the same micro-partitions** as the original. No data is copied. So it finishes quickly at any size, and adds no storage until one side changes.
+
+When either side updates rows, new micro-partitions are written for that side only.
 
 This is Snowflake's best feature for engineering work. Every morning the UK team clones production into a test database, runs the month-end close on real data, and deletes the clone. With Time Travel, you can also clone a table **as it was** an hour ago: `CLONE fact_sales AT (OFFSET => -3600)`.
 
 The Delta versions are `SHALLOW CLONE` (copies only metadata, but VACUUM on the source can break it) and `DEEP CLONE` (copies the data). Snowflake's clone is safer than a shallow clone, because Snowflake decides when shared micro-partitions can be deleted, not you.
 
-**Worked example.** At 06:00 the UK team clones a 2 TB production database (illustrative). Extra storage: zero. The test close rewrites November's general ledger rows, about 40 GB of micro-partitions. Extra storage: 40 GB. At 18:00 they drop the clone. Those 40 GB then stay until the clone's Time Travel retention period ends. This is why the test database is created with a short retention.
+**Worked example.** At 06:00 the UK team clones a 2 TB production database (illustrative). Extra storage: zero. The test close rewrites November's general ledger rows, about 40 GB of micro-partitions.
+
+Extra storage: 40 GB. At 18:00 they drop the clone. Those 40 GB then stay until the clone's Time Travel retention period ends.
+
+This is why the test database is created with a short retention.
 
 > **Limit check:** a clone copies data and structure. It does not make anything safe. Permissions, pipes, stages and streams each have their own clone rules (see Snowflake's page on cloning in Sources). A clone of production also takes production's personal data into a test environment. Check that masking and row access rules come with it before anyone with test access queries it.
 
@@ -424,9 +452,13 @@ Snowflake keeps old micro-partitions for a **retention period** after they are r
 - clone a past state;
 - `UNDROP` (bring back) a dropped table, schema or database.
 
-Snowflake documents a default of 1 day and a maximum of 90 days on higher editions. After that comes a **Fail-safe** period (documented as 7 days for permanent tables), when only Snowflake support can recover data. Transient and temporary (short-lived) tables have shorter or no retention and no Fail-safe. Check the current docs for your edition.
+Snowflake documents a default of 1 day and a maximum of 90 days on higher editions. After that comes a **Fail-safe** period (documented as 7 days for permanent tables), when only Snowflake support can recover data.
 
-The trade-off is the same as Delta's two clocks. Longer retention keeps every replaced micro-partition. So a table that is updated a lot pays for its history in storage. The lesson from Chapter 5's audit also applies: **Time Travel is an undo button**. For a quarter close copy that can be audited, clone the table at period end and keep the clone.
+Transient and temporary (short-lived) tables have shorter or no retention and no Fail-safe. Check the current docs for your edition.
+
+The trade-off is the same as Delta's two clocks. Longer retention keeps every replaced micro-partition. So a table that is updated a lot pays for its history in storage.
+
+The lesson from Chapter 5's audit also applies: **Time Travel is an undo button**. For a quarter close copy that can be audited, clone the table at period end and keep the clone.
 
 **Worked example: the Tuesday drop.** At 16:10 a UK finance analyst runs a clean-up script on the wrong database and drops `CORE.JOURNAL_ADJUSTMENTS`. Production has 7 days of retention (illustrative). At 16:25 `UNDROP TABLE` brings it back with every row and its history. Two things decide whether that works:
 
@@ -452,7 +484,11 @@ The trade-off is the same as Delta's two clocks. Longer retention keeps every re
 
 **In plain English:** Snowpipe is a loader that wakes up when a file arrives, loads it and goes back to sleep. So you do not keep a warehouse running just to watch a folder.
 
-**The everyday example:** a post room with a doorbell. A clerk does not check the post box every hour. The box rings when a letter arrives. A temporary worker comes, files it and leaves. You pay for the worker's time, not for a clerk who sits and waits. Where the example is wrong: the worker keeps a list of letters already filed. So a letter sent again with the same name is ignored, even if its contents changed.
+**The everyday example:** a post room with a doorbell. A clerk does not check the post box every hour. The box rings when a letter arrives.
+
+A temporary worker comes, files it and leaves. You pay for the worker's time, not for a clerk who sits and waits. Where the example is wrong: the worker keeps a list of letters already filed.
+
+So a letter sent again with the same name is ignored, even if its contents changed.
 
 Batch `COPY INTO` needs a running warehouse and a schedule. **Snowpipe** loads files as they arrive, on serverless compute that Snowflake manages, billed separately from your warehouses. On Azure it is started by storage events:
 
@@ -486,9 +522,13 @@ The parts, in outline (check the current docs for exact parameters):
 
 Snowpipe records what it has loaded, so the same file is not loaded twice. It does not promise the order of files.
 
-For loading row by row, **Snowpipe Streaming** writes rows through an SDK (code library) or REST API without files. Its high-performance design became GA (generally available) on Azure on 2025-11-05. Snowflake documents up to 10 GB/s per table, and data usually ready to query in under 10 seconds. It needs the new SDKs or REST API and a PIPE object.
+For loading row by row, **Snowpipe Streaming** writes rows through an SDK (code library) or REST API without files. Its high-performance design became GA (generally available) on Azure on 2025-11-05. Snowflake documents up to 10 GB/s per table, and data usually ready to query in under 10 seconds.
 
-**Worked example.** The first UK export wrote one 2 MB Parquet file for each store every 15 minutes. That is about 120 files per run and 11,520 a day. Putting each run into one file of about 240 MB gives 96 files a day for the same data. That is 120 times fewer events, notifications and file opens, with the same 15-minute freshness (illustrative figures). Snowflake advises files of roughly 100 to 250 MB compressed (check the current docs). Also check how Snowpipe is billed now, because many small files have in the past cost more per byte.
+It needs the new SDKs or REST API and a PIPE object.
+
+**Worked example.** The first UK export wrote one 2 MB Parquet file for each store every 15 minutes. That is about 120 files per run and 11,520 a day. Putting each run into one file of about 240 MB gives 96 files a day for the same data.
+
+That is 120 times fewer events, notifications and file opens, with the same 15-minute freshness (illustrative figures). Snowflake advises files of roughly 100 to 250 MB compressed (check the current docs). Also check how Snowpipe is billed now, because many small files have in the past cost more per byte.
 
 > **Limit check:** Snowpipe is near real time, not real time, and it keeps no order across files. If rows must be queryable within seconds, or in strict order, use Snowpipe Streaming. Or put a sequence number in the data and sort it in silver.
 
@@ -502,13 +542,19 @@ For loading row by row, **Snowpipe Streaming** writes rows through an SDK (code 
 
 **In plain English:** you write the `SELECT` and say how old the answer may be. Snowflake decides when and how to refresh it.
 
-**The everyday example:** a bakery promises that bread on the shelf is never more than an hour old. The baker decides when to bake. If the recipe allows, they bake a few loaves to top up (incremental). If not, they bake the whole shelf again (full refresh). If they promise "never more than a minute old", the oven never cools.
+**The everyday example:** a bakery promises that bread on the shelf is never more than an hour old. The baker decides when to bake. If the recipe allows, they bake a few loaves to top up (incremental).
 
-A **dynamic table** is a table defined by a query plus a **target lag** (how far behind it may be): "keep `daily_store_sales` no more than 15 minutes behind its sources". Snowflake works out which dynamic tables depend on each other. It schedules refreshes on the warehouse you name. It refreshes only the changes when the query allows, or everything when it does not.
+If not, they bake the whole shelf again (full refresh). If they promise "never more than a minute old", the oven never cools.
+
+A **dynamic table** is a table defined by a query plus a **target lag** (how far behind it may be): "keep `daily_store_sales` no more than 15 minutes behind its sources". Snowflake works out which dynamic tables depend on each other.
+
+It schedules refreshes on the warehouse you name. It refreshes only the changes when the query allows, or everything when it does not.
 
 Dynamic tables became GA on 2024-04-29. In 2026 Snowflake added GA features, including **adaptive refresh mode** (2026-07-30) and **custom incremental** dynamic tables (2026-07-27).
 
-They do the same job as Databricks **materialized views and streaming tables** in Lakeflow pipelines, and Fabric **materialized lake views**: you declare the result and how fresh it must be, and the engine handles refreshing. The cost trap is the same too. A query that cannot refresh only the changes computes everything again at every interval. A 1-minute target lag on a full-refresh dynamic table over a large fact table is a warehouse that never suspends.
+They do the same job as Databricks **materialized views and streaming tables** in Lakeflow pipelines, and Fabric **materialized lake views**: you declare the result and how fresh it must be, and the engine handles refreshing.
+
+The cost trap is the same too. A query that cannot refresh only the changes computes everything again at every interval. A 1-minute target lag on a full-refresh dynamic table over a large fact table is a warehouse that never suspends.
 
 **Worked example.** `FINANCE.DAILY_STORE_SALES` (blueprint 5) has a 30-minute target lag on `WH_TRANSFORM`, which suspends after 60 idle seconds.
 
@@ -531,9 +577,15 @@ At a 1-minute lag the gaps are shorter than the auto-suspend time, and the wareh
 
 **In plain English:** three settings decide what a warehouse costs: how big it is, how many copies of it may run at once, and how quickly it switches off when idle.
 
-**The everyday example:** size is the size of the bus. Multi-cluster is the number of buses. Auto-suspend is parking the bus when there is nobody to carry. A very large bus moves one big school group in one trip. But forty passengers at forty stops need more buses, not a bigger one. Where the example is wrong: a parked warehouse also forgets its cache. So the first passenger after parking waits for a cold engine.
+**The everyday example:** size is the size of the bus. Multi-cluster is the number of buses. Auto-suspend is parking the bus when there is nobody to carry.
 
-A Snowflake **virtual warehouse** has a size like clothing. Snowflake documents that each step up (X-Small, Small, Medium, Large, X-Large and above) roughly doubles the compute and the credits used per hour. Billing is per second, with a minimum of one minute each time a warehouse starts. Check the current docs for the exact list of sizes and billing rules.
+A very large bus moves one big school group in one trip. But forty passengers at forty stops need more buses, not a bigger one. Where the example is wrong: a parked warehouse also forgets its cache.
+
+So the first passenger after parking waits for a cold engine.
+
+A Snowflake **virtual warehouse** has a size like clothing. Snowflake documents that each step up (X-Small, Small, Medium, Large, X-Large and above) roughly doubles the compute and the credits used per hour. Billing is per second, with a minimum of one minute each time a warehouse starts.
+
+Check the current docs for the exact list of sizes and billing rules.
 
 Three controls decide most of the bill:
 
@@ -594,9 +646,13 @@ So about 97% of the credits paid for an idle warehouse (task hours are illustrat
 
 **In plain English:** a SQL warehouse is a place to run SQL that switches itself off. Photon is the engine inside it that works on columns in batches, not row by row.
 
-**The everyday example:** Photon is a better engine in the same delivery van. On the motorway (big reads and joins) the van is much quicker. On a trip around the corner (a one-second query) the engine hardly matters. And if the van must stop at every house in the street (no pruning), a better engine only lets you stop at each house a bit faster.
+**The everyday example:** Photon is a better engine in the same delivery van. On the motorway (big reads and joins) the van is much quicker. On a trip around the corner (a one-second query) the engine hardly matters.
 
-A **Databricks SQL warehouse** is a compute resource only for SQL: reporting tools, dashboards, dbt models (a SQL transformation tool) and one-off queries over Unity Catalog tables. It does the same job as a Snowflake virtual warehouse. The difference: the data stays in your own ADLS account as Delta (or Iceberg), not in the vendor's own format.
+And if the van must stop at every house in the street (no pruning), a better engine only lets you stop at each house a bit faster.
+
+A **Databricks SQL warehouse** is a compute resource only for SQL: reporting tools, dashboards, dbt models (a SQL transformation tool) and one-off queries over Unity Catalog tables. It does the same job as a Snowflake virtual warehouse.
+
+The difference: the data stays in your own ADLS account as Delta (or Iceberg), not in the vendor's own format.
 
 The controls match almost one to one:
 
@@ -625,7 +681,9 @@ Databricks offers serverless, pro and classic warehouse types.
 
 Photon does not fix the `date_format(order_date, 'yyyy-MM')` filter. A faster engine that reads every file is still reading every file. Fix pruning first, then the engine.
 
-In numbers: each of the 30 daily refreshes read all 18 TB of `fact_sales`, about 540 TB a day. After the range filter each one read about 0.5 TB. Photon made those 0.5 TB faster. It could never have made 18 TB cheap. (How Photon fits into Spark's work is covered in [Chapter 4's Photon section](#de-spark-internals/h-photon).)
+In numbers: each of the 30 daily refreshes read all 18 TB of `fact_sales`, about 540 TB a day. After the range filter each one read about 0.5 TB. Photon made those 0.5 TB faster.
+
+It could never have made 18 TB cheap. (How Photon fits into Spark's work is covered in [Chapter 4's Photon section](#de-spark-internals/h-photon).)
 
 > **Limit check:** Photon speeds up the processing. It does not remove reading you did not need, or speed up code it cannot run. A pipeline with a Python UDF in its busiest part falls back to the Spark engine for that step and keeps most of its old speed. On classic compute, Photon is usually billed at a different DBU rate. Check your price list before you turn it on everywhere.
 
@@ -661,7 +719,9 @@ sequenceDiagram
 
 **In plain English:** a cache is a copy kept close, so you do not fetch or compute it again. Warehouses keep two kinds: answers they have already given, and data they have read recently.
 
-**The everyday example:** a restaurant kitchen. Table 7 orders exactly what table 3 had, and nothing in the food store has changed. So the kitchen sends the same plate again without cooking (result cache). Chopped onions within reach are the local data cache. When the kitchen closes for the night, they are thrown away. Where the example is wrong: Snowflake keeps the "same plate" at head office, not in the kitchen. So it survives the kitchen closing.
+**The everyday example:** a restaurant kitchen. Table 7 orders exactly what table 3 had, and nothing in the food store has changed. So the kitchen sends the same plate again without cooking (result cache).
+
+Chopped onions within reach are the local data cache. When the kitchen closes for the night, they are thrown away. Where the example is wrong: Snowflake keeps the "same plate" at head office, not in the kitchen. So it survives the kitchen closing.
 
 All three platforms cache at more than one level, and caching changes what "idle" costs you.
 
@@ -685,7 +745,9 @@ Why did the result cache not save the dashboard that ran 30 times a day? Because
 
 **In plain English:** Databricks sells one kind of compute for people who are exploring, and another for machines that run on a schedule. If you use the wrong one, you pay the people rate for machine work.
 
-**The everyday example:** an all-purpose cluster is a rented car kept at home all week in case anyone needs it. Jobs compute is a taxi booked for each trip. For the nightly 02:00 airport trip, the taxi wins, and nobody forgets to give it back. Where the example is wrong: a classic job cluster takes minutes to arrive. For many tiny jobs the waiting adds up. Serverless jobs compute makes the wait shorter.
+**The everyday example:** an all-purpose cluster is a rented car kept at home all week in case anyone needs it. Jobs compute is a taxi booked for each trip. For the nightly 02:00 airport trip, the taxi wins, and nobody forgets to give it back.
+
+Where the example is wrong: a classic job cluster takes minutes to arrive. For many tiny jobs the waiting adds up. Serverless jobs compute makes the wait shorter.
 
 The largest part of month 5 was not a warehouse at all. It was **all-purpose clusters** running scheduled jobs.
 
@@ -698,7 +760,9 @@ The largest part of month 5 was not a warehouse at all. It was **all-purpose clu
 
 The fix was simple: every Lakeflow job gets a **job cluster** or **serverless jobs compute**, and a **cluster policy** stops anyone attaching a scheduled job to an all-purpose cluster. Chapter 4 covered sizing and tuning that compute. This chapter only says "use the right kind".
 
-**Worked example.** A 20-minute nightly job runs on an all-purpose cluster that stops after 2 idle hours. You are billed for 20 minutes of work plus up to 120 minutes of idling, at the higher rate. On a job cluster you pay for the 20 minutes plus start-up. Several jobs shared each all-purpose cluster, so their idle periods overlapped. This is why the cost halved and did not fall seven times (illustrative).
+**Worked example.** A 20-minute nightly job runs on an all-purpose cluster that stops after 2 idle hours. You are billed for 20 minutes of work plus up to 120 minutes of idling, at the higher rate.
+
+On a job cluster you pay for the 20 minutes plus start-up. Several jobs shared each all-purpose cluster, so their idle periods overlapped. This is why the cost halved and did not fall seven times (illustrative).
 
 > **Limit check:** jobs compute is not automatically cheap. A job cluster sized for the biggest night of the month runs at that size every night. Very frequent short jobs may cost more in start-up than in work.
 
@@ -726,11 +790,15 @@ Fabric gives you two SQL-style items over OneLake. Both store **Delta** in OneLa
 | Unstructured files (images, documents) | Yes | No |
 | Microsoft's rule | Spark developers, unstructured data, or unsure | T-SQL developers, multi-table transactions |
 
-Fabric Spark writes **V-Order** Parquet by default. This is a way of writing files that makes reading faster in every Fabric engine. It includes Power BI's **Direct Lake** mode, which reads Delta from OneLake directly without importing it (Direct Lake on OneLake became GA in March 2026). The Fabric Warehouse has no indexes to tune and uses Entra login only. For moving from Synapse dedicated pools, Microsoft's **Migration Assistant for Fabric Data Warehouse** moves schema and code. Synapse itself is not retired, but stays on Spark 3.5.
+Fabric Spark writes **V-Order** Parquet by default. This is a way of writing files that makes reading faster in every Fabric engine. It includes Power BI's **Direct Lake** mode, which reads Delta from OneLake directly without importing it (Direct Lake on OneLake became GA in March 2026).
+
+The Fabric Warehouse has no indexes to tune and uses Entra login only. For moving from Synapse dedicated pools, Microsoft's **Migration Assistant for Fabric Data Warehouse** moves schema and code. Synapse itself is not retired, but stays on Spark 3.5.
 
 For OmniRetail the split is simple. Gold data is built in Databricks. Shubhangi's team builds finance and product sales marts (small reporting data sets) in a **Fabric Warehouse** with T-SQL. They know T-SQL, and the marts need transactions across many tables when loading. Power BI reads them with Direct Lake.
 
-**Worked example.** Blueprint 9 deletes November from the mart, adds the new November rows and updates the load log, all in one transaction. If the insert fails halfway, everything is undone, and Power BI never sees an empty November. In a Lakehouse each table commits on its own. So there is a moment when the mart is new but the log still shows the old state.
+**Worked example.** Blueprint 9 deletes November from the mart, adds the new November rows and updates the load log, all in one transaction. If the insert fails halfway, everything is undone, and Power BI never sees an empty November.
+
+In a Lakehouse each table commits on its own. So there is a moment when the mart is new but the log still shows the old state.
 
 > **Limit check:** transactions across tables cover the tables of that Warehouse. Do not assume they reach other items or engines (check the current docs for rules across items). And remember that the Warehouse runs T-SQL only.
 
@@ -870,7 +938,9 @@ This is why buying bigger "worked" immediately, and why it hid the real problem:
 
 **In plain English:** keep one copy of each important table in open files. Let one system own the changes to it. Let the others read it through a catalog that tells them which version is current.
 
-**The everyday example:** a family recipe book kept in one kitchen. Any house can read it through a copy of the index that shows which page is current. Only one person writes in it. If two people edit two indexes, the family ends up with two different Christmas cake recipes. Where the example is wrong: the readers' copies of the index update at their own times. So for a few minutes after a change, houses can disagree.
+**The everyday example:** a family recipe book kept in one kitchen. Any house can read it through a copy of the index that shows which page is current. Only one person writes in it.
+
+If two people edit two indexes, the family ends up with two different Christmas cake recipes. Where the example is wrong: the readers' copies of the index update at their own times. So for a few minutes after a change, houses can disagree.
 
 In 2024, "three platforms" meant three copies of the data and three pipelines to keep them the same. In 2026 open table formats and their catalogs allow a different design: **one copy of gold data, several engines, one catalog that owns each table**.
 
@@ -1061,7 +1131,9 @@ A vendor's own speed tests answer the vendor's question. You ran OmniRetail's ow
 5. **Cost in units, converted once.** DBUs, credits and CU-seconds were recorded for each query. Then they were converted with OmniRetail's own contract rates in a spreadsheet that Swati owned. (This chapter gives no prices, and your report for other teams should not either.)
 6. **People cost.** Hours spent tuning each platform to get its result. A platform that needs an expert for every slow query is not cheap.
 
-The results were not exciting, which was good. Each platform was fastest at something. Once pruning was fixed, all three were within a factor of two on most queries. On every platform, the biggest single gain came from the filter rewrites in week 1. So the decision depended on ownership, skills and the cost of change, which is what the table above records.
+The results were not exciting, which was good. Each platform was fastest at something. Once pruning was fixed, all three were within a factor of two on most queries.
+
+On every platform, the biggest single gain came from the filter rewrites in week 1. So the decision depended on ownership, skills and the cost of change, which is what the table above records.
 
 > **Watch out!** Do not compare a tuned platform with an untuned one. In the first trial, the platform the testers knew best won every query, until the other two got the same week of tuning. Give each the same number of expert hours.
 
@@ -1502,7 +1574,9 @@ The controls are auto-suspend, the right size, multi-cluster for many users, res
 
 **Q3. Your Fabric Power BI reports fail at 7 AM with `CapacityLimitExceeded`. What's happening?**
 
-The capacity has borrowed too much from the future. Background work, including almost all Warehouse and Spark work, is smoothed over 24 hours. Heavy loads at night can push the capacity past 60 minutes of future use. Then new interactive requests are rejected. (10 to 60 minutes means a 20-second delay. Over 24 hours rejects everything.) Running jobs are never stopped or slowed.
+The capacity has borrowed too much from the future. Background work, including almost all Warehouse and Spark work, is smoothed over 24 hours. Heavy loads at night can push the capacity past 60 minutes of future use.
+
+Then new interactive requests are rejected. (10 to 60 minutes means a 20-second delay. Over 24 hours rejects everything.) Running jobs are never stopped or slowed.
 
 - **Short term:** scale up, pause and resume (which bills the built-up debt), or overage.
 - **Long term:** put background engineering and interactive reporting on different capacities, move loads away from busy times, and watch carried-over debt in the Capacity Metrics app.

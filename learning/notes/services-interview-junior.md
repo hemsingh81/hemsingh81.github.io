@@ -80,11 +80,15 @@ flowchart TB
 
 > **The idea:** The real question is what you deploy. A monolith ships as one unit, while microservices ship separately and own their data. Choose by the problem you have, not by fashion.
 
-**Short answer:** A monolith is one app that you deploy (release) as a whole, with all the features, usually with one shared database. Microservices split the system into small services. Each one is deployed on its own and owns its data. Start with a well-organised monolith. Move to services when the single app becomes the thing that slows you down: the team is too big, parts need very different scaling, or people are afraid to deploy.
+**Short answer:** A monolith is one app that you deploy (release) as a whole, with all the features, usually with one shared database. Microservices split the system into small services. Each one is deployed on its own and owns its data.
+
+Start with a well-organised monolith. Move to services when the single app becomes the thing that slows you down: the team is too big, parts need very different scaling, or people are afraid to deploy.
 
 **Full answer:**
 
-On launch day, SwiftBite was one ASP.NET Core app, `SwiftBite.Web`, on Azure App Service with one Azure SQL database (see [Chapter 1](#services-monolith)). Ordering, menus, payments and notifications were all in one codebase. A call from "place order" to "send confirmation" was a normal method call. Saving an order and its payment record was one ACID transaction (all or nothing). It was simple, fast and cheap.
+On launch day, SwiftBite was one ASP.NET Core app, `SwiftBite.Web`, on Azure App Service with one Azure SQL database (see [Chapter 1](#services-monolith)). Ordering, menus, payments and notifications were all in one codebase. A call from "place order" to "send confirmation" was a normal method call.
+
+Saving an order and its payment record was one ACID transaction (all or nothing). It was simple, fast and cheap.
 
 Then SwiftBite grew to 40 engineers and 500,000 users ([Chapter 2](#services-breaking-monolith)). Six teams waited for one shared release. The build took 50 minutes. A bug in Promotions broke checkout. That is the moment when the choice changes.
 
@@ -113,11 +117,15 @@ There is a middle way that most companies should try first: the **modular monoli
 
 **Follow-up:** *"Your startup has five developers. The CEO read a blog post and wants microservices. What do you say?"*
 
-I would say: "Let's get the *benefit* without the *extra cost*." Build a modular monolith with clear module borders, one deploy, good CI/CD, tests and Application Insights from day one. Define the borders (Ordering, Catalog, Payments), so it is cheap to take one out later. Then agree when to think again. Examples: more than three teams, one module with ten times the load of the others, or release conflicts every week. Five developers who run 15 services spend their week on infrastructure, not features.
+I would say: "Let's get the *benefit* without the *extra cost*." Build a modular monolith with clear module borders, one deploy, good CI/CD, tests and Application Insights from day one. Define the borders (Ordering, Catalog, Payments), so it is cheap to take one out later.
+
+Then agree when to think again. Examples: more than three teams, one module with ten times the load of the others, or release conflicts every week. Five developers who run 15 services spend their week on infrastructure, not features.
 
 **Follow-up:** *"What exactly is a modular monolith, and why do people call it the best of both worlds?"*
 
-It is one app that is deployed as a whole, but split inside into modules with strict borders. Each module is a separate project, uses `internal` types and owns its own tables (ideally its own schema). Modules talk only through public interfaces or events inside the app. You keep ACID transactions, one deployment and easy debugging, but your code already looks like services. You can protect the borders with architecture tests (for example NetArchTest or ArchUnitNET). Then nobody can quietly use another module's tables.
+It is one app that is deployed as a whole, but split inside into modules with strict borders. Each module is a separate project, uses `internal` types and owns its own tables (ideally its own schema).
+
+Modules talk only through public interfaces or events inside the app. You keep ACID transactions, one deployment and easy debugging, but your code already looks like services. You can protect the borders with architecture tests (for example NetArchTest or ArchUnitNET). Then nobody can quietly use another module's tables.
 
 **Follow-up:** *"Is 'micro' about the number of lines of code?"*
 
@@ -141,7 +149,9 @@ No. It is about **independent deployability** (you can release it on its own) an
 
 > **The idea:** When data is copied to several places, the copies change at different moments. Ask one thing: does a short delay cause harm here?
 
-**Short answer:** Copies of data in different places do not match at once. When updates stop, they all become the same value. Accept this where a short delay does no harm (menus, ratings, dashboards, suggestions). Do not accept it at the exact moment when a decision depends on correct data (charging money, confirming stock). At that moment, check again with the source of truth (the main data).
+**Short answer:** Copies of data in different places do not match at once. When updates stop, they all become the same value. Accept this where a short delay does no harm (menus, ratings, dashboards, suggestions).
+
+Do not accept it at the exact moment when a decision depends on correct data (charging money, confirming stock). At that moment, check again with the source of truth (the main data).
 
 **Full answer:**
 
@@ -174,7 +184,9 @@ It is fine if other users see the change a second later. *This* user must see it
 
 **Follow-up:** *"How long is 'eventually'?"*
 
-Do not guess; measure it. Track the time from when the event was put in the queue to when the read model applied it, and the replication lag (how far copies are behind). Set a target such as "99% of updates visible within 2 seconds", and alert when you miss it. Normally it takes milliseconds to seconds. During a failure (a consumer down for an hour) there is no limit, so the design must handle that too.
+Do not guess; measure it. Track the time from when the event was put in the queue to when the read model applied it, and the replication lag (how far copies are behind). Set a target such as "99% of updates visible within 2 seconds", and alert when you miss it.
+
+Normally it takes milliseconds to seconds. During a failure (a consumer down for an hour) there is no limit, so the design must handle that too.
 
 **What great candidates add:**
 - Consistency is a **business decision**, not only a technical one. Ask the product owner "how old can this data be?"
@@ -188,7 +200,9 @@ Do not guess; measure it. Track the time from when the event was put in the queu
 
 > **The idea:** A cache keeps a nearby copy of data you read often. It saves work, but the copy can become old.
 
-**Short answer:** A cache keeps a copy of often-read data in fast storage (memory or Redis). This makes answers faster and reduces database load. With cache-aside, the app checks the cache first. If the data is not there (a miss), it reads the database and saves the result with an expiry time (TTL). On a write, it updates the database and removes the cached entry. Problems come from old data, stampedes (many requests rebuilding the same data at once) when popular keys expire, and the system starting to depend on the cache.
+**Short answer:** A cache keeps a copy of often-read data in fast storage (memory or Redis). This makes answers faster and reduces database load. With cache-aside, the app checks the cache first.
+
+If the data is not there (a miss), it reads the database and saves the result with an expiry time (TTL). On a write, it updates the database and removes the cached entry. Problems come from old data, stampedes (many requests rebuilding the same data at once) when popular keys expire, and the system starting to depend on the cache.
 
 **Full answer:**
 
@@ -270,7 +284,9 @@ Anything where old data is dangerous at the moment of a decision (payment status
 
 > **The idea:** One request leaves log lines in many services. A shared ID is the label that lets you collect all of them.
 
-**Short answer:** A unique ID for one user request. It is passed on at every step (HTTP headers, message properties) and written into every log line and span (one timed step). Then you can find everything that happened for that request in all services. Today the standard is the W3C Trace Context trace ID, sent in the `traceparent` header.
+**Short answer:** A unique ID for one user request. It is passed on at every step (HTTP headers, message properties) and written into every log line and span (one timed step). Then you can find everything that happened for that request in all services.
+
+Today the standard is the W3C Trace Context trace ID, sent in the `traceparent` header.
 
 **Full answer:**
 
@@ -306,11 +322,15 @@ union AppRequests, AppDependencies, AppExceptions, AppTraces
 
 **Follow-up:** *"Where does the ID get created?"*
 
-At the edge: the first part that sees the request (the gateway or the first service) creates it if none arrived. The mobile app can send one too. Accept it if it has the right format, but do not trust it for anything about security. Azure Front Door also adds its own `X-Azure-Ref` reference. Logging it helps when you look for problems at the edge.
+At the edge: the first part that sees the request (the gateway or the first service) creates it if none arrived. The mobile app can send one too. Accept it if it has the right format, but do not trust it for anything about security.
+
+Azure Front Door also adds its own `X-Azure-Ref` reference. Logging it helps when you look for problems at the edge.
 
 **Follow-up:** *"How does the ID survive a hop through a message queue?"*
 
-It travels in the message's application properties (`traceparent`, or `Diagnostic-Id` in older SDKs). The consumer reads it and starts a new span. Its parent (or link) is the sender's span. Azure SDKs do this automatically. But **custom** messaging code must copy it itself. Forgetting this is the most common reason why traces "break" at the queue.
+It travels in the message's application properties (`traceparent`, or `Diagnostic-Id` in older SDKs). The consumer reads it and starts a new span. Its parent (or link) is the sender's span.
+
+Azure SDKs do this automatically. But **custom** messaging code must copy it itself. Forgetting this is the most common reason why traces "break" at the queue.
 
 **Follow-up:** *"Should you return the ID to the client?"*
 
@@ -328,7 +348,9 @@ Yes. Return the trace ID in a response header and show it on error screens ("Som
 
 > **The idea:** Application Insights watches your running app for you. It records requests, errors and calls to other systems, so you can see what is slow or broken.
 
-**Short answer:** Application Insights is the application performance monitoring (APM) part of Azure Monitor. It collects requests, dependencies (calls to other systems), exceptions (errors), logs and metrics. It shows them as an Application Map, end-to-end transaction views, live metrics, availability tests and alerts. You can query all of it with KQL in a Log Analytics workspace. With the Azure Monitor OpenTelemetry Distro, you turn it on with one line of code.
+**Short answer:** Application Insights is the application performance monitoring (APM) part of Azure Monitor. It collects requests, dependencies (calls to other systems), exceptions (errors), logs and metrics. It shows them as an Application Map, end-to-end transaction views, live metrics, availability tests and alerts.
+
+You can query all of it with KQL in a Log Analytics workspace. With the Azure Monitor OpenTelemetry Distro, you turn it on with one line of code.
 
 **Full answer:**
 
@@ -383,7 +405,9 @@ Azure Monitor is the overall service. A Log Analytics workspace is the data stor
 
 > **The idea:** The platform needs to ask two different things. Should it restart this copy, and should it send traffic to it?
 
-**Short answer:** Health checks are addresses the platform calls to decide whether a copy of the app should receive traffic or be restarted. **Liveness** asks "is this process alive, or stuck?", and a failure causes a restart. **Readiness** asks "can it serve traffic right now?", and a failure removes it from the traffic list. Keep liveness simple. Check other systems in readiness only with great care.
+**Short answer:** Health checks are addresses the platform calls to decide whether a copy of the app should receive traffic or be restarted. **Liveness** asks "is this process alive, or stuck?", and a failure causes a restart.
+
+**Readiness** asks "can it serve traffic right now?", and a failure removes it from the traffic list. Keep liveness simple. Check other systems in readiness only with great care.
 
 **Full answer:**
 
@@ -410,7 +434,9 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = r => r
 
 **Follow-up:** *"Should the health check verify the database?"*
 
-Never in liveness: a short database problem would restart every copy again and again. In readiness it depends. Say all copies share one database. If readiness fails when the database is down, every copy is removed. A fast, friendly error message is often better. If the check is useful, keep it light, give it a short timeout and keep its result for a few seconds.
+Never in liveness: a short database problem would restart every copy again and again. In readiness it depends. Say all copies share one database.
+
+If readiness fails when the database is down, every copy is removed. A fast, friendly error message is often better. If the check is useful, keep it light, give it a short timeout and keep its result for a few seconds.
 
 **Follow-up:** *"What's a startup probe for?"*
 
@@ -432,7 +458,9 @@ Apps that start slowly (filling caches, loading models) would fail liveness whil
 
 > **The idea:** A network can fail after the server has done the work. Then the client tries again, so you must know which operations are safe to repeat.
 
-**Short answer:** Idempotent means that doing an operation once or many times leaves the server in the same state. In the HTTP standard, GET, HEAD, OPTIONS, TRACE, PUT and DELETE are idempotent. POST is not, and PATCH is not guaranteed. This matters because networks fail and clients try again. Only idempotent operations are safe to repeat without thinking.
+**Short answer:** Idempotent means that doing an operation once or many times leaves the server in the same state. In the HTTP standard, GET, HEAD, OPTIONS, TRACE, PUT and DELETE are idempotent. POST is not, and PATCH is not guaranteed.
+
+This matters because networks fail and clients try again. Only idempotent operations are safe to repeat without thinking.
 
 **Full answer:**
 
@@ -542,7 +570,11 @@ builder.Services.AddHttpClient<CatalogClient>()
 
 **Follow-up:** *"Three layers each retry three times. What happens during an outage?"*
 
-Each layer makes four attempts (one plus three retries). So the lowest system sees 4 × 4 × 4 = **64 calls for one user request**, just when it is struggling. That is a retry storm (too many retries at once). It stops a recovering service from coming back. Retry in **one** layer only (usually the one closest to the failing call). Let the others fail quickly. Use retry budgets (limit retries to a percentage of traffic).
+Each layer makes four attempts (one plus three retries). So the lowest system sees 4 × 4 × 4 = **64 calls for one user request**, just when it is struggling. That is a retry storm (too many retries at once).
+
+It stops a recovering service from coming back. Retry in **one** layer only (usually the one closest to the failing call). Let the others fail quickly.
+
+Use retry budgets (limit retries to a percentage of traffic).
 
 **Follow-up:** *"PayFlow returns 429 with `Retry-After: 10`. Your policy says retry after 2 seconds. Which wins?"*
 
@@ -564,7 +596,9 @@ Add faults on purpose. Polly v8 has chaos strategies (adding faults, delays and 
 
 > **The idea:** Some messages fail every time. Moving them aside lets the other messages continue, and you can study the bad one later.
 
-**Short answer:** A DLQ is a side queue for messages that could not be processed: too many failed tries, expired, or rejected on purpose. It stops one "poison" message (one that always fails) from blocking a queue or looping for ever. You set an alert on it, find the cause and fix it. Then you choose to send the messages again or delete them.
+**Short answer:** A DLQ is a side queue for messages that could not be processed: too many failed tries, expired, or rejected on purpose. It stops one "poison" message (one that always fails) from blocking a queue or looping for ever.
+
+You set an alert on it, find the cause and fix it. Then you choose to send the messages again or delete them.
 
 **Full answer:**
 
@@ -617,7 +651,9 @@ stateDiagram-v2
 
 **Follow-up:** *"The DLQ has 40,000 messages after a bad deploy. Do you replay them all?"*
 
-Not without checking. First release the fix and test it with a few messages. Check that consumers are idempotent (some messages may have half worked). Then send them again in batches with a speed limit, so you do not flood the services behind. Also check if they still make sense. A message "Your rider is 2 minutes away" from six hours ago should be **thrown away**, not sent.
+Not without checking. First release the fix and test it with a few messages. Check that consumers are idempotent (some messages may have half worked).
+
+Then send them again in batches with a speed limit, so you do not flood the services behind. Also check if they still make sense. A message "Your rider is 2 minutes away" from six hours ago should be **thrown away**, not sent.
 
 **Follow-up:** *"How do you treat transient failures differently from poison messages?"*
 
@@ -639,7 +675,11 @@ Transient (the database is away for a short time): let the message be tried agai
 
 > **The idea:** The key difference is waiting. In a synchronous call you wait for the answer; with a message you carry on.
 
-**Short answer:** With synchronous calls, the caller sends a request and waits for the answer (HTTP, gRPC). It is simple and immediate, but if the other service is slow or down, so is the caller. With asynchronous messages, the caller sends a message or event and continues (Service Bus, Event Grid). The services are less tied together and survive failures better. But the result arrives later, and debugging is harder. Use sync when you need an answer now. Use async for extra effects and work that can happen later.
+**Short answer:** With synchronous calls, the caller sends a request and waits for the answer (HTTP, gRPC). It is simple and immediate, but if the other service is slow or down, so is the caller.
+
+With asynchronous messages, the caller sends a message or event and continues (Service Bus, Event Grid). The services are less tied together and survive failures better. But the result arrives later, and debugging is harder.
+
+Use sync when you need an answer now. Use async for extra effects and work that can happen later.
 
 **Full answer:**
 
@@ -671,7 +711,9 @@ flowchart TB
 
 **Follow-up:** *"The mobile app needs to know the order was placed. If you go async, how does the user get the result?"*
 
-Accept the request synchronously and process it asynchronously. `POST /orders` returns **202 Accepted** with the order ID and the status "Pending". The app then gets news in one of two ways. It asks `GET /orders/{id}` again and again (polling). Or the server pushes it (SignalR, Azure Web PubSub, or a phone notification) when the status changes to "Confirmed".
+Accept the request synchronously and process it asynchronously. `POST /orders` returns **202 Accepted** with the order ID and the status "Pending". The app then gets news in one of two ways.
+
+It asks `GET /orders/{id}` again and again (polling). Or the server pushes it (SignalR, Azure Web PubSub, or a phone notification) when the status changes to "Confirmed".
 
 **Follow-up:** *"So is calling another service over HTTP always bad?"*
 
@@ -745,7 +787,9 @@ No. A Service Bus subscription only receives messages published after it was cre
 
 > **The idea:** Both let services talk. REST is easy to use from anywhere, while gRPC is compact and fast between your own services.
 
-**Short answer:** REST (HTTP + JSON) works everywhere, is easy to read, can be cached and works in every browser. So it is right for public, partner and web APIs. gRPC (HTTP/2 + Protocol Buffers) is small, fast, strongly typed with generated client code, and supports streaming (a continuous flow of messages). So it is very good for busy internal calls between services. Browsers need gRPC-Web to use it.
+**Short answer:** REST (HTTP + JSON) works everywhere, is easy to read, can be cached and works in every browser. So it is right for public, partner and web APIs. gRPC (HTTP/2 + Protocol Buffers) is small, fast, strongly typed with generated client code, and supports streaming (a continuous flow of messages).
+
+So it is very good for busy internal calls between services. Browsers need gRPC-Web to use it.
 
 **Full answer:**
 
@@ -798,7 +842,9 @@ Add new fields (old clients ignore them). Never reuse or renumber a field; mark 
 
 > **The idea:** Clients should not need to know how your services are arranged. A gateway gives them one door and handles shared checks there.
 
-**Short answer:** An API gateway is the single front door for clients. It sends requests to the right service. It also handles shared concerns: authentication, rate limiting, TLS, caching, changing requests, versioning and usage data. Without one, clients depend on how your services are laid out, and every service builds security again. On Azure the gateway is API Management, usually behind Azure Front Door.
+**Short answer:** An API gateway is the single front door for clients. It sends requests to the right service. It also handles shared concerns: authentication, rate limiting, TLS, caching, changing requests, versioning and usage data.
+
+Without one, clients depend on how your services are laid out, and every service builds security again. On Azure the gateway is API Management, usually behind Azure Front Door.
 
 **Full answer:**
 
@@ -860,7 +906,9 @@ The gateway is general: it handles shared concerns for all clients. A BFF (Backe
 
 > **The idea:** Ask what starts the code. A web app waits for requests all the time, while a function runs when an event arrives.
 
-**Short answer:** App Service runs web apps and APIs that are always on, on a plan that you pay for per server. It has deployment slots, autoscale and long requests. Functions run code when an event happens (HTTP, queue, timer, Event Grid, Cosmos DB change feed). On consumption-style plans they can scale to zero and you pay for each run. APIs with steady traffic fit App Service (or Container Apps). Code that reacts to events with uneven traffic fits Functions.
+**Short answer:** App Service runs web apps and APIs that are always on, on a plan that you pay for per server. It has deployment slots, autoscale and long requests. Functions run code when an event happens (HTTP, queue, timer, Event Grid, Cosmos DB change feed).
+
+On consumption-style plans they can scale to zero and you pay for each run. APIs with steady traffic fit App Service (or Container Apps). Code that reacts to events with uneven traffic fits Functions.
 
 **Full answer:**
 
@@ -913,7 +961,9 @@ Use always-ready instances on Flex Consumption or pre-warmed instances on Premiu
 
 > **The idea:** The difference is what gets copied. A virtual machine carries a whole operating system, and a container shares the host's core.
 
-**Short answer:** A virtual machine (VM) imitates hardware and runs a full operating system of its own. So it is heavy: minutes to start and gigabytes in size. A container packs the app and what it needs, shares the host's kernel (the core of the operating system), and starts in seconds. Containers give you one package that runs the same everywhere. VMs give stronger separation and full control of the operating system.
+**Short answer:** A virtual machine (VM) imitates hardware and runs a full operating system of its own. So it is heavy: minutes to start and gigabytes in size. A container packs the app and what it needs, shares the host's kernel (the core of the operating system), and starts in seconds.
+
+Containers give you one package that runs the same everywhere. VMs give stronger separation and full control of the operating system.
 
 **Full answer:**
 
@@ -988,7 +1038,9 @@ Each service is shipped as a package that never changes (an **immutable artefact
 
 > **The idea:** A slot is a second live copy of your app. You prepare the new version there, then swap it into production.
 
-**Short answer:** Slots are live copies of your app (for example "staging") with their own web addresses, running on the same App Service plan. You deploy to staging, start it up and test it, then **swap**. Production traffic moves to the servers that are already started, with no cold start. If something is wrong, you swap back.
+**Short answer:** Slots are live copies of your app (for example "staging") with their own web addresses, running on the same App Service plan. You deploy to staging, start it up and test it, then **swap**.
+
+Production traffic moves to the servers that are already started, with no cold start. If something is wrong, you swap back.
 
 **Full answer:**
 
@@ -1046,7 +1098,9 @@ Make the connection setting sticky to each slot. Give each slot its own managed 
 
 > **The idea:** Both release without stopping the service. They differ in whether old and new run mixed, and in how fast you can go back.
 
-**Short answer:** Rolling replaces copies of the app a few at a time, old to new, in the same place. It is cheap, but both versions serve traffic during the release, and rollback needs another release. Blue-green builds a complete new environment (green) next to the old one (blue), tests it, then moves all traffic at once. Rollback is an instant switch back, but you need double capacity for a short time.
+**Short answer:** Rolling replaces copies of the app a few at a time, old to new, in the same place. It is cheap, but both versions serve traffic during the release, and rollback needs another release.
+
+Blue-green builds a complete new environment (green) next to the old one (blue), tests it, then moves all traffic at once. Rollback is an instant switch back, but you need double capacity for a short time.
 
 **Full answer:**
 
@@ -1085,7 +1139,9 @@ Every schema change must work with both the current and the next version. Add be
 
 > **The idea:** A password in a setting can be copied and leaked. A managed identity lets the app sign in without you holding any secret.
 
-**Short answer:** A managed identity gives an Azure resource its own Microsoft Entra ID identity. Azure creates and changes its credentials, and your code gets tokens through `DefaultAzureCredential`. With no secret in the settings, there is nothing to leak, change or forget. A connection string with a password or key is a secret that *will* leak one day, as SwiftBite learned in [Chapter 10](#services-security).
+**Short answer:** A managed identity gives an Azure resource its own Microsoft Entra ID identity. Azure creates and changes its credentials, and your code gets tokens through `DefaultAzureCredential`. With no secret in the settings, there is nothing to leak, change or forget.
+
+A connection string with a password or key is a secret that *will* leak one day, as SwiftBite learned in [Chapter 10](#services-security).
 
 **Full answer:**
 
@@ -1141,7 +1197,9 @@ It is a trade-off. A shared identity is simpler (assign roles once, works across
 
 > **The idea:** Secrets should live in one protected place with a record of who read them. Apps fetch them while running instead of storing them in code.
 
-**Short answer:** Key Vault is a managed store for secrets, keys and certificates, backed by special hardware. It has access control, audit logs, soft delete and support for rotation. Apps read secrets while they run, using their managed identity. They read directly, or through Key Vault references in App Service, Functions or App Configuration. Secrets are never kept in code or in pipeline variables.
+**Short answer:** Key Vault is a managed store for secrets, keys and certificates, backed by special hardware. It has access control, audit logs, soft delete and support for rotation. Apps read secrets while they run, using their managed identity.
+
+They read directly, or through Key Vault references in App Service, Functions or App Configuration. Secrets are never kept in code or in pipeline variables.
 
 **Full answer:**
 
@@ -1198,7 +1256,9 @@ Automate this and set an alert before expiry.
 
 > **The idea:** You can make one machine bigger, or add more machines. These have different limits and different needs from your app.
 
-**Short answer:** Vertical scaling (scale up) means a bigger machine with more CPU and memory. It is simple and needs no code change. But it has a limit, often needs a restart, and one machine is still a single point of failure. Horizontal scaling (scale out) means more copies behind a load balancer. It has almost no limit and survives failures, but the app must be stateless. Microservices are built to scale out, each service on its own.
+**Short answer:** Vertical scaling (scale up) means a bigger machine with more CPU and memory. It is simple and needs no code change. But it has a limit, often needs a restart, and one machine is still a single point of failure.
+
+Horizontal scaling (scale out) means more copies behind a load balancer. It has almost no limit and survives failures, but the app must be stateless. Microservices are built to scale out, each service on its own.
 
 **Full answer:**
 

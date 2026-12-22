@@ -90,7 +90,9 @@ In December, all three get busy at the same time. At the highest point of last y
 
 By 10:30 you have read access to the Azure DevOps organisation. You also have a spreadsheet of every service, kept by Tushar Jadhav, the platform lead. One column worries you. Eleven services still target **.NET 8**.
 
-.NET 8 support ended on 10 November 2026, three weeks ago. .NET 9 support ended on the same day. They get no more security fixes. The label-printing Azure Functions app is one of the eleven. It also still uses the in-process model (your code runs inside the Functions host). Support for that model also ended on 10 November 2026.
+.NET 8 support ended on 10 November 2026, three weeks ago. .NET 9 support ended on the same day. They get no more security fixes. The label-printing Azure Functions app is one of the eleven.
+
+It also still uses the in-process model (your code runs inside the Functions host). Support for that model also ended on 10 November 2026.
 
 You write "11 on .NET 8" at the top of Shirish's list. It is the first of many items that week.
 
@@ -98,7 +100,9 @@ You write "11 on .NET 8" at the top of Shirish's list. It is the first of many i
 
 Devika Menon is the product manager for retailer integrations. She promised retailers a new feature for peak. The tracking page will show a **delivery window**, such as "Arriving between 10:00 and 12:00". The time comes from the carrier's (delivery company's) own estimate.
 
-Prachi Naik, a developer in her first year, built it. A mapper (code that builds the response) creates the tracking response. The mapper has always been synchronous. So she added the new data as a synchronous method in the shared `ParcelPath.Common` library. Inside that method, the carrier client and the cache client are both async. This is the shape of the code that went live:
+Prachi Naik, a developer in her first year, built it. A mapper (code that builds the response) creates the tracking response. The mapper has always been synchronous.
+
+So she added the new data as a synchronous method in the shared `ParcelPath.Common` library. Inside that method, the carrier client and the cache client are both async. This is the shape of the code that went live:
 
 ```csharp
 // What shipped: shape only, simplified from ParcelPath.Common
@@ -113,7 +117,9 @@ public DeliveryWindow? GetWindow(Parcel parcel)
 }
 ```
 
-A senior engineer reviewed and approved it. Thirty-one unit tests passed. In those tests, the carrier client was a mock that returned an already finished task. So `.GetAwaiter().GetResult()` never had to wait. The pipeline had no load test and no approval gate for Azure Container Apps. At 10:40 a new revision (version) of `tracking-api` received 100% of traffic.
+A senior engineer reviewed and approved it. Thirty-one unit tests passed. In those tests, the carrier client was a mock that returned an already finished task.
+
+So `.GetAwaiter().GetResult()` never had to wait. The pipeline had no load test and no approval gate for Azure Container Apps. At 10:40 a new revision (version) of `tracking-api` received 100% of traffic.
 
 For an hour, nothing happened. There was little traffic in the morning. The delivery window looked great, and Devika sent a screenshot to three retailers.
 
@@ -148,7 +154,9 @@ The thread pool cannot keep up, because the threads are waiting, not working.
 - Each new thread also gets blocked.
 - A continuation (the rest of the code after a wait) could free a thread. But it waits in the queue behind new requests, which block threads again.
 
-Azure Container Apps does what it is set up to do. Each replica now has more requests at the same time. So it scales `tracking-api` from 12 replicas to its maximum of 30. This does not help at all. Each new replica downloads a **900 MB image**. It then takes about **40 seconds** to start, while it gets its credentials and loads its settings. Then it starves like the others.
+Azure Container Apps does what it is set up to do. Each replica now has more requests at the same time. So it scales `tracking-api` from 12 replicas to its maximum of 30.
+
+This does not help at all. Each new replica downloads a **900 MB image**. It then takes about **40 seconds** to start, while it gets its credentials and loads its settings. Then it starves like the others.
 
 At 12:14 Devika's phone rings. A large fashion retailer's tracking page only shows loading spinners. Its customers tap push notifications and see nothing. By 12:20, four more retailers have called.
 
@@ -221,7 +229,9 @@ On Thursday afternoon, you run `tracking-api` and its six dependencies on your l
 
 Every new hire before you lost the same three days. See [Chapter 8](#net-aspire).
 
-At the same time, Tushar ran a practice scale-out for peak. It took over four minutes to start 20 extra replicas of `tracking-api`. The images are built on the SDK image (with build tools), not the smaller runtime image. In production, the app tries a chain of credentials before it reaches its managed identity. It first finds an old service principal (an app login) in its environment variables. It spends about 40 seconds on credential and configuration calls before it can answer a request. See [Chapter 6](#net-azure-sdk-identity) and [Chapter 7](#net-hosting-aot).
+At the same time, Tushar ran a practice scale-out for peak. It took over four minutes to start 20 extra replicas of `tracking-api`. The images are built on the SDK image (with build tools), not the smaller runtime image.
+
+In production, the app tries a chain of credentials before it reaches its managed identity. It first finds an old service principal (an app login) in its environment variables. It spends about 40 seconds on credential and configuration calls before it can answer a request. See [Chapter 6](#net-azure-sdk-identity) and [Chapter 7](#net-hosting-aot).
 
 ### Friday 4 December, 09:00: Shirish's list
 
@@ -335,7 +345,9 @@ These are ParcelPath's numbers. All are illustrative unless the table says so:
 
 Each one is right for its own topic. But none of them teaches the platform as one connected thing. This means how the runtime, framework, data layer, Azure SDK, host and pipeline work together in one service that you own.
 
-That is the job of this track. It owns the **.NET how**: which lifetime, which API, which package, which publish option, which credential, which pipeline feature, and why. It does not own the general ideas behind them. Resilience patterns, caching, identity protocols, observability and schema (database structure) migration are each taught elsewhere. This page tells you where.
+That is the job of this track. It owns the **.NET how**: which lifetime, which API, which package, which publish option, which credential, which pipeline feature, and why. It does not own the general ideas behind them.
+
+Resilience patterns, caching, identity protocols, observability and schema (database structure) migration are each taught elsewhere. This page tells you where.
 
 ### What this track is not
 
@@ -404,7 +416,9 @@ timeline
   January : Upgrade waves to .NET 10 : Classic releases switched off
 ```
 
-On Friday afternoon, you and Sumedha put every finding on one chart. The two axes are your estimates: how much each one could hurt during peak, and how much work it needs to fix. Everything in the top-left quarter gets done before the fifteenth. Everything on the right waits for January, unless a one-line change can reduce the risk.
+On Friday afternoon, you and Sumedha put every finding on one chart. The two axes are your estimates: how much each one could hurt during peak, and how much work it needs to fix. Everything in the top-left quarter gets done before the fifteenth.
+
+Everything on the right waits for January, unless a one-line change can reduce the risk.
 
 ```mermaid
 quadrantChart
@@ -616,7 +630,11 @@ number in the system = arrival rate × average time in the system
 
 At 30 replicas, that is a little over 200 per replica.
 
-Scaling out did not help, because the number of replicas was not the problem. Each replica's thread pool was starving. Requests blocked the threads. The continuations that would free the threads waited in the queue behind the same requests that were waiting for them. More replicas only added more pools that starved in the same way. Also, each new replica took about 40 seconds to start on a 900 MB image before it could even begin to starve. The fix was to stop blocking, not to add capacity. [Chapter 2](#net-async-memory) does this maths with the thread-pool counters. The Observability track explains Little's Law for any pool in [Observability Ch 1 · Formula: Little's Law for any pool](#sre-pillars/h-formula-little-s-law-for-any-pool).
+Scaling out did not help, because the number of replicas was not the problem. Each replica's thread pool was starving. Requests blocked the threads.
+
+The continuations that would free the threads waited in the queue behind the same requests that were waiting for them. More replicas only added more pools that starved in the same way. Also, each new replica took about 40 seconds to start on a 900 MB image before it could even begin to starve.
+
+The fix was to stop blocking, not to add capacity. [Chapter 2](#net-async-memory) does this maths with the thread-pool counters. The Observability track explains Little's Law for any pool in [Observability Ch 1 · Formula: Little's Law for any pool](#sre-pillars/h-formula-little-s-law-for-any-pool).
 
 </details>
 

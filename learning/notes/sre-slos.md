@@ -75,7 +75,11 @@ This story shows two teams arguing with true numbers. Neither number shows what 
 
 ### Month 2, Tuesday 03:00: the page that proved nothing
 
-At 03:00 on a Tuesday in month 2, Anjali Wagh's phone rings: `checkout-api CPU > 85% for 10 minutes`. It is the fourth CPU page (alert) this week. She opens the dashboard. Average latency is 118 ms. Error rate is 0.04%. Pods are healthy. She accepts the alert, writes "auto-resolved, no impact" in the channel, and goes back to sleep.
+At 03:00 on a Tuesday in month 2, Anjali Wagh's phone rings: `checkout-api CPU > 85% for 10 minutes`. It is the fourth CPU page (alert) this week. She opens the dashboard.
+
+Average latency is 118 ms. Error rate is 0.04%. Pods are healthy.
+
+She accepts the alert, writes "auto-resolved, no impact" in the channel, and goes back to sleep.
 
 She is wrong, and the system gave her no way to know.
 
@@ -195,7 +199,9 @@ flowchart LR
 
 **In plain English:** an SLO is a promise to yourselves about how often users get a good experience. Everyone agrees how to measure it. It also gives a clear amount that is allowed to go wrong. That allowance is what makes it useful: it tells you how much risk you can still take this month.
 
-The comparison is not perfect. A railway counts *trains*. So a late rush-hour train with 1,000 people counts the same as a late empty train at midnight. PulsePay's checkout SLI counts *requests*, which is more like counting passengers. Which one you count is a real design choice. It comes back below as request-based against window-based SLIs.
+The comparison is not perfect. A railway counts *trains*. So a late rush-hour train with 1,000 people counts the same as a late empty train at midnight.
+
+PulsePay's checkout SLI counts *requests*, which is more like counting passengers. Which one you count is a real design choice. It comes back below as request-based against window-based SLIs.
 
 > **Boundary check:** an SLO does not make anything more reliable. It measures, and it decides what is most important. A team may set a beautiful SLO and change nothing in how it releases, alerts or fixes. Then it only has an exact record of how unreliable it is.
 
@@ -398,9 +404,13 @@ Averages mislead for two more reasons:
 
 Real systems do not keep the latency of every request. They keep a **histogram**: counts of requests in latency buckets (ranges). OpenTelemetry's `http.server.request.duration` is a histogram in seconds. The semantic conventions recommend these default bucket edges: 5, 10, 25, 50, 75, 100, 250, 500, 750 ms, then 1, 2.5, 5, 7.5 and 10 s.
 
-Here is the problem: **800 ms is not an edge**. A query for "how many requests were under 800 ms?" must guess what share of the 750 ms to 1 s bucket was under 800. It guesses by spreading them evenly (linear interpolation). With many slow requests, the guess can be wrong by more than the whole error budget.
+Here is the problem: **800 ms is not an edge**. A query for "how many requests were under 800 ms?" must guess what share of the 750 ms to 1 s bucket was under 800.
 
-The rule: **every SLO threshold must be exactly a bucket edge.** PulsePay sets a view (a histogram setting) on the checkout services. Its edges are at 50, 100, 200, 300, 500, **800** ms, 1, 2, 4 and 8 s. The code is in the implementation section. Then "requests under 800 ms" is an exact count (the cumulative bucket `le="0.8"` in Prometheus), not a guess.
+It guesses by spreading them evenly (linear interpolation). With many slow requests, the guess can be wrong by more than the whole error budget.
+
+The rule: **every SLO threshold must be exactly a bucket edge.** PulsePay sets a view (a histogram setting) on the checkout services. Its edges are at 50, 100, 200, 300, 500, **800** ms, 1, 2, 4 and 8 s.
+
+The code is in the implementation section. Then "requests under 800 ms" is an exact count (the cumulative bucket `le="0.8"` in Prometheus), not a guess.
 
 Two more traps:
 
@@ -431,7 +441,9 @@ There are two ways to turn events into a 30-day SLI.
 
 **Request-based (occurrences):** count all good and valid events in the window and divide. 29,946,000 ÷ 30,000,000 = 99.82%. Every request counts the same.
 
-**Window-based (time slices):** cut the window into slices (one minute is common). Mark each slice good or bad with a rule. For example: "good if at least 99% of requests in that minute succeeded and the minute's p99 was under 800 ms". The SLI is good minutes ÷ total minutes. 30 days is 43,200 minutes. At 99.9%, 43 bad minutes are allowed.
+**Window-based (time slices):** cut the window into slices (one minute is common). Mark each slice good or bad with a rule. For example: "good if at least 99% of requests in that minute succeeded and the minute's p99 was under 800 ms".
+
+The SLI is good minutes ÷ total minutes. 30 days is 43,200 minutes. At 99.9%, 43 bad minutes are allowed.
 
 The two give different answers when traffic is not flat, and it never is. Take two total outages of ten minutes each:
 
@@ -855,7 +867,9 @@ So the payouts SLI is defined on **creations**, not completions:
 | SLI | **99.1%** |
 | Budget at 99.5% (0.5% of 400,000) | 2,000 bad allowed: **180% used** |
 
-With this definition, the lost £18,420 payout becomes a bad event **15 minutes** after it was created, not 3 days later when reconciliation ran. A burn-rate alert on this SLI would have fired as soon as a group of payouts stopped finishing. The cost is one more source of truth: a regular count of payouts that are late and not final. It is read from the payouts table, because no telemetry event will ever announce a payout that was silently dropped.
+With this definition, the lost £18,420 payout becomes a bad event **15 minutes** after it was created, not 3 days later when reconciliation ran. A burn-rate alert on this SLI would have fired as soon as a group of payouts stopped finishing.
+
+The cost is one more source of truth: a regular count of payouts that are late and not final. It is read from the payouts table, because no telemetry event will ever announce a payout that was silently dropped.
 
 > **Aha!** The most important SLIs often measure **something that did not happen**. You can only measure "every payout created reaches a final state" if you count from creation and treat silence as failure. Build SLIs from the denominator (what you count in total) first.
 
@@ -1092,7 +1106,9 @@ AppRequests
 
 ### KQL 5: the payouts SLI from the lifecycle table
 
-Payout state changes are written to a custom table, `PayoutLifecycle_CL`, through the Logs Ingestion API and a data collection rule. There is one row for each state change. This avoids trace sampling completely. PulsePay chose the table and column names. The set-up for sending data in is shape only — check the current Logs Ingestion API docs.
+Payout state changes are written to a custom table, `PayoutLifecycle_CL`, through the Logs Ingestion API and a data collection rule. There is one row for each state change. This avoids trace sampling completely.
+
+PulsePay chose the table and column names. The set-up for sending data in is shape only — check the current Logs Ingestion API docs.
 
 ```kusto
 let window = 30d;
@@ -1363,7 +1379,9 @@ if __name__ == "__main__":
 
 ### 5. The release gate: a JavaScript step in the pipeline
 
-The gate runs before any production release of a service on the checkout path. It queries `law-pulsepay-prod` with the pipeline's federated identity (no stored password). It turns the remaining budget into a policy state, and fails the job when that state does not allow the release. It is JavaScript because PulsePay's pipeline tools use Node.js. The logic is ten lines in any language.
+The gate runs before any production release of a service on the checkout path. It queries `law-pulsepay-prod` with the pipeline's federated identity (no stored password). It turns the remaining budget into a policy state, and fails the job when that state does not allow the release.
+
+It is JavaScript because PulsePay's pipeline tools use Node.js. The logic is ten lines in any language.
 
 ```javascript
 // pipeline/budget-gate.mjs
@@ -1452,7 +1470,9 @@ Each user journey has one SLO dashboard in `amg-pulsepay`, built from the record
 3. **Burn rate**, 1-hour and 6-hour, against the 14.4 and 6 lines from Chapter 5.
 4. **Daily budget spend**, as bars (KQL 3's chart, from Prometheus or from Log Analytics through Grafana's Azure Monitor data source).
 
-Sharad reads a version for leaders. It has only panels 1 and 2 for checkout and payouts, plus the policy state in words. Panels that only look good (CPU, pod count, request totals) go on the team's dashboard for finding problems, not on the SLO one. [Chapter 7](#sre-kql) covers dashboards as code and the leadership dashboard built in month 5.
+Sharad reads a version for leaders. It has only panels 1 and 2 for checkout and payouts, plus the policy state in words. Panels that only look good (CPU, pod count, request totals) go on the team's dashboard for finding problems, not on the SLO one.
+
+[Chapter 7](#sre-kql) covers dashboards as code and the leadership dashboard built in month 5.
 
 ### Production checklist
 
@@ -1508,7 +1528,9 @@ In a sample I have worked through:
 - that 1.5% uses half of all the waiting time;
 - at 30 million checkouts a month, it is 450,000 shoppers.
 
-Pages that make several calls make it worse. With five calls, each slow 1% of the time, about 5% of page loads are slow. So I would define latency as a threshold SLI ("99% of successful requests under 800 ms"). I would measure it from histograms with 800 ms exactly on a bucket edge. I would never average percentiles across copies of the service.
+Pages that make several calls make it worse. With five calls, each slow 1% of the time, about 5% of page loads are slow. So I would define latency as a threshold SLI ("99% of successful requests under 800 ms").
+
+I would measure it from histograms with 800 ms exactly on a bucket edge. I would never average percentiles across copies of the service.
 
 **Q3. Sales has promised a customer 99.99%. What do you do?**
 

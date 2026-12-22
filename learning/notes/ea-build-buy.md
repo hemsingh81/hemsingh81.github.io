@@ -28,7 +28,9 @@ NexaCorp can get every capability it needs in several ways: **build** it, **buy*
 - **Lock-in (being hard to leave) is a price, not a sin.** Pay it on purpose, write down how you would leave, and add extra layers only where they are worth their cost.
 - **Decide with a weighted matrix** (a scoring table), but agree the weights *before* anyone scores. Then run a sensitivity analysis to find the points where the answer would change.
 
-In this chapter, NexaCorp's result is to **say no** to both home-made engines. Customer identity (login) stays **bought**: AuthPilot is already licensed for the SMB app and is extended to every customer login. Notifications are **bought** too (NotifyHub), behind a **thin layer that NexaCorp owns**. That layer keeps consent records and proof of delivery inside the company. Every one of these decisions comes with a written exit plan.
+In this chapter, NexaCorp's result is to **say no** to both home-made engines. Customer identity (login) stays **bought**: AuthPilot is already licensed for the SMB app and is extended to every customer login. Notifications are **bought** too (NotifyHub), behind a **thin layer that NexaCorp owns**.
+
+That layer keeps consent records and proof of delivery inside the company. Every one of these decisions comes with a written exit plan.
 
 ## Words you need
 
@@ -55,9 +57,15 @@ Two proposals arrive on the same morning, and vendors are already giving demos. 
 
 ### Month 3, Monday: two proposals before nine o'clock
 
-You have been NexaCorp's principal architect for nine weeks. The ADR repository from [Chapter 3](#ea-adr-rfc) is live, and people are starting to use it. At 08:41 on Monday you open your laptop on the train and find two new pull requests, opened nineteen minutes apart. Together they ask for ten engineers for at least two quarters. That is nearly 4% of NexaCorp's 260 engineers, working on problems that other companies already sell solutions for.
+You have been NexaCorp's principal architect for nine weeks. The ADR repository from [Chapter 3](#ea-adr-rfc) is live, and people are starting to use it. At 08:41 on Monday you open your laptop on the train and find two new pull requests, opened nineteen minutes apart.
 
-The first comes from Nitin Ahluwalia's Commerce group. Its title is **"RFC-014: NexaNotify, a unified notification engine"** (one engine for all messages). Commerce sends payment receipts, failed-payment warnings, policy documents and renewal reminders. Today these go out through NotifyHub, the notifications SaaS that the customer communications team already pays for, *plus* three in-house senders. One of them is Commerce's own `payment-notifications` service. Chapter 2's heatmap marked this duplication "retire in-house, use NotifyHub". Commerce disagrees: NotifyHub "can't do what we need". So the RFC proposes replacing everything with a new service, built by four engineers over two quarters, with:
+Together they ask for ten engineers for at least two quarters. That is nearly 4% of NexaCorp's 260 engineers, working on problems that other companies already sell solutions for.
+
+The first comes from Nitin Ahluwalia's Commerce group. Its title is **"RFC-014: NexaNotify, a unified notification engine"** (one engine for all messages). Commerce sends payment receipts, failed-payment warnings, policy documents and renewal reminders.
+
+Today these go out through NotifyHub, the notifications SaaS that the customer communications team already pays for, *plus* three in-house senders. One of them is Commerce's own `payment-notifications` service. Chapter 2's heatmap marked this duplication "retire in-house, use NotifyHub".
+
+Commerce disagrees: NotifyHub "can't do what we need". So the RFC proposes replacing everything with a new service, built by four engineers over two quarters, with:
 
 - its own template language;
 - a preference centre (where customers choose what they receive);
@@ -163,7 +171,9 @@ Geoffrey Moore gave this idea its business words in *Dealing with Darwin* (2005)
 - **Core** is whatever makes you different to customers, the thing that wins deals. Do it better than anyone else.
 - **Context** is everything else. Do it well enough, cheaply, and with as little management attention as possible.
 
-Moore adds a second question: **is it mission-critical or not** (can the business run without it)? Some context is critical: if identity goes down, NexaCorp is down. Being critical does not make a capability core. That is the most common mistake in build-vs-buy arguments: *"It's critical, so we must build it."* No. It is critical, so you must **get it from someone who treats it as their core**.
+Moore adds a second question: **is it mission-critical or not** (can the business run without it)? Some context is critical: if identity goes down, NexaCorp is down. Being critical does not make a capability core.
+
+That is the most common mistake in build-vs-buy arguments: *"It's critical, so we must build it."* No. It is critical, so you must **get it from someone who treats it as their core**.
 
 > **Aha!** Identity is AuthPilot's core and Microsoft's core. It is NexaCorp's context. When you buy identity, you hire a whole company whose survival depends on getting identity right. When you build it, you ask six engineers to do it better than those companies, as a side job.
 
@@ -229,7 +239,9 @@ Simon Wardley's mapping adds what core vs context lacks: **time**. Every capabil
 | **Product (+rental)** | Several vendors sell it, features become alike, and comparison sites exist | Customer identity, notification platforms, claims platforms | **Buy** a product and configure it, do not rebuild it |
 | **Commodity (+utility)** | Standard, paid by use, boring, and you notice it only when it breaks | Compute, storage, email and SMS delivery, DNS | **Rent** as a utility and pay per use |
 
-The idea is simple: **match how you get a capability to how mature it is.** Building a commodity wastes money: it is like making your own electricity. Buying a genesis capability does not work either. No product exists yet, so you end up paying a vendor to do your research, and they keep the IP (ownership of the ideas).
+The idea is simple: **match how you get a capability to how mature it is.** Building a commodity wastes money: it is like making your own electricity. Buying a genesis capability does not work either.
+
+No product exists yet, so you end up paying a vendor to do your research, and they keep the IP (ownership of the ideas).
 
 ```mermaid
 flowchart LR
@@ -277,7 +289,11 @@ Read the four boxes like this:
 
 > **Watch out!** A Wardley map is a thinking tool, not a measurement. Two clever people will put "payments ledger" in different places, and the argument between them is the valuable part. If someone shows a map as fact with two decimal places, they have missed the point. The positions above are judgements from the workshop.
 
-**Worked example: notifications, then and now.** In the early 2000s, sending a text message from software was custom work: contracts with phone companies, gateways and hand-made retries. By the 2010s it was a product from several vendors. Today it is a metered (paid by use) utility that you call with an API key. NexaCorp's three in-house senders were built as if it were still 2005. Putting them on the map makes the decision feel obvious and not political. Commerce was not wrong to need notifications. They were only wrong about which stage notifications had reached.
+**Worked example: notifications, then and now.** In the early 2000s, sending a text message from software was custom work: contracts with phone companies, gateways and hand-made retries. By the 2010s it was a product from several vendors.
+
+Today it is a metered (paid by use) utility that you call with an API key. NexaCorp's three in-house senders were built as if it were still 2005. Putting them on the map makes the decision feel obvious and not political.
+
+Commerce was not wrong to need notifications. They were only wrong about which stage notifications had reached.
 
 > **Boundary check:** evolution stages are judgements, not measurements. They describe the market, not how mature your company is. A capability can be a commodity in the market and still be genesis *for you* if nobody at NexaCorp has used it. That is a cost of learning, not a reason to build.
 
@@ -302,7 +318,9 @@ Most build-vs-buy arguments offer two options, which is one too few. In practice
 | **Rent** | Use a metered utility or managed service | Azure Communication Services for SMS | The usage, and your side of the API |
 | **Compose** | Build a thin layer that makes you different, on top of bought or rented parts | A NexaCorp adapter, consent store and delivery-evidence store in front of NotifyHub | The thin layer and the seams (joins) |
 
-**Compose** is where most mature companies end up for mission-critical context. You own the *thin* part that holds your rules, such as legal proof, consent and routing. You buy or rent the *thick* part, such as delivery, templates, links with phone companies and deliverability (getting messages to arrive). The skill is keeping the thin part thin. Notice that "buy" and "compose" are not rivals: most good purchases are composed, with a small owned layer at the join.
+**Compose** is where most mature companies end up for mission-critical context. You own the *thin* part that holds your rules, such as legal proof, consent and routing. You buy or rent the *thick* part, such as delivery, templates, links with phone companies and deliverability (getting messages to arrive).
+
+The skill is keeping the thin part thin. Notice that "buy" and "compose" are not rivals: most good purchases are composed, with a small owned layer at the join.
 
 > 🔗 **Deep dive:** The same build-vs-buy question for messaging and workflow engines is worked through in [Services · Interview · Principal · Q42 Build vs buy](#services-interview-principal/h-q42-build-vs-buy-should-swiftbite-build-its-own-messaging-workflow-or-orchestration-platform). Messaging's outbox chapter shows the compose habit with libraries, in [Messaging · Ch 3 · Buy, do not build? The library options](#messaging-outbox/h-9-buy-do-not-build-the-library-options).
 
@@ -325,7 +343,9 @@ Most build-vs-buy arguments offer two options, which is one too few. In practice
 
 ### TCO: the iceberg under the price tag
 
-Kamini asked "which one is cheaper?". The honest answer is that nobody at NexaCorp had ever counted the whole cost of *either* option. Total cost of ownership is the **full cost of a choice across its real life**, usually three to five years. Under each option there is a large hidden part, like an iceberg under water.
+Kamini asked "which one is cheaper?". The honest answer is that nobody at NexaCorp had ever counted the whole cost of *either* option. Total cost of ownership is the **full cost of a choice across its real life**, usually three to five years.
+
+Under each option there is a large hidden part, like an iceberg under water.
 
 **Building costs you:**
 
@@ -425,7 +445,9 @@ Channel fees are the costs per email and per SMS. Options A and C pay them at co
 | **5-year total** | **1,462** | **805** | **970** |
 | Exit provision, if ever exercised | 0 | 60 | 20 |
 
-Option B is the cheapest, mostly because NexaCorp already uses NotifyHub and its enterprise plan includes the channel fees. But cheap is not the whole decision. Commerce's real objections were not about cost. They were about **control** (who owns consent and preferences) and **evidence** (can NexaCorp prove delivery to a regulator years later?). Gayatri, however, cares most about time. These trade-offs are exactly what the decision matrix is for.
+Option B is the cheapest, mostly because NexaCorp already uses NotifyHub and its enterprise plan includes the channel fees. But cheap is not the whole decision. Commerce's real objections were not about cost.
+
+They were about **control** (who owns consent and preferences) and **evidence** (can NexaCorp prove delivery to a regulator years later?). Gayatri, however, cares most about time. These trade-offs are exactly what the decision matrix is for.
 
 > **Boundary check:** a TCO model compares *money and effort*. It says nothing about risk, speed or control, which is why the matrix exists. It is also only as honest as its assumptions. Write them at the top, as the identity model does, and set them again at month 12 using real figures.
 
@@ -456,7 +478,11 @@ The useful lesson for Saurabh: when an argument needs very hopeful assumptions t
 
 **In plain English:** open source gives you the code free, but not the care. You still pay to run it, fix it, secure it and understand it. And you depend on a community or company you do not control.
 
-Open source is the third path, and teams often treat it as "buying without the bill". It is not. A common joke says open source is **free as in speech, free as in beer, or free as in puppy**. A puppy costs nothing to take home. Then it needs food, training and vet bills for fifteen years. Where the comparison fails: a puppy cannot change its licence. An open-source project can, and several famous ones have. That is why question 2 below exists.
+Open source is the third path, and teams often treat it as "buying without the bill". It is not. A common joke says open source is **free as in speech, free as in beer, or free as in puppy**.
+
+A puppy costs nothing to take home. Then it needs food, training and vet bills for fifteen years. Where the comparison fails: a puppy cannot change its licence.
+
+An open-source project can, and several famous ones have. That is why question 2 below exists.
 
 When a team at NexaCorp wants to use an important open-source part, such as a self-hosted login server, a notification framework or a workflow engine, it answers four questions.
 
@@ -503,7 +529,9 @@ The options go from cheapest to most expensive in money, and in the opposite ord
 
 #### 4. Will you fork it?
 
-Forking an open-source project to add "just one feature" is the open-source form of the customisation trap. Every new release from the main project must be merged by hand. Within two years you are looking after your own private version. The rule at NexaCorp is: **send changes upstream, use extension points (places made for add-ons), or do not use it.** A private fork needs an ADR and a named owner.
+Forking an open-source project to add "just one feature" is the open-source form of the customisation trap. Every new release from the main project must be merged by hand. Within two years you are looking after your own private version.
+
+The rule at NexaCorp is: **send changes upstream, use extension points (places made for add-ons), or do not use it.** A private fork needs an ADR and a named owner.
 
 Here is the lifecycle NexaCorp now follows for every important open-source dependency:
 
@@ -573,7 +601,9 @@ Lock-in has five parts. Check each one:
 
 > 🔗 **Deep dive:** For how to talk about a cloud provider's managed services without sounding locked in, see [System Design · Talking about Azure without sounding vendor-locked](#sd-interview-framework/h-talking-about-azure-without-sounding-vendor-locked).
 
-**Worked example: pricing the AuthPilot lock-in.** The exit plan (Template 5) puts the cost of leaving AuthPilot at about £120K and six to nine months, illustratively. Compare that with what staying gives: about £1.2M less than building over five years, and no login platform for NexaCorp to run. Paying a known £120K price to be free to leave, for £1.2M of value, is a good deal. Lock-in is a problem only when the exit cost is unknown, or close to the value of staying.
+**Worked example: pricing the AuthPilot lock-in.** The exit plan (Template 5) puts the cost of leaving AuthPilot at about £120K and six to nine months, illustratively. Compare that with what staying gives: about £1.2M less than building over five years, and no login platform for NexaCorp to run.
+
+Paying a known £120K price to be free to leave, for £1.2M of value, is a good deal. Lock-in is a problem only when the exit cost is unknown, or close to the value of staying.
 
 > **Boundary check:** an exit plan lowers the *cost* of leaving. It does not make leaving free or fast. Some things cannot move at all. Customer password hashes often cannot be exported, so the plan assumes customers sign up again. And an exit plan that has not been tested is a guess.
 
@@ -765,7 +795,9 @@ This table taught two lessons.
 1. **Even with Commerce's own weights, building came last.** The argument was never really "build vs buy". It was "how much control do we need over a bought service?"
 2. **Option B is only strong with its conditions.** Without delivery events and the adapter, its lead almost disappears. So the delivery-event webhook and the export rights went into the contract as must-haves, and the adapter became a condition of the decision.
 
-Then you asked Commerce the question that settled it: "What does *control* actually mean to you?" Their answer was clear. They wanted to own the consent model, the preference data and the event design, and they never wanted to be trapped again. Option B's design gives them all three. So Commerce's engineers now **own the `notify-adapter`, the consent store and the event design**. That is the part that really is special to NexaCorp. NotifyHub does the ordinary delivery.
+Then you asked Commerce the question that settled it: "What does *control* actually mean to you?" Their answer was clear. They wanted to own the consent model, the preference data and the event design, and they never wanted to be trapped again.
+
+Option B's design gives them all three. So Commerce's engineers now **own the `notify-adapter`, the consent store and the event design**. That is the part that really is special to NexaCorp. NotifyHub does the ordinary delivery.
 
 > **Aha!** Sensitivity analysis turns a fight about *answers* into a talk about *values*. "Build vs buy" arguments are almost never really about technology. They are about how much each person cares about speed, control, cost and risk. Show those weights openly, and the argument becomes shorter and kinder.
 
@@ -781,7 +813,9 @@ Gayatri got her speed: the in-house senders are being moved onto NotifyHub withi
 
 **One sentence:** TCO measures cost, but the decision must also weigh risk, speed and control, and the matrix lets you compare those with cost openly and not only in someone's head.
 
-**Example:** On TCO alone, NotifyHub beats composing on Azure channels for notifications by about £165K. But TCO says nothing about whether NexaCorp can prove delivery to a regulator. The matrix showed that without the delivery-event clause and the adapter, NotifyHub's lead shrinks to 10 points. With 10× more messages, it loses. So the matrix told Kamini which conditions make the cheap option safe, and those went into the contract.
+**Example:** On TCO alone, NotifyHub beats composing on Azure channels for notifications by about £165K. But TCO says nothing about whether NexaCorp can prove delivery to a regulator. The matrix showed that without the delivery-event clause and the adapter, NotifyHub's lead shrinks to 10 points.
+
+With 10× more messages, it loses. So the matrix told Kamini which conditions make the cheap option safe, and those went into the contract.
 
 </details>
 
@@ -891,7 +925,9 @@ timeline
          : Board asks why claims is slower than competitors
 ```
 
-NexaCorp's own ClaimFlow is in **year 2 of the same timeline**. It has a dozen custom fields, a custom intake form that Chapter 2's heatmap marked "Simplify", and 14 open requests for changes. Two of them ask LedgerOne to write straight into the database. You can stop this now, which is far cheaper than stopping it in year 5.
+NexaCorp's own ClaimFlow is in **year 2 of the same timeline**. It has a dozen custom fields, a custom intake form that Chapter 2's heatmap marked "Simplify", and 14 open requests for changes. Two of them ask LedgerOne to write straight into the database.
+
+You can stop this now, which is far cheaper than stopping it in year 5.
 
 How to avoid it:
 
@@ -912,7 +948,9 @@ How to avoid it:
 | Open requests, if all accepted | 14 | 8 hours each on average | 112 |
 | **Total if every request is done** | | | **164 hours** |
 
-Today the index is 52 hours per upgrade, more than a week of one engineer's time. If you accept every open request, it becomes three times bigger. That is before counting the two direct database writes. They cannot be "retested" at all, because any database change from the vendor can silently break them. The index made the decision easy to explain to Nitin:
+Today the index is 52 hours per upgrade, more than a week of one engineer's time. If you accept every open request, it becomes three times bigger. That is before counting the two direct database writes.
+
+They cannot be "retested" at all, because any database change from the vendor can silently break them. The index made the decision easy to explain to Nitin:
 
 - reject the two database-write requests;
 - move the triage logic out to a NexaCorp service;
@@ -1366,7 +1404,9 @@ I ask them to add year 2 maintenance, a named owner for year 3, and ten features
 
 **Q3. How do you manage vendor lock-in?**
 
-I treat it as a choice with a price, not something to avoid at any cost. I check the five parts: data, interfaces, skills, contract and process. I prefer open standards at the joins, such as OIDC for identity. I ask for export rights, help at the end of the contract and limits on renewal prices.
+I treat it as a choice with a price, not something to avoid at any cost. I check the five parts: data, interfaces, skills, contract and process. I prefer open standards at the joins, such as OIDC for identity.
+
+I ask for export rights, help at the end of the contract and limits on renewal prices.
 
 I add a layer only for private, widely used interfaces with a realistic reason to switch. I write an exit plan with triggers, test the data export every year, and keep exit money in the TCO.
 
@@ -1383,7 +1423,9 @@ To reduce them: use automatic health signals such as the OpenSSF Scorecard, a li
 
 **Q5. Two VPs disagree about a vendor decision. How do you resolve it with a decision matrix?**
 
-I fix the weights before scoring, with both VPs in the room. If they disagree on weights, I run both sets and show the result. Often the disagreement depends on one criterion, as NexaCorp's notification decision depended on the audit trail. I take that criterion to the person who owns that risk (compliance, security or Finance) and let them set it. The matrix turns a fight about answers into a talk about values.
+I fix the weights before scoring, with both VPs in the room. If they disagree on weights, I run both sets and show the result. Often the disagreement depends on one criterion, as NexaCorp's notification decision depended on the audit trail.
+
+I take that criterion to the person who owns that risk (compliance, security or Finance) and let them set it. The matrix turns a fight about answers into a talk about values.
 
 ## Check your understanding
 

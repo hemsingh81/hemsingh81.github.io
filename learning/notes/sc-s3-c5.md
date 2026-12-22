@@ -78,7 +78,9 @@ The fix:
 
 Here's a short recap of the block problem.
 
-At the end of Chapter 4, blocks were fixed and Charcha was stable. Kishore Das was staring at one number. The largest Sitara notification send of the day, to 12.4 million followers, had taken 20 minutes 41 seconds. The sender was limited to 10,000 a second. Then Kalyani announced that film star Sharan Ahuja was joining Sangam and would "post something special" on results night.
+At the end of Chapter 4, blocks were fixed and Charcha was stable. Kishore Das was staring at one number. The largest Sitara notification send of the day, to 12.4 million followers, had taken 20 minutes 41 seconds.
+
+The sender was limited to 10,000 a second. Then Kalyani announced that film star Sharan Ahuja was joining Sangam and would "post something special" on results night.
 
 In the ten months since:
 
@@ -445,7 +447,9 @@ client_retry:
 
 ### Phase B · The permanent fix
 
-The next Monday, at the post-mortem (incident review), Kishore presented the timeline himself. He was nervous. Lalita had asked him to, just as Ramesh had once asked her to present the block incident. When he reached the graph of sends and opens, she said the line that went on the cover of the document: *"We built a faster doorbell and forgot the door."*
+The next Monday, at the post-mortem (incident review), Kishore presented the timeline himself. He was nervous. Lalita had asked him to, just as Ramesh had once asked her to present the block incident.
+
+When he reached the graph of sends and opens, she said the line that went on the cover of the document: *"We built a faster doorbell and forgot the door."*
 
 **Design goals:**
 
@@ -533,7 +537,9 @@ func (c *Counter) Global(post PostID) int64 {
 Cache-Control: public, max-age=5, stale-while-revalidate=30, stale-if-error=300
 ```
 
-When many requests miss at once, each edge location and the origin shield (one middle cache in front of our servers) send only the first one on. The others wait for its answer. This is request coalescing, the method Facebook described for live video. Personal data ("liked by me") comes from the very small `post_viewer_state` field in bootstrap.
+When many requests miss at once, each edge location and the origin shield (one middle cache in front of our servers) send only the first one on. The others wait for its answer. This is request coalescing, the method Facebook described for live video.
+
+Personal data ("liked by me") comes from the very small `post_viewer_state` field in bootstrap.
 
 > **Wait, why this?** *"Why edge-cache a post for only 5 seconds? Cache it for an hour and the origin never hears about it."* — Ramesh
 >
@@ -698,7 +704,9 @@ Weeks later, the graph move is finished. One more surprise is waiting.
 
 **Seven weeks later. A Tuesday in early July, 11:05.**
 
-The move to the new graph store finished three weeks ago, region by region. Reads and writes are now on the new store. On the same day, `graph-svc` stopped writing to the 32 old Postgres graph clusters. The clusters are waiting to be shut down. The reverse CDC stream (new store to old) is still on, as planned, for the 30 days in which they can go back.
+The move to the new graph store finished three weeks ago, region by region. Reads and writes are now on the new store. On the same day, `graph-svc` stopped writing to the 32 old Postgres graph clusters.
+
+The clusters are waiting to be shut down. The reverse CDC stream (new store to old) is still on, as planned, for the 30 days in which they can go back.
 
 Kishore has a new habit: once a week, he opens screens that nobody is responsible for. This one shows the old servers.
 
@@ -949,7 +957,9 @@ The trigger behind all four was a push speed of 250,000 a second that was not li
 
 <details><summary>Answer</summary>
 
-It is a save (commit) time. A region has applied every post from another region up to that time. `notify-svc` in region R sends a push for a post only when R's watermark for the author's home region has reached the post's save time. So a tap can always be served locally. It is Chapter 2's read-your-writes token, used for whole regions.
+It is a save (commit) time. A region has applied every post from another region up to that time. `notify-svc` in region R sends a push for a post only when R's watermark for the author's home region has reached the post's save time.
+
+So a tap can always be served locally. It is Chapter 2's read-your-writes token, used for whole regions.
 
 </details>
 
@@ -957,7 +967,9 @@ It is a save (commit) time. A region has applied every post from another region 
 
 <details><summary>Answer</summary>
 
-The pacer believes there is spare capacity and keeps sending at full speed. So the wave of opens can overload the gateways, just like on results night. That is why the pacer also watches the error rate and queue waiting time directly. It does not trust a metric older than 15 seconds. When its inputs look old, it falls back to a careful fixed speed.
+The pacer believes there is spare capacity and keeps sending at full speed. So the wave of opens can overload the gateways, just like on results night. That is why the pacer also watches the error rate and queue waiting time directly.
+
+It does not trust a metric older than 15 seconds. When its inputs look old, it falls back to a careful fixed speed.
 
 </details>
 
@@ -965,7 +977,9 @@ The pacer believes there is spare capacity and keeps sending at full speed. So t
 
 <details><summary>Answer</summary>
 
-The watermark in Singapore stops moving. So Singapore's `notify-svc` holds the pushes for that post. There are no 404s, but Singapore's users hear late. Reads of new posts that are not found locally go to Mumbai, about 60 ms slower (illustrative). An alert for a stuck watermark must call someone, or the hold looks like a silent notification outage.
+The watermark in Singapore stops moving. So Singapore's `notify-svc` holds the pushes for that post. There are no 404s, but Singapore's users hear late.
+
+Reads of new posts that are not found locally go to Mumbai, about 60 ms slower (illustrative). An alert for a stuck watermark must call someone, or the hold looks like a silent notification outage.
 
 </details>
 
@@ -973,7 +987,9 @@ The watermark in Singapore stops moving. So Singapore's `notify-svc` holds the p
 
 <details><summary>Answer</summary>
 
-Sitara pull mode with edge caching. Push fan-out of a post to 90M followers means up to 90M timeline writes for each post. No cluster can take that at results-night load. Pull mode costs one `ZADD` per post, plus a cheap merge when someone reads. The public post object can be cached at the edge for 5 s. Push is better only for authors with a smaller number of active followers.
+Sitara pull mode with edge caching. Push fan-out of a post to 90M followers means up to 90M timeline writes for each post. No cluster can take that at results-night load.
+
+Pull mode costs one `ZADD` per post, plus a cheap merge when someone reads. The public post object can be cached at the edge for 5 s. Push is better only for authors with a smaller number of active followers.
 
 </details>
 
@@ -981,7 +997,9 @@ Sitara pull mode with edge caching. Push fan-out of a post to 90M followers mean
 
 <details><summary>Answer</summary>
 
-The BFF bootstrap. Multiplexing (many requests on one connection) saves connections and round trips. But the server still does the work of 9 requests: checking login, routing and collecting data. A bootstrap endpoint does the work once. It can reduce parts in one place (a lite feed, no comment preview), and its parts can be cached. Multiplexing is better when the calls are independent and change on different release schedules.
+The BFF bootstrap. Multiplexing (many requests on one connection) saves connections and round trips. But the server still does the work of 9 requests: checking login, routing and collecting data.
+
+A bootstrap endpoint does the work once. It can reduce parts in one place (a lite feed, no comment preview), and its parts can be cached. Multiplexing is better when the calls are independent and change on different release schedules.
 
 </details>
 

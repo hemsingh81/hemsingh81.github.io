@@ -60,7 +60,9 @@ Both teams have finished a first trial and now must choose for real. Notice that
 
 ### SwiftLaunch
 
-**Week 2, Monday, 09:30.** "The redo" from Chapter 1 worked. There were six small sign-in PRs, and each was reviewed in under half an hour. Leela Thakur, the CEO, now believes in it. She gives Pranav two things: **one week** to choose a setup, and a **fixed AI budget of $1,500 a month, everything included, CI too**.
+**Week 2, Monday, 09:30.** "The redo" from Chapter 1 worked. There were six small sign-in PRs, and each was reviewed in under half an hour. Leela Thakur, the CEO, now believes in it.
+
+She gives Pranav two things: **one week** to choose a setup, and a **fixed AI budget of $1,500 a month, everything included, CI too**.
 
 By 10:15 the whiteboard has nine items on it:
 - Claude Code with **Team plan seats** (a fixed price per person), or everyone with **API keys**?
@@ -73,7 +75,9 @@ By 10:15 the whiteboard has nine items on it:
 - **Claude Managed Agents**?
 - An **MCP server** for GitHub so the agent can read issues?
 
-**Wednesday, 16:40.** Tara is checking the week's receipts when one line in the Anthropic Console (the account website) makes her stop. Chirag's test workflow runs Claude on **every push to every branch**, with no limit on turns or money. It has run 41 times since yesterday and spent **$63**. That is 4% of the month's budget in one day, on a branch nobody will merge.
+**Wednesday, 16:40.** Tara is checking the week's receipts when one line in the Anthropic Console (the account website) makes her stop. Chirag's test workflow runs Claude on **every push to every branch**, with no limit on turns or money.
+
+It has run 41 times since yesterday and spent **$63**. That is 4% of the month's budget in one day, on a branch nobody will merge.
 
 That evening, Pranav messages you:
 
@@ -229,7 +233,9 @@ Sometimes the agent is not a person at a terminal. It can be a **PR sorting bot*
 
 **In plain English:** when the "developer" is a program, you either run the agent yourself (the SDK) or let Anthropic run it for you (Managed Agents). You trade control for less setup work.
 
-**The everyday comparison:** your own delivery vans or a delivery company. Your own vans go where you like and carry what you like, but you pay for insurance, fuel and parking. The company is easier, but has rules about what it carries and where. One difference: with agents, "where the company drives" is also where your data goes. So for ApexBank, the data location rule matters more than the company's ease.
+**The everyday comparison:** your own delivery vans or a delivery company. Your own vans go where you like and carry what you like, but you pay for insurance, fuel and parking. The company is easier, but has rules about what it carries and where.
+
+One difference: with agents, "where the company drives" is also where your data goes. So for ApexBank, the data location rule matters more than the company's ease.
 
 **The Claude Agent SDK** (Python `claude-agent-sdk`, TypeScript `@anthropic-ai/claude-agent-sdk`) gives you Claude Code's harness as a library: the same tools, hooks, subagents, MCP support, permissions, sessions and skills.
 
@@ -255,7 +261,9 @@ This layer decides most of ApexBank's must-have rules. There are three main opti
 
 **In plain English:** this layer answers "whose computers process our prompts, and under whose contract?" The same model can have different answers, and a label on each deployment tells you which.
 
-**The everyday comparison:** the same chef's recipes cooked in two kitchens. One is the staff canteen in your own building (hosted on Azure). The other is the chef's own restaurant across town (hosted on Anthropic infrastructure). The menu looks the same, and a label on each dish says which kitchen made it. One difference: in both kitchens, the chef's company still handles your order under its own terms. "Hosted on Azure" changes the place. It does not remove Anthropic as a data processor.
+**The everyday comparison:** the same chef's recipes cooked in two kitchens. One is the staff canteen in your own building (hosted on Azure). The other is the chef's own restaurant across town (hosted on Anthropic infrastructure).
+
+The menu looks the same, and a label on each dish says which kitchen made it. One difference: in both kitchens, the chef's company still handles your order under its own terms. "Hosted on Azure" changes the place. It does not remove Anthropic as a data processor.
 
 | | Anthropic API (direct) | Microsoft Foundry, **hosted on Azure** | Microsoft Foundry, **hosted on Anthropic infrastructure** |
 |---|---|---|---|
@@ -302,7 +310,9 @@ flowchart LR
   fb -.-> dp
 ```
 
-**Retention and training.** On Anthropic's business products (Team, Enterprise, the API and the cloud platforms), customer data is not used for training unless the customer agrees. The commercial API keeps data for **30 days** by default. **Zero data retention (ZDR)** is arranged per organisation through Anthropic's account team. Some of the newest models (such as Fable) require 30-day retention, so **check eligibility** for each model you plan to use. On Foundry, ask both Anthropic and Microsoft how retention applies to your deployments.
+**Retention and training.** On Anthropic's business products (Team, Enterprise, the API and the cloud platforms), customer data is not used for training unless the customer agrees. The commercial API keeps data for **30 days** by default.
+
+**Zero data retention (ZDR)** is arranged per organisation through Anthropic's account team. Some of the newest models (such as Fable) require 30-day retention, so **check eligibility** for each model you plan to use. On Foundry, ask both Anthropic and Microsoft how retention applies to your deployments.
 
 > **Aha!** The best model is not always allowed where your data may go. On Foundry, Fable 5.2 is offered only as **hosted on Anthropic infrastructure**. ApexBank's rule is "data stays in Azure". So Fable fails the data location rule, however good its score is. This is not a fault in the scorecard. It is the scorecard working.
 
@@ -350,7 +360,9 @@ An **AI gateway** is one front door that every agent request passes through. **I
 - **Managed identity to servers**, so no model keys are on laptops or in pipelines.
 - **MCP control**: APIM can offer existing REST APIs as MCP servers, and control existing MCP servers.
 
-**The everyday comparison:** a toll gate on a motorway with a camera that reads number plates. Every car passes it, so it can check who may enter, count the trip and send the bill to the right company. One difference: a toll gate can't stop a car in the middle of a journey. `llm-token-limit` counts tokens as they are used. So a long agent session can be stopped halfway through a task with a 429 (too many requests) error.
+**The everyday comparison:** a toll gate on a motorway with a camera that reads number plates. Every car passes it, so it can check who may enter, count the trip and send the bill to the right company.
+
+One difference: a toll gate can't stop a car in the middle of a journey. `llm-token-limit` counts tokens as they are used. So a long agent session can be stopped halfway through a task with a 429 (too many requests) error.
 
 This is what a request looks like through the gateway:
 
@@ -375,7 +387,9 @@ sequenceDiagram
   end
 ```
 
-**When to skip the gateway.** A gateway adds one more network step (measure it, but it is usually small compared with model speed). It also costs an APIM v2 instance and is one more thing to run. SwiftLaunch does not need one yet: workspace spend limits and limits per run are enough for six people. ApexBank needs one from the start. It is the only place to force limits per team, produce billing data and keep keys off the laptops of 650 engineers.
+**When to skip the gateway.** A gateway adds one more network step (measure it, but it is usually small compared with model speed). It also costs an APIM v2 instance and is one more thing to run.
+
+SwiftLaunch does not need one yet: workspace spend limits and limits per run are enough for six people. ApexBank needs one from the start. It is the only place to force limits per team, produce billing data and keep keys off the laptops of 650 engineers.
 
 **A worked example: is 20 million tokens a month enough?** The policy in the setup section gives each engineer a monthly quota of 20,000,000 tokens. Use the coding session from the cost-per-PR example below: about 1.2M input and 40K output, so about 1.24M tokens per session.
 
@@ -404,7 +418,9 @@ The hub is where code, tasks and pipelines live. It decides which **ready-made**
 
 **In plain English:** the place where your code already lives decides which agent features come ready-made and which you write yourself. It almost never is a good reason to move the code.
 
-**The everyday comparison:** the width of railway tracks. Trains built for one width run on that network with no trouble. On another width you need an adapter at every border. One difference: here the adapter is cheap. Running `claude -p` in an Azure Pipelines job takes an afternoon. Changing the track width (moving 1,400 repos) takes years.
+**The everyday comparison:** the width of railway tracks. Trains built for one width run on that network with no trouble. On another width you need an adapter at every border.
+
+One difference: here the adapter is cheap. Running `claude -p` in an Azure Pipelines job takes an afternoon. Changing the track width (moving 1,400 repos) takes years.
 
 | Capability | GitHub | Azure DevOps |
 |---|---|---|
@@ -427,7 +443,11 @@ Three notes on the agents that live inside GitHub:
 
 Now you have the options. This is how to compare them with facts. **In plain English:** first remove anything that breaks a strict rule. Then score what is left against what matters to *you*, with a written reason for every score.
 
-**The everyday comparison:** buying a house. First the must-haves: within half an hour of school, and not more than you can borrow. Then a weighted wish list for the houses that are left: garden, light, a quiet street. You never give up a must-have for a nicer garden. One difference: houses don't change after you see them. Models and their hosting labels do, so the scorecard needs a date to test again. The eight criteria below are a short form of the full list of twelve, with every option scored, in [the evaluation matrix and cheat sheet](#agentic-scorecard). Here we show the method.
+**The everyday comparison:** buying a house. First the must-haves: within half an hour of school, and not more than you can borrow. Then a weighted wish list for the houses that are left: garden, light, a quiet street.
+
+You never give up a must-have for a nicer garden. One difference: houses don't change after you see them. Models and their hosting labels do, so the scorecard needs a date to test again.
+
+The eight criteria below are a short form of the full list of twelve, with every option scored, in [the evaluation matrix and cheat sheet](#agentic-scorecard). Here we show the method.
 
 | Criterion | What it really means | How to measure it in a bake-off |
 |---|---|---|
@@ -514,7 +534,9 @@ pie title Model spend per merged PR, about 4.26 dollars
   "Abandoned attempts" : 0.50
 ```
 
-This ignores **prompt caching**, which makes repeated input much cheaper (check the current cache pricing). So real numbers are usually lower. At 120 agent-assisted PRs a month, that is about $510 of API spend. If daily work is on per-person plans, the plan cost is fixed. Then cost per PR is the plan cost divided by PRs, plus any API use (CI, bots).
+This ignores **prompt caching**, which makes repeated input much cheaper (check the current cache pricing). So real numbers are usually lower. At 120 agent-assisted PRs a month, that is about $510 of API spend.
+
+If daily work is on per-person plans, the plan cost is fixed. Then cost per PR is the plan cost divided by PRs, plus any API use (CI, bots).
 
 > **Check the limits:** cost per merged PR rewards merging. A setup that merges more PRs that later need urgent fixes looks cheap here and expensive in [Chapter 10](#agentic-change-roi). Always read it next to the change failure rate (how often changes break things) and rework.
 
@@ -602,7 +624,9 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-The answer is cost per merged PR, not data location. Sonnet already passed 8 of 10 golden tasks at about $4.30 per merged PR. A more expensive model must pass enough extra tasks, or save enough rework, to beat that. Nobody has measured that on SwiftLaunch's own tasks. ADR-007 has the right answer: use Fable for named, hard problems from the $150 experiments workspace, where you can measure its value, and `sonnet` by default.
+The answer is cost per merged PR, not data location. Sonnet already passed 8 of 10 golden tasks at about $4.30 per merged PR. A more expensive model must pass enough extra tasks, or save enough rework, to beat that.
+
+Nobody has measured that on SwiftLaunch's own tasks. ADR-007 has the right answer: use Fable for named, hard problems from the $150 experiments workspace, where you can measure its value, and `sonnet` by default.
 
 </details>
 
@@ -714,7 +738,9 @@ Default model choice: `sonnet` for most work, `opusplan` for the old core bankin
 
 <details><summary>Answer</summary>
 
-A is the control. Without it, you can't tell what the gateway itself costs. A and B ran the same tasks. So the bake-off could show that APIM added about 0.2 seconds per call and no measurable loss of quality. That proof made "always through the gateway" an easy rule to approve, not an act of faith.
+A is the control. Without it, you can't tell what the gateway itself costs. A and B ran the same tasks.
+
+So the bake-off could show that APIM added about 0.2 seconds per call and no measurable loss of quality. That proof made "always through the gateway" an easy rule to approve, not an act of faith.
 
 </details>
 
@@ -768,7 +794,9 @@ gh secret set ANTHROPIC_API_KEY_CI --body "$(pbpaste)"
 
 #### 2. A shared `.mcp.json` for GitHub
 
-Save this in the top folder of the repo. It is a **project** MCP server, so everyone gets the same one. Claude Code asks each engineer to approve project servers the first time. Each engineer sets `GITHUB_MCP_TOKEN` to a fine-grained personal access token that can read issues and pull requests. Or they use OAuth through `/mcp` instead.
+Save this in the top folder of the repo. It is a **project** MCP server, so everyone gets the same one. Claude Code asks each engineer to approve project servers the first time.
+
+Each engineer sets `GITHUB_MCP_TOKEN` to a fine-grained personal access token that can read issues and pull requests. Or they use OAuth through `/mcp` instead.
 
 ```json
 {

@@ -765,7 +765,9 @@ This is Chapter 5's customer who added more money to the Apex Balanced Growth Fu
 - **Modified Dietz** = ($19,260 − $10,000 − $7,600) ÷ ($10,000 + 0.5 × $7,600) = $1,660 ÷ $13,800 = **+12.03%**.
 - **IRR over the period**: solve 10,000 × (1 + r) + 7,600 × (1 + r)^0.5 = 19,260, giving r = **+12.12%**. That's the app.
 
-Both numbers are right. The customer added money when the price was low, just before the good half of the period. So her own return was better than the fund's. The fix in Chapter 5 is clear labels, not different maths. Show "Fund return (time-weighted)" and "Your return (money-weighted)" next to each other. Do not turn the 120-day figure into a yearly figure: 12.12% compounded over a year would look like 41.6%.
+Both numbers are right. The customer added money when the price was low, just before the good half of the period. So her own return was better than the fund's.
+
+The fix in Chapter 5 is clear labels, not different maths. Show "Fund return (time-weighted)" and "Your return (money-weighted)" next to each other. Do not turn the 120-day figure into a yearly figure: 12.12% compounded over a year would look like 41.6%.
 
 **GIPS 2020** (performance reporting standards) requires time-weighted returns for composites (grouped accounts) and pooled funds. A firm may show money-weighted returns only if:
 
@@ -859,7 +861,9 @@ Taught in [Chapter 8](#fin-matching-engine). The FIX codes come from the FIX Lat
 
 ## FIX MsgType, ExecType and OrdStatus
 
-Taught in [Chapter 7](#fin-trading-anatomy). **FIX Latest** (FIX 5.0 SP2 plus extension packs) is the only version that is still changing. No new numbered versions are planned. FIX 4.4 is still widely used in real systems. FIX Latest can run over FIXT.1.1 or the FIX.4.4 session profile (connection rules). In .NET, QuickFIX/n is at v1.14.1 (NuGet `QuickFIXn.Core`).
+Taught in [Chapter 7](#fin-trading-anatomy). **FIX Latest** (FIX 5.0 SP2 plus extension packs) is the only version that is still changing. No new numbered versions are planned.
+
+FIX 4.4 is still widely used in real systems. FIX Latest can run over FIXT.1.1 or the FIX.4.4 session profile (connection rules). In .NET, QuickFIX/n is at v1.14.1 (NuGet `QuickFIXn.Core`).
 
 ### MsgType (35)
 

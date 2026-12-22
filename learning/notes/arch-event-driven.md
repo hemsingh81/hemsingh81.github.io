@@ -19,7 +19,11 @@ After reading this page, you'll be able to:
 
 ## In short
 
-In [Chapter 2](#arch-microservices), MelaPass split into small services. That solved one problem: one bug no longer took down everything. But a new problem stayed. The services still talked to each other by direct calls. One service called the next and waited. That one called another and waited. When one was slow, everyone behind it was slow too.
+In [Chapter 2](#arch-microservices), MelaPass split into small services. That solved one problem: one bug no longer took down everything. But a new problem stayed.
+
+The services still talked to each other by direct calls. One service called the next and waited. That one called another and waited.
+
+When one was slow, everyone behind it was slow too.
 
 This chapter is about a different way to talk. A service **announces what happened**, and whoever cares reacts in their own time.
 
@@ -70,7 +74,9 @@ It is **month 12**, and MelaPass is part of the way through the split in [Chapte
 
 The team has already taken one step towards events. `booking-api` publishes `OrderPlaced` to the Service Bus topic `orders`. `tickets-worker` and `notify-worker` each read their own copy.
 
-Then, in month 11, Milind Dabholkar, the product manager, launched **loyalty points**. The analytics team also asked for one data row per order. The launch date was close. The fastest way was two small direct calls from the monolith's checkout code. Ganesh Mirajkar, the lead developer, added them in one afternoon. It was a reasonable shortcut at the time.
+Then, in month 11, Milind Dabholkar, the product manager, launched **loyalty points**. The analytics team also asked for one data row per order. The launch date was close.
+
+The fastest way was two small direct calls from the monolith's checkout code. Ganesh Mirajkar, the lead developer, added them in one afternoon. It was a reasonable shortcut at the time.
 
 So now, after `payments-api` says the card payment worked, `booking-api` does this before it replies to the fan:
 
@@ -156,7 +162,9 @@ In this design, parts of a system tell each other **what happened**. They use a 
 
 Think of a **busy restaurant kitchen**.
 
-A waiter takes your order and writes it on a ticket. They do not take the ticket to the grill chef and wait, then to the salad station and wait, then to the dessert station. They pin the ticket on the **rail** above the kitchen counter and go back to the dining room. Each station reads the rail and does its part.
+A waiter takes your order and writes it on a ticket. They do not take the ticket to the grill chef and wait, then to the salad station and wait, then to the dessert station.
+
+They pin the ticket on the **rail** above the kitchen counter and go back to the dining room. Each station reads the rail and does its part.
 
 When the grill is busy, the grill gets behind for a minute. But the waiter keeps serving tables, and the salad station keeps making salads.
 
@@ -310,11 +318,17 @@ Write a lag budget like this for every listener. It shows that one shared "older
 
 #### When events go wrong
 
-**Failure 1: a consumer is down.** The loyalty service crashes at 10:02 during a drop. With direct calls, every checkout would fail or wait. With events, nothing happens to checkout. Service Bus keeps the `OrderPlaced` copies for loyalty safely in its subscription. When the loyalty service restarts at 10:09, it works through the backlog (waiting messages). Fans see their points a few minutes late. Nobody is woken up.
+**Failure 1: a consumer is down.** The loyalty service crashes at 10:02 during a drop. With direct calls, every checkout would fail or wait. With events, nothing happens to checkout.
 
-**Failure 2: a message that can never succeed.** One `OrderPlaced` has a broken loyalty member number. The loyalty consumer tries, fails and tries again. After a set number of tries (Service Bus calls this the **max delivery count**), Service Bus moves the message to a **dead-letter queue**: a side place for messages that need a person. The other messages keep flowing. Rajendra gets an alert, fixes the member number and sends the message again.
+Service Bus keeps the `OrderPlaced` copies for loyalty safely in its subscription. When the loyalty service restarts at 10:09, it works through the backlog (waiting messages). Fans see their points a few minutes late. Nobody is woken up.
 
-**Failure 3: the broker itself cannot be reached.** If `booking-api` cannot publish `OrderPlaced` in step (4), it must not act as if all is well. The simplest safe answer for a beginner is to fail the request and let the fan try again. The advanced answer is the **transactional outbox**. It saves the order and the event in one database transaction, and publishes later. That is in [Chapter 8](#arch-data-workflow-patterns).
+**Failure 2: a message that can never succeed.** One `OrderPlaced` has a broken loyalty member number. The loyalty consumer tries, fails and tries again. After a set number of tries (Service Bus calls this the **max delivery count**), Service Bus moves the message to a **dead-letter queue**: a side place for messages that need a person.
+
+The other messages keep flowing. Rajendra gets an alert, fixes the member number and sends the message again.
+
+**Failure 3: the broker itself cannot be reached.** If `booking-api` cannot publish `OrderPlaced` in step (4), it must not act as if all is well. The simplest safe answer for a beginner is to fail the request and let the fan try again.
+
+The advanced answer is the **transactional outbox**. It saves the order and the event in one database transaction, and publishes later. That is in [Chapter 8](#arch-data-workflow-patterns).
 
 **Failure 4: events in the wrong order.** Suppose a fan cancels a minute after buying, and `booking-api` publishes `OrderCancelled`.
 
@@ -690,13 +704,17 @@ async Task HandleOrderPlaced(ServiceBusReceivedMessage msg, LoyaltyDb db)
 }
 ```
 
-Service Bus also has a **duplicate detection** setting on the topic. It drops a second message with the same `MessageId` if it arrives within a set time. That helps when `booking-api` sends the same message again. It does **not** help with the restart story above. That duplicate is the same copy delivered again, not a second send. Consumers still need to be idempotent.
+Service Bus also has a **duplicate detection** setting on the topic. It drops a second message with the same `MessageId` if it arrives within a set time. That helps when `booking-api` sends the same message again.
+
+It does **not** help with the restart story above. That duplicate is the same copy delivered again, not a second send. Consumers still need to be idempotent.
 
 > **Watch out!** "We turned on duplicate detection, so we are safe" is one of the most common beginner mistakes. Duplicate detection protects the sending side. Idempotent consumers protect the receiving side. You need both.
 
 #### When pub/sub goes wrong
 
-**Failure 1: one subscriber is slow.** During the Monsoon Beats Birmingham drop, the email partner starts throttling (limiting) MelaPass. Only the `email` subscription grows. It reaches 22,000 waiting messages. The other three subscriptions stay near zero, and checkout does not notice at all. `notify-worker` adds copies based on the backlog and clears it in about 12 minutes once the partner recovers. Fans get their emails late, not never.
+**Failure 1: one subscriber is slow.** During the Monsoon Beats Birmingham drop, the email partner starts throttling (limiting) MelaPass. Only the `email` subscription grows. It reaches 22,000 waiting messages.
+
+The other three subscriptions stay near zero, and checkout does not notice at all. `notify-worker` adds copies based on the backlog and clears it in about 12 minutes once the partner recovers. Fans get their emails late, not never.
 
 **Failure 2: a forgotten subscription.** Six weeks later, Rajendra sees that the namespace is filling up. Someone created a `test-sms` subscription on `orders` for a demo and never connected a consumer. Every `OrderPlaced` since then has been copied into it, and nothing reads it.
 
@@ -820,7 +838,9 @@ az servicebus topic subscription rule delete -g $RG --namespace-name $NS \
   --topic-name orders --subscription-name loyalty --name '$Default'
 ```
 
-Step 3 has a trap. Every new subscription starts with a rule called `$Default` that accepts **everything**. If you add your filter but forget to delete `$Default`, the loyalty handler still gets every order. In production, MelaPass keeps this in Bicep (Azure's setup-as-code language), not in a script, so the topic can be built again exactly.
+Step 3 has a trap. Every new subscription starts with a rule called `$Default` that accepts **everything**. If you add your filter but forget to delete `$Default`, the loyalty handler still gets every order.
+
+In production, MelaPass keeps this in Bicep (Azure's setup-as-code language), not in a script, so the topic can be built again exactly.
 
 > **Boundary check:** Premium gives your own, predictable capacity, not unlimited capacity. A namespace has a set number of messaging units (capacity blocks). So increase them before a big drop, or set up autoscale (check the current docs).
 
@@ -954,7 +974,9 @@ Where the analogy breaks: a passbook has one writer, the bank clerk. A seat bloc
 
 > **In plain English:** event sourcing stores the whole story, not only the ending. You work out the ending by reading the story.
 
-Why one stream per **block** and not one per seat? Because MelaPass's important rules cover a block: "at most six seats per fan" and "how many seats are left in Block F". With one passbook per block, one read answers those questions. A block is still small enough that two fans rarely write at exactly the same moment.
+Why one stream per **block** and not one per seat? Because MelaPass's important rules cover a block: "at most six seats per fan" and "how many seats are left in Block F". With one passbook per block, one read answers those questions.
+
+A block is still small enough that two fans rarely write at exactly the same moment.
 
 Compare the two ways of storing seat F12:
 
@@ -1087,11 +1109,19 @@ The change feed keeps the order **within one partition key value**: all of Block
 
 **Failure 1: two fans, one seat, the same millisecond.** Both read the stream at number 23, and both try to write number 24. Cosmos DB accepts the first and rejects the second with a **409 Conflict**.
 
-This is **optimistic concurrency**: there are no locks. The rule is just "only one person can write line 24". The loser reads again, sees that F12 is now held, and gets an honest answer. No seat is ever sold twice. If the two fans wanted **different** seats in the block, the loser simply writes line 25, a few milliseconds later.
+This is **optimistic concurrency**: there are no locks. The rule is just "only one person can write line 24". The loser reads again, sees that F12 is now held, and gets an honest answer.
 
-**Failure 2: a bug in the projector.** In month 13, a bug makes the seat map show some sold seats as "Held". The events are fine. Only the view is wrong. Ganesh fixes the projector. He builds a **new** copy of the view by reading the change feed from the beginning with a new lease. He waits for it to catch up, then moves the screens to it. Nobody touches the events. That is replay doing its job.
+No seat is ever sold twice. If the two fans wanted **different** seats in the block, the loser simply writes line 25, a few milliseconds later.
 
-**Failure 3: the projector falls behind.** During a drop, the view may be a second or two behind the events. A fan might see F12 as Available and then get "someone has just picked that seat". This is eventual consistency again. The append rule in step 5 keeps it **safe**, even when the screen is a little old.
+**Failure 2: a bug in the projector.** In month 13, a bug makes the seat map show some sold seats as "Held". The events are fine. Only the view is wrong.
+
+Ganesh fixes the projector. He builds a **new** copy of the view by reading the change feed from the beginning with a new lease. He waits for it to catch up, then moves the screens to it.
+
+Nobody touches the events. That is replay doing its job.
+
+**Failure 3: the projector falls behind.** During a drop, the view may be a second or two behind the events. A fan might see F12 as Available and then get "someone has just picked that seat".
+
+This is eventual consistency again. The append rule in step 5 keeps it **safe**, even when the screen is a little old.
 
 > **Boundary check:** with optimistic concurrency, every write in a block waits for "the next line number". At a few writes a second per block, conflicts are rare and cheap. At hundreds of writes a second to one stream, retries would rise fast. The fix is **smaller streams**, not a bigger database.
 
@@ -1216,7 +1246,9 @@ Then the ledger helps in ways nobody planned:
 - **Ujwala's dispute pack.** When a fan disputes a charge, support can now send a timeline of every change to their seat. Ujwala says it is the first time she has trusted a database answer without asking an engineer to "double-check".
 - **Rajendra's rebuild.** When the projector bug from month 13 appears, the view is built again from the events in about 40 minutes. The old view keeps serving fans until the switch.
 
-**What it cost:** Ganesh estimates that the seat ledger took three times as long to build as the old seats table. The team also had to learn folding, optimistic concurrency, snapshots, event versioning and the change feed. Sudhir is clear at the review: "We did this for **seats** because seats are disputed, competed for and audited. We are **not** doing it for venue addresses or fan profiles."
+**What it cost:** Ganesh estimates that the seat ledger took three times as long to build as the old seats table. The team also had to learn folding, optimistic concurrency, snapshots, event versioning and the change feed.
+
+Sudhir is clear at the review: "We did this for **seats** because seats are disputed, competed for and audited. We are **not** doing it for venue addresses or fan profiles."
 
 **Edge cases and exceptions:**
 
@@ -1336,7 +1368,9 @@ The handler probably processed the message and then restarted before **completin
 
 <details><summary>Answer</summary>
 
-Both read Block F's stream at sequence number 23, and both try to create an item with ID `monsoon-beats-london-d1:block-F:24`. Item IDs must be unique within a partition. So Cosmos DB accepts the first and returns **409 Conflict** to the second. The second request reads the stream again, sees that the seat is held and tells the fan. That is **optimistic concurrency**.
+Both read Block F's stream at sequence number 23, and both try to create an item with ID `monsoon-beats-london-d1:block-F:24`. Item IDs must be unique within a partition. So Cosmos DB accepts the first and returns **409 Conflict** to the second.
+
+The second request reads the stream again, sees that the seat is held and tells the fan. That is **optimistic concurrency**.
 
 </details>
 

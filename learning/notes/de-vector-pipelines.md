@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A vector index is **a derived table** (a table built from other data). It is a copy of your product catalogue, your loyalty offers and your store policies. The copy is cut into chunks (small pieces) and turned into numbers. It goes out of date as soon as the source changes. So, like any derived table, it needs inserts, updates and deletes, not a full rebuild every night.
+A vector index is **a derived table** (a table built from other data). It is a copy of your product catalogue, your loyalty offers and your store policies. The copy is cut into chunks (small pieces) and turned into numbers.
+
+It goes out of date as soon as the source changes. So, like any derived table, it needs inserts, updates and deletes, not a full rebuild every night.
 
 RAG (retrieval-augmented generation) means the model first looks up your data, then answers. Most teams build their first RAG index as a script that rewrites everything once a night. That works for 2,000 products. At 400,000 it fails in three ways at once. OmniRetail hit all three in month 6:
 
@@ -80,7 +82,11 @@ This story shows a chatbot giving old answers. It explains why a bigger quota do
 
 There was a forum post titled "OmniRetail's bot can't count". It showed two screenshots side by side. The left one was the chatbot: "The TrailMax 2-Person Tent is $189." The right one was the product page, the same evening: "$159, weekend offer." Under them, a customer wrote: "So which one is lying?" In fact, neither was lying. But one of them was reading an old copy.
 
-It is 6:00 AM on the first Monday of month 6. **Abhay Kolhatkar** gets a message from the head of US customer service. On Sunday evening, a customer asked the OmniRetail chatbot the price of the TrailMax 2-Person Tent. The bot said $189. The website said $159, because a weekend offer started at 9:00 AM on Saturday. The customer asked for the difference back and got it. Then they posted the screenshots on a camping forum. By Monday, 214 more customers had done the same.
+It is 6:00 AM on the first Monday of month 6. **Abhay Kolhatkar** gets a message from the head of US customer service. On Sunday evening, a customer asked the OmniRetail chatbot the price of the TrailMax 2-Person Tent.
+
+The bot said $189. The website said $159, because a weekend offer started at 9:00 AM on Saturday. The customer asked for the difference back and got it.
+
+Then they posted the screenshots on a camping forum. By Monday, 214 more customers had done the same.
 
 Abhay owns the chatbot. In month 1 he built its first index, `products-v1` in Azure AI Search. It was a two-week prototype (test version) for 2,000 outdoor products. One notebook loaded the data:
 
@@ -95,7 +101,9 @@ It worked very well. So the business added category after category, until it hel
 
 ### 7:40 AM: the run that never finished
 
-You open the job history in Lakeflow Jobs with Abhay and **Vrushali Dandekar**, the platform lead. The nightly run that should have updated Sunday's prices **had not finished**. It started at 1:00 AM on Sunday. At 7:40 AM on Monday, thirty hours later, it was still running. Saturday's run had finished at 4:10 PM on Saturday. So most weekend chatbot answers came from an index built from Friday night's data.
+You open the job history in Lakeflow Jobs with Abhay and **Vrushali Dandekar**, the platform lead. The nightly run that should have updated Sunday's prices **had not finished**. It started at 1:00 AM on Sunday.
+
+At 7:40 AM on Monday, thirty hours later, it was still running. Saturday's run had finished at 4:10 PM on Saturday. So most weekend chatbot answers came from an index built from Friday night's data.
 
 ```mermaid
 timeline
@@ -128,7 +136,9 @@ Thirty-two Spark tasks were calling one embedding deployment as fast as they cou
 
 ### 10:00 AM: the ghost tent
 
-While you are still reading logs, **Kalpana Bhonsle**, the governance and privacy lead, sends you a second complaint. A customer asked the bot for "a cheap tent for two". The bot suggested the **BaseCamp Lite**. But OmniRetail had **recalled and stopped selling it in month 4**, because a pole broke. The product was deleted from the catalogue. It was still in `products-v1`, still used in answers, and still linked to a product page that returned 404.
+While you are still reading logs, **Kalpana Bhonsle**, the governance and privacy lead, sends you a second complaint. A customer asked the bot for "a cheap tent for two". The bot suggested the **BaseCamp Lite**.
+
+But OmniRetail had **recalled and stopped selling it in month 4**, because a pole broke. The product was deleted from the catalogue. It was still in `products-v1`, still used in answers, and still linked to a product page that returned 404.
 
 You count. `products-v1` holds **2.47 million** documents. The catalogue, chunked the same way, should give **2.43 million**. About **38,000** documents belong to products that no longer exist. The notebook only ever called `mergeOrUpload`. It added and overwrote. It never removed anything.
 
@@ -136,7 +146,9 @@ You count. `products-v1` holds **2.47 million** documents. The catalogue, chunke
 
 <details><summary>Answer</summary>
 
-No. `upload` replaces the documents the job **sends**. It never touches documents the job does not send. The BaseCamp Lite is not in the catalogue now, so the notebook never sends it. Its chunks stay in the index, whichever of the two actions you use. To remove something that is gone from the source, you need one of these:
+No. `upload` replaces the documents the job **sends**. It never touches documents the job does not send.
+
+The BaseCamp Lite is not in the catalogue now, so the notebook never sends it. Its chunks stay in the index, whichever of the two actions you use. To remove something that is gone from the source, you need one of these:
 
 - an explicit `delete`, or
 - a new index, built fresh, that you switch to.
@@ -218,7 +230,11 @@ This section follows a change from the source database to the search index. It c
 
 **In plain English:** the index is a copy of your catalogue in a different shape. A copy must stay in step with the original. This copy costs a lot to remake.
 
-Think of the index as the **shelf labels in a large shop**. Every product has a label with a picture, a description and a price. The nightly notebook was like a team that came at 1:00 AM. They removed every label, printed them all again and put them back. They finished some time the next afternoon. By then, the prices at the till had changed twice. They also printed labels for products the shop no longer sold, because nobody told them to stop.
+Think of the index as the **shelf labels in a large shop**. Every product has a label with a picture, a description and a price. The nightly notebook was like a team that came at 1:00 AM.
+
+They removed every label, printed them all again and put them back. They finished some time the next afternoon. By then, the prices at the till had changed twice.
+
+They also printed labels for products the shop no longer sold, because nobody told them to stop.
 
 A sensible shop works like this:
 
@@ -230,7 +246,9 @@ A sensible shop works like this:
 
 Where this comparison fails: a shop label is simply right or wrong. An index document can have the right words and the wrong price. That is why this chapter handles the two separately.
 
-In data terms, the index is a **materialised view** (a saved query result). Building it calls an embedding model, which is slow, rate-limited and billed per token. Every design choice in this chapter comes from that fact. You would never rebuild a 2.4-million-row Delta table to change 6,800 prices. Do not rebuild an index that way either.
+In data terms, the index is a **materialised view** (a saved query result). Building it calls an embedding model, which is slow, rate-limited and billed per token. Every design choice in this chapter comes from that fact.
+
+You would never rebuild a 2.4-million-row Delta table to change 6,800 prices. Do not rebuild an index that way either.
 
 ```mermaid
 flowchart LR
@@ -273,7 +291,9 @@ You already built change capture in [Chapter 2](#de-oltp-ingestion):
 
 Whichever method you chose, CDC events land in bronze and are merged into silver tables. How log-based capture and replication slots work inside is in [Step 4: change capture and replication](#db-cloud-migrations/h-step-4-change-capture-and-replication) in the Databases track. This chapter starts one step later.
 
-The vector pipeline must **not** read CDC from the source databases a second time. Umesh was clear: one reader per log, owned by the data platform. A second replication slot "just for the AI team" doubles the load. In PostgreSQL, it also makes the database keep more WAL if that reader falls behind. So the vector pipeline reads **silver's Delta Change Data Feed (CDF)**.
+The vector pipeline must **not** read CDC from the source databases a second time. Umesh was clear: one reader per log, owned by the data platform. A second replication slot "just for the AI team" doubles the load.
+
+In PostgreSQL, it also makes the database keep more WAL if that reader falls behind. So the vector pipeline reads **silver's Delta Change Data Feed (CDF)**.
 
 CDF is Delta's own change log. Turn it on with `delta.enableChangeDataFeed = true`. Then every commit records:
 
@@ -328,7 +348,9 @@ Act only on 88412, the highest commit version, after you combine by key. If you 
 
 **In plain English:** embed the words that describe what a product **is**. Keep facts that change every hour (price, stock) in plain fields next to them.
 
-**An everyday example:** a restaurant prints its menu once a season. It writes the day's specials and prices on a chalkboard. Nobody reprints the menu because the price of fish went up. Where this comparison fails: a diner reads both at once. The chatbot must be told never to quote the chalkboard from memory, and to ask the till.
+**An everyday example:** a restaurant prints its menu once a season. It writes the day's specials and prices on a chalkboard. Nobody reprints the menu because the price of fish went up.
+
+Where this comparison fails: a diner reads both at once. The chatbot must be told never to quote the chalkboard from memory, and to ask the till.
 
 Before hashing anything, fix the design mistake behind the price problem: **do not embed facts that change often**.
 
@@ -355,7 +377,11 @@ These fast-changing fields stay in the index for filtering ("tents under $200 in
 
 **In plain English:** before you pay to embed a chunk, take a fingerprint of its text. If it matches last time's fingerprint, the meaning is the same, so the old vector is still right.
 
-**An everyday example:** a safety seal on a jar. You do not open and taste every jar. You check that the seal is the one you put on. Where this comparison fails: someone can fake a seal. A SHA-256 hash, in practice, never matches two different texts by accident. Its real weakness is the opposite. It also changes when the text changes in ways that **do not** matter. That is why you normalise (clean up) the text first.
+**An everyday example:** a safety seal on a jar. You do not open and taste every jar. You check that the seal is the one you put on.
+
+Where this comparison fails: someone can fake a seal. A SHA-256 hash, in practice, never matches two different texts by accident. Its real weakness is the opposite.
+
+It also changes when the text changes in ways that **do not** matter. That is why you normalise (clean up) the text first.
 
 Even without price and stock in the text, most CDC events do not change any chunk. Examples: a supplier-code fix, a re-save, a sync that only updates `last_modified`. A **content hash** answers "did this chunk's text change?" cheaply and exactly.
 
@@ -370,7 +396,9 @@ Step 4 matters a lot. The same warranty paragraph is on about 31,000 products. A
 
 #### Stable chunk IDs
 
-A **chunk ID** says *which* stored hash to compare with. IDs based on position (`10452-0`, `10452-1`...) move when you add a paragraph at the top. Then every comparison fails. Base IDs on structure instead: product, section and number **within the section**, such as `10452-description-0`. AI Search keys allow only letters, digits, underscores, dashes and equals signs. Encode anything else with base64url.
+A **chunk ID** says *which* stored hash to compare with. IDs based on position (`10452-0`, `10452-1`...) move when you add a paragraph at the top. Then every comparison fails.
+
+Base IDs on structure instead: product, section and number **within the section**, such as `10452-description-0`. AI Search keys allow only letters, digits, underscores, dashes and equals signs. Encode anything else with base64url.
 
 How to cut and size chunks belongs to the RAG track ([Chunking strategies and metadata enrichment](#rag-chunking)). The pipeline only needs a chunker that is **deterministic**: same input and version, same chunks, byte for byte.
 
@@ -388,7 +416,9 @@ Here is the TrailMax tent through one day of changes after the redesign. The has
 | `10452-warranty-0` | warranty | "Five-year frame warranty..." | (did not exist) | `e19f7c3d` | **embed**, but cache hit |
 | (fields) | price | `price_usd` 189.00 to 159.00 | | | **merge** field, no embedding |
 
-On Monday, CDF delivered **four** updates to product 10452: the price change, a merchandiser's re-save, the description edit, and a move from a care section to a warranty section. The old notebook would have embedded all five chunks again that night, as it did every night. It would still have left `10452-care-0` in the index for ever. The new pipeline does three things:
+On Monday, CDF delivered **four** updates to product 10452: the price change, a merchandiser's re-save, the description edit, and a move from a care section to a warranty section. The old notebook would have embedded all five chunks again that night, as it did every night.
+
+It would still have left `10452-care-0` in the index for ever. The new pipeline does three things:
 
 - **one** embedding call (the edited description chunk; the warranty text is already in the cache from 31,000 other products),
 - one field merge,
@@ -400,7 +430,9 @@ On Monday, CDF delivered **four** updates to product 10452: the price change, a 
 
 The last chunk of every UK description changes. So every one gets a new hash and a new embedding. That is a one-time cost of about one chunk per UK product. It is fine if you know it is coming and run it through the slow backfill path (bulk reload), not the 5-minute stream.
 
-The better answer is to change the design. A delivery promise is a fact that changes and differs by market, exactly like price. Put it in a field (`delivery_note_gbp`) or in the chatbot's system prompt, not in the embedded text. Set a contract on the description field ([Chapter 8](#de-quality-governance)): "no prices, promotions or delivery terms". Add a quality check that flags currency symbols in it.
+The better answer is to change the design. A delivery promise is a fact that changes and differs by market, exactly like price. Put it in a field (`delivery_note_gbp`) or in the chatbot's system prompt, not in the embedded text.
+
+Set a contract on the description field ([Chapter 8](#de-quality-governance)): "no prices, promotions or delivery terms". Add a quality check that flags currency symbols in it.
 
 </details>
 
@@ -417,7 +449,11 @@ The better answer is to change the design. A delivery promise is a fact that cha
 
 **In plain English:** when you delete something, leave a note: "this was here, and it is gone". Then every copy can be told to remove it too.
 
-**An everyday example:** a library removes a book. It does not only take the book off the shelf. It marks the catalogue card "withdrawn", with a date. Then other branches remove their copies, and nobody puts a returned copy back by mistake. Where this comparison fails: the library keeps the card for ever. You must keep a tombstone while any copy may still be catching up. Do not keep it longer if privacy rules say the record must go.
+**An everyday example:** a library removes a book. It does not only take the book off the shelf. It marks the catalogue card "withdrawn", with a date.
+
+Then other branches remove their copies, and nobody puts a returned copy back by mistake. Where this comparison fails: the library keeps the card for ever. You must keep a tombstone while any copy may still be catching up.
+
+Do not keep it longer if privacy rules say the record must go.
 
 Pipelines that handle only changes often go wrong with deletes. A delete means a row is **missing**, and a missing row does not move through a pipeline by itself. If silver just removes a row, a job that reads "current products" sees nothing and does nothing. The ghost tent stayed for two months that way.
 
@@ -481,7 +517,9 @@ Two minutes from start to end, with a record of exactly which chunks were remove
 
 <details><summary>Answer</summary>
 
-It cannot replay days 1 to 3 from the CDF, so it never sees those changes as events, including deletes. But the tombstones are still in silver (35 days). So a recovery run compares silver, with tombstones, against the registry: a full comparison. It finds every product that now has a tombstone but is still `indexed`, and deletes its chunks. This is the path the chapter tells you to write down before you need it.
+It cannot replay days 1 to 3 from the CDF, so it never sees those changes as events, including deletes. But the tombstones are still in silver (35 days). So a recovery run compares silver, with tombstones, against the registry: a full comparison.
+
+It finds every product that now has a tombstone but is still `indexed`, and deletes its chunks. This is the path the chapter tells you to write down before you need it.
 
 </details>
 
@@ -532,7 +570,9 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-With the check, the registry says 88530. The repair's 88519 is older, so the write is skipped. Without the check, AI Search applies whatever arrives last. So 88519's older text and vector replace 88530's, until the next change or the nightly reconciliation finds the version difference. This is a small copy of the first war story.
+With the check, the registry says 88530. The repair's 88519 is older, so the write is skipped. Without the check, AI Search applies whatever arrives last.
+
+So 88519's older text and vector replace 88530's, until the next change or the nightly reconciliation finds the version difference. This is a small copy of the first war story.
 
 </details>
 
@@ -542,7 +582,9 @@ With the check, the registry says 88530. The repair's 88519 is older, so the wri
 
 **An everyday example:** a warehouse's stock book. The shelves hold the goods. But you do not count the shelves to know what you own. You read the book, and sometimes walk the shelves to check the book is right.
 
-This record needs a home, and it should not be the vector store. Vector stores are good at finding the nearest matches. They are bad as a source of truth: they limit how far you can page through results, updates take a moment to appear, and they cannot join tables. The registry is a small Delta table in Unity Catalog, `omni.vector.chunk_registry`, with one row per chunk per index. It comes with an embedding cache and a pipeline state table.
+This record needs a home, and it should not be the vector store. Vector stores are good at finding the nearest matches. They are bad as a source of truth: they limit how far you can page through results, updates take a moment to appear, and they cannot join tables.
+
+The registry is a small Delta table in Unity Catalog, `omni.vector.chunk_registry`, with one row per chunk per index. It comes with an embedding cache and a pipeline state table.
 
 ```mermaid
 erDiagram
@@ -630,7 +672,9 @@ Too much concurrency caused the 429 storm. Thirty-two tasks with no shared budge
 
 **In plain English:** give each worker a small allowance that refills steadily. Then together they never ask for more than the quota. When the service says "too much", they slow down for a while.
 
-A token bucket is like a jar that fills with permission at a fixed speed. Each request takes out what it needs (here, tokens of text). If there is not enough, the request waits for the jar to refill. The size of the jar limits how big a burst (sudden rush) can be. Each worker has two jars, for the two limits Azure OpenAI sets: **tokens per minute** and **requests per minute**.
+A token bucket is like a jar that fills with permission at a fixed speed. Each request takes out what it needs (here, tokens of text). If there is not enough, the request waits for the jar to refill.
+
+The size of the jar limits how big a burst (sudden rush) can be. Each worker has two jars, for the two limits Azure OpenAI sets: **tokens per minute** and **requests per minute**.
 
 OmniRetail sizes them like this:
 
@@ -690,7 +734,9 @@ Sixteen tasks doing this on their own settle at what the deployment can really s
 
 <details><summary>Answer</summary>
 
-Speed stays the same. The buckets still give each task 50,000 TPM, so the pipeline uses about 40% of the new quota, and 429s almost stop. It looks healthy, but it leaves more than half of the paid capacity unused, like the second war story. Read the quota from the deployment, or alert on how much of it you use.
+Speed stays the same. The buckets still give each task 50,000 TPM, so the pipeline uses about 40% of the new quota, and 429s almost stop. It looks healthy, but it leaves more than half of the paid capacity unused, like the second war story.
+
+Read the quota from the deployment, or alert on how much of it you use.
 
 </details>
 
@@ -710,7 +756,9 @@ You do not need prices to decide this. You need ratios. OmniRetail's illustrativ
 | Cluster hours per day | 14 to 30 | about 1.5, mostly the diff | |
 | Field merges for price and stock | 0 (prices went in the text) | about 70,000 | cheap, no model call |
 
-To turn tokens into money, multiply by your agreed price per million tokens. Then add cluster time at your DBU (Databricks billing unit) and VM rates. In the story, Swati's illustrative figure falls from about **$6,500 a month** to about **$400**. Most of that is now cluster time for the comparison, not tokens. The $6,100 saved appears again as one line of the $60K cost cuts in [Chapter 8](#de-quality-governance).
+To turn tokens into money, multiply by your agreed price per million tokens. Then add cluster time at your DBU (Databricks billing unit) and VM rates. In the story, Swati's illustrative figure falls from about **$6,500 a month** to about **$400**.
+
+Most of that is now cluster time for the comparison, not tokens. The $6,100 saved appears again as one line of the $60K cost cuts in [Chapter 8](#de-quality-governance).
 
 Watch out for two cost traps:
 
@@ -723,7 +771,9 @@ Watch out for two cost traps:
 
 <details><summary>Answer</summary>
 
-Price changes cost **zero** tokens, because they are field merges. Description edits on 2% of about 400,000 products is about 8,000 products. If each edit changes one or two chunks of a product, that is about 8,000 to 16,000 chunks. At about 350 tokens each, that is 3 to 6 million tokens before cache hits. This is about the same as a normal day today. The old design used 840 million.
+Price changes cost **zero** tokens, because they are field merges. Description edits on 2% of about 400,000 products is about 8,000 products. If each edit changes one or two chunks of a product, that is about 8,000 to 16,000 chunks.
+
+At about 350 tokens each, that is 3 to 6 million tokens before cache hits. This is about the same as a normal day today. The old design used 840 million.
 
 </details>
 
@@ -784,7 +834,9 @@ Qdrant and Pinecone work the same way: upsert by ID, delete by ID or filter. The
 
 **In plain English:** say how old each kind of information is allowed to be. Measure from the moment the source changes to the moment a search can see it.
 
-**An everyday example:** a station's departure board and the printed timetable. Nobody minds if the timetable is a season old. Everyone minds if the board is two minutes wrong. Where this comparison fails: passengers can see that a train is late. Nobody sees an old index until a customer takes a screenshot. That is why the canary (test product) exists.
+**An everyday example:** a station's departure board and the printed timetable. Nobody minds if the timetable is a season old. Everyone minds if the board is two minutes wrong.
+
+Where this comparison fails: passengers can see that a train is late. Nobody sees an old index until a customer takes a screenshot. That is why the canary (test product) exists.
 
 "The index should be fresh" is not a requirement. A freshness SLA names an **attribute**, a **delay** and a **percentile**. For example: "99% of price changes are visible in search results within 5 minutes of the source commit". Different attributes need different promises, because the cost of meeting them is very different.
 
@@ -840,7 +892,9 @@ At 14:00:05 the canary job sets the hidden product's price to 100.00. (The SQL a
 
 **In plain English:** now and then, compare the whole index with what it should contain, and fix the differences. Small errors build up in places the incremental logic never looks.
 
-Every incremental pipeline drifts (slowly gets things wrong). Causes include a 207 nobody handled, a failed registry update, a manual fix in the portal, or last month's chunker bug. Incremental logic only looks at what changed, so it never sees these. You need a separate job that **compares the whole index with the whole truth** and repairs the difference.
+Every incremental pipeline drifts (slowly gets things wrong). Causes include a 207 nobody handled, a failed registry update, a manual fix in the portal, or last month's chunker bug. Incremental logic only looks at what changed, so it never sees these.
+
+You need a separate job that **compares the whole index with the whole truth** and repairs the difference.
 
 There are three levels of comparison, run at different times:
 
@@ -850,7 +904,11 @@ There are three levels of comparison, run at different times:
 | Keys and hashes | the full set of `(chunk_id, content_hash, source_version)` in the index vs the registry and silver | nightly | pages through the whole index |
 | Content sample | for a random 0.1% of documents, re-chunk from silver and compare text and vector model | weekly | small |
 
-Reading every key from Azure AI Search needs care. Paging deep with `skip` has a limit. So page with a **range filter on a sortable field** instead. OmniRetail's index has `product_id` as a filterable, sortable number. The reconciliation job runs one query stream for each range of product IDs, in parallel from Spark. `select` asks only for the key, hash and version. Check the current paging limits in the docs before you choose the range sizes.
+Reading every key from Azure AI Search needs care. Paging deep with `skip` has a limit. So page with a **range filter on a sortable field** instead.
+
+OmniRetail's index has `product_id` as a filterable, sortable number. The reconciliation job runs one query stream for each range of product IDs, in parallel from Spark. `select` asks only for the key, hash and version.
+
+Check the current paging limits in the docs before you choose the range sizes.
 
 ```mermaid
 flowchart TB
@@ -889,7 +947,9 @@ All later runs are compared with this starting point. The target is fewer than 1
 
 <details><summary>Answer</summary>
 
-Yes, even with no page. 900 orphans in one category is not random drift. It is a pattern. Maybe a chunker change made that category's descriptions shorter, or a delete path failed for one data feed. The limit decides when to wake someone, not when to look. Alert when errors gather in one place, not only on the total.
+Yes, even with no page. 900 orphans in one category is not random drift. It is a pattern. Maybe a chunker change made that category's descriptions shorter, or a delete path failed for one data feed.
+
+The limit decides when to wake someone, not when to look. Alert when errors gather in one place, not only on the total.
 
 </details>
 
@@ -897,9 +957,13 @@ Yes, even with no page. 900 orphans in one category is not random drift. It is a
 
 **In plain English:** build the new index next to the old one, fill it, and keep both up to date. Test the new one. Then switch the chatbot with one setting, and keep the old one ready.
 
-**An everyday example:** you build a new bridge next to the old one. Cars keep using the old bridge while the new one is built and tested. On the day, you move the traffic cones. The old bridge stays for a week in case something cracks. Where this comparison fails: each car uses one bridge only, but both indexes must receive the same changes. The dual-write period (writing to both) does that.
+**An everyday example:** you build a new bridge next to the old one. Cars keep using the old bridge while the new one is built and tested. On the day, you move the traffic cones.
 
-`products-v1` had to go. It had prices in the text, IDs based on position, no versions, and `text-embedding-ada-002` vectors, which cannot be converted to another model. So you build **`products-v2`** next to it and switch. This is called blue-green (old and new side by side). You change four things at once, because each needs a rebuild anyway:
+The old bridge stays for a week in case something cracks. Where this comparison fails: each car uses one bridge only, but both indexes must receive the same changes. The dual-write period (writing to both) does that.
+
+`products-v1` had to go. It had prices in the text, IDs based on position, no versions, and `text-embedding-ada-002` vectors, which cannot be converted to another model. So you build **`products-v2`** next to it and switch.
+
+This is called blue-green (old and new side by side). You change four things at once, because each needs a rebuild anyway:
 
 - **Model:** `text-embedding-3-large`, shortened to 1,024 dimensions with the `dimensions` parameter. It goes in a `Collection(Edm.Single)` field with HNSW and cosine. Making vectors smaller with scalar or binary quantisation is a search-quality choice for the RAG track. OmniRetail started without it and tested it later.
 - **Keys:** chunk IDs based on structure (`10452-description-1`), not position.
@@ -969,7 +1033,9 @@ gantt
 
 <details><summary>Answer</summary>
 
-No. The backfill embeds silver as it was at `V0`. The relaunch arrives later as CDF changes. The catch-up phase replays the CDF from `V0` and embeds only those changed chunks into v2, with the version check. Starting again would waste the night you already spent. That is why the phases are "backfill to a version, then replay", not "copy whatever is there".
+No. The backfill embeds silver as it was at `V0`. The relaunch arrives later as CDF changes.
+
+The catch-up phase replays the CDF from `V0` and embeds only those changed chunks into v2, with the version check. Starting again would waste the night you already spent. That is why the phases are "backfill to a version, then replay", not "copy whatever is there".
 
 </details>
 
@@ -1072,7 +1138,9 @@ Here is the pipeline in small parts, from the change feed to the nightly check.
 > [!CAUTION]
 > A late backfill task can bring back deleted content. Make every write path check the version.
 
-Here is the month-6 pipeline, cut down to the parts that teach. It runs as a Lakeflow Job with Unity Catalog. It signs in with the managed identity (an Azure identity with no password) on the Databricks access connector, set up as a Unity Catalog **service credential**. There are no API keys ([Managed identities and Key Vault](#sec-managed-identity)).
+Here is the month-6 pipeline, cut down to the parts that teach. It runs as a Lakeflow Job with Unity Catalog. It signs in with the managed identity (an Azure identity with no password) on the Databricks access connector, set up as a Unity Catalog **service credential**.
+
+There are no API keys ([Managed identities and Key Vault](#sec-managed-identity)).
 
 ### 1. Spark SQL: Change Data Feed, the registry and the cache
 
@@ -1433,7 +1501,9 @@ Each micro-batch pushes in a fixed order:
 2. then field merges for every chunk of the changed products (so a new chunk gets its price seconds after it arrives),
 3. then deletes.
 
-The results come back as a DataFrame. Only rows with `outcome = 'ok'` (or `gone` for merges and deletes) update the registry, with a Delta `MERGE` on `(index_name, chunk_id)`. The index is written first and the registry second. If something fails between them, the registry is *behind* the index. The next run or reconciliation repairs that by pushing the same document again. The other order would let the registry claim a write that never happened.
+The results come back as a DataFrame. Only rows with `outcome = 'ok'` (or `gone` for merges and deletes) update the registry, with a Delta `MERGE` on `(index_name, chunk_id)`. The index is written first and the registry second.
+
+If something fails between them, the registry is *behind* the index. The next run or reconciliation repairs that by pushing the same document again. The other order would let the registry claim a write that never happened.
 
 ### 6. The products-v2 index definition (REST, 2026-10-01)
 
@@ -1632,7 +1702,9 @@ SET    price_usd  = 100.00 + DATEPART(MINUTE, SYSUTCDATETIME()) / 100.0,
 WHERE  product_id = 999999001;              -- hidden canary, excluded from every customer filter
 ```
 
-A second canary edits the hidden product's description once an hour. This tests the slower path (chunking, hashing and embedding) against its 60-minute SLA. The probe queries `products-v2` with `filter=product_id eq 999999001` and `select=price_usd` every 10 seconds until the new value appears. It sends the seconds taken to Log Analytics as `vector_freshness_seconds`. The alert fires when the 15-minute p99 is over 300 seconds. If the canary is late but every component looks healthy, first check the gaps between components.
+A second canary edits the hidden product's description once an hour. This tests the slower path (chunking, hashing and embedding) against its 60-minute SLA. The probe queries `products-v2` with `filter=product_id eq 999999001` and `select=price_usd` every 10 seconds until the new value appears.
+
+It sends the seconds taken to Log Analytics as `vector_freshness_seconds`. The alert fires when the 15-minute p99 is over 300 seconds. If the canary is late but every component looks healthy, first check the gaps between components.
 
 ### Production checklist
 
@@ -1668,11 +1740,15 @@ More vector-sync scenarios are in [Interview bank · Tier 3](#de-interview-tier3
 
 **Q1. Your RAG chatbot quotes stale prices and the team wants to re-embed hourly instead of nightly. What do you say?**
 
-Faster embedding only hides the problem and multiplies the cost. Price is a fact that changes often, not meaning. So take it out of the embedded text. Make it a filterable field that `merge` updates within minutes, fed by silver's Change Data Feed, with no embedding call. Get money values from the pricing system with a tool. Then add content hashing, so text edits only embed changed chunks, and a canary to measure freshness end to end.
+Faster embedding only hides the problem and multiplies the cost. Price is a fact that changes often, not meaning. So take it out of the embedded text.
+
+Make it a filterable field that `merge` updates within minutes, fed by silver's Change Data Feed, with no embedding call. Get money values from the pricing system with a tool. Then add content hashing, so text edits only embed changed chunks, and a canary to measure freshness end to end.
 
 **Q2. How do you make sure deleted products disappear from a vector index?**
 
-Treat a delete as an event, not as something missing. Silver keeps a tombstone: a soft-delete flag, or a real delete that shows in the Change Data Feed. The vector job turns it into `delete` actions for every chunk ID the registry lists for that product. The registry keeps the tombstone with its version, so a late upsert cannot bring it back. I also:
+Treat a delete as an event, not as something missing. Silver keeps a tombstone: a soft-delete flag, or a real delete that shows in the Change Data Feed. The vector job turns it into `delete` actions for every chunk ID the registry lists for that product.
+
+The registry keeps the tombstone with its version, so a late upsert cannot bring it back. I also:
 
 - delete orphaned chunks when a live product's text gets shorter,
 - use `merge`, not `mergeOrUpload`, for field updates, so a price change cannot create a deleted document again,
@@ -1682,7 +1758,11 @@ Recalls get a shorter SLA and their own canary.
 
 **Q3. Thirty-two Spark tasks are calling one embedding deployment and you're drowning in 429s. Walk me through the fix.**
 
-The cause is too many tasks at once, with no coordination, all retrying together. I fix the number of tasks with `repartition(n)`. Each task gets token and request buckets sized to `quota x 0.8 / n`, created once per task in an iterator pandas UDF. On a 429 I follow `retry-after-ms`, back off with full jitter, cut that worker's speed by about 20%, and recover slowly (AIMD). I turn SDK retries off. Failed batches go to a retry table, because a Spark task retry embeds the whole partition again. A shared deployment also gets a token-limit gate in API Management. But first, I add content hashing, so most chunks never reach the API.
+The cause is too many tasks at once, with no coordination, all retrying together. I fix the number of tasks with `repartition(n)`. Each task gets token and request buckets sized to `quota x 0.8 / n`, created once per task in an iterator pandas UDF.
+
+On a 429 I follow `retry-after-ms`, back off with full jitter, cut that worker's speed by about 20%, and recover slowly (AIMD). I turn SDK retries off. Failed batches go to a retry table, because a Spark task retry embeds the whole partition again.
+
+A shared deployment also gets a token-limit gate in API Management. But first, I add content hashing, so most chunks never reach the API.
 
 **Q4. You need to move from ada-002 to text-embedding-3-large. How?**
 

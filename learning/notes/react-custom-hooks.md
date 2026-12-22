@@ -165,7 +165,9 @@ The two rules, from react.dev:
 
 (`use()`, from React 19, is the one exception to rule 1. You can call it inside conditions and loops. You still must call it from a component or hook.)
 
-The rules make sense when you see where React keeps hook state. Every component on screen has a **fiber** ([Chapter 1](#react-how-it-works)). The fiber keeps a simple **list of hook slots** (cells), in the order the hooks were called. React does not know hook names. It knows each hook only by its **position**: "the first hook call gets cell 1, the second gets cell 2".
+The rules make sense when you see where React keeps hook state. Every component on screen has a **fiber** ([Chapter 1](#react-how-it-works)). The fiber keeps a simple **list of hook slots** (cells), in the order the hooks were called.
+
+React does not know hook names. It knows each hook only by its **position**: "the first hook call gets cell 1, the second gets cell 2".
 
 Here is the search panel's fiber after its first render:
 
@@ -199,7 +201,9 @@ if (isSignedIn) {
 const debounced = useDebounce(text, 300);
 ```
 
-When Kunal signs out, the `useLocalStorage` calls are skipped, and every hook after them moves up. The `useState` inside `useDebounce` gets the cell that belonged to `useLocalStorage`. Wrong data goes to the wrong hook. React notices the mismatch. It throws errors like "Rendered fewer hooks than expected", or warns that it "detected a change in the order of Hooks".
+When Kunal signs out, the `useLocalStorage` calls are skipped, and every hook after them moves up. The `useState` inside `useDebounce` gets the cell that belonged to `useLocalStorage`. Wrong data goes to the wrong hook.
+
+React notices the mismatch. It throws errors like "Rendered fewer hooks than expected", or warns that it "detected a change in the order of Hooks".
 
 Here is the shift, cell by cell:
 
@@ -223,7 +227,9 @@ flowchart LR
 **The everyday analogy:** a **coat check with numbers but no names**. You get coat number 2 because you were second in line. If someone ahead of you leaves the line one day, everyone behind gets the wrong coat.
 Where the analogy stops working: a coat check might notice a wrong coat. React notices only when the **number** of hooks changes. If two hooks swap places and store the same kind of value, you get wrong data with no error.
 
-**Why did React not use names or keys?** The React team explained this when hooks came out (Dan Abramov's "Why Do React Hooks Rely on Call Order?"). Names would clash. Two custom hooks might both use a state called `"value"`. One component might call `useDebounce` twice. You would need a naming system, and hooks calling hooks would make it harder. With call order, any hook can call any other hook any number of times, with no names.
+**Why did React not use names or keys?** The React team explained this when hooks came out (Dan Abramov's "Why Do React Hooks Rely on Call Order?"). Names would clash. Two custom hooks might both use a state called `"value"`.
+
+One component might call `useDebounce` twice. You would need a naming system, and hooks calling hooks would make it harder. With call order, any hook can call any other hook any number of times, with no names.
 
 The `react-hooks/rules-of-hooks` lint rule (an automatic code check) finds mistakes. Keep it at error level.
 
@@ -564,7 +570,9 @@ function usePrevious<T>(value: T) {
 }
 ```
 
-It mostly works, but it **reads a ref during render**, which the Rules of React do not allow. Refs are not part of the render snapshot. So with concurrent rendering or the React Compiler, the result can be wrong or old. It also returns "the value from the previous **render**". That is often the same as the current value, because any other render updates it.
+It mostly works, but it **reads a ref during render**, which the Rules of React do not allow. Refs are not part of the render snapshot. So with concurrent rendering or the React Compiler, the result can be wrong or old.
+
+It also returns "the value from the previous **render**". That is often the same as the current value, because any other render updates it.
 
 The correct version keeps the last two **different** values in state and updates them during render when the value changes. React documents this as "adjust state while rendering". React runs the component again at once with the new state, before it renders the children. The production code below uses it.
 
@@ -811,7 +819,9 @@ This section shows the finished hooks, with their tests. Read the one you need, 
 > [!TIP]
 > Make a hook only when it hides state logic that you would otherwise copy. A plain function is fine for the rest.
 
-TypeScript in strict mode, for PulseStream Web's Vite + React 19.3 SPA. General hooks live in `src/hooks/`. Feature hooks live next to their feature. Components are functions with named exports, typed props and default parameter values (no `React.FC`; [Chapter 2](#react-components) explains why). The React Compiler is not on yet (that is [Chapter 11](#react-performance)), so these hooks memoise their returned functions by hand.
+TypeScript in strict mode, for PulseStream Web's Vite + React 19.3 SPA. General hooks live in `src/hooks/`. Feature hooks live next to their feature.
+
+Components are functions with named exports, typed props and default parameter values (no `React.FC`; [Chapter 2](#react-components) explains why). The React Compiler is not on yet (that is [Chapter 11](#react-performance)), so these hooks memoise their returned functions by hand.
 
 Timers use the global `setTimeout` with `ReturnType<typeof setTimeout>`. This type-checks whether or not Node's types are also loaded.
 

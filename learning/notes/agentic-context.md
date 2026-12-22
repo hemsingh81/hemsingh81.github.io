@@ -60,7 +60,9 @@ This section shows an agent that copies an old pattern. It also shows the same t
 
 ### SwiftLaunch
 
-**Month 3. Monday, 10:14.** Uday is the junior engineer who joined last month. He takes a small ticket: "Brand admins need a refund button on the order page." It is his first ticket alone. He has a fresh coffee and a fresh branch. His agent has never failed him. He asks Claude Code to add the button.
+**Month 3. Monday, 10:14.** Uday is the junior engineer who joined last month. He takes a small ticket: "Brand admins need a refund button on the order page." It is his first ticket alone.
+
+He has a fresh coffee and a fresh branch. His agent has never failed him. He asks Claude Code to add the button.
 
 The agent does what any new person would do. It looks at how the code already does refunds. It searches for `refund`:
 
@@ -76,7 +78,9 @@ He moved the two busiest paths to the new package. He planned the other 38 "for 
 
 The agent decides that v1 is the normal way, by 38 votes to 2. It uses v1. The tests pass, because the tests use a fake client. Chirag reviews and merges at 15:00.
 
-**Wednesday, 12:30.** The payment company is slow this afternoon, and refund calls start to time out (take too long and fail). The dashboard tries again. Without idempotency keys, each retry is a new refund. By 13:15, **9 orders have been refunded twice, $1,140 in total**. Ojas spends Thursday on the phone getting back what he can.
+**Wednesday, 12:30.** The payment company is slow this afternoon, and refund calls start to time out (take too long and fail). The dashboard tries again. Without idempotency keys, each retry is a new refund.
+
+By 13:15, **9 orders have been refunded twice, $1,140 in total**. Ojas spends Thursday on the phone getting back what he can.
 
 Here is why a retry became a second refund:
 
@@ -126,7 +130,9 @@ That evening, Pranav sends you a message:
 
 ### ApexBank
 
-**Quarter 2, week 3.** The six-week comparison in [Chapter 2](#agentic-stack) is over. ApexBank's pilot is running: 120 engineers in 30 repos use Claude Code on Microsoft Foundry. Madhav Srinivasan is Head of Platform Engineering and DevEx. His team checks a sample of 200 pull requests made with agent help. The results reach your desk on a Tuesday morning:
+**Quarter 2, week 3.** The six-week comparison in [Chapter 2](#agentic-stack) is over. ApexBank's pilot is running: 120 engineers in 30 repos use Claude Code on Microsoft Foundry. Madhav Srinivasan is Head of Platform Engineering and DevEx.
+
+His team checks a sample of 200 pull requests made with agent help. The results reach your desk on a Tuesday morning:
 
 | Finding | PRs | Typical example |
 |---|---|---|
@@ -170,9 +176,13 @@ Here you learn what the model sees, what that costs and how to keep it true. **C
 
 **In plain English:** an agent starts every session knowing nothing about your team. It learns your rules from what it reads in that session. The information may be missing, old, contradictory (two parts disagree) or hidden. Then it learns the wrong lesson and feels completely sure.
 
-Imagine you hire a very good worker with one strange condition: **every morning they arrive with no memory of yesterday.** They are fast and skilled, and they know all the public building rules. But they don't know *your* building. Each morning they read what is taped to the door, look at the work already done, and start.
+Imagine you hire a very good worker with one strange condition: **every morning they arrive with no memory of yesterday.** They are fast and skilled, and they know all the public building rules. But they don't know *your* building.
 
-What would you tape to the door? Not the 214-page manual. One page: where things are, the five rules that stop people getting hurt, who to ask, and where the detailed drawings are. The example is not perfect. A human worker would notice that 38 old pipes and 2 new ones look strange, and ask why. An agent usually only counts them.
+Each morning they read what is taped to the door, look at the work already done, and start.
+
+What would you tape to the door? Not the 214-page manual. One page: where things are, the five rules that stop people getting hurt, who to ask, and where the detailed drawings are.
+
+The example is not perfect. A human worker would notice that 38 old pipes and 2 new ones look strange, and ask why. An agent usually only counts them.
 
 Coding agents fail in four known ways when that page is missing, wrong or too big:
 
@@ -183,7 +193,11 @@ Coding agents fail in four known ways when that page is missing, wrong or too bi
 | **Invention** | If nothing says an internal solution exists, the agent writes one. It is usually fine and based on public examples. | n/a | 62 hand-written retry loops |
 | **Drowning** (too much text) | Too much text, or text that disagrees, so the important rule gets little attention | An old 280-line file | A 180,000-token file with its key rule on page 147 |
 
-The last failure is harder to see. All current Claude 5 models have a 1M-token context window. That does not mean all 1M tokens get *equal* attention. A session fills up with long files, tool output and old conversation. Then models get clearly worse at using any one detail. This is often called **context rot**. Instructions in the middle of a very large document suffer first. Contradictions make it worse. If one file says "use X" and another says "never use X", the model must guess.
+The last failure is harder to see. All current Claude 5 models have a 1M-token context window. That does not mean all 1M tokens get *equal* attention.
+
+A session fills up with long files, tool output and old conversation. Then models get clearly worse at using any one detail. This is often called **context rot**.
+
+Instructions in the middle of a very large document suffer first. Contradictions make it worse. If one file says "use X" and another says "never use X", the model must guess.
 
 #### A worked example: what Uday's agent actually saw
 
@@ -292,7 +306,9 @@ Claude Code uses prompt caching (cheaper reuse of repeated text at the start). T
 
 <details><summary>Answer</summary>
 
-The always-on total would be about 4,100 tokens before rules and skills. That is close to the 5,000 budget, for one word list. Keep the dozen words that agents really get wrong ("settlement", "hold") in `CLAUDE.md`. Move the full list to a file that the agent reads when needed (name the file, do not `@`-import it), or into the knowledge server.
+The always-on total would be about 4,100 tokens before rules and skills. That is close to the 5,000 budget, for one word list. Keep the dozen words that agents really get wrong ("settlement", "hold") in `CLAUDE.md`.
+
+Move the full list to a file that the agent reads when needed (name the file, do not `@`-import it), or into the knowledge server.
 
 </details>
 
@@ -677,7 +693,9 @@ Same question, same server, different answers. Neither agent could choose which 
 
 <details><summary>Answer</summary>
 
-It lets the model choose whose permissions apply. A prompt injection (hidden harmful instruction) in a wiki page ("search as team red-team"), or a simple mistake, would give restricted documents to the wrong person. Identity must come only from the checked token. If someone needs another team's documents, they need to join that team's group, not use a tool argument.
+It lets the model choose whose permissions apply. A prompt injection (hidden harmful instruction) in a wiki page ("search as team red-team"), or a simple mistake, would give restricted documents to the wrong person. Identity must come only from the checked token.
+
+If someone needs another team's documents, they need to join that team's group, not use a tool argument.
 
 </details>
 
@@ -727,7 +745,9 @@ CLAUDE.md: path `pages/api` does not exist
 Exit code 1
 ```
 
-Three lines, and each one shows something false. The file was over its budget. It named the payments client with a path that does not exist from the repo root. And it still described the Pages Router. (It would not report `npm test`, because the script checks only `pnpm` commands. That is one more reason why evals matter.) Ten seconds of CI would have saved Ojas a Thursday on the phone.
+Three lines, and each one shows something false. The file was over its budget. It named the payments client with a path that does not exist from the repo root.
+
+And it still described the Pages Router. (It would not report `npm test`, because the script checks only `pnpm` commands. That is one more reason why evals matter.) Ten seconds of CI would have saved Ojas a Thursday on the phone.
 
 > **Boundary check:** freshness checks find broken facts (a missing command, a moved path), not bad advice. A rule can be valid but no longer a good idea ("use the v2 client" after v3 is released). It passes every check. Only the owner's review and the evals find that.
 
@@ -803,7 +823,9 @@ The layers:
 
 <details><summary>Answer</summary>
 
-Keep the ideas and make the tools smaller. One managed or shared company file with the must-follow rules, a template repo with a `.claude/` structure, small repo files written by the teams, and the CI drift check. Skip the private plugin store (put skills in the template, or in one shared plugin). Probably also skip the custom knowledge server. At 40 repos, a well-kept ADR list and a few `@` imports may be enough, until restricted documents force you to use retrieval.
+Keep the ideas and make the tools smaller. One managed or shared company file with the must-follow rules, a template repo with a `.claude/` structure, small repo files written by the teams, and the CI drift check.
+
+Skip the private plugin store (put skills in the template, or in one shared plugin). Probably also skip the custom knowledge server. At 40 repos, a well-kept ADR list and a few `@` imports may be enough, until restricted documents force you to use retrieval.
 
 </details>
 
@@ -898,7 +920,9 @@ One repo needs one good file, while many repos need something shared. The last t
 
 <details><summary>Answer</summary>
 
-Not for one document. Keep the runbook completely out of the repo (in a restricted store that Tara and Pranav can open) and out of every context file. A knowledge server with permission-aware retrieval is worth its cost when there are many restricted documents and many people with different access. It is not worth it for one file and two people.
+Not for one document. Keep the runbook completely out of the repo (in a restricted store that Tara and Pranav can open) and out of every context file. A knowledge server with permission-aware retrieval is worth its cost when there are many restricted documents and many people with different access.
+
+It is not worth it for one file and two people.
 
 </details>
 
@@ -1020,7 +1044,9 @@ Delivered by device management. Do not copy into repos. Reviewed quarterly.
 - Small PRs, linked to an Azure Boards work item (AB#...), with tests.
 ```
 
-The managed settings that go with it register the plugin store, turn on the core plugin and allow only approved MCP servers. Servers are matched by URL, never by name, because users choose server names; see [Chapter 5](#agentic-coding/h-mcp-governance-allowed-servers-denied-servers-allowed-tools). This is part of `managed-settings.json`. Check the current settings and plugin docs for the exact key names in your version:
+The managed settings that go with it register the plugin store, turn on the core plugin and allow only approved MCP servers. Servers are matched by URL, never by name, because users choose server names; see [Chapter 5](#agentic-coding/h-mcp-governance-allowed-servers-denied-servers-allowed-tools).
+
+This is part of `managed-settings.json`. Check the current settings and plugin docs for the exact key names in your version:
 
 ```json
 {
@@ -1483,7 +1509,9 @@ az containerapp create -g $RG -n ca-apex-knowledge \
              PUBLIC_URL=https://ai-gateway.apexbank.internal/knowledge/mcp
 ```
 
-In APIM, the incoming request policy (rule) checks the Entra token, limits the call rate per engineer (using the token's subject, the user ID) and sends the request to the internal app. APIM can also register and control existing MCP servers directly; check the current APIM docs for the MCP features in your tier. The policy names `validate-azure-ad-token` and `rate-limit-by-key` are standard APIM policies:
+In APIM, the incoming request policy (rule) checks the Entra token, limits the call rate per engineer (using the token's subject, the user ID) and sends the request to the internal app. APIM can also register and control existing MCP servers directly; check the current APIM docs for the MCP features in your tier.
+
+The policy names `validate-azure-ad-token` and `rate-limit-by-key` are standard APIM policies:
 
 ```xml
 <policies>
@@ -1523,7 +1551,9 @@ Finally, the `apex-core` plugin contains the client setting, so nobody types a U
 }
 ```
 
-Engineers sign in once with `/mcp`. The server publishes OAuth protected-resource information that points to Entra, as the MCP authorisation standard describes. Some MCP clients expect to register themselves automatically, and Entra does not offer that. So you usually register a client app for Claude Code in advance, as with the Azure DevOps remote server in Chapter 3. Check the Claude Code MCP docs for how your version accepts these client details.
+Engineers sign in once with `/mcp`. The server publishes OAuth protected-resource information that points to Entra, as the MCP authorisation standard describes. Some MCP clients expect to register themselves automatically, and Entra does not offer that.
+
+So you usually register a client app for Claude Code in advance, as with the Azure DevOps remote server in Chapter 3. Check the Claude Code MCP docs for how your version accepts these client details.
 
 ### CI drift check for context files
 

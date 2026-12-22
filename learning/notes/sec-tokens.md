@@ -62,7 +62,9 @@ This story shows what happens when a token is only decoded and never verified. I
 
 ### Week 1, Monday, 10:20: "it decodes fine"
 
-At 10:20 the tester sends a message to the security channel. It is a screenshot of another merchant's revenue, refund rate and top ten customers. Under it is one line. "Your reporting API believes anything I write in the token. Do you want to see how?" Usha reads it twice. Then she sends it to you without a word.
+At 10:20 the tester sends a message to the security channel. It is a screenshot of another merchant's revenue, refund rate and top ten customers. Under it is one line.
+
+"Your reporting API believes anything I write in the token. Do you want to see how?" Usha reads it twice. Then she sends it to you without a word.
 
 VaultPay has just hired an external penetration tester (a person who attacks systems with permission). The job is an early check before the SOC 2 Type II observation window starts. Usha Raman, the compliance and audit manager, has booked the tester for three days. By Monday mid-morning there is already one finding.
 
@@ -96,17 +98,23 @@ The commit message said "tested with jwt.io, decodes fine". It did decode fine. 
 
 ### Wednesday, 15:05: the token that outlived its owner
 
-Two days later, Mukund Saran, the CISO, is reading access logs for the SOC 2 evidence pack. He finds something strange. A support engineer left VaultPay last Friday. HR raised the leaver ticket. Aniket Pawar, the identity engineer, disabled the account in Microsoft Entra ID within the hour. According to the rules, access was removed the same day.
+Two days later, Mukund Saran, the CISO, is reading access logs for the SOC 2 evidence pack. He finds something strange. A support engineer left VaultPay last Friday.
+
+HR raised the leaver ticket. Aniket Pawar, the identity engineer, disabled the account in Microsoft Entra ID within the hour. According to the rules, access was removed the same day.
 
 But the logs show calls to the support console API with that engineer's identity on Saturday afternoon. They came from a home IP address that VaultPay has never seen.
 
-The support console does not use Entra tokens. It uses tokens from `vp-auth`. This is a small token service that VaultPay's first engineers built four years ago, before anyone knew about Entra External ID. `vp-auth` creates JWTs that last **30 days**. It signs them with **HS256** and one shared secret. All of VaultPay's 20 services have a copy of that secret in their `appsettings.json`, so every service can check tokens.
+The support console does not use Entra tokens. It uses tokens from `vp-auth`. This is a small token service that VaultPay's first engineers built four years ago, before anyone knew about Entra External ID.
+
+`vp-auth` creates JWTs that last **30 days**. It signs them with **HS256** and one shared secret. All of VaultPay's 20 services have a copy of that secret in their `appsettings.json`, so every service can check tokens.
 
 This also means that every service can *create* them.
 
 Disabling the Entra account stopped new sign-ins. It did nothing to a `vp-auth` token that already existed. No service ever asks anyone if a token is still wanted. They check the signature and the `exp` (expiry) claim. The `exp` claim said the token was valid for 24 more days.
 
-The investigation takes a day. The engineer who left did nothing wrong. Three weeks earlier, they had pasted a full `Authorization` header into a support ticket to show a colleague a bug. Someone exported the ticket into a shared spreadsheet for troubleshooting. A person outside the company had access to that spreadsheet. That person found a working key to VaultPay's support console and tried it.
+The investigation takes a day. The engineer who left did nothing wrong. Three weeks earlier, they had pasted a full `Authorization` header into a support ticket to show a colleague a bug.
+
+Someone exported the ticket into a shared spreadsheet for troubleshooting. A person outside the company had access to that spreadsheet. That person found a working key to VaultPay's support console and tried it.
 
 Usha says it clearly in the Thursday stand-up:
 
@@ -242,7 +250,11 @@ sequenceDiagram
 | If stolen | Cookie theft. `HttpOnly` and `SameSite` reduce the risk | Token theft, often through XSS if JavaScript can reach the token |
 | Best for | A browser talking to its own backend | Service-to-service calls and APIs used by many clients |
 
-Today the usual answer is to use *both*. There is a session cookie between the browser and its own backend, and tokens from the backend to the APIs. Think of a theatre cloakroom. Your ticket is useless to a thief after the attendant cancels the number. But a coat that you carry can be stolen and worn. This design is the **BFF pattern**, and [Chapter 2](#sec-oauth-flows) has a full section on it. To see how sessions work across many stateless servers, see [session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers).
+Today the usual answer is to use *both*. There is a session cookie between the browser and its own backend, and tokens from the backend to the APIs. Think of a theatre cloakroom.
+
+Your ticket is useless to a thief after the attendant cancels the number. But a coat that you carry can be stolen and worn. This design is the **BFF pattern**, and [Chapter 2](#sec-oauth-flows) has a full section on it.
+
+To see how sessions work across many stateless servers, see [session tokens across stateless servers](#sd-consistency/h-session-tokens-across-stateless-servers).
 
 **A worked example: the leaver, both ways.** The support engineer leaves at 17:00 on Friday.
 
@@ -385,7 +397,9 @@ A **JWE** (JSON Web Encryption, RFC 7516) is *encrypted*. Only the holder of the
 | Readable by any holder | Yes | No |
 | Typical use | Access and ID tokens | Tokens that must carry sensitive claims through parties you do not trust |
 
-In practice, **do not put sensitive data in tokens**. This is better than encrypting them. TLS already protects the token while it travels. With encryption, every consumer needs the key, and each one is a place where the key can leak. Entra ID's support for encrypting tokens is limited and only for some cases. Check the current docs before you design around it.
+In practice, **do not put sensitive data in tokens**. This is better than encrypting them. TLS already protects the token while it travels.
+
+With encryption, every consumer needs the key, and each one is a place where the key can leak. Entra ID's support for encrypting tokens is limited and only for some cases. Check the current docs before you design around it.
 
 ### Signing algorithms: who can check, and who can mint
 
@@ -399,7 +413,9 @@ The `alg` header names one of the algorithms from RFC 7518 (JWA). "Mint" means c
 | `ES256` | ECDSA on P-256 with SHA-256 | Smaller EC key pair | Anyone with the public key | Only the private-key holder |
 | `EdDSA` | Ed25519 | EC key pair | Same | Same |
 
-**HS256 is symmetric.** The same secret signs and verifies. That is fine when the issuer and the verifier are the *same* program, for example a server that signs its own anti-forgery tokens. It is dangerous when you share the secret with verifiers, because each verifier can now also create tokens. VaultPay's `vp-auth` shared one HS256 secret with 20 services. With any hacked service, any leaked `appsettings.json` or any developer laptop, someone could create a token for any user with any role.
+**HS256 is symmetric.** The same secret signs and verifies. That is fine when the issuer and the verifier are the *same* program, for example a server that signs its own anti-forgery tokens. It is dangerous when you share the secret with verifiers, because each verifier can now also create tokens.
+
+VaultPay's `vp-auth` shared one HS256 secret with 20 services. With any hacked service, any leaked `appsettings.json` or any developer laptop, someone could create a token for any user with any role.
 
 **RS256 and ES256 are asymmetric (two different keys).** Microsoft Entra ID signs with a private key that never leaves Microsoft. Your API checks with the matching public key, which everyone can see. If a public key is copied, nothing is lost. Entra ID signs access and ID tokens with **RS256**.
 
@@ -433,7 +449,9 @@ This fact has caused JWT bugs for ten years. The header that says *how to check*
 
 **Attack 1: `alg: none`.** RFC 7519 defines "unsecured JWTs" with `alg` set to `none` and an empty signature. A library that accepts any `alg` will accept `{"alg":"none"}`, plus any payload, plus an empty signature. Monday's tester did this.
 
-**Attack 2: key confusion (RS256 to HS256).** The API expects RS256 and has the issuer's *public* key. The attacker sets `alg` to `HS256` and signs the fake token with HMAC, using the **public key bytes as the HMAC secret**. A simple library sees `HS256`, takes "the key" it was given (the public key) and runs HMAC. The signature matches. The attacker never needed a secret, because the public key is public.
+**Attack 2: key confusion (RS256 to HS256).** The API expects RS256 and has the issuer's *public* key. The attacker sets `alg` to `HS256` and signs the fake token with HMAC, using the **public key bytes as the HMAC secret**.
+
+A simple library sees `HS256`, takes "the key" it was given (the public key) and runs HMAC. The signature matches. The attacker never needed a secret, because the public key is public.
 
 **Attack 3: keys given in the header.** The header parameters `jku` (JWK Set URL), `x5u` (certificate URL) and `jwk` (a key inside the header) let a token say "check me with *this* key". If the validator follows them, the attacker hosts their own key and signs with it.
 
@@ -535,7 +553,9 @@ A good validator follows these caching rules:
 - Limit these forced refreshes (for example, at most once every five minutes). If not, an attacker can send tokens with random `kid` values, and your API floods the identity provider with requests (denial of service).
 - If the refresh fails, keep the last good keys. Do not reject everyone.
 
-**A worked example: a key change, step by step.** Times are illustrative. On day 0 the JWKS gets `kid C` next to A and B. VaultPay's APIs load it at their next 12-hourly refresh, although nothing is signed with C yet. On day 7, Entra starts to sign with C. Every API already has it, so nobody notices. But an API started from a container image with key A fixed inside fails every request signed with C. That is the 02:00 Sunday war story below.
+**A worked example: a key change, step by step.** Times are illustrative. On day 0 the JWKS gets `kid C` next to A and B. VaultPay's APIs load it at their next 12-hourly refresh, although nothing is signed with C yet.
+
+On day 7, Entra starts to sign with C. Every API already has it, so nobody notices. But an API started from a container image with key A fixed inside fails every request signed with C. That is the 02:00 Sunday war story below.
 
 **Edge cases and exceptions:**
 
@@ -635,7 +655,9 @@ flowchart TD
 
 <details><summary>Answer</summary>
 
-The API does not separate **app-only** tokens from **delegated** user tokens. `roles` carries both app roles given to users and application permissions given to apps, so the attribute accepts both. For each endpoint, decide which token types are allowed. For "a human approves this payout", require a delegated token (check that `scp` exists, or `idtyp` is `user`). Take the user from `oid`, never from the body. If a job really needs to act for users, design that clearly, with its own permission and an audit log. Do not share the human permission.
+The API does not separate **app-only** tokens from **delegated** user tokens. `roles` carries both app roles given to users and application permissions given to apps, so the attribute accepts both. For each endpoint, decide which token types are allowed.
+
+For "a human approves this payout", require a delegated token (check that `scp` exists, or `idtyp` is `user`). Take the user from `oid`, never from the body. If a job really needs to act for users, design that clearly, with its own permission and an audit log. Do not share the human permission.
 
 </details>
 
@@ -661,7 +683,11 @@ This table gives three rules.
 2. **Clients must not read access tokens.** A client that parses access tokens breaks when the issuer changes the format. For example, only Microsoft Graph should validate Microsoft Graph access tokens. To know who is signed in, ask the API or use the ID token.
 3. **Refresh tokens are the most valuable.** A refresh token can create new access tokens for weeks. Where you store it decides most of your architecture. That is why [Chapter 2](#sec-oauth-flows) spends so long on the browser.
 
-**A worked example: a day in Sonal's mobile app.** At 08:00 a merchant's employee signs in. The app reads the ID token to show their name. It keeps the refresh token in the device's secure storage, and sends the access token to the receipts API. At about 09:15 the API answers 401 because the token has expired. The app uses the refresh token to get a new access token and a **new** refresh token, and tries again. The user sees nothing. At 17:30 the employee leaves the company. The leaver runbook (step list) revokes their sessions. The app's next refresh fails, so it signs them out.
+**A worked example: a day in Sonal's mobile app.** At 08:00 a merchant's employee signs in. The app reads the ID token to show their name. It keeps the refresh token in the device's secure storage, and sends the access token to the receipts API.
+
+At about 09:15 the API answers 401 because the token has expired. The app uses the refresh token to get a new access token and a **new** refresh token, and tries again. The user sees nothing.
+
+At 17:30 the employee leaves the company. The leaver runbook (step list) revokes their sessions. The app's next refresh fails, so it signs them out.
 
 **Edge cases and exceptions:**
 
@@ -702,7 +728,9 @@ For years, "a JWT access token" meant whatever each company decided. **RFC 9068*
 - carries authorisation in `scope`, and optionally `groups`, `roles` and `entitlements`;
 - must be validated with the steps you just learnt, plus the `typ` check.
 
-Microsoft Entra ID is older than the RFC and does not follow it exactly. It uses `typ: JWT`, `scp` instead of `scope`, and `azp` or `appid` instead of `client_id`. Libraries such as Microsoft.Identity.Web understand Entra's format. Your own validator may need to accept tokens from several issuers. Then use RFC 9068 as the goal and map each issuer to it. Check the current docs for each issuer's exact claim names.
+Microsoft Entra ID is older than the RFC and does not follow it exactly. It uses `typ: JWT`, `scp` instead of `scope`, and `azp` or `appid` instead of `client_id`. Libraries such as Microsoft.Identity.Web understand Entra's format.
+
+Your own validator may need to accept tokens from several issuers. Then use RFC 9068 as the goal and map each issuer to it. Check the current docs for each issuer's exact claim names.
 
 **In plain English:** RFC 9068 is a common format for access tokens, so an API can validate tokens from different companies in the same way. Think of a standard shipping label. The sender still decides what is in the box, but every depot can read the label.
 
@@ -743,7 +771,9 @@ A popular middle way is the **phantom token** pattern. The client on the interne
 
 **The everyday analogy:** a gift card. The card does not show its balance. The shop asks the card company every time. That is slower than cash, but the company can cancel a lost card immediately.
 
-**A worked example: what introspection would cost VaultPay.** The numbers are illustrative. One merchant page load causes about five internal calls. If each service introspects, that is five network calls to the authorisation server per page, a few milliseconds each. The authorisation server then carries the traffic of every service. If you introspect once at the gateway (the phantom token pattern), it is one call per page, and the internal JWT lives a minute or two.
+**A worked example: what introspection would cost VaultPay.** The numbers are illustrative. One merchant page load causes about five internal calls. If each service introspects, that is five network calls to the authorisation server per page, a few milliseconds each.
+
+The authorisation server then carries the traffic of every service. If you introspect once at the gateway (the phantom token pattern), it is one call per page, and the internal JWT lives a minute or two.
 
 **Edge cases and exceptions:**
 
@@ -760,7 +790,11 @@ There is no single fix. There are several layers of controls, and you choose how
 
 **Layer 1: short access-token lifetimes.** Entra ID access tokens last 60 to 90 minutes by default. Without other controls, that is the longest time a stolen access token works. VaultPay's `vp-auth` tokens lasted 30 days. That is about 480 times longer than the 90-minute worst case.
 
-**Layer 2: refresh-token control.** Short access tokens help only if you control refresh. Entra ID refresh tokens replace themselves on every use. You can also revoke all of a user's refresh tokens and session cookies at once. Microsoft Graph's `revokeSignInSessions` does that. Disabling an account, resetting a password and some risk events also cancel them. After revocation, the next refresh fails. So a stolen *access* token stops working at the end of its lifetime, and no new one can be created.
+**Layer 2: refresh-token control.** Short access tokens help only if you control refresh. Entra ID refresh tokens replace themselves on every use. You can also revoke all of a user's refresh tokens and session cookies at once.
+
+Microsoft Graph's `revokeSignInSessions` does that. Disabling an account, resetting a password and some risk events also cancel them. After revocation, the next refresh fails.
+
+So a stolen *access* token stops working at the end of its lifetime, and no new one can be created.
 
 **Layer 3: Continuous Access Evaluation (CAE).** CAE lets an API that supports it reject a token before `exp` when a serious event happens. These events are:
 
@@ -770,11 +804,19 @@ There is no single fix. There are several layers of controls, and you choose how
 - refresh tokens are revoked;
 - high user risk.
 
-Microsoft's own services, Exchange Online, SharePoint Online and Teams, plus Microsoft Graph for Conditional Access sync, support it. Because these APIs can reject tokens early, Entra ID gives **longer** tokens to clients that support CAE, up to 28 hours. It can take up to 15 minutes for an event to arrive, but IP-based location rules apply immediately. Only IP-based named locations are supported, and guest users are not. Using CAE-style revocation in *your own* APIs is more limited and more complex. Check the current docs before you promise it to an auditor.
+Microsoft's own services, Exchange Online, SharePoint Online and Teams, plus Microsoft Graph for Conditional Access sync, support it. Because these APIs can reject tokens early, Entra ID gives **longer** tokens to clients that support CAE, up to 28 hours.
 
-**Layer 4: your own deny list (block list).** For very high-risk actions, keep a small deny list by `oid` (the user was revoked at time T, so reject tokens with `iat` before T) or by `jti`. It is one check per request. So keep it very small, in memory, and updated by events, not by asking again and again.
+It can take up to 15 minutes for an event to arrive, but IP-based location rules apply immediately. Only IP-based named locations are supported, and guest users are not. Using CAE-style revocation in *your own* APIs is more limited and more complex.
 
-**Layer 5: step-up (extra sign-in) for dangerous actions.** Do not use a token created an hour ago to approve a £50,000 payout. Ask the user to authenticate again, for example with a recent MFA, for that one action. In Entra ID, you use a Conditional Access **authentication context** plus a claims challenge (the API asks for more proof). [Chapter 3](#sec-entra-authz) explains it.
+Check the current docs before you promise it to an auditor.
+
+**Layer 4: your own deny list (block list).** For very high-risk actions, keep a small deny list by `oid` (the user was revoked at time T, so reject tokens with `iat` before T) or by `jti`.
+
+It is one check per request. So keep it very small, in memory, and updated by events, not by asking again and again.
+
+**Layer 5: step-up (extra sign-in) for dangerous actions.** Do not use a token created an hour ago to approve a £50,000 payout. Ask the user to authenticate again, for example with a recent MFA, for that one action.
+
+In Entra ID, you use a Conditional Access **authentication context** plus a claims challenge (the API asks for more proof). [Chapter 3](#sec-entra-authz) explains it.
 
 ```mermaid
 stateDiagram-v2
@@ -852,9 +894,15 @@ Every token so far is a **bearer** token. It works like cash: whoever holds it c
 
 A **sender-constrained** token is more like a cheque written to a name. The API checks that the person who presents it can prove they are that name. There are two standard ways.
 
-**Mutual TLS-bound tokens (RFC 8705).** The client signs in to the token endpoint with a TLS client certificate. The access token carries a hash (fingerprint) of that certificate in a `cnf` (confirmation) claim. The API checks that the TLS connection that brings the token uses the same certificate. This is strong. But it needs client certificates everywhere, and TLS must end at a point where you can see the certificate. That is hard behind CDNs and gateways.
+**Mutual TLS-bound tokens (RFC 8705).** The client signs in to the token endpoint with a TLS client certificate. The access token carries a hash (fingerprint) of that certificate in a `cnf` (confirmation) claim. The API checks that the TLS connection that brings the token uses the same certificate.
 
-**DPoP, Demonstrating Proof of Possession (RFC 9449, September 2023).** The client creates its own key pair. Often the private key cannot be exported from the browser or the device's secure hardware. With every request, the client sends a short-life **DPoP proof**. This is a small JWT signed with its private key. It names the HTTP method and URL and includes a hash of the access token. The authorisation server ties the access token to the thumbprint (fingerprint) of the public key (`cnf.jkt`). A thief who steals the access token has no private key, so cannot make a valid proof.
+This is strong. But it needs client certificates everywhere, and TLS must end at a point where you can see the certificate. That is hard behind CDNs and gateways.
+
+**DPoP, Demonstrating Proof of Possession (RFC 9449, September 2023).** The client creates its own key pair. Often the private key cannot be exported from the browser or the device's secure hardware. With every request, the client sends a short-life **DPoP proof**.
+
+This is a small JWT signed with its private key. It names the HTTP method and URL and includes a hash of the access token. The authorisation server ties the access token to the thumbprint (fingerprint) of the public key (`cnf.jkt`).
+
+A thief who steals the access token has no private key, so cannot make a valid proof.
 
 ```mermaid
 sequenceDiagram
@@ -888,7 +936,9 @@ A DPoP proof header and payload look like this:
 
 RFC 9700, the OAuth 2.0 Security Best Current Practice, encourages sender-constrained tokens, especially for refresh tokens held by public clients.
 
-**What about Entra ID?** Microsoft has its own proof-of-possession methods. There are signed-HTTP-request PoP tokens for some MSAL cases. There is also **token protection** in Conditional Access, which ties sign-in session tokens to a device for supported clients. Support for standard RFC 9449 DPoP access tokens for your own APIs is a different question, and it changes. Check the current docs before you design around it. For VaultPay, this gives a practical order:
+**What about Entra ID?** Microsoft has its own proof-of-possession methods. There are signed-HTTP-request PoP tokens for some MSAL cases. There is also **token protection** in Conditional Access, which ties sign-in session tokens to a device for supported clients.
+
+Support for standard RFC 9449 DPoP access tokens for your own APIs is a different question, and it changes. Check the current docs before you design around it. For VaultPay, this gives a practical order:
 
 1. Short lifetimes and session revocation now.
 2. Token protection for staff devices where supported.
@@ -896,7 +946,9 @@ RFC 9700, the OAuth 2.0 Security Best Current Practice, encourages sender-constr
 
 > **Watch out!** DPoP protects against **stolen tokens being used again**. It does not protect against an attacker who runs code *inside* your client, such as XSS in the SPA. That code can ask the client to sign proofs for it. With DPoP, a stolen token works only "while the attacker is on the page". DPoP does not replace XSS defences or the BFF.
 
-**A worked example: the support ticket, used again with DPoP.** Back to week 1: an engineer pastes a full `Authorization` header into a ticket, and a stranger tries it from a home IP address. With a DPoP-bound token, the stranger has the token but not the private key on the engineer's laptop. They cannot make a proof whose key thumbprint matches `cnf.jkt`. So the first request returns 401 `invalid_dpop_proof`. The same pasted bearer token works until `exp`.
+**A worked example: the support ticket, used again with DPoP.** Back to week 1: an engineer pastes a full `Authorization` header into a ticket, and a stranger tries it from a home IP address. With a DPoP-bound token, the stranger has the token but not the private key on the engineer's laptop.
+
+They cannot make a proof whose key thumbprint matches `cnf.jkt`. So the first request returns 401 `invalid_dpop_proof`. The same pasted bearer token works until `exp`.
 
 **Edge cases and exceptions:**
 
@@ -965,7 +1017,11 @@ Cookies win, because CSRF has simple and reliable defences, and token theft thro
 
 **Broad roles in tokens (RBAC).** A token says `roles: ["Admin"]` for an API with 40 operations. One stolen token then gives access to everything. Use narrow scopes for each ability (`Invoices.Read`, `Payouts.Approve`). Never use a role instead of checking who owns the object.
 
-**Token bloat (tokens that are too big).** Every claim is sent on every request. Groups are the classic trap. Microsoft Entra ID will not put more than 200 groups into a JWT. Above that, it adds an **overage** (too many) marker instead. Your app must then call Microsoft Graph to get the list. An app that does not handle overage silently loses permissions for exactly the users with the most access. Use **app roles**, or "groups assigned to the application", not all security groups. Big tokens also hit header-size limits in proxies, often around 8 to 16 KB, and fail in confusing ways.
+**Token bloat (tokens that are too big).** Every claim is sent on every request. Groups are the classic trap. Microsoft Entra ID will not put more than 200 groups into a JWT.
+
+Above that, it adds an **overage** (too many) marker instead. Your app must then call Microsoft Graph to get the list. An app that does not handle overage silently loses permissions for exactly the users with the most access.
+
+Use **app roles**, or "groups assigned to the application", not all security groups. Big tokens also hit header-size limits in proxies, often around 8 to 16 KB, and fail in confusing ways.
 
 **Clock difference.** Allow a few minutes, not hours. If you allow 24 hours "to stop tests failing randomly", a one-hour token becomes a 25-hour token.
 
@@ -1241,7 +1297,9 @@ app.MapGet("/exports/invoices", (InvoiceStore store) => store.StreamAllAsync())
 app.Run();
 ```
 
-`Microsoft.Identity.Web` already validates the signature (with keys from the discovery document), the issuer for your tenant, the audience and the lifetime. It also handles key changes through the `ConfigurationManager`. The `Configure` block above makes the defaults stricter. It does not replace them. For simple cases, the library's `RequiredScope` and `RequiredScopeOrAppPermission` attributes check scopes for you. We write the policies out here so that you can see what is checked.
+`Microsoft.Identity.Web` already validates the signature (with keys from the discovery document), the issuer for your tenant, the audience and the lifetime. It also handles key changes through the `ConfigurationManager`. The `Configure` block above makes the defaults stricter.
+
+It does not replace them. For simple cases, the library's `RequiredScope` and `RequiredScopeOrAppPermission` attributes check scopes for you. We write the policies out here so that you can see what is checked.
 
 > **Watch out!** `MapInboundClaims = false` changes the claim *types* that your code sees. With mapping on, `scp` becomes a long URI and `oid` becomes `http://schemas.microsoft.com/identity/claims/objectidentifier`. Choose one setting for all your services and write it in the API standard. If not, one team's policies stop matching and nobody notices.
 
@@ -1420,7 +1478,9 @@ Azure API Management has a policy made for Entra ID tokens, `validate-azure-ad-t
 </policies>
 ```
 
-What the policy *does not* do is just as important: no `trace` and no `log-to-eventhub` of request headers. Also set APIM diagnostics to hide the `Authorization` header, so that the gateway never becomes a place where tokens are collected. Gateway validation is a first filter. Each API still validates fully. Without that, a wrongly routed call, a private endpoint or a future second gateway could skip the check.
+What the policy *does not* do is just as important: no `trace` and no `log-to-eventhub` of request headers. Also set APIM diagnostics to hide the `Authorization` header, so that the gateway never becomes a place where tokens are collected.
+
+Gateway validation is a first filter. Each API still validates fully. Without that, a wrongly routed call, a private endpoint or a future second gateway could skip the check.
 
 > **Boundary check:** the gateway knows the token, not your data. It can reject a wrong audience or a missing scope. It cannot know that Merchant A is asking for Merchant B's invoice. The policy also adds a little delay to every call, so keep it simple.
 

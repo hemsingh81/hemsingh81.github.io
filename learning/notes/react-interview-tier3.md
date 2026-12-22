@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is the hardest part of the React interview bank. [Tier 1](#react-interview-tier1) checked that you can build with React. [Tier 2](#react-interview-tier2) checked that you understand closures, rendering, state and data. Tier 3 asks a different question: **can people trust you with the whole frontend?** Think of seven teams, two apps, a CVSS 10.0 security warning (the highest score) at 2 a.m., and a migration that cannot stop new features.
+This is the hardest part of the React interview bank. [Tier 1](#react-interview-tier1) checked that you can build with React. [Tier 2](#react-interview-tier2) checked that you understand closures, rendering, state and data.
+
+Tier 3 asks a different question: **can people trust you with the whole frontend?** Think of seven teams, two apps, a CVSS 10.0 security warning (the highest score) at 2 a.m., and a migration that cannot stop new features.
 
 Every answer in Q41–Q58 uses PulseStream with 100 million daily users. **PulseStream Web** runs on Next.js 16 App Router with React Server Components. **PulseBoard**, the analytics dashboard for creators, is a Vite SPA with TanStack Query and React Router. Live coding and full frontend system design rounds are on [the practical page](#react-interview-practical).
 
@@ -58,11 +60,15 @@ Next.js route files and tool config files use default exports because the tools 
 
 > **The idea:** An update is handled in two stages. First React works out the new screen and can pause, then it applies the changes without pausing.
 
-**Short answer:** Every component on screen and every HTML element is a **fiber**: an object that is a node in a tree and also a **unit of work**. `setState` puts an update on the fiber with a **lane** (a priority) and schedules the root. The **render phase** goes through a **work-in-progress** copy of the tree. It calls components and compares their output in small pieces, and can pause between them. The **commit phase** then makes all DOM changes in one step without pausing, swaps the two trees (double buffering) and runs layout effects. `useEffect` runs after that, usually after the browser draws.
+**Short answer:** Every component on screen and every HTML element is a **fiber**: an object that is a node in a tree and also a **unit of work**. `setState` puts an update on the fiber with a **lane** (a priority) and schedules the root.
+
+The **render phase** goes through a **work-in-progress** copy of the tree. It calls components and compares their output in small pieces, and can pause between them. The **commit phase** then makes all DOM changes in one step without pausing, swaps the two trees (double buffering) and runs layout effects. `useEffect` runs after that, usually after the browser draws.
 
 **Full answer:**
 
-Ira Deshpande's first app froze typing for 300 ms every time the comments panel re-rendered ([Chapter 1](#react-how-it-works)). The old reconciler called itself again and again (recursion), so once it started it could not stop. Fiber changed this into a loop over linked objects. So React can pause, give the main thread back to the browser and continue later.
+Ira Deshpande's first app froze typing for 300 ms every time the comments panel re-rendered ([Chapter 1](#react-how-it-works)). The old reconciler called itself again and again (recursion), so once it started it could not stop. Fiber changed this into a loop over linked objects.
+
+So React can pause, give the main thread back to the browser and continue later.
 
 **A fiber, as an idea** (simplified; the real fields differ between versions):
 
@@ -88,7 +94,11 @@ Two effects in daily work:
 
 **Double buffering.** React keeps a **current** tree (on screen) and a **work-in-progress** tree (the next screen), linked through `alternate`. Commit changes one pointer on the root. It is like a game that draws the next picture off screen. Users never see a half-built tree.
 
-**Render phase: pure, and it can be paused.** The concurrent work loop does one unit of work at a time. `beginWork` goes down: it calls your component and reconciles (compares) its children. `completeWork` comes up: it prepares DOM elements off screen. Between units it checks `shouldYield()` (should I pause now?). One time slice is a few milliseconds, and the exact number is internal. Render can be paused, restarted or thrown away, so **it must be pure**. That is why Strict Mode calls components twice in development.
+**Render phase: pure, and it can be paused.** The concurrent work loop does one unit of work at a time. `beginWork` goes down: it calls your component and reconciles (compares) its children. `completeWork` comes up: it prepares DOM elements off screen.
+
+Between units it checks `shouldYield()` (should I pause now?). One time slice is a few milliseconds, and the exact number is internal. Render can be paused, restarted or thrown away, so **it must be pure**.
+
+That is why Strict Mode calls components twice in development.
 
 **Commit phase: it cannot be paused.** The order is:
 
@@ -99,7 +109,9 @@ Two effects in daily work:
 
 If a single action such as a click caused the render, React may run passive effects earlier, so the next event sees a consistent state.
 
-**Lanes.** Each update gets one bit in a bitmask (a number where each bit is a flag). Roughly, there are lanes for single actions (click, key press), continuous input (scroll, pointer move), normal updates, transitions, Suspense retries and idle work. Bitmasks make batching cheap, and let React ask "is anything urgent waiting below here?" When urgent work arrives during a render, React drops the work-in-progress, does the urgent work, then starts the lower-priority render again with the new state.
+**Lanes.** Each update gets one bit in a bitmask (a number where each bit is a flag). Roughly, there are lanes for single actions (click, key press), continuous input (scroll, pointer move), normal updates, transitions, Suspense retries and idle work.
+
+Bitmasks make batching cheap, and let React ask "is anything urgent waiting below here?" When urgent work arrives during a render, React drops the work-in-progress, does the urgent work, then starts the lower-priority render again with the new state.
 
 ```mermaid
 flowchart TB
@@ -135,11 +147,15 @@ flowchart TB
 
 **Follow-up:** *A transition render is halfway done when Kunal types in chat. What happens to the half-built tree?*
 
-**Answer:** The key press gets a high-priority input lane, which is above the transition. At the next pause point React **throws away the work-in-progress tree** (it was never visible, so nothing leaks). It renders and commits the key press, then starts the transition again from the new current tree. If urgent updates never stop, the transition may wait for a long time. React in the end treats lanes that waited too long as expired and forces them through, but do not depend on exact timing.
+**Answer:** The key press gets a high-priority input lane, which is above the transition. At the next pause point React **throws away the work-in-progress tree** (it was never visible, so nothing leaks). It renders and commits the key press, then starts the transition again from the new current tree.
+
+If urgent updates never stop, the transition may wait for a long time. React in the end treats lanes that waited too long as expired and forces them through, but do not depend on exact timing.
 
 **Follow-up:** *Why isn't commit interruptible? Wouldn't that help INP?*
 
-**Answer:** The DOM must never show a half-done update, because refs and layout effects would see a mixed tree. Commit is usually short, because render already worked out the changes. A slow commit usually means **too many DOM changes** (5,000 chat messages) or heavy layout effects. Fix it with virtualisation, or move work out of `useLayoutEffect` ([Chapter 4](#react-refs)).
+**Answer:** The DOM must never show a half-done update, because refs and layout effects would see a mixed tree. Commit is usually short, because render already worked out the changes. A slow commit usually means **too many DOM changes** (5,000 chat messages) or heavy layout effects.
+
+Fix it with virtualisation, or move work out of `useLayoutEffect` ([Chapter 4](#react-refs)).
 
 ---
 
@@ -212,7 +228,9 @@ Savita's slow phone just skips the grid in between. A fast laptop shows each one
 
 **Tearing, in plain English.** React pauses between fibers during a concurrent render. Say components read a changeable store (a viewer count fed by a WebSocket, kept in a module variable). The store can change during a pause. Components rendered before it show 41,200 viewers, and components after it show 41,350. One screen, two different truths. `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)` notices that the value changed during render, and renders again **without pausing**, so the whole tree agrees.
 
-The trade-off that principals mention: the React docs say that if a store changes during a non-blocking transition, React does a **blocking** render instead. Current versions of Zustand and Redux use `useSyncExternalStore`. So you get reads with no tearing, but not transition behaviour for store updates. If an update from a store must not block, pass the selected value through `useDeferredValue`.
+The trade-off that principals mention: the React docs say that if a store changes during a non-blocking transition, React does a **blocking** render instead. Current versions of Zustand and Redux use `useSyncExternalStore`. So you get reads with no tearing, but not transition behaviour for store updates.
+
+If an update from a store must not block, pass the selected value through `useDeferredValue`.
 
 **What great candidates add:**
 - `getSnapshot` must return a **cached** value. Returning `state.drops.filter(...)` creates a new array each call and loops forever. Use selectors that compare results, such as `useShallow` in Zustand or `createSelector` in Redux.
@@ -226,11 +244,17 @@ The trade-off that principals mention: the React docs say that if a store change
 
 **Follow-up:** *Isn't `useDeferredValue` just a debounce?*
 
-**Answer:** No. A debounce always waits a fixed time, even on fast devices. `useDeferredValue` has no fixed delay. On Tejas's laptop the background render finishes almost at once. On Savita's phone it lags and skips values. It can be interrupted, and it does not touch the network. For search against Sid's API you still debounce the **fetch**, or cancel it with `AbortController`, and delay the **render**.
+**Answer:** No. A debounce always waits a fixed time, even on fast devices. `useDeferredValue` has no fixed delay.
+
+On Tejas's laptop the background render finishes almost at once. On Savita's phone it lags and skips values. It can be interrupted, and it does not touch the network.
+
+For search against Sid's API you still debounce the **fetch**, or cancel it with `AbortController`, and delay the **render**.
 
 **Follow-up:** *One transition updates both React state and a Zustand store. What does the user see?*
 
-**Answer:** The React state part renders as a transition. The store tells its subscribers at once, and their render is blocking. Users can briefly see the new store value next to the old React state, and the transition may stop being non-blocking. Keep the data that drives a transition in **one place**. Then test with a slowed CPU, because the problem appears mostly on slow devices.
+**Answer:** The React state part renders as a transition. The store tells its subscribers at once, and their render is blocking. Users can briefly see the new store value next to the old React state, and the transition may stop being non-blocking.
+
+Keep the data that drives a transition in **one place**. Then test with a slowed CPU, because the problem appears mostly on slow devices.
 
 ---
 
@@ -290,7 +314,9 @@ export function CreatorTabs({ creatorId }: { creatorId: string }) {
 
 **Follow-up:** *Why not a real minimal tree-edit algorithm?*
 
-**Answer:** It costs about n³. On a tree with 10,000 nodes, that is far too slow for every update. The rules of thumb are almost always right in real screens. When they are not, keys and moving state up give you control. It is a choice on purpose: predictable work that grows in a straight line and a few rules, not a perfect but slow result.
+**Answer:** It costs about n³. On a tree with 10,000 nodes, that is far too slow for every update. The rules of thumb are almost always right in real screens.
+
+When they are not, keys and moving state up give you control. It is a choice on purpose: predictable work that grows in a straight line and a few rules, not a perfect but slow result.
 
 **Follow-up:** *Two lists render `CommentCard` with the same keys under different parents. Do they share state?*
 
@@ -306,7 +332,11 @@ export function CreatorTabs({ creatorId }: { creatorId: string }) {
 
 > **The idea:** The compiler adds the saving of results for you when you build. It only helps code that follows React's rules, so adopt it in steps.
 
-**Short answer:** React Compiler 1.0 (stable since 7 October 2025) is a tool that changes your code at **build time**. It studies each component and hook, works out which values depend on which props, state and context, and adds detailed memoisation of JSX, calculated values and callbacks. It does this even where you cannot write `useMemo` by hand (after an early return, for example). It only improves code that follows the Rules of React. Start with lint, then turn it on package by package, with measurements. It cannot fix slow algorithms, huge DOMs, waterfalls, bundle size or code that breaks the rules.
+**Short answer:** React Compiler 1.0 (stable since 7 October 2025) is a tool that changes your code at **build time**. It studies each component and hook, works out which values depend on which props, state and context, and adds detailed memoisation of JSX, calculated values and callbacks.
+
+It does this even where you cannot write `useMemo` by hand (after an early return, for example). It only improves code that follows the Rules of React. Start with lint, then turn it on package by package, with measurements.
+
+It cannot fix slow algorithms, huge DOMs, waterfalls, bundle size or code that breaks the rules.
 
 **Full answer:**
 
@@ -366,7 +396,9 @@ On Vite 8, `@vitejs/plugin-react` v6 removed Babel. So PulseBoard turns on the c
 
 **Follow-up:** *After enabling it, Mihir's "refresh stats" effect stopped firing when Anushka changes the date range. Why?*
 
-**Answer:** The effect probably depended on an object that was **new on every render**. So it ran after every render, including the render after the date range changed. Now that object changes only when its real inputs change, and the date range was not one of them (the code read it from a ref or a changeable variable). Make the dependency honest (`range.from`, `range.to`), or move the data loading into TanStack Query with the range in the key. The compiler showed a bug that was already there.
+**Answer:** The effect probably depended on an object that was **new on every render**. So it ran after every render, including the render after the date range changed. Now that object changes only when its real inputs change, and the date range was not one of them (the code read it from a ref or a changeable variable).
+
+Make the dependency honest (`range.from`, `range.to`), or move the data loading into TanStack Query with the range in the key. The compiler showed a bug that was already there.
 
 **Follow-up:** *How do you prove to Ira it was worth it?*
 
@@ -386,7 +418,11 @@ If INP does not change, say so. "1,200 manual memo calls deleted and one kind of
 
 > **The idea:** Some components run only on the server and send their result, not their code. The key is the line where data crosses to the browser.
 
-**Short answer:** Server Components run only on the server. They produce the **RSC payload**: a streamed description of the tree. It holds the output of Server Components, **references** to Client Components (module, export, chunks) and the **props** passed to them. The browser builds the screen from it without downloading Server Component code. `"use client"` marks where the browser's module tree starts, and everything that crosses this line must be serialisable (able to be sent as data). `await` calls inside one another create server waterfalls. In Next.js 16 with Cache Components, you turn caching on yourself: `"use cache"` with `cacheLife` and tags, `cache()` for one request, a prerendered shell, the router cache and the CDN.
+**Short answer:** Server Components run only on the server. They produce the **RSC payload**: a streamed description of the tree. It holds the output of Server Components, **references** to Client Components (module, export, chunks) and the **props** passed to them.
+
+The browser builds the screen from it without downloading Server Component code. `"use client"` marks where the browser's module tree starts, and everything that crosses this line must be serialisable (able to be sent as data).
+
+`await` calls inside one another create server waterfalls. In Next.js 16 with Cache Components, you turn caching on yourself: `"use cache"` with `cacheLife` and tags, `cache()` for one request, a prerendered shell, the router cache and the CDN.
 
 **Full answer:**
 
@@ -598,7 +634,9 @@ If the test is flaky (fails randomly), prove it with a ten-minute manual run. Ne
 
 **Follow-up:** *How do you make the next one less painful?*
 
-**Answer:** Reduce what can be attacked and the time to fix. Use Server Functions only where they are really useful, keep RSC out of apps that do not need it, and put a WAF in front of everything. Then add automatic dependency PRs, a pipeline where a patch takes an hour, canaries that take minutes, and a practice drill for a framework CVE every quarter.
+**Answer:** Reduce what can be attacked and the time to fix. Use Server Functions only where they are really useful, keep RSC out of apps that do not need it, and put a WAF in front of everything.
+
+Then add automatic dependency PRs, a pipeline where a patch takes an hour, canaries that take minutes, and a practice drill for a framework CVE every quarter.
 
 ---
 
@@ -661,11 +699,15 @@ PulseStream's rules for the Drop page:
 
 **Follow-up:** *The stock service throws after the shell went out with a 200. What do users and crawlers see?*
 
-**Answer:** The 200 stays. During SSR, React sends the fallback of that boundary and tries again in the browser. If it fails again, the nearest error boundary shows "Stock unavailable, retrying". Search engines index the shell. That is why you check that the page exists **before** the shell: a missing Drop must be a 404, not a 200 with an error box.
+**Answer:** The 200 stays. During SSR, React sends the fallback of that boundary and tries again in the browser. If it fails again, the nearest error boundary shows "Stock unavailable, retrying".
+
+Search engines index the shell. That is why you check that the page exists **before** the shell: a missing Drop must be a 404, not a 200 with an error box.
 
 **Follow-up:** *Why not prerender everything and fetch dynamic parts on the client?*
 
-**Answer:** This works, but it costs a second trip to the server after JavaScript loads (painful for Savita), sends the data-loading code to the browser and needs sign-in for the API in the browser. Partial prerendering fills the holes in the **same response**, close to the API. PulseBoard is behind a login and needs no SEO, so loading data in the browser is still right there (Q48).
+**Answer:** This works, but it costs a second trip to the server after JavaScript loads (painful for Savita), sends the data-loading code to the browser and needs sign-in for the API in the browser. Partial prerendering fills the holes in the **same response**, close to the API.
+
+PulseBoard is behind a login and needs no SEO, so loading data in the browser is still right there (Q48).
 
 **Follow-up:** *Hydration errors spike after a release, all on "2 min ago" timestamps. Fix?*
 
@@ -709,7 +751,9 @@ flowchart TB
   E -->|"no"| G["RSC with streaming<br/>Next.js on App Service"]
 ```
 
-Hosting follows from this ([Chapter 16](#react-azure-deploy)). PulseBoard runs on **Azure Static Web Apps** with `navigationFallback`, Entra ID roles and a preview environment for each PR. PulseStream Web runs on **App Service** (Linux, Node) or **Container Apps** with `output: "standalone"` behind **Azure Front Door**. The reason: Next.js hybrid rendering on Static Web Apps is still in preview, with limits such as a 250 MB app size.
+Hosting follows from this ([Chapter 16](#react-azure-deploy)). PulseBoard runs on **Azure Static Web Apps** with `navigationFallback`, Entra ID roles and a preview environment for each PR. PulseStream Web runs on **App Service** (Linux, Node) or **Container Apps** with `output: "standalone"` behind **Azure Front Door**.
+
+The reason: Next.js hybrid rendering on Static Web Apps is still in preview, with limits such as a 250 MB app size.
 
 **staticwebapp.config.json** (PulseBoard)
 ```json
@@ -927,7 +971,9 @@ Automatic tools find only some problems. They cannot judge if the focus order ma
 
 **Follow-up:** *Team Checkout forked `Button` because the system "was too slow to add a variant". What do you do?*
 
-**Answer:** Treat it as a warning sign. Find out what they needed and how long they waited. Add the variant or a place to extend, and publish a codemod that moves them back to the official component. Set a target time for requests and show each team's copies. If the system cannot keep up, fix the number of people or the contribution rules. Do not just ban with lint.
+**Answer:** Treat it as a warning sign. Find out what they needed and how long they waited. Add the variant or a place to extend, and publish a codemod that moves them back to the official component.
+
+Set a target time for requests and show each team's copies. If the system cannot keep up, fix the number of people or the contribution rules. Do not just ban with lint.
 
 **Follow-up:** *Your first fix announced every stock change and screen-reader users complained. Why?*
 
@@ -1122,7 +1168,9 @@ Set the budgets for Savita, not for an average laptop.
 
 **Full answer:**
 
-Google's "good" limits at p75 are: **LCP** ≤ 2.5 s, **INP** ≤ 200 ms (it replaced FID as a Core Web Vital in 2024) and **CLS** ≤ 0.1. Lighthouse in CI is a **lab** test with one device and no real interactions. Real-user monitoring (RUM) shows the truth. During the Mega Drop, lab scores were excellent, while real-user INP on cheap Android phones was about 700 ms ([Chapter 11](#react-performance)).
+Google's "good" limits at p75 are: **LCP** ≤ 2.5 s, **INP** ≤ 200 ms (it replaced FID as a Core Web Vital in 2024) and **CLS** ≤ 0.1. Lighthouse in CI is a **lab** test with one device and no real interactions.
+
+Real-user monitoring (RUM) shows the truth. During the Mega Drop, lab scores were excellent, while real-user INP on cheap Android phones was about 700 ms ([Chapter 11](#react-performance)).
 
 **src/telemetry/vitals.ts** (shape only: check the current `web-vitals` and Application Insights JavaScript SDK packages)
 ```ts
@@ -1193,7 +1241,9 @@ A long input delay usually means a long task from a third-party script. Long pro
 
 **Follow-up:** *Marketing wants a new tag on every page. How do you decide?*
 
-**Answer:** Set a budget and run a test. Load the tag late, give it to part of the users (A/B test), and compare p75 INP, LCP and conversion. Say it costs 60 ms of INP on cheap phones on the Drop page. Then it is a business trade-off that Ishaan and marketing leaders must approve, not a silent merge.
+**Answer:** Set a budget and run a test. Load the tag late, give it to part of the users (A/B test), and compare p75 INP, LCP and conversion. Say it costs 60 ms of INP on cheap phones on the Drop page.
+
+Then it is a business trade-off that Ishaan and marketing leaders must approve, not a silent merge.
 
 **Follow-up:** *How do you stop slow creep that no single PR causes?*
 
@@ -1211,7 +1261,9 @@ A long input delay usually means a long task from a third-party script. Long pro
 - error boundaries to recover;
 - global handlers for everything else.
 
-Upload **hidden source maps** (files that map built code back to your code) for each release. Pass **W3C Trace Context** (the `traceparent` header) from the browser through the BFF to ASP.NET Core. Then one tap, its API calls and its SQL queries form one end-to-end transaction in Application Insights. Tag everything with the app version, remove personal data (PII), and alert on new kinds of errors after deploys.
+Upload **hidden source maps** (files that map built code back to your code) for each release. Pass **W3C Trace Context** (the `traceparent` header) from the browser through the BFF to ASP.NET Core. Then one tap, its API calls and its SQL queries form one end-to-end transaction in Application Insights.
+
+Tag everything with the app version, remove personal data (PII), and alert on new kinds of errors after deploys.
 
 **Full answer:**
 
@@ -1373,7 +1425,9 @@ Each step is deployed and rolled back on its own.
 
 **Follow-up:** *A bad release goes out during a Drop. How do you roll back, and what still breaks?*
 
-**Answer:** Swap the slot back, or move the revision traffic. The old build is still running, so you only change traffic and do not rebuild. Clients that loaded the bad build may still ask for its chunks and actions. That is why the assets of both builds stay available. With a feature flag, you would not need the rollback at all.
+**Answer:** Swap the slot back, or move the revision traffic. The old build is still running, so you only change traffic and do not rebuild. Clients that loaded the bad build may still ask for its chunks and actions.
+
+That is why the assets of both builds stay available. With a feature flag, you would not need the rollback at all.
 
 **Follow-up:** *Anushka's tab is nine days old and the API now requires a field it doesn't send. What should happen?*
 
@@ -1592,7 +1646,9 @@ If it is really close, build the same small piece in both for two weeks (a compl
 
 **Follow-up:** *Ira says, "We always use React." The vendor team only knows Angular. What do you do?*
 
-**Answer:** Show the trade-off instead of winning an argument. Option one: React with paid time to learn, pair work and training on the standard way. Option two: Angular with a separate design-system version and less shared code. Write both in an ADR and let Ira decide with full information. Then budget for the weak point of the choice.
+**Answer:** Show the trade-off instead of winning an argument. Option one: React with paid time to learn, pair work and training on the standard way. Option two: Angular with a separate design-system version and less shared code.
+
+Write both in an ADR and let Ira decide with full information. Then budget for the weak point of the choice.
 
 **Follow-up:** *Can both live on one page?*
 

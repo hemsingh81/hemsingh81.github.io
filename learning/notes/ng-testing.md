@@ -56,9 +56,13 @@ A broken coupon box gets past a large test set. The review asks what those tests
 
 ### Tuesday, two weeks before the Christmas sale
 
-It is year 3, a grey Tuesday afternoon. The Checkout corner smells of reheated biryani, and people are nervous because it is release week. Yash Saxena watches the CI circle next to his pull request turn green. "Ship it?" he asks (release it). Riya Malhotra is walking past with a mug and looks at the tick: "Two thousand four hundred tests say yes." Nobody knows that by evening, about 1,900 shoppers will be told that their good coupons are fake.
+It is year 3, a grey Tuesday afternoon. The Checkout corner smells of reheated biryani, and people are nervous because it is release week. Yash Saxena watches the CI circle next to his pull request turn green.
 
-The EU launch went well, and the Checkout team is cleaning up before the sale. One small pull request moves the coupon box in the order summary to the new design system components from [Chapter 13](#ng-a11y-i18n). It also renames a few things to match the model the frontend uses. Yash Saxena wrote it, and it was reviewed and approved the same morning.
+"Ship it?" he asks (release it). Riya Malhotra is walking past with a mug and looks at the tick: "Two thousand four hundred tests say yes." Nobody knows that by evening, about 1,900 shoppers will be told that their good coupons are fake.
+
+The EU launch went well, and the Checkout team is cleaning up before the sale. One small pull request moves the coupon box in the order summary to the new design system components from [Chapter 13](#ng-a11y-i18n).
+
+It also renames a few things to match the model the frontend uses. Yash Saxena wrote it, and it was reviewed and approved the same morning.
 
 **15:52.** CI goes green. **2,400 unit tests pass in 4 minutes 10 seconds.** The E2E suite does not run on pull requests, because it takes 70 minutes. But last night's run says "passed (37 skipped)".
 
@@ -102,7 +106,9 @@ sequenceDiagram
   Note over I,API: our request was wrong, but the shopper was told her coupon was
 ```
 
-**17:48.** The rollback (return to the old version) finishes. In 1 hour 38 minutes, about **1,900 shoppers** saw a false "invalid coupon" message, and support got **410 tickets**. Pallavi Shah, the payments lead, spends Wednesday making **236 part refunds** to customers who paid full price, including Ishita. Each refund is made exactly once, with an idempotency key, because she will never let a customer be refunded twice.
+**17:48.** The rollback (return to the old version) finishes. In 1 hour 38 minutes, about **1,900 shoppers** saw a false "invalid coupon" message, and support got **410 tickets**. Pallavi Shah, the payments lead, spends Wednesday making **236 part refunds** to customers who paid full price, including Ishita.
+
+Each refund is made exactly once, with an idempotency key, because she will never let a customer be refunded twice.
 
 ### Wednesday, the post-mortem
 
@@ -276,7 +282,9 @@ The safe way to rename is expand and contract: add `percentOff`, release both, m
 
 **The everyday analogy:** jsdom is a flight simulator. You can practise every step quickly and safely, crash as often as you like, and restart in a second. But you never feel real rough air. The example is not perfect: a simulator copies physics roughly, but jsdom does not do layout at all. Sizes are not roughly right. They are zero.
 
-**Vitest** is a fast test runner from the Vite family of tools. It is the **default unit test runner for new Angular CLI projects**. `ng test` uses the `@angular/build:unit-test` builder. It compiles your test files and components with the same esbuild pipeline as the app. Then it passes them to Vitest, which runs them in parallel workers. By default the tests run in **jsdom**, a copy of a browser DOM written in JavaScript and running in Node.
+**Vitest** is a fast test runner from the Vite family of tools. It is the **default unit test runner for new Angular CLI projects**. `ng test` uses the `@angular/build:unit-test` builder.
+
+It compiles your test files and components with the same esbuild pipeline as the app. Then it passes them to Vitest, which runs them in parallel workers. By default the tests run in **jsdom**, a copy of a browser DOM written in JavaScript and running in Node.
 
 ```mermaid
 flowchart LR
@@ -287,7 +295,9 @@ flowchart LR
   V -.->|"optional"| BR["Browser mode<br/>real Chromium"]
 ```
 
-jsdom is fast but not a real browser. It has no layout (all sizes are zero), and APIs such as `IntersectionObserver` are missing. For the few tests that need real drawing, the builder can run tests in a real browser (check the unit testing guide for the current options). For `@defer` blocks, TestBed can render each deferred state when you ask, with `DeferBlockBehavior.Manual` and `fixture.getDeferBlocks()`.
+jsdom is fast but not a real browser. It has no layout (all sizes are zero), and APIs such as `IntersectionObserver` are missing. For the few tests that need real drawing, the builder can run tests in a real browser (check the unit testing guide for the current options).
+
+For `@defer` blocks, TestBed can render each deferred state when you ask, with `DeferBlockBehavior.Manual` and `fixture.getDeferBlocks()`.
 
 **Karma** (the old test runner) is still supported for old projects. Moving from it is mostly routine:
 
@@ -305,7 +315,9 @@ jsdom is fast but not a real browser. It has no layout (all sizes are zero), and
 | `jasmine.clock().tick(300)` or `fakeAsync` with `tick(300)` | `vi.useFakeTimers()` then `await vi.advanceTimersByTimeAsync(300)` |
 | `done` callbacks | `async` and `await` |
 
-**A worked example: the test that is in the wrong place.** Shreya's new order summary folds into an accordion (open and close panel) when it is narrower than 600 px. Yash's Vitest test renders it in a 500 px box and expects the accordion. In jsdom every width is 0, so the component always thinks it is narrow. The test passes whatever the CSS says. He moves that one test to browser mode, where real Chromium does the layout. He keeps the other order summary tests in jsdom.
+**A worked example: the test that is in the wrong place.** Shreya's new order summary folds into an accordion (open and close panel) when it is narrower than 600 px. Yash's Vitest test renders it in a 500 px box and expects the accordion.
+
+In jsdom every width is 0, so the component always thinks it is narrow. The test passes whatever the CSS says. He moves that one test to browser mode, where real Chromium does the layout. He keeps the other order summary tests in jsdom.
 
 > **Boundary check:** Vitest with jsdom proves logic, DOM structure and behaviour, never pixels, CSS or scrolling. Browser mode is slower, so use it only for tests that really need layout.
 
@@ -325,7 +337,9 @@ In the Zone.js days, tests used `fakeAsync` to control time, and `fixture.detect
 - `ComponentRef.setInput` is called;
 - something calls `markForCheck`.
 
-So the rule in tests is simple: **do something, then `await fixture.whenStable()`**. It finishes when Angular has done its planned work, including change detection and waiting tasks such as resources that are still loading. `fixture.detectChanges()` still works. But if you depend on it, you hide the bugs that zoneless should show, such as a component that changes a plain field and never tells Angular.
+So the rule in tests is simple: **do something, then `await fixture.whenStable()`**. It finishes when Angular has done its planned work, including change detection and waiting tasks such as resources that are still loading. `fixture.detectChanges()` still works.
+
+But if you depend on it, you hide the bugs that zoneless should show, such as a component that changes a plain field and never tells Angular.
 
 ```mermaid
 sequenceDiagram
@@ -377,7 +391,9 @@ sequenceDiagram
 
 A `computed` works at once and only when read: set the source signal, read the computed, check. Nothing else to do.
 
-**Effects** are different. They are planned and run later, as part of Angular's change detection cycle. In a test, run them yourself with `TestBed.tick()` (older versions called this `TestBed.flushEffects()`; check the API name for your version). Then check the **side effect itself**: what was written to storage, or what was logged. That is the right way anyway, because effects exist to keep non-signal APIs in step with signals.
+**Effects** are different. They are planned and run later, as part of Angular's change detection cycle. In a test, run them yourself with `TestBed.tick()` (older versions called this `TestBed.flushEffects()`; check the API name for your version).
+
+Then check the **side effect itself**: what was written to storage, or what was logged. That is the right way anyway, because effects exist to keep non-signal APIs in step with signals.
 
 **Edge case:** effects are grouped. Several changes before one run give one run with the last value. So check the end state, not the number of calls for each change.
 
@@ -400,7 +416,9 @@ Once, with `["a","b"]`. The effect's first run is planned when the service is cr
 3. `getByText(...)`: for content you cannot click.
 4. `getByTestId(...)`: the last choice, for things with nothing accessible to hold on to.
 
-`getBy...` throws if nothing matches. `queryBy...` returns `null` (to check that something is missing). `findBy...` waits for something to appear, which is what you want after an async answer. Use it with `@testing-library/user-event`. It copies real typing and clicking (focus, keydown, input, keyup, click) and not one fake event. Use a recent version that supports zoneless apps, and check its docs for the exact `render` options in your version.
+`getBy...` throws if nothing matches. `queryBy...` returns `null` (to check that something is missing). `findBy...` waits for something to appear, which is what you want after an async answer.
+
+Use it with `@testing-library/user-event`. It copies real typing and clicking (focus, keydown, input, keyup, click) and not one fake event. Use a recent version that supports zoneless apps, and check its docs for the exact `render` options in your version.
 
 > **Boundary check:** role queries in jsdom check the accessibility tree that the DOM suggests. They do not check what a real screen reader says. Keep the manual and browser checks from [Chapter 13](#ng-a11y-i18n).
 
@@ -424,7 +442,9 @@ Angular Material includes harnesses for its components (`MatButtonHarness`, `Mat
 
 ### HTTP: provideHttpClientTesting and HttpTestingController
 
-The Angular way to fake the network in unit and integration tests is to keep the **real** `HttpClient` and replace only its backend (the part that sends). `provideHttpClient()` followed by `provideHttpClientTesting()` adds a backend that records requests and does not send them. `HttpTestingController` then lets the test find a request, look at it and answer it.
+The Angular way to fake the network in unit and integration tests is to keep the **real** `HttpClient` and replace only its backend (the part that sends). `provideHttpClient()` followed by `provideHttpClientTesting()` adds a backend that records requests and does not send them.
+
+`HttpTestingController` then lets the test find a request, look at it and answer it.
 
 ```mermaid
 sequenceDiagram
@@ -463,7 +483,9 @@ sequenceDiagram
 
 ### Resources and httpResource
 
-`resource()` and `httpResource()` load data when signals change. Two steps make them testable. `TestBed.tick()` lets the resource notice its inputs and start a request. After you answer the request, `await TestBed.inject(ApplicationRef).whenStable()` waits until the value has arrived, because resources report their loading work as pending tasks. Remember that reading `value()` in the error state throws. So check `status()`, `hasValue()` and `error()`.
+`resource()` and `httpResource()` load data when signals change. Two steps make them testable. `TestBed.tick()` lets the resource notice its inputs and start a request.
+
+After you answer the request, `await TestBed.inject(ApplicationRef).whenStable()` waits until the value has arrived, because resources report their loading work as pending tasks. Remember that reading `value()` in the error state throws. So check `status()`, `hasValue()` and `error()`.
 
 **Edge cases:** if the ID changes before you answer, the first request is cancelled and a new one appears. Answer the new one. After `reload()`, expect a new request.
 
@@ -569,7 +591,9 @@ flowchart TB
 
 **The everyday analogy:** putting tape over a car's warning light because it sometimes flickers. The flicker might be a loose wire, or it might be the engine.
 
-**The maths:** with 412 tests, a 9% failure rate for the whole suite needs each test to fail only about once in 4,400 runs. Now take a real bug that fails one checkout in fifty. With three retries, and nobody reading the flaky column, all four tries fail about once in six million runs. So the suite never goes red. Under the new rules, it opens an issue with a trace about one run in fifty.
+**The maths:** with 412 tests, a 9% failure rate for the whole suite needs each test to fail only about once in 4,400 runs. Now take a real bug that fails one checkout in fifty.
+
+With three retries, and nobody reading the flaky column, all four tries fail about once in six million runs. So the suite never goes red. Under the new rules, it opens an issue with a trace about one run in fifty.
 
 > **Boundary check:** quarantine is a waiting area, not a fix. If all its 10 places are always full, the design of the tests is the problem, not bad luck.
 
@@ -619,7 +643,9 @@ flowchart LR
   GT --> FK
 ```
 
-**Consumer-driven contract testing** (the user of the API writes the contract) with **Pact** goes further. The frontend's tests record the exact requests and answers they need into a contract file. The API's pipeline plays them against the real service (PactNet on .NET) before it may release. It is strong when many users depend on one API, but you need a broker (a shared store for contracts) and more parts. Check the Pact docs for current tools. QuickCart started with OpenAPI types plus `oasdiff`, and plans Pact for the APIs that partner apps use.
+**Consumer-driven contract testing** (the user of the API writes the contract) with **Pact** goes further. The frontend's tests record the exact requests and answers they need into a contract file. The API's pipeline plays them against the real service (PactNet on .NET) before it may release.
+
+It is strong when many users depend on one API, but you need a broker (a shared store for contracts) and more parts. Check the Pact docs for current tools. QuickCart started with OpenAPI types plus `oasdiff`, and plans Pact for the APIs that partner apps use.
 
 **The everyday analogy:** a plug and socket standard. The kettle maker and the electrician never meet. Both build to the published shape, and an inspector checks each new socket against it.
 
@@ -659,7 +685,9 @@ The order matters: the cheapest and most likely to fail go first. A type error f
 
 **The everyday analogy:** airport security. Passports are checked first because it is quick and stops most problems. Only those who pass go on to the slower scanners.
 
-**How empty tests reach 84%:** a `should create` test renders the component. So every line in its constructor and template counts as covered, but nothing is checked. Mutation testing shows this. Change `error.status === 422` to `error.status !== 422` in `toCouponResult` and run again. Before the incident, no test failed, so the change survived. Today the 422 and 400 tests both fail.
+**How empty tests reach 84%:** a `should create` test renders the component. So every line in its constructor and template counts as covered, but nothing is checked. Mutation testing shows this.
+
+Change `error.status === 422` to `error.status !== 422` in `toCouponResult` and run again. Before the incident, no test failed, so the change survived. Today the 422 and 400 tests both fail.
 
 > **Boundary check:** coverage tells you what was not tested, never what was tested well. Mutation testing is slow, so use it only on checkout and pricing.
 
@@ -2134,7 +2162,9 @@ jobs:
       - run: npx playwright test --project=quarantine
 ```
 
-On the API side, Vivek's pipeline adds one step before release. It compares the new OpenAPI document with production's using `oasdiff` and fails on breaking changes (check the oasdiff docs for the exact command and flags in your version). [Chapter 16](#ng-azure-deploy) replaces the local SSR server with a preview environment for each PR. Then `E2E_BASE_URL` points at the preview URL.
+On the API side, Vivek's pipeline adds one step before release. It compares the new OpenAPI document with production's using `oasdiff` and fails on breaking changes (check the oasdiff docs for the exact command and flags in your version).
+
+[Chapter 16](#ng-azure-deploy) replaces the local SSR server with a preview environment for each PR. Then `E2E_BASE_URL` points at the preview URL.
 
 ### Production guardrails
 

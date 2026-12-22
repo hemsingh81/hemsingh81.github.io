@@ -19,7 +19,11 @@ After reading this page, you'll be able to:
 
 ## In short
 
-VaultPay ships a lot of code, and most of it was written by other people. The React admin tools use about 1,400 npm packages (npm is the JavaScript package site). The .NET services use a few hundred NuGet packages (.NET's package site). The container images start from a base image that someone else built. The pipeline runs actions and tasks that someone else published. Each of these is a door into production. In month 7, an attacker walks through one of them.
+VaultPay ships a lot of code, and most of it was written by other people. The React admin tools use about 1,400 npm packages (npm is the JavaScript package site). The .NET services use a few hundred NuGet packages (.NET's package site).
+
+The container images start from a base image that someone else built. The pipeline runs actions and tasks that someone else published. Each of these is a door into production.
+
+In month 7, an attacker walks through one of them.
 
 In this chapter, a compromised npm package (one that an attacker has taken over) runs a script on VaultPay's build server. It steals a pipeline token. Then the team finds three problems at once:
 
@@ -57,7 +61,9 @@ This story starts with a harmful package and ends with a confused first response
 
 ### Month 7, Monday 10:12: the package that phoned home
 
-At 10:12 on a grey Monday, the admin console's build log looked as usual: `added 1,412 packages in 41s`, three warnings, a green tick. Nobody was watching it, because nobody ever watched it. Somewhere in those 41 seconds, an unknown script read the build agent's environment (its stored settings and secrets). It sent them to a server that was registered nine days earlier.
+At 10:12 on a grey Monday, the admin console's build log looked as usual: `added 1,412 packages in 41s`, three warnings, a green tick. Nobody was watching it, because nobody ever watched it. Somewhere in those 41 seconds, an unknown script read the build agent's environment (its stored settings and secrets).
+
+It sent them to a server that was registered nine days earlier.
 
 VaultPay's merchant admin console is a React app. Its build runs on a self-hosted Azure Pipelines agent. This is a VM (virtual machine) in the shared tooling subscription. It was set up in year one because "the Microsoft-hosted agents were too slow for the monorepo" (one big code repository).
 
@@ -67,7 +73,11 @@ The build step was one line:
 npm install && npm run build
 ```
 
-Deep in the tree of dependencies sat a small library for formatting currency. Call it `fmt-currency-lite`. VaultPay never chose it. A chart package needed a formatting package, and that one needed this library. The admin console's `package.json` asked for the chart package with a caret range, `^4.2.0` (accept newer minor versions). The repo had a lockfile. But `npm install` may update the lockfile when the ranges allow it, and nobody reviewed lockfile changes.
+Deep in the tree of dependencies sat a small library for formatting currency. Call it `fmt-currency-lite`. VaultPay never chose it.
+
+A chart package needed a formatting package, and that one needed this library. The admin console's `package.json` asked for the chart package with a caret range, `^4.2.0` (accept newer minor versions). The repo had a lockfile.
+
+But `npm install` may update the lockfile when the ranges allow it, and nobody reviewed lockfile changes.
 
 On Sunday night, an attacker tricked the owner of `fmt-currency-lite` with a fake message (phishing). The attacker took over the npm account and published version `3.4.2`. The code was the same as `3.4.1`, except for a new `postinstall` script (a script that runs after install):
 
@@ -97,7 +107,9 @@ That environment held:
 
 Defender for Cloud (Azure's security tool) raised a medium alert on the build VM. A `node` process made an unusual outgoing connection to a domain registered nine days earlier. The alert went to a shared mailbox.
 
-At 16:05, the Entra sign-in logs showed something else. (Since [Chapter 3](#sec-entra-authz), these logs stream to Microsoft Sentinel, the security monitoring tool.) The tooling service principal (the app's account) signed in from an IP address at a hosting company, in a country where VaultPay has no staff. It listed resource groups. It read the access keys of a storage account that held build outputs. Then it stopped.
+At 16:05, the Entra sign-in logs showed something else. (Since [Chapter 3](#sec-entra-authz), these logs stream to Microsoft Sentinel, the security monitoring tool.) The tooling service principal (the app's account) signed in from an IP address at a hosting company, in a country where VaultPay has no staff.
+
+It listed resource groups. It read the access keys of a storage account that held build outputs. Then it stopped.
 
 ### Tuesday 09:00: "which images contain it?"
 
@@ -133,11 +145,17 @@ The CEO, **Brijesh Talwar**, later called Wednesday "the longest of my life". He
 
 <details><summary>Answer</summary>
 
-Deleting the build VM. You can still appoint a late incident commander. You can follow an early secret change with a full one. You can correct a wrong customer message, and legal can catch up on notification. But you cannot undelete a disk. The harmful package file, the process list and the agent's logs were gone. So the team had to work out the scope again from cloud logs, and that took until Thursday evening. Actions that cannot be undone go last. So "preserve before you change" comes before any containment that touches the machine.
+Deleting the build VM. You can still appoint a late incident commander. You can follow an early secret change with a full one.
+
+You can correct a wrong customer message, and legal can catch up on notification. But you cannot undelete a disk. The harmful package file, the process list and the agent's logs were gone.
+
+So the team had to work out the scope again from cloud logs, and that took until Thursday evening. Actions that cannot be undone go last. So "preserve before you change" comes before any containment that touches the machine.
 
 </details>
 
-By Thursday evening, the team had worked it out, slowly, from Sentinel logs and storage access logs. The attacker had read build outputs but had **not** pushed an image or published to the private npm feed. VaultPay was lucky. No cardholder data was involved, and no customer data left the company. The build outputs held no secrets beyond those already changed.
+By Thursday evening, the team had worked it out, slowly, from Sentinel logs and storage access logs. The attacker had read build outputs but had **not** pushed an image or published to the private npm feed.
+
+VaultPay was lucky. No cardholder data was involved, and no customer data left the company. The build outputs held no secrets beyond those already changed.
 
 ### Friday: the review
 
@@ -209,7 +227,9 @@ flowchart LR
   RUN --> PROD["Production data<br/>the attacker's real goal"]
 ```
 
-The SLSA framework (Supply-chain Levels for Software Artifacts, a set of build security levels) uses almost the same picture: threats to the **source**, the **build**, **dependencies** and **distribution**. VaultPay's incident hit three of them. A dependency (the taken-over package). The build (secrets open to install scripts). And possibly distribution (an unsigned registry that anyone with a key could push to).
+The SLSA framework (Supply-chain Levels for Software Artifacts, a set of build security levels) uses almost the same picture: threats to the **source**, the **build**, **dependencies** and **distribution**. VaultPay's incident hit three of them. A dependency (the taken-over package).
+
+The build (secrets open to install scripts). And possibly distribution (an unsigned registry that anyone with a key could push to).
 
 The supermarket analogy is not perfect. A supermarket has a few hundred suppliers with contracts. VaultPay's 1,400 npm packages come from thousands of strangers, and any of them can publish at 2 a.m. Your chain of custody must work *without* knowing the suppliers.
 
@@ -234,7 +254,9 @@ Either of the first two rows alone would have made Monday a normal day. The late
 
 ### The secure SDLC gates, and what each one actually catches
 
-A secure software development life cycle (secure SDLC) is a set of checks placed where problems are cheapest to fix. The rule is the same as in testing: earlier is cheaper. A threat found on a whiteboard costs one conversation. The same flaw found by a pen tester (a hired attacker) costs a sprint (a few weeks of work). Found by a real attacker, it costs an incident.
+A secure software development life cycle (secure SDLC) is a set of checks placed where problems are cheapest to fix. The rule is the same as in testing: earlier is cheaper. A threat found on a whiteboard costs one conversation.
+
+The same flaw found by a pen tester (a hired attacker) costs a sprint (a few weeks of work). Found by a real attacker, it costs an incident.
 
 **The everyday analogy:** an airport has a passport desk, a bag scanner, a body scanner, a sniffer dog and a gate agent. Each looks for something the others cannot see. None of them stops a passenger whose papers are real. The analogy is not perfect. An airport can make everyone queue. A software gate that slows engineers or raises many false alarms gets skipped.
 
@@ -301,7 +323,11 @@ The most valuable finding was the cross-tenant export (one customer getting anot
 
 <details><summary>Answer</summary>
 
-DAST needs a deployed, running environment. So every pull request now waits for a deployment and a scan. That adds a long delay. It fails when staging is unhealthy, not when the code is wrong. Teams learn to press "rerun" until it is green, and the gate becomes noise. Also, most pull requests do not change runtime behaviour. Run DAST every night and on release candidates, sort findings weekly, and block a release only on a confirmed high finding.
+DAST needs a deployed, running environment. So every pull request now waits for a deployment and a scan. That adds a long delay.
+
+It fails when staging is unhealthy, not when the code is wrong. Teams learn to press "rerun" until it is green, and the gate becomes noise. Also, most pull requests do not change runtime behaviour.
+
+Run DAST every night and on release candidates, sort findings weekly, and block a release only on a confirmed high finding.
 
 </details>
 
@@ -344,7 +370,9 @@ The real fix for secrets is to have fewer of them: managed identities and worklo
 
 #### Worked example: week 1, replayed with push protection on
 
-Keshav's push is rejected within seconds, with the file, the line and the secret type. He moves the value to his local user secrets and a Key Vault reference, changes the commit and pushes again. Total cost: about five minutes and a slightly embarrassing error message. The original cost was fourteen months of exposure, a rotation, a disclosure email and an incident review. The same person made the same action. The only difference is where the system caught it.
+Keshav's push is rejected within seconds, with the file, the line and the secret type. He moves the value to his local user secrets and a Key Vault reference, changes the commit and pushes again.
+
+Total cost: about five minutes and a slightly embarrassing error message. The original cost was fourteen months of exposure, a rotation, a disclosure email and an incident review. The same person made the same action. The only difference is where the system caught it.
 
 Now suppose he picks the bypass reason "used in tests". The push goes through. The security team gets an alert with his name, the reason and the secret type. VaultPay's rule: every bypass gets a reply from a person within one working day. A real production key marked "test" is rotated anyway.
 
@@ -499,7 +527,9 @@ The gate did not need to recognise the harmful code. It only needed someone else
 | A new transitive dependency appears | Never | Flag it in the PR, and a person looks at who publishes it |
 | GitHub Actions or pipeline tasks | Never | Pin to a full commit SHA (commit fingerprint), not a tag |
 
-That last row matters. Whoever controls a third-party GitHub Action's repository can move a tag like `v4`. This has happened in real incidents. A widely used "changed files" action was taken over in March 2025, and its tags were moved to harmful code. Pin actions to a full commit SHA. Then the code you reviewed is the code you run.
+That last row matters. Whoever controls a third-party GitHub Action's repository can move a tag like `v4`. This has happened in real incidents.
+
+A widely used "changed files" action was taken over in March 2025, and its tags were moved to harmful code. Pin actions to a full commit SHA. Then the code you reviewed is the code you run.
 
 > **Mini-challenge:** VaultPay's .NET services use central package management (`Directory.Packages.props`). Revati wants Dependabot to auto-merge every patch update "because patches are safe". Give her two reasons why that is not quite true, and one condition that would make it acceptable.
 >
@@ -603,7 +633,9 @@ Nothing. `package.json` lists only direct dependencies, and only as ranges, not 
 
 Later SLSA versions add more tracks (such as source integrity). The details are still changing, so check the current spec at slsa.dev.
 
-It helps to compare SLSA with VaultPay's incident. One self-hosted, long-lived build VM ran every team's builds with shared passwords. That is about **Build L0**. You reach **L2** with Microsoft-hosted or GitHub-hosted short-lived runners, where the platform (not a script in the build) creates and signs the provenance. **L3** means a build step cannot reach the signing identity. That is exactly what would have mattered if the harmful `postinstall` had tried to sign its own image.
+It helps to compare SLSA with VaultPay's incident. One self-hosted, long-lived build VM ran every team's builds with shared passwords. That is about **Build L0**.
+
+You reach **L2** with Microsoft-hosted or GitHub-hosted short-lived runners, where the platform (not a script in the build) creates and signs the provenance. **L3** means a build step cannot reach the signing identity. That is exactly what would have mattered if the harmful `postinstall` had tried to sign its own image.
 
 > **Watch out!** SLSA provenance proves **where and how** something was built. It does not prove the source was good. If an attacker gets a harmful commit merged, the pipeline will correctly build, sign and confirm it. Source controls are a separate layer: branch protection, required reviews, and signed commits for sensitive repos.
 
@@ -630,7 +662,9 @@ Two signing systems matter on Azure. Both store signatures in the registry as **
 | Fits | Open source, teams built around GitHub | Companies that want their own certificate system and private signing |
 | Azure story | Works with ACR as OCI items | Microsoft documents Notation with ACR and Key Vault, and the AKS image-integrity feature builds on it |
 
-Microsoft's documentation has focused on Notary Project for ACR and AKS (Azure Kubernetes Service). ACR's older Docker Content Trust feature has been on its way to being removed. Check the current docs for the recommended way and for the status of AKS image integrity checking (it has been in preview). VaultPay chose **Notation with a certificate held in Key Vault**. Mukund wanted the signing keys inside VaultPay's own boundary, protected by an HSM (hardware security module). It also reused the Key Vault and RBAC patterns from [Chapter 4](#sec-managed-identity).
+Microsoft's documentation has focused on Notary Project for ACR and AKS (Azure Kubernetes Service). ACR's older Docker Content Trust feature has been on its way to being removed. Check the current docs for the recommended way and for the status of AKS image integrity checking (it has been in preview).
+
+VaultPay chose **Notation with a certificate held in Key Vault**. Mukund wanted the signing keys inside VaultPay's own boundary, protected by an HSM (hardware security module). It also reused the Key Vault and RBAC patterns from [Chapter 4](#sec-managed-identity).
 
 Here is the full flow, from build to deploy check:
 
@@ -691,7 +725,9 @@ Suppose the attacker had used the stolen passwords to push a `payments-api:main`
 
 <details><summary>Answer</summary>
 
-Very possibly the unsigned image. Admission webhooks (the deploy-time checkers) review API requests, such as creating a pod. A container restart inside an existing pod is only the kubelet (the node's agent) downloading the tag again, with no new check. That is why "deploy by digest" is rule one. It is also why some checkers change tags into digests when the pod is accepted.
+Very possibly the unsigned image. Admission webhooks (the deploy-time checkers) review API requests, such as creating a pod. A container restart inside an existing pod is only the kubelet (the node's agent) downloading the tag again, with no new check.
+
+That is why "deploy by digest" is rule one. It is also why some checkers change tags into digests when the pod is accepted.
 
 </details>
 
@@ -768,7 +804,11 @@ flowchart TB
 
 **The everyday analogy:** an outage is a burst water pipe: nobody is trying to keep the water running. A security incident is a break-in where the thief may still be on the stairs, listening. You do not switch on every light and shout "I am calling the police!" before you know which rooms they are in.
 
-A security incident is not just an outage with another name. In an outage, the system is broken and nobody is trying to keep it broken. In a security incident, **an attacker may be watching what you do**. They may still have access, and they will change their methods when they notice you. That changes three things. You protect evidence. You plan the order of containment carefully. And you control who knows what.
+A security incident is not just an outage with another name. In an outage, the system is broken and nobody is trying to keep it broken. In a security incident, **an attacker may be watching what you do**.
+
+They may still have access, and they will change their methods when they notice you. That changes three things. You protect evidence.
+
+You plan the order of containment carefully. And you control who knows what.
 
 The usual model comes from NIST SP 800-61, the Computer Security Incident Handling Guide (NIST is the US standards institute). Revision 2 defined four phases that most teams still have in mind:
 
@@ -1006,7 +1046,9 @@ With short-lived runners, you give up disk forensics and rely on logs. So outgoi
 
 ### Post-incident review: fix the system, not the person
 
-Within five working days of closing, VaultPay holds a **blameless post-incident review**. "Blameless" does not mean "nobody is responsible". Aviation is the model: pilots report near misses without fear, which is a big reason why flying is so safe. You assume people acted sensibly, given what they knew, what the system allowed and the pressure on them. Then you ask why the system made the wrong action easy.
+Within five working days of closing, VaultPay holds a **blameless post-incident review**. "Blameless" does not mean "nobody is responsible". Aviation is the model: pilots report near misses without fear, which is a big reason why flying is so safe.
+
+You assume people acted sensibly, given what they knew, what the system allowed and the pressure on them. Then you ask why the system made the wrong action easy.
 
 The platform engineer who deleted the build VM was not careless. The runbook said "rebuild compromised agents". Nobody had written "snapshot first". And 43 people wanted the damage to stop. The fix is the runbook, the training and an Azure resource lock on build agents during an incident, not a telling-off.
 

@@ -61,7 +61,11 @@ Vitest      1,912 passed   0 failed   coverage 84%
 Playwright    141 passed   9 flaky    3 skipped
 ```
 
-**21:00.** Anushka Rathore's Winter Capsule Drop (a timed sale) opens. Kunal is on his phone in Pune. He picks a hoodie, fills in his address and taps **"Pay ₹2,598"**. Nothing happens. He taps six more times. There is no spinner, error or vibration. The panel at the bottom just shows the price, as if it did not hear him.
+**21:00.** Anushka Rathore's Winter Capsule Drop (a timed sale) opens. Kunal is on his phone in Pune. He picks a hoodie, fills in his address and taps **"Pay ₹2,598"**.
+
+Nothing happens. He taps six more times. There is no spinner, error or vibration.
+
+The panel at the bottom just shows the price, as if it did not hear him.
 
 **21:04.** Support tickets arrive: *"Pay button does nothing."* All of them are from phones.
 
@@ -188,7 +192,11 @@ React components need a DOM. So each test file runs in an **environment**:
 | `happy-dom` | A faster, smaller DOM | Large test sets, if your components work with it |
 | Browser Mode | Runs tests in a real browser through a tool such as Playwright | Layout, real events, CSS. Check the Vitest docs for its current status. |
 
-jsdom has **no layout engine** (it does not work out sizes and positions). So `getBoundingClientRect` returns zeros. It also has no `matchMedia`, `IntersectionObserver`, `ResizeObserver` or `scrollIntoView`. The setup file fakes the ones your components use. The fake for `matchMedia` must be good enough to test **phone layouts**. That is exactly the gap where the checkout bug hid. Anything that really depends on layout belongs in Browser Mode or Playwright.
+jsdom has **no layout engine** (it does not work out sizes and positions). So `getBoundingClientRect` returns zeros. It also has no `matchMedia`, `IntersectionObserver`, `ResizeObserver` or `scrollIntoView`.
+
+The setup file fakes the ones your components use. The fake for `matchMedia` must be good enough to test **phone layouts**. That is exactly the gap where the checkout bug hid.
+
+Anything that really depends on layout belongs in Browser Mode or Playwright.
 
 > **Boundary check:** if jsdom passes, it means "the DOM logic works", not "the page works". There is no CSS layout, no real scrolling, no media queries except your fake, and no fonts.
 
@@ -257,7 +265,9 @@ Every user-event call is `async`, so always `await` it. The checkout test that u
 
 **The everyday analogy:** taking a photo at the end of a race. You do not take it at exactly 10.0 seconds and hope. You wait for the runner to cross the line. `findBy` waits for the line. A fixed sleep takes the photo at 10.0 seconds.
 
-React groups state updates and applies them later. **`act`** is a test helper that says: "run this, then finish every update and effect before I check." RTL already puts `render`, user-event and its async tools inside `act`. So you rarely call it yourself. In React 19, import `act` from `react`. The export from `react-dom/test-utils` is deprecated.
+React groups state updates and applies them later. **`act`** is a test helper that says: "run this, then finish every update and effect before I check." RTL already puts `render`, user-event and its async tools inside `act`.
+
+So you rarely call it yourself. In React 19, import `act` from `react`. The export from `react-dom/test-utils` is deprecated.
 
 You may see the warning *"An update to X inside a test was not wrapped in act(...)"*. It means **something happened after your test stopped watching**: a fetch finished or a timer ran. Fix the test, not the warning:
 
@@ -475,7 +485,9 @@ Rule 4 alone would have saved the Winter Capsule Drop.
 
 **Accessibility.** Component tests use role queries and axe-core (Chapter 13). Playwright runs `@axe-core/playwright` on the top pages in each locale. It also runs keyboard paths: the size picker with arrow keys, and focus returning when a dialog closes.
 
-**Visual regression** (the screen looks different than before). `await expect(page).toHaveScreenshot()` compares pixels with a saved image (the baseline). Operating systems and fonts draw differently. So CI creates and compares images inside the same container image (a packaged environment). Hide changing parts such as countdown timers and viewer counts, and turn off animations. Services built on Storybook do the same for each component; check their docs.
+**Visual regression** (the screen looks different than before). `await expect(page).toHaveScreenshot()` compares pixels with a saved image (the baseline). Operating systems and fonts draw differently.
+
+So CI creates and compares images inside the same container image (a packaged environment). Hide changing parts such as countdown timers and viewer counts, and turn off animations. Services built on Storybook do the same for each component; check their docs.
 
 **Contract testing with the .NET API.** MSW handlers are only as true as their test data. Sid's team renamed `totalMinor` to `amountMinor`. Every web test still passed, and staging (the test copy of the site) broke. The options:
 

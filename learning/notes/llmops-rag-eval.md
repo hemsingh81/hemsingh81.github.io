@@ -128,7 +128,9 @@ He tries it on the four complaint questions. Three of them now give the right an
 
 **Vasudha Pendse**, VP Engineering, asks him to wait. The fix may be fine. But nobody can say *why* three of the four got better and one didn't. Nobody can say if the new line breaks other things. Pulse Assist answers about 400 kinds of questions. Kedar tried four.
 
-This isn't Kedar's fault. There was no evaluation (testing) process, no labelled set and no record of which documents each answer had seen. The system only let him try a few prompts and read the results. Chapter 1 called this "vibes testing" (judging by feeling). Chapter 2 built the golden set `pulse-golden-v3` to replace it (see [Chapter 1](#llmops-why) and [Chapter 2](#llmops-golden-datasets)). This chapter makes that golden set useful for RAG.
+This isn't Kedar's fault. There was no evaluation (testing) process, no labelled set and no record of which documents each answer had seen. The system only let him try a few prompts and read the results.
+
+Chapter 1 called this "vibes testing" (judging by feeling). Chapter 2 built the golden set `pulse-golden-v3` to replace it (see [Chapter 1](#llmops-why) and [Chapter 2](#llmops-golden-datasets)). This chapter makes that golden set useful for RAG.
 
 ### Wednesday: the question nobody can answer
 
@@ -136,7 +138,11 @@ You join the war room (the emergency meeting) on Wednesday. You ask one question
 
 **"For each wrong answer, did the retriever fail to fetch the current fee schedule, or did it fetch it and the model ignored it?"**
 
-Nobody can answer. **Mukesh Padhye**, the SRE lead (keeps the site running), has traces. But they record only latency (time taken) and token counts. They don't record which documents were found, at what rank, or which ones went into the prompt. **Lata Inamdar**, the evaluation lead, has 600 golden cases. But she has no relevance labels for search. She knows the right *answer* for each question, not the right *documents*.
+Nobody can answer. **Mukesh Padhye**, the SRE lead (keeps the site running), has traces. But they record only latency (time taken) and token counts.
+
+They don't record which documents were found, at what rank, or which ones went into the prompt. **Lata Inamdar**, the evaluation lead, has 600 golden cases. But she has no relevance labels for search.
+
+She knows the right *answer* for each question, not the right *documents*.
 
 So you check 50 wrong fee answers by hand. You run each one again with full search logging turned on. You find three different stories.
 
@@ -219,7 +225,11 @@ Kedar's prompt line fixed one column of one row. The table shows why you must te
 
 <details><summary>Answer</summary>
 
-No. The first list of results now contains the answer much more often. But a later step is still throwing it away, probably the reranker or the K = 5 context cut. The retriever got better. The weak point is now ranking. Look at NDCG@5. Look at where the section with the answer lands in the reranked list.
+No. The first list of results now contains the answer much more often. But a later step is still throwing it away, probably the reranker or the K = 5 context cut.
+
+The retriever got better. The weak point is now ranking. Look at NDCG@5.
+
+Look at where the section with the answer lands in the reranked list.
 
 </details>
 
@@ -284,7 +294,9 @@ In Case B, both fee schedules reached the model. Follow the tree:
 4. Did it get into the prompt? **Yes**: ranks 1 to 5 were sent.
 5. Does the prompt context support every claim? **Yes**: the old schedule at rank 1 supports the waiver claim.
 
-So Case B ends on the bottom-right box: "grounded but wrong: stale or conflicting context". It is not a "generation failure". That surprises people, because the model chose the wrong document. But the root cause is that a replaced document got into the prompt at all. Remove it, and the model has nothing wrong to choose.
+So Case B ends on the bottom-right box: "grounded but wrong: stale or conflicting context". It is not a "generation failure". That surprises people, because the model chose the wrong document.
+
+But the root cause is that a replaced document got into the prompt at all. Remove it, and the model has nothing wrong to choose.
 
 > **Boundary check:** the tree assumes one document holds the answer to each question. Some questions need two or more ("can I raise my limit and will it affect my rewards tier?"). A case can pass every check for one document and fail for the other. Follow the tree once for each needed section. Treat the case as failed at the earliest failing check.
 
@@ -304,11 +316,17 @@ So Case B ends on the bottom-right box: "grounded but wrong: stale or conflictin
 
 Three details make this tree work in real life.
 
-**First, someone must label the right document.** You can't ask "is the right document in the top 50?" unless someone has said which documents are right for this question. Those labels are the **qrels** (short for "query relevance judgements", a term from the TREC evaluation campaigns, which are public search tests). Building them is the costly part of RAG testing. A later section covers it.
+**First, someone must label the right document.** You can't ask "is the right document in the top 50?" unless someone has said which documents are right for this question. Those labels are the **qrels** (short for "query relevance judgements", a term from the TREC evaluation campaigns, which are public search tests).
 
-**Second, the trace must record IDs at every step.** The first search list, the reranker's list and the final list of chunks in the prompt are three different lists. If you log only the last one, you can't tell Case A from Case C. FinPulse now records one span (one timed step in a trace) for each step, with the document IDs, versions and ranks. It does not record the text. The text can contain customer data, and Chapter 7 explains the risk when it gets into logs.
+Building them is the costly part of RAG testing. A later section covers it.
 
-**Third, the bottom-right box can trick you.** "Grounded but wrong" means the generator did its job. The failure is before it (old or conflicting context). Or the answer is correct but doesn't answer what the user asked. Groundedness scores can't catch this box, by design. Only a check against a reference answer, or qrels that mark old documents as not relevant, can catch it.
+**Second, the trace must record IDs at every step.** The first search list, the reranker's list and the final list of chunks in the prompt are three different lists. If you log only the last one, you can't tell Case A from Case C.
+
+FinPulse now records one span (one timed step in a trace) for each step, with the document IDs, versions and ranks. It does not record the text. The text can contain customer data, and Chapter 7 explains the risk when it gets into logs.
+
+**Third, the bottom-right box can trick you.** "Grounded but wrong" means the generator did its job. The failure is before it (old or conflicting context). Or the answer is correct but doesn't answer what the user asked.
+
+Groundedness scores can't catch this box, by design. Only a check against a reference answer, or qrels that mark old documents as not relevant, can catch it.
 
 > **Watch out!** You can use only metrics without reference answers (groundedness, context relevance, answer relevance). On a RAG system with old documents, this gives a great dashboard and angry customers. Case A scored **5 out of 5 on Groundedness**. It would also score high on context relevance, because the old fee schedule is very relevant to a late-fee question. It's just not true any more.
 
@@ -572,7 +590,9 @@ Here you learn when these checks help, when to skip them and what they cannot pr
 
 <details><summary>Answer</summary>
 
-Delay and cost: every answer waits for a second model call. The judge cost roughly doubles the token bill on that path. And trust: a judge that has not been calibrated (checked against humans) will hide some good answers. It will still pass Case A answers, because they match the old source perfectly. A fast safety check at run time, plus sampled triad scoring in the background, does the job better.
+Delay and cost: every answer waits for a second model call. The judge cost roughly doubles the token bill on that path. And trust: a judge that has not been calibrated (checked against humans) will hide some good answers.
+
+It will still pass Case A answers, because they match the old source perfectly. A fast safety check at run time, plus sampled triad scoring in the background, does the job better.
 
 </details>
 
@@ -722,7 +742,9 @@ For our list:
 | 5 | 0 | 0 | 2.585 | 0.000 |
 | | | | **DCG@5** | **4.908** |
 
-**Step 3: normalise** (put on a 0 to 1 scale). DCG alone depends on how many relevant documents exist. So you divide by the best possible DCG: the **ideal DCG** (IDCG). To get it, sort all judged relevant documents by grade, best first. The ideal order is grade 3, grade 2, grade 1, then zeros. The ideal includes the agreement, even though our retriever put it at rank 8.
+**Step 3: normalise** (put on a 0 to 1 scale). DCG alone depends on how many relevant documents exist. So you divide by the best possible DCG: the **ideal DCG** (IDCG).
+
+To get it, sort all judged relevant documents by grade, best first. The ideal order is grade 3, grade 2, grade 1, then zeros. The ideal includes the agreement, even though our retriever put it at rank 8.
 
 | Ideal rank | Grade | Gain | log2(i + 1) | Discounted gain |
 |---|---|---|---|---|
@@ -838,7 +860,9 @@ Perfect faithfulness. Wrong answer. Groundedness on Foundry's 1–5 scale also g
 
 `Context Recall = 2 / 3 = ` **0.667**
 
-That is below perfect. But it still doesn't say the answer is *wrong*. The right information was in the context (at rank 4). The model just didn't use it. The check that catches the real error is a **reference-based correctness check** on the response: Response Completeness (preview), or a correctness rubric where "contradicts the reference" scores 1. In FinPulse's gate, a fee answer that contradicts the reference fails automatically, whatever the groundedness score says.
+That is below perfect. But it still doesn't say the answer is *wrong*. The right information was in the context (at rank 4).
+
+The model just didn't use it. The check that catches the real error is a **reference-based correctness check** on the response: Response Completeness (preview), or a correctness rubric where "contradicts the reference" scores 1. In FinPulse's gate, a fee answer that contradicts the reference fails automatically, whatever the groundedness score says.
 
 > **Boundary check:** Context Recall needs a reference answer, and it only checks the claims in that reference. If Lata had left out the meaning of "late", Context Recall would be 1.0 on the same list. A reference says what matters. Keep it complete for the groups you gate on.
 
@@ -850,7 +874,9 @@ That is below perfect. But it still doesn't say the answer is *wrong*. The right
 
 **The everyday analogy:** an exam answer key, written before marking starts. Without it, each marker invents the answers as they go. Where the analogy breaks: an exam key never expires. A qrel for a fee question expires on the day the fee changes. So qrels need owners and a lifecycle.
 
-Qrels are the most valuable thing in RAG testing, and teams often ignore them. A qrel has three parts: **(query, document, relevance grade)**. FinPulse's qrels are stored next to `pulse-golden-v3`. They cover its **550 non-adversarial cases** (400 real and 150 synthetic, meaning made by a model). The 50 adversarial cases test refusal and injection (hidden attack instructions), not search, so they have no qrels.
+Qrels are the most valuable thing in RAG testing, and teams often ignore them. A qrel has three parts: **(query, document, relevance grade)**. FinPulse's qrels are stored next to `pulse-golden-v3`.
+
+They cover its **550 non-adversarial cases** (400 real and 150 synthetic, meaning made by a model). The 50 adversarial cases test refusal and injection (hidden attack instructions), not search, so they have no qrels.
 
 The data model is small, and every field is needed:
 
@@ -903,7 +929,9 @@ erDiagram
 
 The bold words are the lesson of month 1. A replaced document gets 0 even though it is on topic, because showing it does harm. The `rationale` (reason) field records why ("superseded by fee-schedule-2026 from week 0"). Then the next annotator doesn't "fix" it to 3.
 
-**Label sections, not chunks.** Chunks change every time someone tunes chunking (see [the RAG track's chunking chapter](#rag-chunking)). Sections stay stable. A section is identified by document ID plus its heading path. At scoring time, a found chunk gets the grade of its section. If several chunks come from one section, only the first counts. So qrels stay valid after re-indexing.
+**Label sections, not chunks.** Chunks change every time someone tunes chunking (see [the RAG track's chunking chapter](#rag-chunking)). Sections stay stable. A section is identified by document ID plus its heading path.
+
+At scoring time, a found chunk gets the grade of its section. If several chunks come from one section, only the first counts. So qrels stay valid after re-indexing.
 
 **Pooling.** Annotators can't grade every section for every query. The standard method, from the TREC campaigns, is **pooling**:
 
@@ -951,7 +979,9 @@ stateDiagram-v2
 
 <details><summary>Answer</summary>
 
-By rule from the `supersededBy` metadata, every qrel for sections of the 2026 fee schedule moves to grade 0, with a reason. The affected queries go back to Pooled. So the 2027 sections are pooled and labelled 1 to 3. Then the qrels get a new version. Any before-and-after comparison must say which version it used.
+By rule from the `supersededBy` metadata, every qrel for sections of the 2026 fee schedule moves to grade 0, with a reason. The affected queries go back to Pooled. So the 2027 sections are pooled and labelled 1 to 3.
+
+Then the qrels get a new version. Any before-and-after comparison must say which version it used.
 
 </details>
 
@@ -980,7 +1010,9 @@ Three rules make you able to trust these gates.
 
 **Gate each slice.** The fees and limits slice has about 90 cases. A release that raises the overall mean but makes fees worse has failed.
 
-**Know your noise (chance changes).** With 550 cases, the 95% confidence interval on a 90% pass rate is about `1.96 × √(0.9 × 0.1 / 550) ≈ ±2.5` percentage points. On the 90-case fee slice it is about ±6 points. So a fall from 91% to 89% overall is within the noise. A fall from 95% to 82% on fees is not. [Chapter 6](#llmops-cicd-gates) makes this a proper statistical gate. Until then:
+**Know your noise (chance changes).** With 550 cases, the 95% confidence interval on a 90% pass rate is about `1.96 × √(0.9 × 0.1 / 550) ≈ ±2.5` percentage points. On the 90-case fee slice it is about ±6 points.
+
+So a fall from 91% to 89% overall is within the noise. A fall from 95% to 82% on fees is not. [Chapter 6](#llmops-cicd-gates) makes this a proper statistical gate. Until then:
 
 - Block only if the drop is bigger than the interval.
 - Run the judge metrics three times and average them, to reduce judge noise.
@@ -998,13 +1030,19 @@ Kedar's reranker change, with illustrative results against the gates:
 | NDCG@5 | 0.81 | ≥ 0.75 | Pass |
 | Superseded docs in prompt, fees slice | 0 | 0 | Pass |
 
-One failure blocks the release, and it is the most important one: a wrong fee means a refund. The team follows the decision tree for this case. It shows that a new FAQ chunk now ranks above the exception clause in the schedule. The fix is a change to qrels and the reranker, not an exception to the gate.
+One failure blocks the release, and it is the most important one: a wrong fee means a refund. The team follows the decision tree for this case. It shows that a new FAQ chunk now ranks above the exception clause in the schedule.
+
+The fix is a change to qrels and the reranker, not an exception to the gate.
 
 > **Mini-challenge:** on a release, the fee slice pass rate falls from 94% to 90%. The overall rate rises from 91% to 92%. Block or release?
 
 <details><summary>Answer</summary>
 
-Don't decide on those numbers alone. On a 90-case slice the interval is about ±6 points. So a 4-point fall is within the noise. The overall gain is also within its ±2.5. Run the judge metrics again to average out noise. Check the contradiction gate (it allows no failures). Read the fee cases that newly fail. If they have one shared cause, block. If they are unrelated, release and watch.
+Don't decide on those numbers alone. On a 90-case slice the interval is about ±6 points. So a 4-point fall is within the noise.
+
+The overall gain is also within its ±2.5. Run the judge metrics again to average out noise. Check the contradiction gate (it allows no failures).
+
+Read the fee cases that newly fail. If they have one shared cause, block. If they are unrelated, release and watch.
 
 </details>
 
@@ -1029,7 +1067,9 @@ There are no API keys. On a laptop, code signs in with a developer credential. I
 
 ### 1. Record what each stage retrieved (Python, OpenTelemetry)
 
-You can't follow the decision tree without IDs at every step. This code adds one span for each search step, with document IDs, versions and ranks. It records **no document text and no user text**, so card numbers and names can't leak through it. The exporter (which sends data to monitoring) is set up with the Microsoft OpenTelemetry Distro or the Azure Monitor distro. [Chapter 7](#llmops-telemetry) does that setup. This code uses only the OpenTelemetry API.
+You can't follow the decision tree without IDs at every step. This code adds one span for each search step, with document IDs, versions and ranks. It records **no document text and no user text**, so card numbers and names can't leak through it.
+
+The exporter (which sends data to monitoring) is set up with the Microsoft OpenTelemetry Distro or the Azure Monitor distro. [Chapter 7](#llmops-telemetry) does that setup. This code uses only the OpenTelemetry API.
 
 ```python
 # retrieval_tracing.py
@@ -1063,7 +1103,9 @@ def retrieve_and_build(query_vector, query_text, search, reranker, budget_tokens
     return sent
 ```
 
-The model call span carries the standard OpenTelemetry GenAI fields (such as `gen_ai.operation.name`, `gen_ai.request.model` and `gen_ai.usage.input_tokens`). The custom `pulse.*` fields sit next to them. With these in Application Insights (`appi-finpulse`), the freshness gate becomes a query. Workspace-based Application Insights stores spans from work inside the app in the `AppDependencies` table, with custom fields in `Properties`. Check the current docs for how your distro puts span types into tables.
+The model call span carries the standard OpenTelemetry GenAI fields (such as `gen_ai.operation.name`, `gen_ai.request.model` and `gen_ai.usage.input_tokens`). The custom `pulse.*` fields sit next to them. With these in Application Insights (`appi-finpulse`), the freshness gate becomes a query.
+
+Workspace-based Application Insights stores spans from work inside the app in the `AppDependencies` table, with custom fields in `Properties`. Check the current docs for how your distro puts span types into tables.
 
 ```kusto
 // Share of answers in the last 24 hours whose prompt contained a superseded document
@@ -1147,7 +1189,9 @@ The code makes two choices on purpose:
 
 ### 3. Foundry evaluators, run locally (Python)
 
-This is the developer loop. A quick set of 50 cases from `pulse-golden-v3` runs from a laptop, using a judge deployment in the resource of the `finpulse-prod` Foundry project. Results are logged to the project. Each line of the JSONL file (one JSON record per line) holds the query, the context really sent to the model, the response, the reference answer, and the qrels and found IDs for Document Retrieval.
+This is the developer loop. A quick set of 50 cases from `pulse-golden-v3` runs from a laptop, using a judge deployment in the resource of the `finpulse-prod` Foundry project. Results are logged to the project.
+
+Each line of the JSONL file (one JSON record per line) holds the query, the context really sent to the model, the response, the reference answer, and the qrels and found IDs for Document Retrieval.
 
 ```python
 # eval_local.py   (azure-ai-evaluation 1.18.x; parameter names: shape only, check the current docs)
@@ -1318,7 +1362,9 @@ df = result.to_pandas()
 suspects = df[(df["faithfulness"] - (df["foundry_groundedness"] - 1) / 4).abs() > 0.5]
 ```
 
-The last line changes Foundry's 1–5 score to 0–1 so the two can be compared. It assumes you've already added the Foundry per-row results to the same table. On the month-1 answer, both metrics agree (Faithfulness 1.0, Groundedness 5). That is the point: both say the answer follows the context, and neither can see that it's wrong.
+The last line changes Foundry's 1–5 score to 0–1 so the two can be compared. It assumes you've already added the Foundry per-row results to the same table. On the month-1 answer, both metrics agree (Faithfulness 1.0, Groundedness 5).
+
+That is the point: both say the answer follows the context, and neither can see that it's wrong.
 
 ### 6. The same metrics in C#
 
@@ -1456,7 +1502,9 @@ jobs:
         with: { name: rag-eval-report, path: out/ }
 ```
 
-In the cloud job, the code uses the Azure CLI credential that `azure/login` sets up, not `ManagedIdentityCredential`. A runner (build machine) hosted by GitHub has no managed identity. The federated identity behind the login is a user-assigned managed identity with a narrow role on the `finpulse-prod` project. The Security and Identity track covers how to set up federated credentials. Chapter 6 covers the full gate design (baselines, statistical comparison, approvals and rollouts).
+In the cloud job, the code uses the Azure CLI credential that `azure/login` sets up, not `ManagedIdentityCredential`. A runner (build machine) hosted by GitHub has no managed identity. The federated identity behind the login is a user-assigned managed identity with a narrow role on the `finpulse-prod` project.
+
+The Security and Identity track covers how to set up federated credentials. Chapter 6 covers the full gate design (baselines, statistical comparison, approvals and rollouts).
 
 ### Production checklist
 
@@ -1508,11 +1556,15 @@ Precision and recall treat relevance as yes or no and mostly ignore order. NDCG 
 - **Grades:** a document that fully answers the question is worth more than one that gives background.
 - **Position:** a relevant result at rank 1 is worth more than one at rank 4.
 
-Each result earns a gain from its grade, usually 2 to the grade minus 1. Divide it by log base 2 of rank plus 1. Add these up to get DCG. Then divide by the DCG of the perfect order. The result is between 0 and 1. It changes when you swap a grade-3 and a grade-2 document, even though recall and MRR don't.
+Each result earns a gain from its grade, usually 2 to the grade minus 1. Divide it by log base 2 of rank plus 1. Add these up to get DCG.
+
+Then divide by the DCG of the perfect order. The result is between 0 and 1. It changes when you swap a grade-3 and a grade-2 document, even though recall and MRR don't.
 
 **Q3. What does the RAG triad measure, and what can't it catch?**
 
-It scores the three links between query, context and response: context relevance, groundedness and answer relevance. It needs no reference answer, so you can run it on live traffic without labels. The pattern of scores tells you whether to look at the retriever, the generator or the answer format. It measures agreement, not truth. If the found document is old or wrong, an answer that follows it scores perfectly. To catch that you need qrels that mark replaced documents as not relevant, or a reference-based check.
+It scores the three links between query, context and response: context relevance, groundedness and answer relevance. It needs no reference answer, so you can run it on live traffic without labels. The pattern of scores tells you whether to look at the retriever, the generator or the answer format.
+
+It measures agreement, not truth. If the found document is old or wrong, an answer that follows it scores perfectly. To catch that you need qrels that mark replaced documents as not relevant, or a reference-based check.
 
 **Q4. How would you build qrels for a RAG system cheaply but credibly?**
 
@@ -1525,7 +1577,9 @@ It scores the three links between query, context and response: context relevance
 
 **Q5. RAGAS or Foundry evaluators?**
 
-Both, for different jobs. Foundry's built-ins (Groundedness, Relevance, Retrieval, Document Retrieval, and the preview Groundedness Pro and Response Completeness) work with Foundry cloud runs, continuous evaluation and Application Insights. So they are the official gate and the production monitor. RAGAS adds Context Recall claim by claim against a reference, and a second, separate faithfulness method. When the two differ a lot, a person looks. Neither one replaces search metrics on qrels, which are deterministic and cost nothing per run.
+Both, for different jobs. Foundry's built-ins (Groundedness, Relevance, Retrieval, Document Retrieval, and the preview Groundedness Pro and Response Completeness) work with Foundry cloud runs, continuous evaluation and Application Insights. So they are the official gate and the production monitor.
+
+RAGAS adds Context Recall claim by claim against a reference, and a second, separate faithfulness method. When the two differ a lot, a person looks. Neither one replaces search metrics on qrels, which are deterministic and cost nothing per run.
 
 ## Check your understanding
 

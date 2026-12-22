@@ -24,7 +24,11 @@ Every service needs two kinds of setting:
 - **Configuration**: timeouts, feature switches, host names of endpoints, log levels. Wrong values cause bugs, but if they leak, nobody is harmed.
 - **Secrets**: API keys, passwords, signing keys, private keys of certificates. If one leaks, whoever reads it gets its power.
 
-Kubernetes gives you a **ConfigMap** for the first and a **Secret** for the second. The two objects look almost the same, and that is the trap. A Secret's values are **base64-encoded**. Base64 is a way to write bytes as text. It does not hide them. Anyone who can read the YAML can decode it with one command. A Secret saved in Git is a plain text secret saved in Git.
+Kubernetes gives you a **ConfigMap** for the first and a **Secret** for the second. The two objects look almost the same, and that is the trap. A Secret's values are **base64-encoded**.
+
+Base64 is a way to write bytes as text. It does not hide them. Anyone who can read the YAML can decode it with one command.
+
+A Secret saved in Git is a plain text secret saved in Git.
 
 Several layers of control protect a secret in Kubernetes. This chapter goes through them in order:
 
@@ -88,9 +92,13 @@ echo c2tfbGl2ZV9FWEFNUExFX05PVF9BX1JFQUxfS0VZ | base64 -d
 
 It prints a payment provider key in the live (production) format. The file has been in the repository for seven months. Sixty engineers can read it. So can eight contractors from the agency that is redesigning the shop.
 
-Shekhar types nothing else. He looks at the text on his screen, then at the commit date. Then he walks twenty metres to Sarita's desk instead of sending a message. That is how she knows it is serious. "Don't panic," he says, which makes it worse. "How quickly can checkout take a new payment key?" Sarita checks the deployment guide. It doesn't say. Nobody has ever changed that key.
+Shekhar types nothing else. He looks at the text on his screen, then at the commit date. Then he walks twenty metres to Sarita's desk instead of sending a message.
 
-Shekhar asks the checkout team about it. The developer who added the file is surprised, then worried. "I thought Secrets were encrypted. That's why they look like that." This is the most common wrong idea in Kubernetes, and the platform did nothing to correct it. The deployment guide said "put secrets in a Secret", and the developer did exactly that. Sarita says this first in the incident channel: the system allowed this, so the system must be fixed.
+That is how she knows it is serious. "Don't panic," he says, which makes it worse. "How quickly can checkout take a new payment key?" Sarita checks the deployment guide. It doesn't say. Nobody has ever changed that key.
+
+Shekhar asks the checkout team about it. The developer who added the file is surprised, then worried. "I thought Secrets were encrypted. That's why they look like that." This is the most common wrong idea in Kubernetes, and the platform did nothing to correct it.
+
+The deployment guide said "put secrets in a Secret", and the developer did exactly that. Sarita says this first in the incident channel: the system allowed this, so the system must be fixed.
 
 ### Tuesday afternoon: how big is it?
 
@@ -302,7 +310,9 @@ Now add **Kustomize's `configMapGenerator`**. It adds a **hash of the content** 
 
 The question "did the pods get the change?" becomes "did the rollout finish?". That question has a clear answer.
 
-CloudCart's rule after month 5: **the app reads its configuration as environment variables from immutable ConfigMaps with a hash in the name**. Every change is a rollout. You can see it in history and undo it with `kubectl rollout undo` or a Git revert. Mounted files that update live are only for the few settings that must change without a restart, and the app must reload them on purpose.
+CloudCart's rule after month 5: **the app reads its configuration as environment variables from immutable ConfigMaps with a hash in the name**. Every change is a rollout. You can see it in history and undo it with `kubectl rollout undo` or a Git revert.
+
+Mounted files that update live are only for the few settings that must change without a restart, and the app must reload them on purpose.
 
 **In plain English:** you don't edit a ConfigMap. You make a new one with a new name and point the pods at it. The change is then a normal rollout that you can watch and undo.
 
@@ -336,7 +346,11 @@ A **Secret** is like a ConfigMap, with a few differences:
 - The kubelet gets a Secret for a node only when a pod on that node uses it.
 - RBAC can give different rights for `secrets` and `configmaps`.
 
-Why base64? Secret values are raw bytes. A TLS private key in DER form, or a keystore file, has bytes that are not valid text. JSON and YAML can't safely hold any byte. Base64 turns any bytes into safe letters and numbers. It does nothing else. It is an encoding, like writing a message in capital letters. It has no key.
+Why base64? Secret values are raw bytes. A TLS private key in DER form, or a keystore file, has bytes that are not valid text.
+
+JSON and YAML can't safely hold any byte. Base64 turns any bytes into safe letters and numbers. It does nothing else.
+
+It is an encoding, like writing a message in capital letters. It has no key.
 
 So who can read a Secret's value? Anyone who can:
 
@@ -354,7 +368,9 @@ So who can read a Secret's value? Anyone who can:
 
 #### Worked example: the password with a newline
 
-The checkout team made the SQL password Secret again by hand during the clean-up. They ran `echo 'N3w-Pa55' | base64`. `echo` adds a new line, so the stored value was the password **plus** `\n`. The app sent it exactly like that, and every login failed, although the password itself was "definitely right". `printf '%s' 'N3w-Pa55' | base64` (or `stringData`) stores exactly what you meant. The value here is invented.
+The checkout team made the SQL password Secret again by hand during the clean-up. They ran `echo 'N3w-Pa55' | base64`. `echo` adds a new line, so the stored value was the password **plus** `\n`.
+
+The app sent it exactly like that, and every login failed, although the password itself was "definitely right". `printf '%s' 'N3w-Pa55' | base64` (or `stringData`) stores exactly what you meant. The value here is invented.
 
 > **Boundary check:** special handling of Secrets (tmpfs volumes, separate RBAC, KMS) reduces the places where the value can leak. It does not change who can read it through the API. A Secret is only as private as the list of accounts with `get`, `list`, `watch` or `create pods` in its namespace.
 
@@ -375,7 +391,11 @@ The API server can encrypt chosen resources before it writes them. You set this 
 
 **KMS v2** (stable since Kubernetes 1.29) keeps DEKs in a cache, so it does not call the KMS for every write. It also records which key version wrapped each DEK, which makes key rotation possible.
 
-On AKS, you don't touch etcd or the API server's settings. AKS manages the control plane and its storage, and Azure encrypts that storage. **KMS etcd encryption with Key Vault** adds a second layer. Secrets are envelope-encrypted with a key that **you** own in **your** Key Vault. You can change that key, and in an emergency you can cancel it. AKS supports a public Key Vault or a private one reached over the network. Before you turn it on, check the current AKS docs for supported key types, network options, the rotation steps and any limits.
+On AKS, you don't touch etcd or the API server's settings. AKS manages the control plane and its storage, and Azure encrypts that storage. **KMS etcd encryption with Key Vault** adds a second layer.
+
+Secrets are envelope-encrypted with a key that **you** own in **your** Key Vault. You can change that key, and in an emergency you can cancel it. AKS supports a public Key Vault or a private one reached over the network.
+
+Before you turn it on, check the current AKS docs for supported key types, network options, the rotation steps and any limits.
 
 ```mermaid
 sequenceDiagram
@@ -430,7 +450,9 @@ Those are problems of RBAC, admission policy (rules that check objects before th
 
 ### The Secrets Store CSI driver: Key Vault as a volume
 
-The **Secrets Store CSI driver** is a Kubernetes SIG (special interest group) project. It makes an outside secret store look like a **volume** (a folder for the pod). When a pod starts, the driver gets the named secrets and writes them as files into a tmpfs folder inside the pod. A **provider** plugin knows how to talk to one kind of store. The **Azure Key Vault provider** talks to Key Vault.
+The **Secrets Store CSI driver** is a Kubernetes SIG (special interest group) project. It makes an outside secret store look like a **volume** (a folder for the pod). When a pod starts, the driver gets the named secrets and writes them as files into a tmpfs folder inside the pod.
+
+A **provider** plugin knows how to talk to one kind of store. The **Azure Key Vault provider** talks to Key Vault.
 
 On AKS you get both as a managed add-on, **`azure-keyvault-secrets-provider`**. On Kubernetes 1.37 the add-on ships **driver v1.5.6** and **provider v1.8.2**. AKS upgrades them together with the cluster.
 
@@ -441,11 +463,15 @@ The parts are:
 - **A SecretProviderClass** (a custom object in one namespace) says **what to get**: the vault name, the tenant, which identity to use, and a list of objects (secrets, keys or certificates, with optional versions and new names).
 - **The pod** declares a CSI volume that names the SecretProviderClass and mounts it.
 
-Think of it like this. The SecretProviderClass is a **shopping list**. The provider is the **delivery person** who goes to the vault. The CSI volume is the **locker in the pod** where the delivery person leaves the goods. The delivery person must show an ID at the vault, and it should be the pod's own ID.
+Think of it like this. The SecretProviderClass is a **shopping list**. The provider is the **delivery person** who goes to the vault.
+
+The CSI volume is the **locker in the pod** where the delivery person leaves the goods. The delivery person must show an ID at the vault, and it should be the pod's own ID.
 
 **In plain English:** when a pod starts, the CSI driver gets the named secrets from Key Vault. It puts them in the pod as files that live only in memory. The values never need to be Kubernetes objects.
 
-The comparison has a limit. The delivery person brings **copies**. If you delete or disable a secret in the vault, pods that already have it keep the old copy until the next check or restart. To really cancel a key, you must do it at the provider (the payment company or partner), not in the locker.
+The comparison has a limit. The delivery person brings **copies**. If you delete or disable a secret in the vault, pods that already have it keep the old copy until the next check or restart.
+
+To really cancel a key, you must do it at the provider (the payment company or partner), not in the locker.
 
 > **Boundary check:** the driver delivers secrets. It does not manage them. Key Vault, a rotation process and the issuing provider must create new versions, set expiry dates and cancel old credentials.
 
@@ -565,7 +591,9 @@ Compare this with the vault's limits. Remember that everything that uses the vau
 
 ### Syncing to a Kubernetes Secret, and why to keep it rare
 
-Some users of a secret can't read a file. Examples are an image pull secret, the TLS certificate of a Gateway listener ([Chapter 5](#k8s-ingress-gateway)), or an app that reads only environment variables. These need a real Kubernetes Secret. The **`secretObjects`** section of the SecretProviderClass tells the driver to **create and update a Kubernetes Secret** from what it got.
+Some users of a secret can't read a file. Examples are an image pull secret, the TLS certificate of a Gateway listener ([Chapter 5](#k8s-ingress-gateway)), or an app that reads only environment variables. These need a real Kubernetes Secret.
+
+The **`secretObjects`** section of the SecretProviderClass tells the driver to **create and update a Kubernetes Secret** from what it got.
 
 The rules are:
 
@@ -639,7 +667,9 @@ stateDiagram-v2
 
 ### Azure App Configuration and the Kubernetes provider
 
-**Azure App Configuration** is a managed store for settings and **feature flags** (on and off switches for features). It has labels for environments, snapshots and a change history. Its **Kubernetes provider** runs as a controller in the cluster. You create an `AzureAppConfigurationProvider` custom object. It says which keys to select and which ConfigMap (and optionally Secret) to create. The provider:
+**Azure App Configuration** is a managed store for settings and **feature flags** (on and off switches for features). It has labels for environments, snapshots and a change history. Its **Kubernetes provider** runs as a controller in the cluster.
+
+You create an `AzureAppConfigurationProvider` custom object. It says which keys to select and which ConfigMap (and optionally Secret) to create. The provider:
 
 - creates a **ConfigMap** from the selected values, so pods use it like any other ConfigMap;
 - turns **Key Vault references** stored in App Configuration into a created **Secret**;
@@ -694,7 +724,9 @@ Before you use it, check where the project now publishes its images. Packaging i
 - An `ExternalSecret` says which outside secrets to get, which Kubernetes Secret to write, and a `refreshInterval`.
 - The Secret exists even if no pod mounts it. This suits Gateways, image pull secrets and operators.
 
-Compared with the CSI driver, ESO is **better at creating Kubernetes Secrets** and supports many stores. But **every value ends up in etcd** and under Kubernetes RBAC. On AKS you must run ESO yourself, while the CSI driver is an AKS add-on. Before you use it, check the project's current maintenance state and API version. It did not have enough maintainers in 2025.
+Compared with the CSI driver, ESO is **better at creating Kubernetes Secrets** and supports many stores. But **every value ends up in etcd** and under Kubernetes RBAC. On AKS you must run ESO yourself, while the CSI driver is an AKS add-on.
+
+Before you use it, check the project's current maintenance state and API version. It did not have enough maintainers in 2025.
 
 ```mermaid
 quadrantChart
@@ -841,7 +873,9 @@ Container Apps gives you much less to manage for configuration and secrets:
 | etcd and KMS | Your job | You don't see them |
 | RBAC on secrets | Kubernetes RBAC, a second permission system | Azure RBAC on the container app |
 
-ACA hides **the whole layer of etcd, RBAC and CSI**. There is no Kubernetes Secret object for a developer to commit. There is no `list secrets` right to forget about, and no add-on identity to misuse. Key Vault references with a managed identity are the normal way, and they are shorter to write than a SecretProviderClass.
+ACA hides **the whole layer of etcd, RBAC and CSI**. There is no Kubernetes Secret object for a developer to commit. There is no `list secrets` right to forget about, and no add-on identity to misuse.
+
+Key Vault references with a managed identity are the normal way, and they are shorter to write than a SecretProviderClass.
 
 What you lose is control:
 
@@ -928,7 +962,9 @@ az role assignment create --assignee-object-id $PRINCIPAL_ID --assignee-principa
   --role "Azure Service Bus Data Sender" --scope $SB_QUEUE_ID
 ```
 
-`kv-checkout-prod` is one vault for one service in one environment. It uses RBAC only, has purge protection on, and has public network access off. It has a Private Endpoint (a private network address) that Govind placed in the spoke network ([private endpoints and DNS](#az-private-endpoints-dns)). The Bicep for the vault is in [Bicep: the Key Vault itself](#sec-managed-identity/h-4-bicep-the-key-vault-itself).
+`kv-checkout-prod` is one vault for one service in one environment. It uses RBAC only, has purge protection on, and has public network access off. It has a Private Endpoint (a private network address) that Govind placed in the spoke network ([private endpoints and DNS](#az-private-endpoints-dns)).
+
+The Bicep for the vault is in [Bicep: the Key Vault itself](#sec-managed-identity/h-4-bicep-the-key-vault-itself).
 
 ### 3. The SecretProviderClass
 
@@ -990,7 +1026,9 @@ configMapGenerator:
       - KEYVAULT_URI=https://kv-checkout-prod.vault.azure.net/
 ```
 
-`overlays/staging` has the same file with staging values. A CI job compares the keys of the two overlays. It fails if a key is in one and not the other. This keeps the 14 drifted keys at zero. Notice what is no longer here: a Service Bus connection string. `SERVICEBUS_NAMESPACE` is just a host name, safe to show.
+`overlays/staging` has the same file with staging values. A CI job compares the keys of the two overlays. It fails if a key is in one and not the other.
+
+This keeps the 14 drifted keys at zero. Notice what is no longer here: a Service Bus connection string. `SERVICEBUS_NAMESPACE` is just a host name, safe to show.
 
 ### 5. The Deployment
 
@@ -1236,7 +1274,9 @@ kubectl debug -n checkout -it pod/<checkout-api-pod> --image=busybox:1.36 --targ
 kubectl get secretproviderclasspodstatus -n checkout
 ```
 
-Ephemeral debug containers (temporary helper containers) are the only way to look inside a chiseled pod (a very small image with no tools). There are more recipes in [the cheat sheet](#k8s-cheatsheet). Remember that anyone who can run `kubectl debug` in production can read every mounted secret. So protect it with the same emergency process as `pods/exec`.
+Ephemeral debug containers (temporary helper containers) are the only way to look inside a chiseled pod (a very small image with no tools). There are more recipes in [the cheat sheet](#k8s-cheatsheet). Remember that anyone who can run `kubectl debug` in production can read every mounted secret.
+
+So protect it with the same emergency process as `pods/exec`.
 
 This is a CI check. You can write it for any policy tool; here it is a shell script to keep it clear:
 

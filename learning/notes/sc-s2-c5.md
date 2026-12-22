@@ -97,7 +97,9 @@ You're in the operations room as the match starts. These are the biggest numbers
 
 **Sunday, 19:58. Year 4, March. The network operations room, HSR Layout.**
 
-One wall has twelve screens. Every desk has a printed plan. Murali's mug ("It's not DNS. (Once it was DNS.)") is next to a half-empty box of Mysore pak. Raghunath stands at the back with his arms folded, as he once did in a TV broadcast room. "Glass-to-glass," he says. "Everything else is commentary." (The time from camera to screen is what matters.)
+One wall has twelve screens. Every desk has a printed plan. Murali's mug ("It's not DNS. (Once it was DNS.)") is next to a half-empty box of Mysore pak.
+
+Raghunath stands at the back with his arms folded, as he once did in a TV broadcast room. "Glass-to-glass," he says. "Everything else is commentary." (The time from camera to screen is what matters.)
 
 Damini is in the stadium in Hyderabad with an earpiece and her plan. Gokul is in the league box with the commissioner. Sharada has brought a second jar for technical debt money (₹1,240). Pavitra's notebook is open at page 176. She has drawn the shed ladder (the steps for lowering quality) as a staircase.
 
@@ -214,7 +216,9 @@ final class ReplayRing {
 }
 ```
 
-Each time the buffer grows, Java creates a new block twice as large and throws away the old one. In G1 (the garbage collector), memory is split into regions. An object of at least half a region is "humongous" (very large). It is stored in regions next to each other in the old generation (the area for long-lived data), and it is expensive to free. With this fleet's 8 MB regions (a scenario setting), every block of 4 MB or more is humongous.
+Each time the buffer grows, Java creates a new block twice as large and throws away the old one. In G1 (the garbage collector), memory is split into regions. An object of at least half a region is "humongous" (very large).
+
+It is stored in regions next to each other in the old generation (the area for long-lived data), and it is expensive to free. With this fleet's 8 MB regions (a scenario setting), every block of 4 MB or more is humongous.
 
 ## 3 · The mistake and the war room
 
@@ -376,7 +380,9 @@ A heap histogram (a count of what is using memory) from pod 091, taken during it
  old generation 31.8 GB, of which ReplayRing.grow arrays 61%
 ```
 
-During the raid, there were three times more messages, and they were bigger because of many reactions. Every buffer doubled: 1, 2, 4, 8 MB. From 4 MB up, each new block was humongous, and each old one became humongous rubbish. Then 60,000 reconnects each asked for a copy of the last 200 messages, and the next pods failed.
+During the raid, there were three times more messages, and they were bigger because of many reactions. Every buffer doubled: 1, 2, 4, 8 MB. From 4 MB up, each new block was humongous, and each old one became humongous rubbish.
+
+Then 60,000 reconnects each asked for a copy of the last 200 messages, and the next pods failed.
 
 ### Step 5 · Proof by replay (Monday, 11:00)
 
@@ -537,7 +543,9 @@ The size is fixed, the pages are reused, and no new memory is created while send
 - Later tries wait longer each time (exponential backoff), with full jitter, up to 60 s.
 - Every try obeys `Retry-After`.
 
-**4. Chat tickets, validated locally.** At login, `auth-svc` gives a chat ticket. It is a small piece of data signed with Ed25519 (a digital signature method). It holds the user id, room permissions and a 10-minute expiry. `chat-gw` has the public keys and checks the ticket itself. So a new connection makes no call to `auth-svc`.
+**4. Chat tickets, validated locally.** At login, `auth-svc` gives a chat ticket. It is a small piece of data signed with Ed25519 (a digital signature method).
+
+It holds the user id, room permissions and a 10-minute expiry. `chat-gw` has the public keys and checks the ticket itself. So a new connection makes no call to `auth-svc`.
 
 ```go
 // chat-gw handshake (shape only): local signature check, no network call
@@ -688,9 +696,13 @@ These questions cover CDNs, timeouts and quality choices.
 
 *Asked by Damini, who negotiated all three contracts.*
 
-**Reasoning and trade-offs:** With one CDN, its bad day is your bad day. In June 2021, a normal customer setting change at Fastly set off a hidden bug, and about 85% of its network returned errors. Fastly found it within a minute and restored 95% of the network in 49 minutes. 49 minutes is most of a kabaddi final.
+**Reasoning and trade-offs:** With one CDN, its bad day is your bad day. In June 2021, a normal customer setting change at Fastly set off a hidden bug, and about 85% of its network returned errors.
 
-With Content Steering in the player, a failing CDN loses its share within one steering period (60 s here). That is what happened with CDN-A in one city area at 20:41. Three CDNs also give three commits that add up to 42 Tbit/s. That is more than one company would reserve for one customer on one night.
+Fastly found it within a minute and restored 95% of the network in 49 minutes. 49 minutes is most of a kabaddi final.
+
+With Content Steering in the player, a failing CDN loses its share within one steering period (60 s here). That is what happened with CDN-A in one city area at 20:41. Three CDNs also give three commits that add up to 42 Tbit/s.
+
+That is more than one company would reserve for one customer on one night.
 
 The costs:
 
@@ -756,7 +768,11 @@ Final, 21:44 · live
   dl.chitra.app    object-storage egress 1.9 Gbit/s   owner: —
 ```
 
-Pavitra reads it twice. Start success is 99.4%, below the 99.5% target. She writes that down. Then she sees the last line: `dl.chitra.app`, a server name she has never seen on a graph. It sends full MP4 files straight from object storage (file storage), at 1.9 Gbit/s, on a night when nobody was downloading anything. The owner field is empty. Page 194: *"Who owns dl.chitra.app? Why is it busy during a live match?"*
+Pavitra reads it twice. Start success is 99.4%, below the 99.5% target. She writes that down.
+
+Then she sees the last line: `dl.chitra.app`, a server name she has never seen on a graph. It sends full MP4 files straight from object storage (file storage), at 1.9 Gbit/s, on a night when nobody was downloading anything.
+
+The owner field is empty. Page 194: *"Who owns dl.chitra.app? Why is it busy during a live match?"*
 
 On the league's stage, Gokul takes the microphone next to the commissioner. "Three more seasons," he announces. "Every match. Live. On Chitra." The hall roars.
 
@@ -953,7 +969,9 @@ For 5.8M viewers: 5.8M × 2 = **11.6M requests a second** at the edge.
 
 On standard HLS, each viewer makes one video request and one playlist refresh every 6 s. 2 ÷ 6 = 0.33 a second. So 5.8M × 0.33 = about **1.93M a second**, or 20 a minute per viewer.
 
-Low delay costs 6 times more requests for the same audience, although the bytes are about the same (the same video, cut smaller). That is why LL-HLS is used only in the app, where low delay matters for chat and reactions. It is also why you must keep `_HLS_msn` in the cache key and combine requests at the edge.
+Low delay costs 6 times more requests for the same audience, although the bytes are about the same (the same video, cut smaller). That is why LL-HLS is used only in the app, where low delay matters for chat and reactions.
+
+It is also why you must keep `_HLS_msn` in the cache key and combine requests at the edge.
 
 </details>
 
@@ -963,7 +981,9 @@ Low delay costs 6 times more requests for the same audience, although the bytes 
 
 <details><summary>Answer</summary>
 
-An object at least half the size of a G1 region. It is stored in neighbouring regions in the old generation and is expensive to free. The buffers grew by doubling one `byte[]`. So during the surge every buffer created 4 MB and 8 MB blocks, which were humongous with 8 MB regions. The old ones were left as humongous rubbish.
+An object at least half the size of a G1 region. It is stored in neighbouring regions in the old generation and is expensive to free. The buffers grew by doubling one `byte[]`.
+
+So during the surge every buffer created 4 MB and 8 MB blocks, which were humongous with 8 MB regions. The old ones were left as humongous rubbish.
 
 </details>
 
@@ -995,7 +1015,9 @@ Players keep using CDN-A's Pathway for up to 10 minutes after it starts failing.
 
 <details><summary>Answer</summary>
 
-Check locally. Then a reconnect storm makes no calls to a shared service, and a chat failure cannot reach video. The price is slower cancelling (a ticket lives 10 minutes). Handle it with a block list sent to the servers and short expiry times. Call the auth service only when cancelling must be instant and connections rarely change.
+Check locally. Then a reconnect storm makes no calls to a shared service, and a chat failure cannot reach video. The price is slower cancelling (a ticket lives 10 minutes).
+
+Handle it with a block list sent to the servers and short expiry times. Call the auth service only when cancelling must be instant and connections rarely change.
 
 </details>
 

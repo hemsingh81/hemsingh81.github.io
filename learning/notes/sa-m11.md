@@ -474,7 +474,9 @@ memtier_benchmark -h recs.uksouth.redis.azure.net -p 10000 --tls --cluster-mode 
 
 **1. Root cause / core challenge**
 
-Every Azure Managed Redis instance is clustered inside. With the OSS policy, the client talks to the shards directly. Learn says clearly that all keys in a multi-key command must map to the same hash slot (one of the fixed key groups). A Lua script runs atomically (all or nothing) on one shard. Redis requires every key the script uses to be passed in `KEYS`. So scripts have the same limit.
+Every Azure Managed Redis instance is clustered inside. With the OSS policy, the client talks to the shards directly. Learn says clearly that all keys in a multi-key command must map to the same hash slot (one of the fixed key groups).
+
+A Lua script runs atomically (all or nothing) on one shard. Redis requires every key the script uses to be passed in `KEYS`. So scripts have the same limit.
 
 The slot is `CRC16(key) mod 16384`. There is one exception: a hash tag. Then Redis hashes only the text between the first `{` and the next `}`. `player:42` and `party:7` fall in unrelated slots, so the script fails with CROSSSLOT.
 
@@ -621,7 +623,9 @@ The 0.3 ms number is a claim, not proof. Learn publishes no number for the proxy
 
 **1. Root cause / core challenge**
 
-Learn says a planned failover (switch to the standby copy) usually ends in under a second. An unplanned one takes 10 to 15 seconds. So the cache did not cause the 9 minutes. The clients did. "Dozens of connections per pod" means each pod holds many `ConnectionMultiplexer` (the Redis connection object) objects, not one. Common causes:
+Learn says a planned failover (switch to the standby copy) usually ends in under a second. An unplanned one takes 10 to 15 seconds. So the cache did not cause the 9 minutes.
+
+The clients did. "Dozens of connections per pod" means each pod holds many `ConnectionMultiplexer` (the Redis connection object) objects, not one. Common causes:
 
 - a new multiplexer for every request or every scoped service;
 - a home-made "pool" of multiplexers;
@@ -721,7 +725,9 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(mux);
 
 Persistence (saving data to disk) did exactly what it promises. The design expected something it does not promise.
 
-On Azure Managed Redis, RDB (a full copy saved to disk) makes a snapshot every 60 minutes, 6 hours or 12 hours. 60 minutes is the shortest choice. Each interval starts only after the previous snapshot finishes. So the gap is longer than an hour. When a failure takes out both the primary and the replica, the cache rebuilds itself from the latest snapshot. Here that data was up to an hour old. But all of it matched, so nothing looked wrong.
+On Azure Managed Redis, RDB (a full copy saved to disk) makes a snapshot every 60 minutes, 6 hours or 12 hours. 60 minutes is the shortest choice. Each interval starts only after the previous snapshot finishes.
+
+So the gap is longer than an hour. When a failure takes out both the primary and the replica, the cache rebuilds itself from the latest snapshot. Here that data was up to an hour old. But all of it matched, so nothing looked wrong.
 
 Learn also says persistence "is not a data backup or point in time recovery" feature. You also can't read the files or import them anywhere else.
 
@@ -863,9 +869,13 @@ Redis has limited memory and runs each shard's commands one at a time. These cas
 
 **1. Root cause / core challenge**
 
-`volatile-lru` removes only keys that have a TTL (expiry time). The Redis docs say every `volatile-*` policy acts like `noeviction` (remove nothing) when no keys have an expiry. Learn says the same about Azure Managed Redis: `volatile-lru` is its **default** policy, and "if no keys have a TTL value, then the system doesn't evict any keys". So nobody chose this policy. The bank just got it by default.
+`volatile-lru` removes only keys that have a TTL (expiry time). The Redis docs say every `volatile-*` policy acts like `noeviction` (remove nothing) when no keys have an expiry. Learn says the same about Azure Managed Redis: `volatile-lru` is its **default** policy, and "if no keys have a TTL value, then the system doesn't evict any keys".
 
-At month end, the statement and report caches grow. They were written with no expiry, for example a plain `StringSet` with no TTL. As memory filled up, Redis removed the only keys it was allowed to remove: the short-lived ones with TTLs, such as one-time passcodes and sign-in nonces (single-use numbers). When those were gone, every write got an OOM (out of memory) error. Reads still work under `noeviction`, so pages looked fine. Login needs writes (session, passcode, token cache), so login broke first.
+So nobody chose this policy. The bank just got it by default.
+
+At month end, the statement and report caches grow. They were written with no expiry, for example a plain `StringSet` with no TTL. As memory filled up, Redis removed the only keys it was allowed to remove: the short-lived ones with TTLs, such as one-time passcodes and sign-in nonces (single-use numbers).
+
+When those were gone, every write got an OOM (out of memory) error. Reads still work under `noeviction`, so pages looked fine. Login needs writes (session, passcode, token cache), so login broke first.
 
 How to prove it:
 
@@ -932,7 +942,9 @@ public sealed class OwnedCache(IDatabase db, PrefixRegistry registry)
 
 **1. Root cause / core challenge**
 
-This is **cache pollution** (the cache fills with useless data). The job uses the shared cache-aside helper. So each of its 30 million misses loads a fare from the database and writes it into Redis. With LRU, each new write counts as the most recently used key. The cache fills with fares nobody will ask for again. The popular routes and dates for the morning are removed.
+This is **cache pollution** (the cache fills with useless data). The job uses the shared cache-aside helper. So each of its 30 million misses loads a fare from the database and writes it into Redis.
+
+With LRU, each new write counts as the most recently used key. The cache fills with fares nobody will ask for again. The popular routes and dates for the morning are removed.
 
 At 06:00, real users find a cache without their data. The hit ratio (share of reads found in the cache) drops to 40%. The fare database takes all the misses at peak time. Normal traffic needs about three hours to fill the cache again.
 
@@ -1012,7 +1024,11 @@ var fare = await cache.GetOrCreateAsync(
 
 **1. Root cause / core challenge**
 
-`allkeys-lru` treats every key as safe to throw away. The key that looked most like rubbish was the Data Protection key ring (the set of secret keys ASP.NET Core uses to encrypt cookies). `PersistKeysToStackExchangeRedis` keeps it in one key. Apps rarely read it, because each instance keeps the ring in memory and reloads it only sometimes. For LRU, a rarely read key is the perfect one to remove. The traffic rush filled memory, and the ring was removed. The next instance to reload found no keys and created a new ring.
+`allkeys-lru` treats every key as safe to throw away. The key that looked most like rubbish was the Data Protection key ring (the set of secret keys ASP.NET Core uses to encrypt cookies). `PersistKeysToStackExchangeRedis` keeps it in one key.
+
+Apps rarely read it, because each instance keeps the ring in memory and reloads it only sometimes. For LRU, a rarely read key is the perfect one to remove. The traffic rush filled memory, and the ring was removed.
+
+The next instance to reload found no keys and created a new ring.
 
 Sign-in cookies and antiforgery tokens (protection against fake form posts) are encrypted with these keys. Data encrypted with a lost key can never be read again. So every cookie became invalid. Everyone was signed out, and every form post failed the antiforgery check.
 
@@ -1085,7 +1101,9 @@ builder.Services.AddDataProtection()
 
 **1. Root cause / core challenge**
 
-Sharding spreads **keys**, not the **load on one key**. A key maps to one of 16,384 slots, and each slot lives on exactly one primary shard. Each shard is one Redis process that runs one command at a time. Adding shards moves slots around. But the slot with `inventory:{concert}` still has one owner. That shard gets all 250,000 reads a second while 11 shards do nothing.
+Sharding spreads **keys**, not the **load on one key**. A key maps to one of 16,384 slots, and each slot lives on exactly one primary shard. Each shard is one Redis process that runs one command at a time.
+
+Adding shards moves slots around. But the slot with `inventory:{concert}` still has one owner. That shard gets all 250,000 reads a second while 11 shards do nothing.
 
 Replicas don't help. Learn describes replica shards on Azure Managed Redis as copies for high availability. It documents no way to read from them, so don't plan on it.
 
@@ -1238,7 +1256,9 @@ await db.ExecuteAsync("UNLINK", key);
 
 **1. Root cause / core challenge**
 
-The limit is bytes, not commands. 3,000 requests a second × 4 MB is about 12 GB/s, or about 96 Gbit/s, if every request is a cache hit. A 4 MB `GET` is one cheap command for Redis. The costly part is sending 4 MB over TLS. So CPU stays at 20% while the network fills up.
+The limit is bytes, not commands. 3,000 requests a second × 4 MB is about 12 GB/s, or about 96 Gbit/s, if every request is a cache hit. A 4 MB `GET` is one cheap command for Redis.
+
+The costly part is sending 4 MB over TLS. So CPU stays at 20% while the network fills up.
 
 Three limits add up:
 
@@ -1316,7 +1336,9 @@ A cache protects the database only while requests find what they need in it. The
 
 **1. Root cause / core challenge**
 
-This is a classic cache stampede (many requests rebuild the same value at once) on one hot key. The key expires. Every request that arrives during the 1.8 s rebuild misses the cache and starts its own rebuild. 5,000 × 1.8 s is about 9,000 seconds of database work. All of it makes one value that is needed only once.
+This is a classic cache stampede (many requests rebuild the same value at once) on one hot key. The key expires. Every request that arrives during the 1.8 s rebuild misses the cache and starts its own rebuild. 5,000 × 1.8 s is about 9,000 seconds of database work.
+
+All of it makes one value that is needed only once.
 
 The problem feeds itself. At 100% CPU, each rebuild takes longer. So more requests arrive while the value is missing. This happens every minute, at peak traffic.
 
@@ -1404,7 +1426,9 @@ flowchart TD
 
 **1. Root cause / core challenge**
 
-The protection worked exactly as the docs say, but only inside each pod. Learn says a `HybridCache` instance makes sure "only one concurrent caller for a given key calls the factory" (the function that loads the data). It adds: "This coordination doesn't extend to other `HybridCache` instances, even if they use the same secondary distributed cache."
+The protection worked exactly as the docs say, but only inside each pod. Learn says a `HybridCache` instance makes sure "only one concurrent caller for a given key calls the factory" (the function that loads the data).
+
+It adds: "This coordination doesn't extend to other `HybridCache` instances, even if they use the same secondary distributed cache."
 
 There are 280 pods. So there are 280 instances and at most 280 factory calls. That is exactly what Azure SQL saw. HybridCache checks L1 (`MemoryCache` in the process), then L2 (Redis), then runs the factory. It takes no lock shared between pods. So when the L2 entry expires, every pod misses L2 together.
 
@@ -1510,9 +1534,13 @@ Little's law gives the number: requests in progress = arrival rate × wait time.
 - request memory;
 - if the wait uses `Thread.Sleep`, a thread. This leads to the thread shortage in [Q401](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool).
 
-Polling (asking again and again) makes it worse. 20,000 waiting requests that ask every 100 ms (illustrative) make 200,000 `GET`s a second on one key. They all go to one shard, so it becomes a hot key. Then the gateway times out and clients retry, which adds more waiting requests. When the value finally arrives, all 20,000 requests wake up at once.
+Polling (asking again and again) makes it worse. 20,000 waiting requests that ask every 100 ms (illustrative) make 200,000 `GET`s a second on one key. They all go to one shard, so it becomes a hot key.
 
-There is a second, less visible danger. The lock TTL may be shorter than 8 s. Then the lock expires during the rebuild and a second rebuild starts. A plain `DEL` to release the lock can then delete the other rebuilder's lock. A slow rebuilder can also write over a newer value. The redis.io lock page says to use fencing tokens (rising numbers that block old writers) for exactly this reason.
+Then the gateway times out and clients retry, which adds more waiting requests. When the value finally arrives, all 20,000 requests wake up at once.
+
+There is a second, less visible danger. The lock TTL may be shorter than 8 s. Then the lock expires during the rebuild and a second rebuild starts.
+
+A plain `DEL` to release the lock can then delete the other rebuilder's lock. A slow rebuilder can also write over a newer value. The redis.io lock page says to use fencing tokens (rising numbers that block old writers) for exactly this reason.
 
 How to prove it:
 
@@ -1654,11 +1682,19 @@ await db.StringSetAsync($"product:{sku}", payload, Jittered(TimeSpan.FromHours(2
 
 **1. Root cause / core challenge**
 
-Two faults came together. The first is where the cache nodes were. Learn says an Azure Managed Redis cache with high availability, in a region with zones (separate data centres), spreads its nodes across zones by default. So "non-zone-redundant" means one of these: high availability was off, the region has no zones, or this is an older Azure Cache for Redis created before zone placement became the default. In each case, both nodes failed together.
+Two faults came together. The first is where the cache nodes were. Learn says an Azure Managed Redis cache with high availability, in a region with zones (separate data centres), spreads its nodes across zones by default.
 
-The second fault is the real one. The database was sized for the normal hit ratio, not for the request rate. At an illustrative 95% hit ratio, Azure SQL gets 2,000 RPS. With an empty (cold) cache, it gets all 40,000, which is 20 times its design load. Database workers (threads that run queries) run out. New requests fail with error 10928 (Learn notes it really means the worker limit), and clients retry. That is why the outage lasted 35 minutes, not the few minutes a warm-up needs. As in [Q194](#sa-m04/h-q194-cold-gateway-cache-floods-a-fragile-fare-engine), nothing protected a weak database from an empty cache.
+So "non-zone-redundant" means one of these: high availability was off, the region has no zones, or this is an older Azure Cache for Redis created before zone placement became the default. In each case, both nodes failed together.
 
-Persistence would not have helped. Learn says the RDB or AOF file is on a managed disk attached to the instance, and the cache reloads it "when it comes back online". That helps after a server failure, not while you wait for a zone to return. It also needs high availability. And an hourly RDB snapshot can be an hour old.
+The second fault is the real one. The database was sized for the normal hit ratio, not for the request rate. At an illustrative 95% hit ratio, Azure SQL gets 2,000 RPS.
+
+With an empty (cold) cache, it gets all 40,000, which is 20 times its design load. Database workers (threads that run queries) run out. New requests fail with error 10928 (Learn notes it really means the worker limit), and clients retry.
+
+That is why the outage lasted 35 minutes, not the few minutes a warm-up needs. As in [Q194](#sa-m04/h-q194-cold-gateway-cache-floods-a-fragile-fare-engine), nothing protected a weak database from an empty cache.
+
+Persistence would not have helped. Learn says the RDB or AOF file is on a managed disk attached to the instance, and the cache reloads it "when it comes back online". That helps after a server failure, not while you wait for a zone to return.
+
+It also needs high availability. And an hourly RDB snapshot can be an hour old.
 
 To prove it, draw Redis calls and SQL calls per minute from Application Insights on one chart. Add the SQL metrics `workers_percent` and `sql_instance_cpu_percent`. The SQL line should jump at the moment the cache came back empty.
 
@@ -1818,7 +1854,9 @@ Shape only — check the current docs.
 
 This is cache penetration (requests for things that do not exist pass through the cache). A cache only stores what exists. So a key that does not exist misses every time. 50,000 test requests a minute is about 833 a second, and each one goes straight to Cosmos DB.
 
-A "not found" answer still costs RUs (request units, the Cosmos DB price of a call). Learn says 1 RU for a 1 KB point read, but gives no number for a 404. So read `x-ms-request-charge` on those replies. If the API looks up products by ID without the partition key, each request becomes a query across all partitions, not a 1 KB point read. That would explain a sixfold rise better than the number of requests does.
+A "not found" answer still costs RUs (request units, the Cosmos DB price of a call). Learn says 1 RU for a 1 KB point read, but gives no number for a 404. So read `x-ms-request-charge` on those replies.
+
+If the API looks up products by ID without the partition key, each request becomes a query across all partitions, not a 1 KB point read. That would explain a sixfold rise better than the number of requests does.
 
 To prove it, use Cosmos DB diagnostic logs. Group data requests by status code and add up the request charge per minute. 404s should account for most of the new RUs. Then join the API logs with the Front Door access logs to see who sends them: by socket IP, AS number (network owner) and JA4 fingerprint (a signature of the client software).
 
@@ -1882,7 +1920,9 @@ Use all four as layers. If you can afford only one, choose the Bloom filter. It 
 
 **1. Root cause / core challenge**
 
-A Bloom filter never says "no" wrongly, but only for the items it was given. Redis says it simply: a "no" answer means the item is not in the set. Here "the set" is last night's copy. The team then used the filter's "definitely not" as the final answer for the live catalogue. So every product created since the rebuild is wrongly rejected. In pharmacy ordering, that blocks real orders for real medicines.
+A Bloom filter never says "no" wrongly, but only for the items it was given. Redis says it simply: a "no" answer means the item is not in the set. Here "the set" is last night's copy.
+
+The team then used the filter's "definitely not" as the final answer for the live catalogue. So every product created since the rebuild is wrongly rejected. In pharmacy ordering, that blocks real orders for real medicines.
 
 There are two more faults behind this one:
 
@@ -1947,7 +1987,11 @@ RENAME    {cat}:bf:next {cat}:bf:products      # atomic swap, same hash slot
 
 The attacker decides how many keys you create. Each new query string becomes a new "no results" key. Learn says each key has an extra cost of about 50 to 100 bytes, before the key name and the TTL records. So millions of markers soon use real memory.
 
-Then eviction works against you. With an LRU policy, a marker written one second ago is the most recently used key. A listing last read ten minutes ago looks less used. So the listing is removed, not the rubbish. The markers are also useless. A unique nonsense query is never asked again, so caching it saves nothing. Negative caching (caching "nothing found") helps only with queries that repeat.
+Then eviction works against you. With an LRU policy, a marker written one second ago is the most recently used key. A listing last read ten minutes ago looks less used.
+
+So the listing is removed, not the rubbish. The markers are also useless. A unique nonsense query is never asked again, so caching it saves nothing.
+
+Negative caching (caching "nothing found") helps only with queries that repeat.
 
 The numbers show the damage. Misses rose from 10% to 65%. So the search backend now gets 6.5 times its normal load from real users alone.
 
@@ -2124,7 +2168,9 @@ Two systems get two separate writes, and no transaction covers both. The code wr
 - **A timeout tells you nothing.** A SQL timeout in the client doesn't say whether the command was rolled back or saved. The code may "fix" this by putting the old value back in Redis. If SQL had in fact saved, you get the opposite mismatch.
 - **Edits at the same time mix up.** Admin A writes Redis, B writes Redis, B saves to SQL, then A saves. Now Redis has B's tariff and SQL has A's.
 
-Learn's write-through reference design for Azure Managed Redis and Azure SQL names the rule this code breaks. If the SQL write fails, don't write the value to Redis as if it were saved. It also says the pattern gives no atomic (all or nothing) transaction across the two stores. This is the same trap as [Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders), with a cache instead of a message broker.
+Learn's write-through reference design for Azure Managed Redis and Azure SQL names the rule this code breaks. If the SQL write fails, don't write the value to Redis as if it were saved. It also says the pattern gives no atomic (all or nothing) transaction across the two stores.
+
+This is the same trap as [Q211](#sa-m05/h-q211-dual-writes-that-lose-and-invent-orders), with a cache instead of a message broker.
 
 How to prove it:
 
@@ -2257,7 +2303,11 @@ If premium currency can buy everything, almost nothing is cosmetic. Review the g
 
 **1. Root cause / core challenge**
 
-The change feed (the list of changes in Cosmos DB) is in order where it matters. Learn says items come in order of change time. This is guaranteed for each partition key, but not across different partition key values. The change feed processor gives each lease (a share of the work) to one instance at a time. So the wrong order is created later in your pipeline, or by the data model. The SET has no condition. So the last write to arrive wins, even if it is not the newest.
+The change feed (the list of changes in Cosmos DB) is in order where it matters. Learn says items come in order of change time. This is guaranteed for each partition key, but not across different partition key values.
+
+The change feed processor gives each lease (a share of the work) to one instance at a time. So the wrong order is created later in your pipeline, or by the data model. The SET has no condition.
+
+So the last write to arrive wins, even if it is not the newest.
 
 The usual causes:
 
@@ -2395,7 +2445,11 @@ return await hybrid.GetOrCreateAsync($"price:v{gen}:{sku}",
 
 **1. Root cause / core challenge**
 
-A legal promise about freshness depended on a pipeline that only does its best. In Azure SQL Database, CDC (change data capture, a feed of changed rows) runs its scan every 20 seconds, and you can't change that. Learn says clearly that "No Service Level Agreement (SLA) is provided for when changes are populated to the change tables". The scan reads the transaction log in order. During the nightly load, millions of load rows, plus an old copy of each updated row, are in the log before a two-row tariff change. Then the program that turns change rows into cache deletes adds its own delay. So the 60-second promise depends on how big an unrelated batch job is.
+A legal promise about freshness depended on a pipeline that only does its best. In Azure SQL Database, CDC (change data capture, a feed of changed rows) runs its scan every 20 seconds, and you can't change that.
+
+Learn says clearly that "No Service Level Agreement (SLA) is provided for when changes are populated to the change tables". The scan reads the transaction log in order. During the nightly load, millions of load rows, plus an old copy of each updated row, are in the log before a two-row tariff change.
+
+Then the program that turns change rows into cache deletes adds its own delay. So the 60-second promise depends on how big an unrelated batch job is.
 
 To prove it:
 
@@ -2544,7 +2598,9 @@ There are two further risks:
 - **Discounts add up.** Two member requests can apply the discount twice.
 - **The object isn't thread-safe.** Writes to a `List<T>` at the same time can break reads, so you can see half-updated prices.
 
-`HybridCache` would have hidden the bug by default. Learn explains that it keeps the `IDistributedCache` behaviour: each caller gets its own copy, built from the stored bytes. It reuses the same object only when the type is `sealed` and marked `[ImmutableObject(true)]` (it can never change). If someone adds these marks to a type that can change, the bug comes back.
+`HybridCache` would have hidden the bug by default. Learn explains that it keeps the `IDistributedCache` behaviour: each caller gets its own copy, built from the stored bytes. It reuses the same object only when the type is `sealed` and marked `[ImmutableObject(true)]` (it can never change).
+
+If someone adds these marks to a type that can change, the bug comes back.
 
 To prove it:
 
@@ -2703,7 +2759,9 @@ The release doesn't check who owns the lock. The Redis docs say clearly: "Using 
 
 That gives three runs, and three payments to each employee.
 
-Fixing the release is needed but not enough. A lock with a TTL protects only while the holder finishes within the TTL. A garbage collection pause, a slow call, or a failover with delayed copying can still give two holders. The Redis docs themselves recommend fencing tokens (rising numbers that block old writers) for long work. The real fault is that nothing at the money end refused a second payment.
+Fixing the release is needed but not enough. A lock with a TTL protects only while the holder finishes within the TTL. A garbage collection pause, a slow call, or a failover with delayed copying can still give two holders.
+
+The Redis docs themselves recommend fencing tokens (rising numbers that block old writers) for long work. The real fault is that nothing at the money end refused a second payment.
 
 ```mermaid
 sequenceDiagram
@@ -2784,7 +2842,9 @@ The Redis lock only protects **efficiency**: it saves repeated work. **Correctne
 
 **1. Root cause / core challenge**
 
-The lock is one key (`SET trip:{id} token NX PX ...`) on one primary shard. Azure Managed Redis copies data from shards to replicas **asynchronously** (a little later). Learn's reliability page says data not yet copied "might be lost" in a zone failure. The delay is "typically" measured in seconds, and failover downtime is typically 10 to 15 seconds. The redis.io distributed-locks page describes exactly this race:
+The lock is one key (`SET trip:{id} token NX PX ...`) on one primary shard. Azure Managed Redis copies data from shards to replicas **asynchronously** (a little later). Learn's reliability page says data not yet copied "might be lost" in a zone failure.
+
+The delay is "typically" measured in seconds, and failover downtime is typically 10 to 15 seconds. The redis.io distributed-locks page describes exactly this race:
 
 1. Client A takes the lock on the primary.
 2. The primary dies before the key reaches the replica.
@@ -2866,7 +2926,9 @@ To prove it, compare the double-assigned trip IDs with the failover time in Reso
 
 Waiting has become work. 8,000 workers × (1,000 ms ÷ 10 ms) = 800,000 attempts a second. Almost all of them fail, because only one worker can hold the lock at a time.
 
-One key maps to one slot, and one slot lives on one shard. Each Azure Managed Redis shard is a single Redis server process. So all these requests queue on one process. Every other key on that shard, and every connection sharing that node, waits behind them. That is why p99 for other keys reached 50 ms.
+One key maps to one slot, and one slot lives on one shard. Each Azure Managed Redis shard is a single Redis server process. So all these requests queue on one process.
+
+Every other key on that shard, and every connection sharing that node, waits behind them. That is why p99 for other keys reached 50 ms.
 
 Spinning (trying again and again very fast) has two more costs:
 
@@ -3271,7 +3333,11 @@ WHERE  CustomerId = @customerId
 
 **1. Root cause / core challenge**
 
-The team thought replication was protection. In fact it spreads data. Active geo-replication copies every write to every linked instance, bad ones too. Learn describes it as an active-active group where writes to one instance "are automatically reflected in the other instances". It protects against losing a *region*. It does nothing against a *bad writer*. It spreads that writer's mistakes as fast as it copies.
+The team thought replication was protection. In fact it spreads data. Active geo-replication copies every write to every linked instance, bad ones too.
+
+Learn describes it as an active-active group where writes to one instance "are automatically reflected in the other instances". It protects against losing a *region*. It does nothing against a *bad writer*.
+
+It spreads that writer's mistakes as fast as it copies.
 
 Three beliefs were wrong at the same time:
 
@@ -3504,7 +3570,9 @@ app.MapGet("/account/orders/{orderId:guid}", GetOrder).RequireAuthorization();
 
 This is **web cache poisoning through an unkeyed input** (an input that changes the reply but is not part of the cache key). The rule it breaks is simple. Anything that changes a cacheable reply must be part of its cache key, or the origin must ignore it.
 
-Front Door builds its cache key from the path and query string. Learn documents options for the query string (ignore, use, include or exclude chosen parameters), but no option to use request headers in the key. So the cache cannot see a header that changes the reply. One request with the header creates a page whose script links point somewhere else. That page is stored under the normal homepage key until its TTL (here, an hour) ends.
+Front Door builds its cache key from the path and query string. Learn documents options for the query string (ignore, use, include or exclude chosen parameters), but no option to use request headers in the key.
+
+So the cache cannot see a header that changes the reply. One request with the header creates a page whose script links point somewhere else. That page is stored under the normal homepage key until its TTL (here, an hour) ends.
 
 The header was probably not `X-Forwarded-Host`. Learn says Front Door replaces any earlier value of that header. Look instead for non-standard host or URL headers that the CMS (content management system) or a framework part obeys, or a `ForwardedHostHeaderName` changed to a custom header.
 
@@ -3653,7 +3721,9 @@ app.MapGet("/api/categories/{id}", async (int id, ICatalog catalog, HttpContext 
 
 **1. Root cause / core challenge**
 
-The rule is simple. `index.html` is the **pointer that changes**: the browser must always check it again. Files with a hash in the name, such as `app.3f9a1c.js`, are **content that never changes**. They can be cached for a year. They must stay available as long as any cached pointer refers to them. The release broke both parts.
+The rule is simple. `index.html` is the **pointer that changes**: the browser must always check it again. Files with a hash in the name, such as `app.3f9a1c.js`, are **content that never changes**.
+
+They can be cached for a year. They must stay available as long as any cached pointer refers to them. The release broke both parts.
 
 - **The pointer was cached.** The origin sent no `Cache-Control` on `index.html`. Learn says Front Door then picks a random time between one and three days. Each PoP has its own copy and its own expiry. So some PoPs serve the old `index.html` long after the release. Browsers also guess their own caching time.
 - **The old content was deleted.** The pipeline replaced the whole build folder, so the old chunks (pieces of JavaScript) no longer exist.
@@ -3723,7 +3793,11 @@ To prove it: in the access log, find `.js` paths whose reply is HTML, or whose `
 
 **1. Root cause / core challenge**
 
-First, find the size of the job. 4 GB × 2,000,000 = **8 PB** delivered to cars. No cache design removes that, so most of the delivery bill is real. The avoidable extra is between the edge and the origin. Front Door object chunking gets large files in **8 MB chunks**, so one image is about 500 chunk requests. Suppose 300 PoPs each fill once (illustrative). That is about 1.2 TB from the origin, which is very small next to 8 PB. When origin traffic is much larger than that, look for these causes:
+First, find the size of the job. 4 GB × 2,000,000 = **8 PB** delivered to cars. No cache design removes that, so most of the delivery bill is real. The avoidable extra is between the edge and the origin.
+
+Front Door object chunking gets large files in **8 MB chunks**, so one image is about 500 chunk requests. Suppose 300 PoPs each fill once (illustrative). That is about 1.2 TB from the origin, which is very small next to 8 PB.
+
+When origin traffic is much larger than that, look for these causes:
 
 - **A split cache key.** Each car has its own SAS token (temporary access signature) or query parameter, and the route has **Use Query String**. Then each car is a different cache key, and every car gets 4 GB from Blob Storage.
 - **Everyone starts together with an empty cache.** Each PoP gets many misses on the same chunks at the same time. Learn doesn't say whether these misses at one PoP are joined into one origin request, so assume they are not.
@@ -3783,7 +3857,9 @@ How to prove it:
 
 Front Door is a global service, not tied to a region. Microsoft's EU Data Boundary documentation says Front Door and Azure CDN "cache data at global edge locations on behalf of the customer", and transfer customer data. Learn documents no setting that keeps a profile to UK PoPs only.
 
-The PoP for a request is chosen during DNS lookup. Learn warns that when the user's location isn't known, routing uses the location of the **DNS resolver** (the server that does the lookup). Traffic also moves to the next best PoP if one fails. So a member on holiday, using a foreign resolver, or caught in a failover, is served from a PoP outside the UK. If caching is on, that PoP stores the reply.
+The PoP for a request is chosen during DNS lookup. Learn warns that when the user's location isn't known, routing uses the location of the **DNS resolver** (the server that does the lookup). Traffic also moves to the next best PoP if one fails.
+
+So a member on holiday, using a foreign resolver, or caught in a failover, is served from a PoP outside the UK. If caching is on, that PoP stores the reply.
 
 That gives you the rule. Anything Front Door caches must be content you would be happy to publish to the world. Personal data must never be cacheable at the edge.
 
@@ -3854,9 +3930,13 @@ The 2 seconds is a **freshness budget** (the maximum age of the data), and every
 
 With 1-second edge TTLs and clients asking every second, the worst case is already about 2 seconds, before the feed delay. So polling alone can't meet the target. Each caching layer gives up some freshness to reduce load, and the budget has room for only one of them.
 
-Very short TTLs (micro-TTLs) at the edge don't make one global cache. Learn says each Front Door edge site manages its own cache. With a 1-second TTL, **each active PoP gets each hot key again about once a second**. Origin load is about active PoPs × hot keys per second. For example, 150 PoPs × 50 live matches gives 7,500 RPS: 96% less than 200,000.
+Very short TTLs (micro-TTLs) at the edge don't make one global cache. Learn says each Front Door edge site manages its own cache. With a 1-second TTL, **each active PoP gets each hot key again about once a second**.
 
-That is the best case. Learn doesn't say whether misses at one PoP at the same moment are joined into one origin request. A busy PoP serving 20,000 RPS on one key, with a 20 ms origin fetch, could send about 400 requests in each refresh. Measure the real number from the access log: `MISS` counts per `Pop` per second.
+Origin load is about active PoPs × hot keys per second. For example, 150 PoPs × 50 live matches gives 7,500 RPS: 96% less than 200,000.
+
+That is the best case. Learn doesn't say whether misses at one PoP at the same moment are joined into one origin request. A busy PoP serving 20,000 RPS on one key, with a 20 ms origin fetch, could send about 400 requests in each refresh.
+
+Measure the real number from the access log: `MISS` counts per `Pop` per second.
 
 Learn also says Front Door makes no promise about how long content stays cached. Expect extra misses as entries are removed.
 

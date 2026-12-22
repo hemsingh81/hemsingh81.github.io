@@ -65,9 +65,13 @@ This story shows five failures in one demo. Keep them in mind, because the chapt
 
 ### Week 1, Thursday 14:00: the demo
 
-Meeting room two, 13:58. Nilesh's laptop shows a chat box, a blinking cursor and the logo of the possible customer. Across the table sit their finance lead, with a printed invoice face down, and their legal lead, with a copy of the master services agreement (the main contract) full of yellow markers. Jayashree says quietly, "Twenty minutes. Keep it boring." It will not be boring.
+Meeting room two, 13:58. Nilesh's laptop shows a chat box, a blinking cursor and the logo of the possible customer. Across the table sit their finance lead, with a printed invoice face down, and their legal lead, with a copy of the master services agreement (the main contract) full of yellow markers.
 
-DocuMind AI is six weeks old. Its offer is simple: upload your contracts, policies, product manuals and support articles, and ask questions in plain English. **Jayashree Mokashi**, the CEO and founder, has set up a demo with the finance and legal leads of a possible customer. She has asked **Nilesh Bapat**, the AI engineer, to show the prototype (first quick version) that he built in one weekend.
+Jayashree says quietly, "Twenty minutes. Keep it boring." It will not be boring.
+
+DocuMind AI is six weeks old. Its offer is simple: upload your contracts, policies, product manuals and support articles, and ask questions in plain English. **Jayashree Mokashi**, the CEO and founder, has set up a demo with the finance and legal leads of a possible customer.
+
+She has asked **Nilesh Bapat**, the AI engineer, to show the prototype (first quick version) that he built in one weekend.
 
 The prototype is small and simple. Almost everyone builds this shape first:
 
@@ -96,11 +100,15 @@ It worked very well on the ten documents that Nilesh tested. The demo uses the c
 
 The finance lead asks the first question. The invoice has 23 line items. The bot answers, with no doubt: "Invoice 4471 has 21 line items with a total of £48,317.50." The real total is £48,371.50. Two digits are swapped, and two lines are missing.
 
-Nobody in the room knows yet that the model never saw "£48,371.50" as a number. It saw a few tokens, something like `£`, `48`, `,`, `371`, `.`, `50`. It "added" by guessing likely next tokens. Counting 23 rows was even harder. The table had become one long line of text, and the edges of the rows were lost.
+Nobody in the room knows yet that the model never saw "£48,371.50" as a number. It saw a few tokens, something like `£`, `48`, `,`, `371`, `.`, `50`. It "added" by guessing likely next tokens.
+
+Counting 23 rows was even harder. The table had become one long line of text, and the edges of the rows were lost.
 
 ### 14:12: the answer in the middle
 
-The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" (This means: how much warning must you give to end the contract without a special reason?) Nilesh's code gets the top 40 chunks, about 9,000 tokens, and puts them all into the prompt, most similar first. The chunk with the answer is the **19th** of 40. It says: "either party may terminate for convenience on ninety (90) days' written notice".
+The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" (This means: how much warning must you give to end the contract without a special reason?) Nilesh's code gets the top 40 chunks, about 9,000 tokens, and puts them all into the prompt, most similar first.
+
+The chunk with the answer is the **19th** of 40. It says: "either party may terminate for convenience on ninety (90) days' written notice".
 
 The bot replies: "The agreement doesn't specify a notice period for termination for convenience." The answer was in the prompt. The model did not use it.
 
@@ -110,11 +118,17 @@ Jayashree tries to save the moment and asks the same question again. This time t
 
 ### 14:20: the missing clause
 
-The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) Nilesh's prototype has a safety step: if the prompt is too long, it cuts it to fit a token limit. It cuts from the end. The termination section of the MSA is near the end, and the cut falls in the middle of a clause. The summary leaves out clause 14.4 (ending the contract when a company cannot pay its debts). Nothing in the answer says that text was cut.
+The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) Nilesh's prototype has a safety step: if the prompt is too long, it cuts it to fit a token limit.
+
+It cuts from the end. The termination section of the MSA is near the end, and the cut falls in the middle of a clause. The summary leaves out clause 14.4 (ending the contract when a company cannot pay its debts). Nothing in the answer says that text was cut.
 
 ### 14:26: the spinner
 
-Last, the customer asks for a longer answer: "Draft a one-page summary of the payment terms across all invoices." The browser shows a loading symbol. Thirty seconds. Forty-five. At 62 seconds, the whole answer appears at once. At that moment the customer's legal lead says she has another meeting. Nilesh had turned on streaming in the code. But a reverse proxy (a server in front of the app) on the demo VM held the response back, and its idle timeout (longest quiet time) was close to stopping the connection.
+Last, the customer asks for a longer answer: "Draft a one-page summary of the payment terms across all invoices." The browser shows a loading symbol. Thirty seconds. Forty-five.
+
+At 62 seconds, the whole answer appears at once. At that moment the customer's legal lead says she has another meeting. Nilesh had turned on streaming in the code.
+
+But a reverse proxy (a server in front of the app) on the demo VM held the response back, and its idle timeout (longest quiet time) was close to stopping the connection.
 
 ### What the room took away
 
@@ -160,7 +174,9 @@ Here you follow your text from the moment it is cut into tokens to the moment th
 
 #### The analogy: a phrasebook, not an alphabet
 
-Think of learning a language from a small book that lists only common pieces: "the", "ing", "tion", "contract", "termin", "ate". To write any word, you join pieces. A common word is one piece. A rare word is several pieces. A new word still works. In the worst case you spell it with very small pieces, down to single bytes (units of computer data).
+Think of learning a language from a small book that lists only common pieces: "the", "ing", "tion", "contract", "termin", "ate". To write any word, you join pieces. A common word is one piece.
+
+A rare word is several pieces. A new word still works. In the worst case you spell it with very small pieces, down to single bytes (units of computer data).
 
 A tokenizer does this. It turns text into a list of **token IDs** from a fixed vocabulary (word list). Modern models often have around 100,000 to 200,000 entries. The model only ever sees those IDs.
 
@@ -245,7 +261,9 @@ These are illustrative (example) splits of text from DocuMind's documents. The e
 
 #### Why LLMs fail at counting letters and at arithmetic
 
-Ask "How many r's are in strawberry?" and you ask about units the model cannot see. It gets two or three token IDs. It must have *learned* which letters each one holds. Reasoning models do better: they spell the word in their reasoning, one letter per token. But this is a workaround. It does not change what the model sees.
+Ask "How many r's are in strawberry?" and you ask about units the model cannot see. It gets two or three token IDs. It must have *learned* which letters each one holds.
+
+Reasoning models do better: they spell the word in their reasoning, one letter per token. But this is a workaround. It does not change what the model sees.
 
 Sums are even harder, for three reasons:
 
@@ -299,7 +317,11 @@ Set chunk size in tokens, not characters, so every language gets the same room.
 
 **In plain English:** every request is counted in tokens, and different kinds of tokens have different prices. Your design, not the price list, decides which kind you use most.
 
-**An example from daily life:** a print shop charges per page. Pages you bring to be read are cheap. Pages it already scanned this morning are cheaper still. Pages it writes for you cost several times more. The comparison is not exact. The print shop gives you every page it wrote. A reasoning model charges you for pages you never see.
+**An example from daily life:** a print shop charges per page. Pages you bring to be read are cheap. Pages it already scanned this morning are cheaper still.
+
+Pages it writes for you cost several times more. The comparison is not exact. The print shop gives you every page it wrote.
+
+A reasoning model charges you for pages you never see.
 
 #### The rules of thumb
 
@@ -396,7 +418,11 @@ People who are new to LLMs often mix up two different things that are both calle
 
 **In plain English:** the same kind of network can do two jobs. An embedding model turns a passage into one point on a map, so similar passages are close together. A generative (text-writing) model turns the context into a score for every possible next token. Search uses the first. Answers use the second.
 
-**An example from daily life:** a library has a person who files books and a storyteller. The first files every book by subject, so you can find similar ones. The storyteller reads what you give them and tells you what comes next. You would not ask the filer for a story. The comparison is not exact: at DocuMind they are not one person with two jobs. `text-embedding-3-large` and the GPT-6.x chat model are separate models, trained separately. They have the same kind of design, but not the same learned values (weights).
+**An example from daily life:** a library has a person who files books and a storyteller. The first files every book by subject, so you can find similar ones. The storyteller reads what you give them and tells you what comes next.
+
+You would not ask the filer for a story. The comparison is not exact: at DocuMind they are not one person with two jobs. `text-embedding-3-large` and the GPT-6.x chat model are separate models, trained separately.
+
+They have the same kind of design, but not the same learned values (weights).
 
 #### The forward pass in one picture
 
@@ -522,7 +548,9 @@ flowchart TB
 
 *One attention head for one token. Real models run many heads per layer and many layers, each with its own learned Q, K and V matrices.*
 
-A real model has many heads per layer (one may link "clause 14.4" to the heading "Termination") and many layers. For a prompt of *n* tokens, the scores form a grid of *n* × *n* (half is hidden by the mask). If the prompt is twice as long, the grid has four times as many cells. This is the main reason why long prompts are expensive.
+A real model has many heads per layer (one may link "clause 14.4" to the heading "Termination") and many layers. For a prompt of *n* tokens, the scores form a grid of *n* × *n* (half is hidden by the mask).
+
+If the prompt is twice as long, the grid has four times as many cells. This is the main reason why long prompts are expensive.
 
 > **Interview tip:** you may be asked "why is attention quadratic?" (it grows with the square). Say that every token scores every earlier token, so the score grid is n by n. Then add: optimised code makes it much faster in practice, but the first reading of the prompt still grows faster than the prompt length. KV cache memory grows in a straight line with length.
 
@@ -620,7 +648,9 @@ Memory per token is:
 | 100,000 tokens | about 33 GB |
 | 900,000 tokens | about 295 GB |
 
-That is for **one** request, on GPUs that also hold the model itself. Providers use smaller number formats, move data between memory types and use many GPUs to make million-token windows possible. But a 900,000-token prompt still uses much more hardware, for much longer, than a 4,000-token one. So answers are slower, there are limits on tokens per minute, and you pay per token.
+That is for **one** request, on GPUs that also hold the model itself. Providers use smaller number formats, move data between memory types and use many GPUs to make million-token windows possible. But a 900,000-token prompt still uses much more hardware, for much longer, than a 4,000-token one.
+
+So answers are slower, there are limits on tokens per minute, and you pay per token.
 
 #### Prompt caching is a KV cache you keep between requests
 
@@ -658,7 +688,9 @@ The new `fit_chunks` step gets the same 8,000 tokens. It keeps whole chunks, bes
 
 <details><summary>Answer</summary>
 
-(a) **0.** The minimum is 1,024 identical tokens at the start, and 1,000 is too few. (b) About **1,280**: the first 1,024 tokens, plus two full steps of 128 tokens (1,152 and 1,280). The part step up to 1,300 does not count. On GPT-5.6 and later, explicit breakpoints let you choose where the cached part ends.
+(a) **0.** The minimum is 1,024 identical tokens at the start, and 1,000 is too few. (b) About **1,280**: the first 1,024 tokens, plus two full steps of 128 tokens (1,152 and 1,280). The part step up to 1,300 does not count.
+
+On GPT-5.6 and later, explicit breakpoints let you choose where the cached part ends.
 
 </details>
 
@@ -666,11 +698,17 @@ The new `fit_chunks` step gets the same 8,000 tokens. It keeps whole chunks, bes
 
 **In plain English:** models do not read long prompts evenly. They use what is at the start and end of the context more reliably than what is in the middle. So *where* you put a fact affects whether the model uses it.
 
-**An example from daily life:** a juror (a member of a court jury) at a three-day trial remembers the first and last speeches well, but remembers little of the witness on Tuesday afternoon. The comparison is not exact. The juror forgets over time. The model has every token in front of it at once, with nothing lost. It is not forgetting. It is how its attention gets spread, and experts still argue about the cause.
+**An example from daily life:** a juror (a member of a court jury) at a three-day trial remembers the first and last speeches well, but remembers little of the witness on Tuesday afternoon. The comparison is not exact.
+
+The juror forgets over time. The model has every token in front of it at once, with nothing lost. It is not forgetting.
+
+It is how its attention gets spread, and experts still argue about the cause.
 
 #### The research
 
-In 2023, Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni and Percy Liang published **"Lost in the Middle: How Language Models Use Long Contexts"** (arXiv **2307.03172**, later in TACL 2024). They gave models a question and a set of documents. Exactly one document had the answer. They moved that document to every position in the context.
+In 2023, Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni and Percy Liang published **"Lost in the Middle: How Language Models Use Long Contexts"** (arXiv **2307.03172**, later in TACL 2024).
+
+They gave models a question and a set of documents. Exactly one document had the answer. They moved that document to every position in the context.
 
 The result was a **U-shaped curve**. Accuracy was highest with the answer at the **start**, next at the **end**, and lowest in the **middle**. In some cases, a buried answer did worse than giving no documents at all. Models with longer windows had the same problem.
 
@@ -739,11 +777,15 @@ The output is 1, 3, 5, 7, 8, 6, 4, 2. The 7th best goes to position 4 and the 8t
 
 #### Needle in a haystack vs RULER
 
-Sellers may say "near-perfect recall at 1M tokens". They usually mean a **needle-in-a-haystack (NIAH)** test. (This means finding one small thing in a very large amount of text.) Greg Kamradt published this test on GitHub in November 2023. It hides one unusual sentence (the "needle") at different depths in a long filler text, and asks the model to find it. It gives a clear colour chart of depth against context length.
+Sellers may say "near-perfect recall at 1M tokens". They usually mean a **needle-in-a-haystack (NIAH)** test. (This means finding one small thing in a very large amount of text.) Greg Kamradt published this test on GitHub in November 2023.
+
+It hides one unusual sentence (the "needle") at different depths in a long filler text, and asks the model to find it. It gives a clear colour chart of depth against context length.
 
 NIAH is the easiest possible long-context task: one clear fact that is not related to the text around it. Real contracts are the opposite: many similar clauses, answers that join several facts, and wrong answers that look right.
 
-**RULER** ("RULER: What's the Real Context Size of Your Long-Context Language Models?", Cheng-Ping Hsieh and colleagues at NVIDIA, arXiv **2404.06654**) adds harder made-up tasks: several needles and keys, following values through several steps, collecting items, and questions with misleading text added. Many models that advertise long windows lost much accuracy well before that length, even when they passed NIAH. See the paper for exact results.
+**RULER** ("RULER: What's the Real Context Size of Your Long-Context Language Models?", Cheng-Ping Hsieh and colleagues at NVIDIA, arXiv **2404.06654**) adds harder made-up tasks: several needles and keys, following values through several steps, collecting items, and questions with misleading text added.
+
+Many models that advertise long windows lost much accuracy well before that length, even when they passed NIAH. See the paper for exact results.
 
 | | Needle in a haystack | RULER | Your own evaluation |
 |---|---|---|---|
@@ -802,7 +844,11 @@ So three times out of four, at least one run is different, and one difference is
 
 #### Top-p (nucleus sampling)
 
-Top-p keeps only the most likely tokens whose probabilities add up to *p*, and shares the tickets among them. Take top-p 0.9 and the temperature 1.0 row above. `90` (0.63) plus `30` (0.23) is 0.86. That is under 0.9, so `ninety` also stays. With top-p 0.8, only `90` and `30` stay. Top-p removes the long list of strange tokens but keeps the order of the favourites. The usual advice is to change temperature **or** top-p, not both.
+Top-p keeps only the most likely tokens whose probabilities add up to *p*, and shares the tickets among them. Take top-p 0.9 and the temperature 1.0 row above. `90` (0.63) plus `30` (0.23) is 0.86.
+
+That is under 0.9, so `ninety` also stays. With top-p 0.8, only `90` and `30` stay. Top-p removes the long list of strange tokens but keeps the order of the favourites.
+
+The usual advice is to change temperature **or** top-p, not both.
 
 #### Frequency and presence penalties
 
@@ -841,7 +887,11 @@ So **temperature 0 does not promise identical output**. Plan for differences: lo
 
 **In plain English:** a reasoning model works on rough paper before it answers. You cannot read the rough paper, but you pay for every line, and you wait while it is written.
 
-**An example from daily life:** asking a receptionist or a senior lawyer. "Where's the lift?" gets a quick answer from the receptionist. Ask the lawyer, and they open a file, think about three meanings of "lift" and charge you for an hour. Choosing the reasoning effort is choosing who answers. The comparison is not exact. You can tell a lawyer to be brief, and they will. Effort is only a hint, not a limit. The amount of thinking changes from question to question. So `max_output_tokens` is your only hard limit on the bill.
+**An example from daily life:** asking a receptionist or a senior lawyer. "Where's the lift?" gets a quick answer from the receptionist. Ask the lawyer, and they open a file, think about three meanings of "lift" and charge you for an hour.
+
+Choosing the reasoning effort is choosing who answers. The comparison is not exact. You can tell a lawyer to be brief, and they will.
+
+Effort is only a hint, not a limit. The amount of thinking changes from question to question. So `max_output_tokens` is your only hard limit on the bill.
 
 #### What changes
 
@@ -927,7 +977,9 @@ The screen must never show an incomplete response as a finished review. An empty
 
 **In plain English:** streaming sends the answer piece by piece while the model writes it. People can start reading after a second and do not wait for the end. It only works if nothing in between holds the pieces back.
 
-**An example from daily life:** waiters pass soup from the kitchen, one bowl at a time, from hand to hand. If one waiter waits to fill a big pot before moving on, the guest gets everything at once, at the end, and it is cold. The comparison is not exact. Waiters get tired, but an open connection does not. Still, load balancers and proxies do close quiet connections after a time. That is why we send heartbeats.
+**An example from daily life:** waiters pass soup from the kitchen, one bowl at a time, from hand to hand. If one waiter waits to fill a big pot before moving on, the guest gets everything at once, at the end, and it is cold.
+
+The comparison is not exact. Waiters get tired, but an open connection does not. Still, load balancers and proxies do close quiet connections after a time. That is why we send heartbeats.
 
 #### What SSE is
 
@@ -1023,7 +1075,9 @@ Model names on Microsoft Learn change every month. So this table shows one momen
 
 **In plain English:** model names, limits and supported settings change every few months. Treat any table of models as a picture of one date. Keep your model choice in settings that you test, not fixed in code.
 
-**An example from daily life:** a train timetable is right on the day it is printed. Later, some trains are removed. Check the live departure screen, not last year's paper. The comparison is not exact. A replacement train still goes to the same station. A new model can answer the same prompt differently under the same deployment name.
+**An example from daily life:** a train timetable is right on the day it is printed. Later, some trains are removed. Check the live departure screen, not last year's paper.
+
+The comparison is not exact. A replacement train still goes to the same station. A new model can answer the same prompt differently under the same deployment name.
 
 | Family | Examples | Context window | Notes |
 |---|---|---|---|
@@ -1181,7 +1235,9 @@ These tables help you choose settings and designs. Start with the row closest to
 
 <details><summary>Answer</summary>
 
-The whole-document row. Send about 90,000 tokens as an **exactly identical start** (instructions, then the MSA), with each question last. After the first question, most of those tokens should come back as `cached_tokens`, which cuts cost and TTFT. This needs two things: nothing personal or time-based before the document, and questions that arrive before the cache expires. [Chapter 2](#rag-vs-long-context) has the maths.
+The whole-document row. Send about 90,000 tokens as an **exactly identical start** (instructions, then the MSA), with each question last. After the first question, most of those tokens should come back as `cached_tokens`, which cuts cost and TTFT.
+
+This needs two things: nothing personal or time-based before the document, and questions that arrive before the cache expires. [Chapter 2](#rag-vs-long-context) has the maths.
 
 </details>
 
@@ -1208,7 +1264,9 @@ The whole-document row. Send about 90,000 tokens as an **exactly identical start
 
 Here is the code for the fixes. It signs in without passwords and records what each call used.
 
-All code below uses the **v1 API** with the plain `OpenAI` client, **managed identity** (Azure login without passwords: `DefaultAzureCredential` in development, `ManagedIdentityCredential` in production), and **general deployment names** in settings. `chat-primary` points to a GPT-6.x or GPT-5.6 deployment, and `chat-fast` to a smaller model of the GPT-5.4 type. Method and type names show the **shape only — check the current SDK docs**, because the SDKs change quickly.
+All code below uses the **v1 API** with the plain `OpenAI` client, **managed identity** (Azure login without passwords: `DefaultAzureCredential` in development, `ManagedIdentityCredential` in production), and **general deployment names** in settings. `chat-primary` points to a GPT-6.x or GPT-5.6 deployment, and `chat-fast` to a smaller model of the GPT-5.4 type.
+
+Method and type names show the **shape only — check the current SDK docs**, because the SDKs change quickly.
 
 This is the corrected request path in Azure:
 
@@ -1647,11 +1705,15 @@ The interview question banks go further: [Tier 1](#rag-interview-tier1) covers t
 
 **Q1. Why can't an LLM reliably count the letters in "strawberry" or add a column of invoice amounts?**
 
-It never sees single letters or digits. BPE turns "strawberry" into two or three tokens. It turns numbers into digit groups that change with the format, so digits do not line up in columns. Carrying also goes from right to left, but the model writes from left to right. A strong design reads the numbers as structured data, calculates in code or a tool, and lets the model explain.
+It never sees single letters or digits. BPE turns "strawberry" into two or three tokens. It turns numbers into digit groups that change with the format, so digits do not line up in columns.
+
+Carrying also goes from right to left, but the model writes from left to right. A strong design reads the numbers as structured data, calculates in code or a tool, and lets the model explain.
 
 **Q2. What is the KV cache, and why does a long prompt make the first token slow?**
 
-Prefill calculates and stores a key and value for every prompt token at every layer. Decode then reads that cache instead of calculating again. Prefill grows faster than the prompt length, so TTFT grows with the prompt. Cache memory grows in a straight line: about 320 KB per token for an imagined 70B-class model, so tens of gigabytes at 100,000 tokens. Prompt caching reuses the cache for a shared start across requests, so unchanging content goes first.
+Prefill calculates and stores a key and value for every prompt token at every layer. Decode then reads that cache instead of calculating again. Prefill grows faster than the prompt length, so TTFT grows with the prompt.
+
+Cache memory grows in a straight line: about 320 KB per token for an imagined 70B-class model, so tens of gigabytes at 100,000 tokens. Prompt caching reuses the cache for a shared start across requests, so unchanging content goes first.
 
 **Q3. What is "lost in the middle", and how do you design around it?**
 
@@ -1669,7 +1731,9 @@ No. Seeds are best effort. Batching (handling requests together) changes the ord
 
 **Q5. Streaming works locally but users see a long spinner in production. What do you check?**
 
-Check every hop for buffering: the edge, reverse proxy, compression middleware, gateway rules that read the body, a framework that does not flush, and load balancer idle timeouts. Compare TTFT at the API with TTFT at the browser to find where the delay is. Fix it: buffering and compression off on the streaming route, a flush after each event, and heartbeats. Also handle `error` events inside a 200.
+Check every hop for buffering: the edge, reverse proxy, compression middleware, gateway rules that read the body, a framework that does not flush, and load balancer idle timeouts. Compare TTFT at the API with TTFT at the browser to find where the delay is.
+
+Fix it: buffering and compression off on the streaming route, a flush after each event, and heartbeats. Also handle `error` events inside a 200.
 
 ## Check your understanding
 

@@ -41,7 +41,11 @@ SQL Server and Azure SQL Database work with five main parts:
 
    Each form changes where pages and log records are stored, and which limit you hit first.
 
-The week-1 lesson at ShopScale is about a **random GUID clustered key**. It makes every insert a random write into the middle of a B+ tree. Pages split. The log fills with split records. The buffer pool fills with half-empty pages. A Standard S3 database reaches **100% log IO** during a flash sale (a short, big discount sale). The fix is partly a better key and partly a better deployment model.
+The week-1 lesson at ShopScale is about a **random GUID clustered key**. It makes every insert a random write into the middle of a B+ tree. Pages split.
+
+The log fills with split records. The buffer pool fills with half-empty pages. A Standard S3 database reaches **100% log IO** during a flash sale (a short, big discount sale).
+
+The fix is partly a better key and partly a better deployment model.
 
 Key facts to remember:
 
@@ -81,9 +85,17 @@ A flash sale pushes the database to its limit. Nobody can yet say why.
 
 ### Week 1, Friday 19:55: the flash sale
 
-At 20:04 Rukmini's phone buzzes on the desk next to her tea. Four minutes ago the checkout dashboard was green. Now a red bar is rising on its right side. Vasant posts in the incident channel: "Checkout API is timing out at 30 seconds. Is the database OK?" Rukmini looks at the database CPU graph. It shows 61%. "It's not even busy," she types. She is right, and that is the main puzzle of this chapter.
+At 20:04 Rukmini's phone buzzes on the desk next to her tea. Four minutes ago the checkout dashboard was green. Now a red bar is rising on its right side.
 
-ShopScale has been live for six weeks. The online marketplace is small but growing fast. It has about 18 million rows in `dbo.Orders` and 70 million in `dbo.OrderLines`. It has a few thousand merchants (sellers) and many regular shoppers who wait for the Friday-night flash sale. The checkout database is an **Azure SQL Database on the DTU purchasing model, Standard S3** (100 DTUs). The size was chosen in the company's first week, when 100 DTUs looked like a lot.
+Vasant posts in the incident channel: "Checkout API is timing out at 30 seconds. Is the database OK?" Rukmini looks at the database CPU graph. It shows 61%.
+
+"It's not even busy," she types. She is right, and that is the main puzzle of this chapter.
+
+ShopScale has been live for six weeks. The online marketplace is small but growing fast. It has about 18 million rows in `dbo.Orders` and 70 million in `dbo.OrderLines`.
+
+It has a few thousand merchants (sellers) and many regular shoppers who wait for the Friday-night flash sale. The checkout database is an **Azure SQL Database on the DTU purchasing model, Standard S3** (100 DTUs).
+
+The size was chosen in the company's first week, when 100 DTUs looked like a lot.
 
 **Prakash Bhandari**, the CTO, has one rule for this sale: checkout under 300 ms at the 99th percentile (99 of 100 are faster), and no 3 a.m. calls. Marketing has promised 40% off electronics for one hour from 20:00.
 
@@ -159,7 +171,9 @@ Two wait types explain what happened:
 
 The third one, **`PAGEIOLATCH_*`**, means sessions are waiting for data pages to be read from storage into memory. The buffer pool is thrashing (pages are loaded and thrown out again and again).
 
-At 20:22 Prakash approves moving from S3 to S7 (a bigger size). The change happens while the database is online, but it ends with a short connection drop as the database moves to new compute. Checkout gets a little better, then gets slow again, because the log is still full. The sale ends at 21:00 with about 2,300 failed checkouts and an illustrative $410,000 in lost baskets.
+At 20:22 Prakash approves moving from S3 to S7 (a bigger size). The change happens while the database is online, but it ends with a short connection drop as the database moves to new compute.
+
+Checkout gets a little better, then gets slow again, because the log is still full. The sale ends at 21:00 with about 2,300 failed checkouts and an illustrative $410,000 in lost baskets.
 
 ### Saturday 09:00: the review
 
@@ -240,9 +254,13 @@ This section follows your data from pages to indexes, memory and the log. It end
 
 Before the bytes, here is a picture to remember for the rest of the track.
 
-Think of ShopScale's data as stock in a huge **warehouse** (the data files on disk or remote storage). Nobody works inside the warehouse. All work happens at a small, fast **picking desk** near the door (the buffer pool in memory). When a clerk needs a box, a runner brings the whole **crate** that holds it (a page) and puts it on the desk. The clerk changes things in the crate on the desk, not in the warehouse.
+Think of ShopScale's data as stock in a huge **warehouse** (the data files on disk or remote storage). Nobody works inside the warehouse. All work happens at a small, fast **picking desk** near the door (the buffer pool in memory).
 
-Before touching anything, the clerk writes one line in a numbered **record book**, the ledger (the transaction log): "crate 4,112, slot 7: price changed from 20 to 18". The lines are written in order, in ink. The clerk says "done" to the customer only when the line is in the ledger. The crates on the desk go back to the warehouse later, many at once. This happens when the desk gets full or the supervisor calls a **stocktake** (a checkpoint).
+When a clerk needs a box, a runner brings the whole **crate** that holds it (a page) and puts it on the desk. The clerk changes things in the crate on the desk, not in the warehouse.
+
+Before touching anything, the clerk writes one line in a numbered **record book**, the ledger (the transaction log): "crate 4,112, slot 7: price changed from 20 to 18". The lines are written in order, in ink.
+
+The clerk says "done" to the customer only when the line is in the ledger. The crates on the desk go back to the warehouse later, many at once. This happens when the desk gets full or the supervisor calls a **stocktake** (a checkpoint).
 
 If the building loses power, the desk is cleared, but the ledger survives. The next morning someone repeats the ledger lines on the warehouse crates, and everything is correct again. That is all write-ahead logging is.
 
@@ -252,7 +270,9 @@ Remember three results of this picture, because they explain most of this chapte
 - **The desk is small.** If every order needs a different crate, the desk fills with crates that each hold only one useful item.
 - **The customer waits for the ledger, not the warehouse.** Commit time is log time.
 
-Where the picture is not exact: a real clerk fetches one crate at a time. The engine fetches dozens of crates in one trip when it expects to read many (read-ahead). Also, many clerks share one desk and one ledger at the same time. The one-clerk picture is correct about *where* the time goes, not about how much work happens at once.
+Where the picture is not exact: a real clerk fetches one crate at a time. The engine fetches dozens of crates in one trip when it expects to read many (read-ahead). Also, many clerks share one desk and one ledger at the same time.
+
+The one-clerk picture is correct about *where* the time goes, not about how much work happens at once.
 
 ### Pages: the 8 KB crate
 
@@ -292,7 +312,9 @@ flowchart TB
 
 *Rows are found through the slot array, not by their place on the page. So the engine can move rows around inside a page without changing anything outside it.*
 
-Why does the slot array matter? The **logical order** (sorted order) of rows in an index is the order of the slot array, not where the rows sit on the page. When you insert a row in the middle of a sorted page, the engine writes the row in any free space. Then it moves the two-byte slot entries. This is cheap. But when there is *no* free space left, it must split the page. That is expensive (more on this soon).
+Why does the slot array matter? The **logical order** (sorted order) of rows in an index is the order of the slot array, not where the rows sit on the page. When you insert a row in the middle of a sorted page, the engine writes the row in any free space.
+
+Then it moves the two-byte slot entries. This is cheap. But when there is *no* free space left, it must split the page. That is expensive (more on this soon).
 
 An idea of the size: ShopScale's `dbo.Orders` rows are about 180 bytes on average inside the page, so about 40 rows fit on a full page. 18 million orders fill about 450,000 full pages. At 58% full (density) they need about 775,000 pages. **Density is memory**.
 
@@ -446,7 +468,9 @@ The great strength of a B+ tree is **fan-out** (each page points to many pages).
 
 So finding one row in a table with 50 billion rows costs about **four or five page reads**. It also explains why the root and middle pages of a busy index are almost always in memory. The disk reads happen at the leaf pages.
 
-**A worked example: one order search, page by page.** After the key change in week 2, checkout searches for `OrderSeq = 9,214,337` in the 18-million-row clustered index. About 44 rows fit on a leaf page, so there are about 410,000 leaf pages. That is a little more than three levels can handle, so the tree has four:
+**A worked example: one order search, page by page.** After the key change in week 2, checkout searches for `OrderSeq = 9,214,337` in the 18-million-row clustered index. About 44 rows fit on a leaf page, so there are about 410,000 leaf pages.
+
+That is a little more than three levels can handle, so the tree has four:
 
 1. **Root page.** It is in memory (every query uses it). It says this key is under level-2 page 51,200. One logical read (a read from memory).
 2. **Level-2 page 51,200.** In memory. It narrows the search to level-1 page 88,412. One logical read.
@@ -470,7 +494,9 @@ The **row locator** in a non-clustered index is one of these:
 - the **clustering key**, if the table has a clustered index (plus a hidden 4-byte **uniquifier** for repeated values, if the index is not declared unique); or
 - the **RID**, if the table is a heap.
 
-The first point has a big effect: **the clustering key is copied into every non-clustered index**. A 16-byte `uniqueidentifier` clustering key adds 16 bytes to every row of every non-clustered index. A 4-byte `int` adds 4. With six non-clustered indexes on 18 million orders, this difference alone means about 1.3 GB of extra index storage and buffer pool memory for the GUID.
+The first point has a big effect: **the clustering key is copied into every non-clustered index**. A 16-byte `uniqueidentifier` clustering key adds 16 bytes to every row of every non-clustered index. A 4-byte `int` adds 4.
+
+With six non-clustered indexes on 18 million orders, this difference alone means about 1.3 GB of extra index storage and buffer pool memory for the GUID.
 
 > 🔗 **Deep dive:** [Chapter 2](#db-indexing) is about choosing and designing those B+ trees: clustered key choices, composite column order, covering and filtered indexes, columnstore and write amplification (one change causing many writes). This chapter stays with what a page *is*.
 
@@ -572,7 +598,9 @@ Where the picture is not exact: a real desk is cleared by one tidy clerk. The bu
 
 Now put together pages, the buffer pool and the way ShopScale inserts rows.
 
-With a key that **always increases** (an `identity` or a sequence), every new order goes to the **last leaf page** of the clustered index. That page, the root and one intermediate page are always in use and in memory. When the last page is full, the engine adds a new page at the end and continues. Inserts only need a few pages in memory.
+With a key that **always increases** (an `identity` or a sequence), every new order goes to the **last leaf page** of the clustered index. That page, the root and one intermediate page are always in use and in memory.
+
+When the last page is full, the engine adds a new page at the end and continues. Inserts only need a few pages in memory.
 
 With a **random key** (`NEWID()`), each new order goes to a *random* leaf page. There are 775,000 leaf pages. So the page for the next insert is almost certainly not in the buffer pool, or was removed since it was last used. So every insert:
 
@@ -600,11 +628,15 @@ On Friday, the S3 database had a buffer pool of a few gigabytes. To insert, it n
 
 ### The transaction log: the ledger
 
-The **transaction log** is a separate file (or files) written **in order, one after another**. Every change to a page creates one or more **log records**. Each has a unique, increasing **log sequence number (LSN)**. A record describes the change exactly. So the engine can **redo** it (apply it again after a crash) and, for work not yet committed, **undo** it (roll it back).
+The **transaction log** is a separate file (or files) written **in order, one after another**. Every change to a page creates one or more **log records**. Each has a unique, increasing **log sequence number (LSN)**.
+
+A record describes the change exactly. So the engine can **redo** it (apply it again after a crash) and, for work not yet committed, **undo** it (roll it back).
 
 **In plain English:** the log is a diary of every change, written in order. The database never says "done" until the diary entry is safely on disk. Data pages can be written later, but the diary entry cannot wait.
 
-Log records are collected into **log blocks** in memory and written in blocks of 512 bytes up to 60 KB. A commit writes the current block to disk immediately. So many tiny transactions are expensive: each commit is a small write, and the session waits for it. Putting rows into fewer, larger transactions (not too large) uses the log much better.
+Log records are collected into **log blocks** in memory and written in blocks of 512 bytes up to 60 KB. A commit writes the current block to disk immediately. So many tiny transactions are expensive: each commit is a small write, and the session waits for it.
+
+Putting rows into fewer, larger transactions (not too large) uses the log much better.
 
 Crash recovery has three steps:
 **A worked example: the nightly tracking import, two ways** (illustrative, assuming about 2 ms per log flush on remote storage):
@@ -630,11 +662,17 @@ The same data is written. But the job stops and waits for the disk a thousand ti
 2. **Redo**: apply logged changes again to pages that are older on disk than the log record.
 3. **Undo**: roll back transactions that had not committed.
 
-Azure SQL Database also uses **Accelerated Database Recovery (ADR)**. It keeps old row versions in a saved store, so undo and rollback of a long transaction are almost instant. ADR is always on in Azure SQL Database. Check the current docs for the default on SQL Server and Managed Instance. [Chapter 4](#db-concurrency) comes back to row versions when it explains RCSI and optimized locking.
+Azure SQL Database also uses **Accelerated Database Recovery (ADR)**. It keeps old row versions in a saved store, so undo and rollback of a long transaction are almost instant. ADR is always on in Azure SQL Database.
+
+Check the current docs for the default on SQL Server and Managed Instance. [Chapter 4](#db-concurrency) comes back to row versions when it explains RCSI and optimized locking.
 
 ### Virtual log files: why the log has internal chunks
 
-On disk, the log is one file. Inside, the engine divides it into **virtual log files (VLFs)**. Think of a ring binder with numbered sections. The clerk writes into the current section. A section can be cleared and used again only when nobody needs anything in it. Each time the log file is created or grows, the new space is divided into some VLFs. The number depends on the size of the growth. The log is used as a **ring** (circle):
+On disk, the log is one file. Inside, the engine divides it into **virtual log files (VLFs)**. Think of a ring binder with numbered sections.
+
+The clerk writes into the current section. A section can be cleared and used again only when nobody needs anything in it. Each time the log file is created or grows, the new space is divided into some VLFs.
+
+The number depends on the size of the growth. The log is used as a **ring** (circle):
 - The engine writes into the active VLFs.
 - A VLF can be used again when its log records are no longer needed. This happens after a checkpoint (simple recovery model) or after a log backup (full recovery model). Also, no replica, long transaction or replication may still need them.
 
@@ -662,7 +700,9 @@ What stops the log from being reused? `sys.databases.log_reuse_wait_desc` tells 
 
 > **Boundary check:** you only worry about VLF counts on SQL Server and Managed Instance. In Azure SQL Database, the service sizes and grows the log. On every platform, you are still responsible for what *holds* the log. An open transaction holds it everywhere, including Hyperscale.
 
-In **Azure SQL Database** you do not manage log files, VLF counts or log backups. The service does that. What you *do* control is how much log you create per second (the **log generation rate**). Each service tier and size has a log rate limit. If your workload creates log faster than the limit, sessions wait on `LOG_RATE_GOVERNOR`. That is exactly what happened on Friday.
+In **Azure SQL Database** you do not manage log files, VLF counts or log backups. The service does that. What you *do* control is how much log you create per second (the **log generation rate**).
+
+Each service tier and size has a log rate limit. If your workload creates log faster than the limit, sessions wait on `LOG_RATE_GOVERNOR`. That is exactly what happened on Friday.
 
 ### Page splits: what a random key really costs
 
@@ -725,7 +765,9 @@ After many random inserts, the index settles. Pages are on average between half 
 | Slower scans | Leaf pages out of order on disk, so read-ahead works less well | Range queries do more disk reads |
 | Bigger non-clustered indexes | 16-byte key copied into every index | Every index bigger than it needs to be |
 
-The random key does do one thing well. It **spreads inserts** across the whole index, so no single last page is busy. With an increasing key and very many users at once, many sessions want the last page at the same time and queue on `PAGELATCH_EX`. SQL Server 2019 added `OPTIMIZE_FOR_SEQUENTIAL_KEY` to reduce exactly that. Remember this: [Chapter 2](#db-indexing) compares the options.
+The random key does do one thing well. It **spreads inserts** across the whole index, so no single last page is busy. With an increasing key and very many users at once, many sessions want the last page at the same time and queue on `PAGELATCH_EX`.
+
+SQL Server 2019 added `OPTIMIZE_FOR_SEQUENTIAL_KEY` to reduce exactly that. Remember this: [Chapter 2](#db-indexing) compares the options.
 
 > **Watch out!** **Fill factor** (how full to fill each page when building the index) does not fix random keys. It only delays the problem. Rebuilding `PK_Orders` with `FILLFACTOR = 80` leaves 20% of each page empty, so the next few inserts on each page do not split. But fill factor only applies when the index is built or rebuilt. So you must keep rebuilding. You have also made every page (and every scan, and the memory used) 20% bigger for good. It is an acceptable temporary fix for a GUID key that you cannot change yet. It is not a design.
 
@@ -778,9 +820,13 @@ A useful rule from the docs: **once you move to Hyperscale, you cannot move back
 
 #### The vCore service tiers, by where the data lives
 
-**General Purpose.** Compute runs on one node (server). Data and log files are on **remote Azure premium storage**. If the node fails, the service starts the database on another node and connects the same remote files. It is the balanced, lower-cost default. For checkout, its weak points are slower log writes and page reads on remote storage, and the time to fail over while a new node starts.
+**General Purpose.** Compute runs on one node (server). Data and log files are on **remote Azure premium storage**. If the node fails, the service starts the database on another node and connects the same remote files.
 
-**Business Critical.** Data and log are on **local SSD** on the compute node. The database runs as an Always On availability group of **four replicas** (one primary and three secondaries) on different nodes. One secondary can be read for free. Each commit waits until a majority of secondaries have it (synchronous replication). You get the fastest disk access and fast failover, at a much higher price per vCore.
+It is the balanced, lower-cost default. For checkout, its weak points are slower log writes and page reads on remote storage, and the time to fail over while a new node starts.
+
+**Business Critical.** Data and log are on **local SSD** on the compute node. The database runs as an Always On availability group of **four replicas** (one primary and three secondaries) on different nodes. One secondary can be read for free.
+
+Each commit waits until a majority of secondaries have it (synchronous replication). You get the fastest disk access and fast failover, at a much higher price per vCore.
 
 **Hyperscale.** Compute and storage are **split** into separate services:
 
@@ -812,13 +858,21 @@ This design changes the storage picture in three ways:
 2. **The log is the centre.** All data safety goes through the log service. So write speed is limited by the log service rate, and you never "manage" the log in the old way. Check the current docs for the log speed limit of your setup.
 3. **Size and compute are no longer tied together.** Adding a reporting replica does not copy data. It starts a compute node that reads from the same page servers. Backups are storage snapshots, so their time hardly depends on size. Making compute bigger or smaller is fast, because no data moves. The maximum database size is very large (sources say about 100 TB to 128 TB; check the current docs).
 
-**Serverless** compute is available for General Purpose and, since 2024, Hyperscale. You set a minimum and maximum number of vCores. The service scales inside that range and charges per vCore-second used. On General Purpose, the database can **auto-pause** after being idle and start again on the next connection. This is great for development databases and terrible for checkout, because the first request after a pause must wait for the restart. For Hyperscale serverless, the primary, HA replicas and named replicas each scale on their own. Older posts said auto-pause for Hyperscale was "planned", but it is not confirmed, so check the current docs.
+**Serverless** compute is available for General Purpose and, since 2024, Hyperscale. You set a minimum and maximum number of vCores. The service scales inside that range and charges per vCore-second used.
+
+On General Purpose, the database can **auto-pause** after being idle and start again on the next connection. This is great for development databases and terrible for checkout, because the first request after a pause must wait for the restart.
+
+For Hyperscale serverless, the primary, HA replicas and named replicas each scale on their own. Older posts said auto-pause for Hyperscale was "planned", but it is not confirmed, so check the current docs.
 
 #### Managed Instance and SQL Server on Azure VMs
 
-**Azure SQL Managed Instance (MI)** is a managed **instance** (a whole server), not a single database. It runs in your virtual network and is almost fully compatible with SQL Server. It includes SQL Agent, cross-database queries, linked servers, CLR, Database Mail and Service Broker. It is the usual choice when you move an on-premises instance that needs these server-level features with few changes ("lift-and-shift"). MI has General Purpose and Business Critical tiers. The **next-gen General Purpose** upgrade (storage on Azure Elastic SAN, flexible memory) is GA (generally available).
+**Azure SQL Managed Instance (MI)** is a managed **instance** (a whole server), not a single database. It runs in your virtual network and is almost fully compatible with SQL Server. It includes SQL Agent, cross-database queries, linked servers, CLR, Database Mail and Service Broker.
 
-**SQL Server on an Azure VM** is normal SQL Server on a rented virtual machine (IaaS). You get the operating system, every feature and any version (including SQL Server 2025). You also get your own disk layout and patching (with help from the SQL IaaS Agent extension). You are also responsible for high availability, backups and storage tuning. Choose it when you need something a managed service will not give you: an outside agent on the operating system, a feature MI does not have, or control of the exact version.
+It is the usual choice when you move an on-premises instance that needs these server-level features with few changes ("lift-and-shift"). MI has General Purpose and Business Critical tiers. The **next-gen General Purpose** upgrade (storage on Azure Elastic SAN, flexible memory) is GA (generally available).
+
+**SQL Server on an Azure VM** is normal SQL Server on a rented virtual machine (IaaS). You get the operating system, every feature and any version (including SQL Server 2025). You also get your own disk layout and patching (with help from the SQL IaaS Agent extension).
+
+You are also responsible for high availability, backups and storage tuning. Choose it when you need something a managed service will not give you: an outside agent on the operating system, a feature MI does not have, or control of the exact version.
 
 **A worked example: Friday at 20:03 on each option.** The same 900 random inserts a second, before the key fix (a description, not a benchmark test):
 
@@ -931,7 +985,9 @@ You present the decision on Monday of week 2, as a short decision record:
 
   The **old on-premises SQL Server order warehouse** stays where it is for now. Moving it to Hyperscale is a job for [Chapter 10](#db-cloud-migrations).
 
-Narendra asks his question again. You give him a comparison, not exact prices. The Hyperscale setup costs several times the S3 per month. It is about the same as the S7 they moved to in the emergency, and far less than one more failed flash sale. He writes "illustrative" next to every number, which you like.
+Narendra asks his question again. You give him a comparison, not exact prices. The Hyperscale setup costs several times the S3 per month.
+
+It is about the same as the S7 they moved to in the emergency, and far less than one more failed flash sale. He writes "illustrative" next to every number, which you like.
 
 ```mermaid
 gantt
@@ -1022,15 +1078,29 @@ Here is the same order, stored in three ways.
 
 **In plain English:** PostgreSQL uses boxes of the same size as SQL Server but packs them differently. It never changes a row in place: a change writes a new copy.
 
-PostgreSQL's page is also **8 KB** by default. It has a 24-byte page header. A list of **line pointers** (small pointers to rows) grows down from the top. Tuples (row versions) grow up from the bottom. Each tuple has a **23-byte header** with the MVCC fields (`xmin`, `xmax` and others). MVCC (keeping several versions of a row) uses them to decide which transactions can see the tuple. A tuple's physical address is its **ctid**: block number and line pointer number.
+PostgreSQL's page is also **8 KB** by default. It has a 24-byte page header. A list of **line pointers** (small pointers to rows) grows down from the top.
 
-The big difference from SQL Server: **every table is a heap**. There is no clustered index. Every index, including the primary key, is a separate structure whose entries point to ctids. The `CLUSTER` command puts a table in order once, but it does not keep that order as rows change. PostgreSQL 19 adds `REPACK`, including a `CONCURRENTLY` option, to rewrite tables with less disruption.
+Tuples (row versions) grow up from the bottom. Each tuple has a **23-byte header** with the MVCC fields (`xmin`, `xmax` and others). MVCC (keeping several versions of a row) uses them to decide which transactions can see the tuple.
 
-The second difference: an `UPDATE` does not change a row in place. It writes a **new tuple version** and marks the old one as dead for future transactions. Sometimes no indexed column changed and the same page has space. Then PostgreSQL can do a **HOT** (heap-only tuple) update, which does not touch any index. So a lower `fillfactor` on PostgreSQL tables with many updates is a real design tool, not a temporary fix. **VACUUM** cleans up dead tuples. [Chapter 5](#db-postgres-mvcc) is all about that.
+A tuple's physical address is its **ctid**: block number and line pointer number.
 
-The journal is the **WAL** in `pg_wal`, written in segments (files of 16 MB by default). `shared_buffers` is PostgreSQL's own cache, and the operating system's page cache sits below it, so a page can be cached twice. The **checkpointer** and **background writer** do the jobs of SQL Server's checkpoint and lazy writer. With `full_page_writes` on, the first change to a page after each checkpoint writes the **whole page** to WAL. This protects against half-written (torn) pages. So random-key inserts also create a lot of WAL in PostgreSQL: each newly touched page adds a full 8 KB copy to the log.
+The big difference from SQL Server: **every table is a heap**. There is no clustered index. Every index, including the primary key, is a separate structure whose entries point to ctids.
 
-Two PostgreSQL 18 changes matter here. The first is the new **asynchronous IO** system, which can read without waiting (`io_method` = `worker` by default; `io_uring` cannot be set on flexible server for version 18). The second is the built-in **`uuidv7()`** function. It creates time-ordered UUIDs that sort in order in PostgreSQL's byte-by-byte `uuid` sorting. `initdb` now also turns on **data checksums** (error checks) by default.
+The `CLUSTER` command puts a table in order once, but it does not keep that order as rows change. PostgreSQL 19 adds `REPACK`, including a `CONCURRENTLY` option, to rewrite tables with less disruption.
+
+The second difference: an `UPDATE` does not change a row in place. It writes a **new tuple version** and marks the old one as dead for future transactions. Sometimes no indexed column changed and the same page has space.
+
+Then PostgreSQL can do a **HOT** (heap-only tuple) update, which does not touch any index. So a lower `fillfactor` on PostgreSQL tables with many updates is a real design tool, not a temporary fix. **VACUUM** cleans up dead tuples. [Chapter 5](#db-postgres-mvcc) is all about that.
+
+The journal is the **WAL** in `pg_wal`, written in segments (files of 16 MB by default). `shared_buffers` is PostgreSQL's own cache, and the operating system's page cache sits below it, so a page can be cached twice.
+
+The **checkpointer** and **background writer** do the jobs of SQL Server's checkpoint and lazy writer. With `full_page_writes` on, the first change to a page after each checkpoint writes the **whole page** to WAL. This protects against half-written (torn) pages.
+
+So random-key inserts also create a lot of WAL in PostgreSQL: each newly touched page adds a full 8 KB copy to the log.
+
+Two PostgreSQL 18 changes matter here. The first is the new **asynchronous IO** system, which can read without waiting (`io_method` = `worker` by default; `io_uring` cannot be set on flexible server for version 18). The second is the built-in **`uuidv7()`** function.
+
+It creates time-ordered UUIDs that sort in order in PostgreSQL's byte-by-byte `uuid` sorting. `initdb` now also turns on **data checksums** (error checks) by default.
 
 **The everyday analogy:** a bank passbook. A clerk never rubs out a line. A change is a new line, and the old one is crossed out. Reading is easy because all the history is there. The book just fills up faster, and someone has to tidy it (VACUUM).
 
@@ -1052,7 +1122,11 @@ Two PostgreSQL 18 changes matter here. The first is the new **asynchronous IO** 
 
 ### Cosmos DB: no pages to tune
 
-Cosmos DB hides pages completely. You store JSON **items** in a **container**. Each item's **partition key** value decides its **logical partition** (the group of items with the same key value). The service puts logical partitions into **physical partitions** (real servers). Each physical partition is a replica set (four copies in a region) with its own storage engine and its own share of the throughput you paid for. Microsoft's published research says this engine is designed for fast writes, keeps data as a log, and indexes every property of every item automatically by default.
+Cosmos DB hides pages completely. You store JSON **items** in a **container**. Each item's **partition key** value decides its **logical partition** (the group of items with the same key value).
+
+The service puts logical partitions into **physical partitions** (real servers). Each physical partition is a replica set (four copies in a region) with its own storage engine and its own share of the throughput you paid for.
+
+Microsoft's published research says this engine is designed for fast writes, keeps data as a log, and indexes every property of every item automatically by default.
 
 The limits that matter:
 - A **logical partition holds up to 20 GB** and in practice gets **up to 10,000 RU/s**.
@@ -1062,7 +1136,9 @@ Every read and write has a price in **request units** (RU). An RU combines CPU, 
 
 **The everyday analogy:** a post office sorting room. Each letter's postcode (the partition key) decides which slot it goes in. Each sorter (a physical partition) looks after a set of slots. You never see the shelves. You only see how fast your letters move, and you pay per letter.
 
-**A worked example: reading a cart in two ways.** A point read of a 1 KB cart by `id` and full partition key is the cheapest operation in Cosmos DB, about 1 RU. A query on `userId` alone, with no partition key, must ask every physical partition to find the same cart. Its cost grows with the number of partitions. Same item, same bytes, very different cost. [Chapter 7](#db-cosmos-partitioning/h-point-reads-queries-and-writes-the-price-list-you-must-memorise) has the full price list.
+**A worked example: reading a cart in two ways.** A point read of a 1 KB cart by `id` and full partition key is the cheapest operation in Cosmos DB, about 1 RU. A query on `userId` alone, with no partition key, must ask every physical partition to find the same cart.
+
+Its cost grows with the number of partitions. Same item, same bytes, very different cost. [Chapter 7](#db-cosmos-partitioning/h-point-reads-queries-and-writes-the-price-list-you-must-memorise) has the full price list.
 
 > **Boundary check:** "no pages to tune" does not mean "no limits". The 20 GB limit of a logical partition is fixed. When one partition key value reaches it, writes for that value fail. Item size is limited too (check the current limits page). So a cart or order document that keeps growing will one day hit the limit.
 
@@ -1071,7 +1147,9 @@ Every read and write has a price in **request units** (RU). An RU combines CPU, 
 - **One huge tenant (customer) fills one logical partition.** With a `/merchantId` key, merchant 40017's whole history sits in one 20 GB box. Hierarchical (multi-level) partition keys remove that limit by also splitting on a second value. See [hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys).
 - **Indexing everything makes writes cost more.** Every indexed property adds to the RU cost of each write. The default "index everything" setting is easy, but not free.
 
-The storage lesson is the same here. There is no clustering key to get wrong, but the **partition key** has a similar role. A key that sends most writes to one place gives you a hot (overloaded) partition, like the busy last page. A key that spreads one user's data everywhere makes every query go to all partitions (fan out). [Chapter 7](#db-cosmos-partitioning) is about that choice.
+The storage lesson is the same here. There is no clustering key to get wrong, but the **partition key** has a similar role. A key that sends most writes to one place gives you a hot (overloaded) partition, like the busy last page.
+
+A key that spreads one user's data everywhere makes every query go to all partitions (fan out). [Chapter 7](#db-cosmos-partitioning) is about that choice.
 
 ```mermaid
 flowchart LR
@@ -1189,7 +1267,9 @@ FROM   sys.dm_db_page_info(DB_ID(), 1, 4112, 'DETAILED');   -- file 1, page 4112
 
 ### 5. Catching page splits
 
-Splits in the middle of an index show up in the log as `LOP_DELETE_SPLIT` records. An Extended Events session (a light tracing tool) on the `transaction_log` event, filtered to that operation, counts them per index without much extra load. This shows only the general form: event field names change between versions, so check the current docs.
+Splits in the middle of an index show up in the log as `LOP_DELETE_SPLIT` records. An Extended Events session (a light tracing tool) on the `transaction_log` event, filtered to that operation, counts them per index without much extra load.
+
+This shows only the general form: event field names change between versions, so check the current docs.
 
 ```sql
 CREATE EVENT SESSION [MidPageSplits] ON DATABASE        -- ON SERVER for SQL Server
@@ -1373,19 +1453,33 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. What happens, at the storage level, between `INSERT` and "commit succeeded" in SQL Server?**
 
-The engine finds the right leaf page for the key, and reads it into the buffer pool if needed. It writes log records for the change into the log buffer in memory. It changes the page in memory and marks it dirty. At commit, it writes the log buffer to the log file and waits for that write (`WRITELOG`). Only then does the client hear "committed". A checkpoint or the lazy writer writes the dirty data page later. The write-ahead rule makes sure the page cannot reach disk before its log records. More in [Tier 1](#db-interview-tier1).
+The engine finds the right leaf page for the key, and reads it into the buffer pool if needed. It writes log records for the change into the log buffer in memory. It changes the page in memory and marks it dirty.
+
+At commit, it writes the log buffer to the log file and waits for that write (`WRITELOG`). Only then does the client hear "committed". A checkpoint or the lazy writer writes the dirty data page later.
+
+The write-ahead rule makes sure the page cannot reach disk before its log records. More in [Tier 1](#db-interview-tier1).
 
 **Q2. Why is a random GUID a poor clustered key for a high-insert table?**
 
-Each insert goes to a random leaf page. So it needs a random read, makes a random page dirty, and often splits the page in the middle. The split moves half the rows and logs all of it. The index ends up with pages 50–70% full and almost fully out of order. So the buffer pool fills with half-empty, random pages. The 16-byte key is also copied into every non-clustered index. A short, always-increasing key avoids all of that. The price is a possible busy last page, which `OPTIMIZE_FOR_SEQUENTIAL_KEY` reduces. [Chapter 2](#db-indexing) compares sequential GUIDs and ULIDs.
+Each insert goes to a random leaf page. So it needs a random read, makes a random page dirty, and often splits the page in the middle. The split moves half the rows and logs all of it.
+
+The index ends up with pages 50–70% full and almost fully out of order. So the buffer pool fills with half-empty, random pages. The 16-byte key is also copied into every non-clustered index.
+
+A short, always-increasing key avoids all of that. The price is a possible busy last page, which `OPTIMIZE_FOR_SEQUENTIAL_KEY` reduces. [Chapter 2](#db-indexing) compares sequential GUIDs and ULIDs.
 
 **Q3. Business Critical or Hyperscale for a growing OLTP database?**
 
-Business Critical puts data and log on local SSD, with an availability group of four replicas. It gives the fastest disk access, fast failover and a free readable secondary. But scaling and maximum size are limited by the node. Hyperscale splits compute from page servers and a log service. It gives very large databases, fast scaling (no data moves), snapshot backups and up to 30 named replicas. The price is network trips for pages not in cache, and no way back to DTU. I would choose Business Critical for a database where speed is critical and the size limit is known. I would choose Hyperscale when growth or read scaling is the main need. [Tier 3](#db-interview-tier3) has the full scenario.
+Business Critical puts data and log on local SSD, with an availability group of four replicas. It gives the fastest disk access, fast failover and a free readable secondary. But scaling and maximum size are limited by the node.
+
+Hyperscale splits compute from page servers and a log service. It gives very large databases, fast scaling (no data moves), snapshot backups and up to 30 named replicas. The price is network trips for pages not in cache, and no way back to DTU.
+
+I would choose Business Critical for a database where speed is critical and the size limit is known. I would choose Hyperscale when growth or read scaling is the main need. [Tier 3](#db-interview-tier3) has the full scenario.
 
 **Q4. A database's log keeps growing. Where do you start?**
 
-Start with `sys.databases.log_reuse_wait_desc`. It tells you what is holding the oldest active VLF: a missing log backup, an open transaction, a slow replica, replication or CDC (change data capture). Then find the oldest open transaction with `sys.dm_tran_active_transactions`. Only after you remove the blocker does shrinking the log make sense. Then grow it again in large, planned steps to keep the VLF count reasonable. See [Tier 2](#db-interview-tier2).
+Start with `sys.databases.log_reuse_wait_desc`. It tells you what is holding the oldest active VLF: a missing log backup, an open transaction, a slow replica, replication or CDC (change data capture). Then find the oldest open transaction with `sys.dm_tran_active_transactions`.
+
+Only after you remove the blocker does shrinking the log make sense. Then grow it again in large, planned steps to keep the VLF count reasonable. See [Tier 2](#db-interview-tier2).
 
 ## Check your understanding
 

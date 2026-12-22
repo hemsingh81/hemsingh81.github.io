@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 This is the master index for Modules 6–10 of the book of 1,000 Solution Architect questions. As in [Part 1](#sa-index-1), every entry is a real production problem with numbers. It may be an outage, a slow point, a security hole or a hard choice. None is a textbook definition.
 
-This part lists the **titles only** for Q251–Q500. Every title has a full answer with (1) the root cause, (2) the production architectural fix, (3) the key trade-offs. Each also has a follow-up question from a strict senior interviewer (bar-raiser), with a quick answer. A question number shown as a link goes straight to its answer. [Module 6 answers](#sa-m06) covers Q251–Q300, [Module 7 answers](#sa-m07) covers Q301–Q350 and [Module 8 answers](#sa-m08) covers Q351–Q400. [Module 9 answers](#sa-m09) covers Q401–Q450 and [Module 10 answers](#sa-m10) covers Q451–Q500.
+This part lists the **titles only** for Q251–Q500. Every title has a full answer with (1) the root cause, (2) the production architectural fix, (3) the key trade-offs. Each also has a follow-up question from a strict senior interviewer (bar-raiser), with a quick answer.
+
+A question number shown as a link goes straight to its answer. [Module 6 answers](#sa-m06) covers Q251–Q300, [Module 7 answers](#sa-m07) covers Q301–Q350 and [Module 8 answers](#sa-m08) covers Q351–Q400. [Module 9 answers](#sa-m09) covers Q401–Q450 and [Module 10 answers](#sa-m10) covers Q451–Q500.
 
 All companies, workloads and numbers are made up as examples. Azure, model and .NET details are as of December 2026, so check the current docs before you rely on one. The AI modules depend on recent changes:
 
@@ -42,7 +44,9 @@ All companies, workloads and numbers are made up as examples. Azure, model and .
 
 ## Module 6 · Asynchronous Messaging & Event Streaming (Q251–Q300)
 
-This module tests whether you know what a message broker really promises, and what it does not. It covers lock and session behaviour in Service Bus, and push and pull delivery in Event Grid. It covers partitions and checkpoints in Event Hubs, and how Apache Kafka differs from its Azure-hosted forms. A bar-raiser listens for how the symptom happens, and where ordering and duplicate protection really stop. They also want you to say what happens to messages in progress during a crash, a redeploy or a failover.
+This module tests whether you know what a message broker really promises, and what it does not. It covers lock and session behaviour in Service Bus, and push and pull delivery in Event Grid. It covers partitions and checkpoints in Event Hubs, and how Apache Kafka differs from its Azure-hosted forms.
+
+A bar-raiser listens for how the symptom happens, and where ordering and duplicate protection really stop. They also want you to say what happens to messages in progress during a crash, a redeploy or a failover.
 
 
 > 🔗 **Study first:** [Messaging: delivery, ordering and idempotency](#messaging-delivery), [Azure Service Bus](#messaging-service-bus), [Kafka and Event Hubs](#messaging-kafka), [Choosing a broker](#messaging-choosing).
@@ -117,7 +121,9 @@ This module tests whether you know what a message broker really promises, and wh
 
 ## Module 7 · Enterprise GenAI, LLMs & RAG Architectures (Q301–Q350)
 
-This module tests whether you can run large language models reliably for a big company on Microsoft Foundry and Azure OpenAI. That means choosing deployment types and surviving rate limits and model retirements. It also means search pipelines whose answers stay based on sources, respect permissions and stay up to date. A bar-raiser listens for tokens treated as the unit of capacity, and for hidden state behind a symptom. Examples are prompt caches, stored responses, ACL snapshots and quota tiers. They also want an evaluation loop that proves quality, not just claims it.
+This module tests whether you can run large language models reliably for a big company on Microsoft Foundry and Azure OpenAI. That means choosing deployment types and surviving rate limits and model retirements. It also means search pipelines whose answers stay based on sources, respect permissions and stay up to date.
+
+A bar-raiser listens for tokens treated as the unit of capacity, and for hidden state behind a symptom. Examples are prompt caches, stored responses, ACL snapshots and quota tiers. They also want an evaluation loop that proves quality, not just claims it.
 
 
 > 🔗 **Study first:** [RAG and LLM Applications](#rag-story), [RAG vs long context vs fine-tuning](#rag-vs-long-context), [Chunking and metadata](#rag-chunking), [Tokens and cost engineering](#azure-tokens-cost), [AI FinOps and semantic caching](#llmops-finops).
@@ -192,7 +198,9 @@ This module tests whether you can run large language models reliably for a big c
 
 ## Module 8 · AI Agents, Orchestration & Responsible AI (Q351–Q400)
 
-This module tests whether you can let a model take actions in production and still control correctness, security and cost. A bar-raiser listens for where fixed, predictable code surrounds the model, and who or what is responsible for each action. They also check that you treat every tool result, memory and retrieved document as untrusted input.
+This module tests whether you can let a model take actions in production and still control correctness, security and cost. A bar-raiser listens for where fixed, predictable code surrounds the model, and who or what is responsible for each action.
+
+They also check that you treat every tool result, memory and retrieved document as untrusted input.
 
 
 > 🔗 **Study first:** [Smart agents and workflows](#azure-agents), [Tool calling and MCP](#rag-tool-calling), [Guardrails and red teaming](#llmops-guardrails), [Evaluating agents](#llmops-agent-eval), [AI governance and compliance](#llmops-governance).
@@ -267,7 +275,9 @@ This module tests whether you can let a model take actions in production and sti
 
 ## Module 9 · .NET / C# Runtime, Memory & Concurrency Internals (Q401–Q450)
 
-This module tests whether you understand what the .NET 10 runtime really does under an Azure service when speed, memory or correctness goes wrong. It covers threads, awaits, locks, the GC (memory clean-up), buffers and background service lifetimes. A bar-raiser listens for how a confusing symptom happens, such as high latency at low CPU, or an OOMKill with a small managed heap. They want a code-level fix, not a bigger size, and the side effects of that fix.
+This module tests whether you understand what the .NET 10 runtime really does under an Azure service when speed, memory or correctness goes wrong. It covers threads, awaits, locks, the GC (memory clean-up), buffers and background service lifetimes.
+
+A bar-raiser listens for how a confusing symptom happens, such as high latency at low CPU, or an OOMKill with a small managed heap. They want a code-level fix, not a bigger size, and the side effects of that fix.
 
 
 > 🔗 **Study first:** No Lab track covers .NET runtime internals yet. For the service side, see [Services: idempotency, retries and sagas](#services-resilience) and [Observability and SRE](#sre-story).
@@ -342,7 +352,9 @@ This module tests whether you understand what the .NET 10 runtime really does un
 
 ## Module 10 · .NET Web APIs, Data Access & High-Throughput Services (Q451–Q500)
 
-This module tests whether you can keep a .NET 10 API fast and correct under real load. It covers how EF Core turns LINQ into database trips, and how database connections and sockets are pooled. It also covers which protocol, data format tool and live update method fit the traffic. A bar-raiser listens for someone who measures before rewriting and names the hidden cost of every layer. They also want you to know exactly where the framework's default settings stop being safe.
+This module tests whether you can keep a .NET 10 API fast and correct under real load. It covers how EF Core turns LINQ into database trips, and how database connections and sockets are pooled.
+
+It also covers which protocol, data format tool and live update method fit the traffic. A bar-raiser listens for someone who measures before rewriting and names the hidden cost of every layer. They also want you to know exactly where the framework's default settings stop being safe.
 
 
 > 🔗 **Study first:** [Concurrency, locking and deadlocks](#db-concurrency), [Reading execution plans](#db-execution-plans), [Zero-downtime schema changes](#db-schema-migrations), [Services: gateways, APIs and discovery](#services-gateways).

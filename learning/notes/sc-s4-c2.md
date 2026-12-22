@@ -78,7 +78,9 @@ The fix:
 
 A short recap of the first chapter comes first.
 
-Chapter 1 ended with the brass bell ringing for the first time. Bhavesh Mehta's Dhara Liquidity signed up to make markets (always offer to buy and sell). Shankar booked a cricket-season television campaign with the slogan **"Your price. Not a paisa worse."** Nirmala, holding her red pen, said they would need to define "worse". Kumud had seen the warning on the price request panel: requests up 46% in a week, each one a database query.
+Chapter 1 ended with the brass bell ringing for the first time. Bhavesh Mehta's Dhara Liquidity signed up to make markets (always offer to buy and sell). Shankar booked a cricket-season television campaign with the slogan **"Your price. Not a paisa worse."** Nirmala, holding her red pen, said they would need to define "worse".
+
+Kumud had seen the warning on the price request panel: requests up 46% in a week, each one a database query.
 
 It is now seven months later.
 
@@ -121,7 +123,9 @@ The API ran on 6 pods with 200 threads each. So at most 1,200 requests could be 
 
 Under load, depth responses took longer than that. The API ran out of threads, and orders waited behind price requests on the same pods. **Order confirmation p99 reached 8.2 s.** Customers asked for prices so often that they could not place orders.
 
-Repeated requests were wasteful as well as slow. A request every 2 s mostly returned the same prices. It still cost a secure (TLS) request, a login check, a cache lookup and JSON. The clear fix was to push changes over a connection that stays open. So the team built `tvara-stream` in nine days, and this morning is its test.
+Repeated requests were wasteful as well as slow. A request every 2 s mostly returned the same prices. It still cost a secure (TLS) request, a login check, a cache lookup and JSON.
+
+The clear fix was to push changes over a connection that stays open. So the team built `tvara-stream` in nine days, and this morning is its test.
 
 **Today's numbers:**
 
@@ -164,7 +168,9 @@ flowchart LR
   APP -->|"orders, REST"| CORE
 ```
 
-`tvara-stream` is a Java program built with Netty 4.1 (a networking library). It runs on four Kubernetes pods. Each pod may use at most 4 GiB of memory, and Java may use 3 GiB of it for its heap (`-Xmx3g`). `tvara-md` reads the engine's output events, keeps a copy of every order book, and sends every change to every gateway pod.
+`tvara-stream` is a Java program built with Netty 4.1 (a networking library). It runs on four Kubernetes pods. Each pod may use at most 4 GiB of memory, and Java may use 3 GiB of it for its heap (`-Xmx3g`).
+
+`tvara-md` reads the engine's output events, keeps a copy of every order book, and sends every change to every gateway pod.
 
 **The main path for one price change:**
 
@@ -204,7 +210,9 @@ The market opens and screens freeze. Look at the two choices behind it.
 
 ### The mistake
 
-Kumud added `*` in week one of the nine-day build. The operations dashboard needed every book. It was in the same data centre as the gateways, on a very fast 10 Gbit/s link. It never fell behind, so the unlimited buffer never mattered. Hari reviewed the code change. It looked like a handy feature for an internal tool.
+Kumud added `*` in week one of the nine-day build. The operations dashboard needed every book. It was in the same data centre as the gateways, on a very fast 10 Gbit/s link.
+
+It never fell behind, so the unlimited buffer never mattered. Hari reviewed the code change. It looked like a handy feature for an internal tool.
 
 The subscription name was inside the app's JavaScript file, because the dashboard and the app shared a code library. One customer trades with programs as a hobby. They have a home server and love charts. They read the file, found `depth:*`, and pointed a charting bot at it over a 20 Mbit/s home line.
 
@@ -296,7 +304,9 @@ tvara-stream-3    1/1    Running    1         6m
 tvara-stream-4    1/1    Running    3         2m    OOMKilled (137) 09:20:03
 ```
 
-Exit code 137 means the operating system killed the process. The 3 GiB heap was full, and Java was cleaning memory again and again. Heap plus other memory went over the 4 GiB limit of the container. Each pod's heap graph rose and dropped like the teeth of a saw, and each rise ended at 3 GiB.
+Exit code 137 means the operating system killed the process. The 3 GiB heap was full, and Java was cleaning memory again and again. Heap plus other memory went over the 4 GiB limit of the container.
+
+Each pod's heap graph rose and dropped like the teeth of a saw, and each rise ended at 3 GiB.
 
 ### Step 2 · Where is the memory?
 
@@ -352,7 +362,9 @@ ESTAB  0   4,194,304 10.4.2.17:8443   203.0.113.44:40112 ... cwnd:66 rtt:38.1/2.
                                        (Send-Q at the kernel's limit; every other socket near 0)
 ```
 
-The bot's connection has 4 MB waiting in the operating system's send queue, which is the maximum. It sends at about the bot's line speed. Every other connection has almost nothing waiting. TCP is doing its job: it won't send faster than the receiver can take. The system buffer is full, so everything else waits in the Java heap.
+The bot's connection has 4 MB waiting in the operating system's send queue, which is the maximum. It sends at about the bot's line speed. Every other connection has almost nothing waiting.
+
+TCP is doing its job: it won't send faster than the receiver can take. The system buffer is full, so everything else waits in the Java heap.
 
 ### Step 6 · Does the arithmetic match the clock?
 
@@ -418,7 +430,9 @@ At 11:30 Sahana wrote it down: **"`tvara-stream` queued unlimited bytes for any 
 
 All 1.9 GB of free space was used by one connection.
 
-**The zero-slippage question.** (Slippage means getting a worse price than expected.) At 11:00, support had 380 tickets saying "filled at a stale price". They came from 4,100 limit orders placed during the 24 minutes. Sahana replayed every one of them against the journal. **Every fill was at its limit price or better.** Nobody got a worse price than they asked for.
+**The zero-slippage question.** (Slippage means getting a worse price than expected.) At 11:00, support had 380 tickets saying "filled at a stale price". They came from 4,100 limit orders placed during the 24 minutes. Sahana replayed every one of them against the journal.
+
+**Every fill was at its limit price or better.** Nobody got a worse price than they asked for.
 
 What customers had seen was a frozen screen. It showed a price from 09:17 while the market kept moving. Some customers placed a limit buy at the price on their screen. They were filled at that limit, which was higher than the real market price by then.
 
@@ -474,7 +488,9 @@ Close code 1008 comes from RFC 6455 (the WebSocket standard). It is the general 
 { "ws_reconnect": { "base_ms": 1000, "cap_ms": 30000, "jitter": "full" } }
 ```
 
-The app now waits a random time between 0 and min(30 s, 1 s × 2^attempt) before each retry. At 09:17:41, 1,600 clients had all come back in the same second and overloaded the other pods. This is called a "thundering herd". Robinhood's founders said a similar effect added to their March 2020 outage. Many clients reconnecting after a small failure can do more damage than the failure itself.
+The app now waits a random time between 0 and min(30 s, 1 s × 2^attempt) before each retry. At 09:17:41, 1,600 clients had all come back in the same second and overloaded the other pods.
+
+This is called a "thundering herd". Robinhood's founders said a similar effect added to their March 2020 outage. Many clients reconnecting after a small failure can do more damage than the failure itself.
 
 ### Phase B · The permanent fix
 
@@ -487,7 +503,9 @@ Sahana set aside three weeks. Sahana's question from Chapter 1 was still on the 
 3. **People get conflated prices, with their age.** A screen never shows an old price without saying so.
 4. **Nobody subscribes to everything.** There are limits per connection and per account. Internal tools read an internal feed.
 
-**1. `tvara-md` gives a sequence number per stock (`md_seq`).** It reads the engine's numbered outputs, keeps each book, and marks every change with that stock's next `md_seq`. It sends deltas (only the changes) to each gateway over one TCP stream. It also sends a full snapshot of every book every 5 s. So a restarted gateway can rebuild in at most 5 s without asking anyone.
+**1. `tvara-md` gives a sequence number per stock (`md_seq`).** It reads the engine's numbered outputs, keeps each book, and marks every change with that stock's next `md_seq`. It sends deltas (only the changes) to each gateway over one TCP stream.
+
+It also sends a full snapshot of every book every 5 s. So a restarted gateway can rebuild in at most 5 s without asking anyone.
 
 **2. State for each client and subscription in `tvara-stream`.**
 
@@ -526,7 +544,9 @@ void onWritabilityChanged(Conn c) {
 {"t":"stale","s":"KESARAGRO"}
 ```
 
-A delta (`"t":"d"`) lists the bid and ask levels that changed. A quantity of 0 removes the level. Binance (a large crypto exchange) documents the same rule for its depth stream. A heartbeat (`"t":"h"`) is sent every second for each subscription, with the latest `md_seq`. So the app can tell a quiet stock from a broken connection. The app turns a price grey if no delta or heartbeat has confirmed it for 3 s. It always shows how old the price is.
+A delta (`"t":"d"`) lists the bid and ask levels that changed. A quantity of 0 removes the level. Binance (a large crypto exchange) documents the same rule for its depth stream.
+
+A heartbeat (`"t":"h"`) is sent every second for each subscription, with the latest `md_seq`. So the app can tell a quiet stock from a broken connection. The app turns a price grey if no delta or heartbeat has confirmed it for 3 s. It always shows how old the price is.
 
 **4. Repairing gaps in the app.** If a delta's `q` is not the last one plus 1, the app knows that it missed something.
 
@@ -697,7 +717,9 @@ Nirmala's test was: can she explain it to the regulator in one paragraph? She co
 - Each client subscribes to its own set of books.
 - A price that is half a second old is the wrong price.
 
-Keeping it at the CDN would mean very short storage times, so every request still reaches your server. Or it would mean old prices, which is the problem we are solving. Relays close to users (servers that hold open connections and pass messages on) are a different idea and come much later in this story. CDNs are best for delayed or saved data: prices delayed by 15 minutes, end-of-day charts and old price history.
+Keeping it at the CDN would mean very short storage times, so every request still reaches your server. Or it would mean old prices, which is the problem we are solving. Relays close to users (servers that hold open connections and pass messages on) are a different idea and come much later in this story.
+
+CDNs are best for delayed or saved data: prices delayed by 15 minutes, end-of-day charts and old price history.
 
 ## 7 · The cliffhanger
 
@@ -717,7 +739,9 @@ ENGINE · Match v2 · shard-2 · last 4 weeks
   risk: accounts row lock wait (p99)   31 ms   top row: 7700412 (Dhara, CHAKRAEV desk)
 ```
 
-He reads the allocation rate (how fast the program creates new objects) twice. The engine creates 1.1 GB a second of objects that are soon thrown away. He once called this engine "fine at 50 orders a second". The longest memory-cleaning pause is 180 ms. And on the risk line, the account row of Dhara's CHAKRAEV desk waits 31 ms at p99 for its own lock.
+He reads the allocation rate (how fast the program creates new objects) twice. The engine creates 1.1 GB a second of objects that are soon thrown away. He once called this engine "fine at 50 orders a second".
+
+The longest memory-cleaning pause is 180 ms. And on the risk line, the account row of Dhara's CHAKRAEV desk waits 31 ms at p99 for its own lock.
 
 He writes a note to himself: *"Allocation is latency. Who did I say would optimise this?"* (He means that creating objects causes delay.)
 
@@ -801,11 +825,17 @@ This section works out polling load, the slow client and memory use.
 
 The same problem is told with the lunch box carriers of Mumbai.
 
-Think of the dabbawalas of Mumbai, who deliver lunch boxes (tiffins). One team collects hundreds of tiffins from homes and takes them to offices on a fixed schedule. Suppose the lift in one office building is broken, and its tiffins pile up in the lobby. If the dabbawala waits until every tiffin goes upstairs, all his other deliveries wait. A thousand other lunches arrive cold.
+Think of the dabbawalas of Mumbai, who deliver lunch boxes (tiffins). One team collects hundreds of tiffins from homes and takes them to offices on a fixed schedule. Suppose the lift in one office building is broken, and its tiffins pile up in the lobby.
 
-So he doesn't wait. He leaves a note at the desk: "your tiffins are delayed; collect the fresh one at 2 p.m." He continues his round and brings a fresh one later. Tvara's gateway now works like this. One slow reader gets a `stale` note and a new snapshot later. Every other client gets lunch on time. And nobody can order a copy of every tiffin in the city.
+If the dabbawala waits until every tiffin goes upstairs, all his other deliveries wait. A thousand other lunches arrive cold.
 
-**Where the comparison stops working:** a tiffin can wait an hour and still be lunch. A price becomes old in seconds. So the "fresh one later" must be a completely new snapshot, not the old messages delivered late. Also, you can see that a lobby floor is limited. A gateway's memory seems to have no limit, until it is full.
+So he doesn't wait. He leaves a note at the desk: "your tiffins are delayed; collect the fresh one at 2 p.m." He continues his round and brings a fresh one later. Tvara's gateway now works like this.
+
+One slow reader gets a `stale` note and a new snapshot later. Every other client gets lunch on time. And nobody can order a copy of every tiffin in the city.
+
+**Where the comparison stops working:** a tiffin can wait an hour and still be lunch. A price becomes old in seconds. So the "fresh one later" must be a completely new snapshot, not the old messages delivered late.
+
+Also, you can see that a lobby floor is limited. A gateway's memory seems to have no limit, until it is full.
 
 ## Edge cases and exceptions
 
@@ -864,7 +894,9 @@ A 4 Mbit/s line receives 4 ÷ 8 = **0.5 MB/s**.
 - Free space is 1.9 GB = 1,900 MB.
 - Time until crash: 1,900 ÷ 18.2 ≈ **104 s**, about 1 minute 44 seconds.
 
-That is only 30 seconds faster than the 20 Mbit/s case, which is surprising. The send rate, 9.6 MB/s, matters most. The receive rate hardly matters when it is much lower. Even a client on a fast 50 Mbit/s line (6.25 MB/s) would leave 3.35 MB/s waiting and crash the pod in under 5 minutes. A queue with no limit plus a stream with no speed limit fails for almost everyone outside the data centre.
+That is only 30 seconds faster than the 20 Mbit/s case, which is surprising. The send rate, 9.6 MB/s, matters most. The receive rate hardly matters when it is much lower.
+
+Even a client on a fast 50 Mbit/s line (6.25 MB/s) would leave 3.35 MB/s waiting and crash the pod in under 5 minutes. A queue with no limit plus a stream with no speed limit fails for almost everyone outside the data centre.
 
 </details>
 
@@ -877,7 +909,9 @@ That is only 30 seconds faster than the 20 Mbit/s case, which is surprising. The
 
 There are four times more messages, because the client now sees every change instead of one combined picture every 100 ms. So its copy of the book is more accurate. There are many fewer bytes, because a delta holds only the levels that changed, usually one or two, not all 20 levels on both sides.
 
-Deltas stop being cheaper when almost every level changes in every update. A 1.6 KB snapshot covers 20 levels on two sides. So when a delta needs about 27 levels of 60 B, it is as big as the snapshot. This happens when one very large order moves through many prices. Then the gateway may simply send a snapshot.
+Deltas stop being cheaper when almost every level changes in every update. A 1.6 KB snapshot covers 20 levels on two sides. So when a delta needs about 27 levels of 60 B, it is as big as the snapshot.
+
+This happens when one very large order moves through many prices. Then the gateway may simply send a snapshot.
 
 </details>
 
@@ -888,7 +922,9 @@ Deltas stop being cheaper when almost every level changes in every update. A 1.6
 - Fixed retry: all 1,600 arrive within about **one second**, about 1,600 a second. Each wants a secure connection setup (TLS handshake), a login check, 12 to 50 subscriptions and snapshots.
 - Spread evenly over 29 seconds (1 to 30 s): 1,600 ÷ 29 ≈ **55 a second**.
 
-The rate matters because a working pod spends CPU on connection setup and snapshots instead of sending prices. So its own clients fall behind and may become stale. But timing matters even more. With a fixed wait, every client that fails *again* comes back in the same second again, so the flood repeats. Jitter breaks this pattern. Waits that double mean that clients who keep failing try less often. Then a small failure stays small.
+The rate matters because a working pod spends CPU on connection setup and snapshots instead of sending prices. So its own clients fall behind and may become stale. But timing matters even more.
+
+With a fixed wait, every client that fails *again* comes back in the same second again, so the flood repeats. Jitter breaks this pattern. Waits that double mean that clients who keep failing try less often. Then a small failure stays small.
 
 </details>
 
@@ -898,7 +934,9 @@ The rate matters because a working pod spends CPU on connection setup and snapsh
 
 <details><summary>Answer</summary>
 
-It returns false when the bytes waiting on a connection are more than the high water mark, 64 KiB by default. It returns true again when they fall below the low mark, 32 KiB. It only warns; it does not stop anything. Netty does not stop a program that keeps writing. Tvara's first gateway never checked it, so the queue grew without limit.
+It returns false when the bytes waiting on a connection are more than the high water mark, 64 KiB by default. It returns true again when they fall below the low mark, 32 KiB. It only warns; it does not stop anything.
+
+Netty does not stop a program that keeps writing. Tvara's first gateway never checked it, so the queue grew without limit.
 
 </details>
 
@@ -919,7 +957,9 @@ Together they let every stream recover without unlimited memory.
 
 <details><summary>Answer</summary>
 
-It finds a gap, because 1834423 is not 1834420 + 1. It holds 1834423 aside and asks the gateway to send 1834421 to 1834422 again from its 30-second ring. If they arrive, it applies them in order, then the held one. If the gap is too old for the ring, or a `stale` message arrives, it gets a snapshot. It throws away held deltas that the snapshot already contains, and applies the rest.
+It finds a gap, because 1834423 is not 1834420 + 1. It holds 1834423 aside and asks the gateway to send 1834421 to 1834422 again from its 30-second ring. If they arrive, it applies them in order, then the held one.
+
+If the gap is too old for the ring, or a `stale` message arrives, it gets a snapshot. It throws away held deltas that the snapshot already contains, and applies the rest.
 
 </details>
 
@@ -927,7 +967,9 @@ It finds a gap, because 1834423 is not 1834420 + 1. It holds 1834423 aside and a
 
 <details><summary>Answer</summary>
 
-No deltas are sent, but a heartbeat arrives every second with the stock's latest sequence number. The app sees each heartbeat and knows its price is still current. It keeps the price in full colour and shows its age. Without heartbeats, a quiet book and a broken connection would look the same. The app would then turn a perfectly good price grey after 3 seconds.
+No deltas are sent, but a heartbeat arrives every second with the stock's latest sequence number. The app sees each heartbeat and knows its price is still current. It keeps the price in full colour and shows its age.
+
+Without heartbeats, a quiet book and a broken connection would look the same. The app would then turn a perfectly good price grey after 3 seconds.
 
 </details>
 
@@ -935,7 +977,9 @@ No deltas are sent, but a heartbeat arrives every second with the stock's latest
 
 <details><summary>Answer</summary>
 
-The full stream, with no doubt. Conflation drops prices in between, and a stop order's trigger price may be one of them. Suppose the price touches ₹198.00 for 80 ms between two conflated updates. Then a stop at ₹198.00 never fires. Anything that counts or reacts to every change (stops, candles, volume, surveillance) must read every delta. Conflation is only for screens.
+The full stream, with no doubt. Conflation drops prices in between, and a stop order's trigger price may be one of them. Suppose the price touches ₹198.00 for 80 ms between two conflated updates.
+
+Then a stop at ₹198.00 never fires. Anything that counts or reacts to every change (stops, candles, volume, surveillance) must read every delta. Conflation is only for screens.
 
 </details>
 
@@ -969,7 +1013,9 @@ The fall is (645 − 241) ÷ 645 = 404 ÷ 645 ≈ **63%**. Depth books are also 
 
 <details><summary>Answer</summary>
 
-6,500 ÷ 8 ≈ 812 connections per pod. 812 × 256 KB = 207,872 KB, **about 208 MB**, even if every client stopped reading at the same moment. With about 2× object overhead it is still under half a gigabyte, well inside a 3 GB heap. Before the fix, one client alone could use 1.9 GB.
+6,500 ÷ 8 ≈ 812 connections per pod. 812 × 256 KB = 207,872 KB, **about 208 MB**, even if every client stopped reading at the same moment. With about 2× object overhead it is still under half a gigabyte, well inside a 3 GB heap.
+
+Before the fix, one client alone could use 1.9 GB.
 
 </details>
 

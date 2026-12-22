@@ -96,7 +96,9 @@ Keep the [SRE and KQL cheat sheet](#sre-cheatsheet) open. For the story behind e
 
 **PulsePay in one paragraph.** PulsePay is a UK and EU payment and checkout platform for online shops: payment links, card checkout, payouts and fraud checks. About 40 microservices run on AKS and Azure Container Apps. They talk through Service Bus and Event Hubs, with Azure SQL, Cosmos DB and Azure Managed Redis behind them.
 
-In week 1, a settings change by Mandar Bhagwat on `payments-svc` was released without a canary and caused a **45-minute blackout**. Fifteen engineers were on a call, every dashboard was green, and nobody could say which service had failed. Anjali Wagh, the on-call engineer, already got **400 Slack alerts a night**. Sharad Gharpure, the CTO, asked you to help. You and Sayali Jog, the new SRE lead, build the SRE practice from that night onwards.
+In week 1, a settings change by Mandar Bhagwat on `payments-svc` was released without a canary and caused a **45-minute blackout**. Fifteen engineers were on a call, every dashboard was green, and nobody could say which service had failed.
+
+Anjali Wagh, the on-call engineer, already got **400 Slack alerts a night**. Sharad Gharpure, the CTO, asked you to help. You and Sayali Jog, the new SRE lead, build the SRE practice from that night onwards.
 
 > **Try this yourself:** for each question, answer the follow-ups first, before you read the full answer. If you can answer the follow-ups, you know the topic. If you cannot, the full answer shows which idea you were missing.
 
@@ -108,13 +110,17 @@ In week 1, a settings change by Mandar Bhagwat on `payments-svc` was released wi
 
 > **The idea:** Monitoring answers questions you prepared before anything broke. Observability is how well you can answer new questions from the data the system already sends, without new code.
 
-**Short answer:** **Monitoring** watches for failures that you expected. You decide the questions in advance (is CPU high? is the error rate over 5%?) and build dashboards and alerts for them. **Observability** is a property of the system: how well you can answer **new** questions about what is happening inside it from the data it sends out, without releasing new code. Monitoring handles problems you knew could happen. Observability handles problems you did not expect. You need both, and observability makes it cheap to add monitoring.
+**Short answer:** **Monitoring** watches for failures that you expected. You decide the questions in advance (is CPU high? is the error rate over 5%?) and build dashboards and alerts for them. **Observability** is a property of the system: how well you can answer **new** questions about what is happening inside it from the data it sends out, without releasing new code.
+
+Monitoring handles problems you knew could happen. Observability handles problems you did not expect. You need both, and observability makes it cheap to add monitoring.
 
 **Full answer:**
 
 The comparison: monitoring is the warning lights on a car's dashboard. Each light answers one question that someone thought of in the factory. Observability is the mechanic's test port (socket). When the car does something nobody expected, the mechanic plugs in and asks whatever question the problem suggests.
 
-PulsePay's week 1 blackout is a perfect example. The dashboards showed CPU, memory and pod restarts for 40 services. All green. Checkouts failed for 45 minutes. The dashboards answered the question someone had expected ("is a machine sick?"). They said nothing about the question that mattered: "which step in the checkout path returns errors, for which merchants, since when?".
+PulsePay's week 1 blackout is a perfect example. The dashboards showed CPU, memory and pod restarts for 40 services. All green.
+
+Checkouts failed for 45 minutes. The dashboards answered the question someone had expected ("is a machine sick?"). They said nothing about the question that mattered: "which step in the checkout path returns errors, for which merchants, since when?".
 
 ```mermaid
 flowchart LR
@@ -159,11 +165,15 @@ What makes a system observable in practice:
 
 **Answer:** The data you already have that carries context: Application Insights request and dependency data in `law-pulsepay-prod`. I would query `AppRequests` for failures of `checkout-api` in the last 30 minutes, grouped by `ResultCode` and by the dependency that failed (join to `AppDependencies` on `OperationId`). This usually finds the failing step in two queries.
 
-If even that is missing, I look at the edge: Front Door logs by status and back end. I would not keep looking at CPU graphs. Green infrastructure dashboards during an outage that users feel are a sign by themselves. The failure is in the logic (settings, a dependency, a certificate, a quota), not a lack of resources.
+If even that is missing, I look at the edge: Front Door logs by status and back end. I would not keep looking at CPU graphs. Green infrastructure dashboards during an outage that users feel are a sign by themselves.
+
+The failure is in the logic (settings, a dependency, a certificate, a quota), not a lack of resources.
 
 **Interviewer follow-up:** *Sharad asks: "So should we stop monitoring CPU?"*
 
-**Answer:** No, but stop **paging** on it. CPU, memory and saturation (how full something is) are causes, not symptoms. They belong on a diagnosis dashboard that you open after a symptom alert fires, and in capacity planning tickets. They should page only when they show that users will soon be harmed and nothing else will warn you, for example a disk that will be full in two hours.
+**Answer:** No, but stop **paging** on it. CPU, memory and saturation (how full something is) are causes, not symptoms. They belong on a diagnosis dashboard that you open after a symptom alert fires, and in capacity planning tickets.
+
+They should page only when they show that users will soon be harmed and nothing else will warn you, for example a disk that will be full in two hours.
 
 ---
 
@@ -181,7 +191,9 @@ You alert on metrics, you find the place with traces, and you explain with logs.
 
 **Full answer:**
 
-The comparison is a hospital. Metrics are the heart monitor: one number, always on, which sounds an alarm when it crosses a line. Traces are the patient's path through the hospital: first check, X-ray, surgery, each with a time. Logs are the doctor's notes at each step. You would never run a hospital ward only from notes, and never find an illness only from the heart monitor.
+The comparison is a hospital. Metrics are the heart monitor: one number, always on, which sounds an alarm when it crosses a line. Traces are the patient's path through the hospital: first check, X-ray, surgery, each with a time.
+
+Logs are the doctor's notes at each step. You would never run a hospital ward only from notes, and never find an illness only from the heart monitor.
 
 | | Metrics | Logs | Traces |
 |---|---|---|---|
@@ -202,7 +214,9 @@ flowchart LR
   D --> E["Fix and verify<br/>on the same metric"]
 ```
 
-**Profiles, honestly:** OpenTelemetry Profiles is a public Alpha (March 2026). It has the OTLP profiles format, Collector support from v0.148.0 and an eBPF profiler (a tool that samples running code from the Linux kernel) as a receiver. It is interesting because it links "this span was slow" to "this function used the CPU". It is not ready for critical production systems. At PulsePay you would try it on a staging cluster, not build on-call around it.
+**Profiles, honestly:** OpenTelemetry Profiles is a public Alpha (March 2026). It has the OTLP profiles format, Collector support from v0.148.0 and an eBPF profiler (a tool that samples running code from the Linux kernel) as a receiver.
+
+It is interesting because it links "this span was slow" to "this function used the CPU". It is not ready for critical production systems. At PulsePay you would try it on a staging cluster, not build on-call around it.
 
 **What great candidates add:**
 - The signals overlap. A span is a structured event with a length of time, and you can create a metric from spans or logs. The difference is mostly **cost and how you query**, not the information.
@@ -227,7 +241,9 @@ The fastest way to tell them apart is `AppDependencies` for that `OperationId`. 
 
 **Interviewer follow-up:** *Aparna asks why you can't just derive everything from logs and drop metrics, to save a product.*
 
-**Answer:** You can create metrics from logs, but you pay for every byte of every event to get a number that you could count inside the program for almost nothing. A counter for "checkouts by result" costs a few time series. The same number from logs costs millions of rows a day. Metrics also stay correct with sampling. If you keep 10% of traces, counts from them must be re-weighted, but a counter inside the program is exact.
+**Answer:** You can create metrics from logs, but you pay for every byte of every event to get a number that you could count inside the program for almost nothing. A counter for "checkouts by result" costs a few time series.
+
+The same number from logs costs millions of rows a day. Metrics also stay correct with sampling. If you keep 10% of traces, counts from them must be re-weighted, but a counter inside the program is exact.
 
 ---
 
@@ -235,7 +251,9 @@ The fastest way to tell them apart is `AppDependencies` for that `OperationId`. 
 
 > **The idea:** A log is much more useful when each fact has its own named field. Then a query can filter and group by it, instead of searching sentences.
 
-**Short answer:** Structured logging writes each event as **named fields** (JSON or a typed record), not as a sentence of free text. You can filter, group and join `{"event":"payout.rejected","payoutId":"P-881","reason":"iban_checksum","merchantTier":"gold"}`. You can only search the text of `"Payout P-881 rejected for merchant 4411 because IBAN bad"`. In .NET you get structure with **message templates** (`"Payout {PayoutId} rejected: {Reason}"`), never string interpolation (building the text with the values inside). Every line should carry the trace and span IDs, the service name and version, and **no secrets or card data**.
+**Short answer:** Structured logging writes each event as **named fields** (JSON or a typed record), not as a sentence of free text. You can filter, group and join `{"event":"payout.rejected","payoutId":"P-881","reason":"iban_checksum","merchantTier":"gold"}`. You can only search the text of `"Payout P-881 rejected for merchant 4411 because IBAN bad"`.
+
+In .NET you get structure with **message templates** (`"Payout {PayoutId} rejected: {Reason}"`), never string interpolation (building the text with the values inside). Every line should carry the trace and span IDs, the service name and version, and **no secrets or card data**.
 
 **Full answer:**
 
@@ -294,7 +312,9 @@ The rules that PulsePay chose:
 
 **Interviewer follow-up:** *It's 3 a.m. and a developer asks you to switch `payments-svc` to Debug logging in production to chase a bug. What do you say?*
 
-**Answer:** Yes, with limits. Turn it on for one pod or one route (with a log level switch or a feature flag), with automatic expiry after, say, 30 minutes. Check that the Debug lines contain no card data before anyone exports them. Even better, ask whether the trace already answers the question: span attributes and events often carry exactly the detail that people want Debug logs for. And write the decision in the incident channel, because forgotten Debug switches are how the month-4 bill became three times bigger.
+**Answer:** Yes, with limits. Turn it on for one pod or one route (with a log level switch or a feature flag), with automatic expiry after, say, 30 minutes. Check that the Debug lines contain no card data before anyone exports them.
+
+Even better, ask whether the trace already answers the question: span attributes and events often carry exactly the detail that people want Debug logs for. And write the decision in the incident channel, because forgotten Debug switches are how the month-4 bill became three times bigger.
 
 **Interviewer follow-up:** *You find a PAN in `AppTraces`. What now?*
 
@@ -338,7 +358,9 @@ flowchart LR
   B1 --> S["SLI ratio<br/>count under 800 ms divided by total"]
 ```
 
-**The bucket trap.** The SLO says p99 under **800 ms**. Suppose your histogram buckets are the common SDK defaults, which jump from 750 to 1,000 ms. Then you cannot count "requests under 800 ms" exactly; you can only estimate. PulsePay set its own bucket limits on the duration histogram that include 800 ms. So the latency SLI is an exact ratio of bucket counts, not an estimate. Exponential (base-2) histograms make this problem smaller by creating fine buckets automatically, if your SDK and back end support them.
+**The bucket trap.** The SLO says p99 under **800 ms**. Suppose your histogram buckets are the common SDK defaults, which jump from 750 to 1,000 ms. Then you cannot count "requests under 800 ms" exactly; you can only estimate.
+
+PulsePay set its own bucket limits on the duration histogram that include 800 ms. So the latency SLI is an exact ratio of bucket counts, not an estimate. Exponential (base-2) histograms make this problem smaller by creating fine buckets automatically, if your SDK and back end support them.
 
 **Counter resets.** When a pod restarts, its counter goes back to zero. PromQL's `rate()` and `increase()` handle resets. A simple "latest minus earliest" does not, and the dashboard will show negative throughput.
 
@@ -354,11 +376,17 @@ flowchart LR
 
 **Interviewer follow-up:** *At 3 a.m., the `payouts.completed` rate on the dashboard drops to a large negative number for one minute, then recovers. Is money disappearing?*
 
-**Answer:** Almost certainly not. This is the sign of a counter reset read by a query that does not handle resets. A `payout-worker` pod restarted, its counter went from 18,000 to 0, and "current minus previous" became very negative. Check the pod restart events at the same minute, and fix the query to use `rate()` or `increase()`. Then ask the real question: why did the worker restart? (An out-of-memory kill or a failed health check deserves a ticket.)
+**Answer:** Almost certainly not. This is the sign of a counter reset read by a query that does not handle resets. A `payout-worker` pod restarted, its counter went from 18,000 to 0, and "current minus previous" became very negative.
+
+Check the pod restart events at the same minute, and fix the query to use `rate()` or `increase()`. Then ask the real question: why did the worker restart? (An out-of-memory kill or a failed health check deserves a ticket.)
 
 **Interviewer follow-up:** *Ninad wants to add `MerchantId` as a label on the duration histogram "so we can see slow merchants". What do you say?*
 
-**Answer:** No. PulsePay has about 48,000 active merchants. A histogram already multiplies the number of series by its number of buckets. So `MerchantId` would multiply the series count by tens of thousands, for every service, route and status code. That is exactly what went wrong in week 1: about 3.8 million active series instead of 54,000. Put `pulsepay.merchant.id` on spans and logs, where many different values cost little per event. On the metric, use a label with few values, such as `merchant_tier` (four values). Tier 2's [cardinality question](#sre-interview-tier2) has the full maths.
+**Answer:** No. PulsePay has about 48,000 active merchants. A histogram already multiplies the number of series by its number of buckets.
+
+So `MerchantId` would multiply the series count by tens of thousands, for every service, route and status code. That is exactly what went wrong in week 1: about 3.8 million active series instead of 54,000.
+
+Put `pulsepay.merchant.id` on spans and logs, where many different values cost little per event. On the metric, use a label with few values, such as `merchant_tier` (four values). Tier 2's [cardinality question](#sre-interview-tier2) has the full maths.
 
 ---
 
@@ -368,7 +396,9 @@ flowchart LR
 
 > **The idea:** A trace is the story of one request through your services. A span is one step in that story, with its own start and end time.
 
-**Short answer:** A **trace** is the full path of one request through a distributed system, identified by a 16-byte **trace ID**. It is made of **spans**. Each span is one piece of work (an HTTP handler, a SQL call, sending a message). It has a span ID, a parent span ID, a name, a **kind** (server, client, producer, consumer, internal), start and end times, attributes, events, links and a status. The parent links make the spans a tree, so you can see which step took the time and which one failed.
+**Short answer:** A **trace** is the full path of one request through a distributed system, identified by a 16-byte **trace ID**. It is made of **spans**. Each span is one piece of work (an HTTP handler, a SQL call, sending a message).
+
+It has a span ID, a parent span ID, a name, a **kind** (server, client, producer, consumer, internal), start and end times, attributes, events, links and a status. The parent links make the spans a tree, so you can see which step took the time and which one failed.
 
 **Full answer:**
 
@@ -418,7 +448,9 @@ In Application Insights, server spans go into `AppRequests`, and client and inte
 
 **Interviewer follow-up:** *At 3 a.m. you see a child span that starts 40 ms **before** its parent. Is the instrumentation broken?*
 
-**Answer:** Probably not. It is clock difference between two servers. Each service stamps its own spans with its own clock, and two AKS nodes can differ by tens of milliseconds. Some back ends correct this in the view, but the raw data still looks strange. Check that the node clocks are synchronised (NTP or chrony). When you think about latency, trust the **length** of one span (measured with one clock) more than the gaps between spans on different machines.
+**Answer:** Probably not. It is clock difference between two servers. Each service stamps its own spans with its own clock, and two AKS nodes can differ by tens of milliseconds.
+
+Some back ends correct this in the view, but the raw data still looks strange. Check that the node clocks are synchronised (NTP or chrony). When you think about latency, trust the **length** of one span (measured with one clock) more than the gaps between spans on different machines.
 
 **Interviewer follow-up:** *The trace for a failed checkout shows every span green, yet the merchant got an error. How?*
 
@@ -432,14 +464,18 @@ Fix the first with a rule that business failures set the span status and an `err
 
 **Interviewer follow-up:** *What is a span event, and when would you use one instead of a child span?*
 
-**Answer:** An event is a note with a time inside a span, with no length of its own: "retry attempt 2", "cache miss", "fraud score 0.82 returned". Use an event when the thing is instant or too small to need its own timing. Use a child span when it takes real time that you want to see on the waterfall (the timeline view), such as a SQL call or a call to another service. Exceptions are recorded as events (`exception`) on the span where they were thrown.
+**Answer:** An event is a note with a time inside a span, with no length of its own: "retry attempt 2", "cache miss", "fraud score 0.82 returned". Use an event when the thing is instant or too small to need its own timing.
+
+Use a child span when it takes real time that you want to see on the waterfall (the timeline view), such as a SQL call or a call to another service. Exceptions are recorded as events (`exception`) on the span where they were thrown.
 
 ---
 ### Q6. What is the `traceparent` header, and what does each part mean?
 
 > **The idea:** Services need a common way to say "this call belongs to that trace". `traceparent` is that standard header, sent from one service to the next.
 
-**Short answer:** `traceparent` is the **W3C Trace Context** header that carries a trace from one service to the next. It has four parts separated by dashes: **version** (`00`), the 32-character hex **trace ID**, the 16-character hex **parent ID** (the caller's span ID) and the 2-character hex **trace flags**, where `01` means "sampled". Example: `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`. Its partner **`tracestate`** carries data for particular vendors, and the separate **`baggage`** header carries the application's own name-value pairs.
+**Short answer:** `traceparent` is the **W3C Trace Context** header that carries a trace from one service to the next. It has four parts separated by dashes: **version** (`00`), the 32-character hex **trace ID**, the 16-character hex **parent ID** (the caller's span ID) and the 2-character hex **trace flags**, where `01` means "sampled".
+
+Example: `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`. Its partner **`tracestate`** carries data for particular vendors, and the separate **`baggage`** header carries the application's own name-value pairs.
 
 **Full answer:**
 
@@ -494,11 +530,15 @@ In modern .NET versions, `System.Diagnostics.Activity` uses the W3C format by de
 
 **Interviewer follow-up:** *At 3 a.m., a large merchant's system starts to send every API call with the same `traceparent`. One "trace" now has 2 million spans, and the trace view times out. What happened, and what do you do?*
 
-**Answer:** The merchant's client is using one header value again and again, probably saved at start-up. Tonight: at `merchant-api`, stop trusting incoming trace context from that client (or from the internet in general). Start a **new trace for each request**, and record the incoming context as a **span link**, so it is not lost. OpenTelemetry instrumentation and Front Door or API Management policies can both do this at the edge. Tomorrow: make "start a new root at the public edge, and link to the caller's context" the standard, and tell the merchant.
+**Answer:** The merchant's client is using one header value again and again, probably saved at start-up. Tonight: at `merchant-api`, stop trusting incoming trace context from that client (or from the internet in general). Start a **new trace for each request**, and record the incoming context as a **span link**, so it is not lost.
+
+OpenTelemetry instrumentation and Front Door or API Management policies can both do this at the edge. Tomorrow: make "start a new root at the public edge, and link to the caller's context" the standard, and tell the merchant.
 
 **Interviewer follow-up:** *A later team says their service "doesn't support traceparent". Does the trace have to break?*
 
-**Answer:** It breaks inside their service, but you can stop it breaking around it. Your client span still records the call, with time and status, so you see that step as a closed box. If they return a response header or an ID that you can log, record it as a span attribute, so you can match by hand. If the service is inside your company, the fix is a few lines of instrumentation. So raise it as a reliability ticket, not a favour.
+**Answer:** It breaks inside their service, but you can stop it breaking around it. Your client span still records the call, with time and status, so you see that step as a closed box. If they return a response header or an ID that you can log, record it as a span attribute, so you can match by hand.
+
+If the service is inside your company, the fix is a few lines of instrumentation. So raise it as a reliability ticket, not a favour.
 
 ---
 
@@ -506,7 +546,11 @@ In modern .NET versions, `System.Diagnostics.Activity` uses the W3C format by de
 
 > **The idea:** Your code asks for telemetry through the API, the SDK does the real work, and the Collector handles data outside your app. Each part can change without rewriting the others.
 
-**Short answer:** The **API** is the small set of interfaces that your code and libraries call (`Tracer`, `Meter`, the log bridge). Without an SDK installed it does nothing, so libraries can safely depend on it. The **SDK** is the working part that your **application** installs. It creates the real spans and metrics and applies **samplers**, **processors**, **views** and **exporters**. The **Collector** is a separate process. It receives telemetry (OTLP and many other formats), processes it (batching, filtering, hiding data, tail sampling) and sends it to one or more back ends. Because they are separate, library authors add instrumentation once, app owners choose the back end, and platform teams change the routing without releasing 40 services again.
+**Short answer:** The **API** is the small set of interfaces that your code and libraries call (`Tracer`, `Meter`, the log bridge). Without an SDK installed it does nothing, so libraries can safely depend on it.
+
+The **SDK** is the working part that your **application** installs. It creates the real spans and metrics and applies **samplers**, **processors**, **views** and **exporters**. The **Collector** is a separate process.
+
+It receives telemetry (OTLP and many other formats), processes it (batching, filtering, hiding data, tail sampling) and sends it to one or more back ends. Because they are separate, library authors add instrumentation once, app owners choose the back end, and platform teams change the routing without releasing 40 services again.
 
 **Full answer:**
 
@@ -538,7 +582,11 @@ flowchart LR
 | SDK or distro | Each service team, from a shared template | Resource attributes, sampler, exporter endpoint |
 | Collector | Ninad Sapre, platform team | Pipelines, redaction, tail sampling, routing |
 
-**Where the Microsoft distros fit.** A distro (distribution) is an SDK already set up for a back end. Microsoft now guides **new** .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (packages `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`). It can send to Azure Monitor or any OTLP endpoint; check the current docs for its general availability status. Services already on the **Azure Monitor OpenTelemetry Distro** need to do nothing. Java stays on the Azure Monitor distro's agent (version 3.7.9 at the time of writing). The Application Insights .NET SDK 3.x is itself based on OpenTelemetry and keeps `TelemetryClient`; do not use it together with a distro in the same app. OpenCensus is retired.
+**Where the Microsoft distros fit.** A distro (distribution) is an SDK already set up for a back end. Microsoft now guides **new** .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (packages `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`).
+
+It can send to Azure Monitor or any OTLP endpoint; check the current docs for its general availability status. Services already on the **Azure Monitor OpenTelemetry Distro** need to do nothing. Java stays on the Azure Monitor distro's agent (version 3.7.9 at the time of writing).
+
+The Application Insights .NET SDK 3.x is itself based on OpenTelemetry and keeps `TelemetryClient`; do not use it together with a distro in the same app. OpenCensus is retired.
 
 A minimal Collector pipeline (shape only; check the current docs for exporter names and settings):
 
@@ -591,11 +639,17 @@ Do not "fix" it by setting sampling to 100% somewhere else. Afterwards, add an a
 
 **Interviewer follow-up:** *A team asks to call the Application Insights `TelemetryClient` directly and also add the distro "to be safe". What do you say?*
 
-**Answer:** Choose one. With the 3.x .NET SDK, `TelemetryClient` already runs on OpenTelemetry. Adding a distro too gives you two pipelines that can send data twice or fight over settings. If they start from nothing, use the distro and the OpenTelemetry API for custom telemetry. If they have a lot of `TelemetryClient` code, upgrade to SDK 3.x and stay there.
+**Answer:** Choose one. With the 3.x .NET SDK, `TelemetryClient` already runs on OpenTelemetry. Adding a distro too gives you two pipelines that can send data twice or fight over settings.
+
+If they start from nothing, use the distro and the OpenTelemetry API for custom telemetry. If they have a lot of `TelemetryClient` code, upgrade to SDK 3.x and stay there.
 
 **Interviewer follow-up:** *Why does the API do nothing without an SDK? Isn't that dangerous?*
 
-**Answer:** It is on purpose. A library, such as a Service Bus client, can always call the API. If the application never installs an SDK, those calls do almost nothing and cost almost nothing. That is why every library can add instrumentation without forcing a telemetry package on its users. The danger is the opposite case: an app that *thinks* it has instrumentation but never registered the SDK, or registered it after the first spans were created. Check at start-up that the tracer provider is real, and alert on "service sends zero spans".
+**Answer:** It is on purpose. A library, such as a Service Bus client, can always call the API. If the application never installs an SDK, those calls do almost nothing and cost almost nothing.
+
+That is why every library can add instrumentation without forcing a telemetry package on its users. The danger is the opposite case: an app that *thinks* it has instrumentation but never registered the SDK, or registered it after the first spans were created.
+
+Check at start-up that the tracer provider is real, and alert on "service sends zero spans".
 
 ---
 
@@ -653,11 +707,17 @@ flowchart LR
 
 **Interviewer follow-up:** *At 3 a.m., the card network declines 30% of payments because of an outage at a card-issuing bank. PulsePay returns correct decline answers quickly. Is your SLO burning?*
 
-**Answer:** By the definition above, no. PulsePay works correctly, and the declines are the bank's answer. But merchants are losing sales, and they will call. This is why you also watch a **business** signal (approval rate by card scheme and issuing bank) with its own alert, and run the incident process for harm that you do not own. Messages to customers still matter. An SLO is not the only reason to open an incident.
+**Answer:** By the definition above, no. PulsePay works correctly, and the declines are the bank's answer. But merchants are losing sales, and they will call.
+
+This is why you also watch a **business** signal (approval rate by card scheme and issuing bank) with its own alert, and run the incident process for harm that you do not own. Messages to customers still matter.
+
+An SLO is not the only reason to open an incident.
 
 **Interviewer follow-up:** *Vidya asks: "If our SLO is 99.9%, why not promise merchants 99.9% in the SLA too?"*
 
-**Answer:** Because then, the first time you miss the SLO, you also owe credits, with no early warning. Set the SLA lower (say 99.5% with credits). Then the SLO warns you first, and the error budget rules have time to work before money is paid. Also, write down how the SLA is measured: whose clock, which endpoints, what is left out. Unclear SLAs become arguments.
+**Answer:** Because then, the first time you miss the SLO, you also owe credits, with no early warning. Set the SLA lower (say 99.5% with credits). Then the SLO warns you first, and the error budget rules have time to work before money is paid.
+
+Also, write down how the SLA is measured: whose clock, which endpoints, what is left out. Unclear SLAs become arguments.
 
 ---
 
@@ -665,7 +725,9 @@ flowchart LR
 
 > **The idea:** An average mixes fast and very slow requests into one number. A percentile shows what the slowest users really waited.
 
-**Short answer:** Averages hide the tail (the slowest requests). Latency is not spread evenly: most requests are fast and a few are very slow, and the slow ones are the users who leave checkout. PulsePay's **average was 120 ms, while p99 was about 4 seconds**. 1.5 in 100 shoppers waited about 4 seconds, and the average looked healthy. Percentiles tell you what the slowest X% experienced. Use p50 for the typical experience and p95 or p99 for the tail, and set SLOs on the tail.
+**Short answer:** Averages hide the tail (the slowest requests). Latency is not spread evenly: most requests are fast and a few are very slow, and the slow ones are the users who leave checkout. PulsePay's **average was 120 ms, while p99 was about 4 seconds**. 1.5 in 100 shoppers waited about 4 seconds, and the average looked healthy.
+
+Percentiles tell you what the slowest X% experienced. Use p50 for the typical experience and p95 or p99 for the tail, and set SLOs on the tail.
 
 **Full answer:**
 
@@ -721,7 +783,9 @@ In KQL, filter `AppRequests` to `DurationMs > 2000` and `summarize count() by` e
 
 **Interviewer follow-up:** *Why does the slowest bump sit at almost exactly 3,000 ms?*
 
-**Answer:** Very round numbers in latency are almost always **timeouts**: a 3-second client timeout followed by a retry that succeeds. The request is not slow; it waits for a timer. Find which client has a 3-second timeout (for example, the `fraud-svc` client in `checkout-api`), and look at what the dependency does when it does not answer. The fix may be a shorter timeout with a hedge (a second copy of the request), a circuit breaker, or fixing the dependency. The [Design Patterns resilience chapter](#dp-resilience) covers the choices.
+**Answer:** Very round numbers in latency are almost always **timeouts**: a 3-second client timeout followed by a retry that succeeds. The request is not slow; it waits for a timer. Find which client has a 3-second timeout (for example, the `fraud-svc` client in `checkout-api`), and look at what the dependency does when it does not answer.
+
+The fix may be a shorter timeout with a hedge (a second copy of the request), a circuit breaker, or fixing the dependency. The [Design Patterns resilience chapter](#dp-resilience) covers the choices.
 
 ---
 
@@ -729,7 +793,9 @@ In KQL, filter `AppRequests` to `DurationMs > 2000` and `summarize count() by` e
 
 > **The idea:** The budget is the share of failure the target allows. Turn that share into minutes or into a number of requests, then see how much an incident used.
 
-**Short answer:** The error budget is **1 − SLO**. For 99.9% over 30 days, that is 0.1% of the time: 30 × 24 × 60 × 0.001 = **43.2 minutes** of full outage. If the SLO counts requests, it is 0.1% of requests. With 30 million checkout requests in 30 days (illustrative, about 1 million a day), **30,000 failed checkouts** are allowed.
+**Short answer:** The error budget is **1 − SLO**. For 99.9% over 30 days, that is 0.1% of the time: 30 × 24 × 60 × 0.001 = **43.2 minutes** of full outage. If the SLO counts requests, it is 0.1% of requests.
+
+With 30 million checkout requests in 30 days (illustrative, about 1 million a day), **30,000 failed checkouts** are allowed.
 
 Partial outages use budget in proportion: 30 minutes at 10% errors costs about 3 minutes of budget. The week 1 blackout (45 minutes, about half of checkout attempts failing) alone used **104%** of a month's budget when counted as bad minutes. Counted by requests it was much more: about 170,000 failed attempts against 30,000.
 
@@ -749,7 +815,9 @@ The standard table, per 30 days:
 
 Each extra nine makes the budget ten times smaller. That is why the sales team's promise of 99.99% was so dangerous: 4.32 minutes is shorter than most rollbacks.
 
-**Time-based and request-based.** Time-based ("the service was up for 99.9% of minutes") is easy to explain, but it treats 3 a.m. and Black Friday as equal. Request-based ("99.9% of checkouts succeeded") gives weight by real traffic, so an outage at a busy time costs more budget than one at 3 a.m. PulsePay uses request-based SLOs, and changes them into minutes only to explain them.
+**Time-based and request-based.** Time-based ("the service was up for 99.9% of minutes") is easy to explain, but it treats 3 a.m. and Black Friday as equal. Request-based ("99.9% of checkouts succeeded") gives weight by real traffic, so an outage at a busy time costs more budget than one at 3 a.m.
+
+PulsePay uses request-based SLOs, and changes them into minutes only to explain them.
 
 **Worked partial outage.** In month 3, a change to a `fraud-svc` timeout made about 2% of checkouts fail from Monday 09:20 to Thursday 11:40, which is 74 hours:
 
@@ -780,11 +848,17 @@ flowchart LR
 
 **Interviewer follow-up:** *At 3 a.m., on day 29, you have used 95% of the budget and a fix for a small bug is ready. Release now or wait?*
 
-**Answer:** Usually wait until morning. The budget is not the only reason: a release at 3 a.m., with a tired on-call engineer and 5% of budget left, has much risk and little gain for a small bug. If the bug causes errors that use budget, the answer changes: the fix *saves* budget, so release it with a canary and a rollback ready. The budget tells you how much risk you can accept. The size of the problem tells you whether the risk is worth it.
+**Answer:** Usually wait until morning. The budget is not the only reason: a release at 3 a.m., with a tired on-call engineer and 5% of budget left, has much risk and little gain for a small bug.
+
+If the bug causes errors that use budget, the answer changes: the fix *saves* budget, so release it with a canary and a rollback ready. The budget tells you how much risk you can accept.
+
+The size of the problem tells you whether the risk is worth it.
 
 **Interviewer follow-up:** *Chandrakant asks why the budget isn't zero. "Why allow any failures at all?"*
 
-**Answer:** Because 100% is impossible, and trying to reach it is expensive. Every extra nine costs more spare systems, more process and slower delivery, while users cannot tell 99.99% from 99.999% through their own weak Wi-Fi. A budget honestly says that some failure is acceptable, so you can use it on purpose to release changes. Without it, the only safe rule is never to change anything. That is the deploy freeze he wanted, and freezes make each later release bigger and riskier.
+**Answer:** Because 100% is impossible, and trying to reach it is expensive. Every extra nine costs more spare systems, more process and slower delivery, while users cannot tell 99.99% from 99.999% through their own weak Wi-Fi.
+
+A budget honestly says that some failure is acceptable, so you can use it on purpose to release changes. Without it, the only safe rule is never to change anything. That is the deploy freeze he wanted, and freezes make each later release bigger and riskier.
 
 ---
 
@@ -834,7 +908,9 @@ Operator by operator:
 
 **The integer division trap.** `Failed / Total` with two `long` (whole number) values gives 0 for any rate under 100%. Multiply by `100.0` first, or convert with `todouble()`.
 
-**The missing bin trap.** Suppose `checkout-api` got **no** requests for 10 minutes (it was down and Front Door returned errors). Then `summarize` gives no rows for those bins, and the chart draws a straight line over the gap. A total outage can look like a quiet time. Use `make-series` (Tier 2) to fill gaps with zeros, and also measure availability at the edge.
+**The missing bin trap.** Suppose `checkout-api` got **no** requests for 10 minutes (it was down and Front Door returned errors). Then `summarize` gives no rows for those bins, and the chart draws a straight line over the gap.
+
+A total outage can look like a quiet time. Use `make-series` (Tier 2) to fill gaps with zeros, and also measure availability at the edge.
 
 **Sampling.** Application Insights sampling stores some records with an `ItemCount` greater than 1, meaning "this row represents N requests". If sampling is on, use `sum(ItemCount)` and `sumif(ItemCount, Success == false)` instead of `count()` and `countif()`.
 
@@ -954,7 +1030,11 @@ If it is a few unusual requests, make a ticket, not a page. If the 12 seconds is
 
 **Interviewer follow-up:** *Why do the p99 from Application Insights and the p99 from managed Prometheus disagree for the same service?*
 
-**Answer:** They measure in different ways. Application Insights calculates the percentile from single (maybe sampled) request records. Prometheus estimates it from **histogram buckets** with `histogram_quantile`, which assumes values are evenly spread inside a bucket. So if the true p99 is 640 ms and the bucket is 500 to 750, Prometheus may say 720. They may also measure at different points (the server's middleware or the instrumentation library) and use different time windows. Choose one source of truth for each SLO, write it down, and use the other only to compare.
+**Answer:** They measure in different ways. Application Insights calculates the percentile from single (maybe sampled) request records. Prometheus estimates it from **histogram buckets** with `histogram_quantile`, which assumes values are evenly spread inside a bucket.
+
+So if the true p99 is 640 ms and the bucket is 500 to 750, Prometheus may say 720. They may also measure at different points (the server's middleware or the instrumentation library) and use different time windows.
+
+Choose one source of truth for each SLO, write it down, and use the other only to compare.
 
 ---
 
@@ -964,7 +1044,9 @@ If it is a few unusual requests, make a ticket, not a page. If the 12 seconds is
 
 > **The idea:** One checklist looks at services that handle requests, and the other looks at resources under them. The first finds what users feel, and the second helps explain it.
 
-**Short answer:** **RED** (Rate, Errors, Duration) is for **request-driven services**: how many requests per second, how many fail, how long they take. It describes what users feel. **USE** (Utilisation, Saturation, Errors) is for **resources**: CPU, memory, disks, connection pools, queues. How busy is it, how much work is waiting, is it failing? Use RED on every service's front door to detect problems, and USE on the resources underneath to explain them. Google's **four golden signals** (latency, traffic, errors, saturation) are essentially RED plus saturation.
+**Short answer:** **RED** (Rate, Errors, Duration) is for **request-driven services**: how many requests per second, how many fail, how long they take. It describes what users feel. **USE** (Utilisation, Saturation, Errors) is for **resources**: CPU, memory, disks, connection pools, queues.
+
+How busy is it, how much work is waiting, is it failing? Use RED on every service's front door to detect problems, and USE on the resources underneath to explain them. Google's **four golden signals** (latency, traffic, errors, saturation) are essentially RED plus saturation.
 
 **Short answer:**
 
@@ -998,7 +1080,9 @@ flowchart TB
   R2 --> U3
 ```
 
-**Background services are a bit different.** `payout-worker` does not serve HTTP requests; it processes messages from the `payouts` queue. RED still applies (messages processed per second, failures, processing time). But the signal that users feel is **lag** (delay): the age of the oldest message not yet processed, and the total time from "payout requested" to "payout completed". That is exactly what the payouts SLO (99.5% within 15 minutes) measures.
+**Background services are a bit different.** `payout-worker` does not serve HTTP requests; it processes messages from the `payouts` queue. RED still applies (messages processed per second, failures, processing time). But the signal that users feel is **lag** (delay): the age of the oldest message not yet processed, and the total time from "payout requested" to "payout completed".
+
+That is exactly what the payouts SLO (99.5% within 15 minutes) measures.
 
 > 🔗 **Deep dive:** the Messaging track covers [the four shapes of consumer lag](#messaging-operations/h-consumer-lag-four-shapes-four-different-fixes). [Chapter 1](#sre-pillars) builds PulsePay's RED dashboards.
 
@@ -1025,7 +1109,9 @@ All of these make requests wait while the CPU does nothing. The trace waterfall 
 
 **Interviewer follow-up:** *Which method do you use for the Service Bus namespace itself?*
 
-**Answer:** USE, from outside. Utilisation is throughput compared with the tier's capacity (for Premium, messaging units). Saturation is throttling by the server and a growing number of active messages. Errors are server errors and dead-lettered messages. Then use RED on the senders and receivers on each side. The namespace is a resource; the services around it handle the requests.
+**Answer:** USE, from outside. Utilisation is throughput compared with the tier's capacity (for Premium, messaging units). Saturation is throttling by the server and a growing number of active messages.
+
+Errors are server errors and dead-lettered messages. Then use RED on the senders and receivers on each side. The namespace is a resource; the services around it handle the requests.
 
 ---
 
@@ -1033,7 +1119,9 @@ All of these make requests wait while the CPU does nothing. The trace waterfall 
 
 > **The idea:** A health check tells a machine whether a process can serve. An SLI tells people whether users are really getting good results.
 
-**Short answer:** A **health check** is a yes-or-no test from inside ("can this process serve?"). **Machines** use it: Kubernetes liveness and readiness probes, load balancer probes, Front Door origin health. An **SLI** is a ratio of good user events to valid ones, measured from the user's side over time. **People** use it to judge how good the service is. A health check can be green while the SLI falls sharply. This is exactly what happened in PulsePay's week 1 blackout: every pod answered `/healthz` with 200, while every card checkout failed.
+**Short answer:** A **health check** is a yes-or-no test from inside ("can this process serve?"). **Machines** use it: Kubernetes liveness and readiness probes, load balancer probes, Front Door origin health. An **SLI** is a ratio of good user events to valid ones, measured from the user's side over time.
+
+**People** use it to judge how good the service is. A health check can be green while the SLI falls sharply. This is exactly what happened in PulsePay's week 1 blackout: every pod answered `/healthz` with 200, while every card checkout failed.
 
 **Full answer:**
 
@@ -1047,7 +1135,9 @@ The comparison: a health check is a pilot's checklist before the flight: are the
 | **Measured from** | Inside the cluster or the edge | As close to the user as possible |
 | **How it fails** | Too simple: green while broken; too deep: restarts that spread | Too far from the user: misses failures at the edge |
 
-Why week 1's health checks were wrong: `/healthz` of `payments-svc` returned 200 if the process was running. Mandar's settings change cut the limit of acquirer connections from 200 to 4 per pod. This only harmed real authorisation calls. They waited for a connection until `checkout-api` stopped waiting after 10 seconds. The process was healthy. The product was down.
+Why week 1's health checks were wrong: `/healthz` of `payments-svc` returned 200 if the process was running. Mandar's settings change cut the limit of acquirer connections from 200 to 4 per pod. This only harmed real authorisation calls.
+
+They waited for a connection until `checkout-api` stopped waiting after 10 seconds. The process was healthy. The product was down.
 
 ```mermaid
 sequenceDiagram
@@ -1113,7 +1203,9 @@ Everything else should be a ticket, a dashboard, or deleted. Page on symptoms, n
 
 The comparison: an alert is a fire alarm. A good one sounds when there is a fire and tells you which floor. A bad one sounds every time someone makes toast. After a week everyone ignores it, including on the night of a real fire.
 
-PulsePay in month 3 had **400 Slack alerts a night**: CPU over 80%, single pod restarts, a jump in 4xx errors from one merchant's broken system, disk at 70%. Anjali muted the channel to sleep. In the same week, a slow **2% error leak** on checkout ran for three days, because the only error alert used a fixed limit of "over 5% for 10 minutes". On a 99.9% SLO, a 2% error rate uses the budget 20 times faster than is safe: the whole month's budget would be gone in about a day and a half. Nobody was paged.
+PulsePay in month 3 had **400 Slack alerts a night**: CPU over 80%, single pod restarts, a jump in 4xx errors from one merchant's broken system, disk at 70%. Anjali muted the channel to sleep.
+
+In the same week, a slow **2% error leak** on checkout ran for three days, because the only error alert used a fixed limit of "over 5% for 10 minutes". On a 99.9% SLO, a 2% error rate uses the budget 20 times faster than is safe: the whole month's budget would be gone in about a day and a half. Nobody was paged.
 
 The test that every alert must pass:
 
@@ -1151,15 +1243,23 @@ After the clean-up, PulsePay went from 400 messages a night and 212 alert rules 
 
 **Interviewer follow-up:** *It's 3 a.m. and you get paged by a burn-rate alert. By the time you open the laptop, the error rate is back to normal. Close it and sleep?*
 
-**Answer:** Check one thing first: is it really over? With a multi-window alert, the short window recovering means the problem has stopped for now. Look for the cause (a release, a short dependency problem, a node being emptied) with two queries. If there is a clear, harmless cause, write it in the alert's ticket and sleep. If there is no explanation, leave a ticket for the morning with the time range and the queries. Unexplained problems that come back are how slow leaks start. Do not close it without a note: the alert review needs the record.
+**Answer:** Check one thing first: is it really over? With a multi-window alert, the short window recovering means the problem has stopped for now. Look for the cause (a release, a short dependency problem, a node being emptied) with two queries.
+
+If there is a clear, harmless cause, write it in the alert's ticket and sleep. If there is no explanation, leave a ticket for the morning with the time range and the queries. Unexplained problems that come back are how slow leaks start.
+
+Do not close it without a note: the alert review needs the record.
 
 **Interviewer follow-up:** *Chandrakant wants every alert to go to both the team channel and his phone "for visibility". What do you say?*
 
-**Answer:** Give him information, not pages. A daily or weekly SLO summary and a dashboard show him trends without waking him for every small problem. Pages should go to the people who can act, on a schedule. If the Head of Operations is paged for everything, two things happen: he stops reading them, and engineers start to wait for his decision instead of acting. The incident process should tell him when a SEV1 is declared, which is a different and much rarer event.
+**Answer:** Give him information, not pages. A daily or weekly SLO summary and a dashboard show him trends without waking him for every small problem. Pages should go to the people who can act, on a schedule.
+
+If the Head of Operations is paged for everything, two things happen: he stops reading them, and engineers start to wait for his decision instead of acting. The incident process should tell him when a SEV1 is declared, which is a different and much rarer event.
 
 **Interviewer follow-up:** *A team says their service is too new to define an SLO, so they want threshold alerts for now. Fair?*
 
-**Answer:** It is fair for a short time, with conditions. Choose limits on symptoms (error ratio, latency at the edge), not on resources. Make them tickets, not pages, unless the harm is serious. And put a date in the calendar, say in four weeks, to replace them with an SLO and burn-rate alerts when you have normal-level data. Temporary alerts that nobody owns are how PulsePay reached 400 a night.
+**Answer:** It is fair for a short time, with conditions. Choose limits on symptoms (error ratio, latency at the edge), not on resources. Make them tickets, not pages, unless the harm is serious.
+
+And put a date in the calendar, say in four weeks, to replace them with an SLO and burn-rate alerts when you have normal-level data. Temporary alerts that nobody owns are how PulsePay reached 400 a night.
 
 ---
 
@@ -1167,7 +1267,9 @@ After the clean-up, PulsePay went from 400 messages a night and 212 alert rules 
 
 > **The idea:** Severity is a shared label for how much harm is happening. Base it on the effect on customers and the business, and attach actions to each level.
 
-**Short answer:** Define three to five levels by the **harm to customers and the business**, not by the cause or by how frightening the logs look. For each level, say who is paged, who leads, how often you update the status page and who must be told. Declare a severity early, and change it freely as you learn more. A simple PulsePay scale:
+**Short answer:** Define three to five levels by the **harm to customers and the business**, not by the cause or by how frightening the logs look. For each level, say who is paged, who leads, how often you update the status page and who must be told.
+
+Declare a severity early, and change it freely as you learn more. A simple PulsePay scale:
 
 - **SEV1**: checkout or payouts widely down, or money or data at risk;
 - **SEV2**: a serious partial problem (one card scheme, one region, a fast SLO burn);
@@ -1204,7 +1306,9 @@ stateDiagram-v2
   Postmortem --> [*]
 ```
 
-Week 1's blackout had no severity scale. Fifteen engineers joined because nobody knew whether it was "big", and nobody was in charge because nobody had declared anything. With the scale above, the first person who sees failing checkouts declares SEV1 with one command. The incident commander on duty is paged, and the communications person starts the status page clock.
+Week 1's blackout had no severity scale. Fifteen engineers joined because nobody knew whether it was "big", and nobody was in charge because nobody had declared anything. With the scale above, the first person who sees failing checkouts declares SEV1 with one command.
+
+The incident commander on duty is paged, and the communications person starts the status page clock.
 
 > 🔗 **Deep dive:** [Chapter 8 · Calm incident command and on-call](#sre-incident-command) builds the full process. Security incidents follow their own path: see [incident response in the Security track](#sec-devsecops). The Messaging track's [page or ticket](#messaging-operations/h-page-or-ticket) section uses the same thinking for queues.
 
@@ -1220,11 +1324,15 @@ Week 1's blackout had no severity scale. Fifteen engineers joined because nobody
 
 **Interviewer follow-up:** *It's 3 a.m. The fraud model is approving everything, so no checkouts are failing and every SLO is green, but fraudulent payments are going through. What severity?*
 
-**Answer:** SEV1: money is at risk, even though availability looks perfect. This is why the matrix is written in business words ("money or data at risk"), not SLOs. A mitigation may be to switch `fraud-svc` to a careful backup set of rules. This rejects more good payments (which *will* burn the checkout SLO) to stop the losses. That choice is a business decision. The incident commander takes it higher; the on-call engineer does not decide it alone.
+**Answer:** SEV1: money is at risk, even though availability looks perfect. This is why the matrix is written in business words ("money or data at risk"), not SLOs. A mitigation may be to switch `fraud-svc` to a careful backup set of rules.
+
+This rejects more good payments (which *will* burn the checkout SLO) to stop the losses. That choice is a business decision. The incident commander takes it higher; the on-call engineer does not decide it alone.
 
 **Interviewer follow-up:** *A SEV2 has been "mitigated" for six hours, but nobody has closed it. Does that matter?*
 
-**Answer:** Yes. An open incident keeps people on a call and tense, keeps the status page amber, and makes it unclear whether the next alert is new or old. Define "resolved" as "the harm to customers has ended, and we are confident it will not come back soon". Put any remaining fix work into tickets with owners, and close the incident. The postmortem follows those tasks; the incident should not.
+**Answer:** Yes. An open incident keeps people on a call and tense, keeps the status page amber, and makes it unclear whether the next alert is new or old. Define "resolved" as "the harm to customers has ended, and we are confident it will not come back soon".
+
+Put any remaining fix work into tickets with owners, and close the incident. The postmortem follows those tasks; the incident should not.
 
 ---
 

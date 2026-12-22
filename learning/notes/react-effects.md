@@ -56,7 +56,9 @@ This section shows a quiet evening that turns into an overload. Keep it in mind,
 
 **Month 6. A Thursday evening.**
 
-The office in Pune is half empty. A big screen shows a countdown on Anushka Rathore's profile. It reads **22:58:00** until tomorrow's sneaker Drop (a timed sale). The advert has been at the top all week. Every viewer who taps it opens her profile. Every profile now runs a dozen effects. Nobody is watching the API graphs yet.
+The office in Pune is half empty. A big screen shows a countdown on Anushka Rathore's profile. It reads **22:58:00** until tomorrow's sneaker Drop (a timed sale).
+
+The advert has been at the top all week. Every viewer who taps it opens her profile. Every profile now runs a dozen effects. Nobody is watching the API graphs yet.
 
 PulseStream Web has grown fast since [Chapter 4](#react-refs):
 
@@ -95,7 +97,9 @@ useEffect(() => {
 
 **20:00.** Mihir's stats strip ships.
 
-**20:04.** Nikhil Bose, the SRE (site reliability) lead, gets an urgent alert. The creator-stats API normally serves about 300 requests a second. It is now serving **40,000**. Sid's rate limiter (a cap on requests) answers most of them with `429 Too Many Requests` ([retries and rate limits](#sd-resilience)). The traffic comes from about 2,000 open creator profiles. Each one asks for the same numbers about **20 times a second**.
+**20:04.** Nikhil Bose, the SRE (site reliability) lead, gets an urgent alert. The creator-stats API normally serves about 300 requests a second. It is now serving **40,000**.
+
+Sid's rate limiter (a cap on requests) answers most of them with `429 Too Many Requests` ([retries and rate limits](#sd-resilience)). The traffic comes from about 2,000 open creator profiles. Each one asks for the same numbers about **20 times a second**.
 
 ```tsx
 const filters = { creatorId, range: "7d" };
@@ -184,7 +188,9 @@ So before you write any effect, ask one question: **why does this code run?**
 - If the user clicked, typed or submitted, put it in a handler (the function for that action).
 - If the component is on screen and must match something outside React, use an effect.
 
-**When does an effect run?** It runs after React has rendered and **committed** the changes to the DOM (the page). Usually the browser has already painted (drawn the screen). If the update came from a click or similar action, React may run the effect before paint. Do not depend on either order. That is what `useLayoutEffect` is for, in section 10.
+**When does an effect run?** It runs after React has rendered and **committed** the changes to the DOM (the page). Usually the browser has already painted (drawn the screen). If the update came from a click or similar action, React may run the effect before paint.
+
+Do not depend on either order. That is what `useLayoutEffect` is for, in section 10.
 
 **A real-life worked example: three lines from Mihir's pull request.** On Friday you ask one question about each line: *why does this code run?*
 
@@ -783,7 +789,9 @@ The production code below includes `useOnlineStatus`. [Chapter 6](#react-custom-
 
 ### 12. You might not need an effect
 
-This is the most important section in the chapter. On Friday afternoon, you and Tejas search the code and find **212 `useEffect` calls**. You check them one by one and ask, "What outside system does this keep in step?" For **118** of them, the honest answer is "none". They only moved data from one piece of React state to another. React already does that for free by rendering again.
+This is the most important section in the chapter. On Friday afternoon, you and Tejas search the code and find **212 `useEffect` calls**. You check them one by one and ask, "What outside system does this keep in step?" For **118** of them, the honest answer is "none".
+
+They only moved data from one piece of React state to another. React already does that for free by rendering again.
 
 **In plain English:** you need an effect only when React must talk to something outside itself. Moving data between pieces of state, or reacting to a click, needs no effect.
 
@@ -980,7 +988,9 @@ This section compares the effect hooks and lists common mistakes. It also shows 
 | Solid | `createEffect` | Tracked automatically from signals read |
 | Angular | `effect()` with signals | Tracked automatically from signals read (the Angular track covers it) |
 
-Frameworks based on signals (values that track who reads them) find dependencies by themselves, so you cannot "forget" one. The problem is that a dependency can be added by accident. So each one needs a way out (`untracked`, `untrack`) for reads that should not subscribe. `useEffectEvent` solves the same problem in React. React chose written lists and tools that check them.
+Frameworks based on signals (values that track who reads them) find dependencies by themselves, so you cannot "forget" one. The problem is that a dependency can be added by accident. So each one needs a way out (`untracked`, `untrack`) for reads that should not subscribe.
+
+`useEffectEvent` solves the same problem in React. React chose written lists and tools that check them.
 
 ### How to choose
 

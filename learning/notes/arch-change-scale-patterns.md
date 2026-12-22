@@ -131,7 +131,9 @@ The name comes from a plant in tropical forests, the strangler fig.
 - One day the old tree inside has rotted away. The fig now stands alone, in the same shape.
 - There was always a tree in that spot.
 
-An everyday example: you repair your house while you live in it. You do not knock down the whole house and live in a tent for a year. You redo the kitchen, then the bathroom, then the bedrooms. Each room is closed for a short time, then used again. In the end every room is new, and the house was never empty.
+An everyday example: you repair your house while you live in it. You do not knock down the whole house and live in a tent for a year. You redo the kitchen, then the bathroom, then the bedrooms.
+
+Each room is closed for a short time, then used again. In the end every room is new, and the house was never empty.
 
 The **strangler fig pattern** does the same for software:
 
@@ -274,7 +276,9 @@ flowchart TB
   apim --> appi["Application Insights<br/>requests per route"]
 ```
 
-**Build it: a canary for one route.** This is an API Management policy (a rule that runs on each request) on the Vouchers API. It sends about 10% of calls to the new `payments-api` backend and the rest to the monolith. The backends (`payments-api` and `monolith-web`) are set up once in API Management. This shows the shape only. Check the current policy reference.
+**Build it: a canary for one route.** This is an API Management policy (a rule that runs on each request) on the Vouchers API. It sends about 10% of calls to the new `payments-api` backend and the rest to the monolith.
+
+The backends (`payments-api` and `monolith-web`) are set up once in API Management. This shows the shape only. Check the current policy reference.
 
 ```xml
 <policies>
@@ -352,7 +356,11 @@ quadrantChart
   Venue admin: [0.85, 0.7]
 ```
 
-Payouts scored low on both. That made them the best first piece: a safe place to learn the recipe. Vouchers had low risk and high value, so they came next. Venue admin was valuable but risky, so it went last, after the team had done the recipe three times. What about a route group with high risk and low value, such as an admin screen that is rarely used? Maybe **retire** it instead of moving it. Ask if anyone still needs it.
+Payouts scored low on both. That made them the best first piece: a safe place to learn the recipe. Vouchers had low risk and high value, so they came next.
+
+Venue admin was valuable but risky, so it went last, after the team had done the recipe three times. What about a route group with high risk and low value, such as an admin screen that is rarely used?
+
+Maybe **retire** it instead of moving it. Ask if anyone still needs it.
 
 **When is a piece really done?** MelaPass used four checks for each route group:
 
@@ -628,7 +636,11 @@ Inside the worker, each replica uses a `ServiceBusProcessor`. It handles only a 
 
 Pournima asked, "Can't we just scale `booking-api` to 100 replicas?" Sudhir drew the bakery. "More staff at the counter doesn't help if there are only two ovens. Our ovens are the database and the card payment partner. We can't scale those to 40,000 a minute, and we don't need to. We need the crowd to wait in a line."
 
-**The choice.** Milind and Rupali designed the waiting experience first, before any code. What does the page say? How often does it update? What happens if you close the app? Rupali made sure the mobile app could keep its place in the background and send a push notification when it is the fan's turn. Ganesh built `waiting-room-worker`. Sudhir insisted on the hard limit of 6 replicas. It is written in the runbook (instructions for operations) with Rajendra's measurement next to it.
+**The choice.** Milind and Rupali designed the waiting experience first, before any code. What does the page say? How often does it update?
+
+What happens if you close the app? Rupali made sure the mobile app could keep its place in the background and send a push notification when it is the fan's turn. Ganesh built `waiting-room-worker`.
+
+Sudhir insisted on the hard limit of 6 replicas. It is written in the runbook (instructions for operations) with Rajendra's measurement next to it.
 
 **The result.** On the day:
 
@@ -701,7 +713,9 @@ Think about a coffee chain that does well in one town. The first shop is full ev
 - **Make the shop bigger:** more baristas, a second coffee machine, a longer counter. This helps for a while. But there is still one building, one storeroom, one back door, and one flood can close everything.
 - **Open a second branch** in another town: same menu, same layout, same recipe book, but its own staff, storeroom and cash register. If the first branch floods, the second keeps serving. Customers go to the branch in their town.
 
-A **deployment stamp** is the second branch. It is a complete, separate copy of your whole platform: compute, databases, queues, caches and storage. Each stamp serves its own share of customers. You build every stamp from the **same template**, so they all have the same shape. A small **global layer** in front sends each request to the right stamp.
+A **deployment stamp** is the second branch. It is a complete, separate copy of your whole platform: compute, databases, queues, caches and storage. Each stamp serves its own share of customers.
+
+You build every stamp from the **same template**, so they all have the same shape. A small **global layer** in front sends each request to the right stamp.
 
 Two terms to be clear about:
 
@@ -718,7 +732,11 @@ Two terms to be clear about:
 | Each branch's own storeroom | Each stamp's own Azure SQL, Cosmos DB, Redis, Service Bus and storage |
 | A flood in one town | An outage or a bad deployment in one stamp |
 
-**Data residency, in plain words.** Data residency means **where your data really lives**: in which country or region the disks sit. Some customers, contracts and laws say certain data must stay inside a certain area. For MelaPass, the European promoter's contract says booking and personal data for fans of their events stays in EU datacentres. A stamp in West Europe makes this easy to keep. The databases, queues, logs and backups for EU events all live inside that stamp. This is first a business and legal need. Ask your legal team what your contract really says; do not guess.
+**Data residency, in plain words.** Data residency means **where your data really lives**: in which country or region the disks sit. Some customers, contracts and laws say certain data must stay inside a certain area.
+
+For MelaPass, the European promoter's contract says booking and personal data for fans of their events stays in EU datacentres. A stamp in West Europe makes this easy to keep. The databases, queues, logs and backups for EU events all live inside that stamp.
+
+This is first a business and legal need. Ask your legal team what your contract really says; do not guess.
 
 > **Aha!** A stamp is not a backup. Two stamps serve **different** customers. If the West Europe stamp goes down, EU events stop selling, even if the UK stamp is fine. Stamps limit the **blast radius** (how much one failure breaks). Recovering a stamp needs a separate plan.
 
@@ -820,7 +838,9 @@ This is the "keep the cross-stamp parts few and read-only" rule in practice: one
 
 #### How many stamps, and how big?
 
-A stamp has a **capacity**. You should know it as a number, not a feeling. MelaPass's capacity is set by the slowest part inside it: about 600 new booking sessions a minute, from Rajendra's load test, plus the sizes of its database and Service Bus namespace. That number tells you when you need a new stamp.
+A stamp has a **capacity**. You should know it as a number, not a feeling. MelaPass's capacity is set by the slowest part inside it: about 600 new booking sessions a minute, from Rajendra's load test, plus the sizes of its database and Service Bus namespace.
+
+That number tells you when you need a new stamp.
 
 | Reason for a new stamp | MelaPass's rule | Why |
 |---|---|---|
@@ -930,9 +950,13 @@ Pournima tried the simple answer first. "We could add replicas in UK South and t
 | Cost | Lower | Higher: a second fixed base cost |
 | Effort | Low | Medium, if the platform is already in a template |
 
-**The choice.** Ujwala was worried about cost. "So we pay for two of everything?" Sudhir was honest with her: yes, for the fixed parts. The West Europe stamp starts with smaller sizes and scale-to-zero for workers and functions, and grows with EU sales. The promoter's contract pays for the extra base cost. Ujwala agreed on one condition: a monthly cost line per stamp. A resource group per stamp makes that easy.
+**The choice.** Ujwala was worried about cost. "So we pay for two of everything?" Sudhir was honest with her: yes, for the fixed parts. The West Europe stamp starts with smaller sizes and scale-to-zero for workers and functions, and grows with EU sales.
 
-MelaPass had deployed from Bicep since the split in [Chapter 2](#arch-microservices). So most of the work was finding the places where "UK South" was hard-coded. Ganesh found eleven: two connection strings, a storage URL in the claim-check code, a region name in a scale rule, and some dashboards. Rajendra built dashboards and alerts for each stamp. Rupali's app needed one change. The event directory now returns the stamp path with each event, so the app calls `/eu/...` for EU events.
+The promoter's contract pays for the extra base cost. Ujwala agreed on one condition: a monthly cost line per stamp. A resource group per stamp makes that easy.
+
+MelaPass had deployed from Bicep since the split in [Chapter 2](#arch-microservices). So most of the work was finding the places where "UK South" was hard-coded. Ganesh found eleven: two connection strings, a storage URL in the claim-check code, a region name in a scale rule, and some dashboards.
+
+Rajendra built dashboards and alerts for each stamp. Rupali's app needed one change. The event directory now returns the stamp path with each event, so the app calls `/eu/...` for EU events.
 
 **The result.**
 
@@ -944,7 +968,9 @@ MelaPass had deployed from Bicep since the split in [Chapter 2](#arch-microservi
 | A bad configuration change caught in ring 1 (West Europe first) | 1, fixed before it reached UK South |
 | Proof of residency for the promoter's audit | A resource list of `rg-melapass-prod-weu`, all in West Europe, plus the backup pair |
 
-**In other industries:** most large software-as-a-service companies run "cells" or "pods" this way. Each group of customers lives on one complete copy of the platform. So one customer's spike or one bad release cannot bring everyone down. Payment and HR platforms that sell in several countries often run one stamp per legal region, for the same residency reasons.
+**In other industries:** most large software-as-a-service companies run "cells" or "pods" this way. Each group of customers lives on one complete copy of the platform. So one customer's spike or one bad release cannot bring everyone down.
+
+Payment and HR platforms that sell in several countries often run one stamp per legal region, for the same residency reasons.
 
 ### Deployment stamps: Trade-offs (Pros & Cons)
 
@@ -1028,42 +1054,54 @@ These are the traps that catch teams when they change or grow a system. Each one
 
 <details><summary>Answer</summary>
 
-A one-go rewrite means months with no releases for those features, and one risky switch day where everything changes at once. If the rewrite stops halfway, you have two half-systems. With the strangler fig, each route group moves on its own, behind API Management, with a canary and a rollback that takes seconds. Every move gives value, and you can stop at any point with a working system. Four route groups took MelaPass 11 weeks, with releases all the way.
+A one-go rewrite means months with no releases for those features, and one risky switch day where everything changes at once. If the rewrite stops halfway, you have two half-systems. With the strangler fig, each route group moves on its own, behind API Management, with a canary and a rollback that takes seconds.
+
+Every move gives value, and you can stop at any point with a working system. Four route groups took MelaPass 11 weeks, with releases all the way.
 </details>
 
 **2. The monolith's traffic has been zero for three days. Ujwala wants to delete it today. What do you check first?**
 
 <details><summary>Answer</summary>
 
-Check if anything reaches it **directly**, not through the façade. Look at the App Service's own request logs, not just API Management's. Then switch on access restrictions so only API Management can call it. Watch for a quiet period long enough to catch rare jobs (MelaPass used 30 days, to cover month-end). Stop it first, delete it later. This is how MelaPass found the old gate scanners before they broke on a show night.
+Check if anything reaches it **directly**, not through the façade. Look at the App Service's own request logs, not just API Management's. Then switch on access restrictions so only API Management can call it.
+
+Watch for a quiet period long enough to catch rare jobs (MelaPass used 30 days, to cover month-end). Stop it first, delete it later. This is how MelaPass found the old gate scanners before they broke on a show night.
 </details>
 
 **3. Rajendra measured that booking can safely take 600 fans a minute. Each `waiting-room-worker` replica admits up to 100 fans a minute. What should the KEDA settings be, and why does the maximum matter more than the scale trigger?**
 
 <details><summary>Answer</summary>
 
-Minimum 0 replicas (no cost between drops), maximum 6 replicas (6 × 100 = 600 a minute). The trigger (for example, one replica per 500 waiting messages) only decides how fast you reach the maximum. The maximum decides how much load reaches `booking-api`. With a maximum of 30, the queue would empty five times faster and booking would get 3,000 fans a minute. That is the failure the waiting room is there to stop.
+Minimum 0 replicas (no cost between drops), maximum 6 replicas (6 × 100 = 600 a minute). The trigger (for example, one replica per 500 waiting messages) only decides how fast you reach the maximum.
+
+The maximum decides how much load reaches `booking-api`. With a maximum of 30, the queue would empty five times faster and booking would get 3,000 fans a minute. That is the failure the waiting room is there to stop.
 </details>
 
 **4. A fan complains: "I joined at 10:00:01 and someone who joined at 10:00:03 got in before me." Is that a bug?**
 
 <details><summary>Answer</summary>
 
-Probably not. With several competing consumers, messages are handled roughly in order, not exactly in order. One worker may be a moment faster than another, and a message can be tried again after a crash. Also, everyone who arrived before 10:00 was mixed once at 10:00 for fairness. The waiting page and FAQ should honestly say "roughly in order". Exact order would need one consumer or Service Bus sessions, which would slow the whole line.
+Probably not. With several competing consumers, messages are handled roughly in order, not exactly in order. One worker may be a moment faster than another, and a message can be tried again after a crash.
+
+Also, everyone who arrived before 10:00 was mixed once at 10:00 for fairness. The waiting page and FAQ should honestly say "roughly in order". Exact order would need one consumer or Service Bus sessions, which would slow the whole line.
 </details>
 
 **5. The West Europe stamp has a regional outage. A developer suggests pointing the `/eu/*` route at the UK South stamp until it is fixed. What is wrong with that?**
 
 <details><summary>Answer</summary>
 
-Two things. First, the UK South stamp does not have the EU events' data. The stamps are separate, so it cannot sell those tickets anyway. Second, even if it could, EU fans' booking and personal data would then be stored in the UK. That breaks the residency promise in the promoter's contract. Recovery for the EU stamp must happen inside the EU: zone redundancy in West Europe, and a recovery plan that stays in an EU region.
+Two things. First, the UK South stamp does not have the EU events' data. The stamps are separate, so it cannot sell those tickets anyway.
+
+Second, even if it could, EU fans' booking and personal data would then be stored in the UK. That breaks the residency promise in the promoter's contract. Recovery for the EU stamp must happen inside the EU: zone redundancy in West Europe, and a recovery plan that stays in an EU region.
 </details>
 
 **6. Rajendra raises the safe booking rate from 600 to 900 fans a minute after a database upgrade. Each `waiting-room-worker` still admits 100 a minute. What changes, and how long does a fan at place 18,000 now wait when "now serving" is 0?**
 
 <details><summary>Answer</summary>
 
-Only the limit changes. The maximum replicas go from 6 to 9 (9 × 100 = 900 a minute), with the new measurement written next to it in the runbook. The fan's wait is the number of people ahead divided by the rate: 18,000 ÷ 900 = about 20 minutes. At 600 a minute it was 30 minutes. Nothing else in the waiting room needs to change. That is the point: the rate is one number, set from one measurement.
+Only the limit changes. The maximum replicas go from 6 to 9 (9 × 100 = 900 a minute), with the new measurement written next to it in the runbook. The fan's wait is the number of people ahead divided by the rate: 18,000 ÷ 900 = about 20 minutes.
+
+At 600 a minute it was 30 minutes. Nothing else in the waiting room needs to change. That is the point: the rate is one number, set from one measurement.
 
 </details>
 
@@ -1071,7 +1109,11 @@ Only the limit changes. The maximum replicas go from 6 to 9 (9 × 100 = 900 a mi
 
 <details><summary>Answer</summary>
 
-Not a stamp. None of the reasons apply: no residency need and a lot of spare capacity. A stamp serves **different** customers, so it adds no safety for the current ones. If the worry is a regional outage, that is disaster recovery. Do zone redundancy first, then a tested multi-region failover plan with an RPO (how much data you may lose) and RTO (how fast you must recover) that the business has agreed. Look at stamps again when a contract, a capacity limit or a blast-radius rule asks for it.
+Not a stamp. None of the reasons apply: no residency need and a lot of spare capacity. A stamp serves **different** customers, so it adds no safety for the current ones.
+
+If the worry is a regional outage, that is disaster recovery. Do zone redundancy first, then a tested multi-region failover plan with an RPO (how much data you may lose) and RTO (how fast you must recover) that the business has agreed.
+
+Look at stamps again when a contract, a capacity limit or a blast-radius rule asks for it.
 
 </details>
 

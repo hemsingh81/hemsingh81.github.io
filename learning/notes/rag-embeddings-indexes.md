@@ -95,7 +95,9 @@ Hybrid search joins the two lists with reciprocal rank fusion (a way to merge ra
 
 ### 11:20: two maps in one library
 
-It takes another hour to find the cause. In week 3 of month 5, users complained about German and Polish search quality. Nilesh Bapat was asked to test Cohere's `embed-v-4-0`, which is sold through Azure and supports ten languages. His offline test on 400 German questions looked good. At stand-up, the team agreed: "re-embed the German tenants and see if it helps".
+It takes another hour to find the cause. In week 3 of month 5, users complained about German and Polish search quality. Nilesh Bapat was asked to test Cohere's `embed-v-4-0`, which is sold through Azure and supports ten languages.
+
+His offline test on 400 German questions looked good. At stand-up, the team agreed: "re-embed the German tenants and see if it helps".
 
 Nilesh wrote a job. It read each German tenant's chunks from `contracts-v2` and embedded them with `embed-v-4-0` at 1,024 dimensions. Then it merged the new vectors back into the same `contentVector` field. He ran it on Friday evening so it would finish over the weekend. It finished without a single error.
 
@@ -120,7 +122,9 @@ flowchart LR
 
 > **Aha!** Nothing in the vector index can tell you which model made a vector. A vector is just a list of numbers. If you do not record the model on every chunk and check it at query time, the system will compare two unrelated things. It will still return a confident score.
 
-Nilesh felt very bad. You said clearly in the channel: "He was asked to run an experiment and he ran it. The system had no guard that said 'this field only accepts vectors from model X'. It had no separate index for experiments, and no check on the query side. We will build all three." The fix for the German tenants was a rollback (going back to the old state). Their chunks were embedded again with `text-embedding-3-large` from the stored text. This took nine hours.
+Nilesh felt very bad. You said clearly in the channel: "He was asked to run an experiment and he ran it. The system had no guard that said 'this field only accepts vectors from model X'. It had no separate index for experiments, and no check on the query side. We will build all three." The fix for the German tenants was a rollback (going back to the old state).
+
+Their chunks were embedded again with `text-embedding-3-large` from the stored text. This took nine hours.
 
 ### Wednesday 14:10: the index that wouldn't fit
 
@@ -321,13 +325,17 @@ Normalising means dividing a vector by its length, so that it becomes length 1. 
 - you have **truncated** a vector yourself (kept only the first N numbers), because this makes each vector shorter by a different amount;
 - you have **averaged** vectors (for example, to make a document vector from chunk vectors), because an average of length-1 vectors is shorter than 1.
 
-You can ask Azure OpenAI's `text-embedding-3` models for fewer dimensions with the `dimensions` parameter. The service then returns a shorter vector that is already normalised again. Check the current docs if you depend on this, and measure a sample in any case (the code section has a three-line check). When you cut stored vectors yourself, you must normalise them again.
+You can ask Azure OpenAI's `text-embedding-3` models for fewer dimensions with the `dimensions` parameter. The service then returns a shorter vector that is already normalised again. Check the current docs if you depend on this, and measure a sample in any case (the code section has a three-line check).
+
+When you cut stored vectors yourself, you must normalise them again.
 
 ### Matryoshka truncation: smaller vectors on purpose
 
 Russian matryoshka dolls fit inside each other. The smallest doll is still a complete doll, just with less detail.
 
-**Matryoshka Representation Learning** ("Matryoshka Representation Learning", Kusupati, Bhatt, Rege, Wallingford, Sinha and others, arXiv 2205.13147, NeurIPS 2022) trains an embedding model in a special way. The *first* N numbers of its output are also a good embedding on their own, for several values of N. The most important information is in the first numbers. Later numbers add detail.
+**Matryoshka Representation Learning** ("Matryoshka Representation Learning", Kusupati, Bhatt, Rege, Wallingford, Sinha and others, arXiv 2205.13147, NeurIPS 2022) trains an embedding model in a special way. The *first* N numbers of its output are also a good embedding on their own, for several values of N.
+
+The most important information is in the first numbers. Later numbers add detail.
 
 `text-embedding-3-small` and `-3-large` are trained this way. That is why the `dimensions` parameter works. Ask `-3-large` for 1,024 dimensions, and you get the first 1,024 numbers, normalised again. They work much better than you would expect from a vector a third of the size.
 
@@ -394,7 +402,9 @@ To find the exact nearest neighbours, you compare the query with every vector. E
 
 #### Flat (exhaustive) search
 
-Compare the query with every vector and keep the best k. It is exact, needs no build step and no extra memory beyond the vectors, and works perfectly with any filter. Its cost grows with the number of vectors. At 40 million chunks and 1,024 dimensions, one query needs about 41 billion multiply-and-add steps. With many processor cores, that is possible for a few queries, but not for hundreds per second.
+Compare the query with every vector and keep the best k. It is exact, needs no build step and no extra memory beyond the vectors, and works perfectly with any filter. Its cost grows with the number of vectors.
+
+At 40 million chunks and 1,024 dimensions, one query needs about 41 billion multiply-and-add steps. With many processor cores, that is possible for a few queries, but not for hundreds per second.
 
 Where you find it on Azure:
 
@@ -526,7 +536,9 @@ All figures are examples. They count raw vector bytes only, without the graph, k
 | 1,024 dims, binary | 128 | **5.1 GB** | One S1 partition |
 | 3,072 dims, binary | 384 | 15.4 GB | One S1 partition |
 
-Add about 1.4 GB for the HNSW graph at `m` = 4. Remember that **replicas multiply** compute and memory, because every replica holds a full copy of the index. The vector quota per partition depends on tier, region and the date the service was created. So say "at the time of writing, for new services in most regions" and check the limits page.
+Add about 1.4 GB for the HNSW graph at `m` = 4. Remember that **replicas multiply** compute and memory, because every replica holds a full copy of the index. The vector quota per partition depends on tier, region and the date the service was created.
+
+So say "at the time of writing, for new services in most regions" and check the limits page.
 
 ```mermaid
 pie showData
@@ -940,7 +952,9 @@ This is the `vectorSearch` part of the index from Chapter 5. It adds a second pr
 }
 ```
 
-The `binary-1024` compression is for a field that receives **full 3,072-dimension** vectors. The service cuts them to 1,024 (MRL), turns them into bits, and keeps the originals for rescoring. It is a cheap way to test cutting and binary together without embedding again. Property names changed in `2024-11-01-preview`, so older samples do not work. Check the current docs if your API version is different.
+The `binary-1024` compression is for a field that receives **full 3,072-dimension** vectors. The service cuts them to 1,024 (MRL), turns them into bits, and keeps the originals for rescoring. It is a cheap way to test cutting and binary together without embedding again.
+
+Property names changed in `2024-11-01-preview`, so older samples do not work. Check the current docs if your API version is different.
 
 ### 5. C#: embeddings and a rescored query (.NET 10)
 
@@ -1041,7 +1055,9 @@ def switch(to_index: str, model_tag: str, deployment: str, dims: int, golden_rec
     )
 ```
 
-The query service keeps this setting in memory for a short time and reloads it when it changes. Every query checks that the embedding deployment it is about to call matches `embeddingModel`. Rollback is the same call with the `previous` value. If you use AI Search index aliases instead (preview at last check), still keep the model tag next to the alias, so the query side cannot get out of step.
+The query service keeps this setting in memory for a short time and reloads it when it changes. Every query checks that the embedding deployment it is about to call matches `embeddingModel`. Rollback is the same call with the `previous` value.
+
+If you use AI Search index aliases instead (preview at last check), still keep the model tag next to the alias, so the query side cannot get out of step.
 
 ### 7. PostgreSQL: pgvector HNSW, iterative scans and pg_diskann
 
@@ -1229,7 +1245,9 @@ The guard all the way through is a model tag on every vector and a check on the 
 
 **Q3. Explain HNSW and its parameters.**
 
-It is a graph with layers. The top layers have few points with long links, like express stops. The bottom layer has every point, with short links. A query starts at the top and goes down one layer each time it cannot get closer. On the bottom layer it checks a candidate list of size `efSearch`, then returns the best k.
+It is a graph with layers. The top layers have few points with long links, like express stops. The bottom layer has every point, with short links.
+
+A query starts at the top and goes down one layer each time it cannot get closer. On the bottom layer it checks a candidate list of size `efSearch`, then returns the best k.
 
 - `m` is links per point: more means better recall and more memory.
 - `efConstruction` is the candidate list while building: more means a better graph and slower indexing.

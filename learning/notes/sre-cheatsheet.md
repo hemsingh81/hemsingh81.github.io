@@ -281,7 +281,9 @@ service:
       exporters: [azuremonitor]
 ```
 
-Direct OTLP ingestion (sending data straight in) into Azure Monitor is generally available. So an `otlphttp` exporter pointed at Azure Monitor can replace the contrib `azuremonitor` exporter. The endpoint and login setup shown here are shape only, so check the current docs. Metrics for `amw-pulsepay` usually arrive in one of two ways. The managed Prometheus add-on reads them from the pods, or Prometheus remote-write sends them. Remote-write needs its own login setup.
+Direct OTLP ingestion (sending data straight in) into Azure Monitor is generally available. So an `otlphttp` exporter pointed at Azure Monitor can replace the contrib `azuremonitor` exporter. The endpoint and login setup shown here are shape only, so check the current docs.
+
+Metrics for `amw-pulsepay` usually arrive in one of two ways. The managed Prometheus add-on reads them from the pods, or Prometheus remote-write sends them. Remote-write needs its own login setup.
 
 ### Which SDK or distro
 
@@ -292,7 +294,9 @@ Direct OTLP ingestion (sending data straight in) into Azure Monitor is generally
 | **Python** | Microsoft OpenTelemetry Distro, package `microsoft-opentelemetry` (Python 3.10 or later) | No action needed | OpenCensus is retired; move to the Microsoft distro |
 | **Java** | Azure Monitor OpenTelemetry Distro (Java agent 3.7.9 at the time of writing) | No action needed | The Java 2.x SDK retired on 30 September 2025; move to the agent |
 
-The Microsoft OpenTelemetry Distro can send data to Azure Monitor, to any OTLP endpoint, or to Microsoft Agent 365. Its GA (general availability) status was not confirmed at the time of writing. The Learn page shows no preview banner, but check the current docs. Classic (non-workspace) Application Insights resources were retired on 29 February 2024. So every Application Insights resource writes to a Log Analytics workspace.
+The Microsoft OpenTelemetry Distro can send data to Azure Monitor, to any OTLP endpoint, or to Microsoft Agent 365. Its GA (general availability) status was not confirmed at the time of writing. The Learn page shows no preview banner, but check the current docs.
+
+Classic (non-workspace) Application Insights resources were retired on 29 February 2024. So every Application Insights resource writes to a Log Analytics workspace.
 
 > 🔗 **Deep dive:** The LLMOps track compares the two distros for AI workloads in [LLMOps Ch 7 · The Microsoft OpenTelemetry Distro vs the Azure Monitor Distro](#llmops-telemetry/h-the-microsoft-opentelemetry-distro-vs-the-azure-monitor-distro). [Chapter 2](#sre-otel) covers every language and the migration paths.
 
@@ -1440,7 +1444,9 @@ Queries, graphs, trace IDs, chat log export.
 
 ## The chaos fault catalogue
 
-Azure Chaos Studio is not being retired. Its newer "Workspaces and Scenarios" experience is now generally available (Learn, November 2026). Classic experiments get critical fixes only. The Chaos Studio extension for AKS is still in preview, and you should check the current status of the `az chaos` CLI. Fault names and supported targets change. So use this table for the shape only, and check the current fault library.
+Azure Chaos Studio is not being retired. Its newer "Workspaces and Scenarios" experience is now generally available (Learn, November 2026). Classic experiments get critical fixes only.
+
+The Chaos Studio extension for AKS is still in preview, and you should check the current status of the `az chaos` CLI. Fault names and supported targets change. So use this table for the shape only, and check the current fault library.
 
 | Fault | How in Azure | Target at PulsePay | Hypothesis (what you expect) | Stop when |
 |---|---|---|---|---|

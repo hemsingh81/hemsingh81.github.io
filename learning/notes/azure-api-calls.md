@@ -54,7 +54,11 @@ Learn this page well. Then an AI SDK (ready-made code library) will never look l
 
 A real-looking bug shows why this matters. The call succeeded, but the reply was cut off, and nobody read the field that said so.
 
-Tuesday, 11:20. Sameer reports the third strange draft reply of the morning. It ends: *"We're sorry about the rattle, Priya, and we'll send a replacement as soon as"*. There is nothing after "as". Nandini opens the logs. Every call shows HTTP 200 (success). "So it worked?" asks Sameer. It did not. The reason was in every response, in a field that nobody read.
+Tuesday, 11:20. Sameer reports the third strange draft reply of the morning. It ends: *"We're sorry about the rattle, Priya, and we'll send a replacement as soon as"*.
+
+There is nothing after "as". Nandini opens the logs. Every call shows HTTP 200 (success).
+
+"So it worked?" asks Sameer. It did not. The reason was in every response, in a field that nobody read.
 
 Think of a letter to a pen friend who lives inside a data centre. This friend is very clever, but takes every word exactly as written.
 
@@ -1001,7 +1005,9 @@ print(resp.output_text)
 
 > **Watch out!** Tool definitions count as **input tokens** on every call. Twenty tools with long descriptions can add thousands of tokens per request without you noticing. Hide tools that are not needed.
 
-**A worked example, with illustrative numbers:** call 1 has 600 input tokens. About 150 of them are the tool definition. The model replies with a tool call of 25 tokens. `lookup_order` returns 60 tokens of JSON. So call 2 has 600 + 25 + 60 = **685** input tokens. Every round adds its request and its result to the next call.
+**A worked example, with illustrative numbers:** call 1 has 600 input tokens. About 150 of them are the tool definition. The model replies with a tool call of 25 tokens.
+
+`lookup_order` returns 60 tokens of JSON. So call 2 has 600 + 25 + 60 = **685** input tokens. Every round adds its request and its result to the next call.
 
 > **Boundary check:** the round limit stops endless loops. It does not make the last answer useful. If round 3 still asks for a tool, `choice.message.content` is `None`. Treat this as its own result (`TOOL_LIMIT`), not as an empty reply. For stronger protection, see [Loop guards, the agent's circuit breakers](#rag-tool-calling/h-loop-guards-the-agent-s-circuit-breakers).
 

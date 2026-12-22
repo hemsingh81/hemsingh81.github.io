@@ -66,7 +66,9 @@ A CFO refuses a £500K request in five minutes. This section shows what she hear
 
 ### Month 8, Tuesday, 09:00: the five-minute meeting
 
-The meeting room on the fourth floor smells of reheated coffee. Kamini's laptop shows a spreadsheet that is not yours. You have spent three weeks on your slides. Saurabh Kohli helped you run static analysis (automatic code checks without running the code) across all the payments systems. The numbers are very bad, and you are proud of them:
+The meeting room on the fourth floor smells of reheated coffee. Kamini's laptop shows a spreadsheet that is not yours. You have spent three weeks on your slides.
+
+Saurabh Kohli helped you run static analysis (automatic code checks without running the code) across all the payments systems. The numbers are very bad, and you are proud of them:
 
 - 14 payment microservices, plus the two duplicate payment services that Nitin Ahluwalia's and Mohit Chawla's teams built;
 - a map of dependencies so tangled that it looks like a plate of noodles;
@@ -135,7 +137,9 @@ This section shows how leaders read and how to build your case. It ends with rev
 
 **In plain English:** executives do not study a document; they sort it. In a few seconds they decide if it needs them now. They also decide if they can say yes or no from what is in front of them. Write for that quick sorting, not for a careful read.
 
-An executive's day is a row of 30-minute meetings, each on a different topic. Anirudh Bhalla, the CEO, may go from a call with a regulator to a hiring decision, then your proposal, then a customer complaint. All of this happens before lunch. He does not read your document from top to bottom, as an engineer reads a design document. He **triages** it (sorts it by urgency).
+An executive's day is a row of 30-minute meetings, each on a different topic. Anirudh Bhalla, the CEO, may go from a call with a regulator to a hiring decision, then your proposal, then a customer complaint.
+
+All of this happens before lunch. He does not read your document from top to bottom, as an engineer reads a design document. He **triages** it (sorts it by urgency).
 
 Think of an A&E (hospital emergency) triage nurse. The nurse does not read your full medical history. In 30 seconds they need to know: how bad is it, how urgent is it, and who needs to see it? An executive does the same with your memo (short written note):
 
@@ -178,7 +182,9 @@ This sorting uses four lenses (ways of looking). They are the four things every 
 
 The same proposal needs a different **first sentence** for each NexaCorp leader. That is not spin (twisting the facts). It is knowing which of the four lenses each one looks through first.
 
-**The everyday example:** a good tour guide at a fort in Jaipur tells its story differently to schoolchildren, historians and a bus of retired engineers. The dates and the walls do not change; the way in does. The difference: tourists never compare notes with the guide's other groups. Executives do. So the memo stays the same for all of them.
+**The everyday example:** a good tour guide at a fort in Jaipur tells its story differently to schoolchildren, historians and a bus of retired engineers. The dates and the walls do not change; the way in does.
+
+The difference: tourists never compare notes with the guide's other groups. Executives do. So the memo stays the same for all of them.
 
 ```mermaid
 mindmap
@@ -236,7 +242,11 @@ Barbara Minto developed the Pyramid Principle at McKinsey in the 1960s and 70s. 
 
 Engineers learn to do the opposite. We build up from the evidence ("we analysed the code, we found coupling, so we concluded…"), because that is how we found it. Executives need it the other way up, because that is how they decide.
 
-**The everyday example:** a news report. The first sentence says a train came off the rails near a small town and nobody was hurt. The next paragraph says why. Details about signal repairs come last. So a reader who stops early still has the story. The difference: a news story only informs. Your pyramid ends in a decision, so its top line must be a request, not a headline.
+**The everyday example:** a news report. The first sentence says a train came off the rails near a small town and nobody was hurt. The next paragraph says why.
+
+Details about signal repairs come last. So a reader who stops early still has the story. The difference: a news story only informs.
+
+Your pyramid ends in a decision, so its top line must be a request, not a headline.
 
 ```mermaid
 flowchart TD
@@ -287,7 +297,9 @@ Replace the last two with benefits of the same kind: faster releases, and lower 
 
 The pyramid tells you how to **organise** the whole argument. BLUF and SCQA tell you how to **open** it. The daily page on [speaking clearly](#daily-speaking-clearly) covers both for everyday talk ([BLUF](#daily-speaking-clearly/h-rule-1-lead-with-the-answer-bluf) and [SCQA](#daily-speaking-clearly/h-rule-4-scqa-for-explaining-a-problem-or-proposal)). Here is how they work for a £500K decision.
 
-**The everyday example:** a pilot talking to air traffic control starts with the request ("request descent to flight level one-two-zero"), because the controller already knows the background. An announcement to passengers starts with where you are and what is happening, and then what to do. Same crew, two openings, chosen by what the listener already knows.
+**The everyday example:** a pilot talking to air traffic control starts with the request ("request descent to flight level one-two-zero"), because the controller already knows the background. An announcement to passengers starts with where you are and what is happening, and then what to do.
+
+Same crew, two openings, chosen by what the listener already knows.
 
 **BLUF (Bottom Line Up Front)** is for people who already know the background and need the decision. Your first line is the request:
 
@@ -328,7 +340,11 @@ Notice that it ends with a small, easy request: reading one page, not approving 
 
 This is the heart of the chapter. Every technical problem you care about has a business effect in at least one of four "currencies" (kinds of value): **revenue, risk, speed and cost**. Do the translation **before** the meeting, so the executive does not have to do it in their head. They will not.
 
-**The everyday example:** a money exchange desk at the airport. You cannot spend rupees in a London café. Someone must change them at a rate everyone trusts. Coupling scores are rupees. Pounds, days and customers are the local money. The difference: an exchange desk publishes its rate. You have to show your rate (your method) every time. If not, the executive thinks you gave yourself a good one.
+**The everyday example:** a money exchange desk at the airport. You cannot spend rupees in a London café. Someone must change them at a rate everyone trusts.
+
+Coupling scores are rupees. Pounds, days and customers are the local money. The difference: an exchange desk publishes its rate.
+
+You have to show your rate (your method) every time. If not, the executive thinks you gave yourself a good one.
 
 | What engineers say | Revenue | Risk | Speed | Cost |
 |---|---|---|---|---|
@@ -390,7 +406,11 @@ You do not need a money model with 40 tabs. You need three numbers, worked out h
 - **incident cost**;
 - **risk-adjusted value** (value reduced to match how sure you are).
 
-**The everyday example:** a farmer deciding whether to repair a leaking barn roof. What did the last storm damage? What will it cost if the roof waits until spring? How sure am I that the repair will last? Three numbers, a pencil and the back of an envelope. The difference: the farmer's money and roof belong to the same person. In a company, the incident cost and the budget for the fix often belong to different executives. So show both sides on the same page.
+**The everyday example:** a farmer deciding whether to repair a leaking barn roof. What did the last storm damage? What will it cost if the roof waits until spring?
+
+How sure am I that the repair will last? Three numbers, a pencil and the back of an envelope. The difference: the farmer's money and roof belong to the same person.
+
+In a company, the incident cost and the budget for the fix often belong to different executives. So show both sides on the same page.
 
 All the figures below are **illustrative** NexaCorp numbers. Build your own from your own data.
 
@@ -465,7 +485,9 @@ That gives a payback of about **14 months**. If Kamini also wants to count the f
 
 <details><summary>Answer</summary>
 
-It counts the same thing twice. Faster releases are **why** instant payouts arrive two months earlier. That value (£140K, risk-adjusted to £70K) is already in the table. The colleague would need to name a different cash effect of faster releases. If not, it is the same benefit counted twice. The "never double-count" rule below forbids exactly that.
+It counts the same thing twice. Faster releases are **why** instant payouts arrive two months earlier. That value (£140K, risk-adjusted to £70K) is already in the table.
+
+The colleague would need to name a different cash effect of faster releases. If not, it is the same benefit counted twice. The "never double-count" rule below forbids exactly that.
 
 </details>
 
@@ -578,7 +600,9 @@ Two document shapes are worth learning well. They do different jobs.
 
 **The one-page memo** is for a **decision**. People read it in five minutes, usually before or at the start of a meeting. It contains: the request, the recommendation, the three options, the numbers, the risks and the next step. Nothing else. The complete NexaCorp memo is in the [templates section](#h-templates-and-artefacts).
 
-**The six-page narrative** is for **agreement on something big and unclear**, such as a two-year payments strategy. Another example is whether to build or buy a main platform. Amazon is widely known for doing this. Its executives have described meetings that start with everyone silently reading a memo of up to six pages, followed by discussion.
+**The six-page narrative** is for **agreement on something big and unclear**, such as a two-year payments strategy. Another example is whether to build or buy a main platform. Amazon is widely known for doing this.
+
+Its executives have described meetings that start with everyone silently reading a memo of up to six pages, followed by discussion.
 
 The page count is not the point. Writing in full sentences makes you connect your reasoning. Bullet points let you skip the connections. A slide that says "Consolidation → speed" hides the argument. A paragraph has to explain **how**.
 
@@ -645,7 +669,11 @@ Three rules for any executive visual:
 
 Some decisions do not fit in a memo. They need a meeting with several executives, such as a choice that changes two VPs' roadmaps, or a platform commitment over several years. The meeting itself should be the **least** important part. By the time you walk in, most of the work is done.
 
-**The everyday example:** a wedding. The ceremony lasts forty minutes. But the families agreed the date, the guest list and the menu months earlier, one talk at a time. Nobody discovers the food company at the ceremony. The difference: a wedding never says no on the day. A review can. So you go in knowing your walk-away (the least you will accept).
+**The everyday example:** a wedding. The ceremony lasts forty minutes. But the families agreed the date, the guest list and the menu months earlier, one talk at a time.
+
+Nobody discovers the food company at the ceremony. The difference: a wedding never says no on the day. A review can.
+
+So you go in knowing your walk-away (the least you will accept).
 
 ```mermaid
 sequenceDiagram
@@ -711,7 +739,9 @@ Then suggest a date for agreeing the criteria. You keep the tranche 1 decision a
 
 **In plain English:** a board wants to know if technology is a risk, a strength or a brake, and if managers are in control. Give it a few honest numbers, last time's promises, the real risks and a clear request.
 
-Once a year, or once a quarter in a fast-growing company, you or Sushant will present technology to the board. A board is not a bigger executive team. It is a group of experienced outsiders. Their job is to **watch over risk and strategy**, not to run the business. A board member does not want to know how you merged payments. They want to know if the company's technology is a risk, a strength or a brake on growth, and if managers have it under control.
+Once a year, or once a quarter in a fast-growing company, you or Sushant will present technology to the board. A board is not a bigger executive team. It is a group of experienced outsiders.
+
+Their job is to **watch over risk and strategy**, not to run the business. A board member does not want to know how you merged payments. They want to know if the company's technology is a risk, a strength or a brake on growth, and if managers have it under control.
 
 **The everyday example:** a school governors' meeting. Governors do not want the timetable. They want results, child safety risks, and whether the head teacher is on top of them. A head who reports a bad inspection result before being asked keeps the governors' trust.
 
@@ -741,7 +771,9 @@ There is a full board-slide structure in the [templates](#h-templates-and-artefa
 
 **The everyday example:** a family doctor hears "my back hurts". The words are only the sign; the job is to find the cause. Answering every complaint about cost with a cheaper option is like giving painkillers for every back problem, however serious.
 
-Even a well-made proposal gets pushback. Pushback is information. It tells you which part of your argument the executive does not yet believe. The [influencing and negotiation](#daily-influence-negotiation) page covers the general method ([positions versus interests](#daily-influence-negotiation/h-positions-vs-interests-the-key-idea), meaning what people say they want against why they want it). With executives, the same pushback lines come again and again, and each has a real question under it:
+Even a well-made proposal gets pushback. Pushback is information. It tells you which part of your argument the executive does not yet believe.
+
+The [influencing and negotiation](#daily-influence-negotiation) page covers the general method ([positions versus interests](#daily-influence-negotiation/h-positions-vs-interests-the-key-idea), meaning what people say they want against why they want it). With executives, the same pushback lines come again and again, and each has a real question under it:
 
 | What they say | What they usually mean | A good first response |
 |---|---|---|
@@ -1216,7 +1248,9 @@ Put the result on a chart whose title is the conclusion ("Payment failures spike
 - **Analytics views** in Azure DevOps give the history of work items for reporting in Power BI.
 - **Deployment history** from Azure Pipelines environments or GitHub deployments gives you how often you deploy. Failed deployments give you a rough change fail rate.
 
-As far as their standard dashboards go, Azure DevOps and GitHub do not show the four DORA metrics as one ready report. DORA metrics are four standard delivery measures. Teams usually build them from deployment, work-item and incident data, with Power BI, the platforms' APIs or marketplace tools. Check the current docs and marketplace before you build your own.
+As far as their standard dashboards go, Azure DevOps and GitHub do not show the four DORA metrics as one ready report. DORA metrics are four standard delivery measures. Teams usually build them from deployment, work-item and incident data, with Power BI, the platforms' APIs or marketplace tools.
+
+Check the current docs and marketplace before you build your own.
 
 > **Boundary check:** lead time measures how long work took, not whether it was the right work. Halving lead time on the wrong features does not help Gayatri. Pair it with the roadmap milestone it was meant to unblock, as the fifth tile on the dashboard does.
 
@@ -1265,19 +1299,29 @@ The first question is about an engineer who says leaders don't understand techni
 
 **Q: An engineer on your team says executives "just don't understand technical debt". How do you respond?**
 
-A: I'd agree that executives don't think in technical debt. I'd say that is our problem to solve, not theirs. Technical debt matters only through its effects on revenue, risk, speed or cost. So I'd ask the engineer to help put a number on one effect: incident cost, lead time or duplicate work. Then we'd present that with options and gates. The test is whether a CFO can check our claim in five minutes. More on managing debt as a whole set is in [Chapter 7](#ea-governance) and the [Tier 2 interview bank](#ea-interview-tier2).
+A: I'd agree that executives don't think in technical debt. I'd say that is our problem to solve, not theirs. Technical debt matters only through its effects on revenue, risk, speed or cost.
+
+So I'd ask the engineer to help put a number on one effect: incident cost, lead time or duplicate work. Then we'd present that with options and gates. The test is whether a CFO can check our claim in five minutes.
+
+More on managing debt as a whole set is in [Chapter 7](#ea-governance) and the [Tier 2 interview bank](#ea-interview-tier2).
 
 **Q: How do you put a value on an architecture improvement when the benefits are uncertain?**
 
-A: I estimate each benefit separately, with its source and a confidence level, and multiply them to get a risk-adjusted value. I keep cash and freed capacity separate, and I never double-count. Then I split the investment into stages with gates. So evidence after a small spend settles the doubt, instead of an argument before a big spend. For NexaCorp's payments consolidation, that turned a £500K bet into a £150K first step.
+A: I estimate each benefit separately, with its source and a confidence level, and multiply them to get a risk-adjusted value. I keep cash and freed capacity separate, and I never double-count. Then I split the investment into stages with gates.
+
+So evidence after a small spend settles the doubt, instead of an argument before a big spend. For NexaCorp's payments consolidation, that turned a £500K bet into a £150K first step.
 
 **Q: The CFO says no to your proposal. What do you do next?**
 
-A: First, I find out which part of the argument she did not believe: the value, the timing or the risk. Then I choose on purpose. I can reframe (change the scope or stages), gather evidence by an agreed date, or accept the decision and commit to it. I would not go around her to another executive. See the [Tier 3 interview bank](#ea-interview-tier3) for executive scenarios like this.
+A: First, I find out which part of the argument she did not believe: the value, the timing or the risk. Then I choose on purpose. I can reframe (change the scope or stages), gather evidence by an agreed date, or accept the decision and commit to it.
+
+I would not go around her to another executive. See the [Tier 3 interview bank](#ea-interview-tier3) for executive scenarios like this.
 
 **Q: When would you write a six-page narrative instead of a one-page memo?**
 
-A: When the decision is strategic and unclear, with several reasonable options and no agreed way to judge them. A platform strategy over several years, or a big build vs buy choice, is a good example. A one-page memo is for a decision where the options are clear. The narrative first builds shared understanding. It also makes me connect my reasoning in full sentences, which often shows gaps that slides would hide.
+A: When the decision is strategic and unclear, with several reasonable options and no agreed way to judge them. A platform strategy over several years, or a big build vs buy choice, is a good example.
+
+A one-page memo is for a decision where the options are clear. The narrative first builds shared understanding. It also makes me connect my reasoning in full sentences, which often shows gaps that slides would hide.
 
 **Q: How do you present architecture to a board?**
 

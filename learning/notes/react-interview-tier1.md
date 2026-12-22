@@ -94,7 +94,9 @@ For quick syntax checks, keep the [Modern React cheat sheet](#react-cheatsheet) 
 
 > **The idea:** Think of the screen as a result of your data. You say what it should show, and React makes the page match.
 
-**Short answer:** React is a JavaScript library for building user interfaces from components. You describe how the screen should look for the current data. React works out which DOM changes are needed. "Declarative" means you write "with this state, the screen looks like this". You do not write "find this element, change its text, add that class, remove that row".
+**Short answer:** React is a JavaScript library for building user interfaces from components. You describe how the screen should look for the current data. React works out which DOM changes are needed.
+
+"Declarative" means you write "with this state, the screen looks like this". You do not write "find this element, change its text, add that class, remove that row".
 
 **Full answer:**
 
@@ -172,15 +174,21 @@ flowchart LR
 
 **Follow-up:** *Is the virtual DOM faster than updating the DOM by hand?*
 
-**Answer:** Not by itself. A perfectly aimed manual update is as fast or faster, because React adds the cost of rendering and comparing. React gives you a simple way to write code: you *write* as if everything renders again, and it is fast enough and stays correct. Svelte and Solid show that you can work without a virtual DOM, using compile-time or fine-grained reactivity. React chooses this programming style, plus scheduling (Fiber priorities, transitions), plus build-time memoisation from React Compiler 1.0.
+**Answer:** Not by itself. A perfectly aimed manual update is as fast or faster, because React adds the cost of rendering and comparing. React gives you a simple way to write code: you *write* as if everything renders again, and it is fast enough and stays correct.
+
+Svelte and Solid show that you can work without a virtual DOM, using compile-time or fine-grained reactivity. React chooses this programming style, plus scheduling (Fiber priorities, transitions), plus build-time memoisation from React Compiler 1.0.
 
 **Follow-up:** *What does "one-way data flow" give you in practice?*
 
-**Answer:** You can predict what happens. If the Drop counter shows the wrong number, you look up the tree for the component that owns that state. The only way to change it is through the owner's setter. There is no two-way binding where a child silently writes into the parent's data. Angular's two-way binding is handy for forms. React makes the write path clear: the child calls `onChange`, and the parent decides.
+**Answer:** You can predict what happens. If the Drop counter shows the wrong number, you look up the tree for the component that owns that state. The only way to change it is through the owner's setter.
+
+There is no two-way binding where a child silently writes into the parent's data. Angular's two-way binding is handy for forms. React makes the write path clear: the child calls `onChange`, and the parent decides.
 
 **Follow-up:** *If React is "just a library", why does react.dev push you towards frameworks?*
 
-**Answer:** Because a real production app needs routing, data loading without waterfalls (requests one after another), code splitting, server rendering and a build pipeline. Connecting all these well is hard. Create React App was deprecated on 14 February 2025. react.dev now points new apps to a framework, or to a build tool such as Vite, Parcel or Rsbuild if you want to put the pieces together yourself. PulseStream uses both ways: PulseBoard is a Vite SPA, and PulseStream Web moved to Next.js in [Chapter 12](#react-server-components).
+**Answer:** Because a real production app needs routing, data loading without waterfalls (requests one after another), code splitting, server rendering and a build pipeline. Connecting all these well is hard. Create React App was deprecated on 14 February 2025. react.dev now points new apps to a framework, or to a build tool such as Vite, Parcel or Rsbuild if you want to put the pieces together yourself.
+
+PulseStream uses both ways: PulseBoard is a Vite SPA, and PulseStream Web moved to Next.js in [Chapter 12](#react-server-components).
 
 ---
 
@@ -273,7 +281,9 @@ On the server, putting data into a script tag also needs correct escaping. Pulse
 
 > **The idea:** A component is a function, and props are what you pass into it. The parent owns that data, so the child may read it but not change it.
 
-**Short answer:** A component is a function that takes props and returns React elements. Props are the inputs that a parent passes down. They are read-only because rendering must be pure: the same props and state must give the same output, and the parent owns that data. `children` is just a prop that holds what you put between the tags. It is React's main tool for composition (building big parts from small ones).
+**Short answer:** A component is a function that takes props and returns React elements. Props are the inputs that a parent passes down. They are read-only because rendering must be pure: the same props and state must give the same output, and the parent owns that data.
+
+`children` is just a prop that holds what you put between the tags. It is React's main tool for composition (building big parts from small ones).
 
 **Full answer:**
 
@@ -322,7 +332,9 @@ Note the habits here:
 
 We do not use `React.FC`. In older type definitions it silently added a `children` prop to every component (removed in the React 18 types). It is awkward with generics. Typing the props parameter directly is simpler and just as safe.
 
-**Why props are read-only.** React may call your component more than once for the same update, throw a render away, or render in the background (concurrent rendering). Strict Mode also renders twice on purpose in development. If rendering changes its inputs, those repeated calls damage the data. Worse, props often point to the parent's state. So changing them changes the parent's data without telling React.
+**Why props are read-only.** React may call your component more than once for the same update, throw a render away, or render in the background (concurrent rendering). Strict Mode also renders twice on purpose in development.
+
+If rendering changes its inputs, those repeated calls damage the data. Worse, props often point to the parent's state. So changing them changes the parent's data without telling React.
 
 Mihir had exactly this bug in month 3:
 
@@ -350,7 +362,9 @@ The parent's list was reordered without React knowing. The next render compared 
 
 **Follow-up:** *A child needs to change a value it receives as a prop. What do you do?*
 
-**Answer:** Make the change go through the owner. The parent passes `value` and `onChange`, and the child calls `onChange(next)`. This is a controlled component. Sometimes the child really owns its own copy after it mounts. Then give the prop an honest name (`initialQty`), start local state from it, and reset the child with a `key` when the parent wants a fresh start.
+**Answer:** Make the change go through the owner. The parent passes `value` and `onChange`, and the child calls `onChange(next)`. This is a controlled component.
+
+Sometimes the child really owns its own copy after it mounts. Then give the prop an honest name (`initialQty`), start local state from it, and reset the child with a `key` when the parent wants a fresh start.
 
 **Follow-up:** *When would you pass a function as a prop instead of `children` elements?*
 
@@ -362,7 +376,9 @@ The parent's list was reordered without React knowing. The next render compared 
 
 > **The idea:** The key question is who owns a value. Props come from the parent. State belongs to the component itself.
 
-**Short answer:** Props are inputs from the parent: the component reads them but does not own them. State is the component's own memory. You change it only through its setter, and every change asks for a new render. The same value can be state in a parent and a prop in its child. If you can calculate a value from props or other state, it is neither: calculate it during render.
+**Short answer:** Props are inputs from the parent: the component reads them but does not own them. State is the component's own memory. You change it only through its setter, and every change asks for a new render.
+
+The same value can be state in a parent and a prop in its child. If you can calculate a value from props or other state, it is neither: calculate it during render.
 
 **Full answer:**
 
@@ -398,7 +414,9 @@ export function DropPurchase({ priceInPaise, maxPerOrder }: DropPurchaseProps) {
 
 `qty` is state in `DropPurchase` and a prop (`value`) in `QtyStepper`. `total` is **derived** (calculated from other values). Storing it in a second piece of state would only let the two disagree.
 
-**Where state really lives.** The component is just a function, so state cannot live inside it. React stores it on the component's **fiber** (React's internal record for one component on screen), at its position in the tree. Two `QtyStepper` elements in different places have separate state. If the same component type stays in the same place, its state survives re-renders. If the type or the `key` changes, React throws the old state away.
+**Where state really lives.** The component is just a function, so state cannot live inside it. React stores it on the component's **fiber** (React's internal record for one component on screen), at its position in the tree.
+
+Two `QtyStepper` elements in different places have separate state. If the same component type stays in the same place, its state survives re-renders. If the type or the `key` changes, React throws the old state away.
 
 **What great candidates add:**
 - The rule of **minimal state**: store the fewest values you can, and calculate the rest.
@@ -421,7 +439,9 @@ Avoid a `useEffect` that copies the prop into state. It renders once with the ol
 
 **Follow-up:** *Should the Drop's "seconds left" countdown be state?*
 
-**Answer:** Store the server's end time `endsAt` (a prop) and a `now` value that ticks. Calculate "seconds left" from the two. A countdown that you store and reduce every second drifts (slowly becomes wrong). Browsers slow timers in background tabs. So when Kunal comes back after two minutes, a counting-down number is wrong, but `endsAt - now` is always right.
+**Answer:** Store the server's end time `endsAt` (a prop) and a `now` value that ticks. Calculate "seconds left" from the two. A countdown that you store and reduce every second drifts (slowly becomes wrong).
+
+Browsers slow timers in background tabs. So when Kunal comes back after two minutes, a counting-down number is wrong, but `endsAt - now` is always right.
 
 ---
 
@@ -431,7 +451,9 @@ Avoid a `useEffect` that copies the prop into state. It renders once with the ol
 
 > **The idea:** Setting state is a request for a new render, not an instant change. React collects the requests from one event and handles them together.
 
-**Short answer:** `useState(initial)` returns the current value and a setter. Calling the setter does not change the variable you already have. It puts an update in a queue and asks React to render again. On the next render, `useState` returns the new value. React **batches** (groups) all updates from one event into one re-render. Since React 18 (with `createRoot`) it batches everywhere: also in timeouts, promises and native event handlers.
+**Short answer:** `useState(initial)` returns the current value and a setter. Calling the setter does not change the variable you already have. It puts an update in a queue and asks React to render again.
+
+On the next render, `useState` returns the new value. React **batches** (groups) all updates from one event into one re-render. Since React 18 (with `createRoot`) it batches everywhere: also in timeouts, promises and native event handlers.
 
 **Full answer:**
 
@@ -510,7 +532,9 @@ Two more details that interviewers like:
 
 **Follow-up:** *When would you actually use `flushSync`?*
 
-**Answer:** When you must read or use the DOM right after a state change, in the same handler. An example is adding a chat message and then scrolling to the new element: `flushSync(() => setMessages((m) => [...m, msg])); listRef.current?.lastElementChild?.scrollIntoView();`. It forces a render at once, stops batching and can make the app feel slower. So use it very carefully.
+**Answer:** When you must read or use the DOM right after a state change, in the same handler. An example is adding a chat message and then scrolling to the new element: `flushSync(() => setMessages((m) => [...m, msg])); listRef.current?.lastElementChild?.scrollIntoView();`.
+
+It forces a render at once, stops batching and can make the app feel slower. So use it very carefully.
 
 ---
 
@@ -518,11 +542,15 @@ Two more details that interviewers like:
 
 > **The idea:** A key is a name for a list item. If the name is only its position, the name moves to another item when the list changes.
 
-**Short answer:** Keys tell React which item is which between renders. React can then match old children with new ones, and keep each item's state and DOM element with the right data. With `key={index}`, deleting or inserting an item moves every index after it. So React pairs the wrong component with the wrong data. State, focus and typed input end up on the wrong row.
+**Short answer:** Keys tell React which item is which between renders. React can then match old children with new ones, and keep each item's state and DOM element with the right data. With `key={index}`, deleting or inserting an item moves every index after it.
+
+So React pairs the wrong component with the wrong data. State, focus and typed input end up on the wrong row.
 
 **Full answer:**
 
-Launch week again. Ira rewrote the comments panel in React. To remove a console warning, she used `key={index}`. During a live Drop, a moderator deleted a spam comment. Kunal was halfway through typing a reply to the comment *below* it. His draft disappeared, and a "liked" heart that he never clicked appeared on a different comment.
+Launch week again. Ira rewrote the comments panel in React. To remove a console warning, she used `key={index}`.
+
+During a live Drop, a moderator deleted a spam comment. Kunal was halfway through typing a reply to the comment *below* it. His draft disappeared, and a "liked" heart that he never clicked appeared on a different comment.
 
 Here is what React saw. Each row keeps a "liked" flag and a reply draft in local state:
 
@@ -572,7 +600,9 @@ Index keys are acceptable only for lists that never reorder, filter, insert or d
 
 **Follow-up:** *The API returns comments without IDs. What now?*
 
-**Answer:** First, ask Sid's team to add them. An ID that the server owns is the right fix. It survives reloading the data, and moderation, likes and replies can point to the same comment. Until then, give each comment an ID when it **enters** the client (once, when the message arrives on the socket) and store it with the comment. Never create it with random values during render. Be careful with content hashes: two identical "🔥🔥🔥" comments would get the same one.
+**Answer:** First, ask Sid's team to add them. An ID that the server owns is the right fix. It survives reloading the data, and moderation, likes and replies can point to the same comment.
+
+Until then, give each comment an ID when it **enters** the client (once, when the message arrives on the socket) and store it with the comment. Never create it with random values during render. Be careful with content hashes: two identical "🔥🔥🔥" comments would get the same one.
 
 **Follow-up:** *Why is `key={Math.random()}` so damaging?*
 
@@ -588,7 +618,11 @@ Index keys are acceptable only for lists that never reorder, filter, insert or d
 
 > **The idea:** Someone must hold the current text of an input. In a controlled input React holds it, and in an uncontrolled input the page holds it.
 
-**Short answer:** In a **controlled** input, React state holds the true value. You pass `value` and update the state in `onChange`, so every key press goes through React. In an **uncontrolled** input, the DOM holds the value. You give a `defaultValue` and read the value when you need it, with a ref or `FormData` on submit. Controlled gives live checks and formatting. Uncontrolled is simpler and cheaper for large forms. React 19 form Actions make uncontrolled forms a good choice again.
+**Short answer:** In a **controlled** input, React state holds the true value. You pass `value` and update the state in `onChange`, so every key press goes through React. In an **uncontrolled** input, the DOM holds the value.
+
+You give a `defaultValue` and read the value when you need it, with a ref or `FormData` on submit. Controlled gives live checks and formatting. Uncontrolled is simpler and cheaper for large forms.
+
+React 19 form Actions make uncontrolled forms a good choice again.
 
 **Full answer:**
 
@@ -708,7 +742,9 @@ A few facts to know by heart:
 
 > **The idea:** You write handlers on elements, but React listens in one central place. Your handler gets a wrapper that behaves the same in every browser.
 
-**Short answer:** You attach handlers with camelCase props such as `onClick` and `onChange`. React does not add a listener to every element. Since React 17 it adds one listener for each event type on the **root container**, and calls your handlers as the event moves through the React tree. Handlers receive a `SyntheticEvent`: a wrapper that works the same in all browsers, with the usual API (`preventDefault`, `stopPropagation`, `target`). The real browser event is in `e.nativeEvent`.
+**Short answer:** You attach handlers with camelCase props such as `onClick` and `onChange`. React does not add a listener to every element. Since React 17 it adds one listener for each event type on the **root container**, and calls your handlers as the event moves through the React tree.
+
+Handlers receive a `SyntheticEvent`: a wrapper that works the same in all browsers, with the usual API (`preventDefault`, `stopPropagation`, `target`). The real browser event is in `e.nativeEvent`.
 
 **Full answer:**
 
@@ -776,7 +812,9 @@ export function CommentRow({ id, text, liked, onOpenThread, onToggleLike }: Comm
 
 **Follow-up:** *The emoji picker closes on outside clicks through a native `document.addEventListener("click", ...)`. After the React 17 upgrade, clicking the Like button (whose handler calls `e.stopPropagation()`) no longer closes the open picker. Why did the upgrade change this?*
 
-**Answer:** Because React now listens at the root container, which is *below* `document`. When the Like handler calls `stopPropagation`, React stops the native event at the root. So the event never reaches `document`, and the picker never hears the outside click. In React 16, React itself listened on `document`, so other document listeners still ran. Fixes:
+**Answer:** Because React now listens at the root container, which is *below* `document`. When the Like handler calls `stopPropagation`, React stops the native event at the root. So the event never reaches `document`, and the picker never hears the outside click.
+
+In React 16, React itself listened on `document`, so other document listeners still ran. Fixes:
 
 - Add the outside-click listener in the capture phase (`addEventListener("click", fn, true)`). It runs before the event reaches the root.
 - Call `stopPropagation` only where you really need it.
@@ -911,7 +949,9 @@ For PulseStream's chat, `Activity` was the best choice.
 
 > **The idea:** React has no names for your hooks. It only counts them, so they must be called in the same order every time.
 
-**Short answer:** Call hooks only at the **top level** of a function component or a custom hook. Never call them inside conditions, loops, nested functions or after an early return. Never call them from normal functions or class components. React identifies each hook by its **call order** in the component, not by a name. So the order must be the same on every render. The one exception is `use`, which you may call inside a condition.
+**Short answer:** Call hooks only at the **top level** of a function component or a custom hook. Never call them inside conditions, loops, nested functions or after an early return. Never call them from normal functions or class components.
+
+React identifies each hook by its **call order** in the component, not by a name. So the order must be the same on every render. The one exception is `use`, which you may call inside a condition.
 
 **Full answer:**
 
@@ -945,9 +985,13 @@ useEffect(() => {
 }, [isLive]);
 ```
 
-**Why is it designed like this?** Call order needs no names or keys, it is cheap, and it lets custom hooks combine easily. A custom hook is just more hook calls in the same ordered list. So `useDropTimer()` can call `useState` and `useEffect` without any registration ([Chapter 6](#react-custom-hooks)). The rule is the price of this simplicity.
+**Why is it designed like this?** Call order needs no names or keys, it is cheap, and it lets custom hooks combine easily. A custom hook is just more hook calls in the same ordered list.
 
-**Enforcement.** `eslint-plugin-react-hooks` v6 has the classic rules and the compiler-based rules in its `recommended` preset (flat config: `reactHooks.configs.flat.recommended`). The Rules of Hooks are part of the wider **Rules of React**: render must be pure, props and state are never changed in place, and you never call components directly. React Compiler 1.0 depends on these rules to make your code faster safely.
+So `useDropTimer()` can call `useState` and `useEffect` without any registration ([Chapter 6](#react-custom-hooks)). The rule is the price of this simplicity.
+
+**Enforcement.** `eslint-plugin-react-hooks` v6 has the classic rules and the compiler-based rules in its `recommended` preset (flat config: `reactHooks.configs.flat.recommended`). The Rules of Hooks are part of the wider **Rules of React**: render must be pure, props and state are never changed in place, and you never call components directly.
+
+React Compiler 1.0 depends on these rules to make your code faster safely.
 
 **What great candidates add:**
 - The most common real bug is the early-return form: a `return <Skeleton />` above a hook.
@@ -969,7 +1013,9 @@ useEffect(() => {
 
 **Follow-up:** *Why can `use` be called conditionally when `useContext` can't?*
 
-**Answer:** Because React designed `use` so that it does not need a fixed slot in the hook list. It reads a context or a promise at the moment you call it, and the docs clearly allow it inside conditions and loops. You can still use it only in components and hooks. A promise that you give it must be the same across renders (Q18).
+**Answer:** Because React designed `use` so that it does not need a fixed slot in the hook list. It reads a context or a promise at the moment you call it, and the docs clearly allow it inside conditions and loops.
+
+You can still use it only in components and hooks. A promise that you give it must be the same across renders (Q18).
 
 **Follow-up:** *A helper named `useFormatPrice` calls no hooks. Is it a hook?*
 
@@ -981,7 +1027,9 @@ useEffect(() => {
 
 > **The idea:** An effect starts something outside React, and its cleanup stops it. Development runs it twice to check that stopping really works.
 
-**Short answer:** `useEffect` keeps a component in step with something outside React (a WebSocket, a timer, a subscription, a third-party widget). It runs after React has committed the render. You return a **cleanup** function that undoes the setup. React runs it before the effect runs again with new dependencies, and when the component unmounts. In development, **Strict Mode** runs setup, cleanup and setup again on mount, to prove that your cleanup works. Production runs setup once.
+**Short answer:** `useEffect` keeps a component in step with something outside React (a WebSocket, a timer, a subscription, a third-party widget). It runs after React has committed the render. You return a **cleanup** function that undoes the setup.
+
+React runs it before the effect runs again with new dependencies, and when the component unmounts. In development, **Strict Mode** runs setup, cleanup and setup again on mount, to prove that your cleanup works. Production runs setup once.
 
 **Full answer:**
 
@@ -1066,7 +1114,9 @@ There is also one extra cleanup-and-setup cycle for effects on mount. Your event
 
 **Follow-up:** *When would you use `useLayoutEffect` instead?*
 
-**Answer:** Use it when you must read the layout (sizes, positions) and update the screen before the user sees it. Examples are placing a tooltip next to the Buy button, or measuring the height of the comment panel. It runs after the DOM changes but before the browser draws, and it blocks drawing, so keep it short. For everything else, `useEffect` is the default.
+**Answer:** Use it when you must read the layout (sizes, positions) and update the screen before the user sees it. Examples are placing a tooltip next to the Buy button, or measuring the height of the comment panel.
+
+It runs after the DOM changes but before the browser draws, and it blocks drawing, so keep it short. For everything else, `useEffect` is the default.
 
 ---
 
@@ -1074,7 +1124,9 @@ There is also one extra cleanup-and-setup cycle for effects on mount. Your event
 
 > **The idea:** Both remember a value between renders. The difference is whether a change should update the screen.
 
-**Short answer:** Both keep a value between renders. Changing **state** causes a re-render, and you read it as a fixed copy for that render. Changing `.current` on a **ref** does not re-render, and you always read the newest value. Use state for anything the screen shows. Use refs for DOM elements and for values that the screen does not depend on: timer IDs, the ClipKit video player object, an `AbortController`, a WebSocket.
+**Short answer:** Both keep a value between renders. Changing **state** causes a re-render, and you read it as a fixed copy for that render. Changing `.current` on a **ref** does not re-render, and you always read the newest value.
+
+Use state for anything the screen shows. Use refs for DOM elements and for values that the screen does not depend on: timer IDs, the ClipKit video player object, an `AbortController`, a WebSocket.
 
 **Full answer:**
 
@@ -1131,7 +1183,9 @@ If you stored the timer ID in state, every change would cause a useless re-rende
 
 **Follow-up:** *How do you keep the previous value of a prop?*
 
-**Answer:** The old `usePrevious` hook writes a ref in an effect and reads it during render. This breaks the "no refs during render" rule. react.dev recommends storing the previous value in state and comparing during render: `const [prevDropId, setPrevDropId] = useState(dropId); if (dropId !== prevDropId) { setPrevDropId(dropId); setSelectedVariant(null); }`. React renders again at once, before drawing. Often a `key` or a calculated value means you do not need this at all.
+**Answer:** The old `usePrevious` hook writes a ref in an effect and reads it during render. This breaks the "no refs during render" rule. react.dev recommends storing the previous value in state and comparing during render: `const [prevDropId, setPrevDropId] = useState(dropId); if (dropId !== prevDropId) { setPrevDropId(dropId); setSelectedVariant(null); }`.
+
+React renders again at once, before drawing. Often a `key` or a calculated value means you do not need this at all.
 
 **Follow-up:** *What's a ref callback, and what did React 19 add to it?*
 
@@ -1162,7 +1216,9 @@ Watch out: an inline callback is a new function on every render. So React runs t
 
 > **The idea:** Two parts that show the same data should not keep two copies. Keep one copy in the parent they share.
 
-**Short answer:** When two components need the same changing data, move the state to their **closest common parent**. Pass it down as props, with callbacks to change it. Then there is one true value, not two copies that can differ. Stop moving it up when the common parent is so high that you pass props through many layers, or a huge tree re-renders on every change. Then use composition, Context or a store.
+**Short answer:** When two components need the same changing data, move the state to their **closest common parent**. Pass it down as props, with callbacks to change it. Then there is one true value, not two copies that can differ.
+
+Stop moving it up when the common parent is so high that you pass props through many layers, or a huge tree re-renders on every change. Then use composition, Context or a store.
 
 **Full answer:**
 
@@ -1220,11 +1276,15 @@ Notice that the child gets a callback with **meaning**, `onChange(next)`, not th
 
 **Follow-up:** *Two siblings each keep a copy of `selectedVariant` and sync them with effects. What's wrong with that?*
 
-**Answer:** It shows the old value first and fixes it in a second render. So the user can see one moment where the two differ. Each copy can trigger the other, so one small bug gives an endless loop. There are also two "true" values, so nobody can say which is right. Move the state to the common parent and delete both effects.
+**Answer:** It shows the old value first and fixes it in a second render. So the user can see one moment where the two differ. Each copy can trigger the other, so one small bug gives an endless loop.
+
+There are also two "true" values, so nobody can say which is right. Move the state to the common parent and delete both effects.
 
 **Follow-up:** *Lifting the search text to the PulseBoard page makes the 2,000-row table re-render on every keystroke. Fix it.*
 
-**Answer:** Push the fast-changing state down. The search input keeps its own text and only reports a **final** or debounced (delayed until typing pauses) query upwards. Or keep the text where it is, and draw the table from `useDeferredValue(query)` with a memoised table ([Tier 2 Q28](#react-interview-tier2)). Or put the final query in the URL. A useful trick: a wrapper with state that receives the heavy table as `children` does not re-render it. The wrapper's parent created the `children` element, and it has not changed.
+**Answer:** Push the fast-changing state down. The search input keeps its own text and only reports a **final** or debounced (delayed until typing pauses) query upwards. Or keep the text where it is, and draw the table from `useDeferredValue(query)` with a memoised table ([Tier 2 Q28](#react-interview-tier2)).
+
+Or put the final query in the URL. A useful trick: a wrapper with state that receives the heavy table as `children` does not re-render it. The wrapper's parent created the `children` element, and it has not changed.
 
 ---
 
@@ -1261,7 +1321,9 @@ export function useTheme(): ThemeContextValue {
 }
 ```
 
-**How it works.** When a component reads a context, React looks up the tree for the nearest matching provider. When that provider's `value` changes (compared with `Object.is`), React re-renders **every** component that reads it, even through parents wrapped in `memo`. If there is no provider above, the component gets the default value that you gave to `createContext`.
+**How it works.** When a component reads a context, React looks up the tree for the nearest matching provider. When that provider's `value` changes (compared with `Object.is`), React re-renders **every** component that reads it, even through parents wrapped in `memo`.
+
+If there is no provider above, the component gets the default value that you gave to `createContext`.
 
 Which components re-render when the theme changes:
 
@@ -1275,7 +1337,9 @@ flowchart TB
   prov -.->|"re-rendered directly"| btn
 ```
 
-**What went wrong at PulseStream.** In year 2 there was one huge `AppContext` with the user, the theme, the cart and the **live viewer count**. The viewer count changed about once a second for every live stream on the page. Every change re-rendered all 1,400 components that read `AppContext`, even those that only wanted the theme. The fix in [Chapter 7](#react-context-state):
+**What went wrong at PulseStream.** In year 2 there was one huge `AppContext` with the user, the theme, the cart and the **live viewer count**. The viewer count changed about once a second for every live stream on the page.
+
+Every change re-rendered all 1,400 components that read `AppContext`, even those that only wanted the theme. The fix in [Chapter 7](#react-context-state):
 
 - split contexts by how often they change;
 - memoise the provider values;
@@ -1298,7 +1362,9 @@ flowchart TB
 
 **Follow-up:** *Why `createContext<ThemeContextValue | null>(null)` plus a throwing hook, instead of a default object?*
 
-**Answer:** A default such as `{ theme: "light", toggleTheme: () => {} }` hides a missing provider. The toggle silently does nothing, and you search in the wrong place for an hour. `null` plus a thrown error fails clearly, at the exact component that is outside the provider. A real default is fine when it works well on its own, such as a locale of `"en-IN"`.
+**Answer:** A default such as `{ theme: "light", toggleTheme: () => {} }` hides a missing provider. The toggle silently does nothing, and you search in the wrong place for an hour. `null` plus a thrown error fails clearly, at the exact component that is outside the provider.
+
+A real default is fine when it works well on its own, such as a locale of `"en-IN"`.
 
 ---
 
@@ -1306,11 +1372,15 @@ flowchart TB
 
 > **The idea:** In React you build big things by putting small things inside each other. You don't build them by extending a parent class.
 
-**Short answer:** React components reuse UI by **containing** other components (through `children`, slot props and compound components). They reuse logic through **custom hooks**, not by extending base classes. Composition keeps components flat, clear and easy to type. Inheritance hides behaviour in parent classes and ties everything to one class tree. In modern React you almost never write `class ProductCard extends BaseCard`.
+**Short answer:** React components reuse UI by **containing** other components (through `children`, slot props and compound components). They reuse logic through **custom hooks**, not by extending base classes. Composition keeps components flat, clear and easy to type.
+
+Inheritance hides behaviour in parent classes and ties everything to one class tree. In modern React you almost never write `class ProductCard extends BaseCard`.
 
 **Full answer:**
 
-Month 2: the `ProductCard` had 23 true/false props: `isCompact`, `showBadge`, `hasTimer`, `isDropCard` and so on. Someone tried `class CompactProductCard extends ProductCard` to change one method. The next change to the base class broke three subclasses. Avni and Tejas rebuilt it as **compound components**: small parts that share state through Context, and that callers arrange as they like.
+Month 2: the `ProductCard` had 23 true/false props: `isCompact`, `showBadge`, `hasTimer`, `isDropCard` and so on. Someone tried `class CompactProductCard extends ProductCard` to change one method. The next change to the base class broke three subclasses.
+
+Avni and Tejas rebuilt it as **compound components**: small parts that share state through Context, and that callers arrange as they like.
 
 ```tsx
 // Drop.tsx
@@ -1389,7 +1459,9 @@ export const Drop = { Root, Media, Timer, BuyButton };
 
 **Follow-up:** *When are boolean props fine, and when are they a smell?*
 
-**Answer:** They are fine for really separate switches where every combination makes sense, such as `disabled` or `loading`. They are a warning sign when they are really one choice split into several flags (`isCompact`, `isHero`, `isMini`), because the type then allows combinations with no meaning. Replace them with one `variant` prop typed as a union, or with composition.
+**Answer:** They are fine for really separate switches where every combination makes sense, such as `disabled` or `loading`. They are a warning sign when they are really one choice split into several flags (`isCompact`, `isHero`, `isMini`), because the type then allows combinations with no meaning.
+
+Replace them with one `variant` prop typed as a union, or with composition.
 
 **Follow-up:** *How would you share "follow creator" behaviour between the profile header and the feed card, which look completely different?*
 
@@ -1484,7 +1556,9 @@ Context from `DropPage` still reaches the PayFlex form. Clicks inside the pop-up
 
 **Follow-up:** *Do you still need a portal for a modal today?*
 
-**Answer:** Often not. A native `dialog` with `showModal()` gives you the top layer, a dimmed background, Escape handling and an inactive page behind it. You must still keep its open state in step with React (call `showModal()` and `close()` from an effect or ref). You still need portals for toasts, for design systems built around them, and for content that must live in a specific container. As always, check which browsers your users have.
+**Answer:** Often not. A native `dialog` with `showModal()` gives you the top layer, a dimmed background, Escape handling and an inactive page behind it. You must still keep its open state in step with React (call `showModal()` and `close()` from an effect or ref).
+
+You still need portals for toasts, for design systems built around them, and for content that must live in a specific container. As always, check which browsers your users have.
 
 ---
 
@@ -1494,11 +1568,15 @@ Context from `DropPage` still reaches the PayFlex form. Clicks inside the pop-up
 
 > **The idea:** An Error Boundary is a safety net around part of the screen. It catches errors from rendering, but not from every kind of code.
 
-**Short answer:** An Error Boundary is a component that catches errors thrown while its children render (and in their lifecycle methods and effects). It shows a fallback, so React does not remove the whole app. It must be a **class component** with `static getDerivedStateFromError` (to show the fallback) and/or `componentDidCatch` (to log). It does not catch errors in event handlers, in asynchronous code such as `setTimeout` or a promise callback, or in the boundary itself.
+**Short answer:** An Error Boundary is a component that catches errors thrown while its children render (and in their lifecycle methods and effects). It shows a fallback, so React does not remove the whole app.
+
+It must be a **class component** with `static getDerivedStateFromError` (to show the fallback) and/or `componentDidCatch` (to log). It does not catch errors in event handlers, in asynchronous code such as `setTimeout` or a promise callback, or in the boundary itself.
 
 **Full answer:**
 
-During a Drop in year 3, a broken chat message with a `null` author crashed `ChatMessageRow`. There was no boundary. So React did what it has done since React 16 for uncaught render errors: it removed the whole tree. Kunal saw an empty white page, and the Buy button disappeared too, in the middle of the Drop.
+During a Drop in year 3, a broken chat message with a `null` author crashed `ChatMessageRow`. There was no boundary. So React did what it has done since React 16 for uncaught render errors: it removed the whole tree.
+
+Kunal saw an empty white page, and the Buy button disappeared too, in the middle of the Drop.
 
 ```tsx
 // ErrorBoundary.tsx — the one class component we keep
@@ -1574,7 +1652,9 @@ flowchart TB
 
 **Follow-up:** *The Buy handler throws when PayFlex is down. Will the boundary catch it?*
 
-**Answer:** No, because it is an event handler. Catch the error in the handler and show a message next to the button, with a way to try again. For checkout, this is better for the user anyway. If you want a boundary to show it: React 19 sends errors thrown inside a transition (an Action passed to `startTransition`) to the nearest Error Boundary. Libraries also offer a `showBoundary` helper. Check react.dev's `useTransition` page for the exact behaviour.
+**Answer:** No, because it is an event handler. Catch the error in the handler and show a message next to the button, with a way to try again. For checkout, this is better for the user anyway.
+
+If you want a boundary to show it: React 19 sends errors thrown inside a transition (an Action passed to `startTransition`) to the nearest Error Boundary. Libraries also offer a `showBoundary` helper. Check react.dev's `useTransition` page for the exact behaviour.
 
 **Follow-up:** *Why is an Error Boundary still a class in React 19?*
 
@@ -1582,7 +1662,9 @@ flowchart TB
 
 **Follow-up:** *How does the user retry after the fallback appears?*
 
-**Answer:** Reset the boundary. If you change its `key`, it is created again with clean state. Or give the fallback a "Try again" button that clears `hasError`. If the failure came from a TanStack Query in Suspense mode, also reset the query's error state (`QueryErrorResetBoundary` exists for this). If not, the retry throws the cached error again at once.
+**Answer:** Reset the boundary. If you change its `key`, it is created again with clean state. Or give the fallback a "Try again" button that clears `hasError`.
+
+If the failure came from a TanStack Query in Suspense mode, also reset the query's error state (`QueryErrorResetBoundary` exists for this). If not, the retry throws the cached error again at once.
 
 ---
 
@@ -1717,7 +1799,9 @@ The promise must come from a stable place (a Server Component, a cache or a data
 
 **Follow-up:** *What's the catch with `use(promise)`?*
 
-**Answer:** The promise must be the same one each time. Say you write `use(fetch(url).then((r) => r.json()))` in a Client Component. Each render creates a new promise, React waits again, and you loop or load data forever. The promise must be cached: created in a Server Component and passed down, held by a data library, or stored in a cache by its inputs. A rejected promise goes to the nearest Error Boundary. react.dev says you cannot wrap `use` in `try`/`catch`.
+**Answer:** The promise must be the same one each time. Say you write `use(fetch(url).then((r) => r.json()))` in a Client Component. Each render creates a new promise, React waits again, and you loop or load data forever.
+
+The promise must be cached: created in a Server Component and passed down, held by a data library, or stored in a cache by its inputs. A rejected promise goes to the nearest Error Boundary. react.dev says you cannot wrap `use` in `try`/`catch`.
 
 **Follow-up:** *How would you plan PulseBoard's React 18 to 19 upgrade?*
 

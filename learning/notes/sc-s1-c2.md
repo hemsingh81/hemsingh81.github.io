@@ -23,7 +23,9 @@ Here's the whole chapter in brief. A **replica** is a copy of the database used 
 > [!TIP]
 > Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
-Six weeks after its first oversell (selling more than it had), Haat prepares well for a cricketer's drop of 2,000 pairs. The team makes each page ask the database fewer questions. They add an index (a lookup list that makes searches fast), a bigger database, a read replica (a copy of the database used only for reading), four app servers and a CDN (servers around the world that keep copies of files). At noon on drop day, 42,000 people arrive. Two things break at the same time.
+Six weeks after its first oversell (selling more than it had), Haat prepares well for a cricketer's drop of 2,000 pairs. The team makes each page ask the database fewer questions. They add an index (a lookup list that makes searches fast), a bigger database, a read replica (a copy of the database used only for reading), four app servers and a CDN (servers around the world that keep copies of files).
+
+At noon on drop day, 42,000 people arrive. Two things break at the same time.
 
 **First problem:** an outside agency built a landing page (the first page a visitor sees). It loads images from Haat's own server, not from the CDN. So one 2 Gbit/s network card is asked to send 6.16 Gbit/s.
 
@@ -86,7 +88,9 @@ The team proved and fixed all three:
 
 Drop #2 sold 150 of 150.
 
-Then Shyam rushed in with Yuvan Malhotra, a cricketer with 9 million followers, and a shoe made with him: 2,000 pairs. Ajay worked out 4,000 requests a second, 1,700% of what the database could take, and 6.4 Gbit/s of images through one network card. Janaki pointed out that the product page ran forty-three queries on mobile, not forty-one. Bhavani added a calendar entry: "Yuvan Drop: Capacity Review, Day 1 of 42."
+Then Shyam rushed in with Yuvan Malhotra, a cricketer with 9 million followers, and a shoe made with him: 2,000 pairs. Ajay worked out 4,000 requests a second, 1,700% of what the database could take, and 6.4 Gbit/s of images through one network card.
+
+Janaki pointed out that the product page ran forty-three queries on mobile, not forty-one. Bhavani added a calendar entry: "Yuvan Drop: Capacity Review, Day 1 of 42."
 
 ## 1 · The scene and the scale numbers
 
@@ -662,7 +666,9 @@ When a hold ends or money is refunded, the same transaction returns the stock an
 > - The cost is one tiny insert for each reserve, and a table that is mostly unused between drops.
 > - *When the other choice would win:* when the limit is soft, such as a marketing rule "max 5 per customer". There, a rare extra order costs less than a very busy table on every checkout.
 
-**6. An idempotency key made by the server.** The checkout page carries `chk_key = HMAC(secret, user_id || drop_id)`. HMAC makes a code from these values using a secret. `orders.idempotency_key` must be UNIQUE. So a double tap, or a retry on a weak mobile network, becomes one order. The app can no longer make a new key for each tap.
+**6. An idempotency key made by the server.** The checkout page carries `chk_key = HMAC(secret, user_id || drop_id)`. HMAC makes a code from these values using a secret.
+
+`orders.idempotency_key` must be UNIQUE. So a double tap, or a retry on a weak mobile network, becomes one order. The app can no longer make a new key for each tap.
 
 **7. Background queues.** Celery (a task runner) on Redis does work that nobody waits for: emails, resized images and search updates. The Postgres `jobs` table stays for jobs such as ending a hold. These jobs must exist exactly when the reservation is saved.
 
@@ -771,7 +777,9 @@ Postgres primary             CPU 31% → 74% for 2 s at each spike
 HPA haat-web                 max replicas 40
 ```
 
-The jitter in `get_product()` is there. But a cron job (a task that runs on a timer), written for the drop, is still running. It reloads the most popular keys every five minutes with a plain `SET … EX 300`. This removes the jitter. So every 300 seconds, the most popular products expire together, and the primary jumps from 31% to 74%.
+The jitter in `get_product()` is there. But a cron job (a task that runs on a timer), written for the drop, is still running. It reloads the most popular keys every five minutes with a plain `SET … EX 300`.
+
+This removes the jitter. So every 300 seconds, the most popular products expire together, and the primary jumps from 31% to 74%.
 
 Then Ajay writes a second sum under it: 40 pods × 32 threads = **1,280** connections. The limit, `max_connections`, is **1,000**. The HPA is allowed to grow past what the database will accept.
 
@@ -972,7 +980,9 @@ Prabhu's rule: add up (most pods × connections per pod) for all apps. It must n
 
 <details><summary>Answer</summary>
 
-They measure how long the replica took to write, save and apply recent changes from the primary. On drop day, write and flush lag were milliseconds, so the data did arrive. `replay_lag` was 11.4 s on average, because the 4-vCPU replica was busy with 18,300 queries a second. Queries see changes only after replay. So this is the delay that buyers felt.
+They measure how long the replica took to write, save and apply recent changes from the primary. On drop day, write and flush lag were milliseconds, so the data did arrive. `replay_lag` was 11.4 s on average, because the 4-vCPU replica was busy with 18,300 queries a second.
+
+Queries see changes only after replay. So this is the delay that buyers felt.
 
 </details>
 
@@ -980,7 +990,9 @@ They measure how long the replica took to write, save and apply recent changes f
 
 <details><summary>Answer</summary>
 
-The `{% cdn %}` tag changed image addresses in HTML only. The agency's page used the JSON API. The API returned `ImageField.url`, built from `MEDIA_URL`, which was the origin. So every hero image went to `haat.shop/media/…` and reached web-1's disk and 2 Gbit/s card, directly or through the other servers. Two places used image addresses, and nobody owned the API one.
+The `{% cdn %}` tag changed image addresses in HTML only. The agency's page used the JSON API. The API returned `ImageField.url`, built from `MEDIA_URL`, which was the origin.
+
+So every hero image went to `haat.shop/media/…` and reached web-1's disk and 2 Gbit/s card, directly or through the other servers. Two places used image addresses, and nobody owned the API one.
 
 </details>
 
@@ -988,7 +1000,9 @@ The `{% cdn %}` tag changed image addresses in HTML only. The agency's page used
 
 <details><summary>Answer</summary>
 
-The expiry job returns the stock and deletes the entitlement row in the same transaction. The buyer can try again. If stock is left, a new reserve adds a new entitlement. If the job returned the stock but kept the entitlement, the buyer could never buy a pair they did not get. Doing both in one transaction keeps them matching.
+The expiry job returns the stock and deletes the entitlement row in the same transaction. The buyer can try again. If stock is left, a new reserve adds a new entitlement.
+
+If the job returned the stock but kept the entitlement, the buyer could never buy a pair they did not get. Doing both in one transaction keeps them matching.
 
 </details>
 
@@ -1010,7 +1024,9 @@ Removing replicas protects correctness. Dropping less important work protects ca
 
 <details><summary>Answer</summary>
 
-Redis or a replica. The badge is only for show. Being a few seconds old changes nothing for the buyer, and it is asked for 600 times a second. Phase B keeps it in Redis for 2 s, so the database gets at most one query per product variant (SKU) every 2 seconds. Keep the primary for reads that decide something, like the one-per-person limit.
+Redis or a replica. The badge is only for show. Being a few seconds old changes nothing for the buyer, and it is asked for 600 times a second.
+
+Phase B keeps it in Redis for 2 s, so the database gets at most one query per product variant (SKU) every 2 seconds. Keep the primary for reads that decide something, like the one-per-person limit.
 
 </details>
 
@@ -1018,7 +1034,9 @@ Redis or a replica. The badge is only for show. Being a few seconds old changes 
 
 <details><summary>Answer</summary>
 
-Send must-be-correct reads to the primary. It costs about 9% of primary CPU and affects only the few reads that decide something. A synchronous standby (a replica the primary waits for) makes every save slower during the drop. Writes then depend on the standby being healthy. You also still need the stricter setting to make changes visible. Use synchronous replication when you must not lose data if the primary fails, not to fix old reads.
+Send must-be-correct reads to the primary. It costs about 9% of primary CPU and affects only the few reads that decide something. A synchronous standby (a replica the primary waits for) makes every save slower during the drop.
+
+Writes then depend on the standby being healthy. You also still need the stricter setting to make changes visible. Use synchronous replication when you must not lose data if the primary fails, not to fix old reads.
 
 </details>
 

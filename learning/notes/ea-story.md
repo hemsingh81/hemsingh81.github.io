@@ -38,7 +38,9 @@ Over twelve months you change an ivory tower (a team that writes documents far f
 - a cloud bill linked to unit economics (cost per unit of business);
 - writing for executives that gets a decision in one meeting.
 
-Every chapter uses the same five steps, called the **leadership mastery loop**. Some company decisions need technical detail that this site already teaches. Examples are choosing a broker, splitting a monolith, multi-region DR (disaster recovery), an AI platform, landing zones and patterns. The chapter then explains the decision for the board. It also links to the exact section with the engineering. This page is the map.
+Every chapter uses the same five steps, called the **leadership mastery loop**. Some company decisions need technical detail that this site already teaches. Examples are choosing a broker, splitting a monolith, multi-region DR (disaster recovery), an AI platform, landing zones and patterns.
+
+The chapter then explains the decision for the board. It also links to the exact section with the engineering. This page is the map.
 
 ## Words you need
 
@@ -73,14 +75,18 @@ The first is a ring binder. It holds the **NexaCorp Target State Architecture, v
 
 "The CEO read the first paragraph," Sushant says. "Then he asked me what it was for. I did not have a good answer."
 
-The second is one printed page from Azure Cost Management. Last month's bill has a red circle around it: **£400K**. Eighteen months ago it was £150K. Income also grew in that time, but the cloud bill grew about three times faster. At the bottom, Kamini Sarin has written a note by hand: *"Which product is this? Which customer? Which feature?"* Nobody could tell her.
+The second is one printed page from Azure Cost Management. Last month's bill has a red circle around it: **£400K**. Eighteen months ago it was £150K.
+
+Income also grew in that time, but the cloud bill grew about three times faster. At the bottom, Kamini Sarin has written a note by hand: *"Which product is this? Which customer? Which feature?"* Nobody could tell her.
 
 The third is a screenshot with two columns.
 
 - On the left is `commerce-payments`, built by Nitin Ahluwalia's Commerce teams on Azure SQL.
 - On the right is `payhub`, built by Mohit Chawla's team on Cosmos DB.
 
-Both take card payments for small-business insurance premiums (the price paid for insurance). Both talk to the same acquirer (the bank that handles the card payments). Each has its own retry logic, refund steps, fraud rules and on-call rota. They are two of the **14 microservices (small separate services) in the payments area**. They even disagree about what a "payment" is.
+Both take card payments for small-business insurance premiums (the price paid for insurance). Both talk to the same acquirer (the bank that handles the card payments). Each has its own retry logic, refund steps, fraud rules and on-call rota.
+
+They are two of the **14 microservices (small separate services) in the payments area**. They even disagree about what a "payment" is.
 
 "How did this happen?" you ask.
 
@@ -141,7 +147,9 @@ For the rest of week 1, you do the least exciting and most important job of an e
 2. What decision do you wish someone had made for you?
 3. What would you build differently if you could start again?
 
-By Friday you have a page of notes, and the pattern is very clear. Nobody asks for *more* architecture. Everybody asks for **fewer surprises, faster answers, and someone to make the boring decisions once**. Gayatri Khanna, the VP of Product (senior product leader), says it more directly: "Every time the word 'architecture' appears in a roadmap meeting, my launch date moves later."
+By Friday you have a page of notes, and the pattern is very clear. Nobody asks for *more* architecture. Everybody asks for **fewer surprises, faster answers, and someone to make the boring decisions once**.
+
+Gayatri Khanna, the VP of Product (senior product leader), says it more directly: "Every time the word 'architecture' appears in a roadmap meeting, my launch date moves later."
 
 That is the job. It is not to draw box number 141. It is to make the right thing the easy thing. It is also to explain it in words that a CEO, a CFO (head of finance) and a stream-aligned team can all use.
 
@@ -208,7 +216,9 @@ pie showData
 
 People often picture enterprise architecture in two extreme ways. NexaCorp has lived through both.
 
-The first is the **ivory tower**. A small team writes documents about the future systems and runs a review board. It treats every team's design as a draft that needs approval. The result is beautiful diagrams and slow companies. Teams learn to go around it. The real system in production becomes more and more different from the document.
+The first is the **ivory tower**. A small team writes documents about the future systems and runs a review board. It treats every team's design as a draft that needs approval.
+
+The result is beautiful diagrams and slow companies. Teams learn to go around it. The real system in production becomes more and more different from the document.
 
 The second is **no architecture at all**: "you build it, you run it, you choose it." The result is fast teams and an expensive company. Each team makes a choice that is sensible for itself. But 22 such choices add up to 30 databases, 5 front-end frameworks and two payment services.
 
@@ -385,7 +395,9 @@ Here is the architecture work at four points in time. Each change answers a cris
 
 ### Stage 1 · The ivory tower you inherit (week 0)
 
-A central EA team of four people reviews every important design. The review board meets every two weeks and works through a queue. The average wait is nine weeks. The target document is the official rule, but it describes a company that does not exist. Nobody can say which applications exist, who owns them, or what they cost.
+A central EA team of four people reviews every important design. The review board meets every two weeks and works through a queue. The average wait is nine weeks.
+
+The target document is the official rule, but it describes a company that does not exist. Nobody can say which applications exist, who owns them, or what they cost.
 
 | What exists | What it actually does |
 |---|---|
@@ -560,7 +572,9 @@ flowchart LR
 | **4 · Templates and artefacts** | Templates and artefacts | What do I give people on Monday? | Markdown templates you can copy, already filled in with NexaCorp's content |
 | **5 · The Microsoft and Azure ecosystem** | The Microsoft and Azure ecosystem | Which tools make it real? | Cost Management, the FinOps toolkit, Azure Policy, landing zones, Purview, GitHub, Azure Boards, Entra, Defender for Cloud and EA repository tools |
 
-Step 3 is the most important part of this track. Most EA material stops at step 2. It describes the method and lets you learn the hard way. A capability map that nobody uses is wasted work. A review board with a queue is a toll gate. Interviews for principal, enterprise architect and engineering leader roles are won or lost at step 3.
+Step 3 is the most important part of this track. Most EA material stops at step 2. It describes the method and lets you learn the hard way.
+
+A capability map that nobody uses is wasted work. A review board with a queue is a toll gate. Interviews for principal, enterprise architect and engineering leader roles are won or lost at step 3.
 
 After the five steps, every chapter ends in the same way:
 
@@ -586,7 +600,9 @@ You will see these boxes often:
 
 > **War story:** A short story of something going wrong, and the lesson.
 
-The NexaCorp story is illustrative. It shows the kind of thing that happens in real companies, told through one company. The standards, methods and Microsoft products are real. Money in examples is illustrative and in pounds. No real seller prices are given. Azure often renames things, so check product names and features in Microsoft Learn before you depend on them.
+The NexaCorp story is illustrative. It shows the kind of thing that happens in real companies, told through one company. The standards, methods and Microsoft products are real.
+
+Money in examples is illustrative and in pounds. No real seller prices are given. Azure often renames things, so check product names and features in Microsoft Learn before you depend on them.
 
 ## The cross-link map
 

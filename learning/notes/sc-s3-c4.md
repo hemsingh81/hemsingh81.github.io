@@ -101,7 +101,9 @@ It's the night of a big cricket final. Note the size Sangam has reached.
 
 **Sunday, 20:45. Month 27. Salt Lake Sector V, Kolkata.**
 
-The new office has a proper incident room (a room for handling outages). But most of the team is on the sofas outside it. The T20 final is on the big TV, and the Charcha dashboard is on the screen next to it. The Bengaluru and Pune teams are on a video call, arguing about the toss.
+The new office has a proper incident room (a room for handling outages). But most of the team is on the sofas outside it. The T20 final is on the big TV, and the Charcha dashboard is on the screen next to it.
+
+The Bengaluru and Pune teams are on a video call, arguing about the toss.
 
 - **Keerthi Shetty** is on call. Her dented steel flask sits next to Duckworth, the rubber duck, who wears a paper cap in neither team's colours.
 - The whiteboard behind her says: **"Days since last fan-out incident: 268."** Someone has added, in a different pen, "don't jinx it".
@@ -425,7 +427,9 @@ Two things still did not make sense:
 
 **First answer: the key.** For a block, `target_id` is the blocker. So all 46 of her blocks used her user ID as the key. Her ID maps to partition 17.
 
-Kishore came back from the trend cluster for a minute. He said what everyone was thinking: "One in 48. That's terrible luck." Lalita shook her head. "It's not luck. About 9,700 other blocks had the same luck tonight. Their owners just weren't being attacked." Kishore opened the Why Book at November and turned it so she could read his question. She nodded.
+Kishore came back from the trend cluster for a minute. He said what everyone was thinking: "One in 48. That's terrible luck." Lalita shook her head.
+
+"It's not luck. About 9,700 other blocks had the same luck tonight. Their owners just weren't being attacked." Kishore opened the Why Book at November and turned it so she could read his question. She nodded.
 
 **Second answer: what the consumers update.**
 
@@ -1014,7 +1018,9 @@ Fixing only the lane would have left those 4,920 leaks. That is why Phase B chan
 
 <details><summary>Answer</summary>
 
-`graph-events` used `target_id` as the key. For a block, the target was defined as the blocker, the account whose block list changes. All 46 of her blocks had her ID as the key. So Kafka put them all on the same partition, in order. Her ID mapped to 17, the partition that the cricketer's purge was flooding.
+`graph-events` used `target_id` as the key. For a block, the target was defined as the blocker, the account whose block list changes. All 46 of her blocks had her ID as the key.
+
+So Kafka put them all on the same partition, in order. Her ID mapped to 17, the partition that the cricketer's purge was flooding.
 
 </details>
 
@@ -1032,7 +1038,9 @@ It does not stop a wrong "blocked". While an unblock is spreading, a cache may s
 
 <details><summary>Answer</summary>
 
-Enforcement still works, because the pair row and the version decide it, not the topic. The clean-up (removing timeline posts and notifications) would be late for blockers on that partition. The alert for 30 seconds of lag on any partition would call someone within a minute. A list of allowed senders on `safety-events` would stop this at release time, before it becomes an incident.
+Enforcement still works, because the pair row and the version decide it, not the topic. The clean-up (removing timeline posts and notifications) would be late for blockers on that partition. The alert for 30 seconds of lag on any partition would call someone within a minute.
+
+A list of allowed senders on `safety-events` would stop this at release time, before it becomes an incident.
 
 </details>
 
@@ -1050,7 +1058,9 @@ The result is safe, but it causes a burst of reloads. A rate limiter and a fall-
 
 <details><summary>Answer</summary>
 
-A point check. At about 7,000 replies a second, one 1 ms primary-key read on `block_pairs` per reply is cheap. There is no cache that can get old and no copy to trust. This is also the path where a mistake harms a person directly. Versioned caches are worth the extra work only at high traffic, like the feed filter at 160,000 requests a second.
+A point check. At about 7,000 replies a second, one 1 ms primary-key read on `block_pairs` per reply is cheap. There is no cache that can get old and no copy to trust.
+
+This is also the path where a mistake harms a person directly. Versioned caches are worth the extra work only at high traffic, like the feed filter at 160,000 requests a second.
 
 </details>
 
@@ -1058,7 +1068,9 @@ A point check. At about 7,000 replies a second, one 1 ms primary-key read on `bl
 
 <details><summary>Answer</summary>
 
-Sketches plus Top-K. There is no limit to the number of different tags, and most are used only once. So the memory of an exact map is decided by spammers and typing mistakes. A count-min sketch is always 761 KB, can be merged across the parts of the job, and counts too high by at most εN, here 5,400. That is well under the 20,000 minimum. Exact counts would be right for a small, known list of tags, or for anything that is paid for or audited.
+Sketches plus Top-K. There is no limit to the number of different tags, and most are used only once. So the memory of an exact map is decided by spammers and typing mistakes.
+
+A count-min sketch is always 761 KB, can be merged across the parts of the job, and counts too high by at most εN, here 5,400. That is well under the 20,000 minimum. Exact counts would be right for a small, known list of tags, or for anything that is paid for or audited.
 
 </details>
 

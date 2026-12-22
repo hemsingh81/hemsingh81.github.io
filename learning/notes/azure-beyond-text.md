@@ -57,7 +57,9 @@ Monday morning. A new ticket arrives in the AirPure queue:
 
 Our text-only copilot from the earlier chapters looks at this ticket and sees… nothing. There are no words to read.
 
-At 08:52 Sameer opens it. The subject is empty, the body is empty, there is one attachment called `IMG_4471.jpg`, and the support form is full of nulls (empty values). "What am I supposed to do with that?" he asks the room. Nandini already knows. Everything they need is in the photo, the call and the invoice. It is just not text.
+At 08:52 Sameer opens it. The subject is empty, the body is empty, there is one attachment called `IMG_4471.jpg`, and the support form is full of nulls (empty values). "What am I supposed to do with that?" he asks the room.
+
+Nandini already knows. Everything they need is in the photo, the call and the invoice. It is just not text.
 
 > **Aha!** For many businesses, the most useful information **is not text**. It is in photos, calls, forms and scans. An AI that only reads typed text misses a lot of it.
 
@@ -202,7 +204,9 @@ Images are also turned into tokens. A high-resolution (very detailed) photo can 
 - Use the **low-detail** setting for simple classification, if the model supports it.
 - **Don't send the same image twice.** Save the result with a hash (a short fingerprint) of the image as the key.
 
-**A worked example:** a 4,000 × 3,000 phone photo has far more pixels than you need to answer "is the grille cracked?". Make the longest side about 1,000 pixels before upload. This cuts image tokens a lot, and you can still clearly see the crack. Use [the tile calculator](#azure-tokens-cost/h-image-tokens-the-tile-calculator) to see the exact effect for your model. One problem with caching: a phone app may save the same photo again with a different byte hash. So a simple hash only finds exact copies.
+**A worked example:** a 4,000 × 3,000 phone photo has far more pixels than you need to answer "is the grille cracked?". Make the longest side about 1,000 pixels before upload. This cuts image tokens a lot, and you can still clearly see the crack.
+
+Use [the tile calculator](#azure-tokens-cost/h-image-tokens-the-tile-calculator) to see the exact effect for your model. One problem with caching: a phone app may save the same photo again with a different byte hash. So a simple hash only finds exact copies.
 
 ## Part 3: Eyes, part two, Azure AI Vision
 
@@ -477,13 +481,17 @@ Sameer checks one field, not the whole document.
 
 <details><summary>Answer</summary>
 
-Find where the low scores come from. Group them by document source and page quality. Often one supplier's scanner or one phone-photo upload path explains most of them. Fix the quality at upload, and think about a custom model for a common layout. Only then measure precision (how often accepted values are right) again at a lower threshold.
+Find where the low scores come from. Group them by document source and page quality. Often one supplier's scanner or one phone-photo upload path explains most of them.
+
+Fix the quality at upload, and think about a custom model for a common layout. Only then measure precision (how often accepted values are right) again at a lower threshold.
 
 </details>
 
 ### Content Understanding: the newer, multimodal middle ground
 
-**Azure Content Understanding** (part of Foundry Tools) is Microsoft's newer service. It turns **documents, images, audio and video** into structured output that you define. It combines specialist extraction with generative AI. You describe the fields you want (a schema, called an "analyzer"). It returns them, often with grounding (a pointer to where each value came from).
+**Azure Content Understanding** (part of Foundry Tools) is Microsoft's newer service. It turns **documents, images, audio and video** into structured output that you define. It combines specialist extraction with generative AI.
+
+You describe the fields you want (a schema, called an "analyzer"). It returns them, often with grounding (a pointer to where each value came from).
 
 It sits **between** two options:
 

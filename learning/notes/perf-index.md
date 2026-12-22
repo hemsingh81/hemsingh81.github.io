@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is the master index for a bank of 500 interview questions. They are all about one thing: **making systems fast, and keeping them fast, at scale and at a fair cost.** Every title is a real-style production problem with numbers in it. For example, a p99 that doubled, a partition that was overloaded, a flash sale with 60 times normal traffic, or a cloud bill that grew faster than the business. No question just asks for a definition.
+This is the master index for a bank of 500 interview questions. They are all about one thing: **making systems fast, and keeping them fast, at scale and at a fair cost.** Every title is a real-style production problem with numbers in it.
+
+For example, a p99 that doubled, a partition that was overloaded, a flash sale with 60 times normal traffic, or a cloud bill that grew faster than the business. No question just asks for a definition.
 
 Words you will see often:
 
@@ -389,7 +391,9 @@ This module tests whether you can prove speed instead of hoping for it. This mea
 - adding faults on purpose to measure how throughput and delay get worse and recover;
 - running speed as a company practice, with baselines, budgets and rules.
 
-A bar-raiser wants candidates who start from the arrival rate and the slowest requests. They name the shared limit that nobody owns. They do not trust a test that passed too easily. They can explain a slow p99.9 with proof across teams, clouds and regulators. Strong answers turn each finding into a measured target, an owner and a cost.
+A bar-raiser wants candidates who start from the arrival rate and the slowest requests. They name the shared limit that nobody owns. They do not trust a test that passed too easily.
+
+They can explain a slow p99.9 with proof across teams, clouds and regulators. Strong answers turn each finding into a measured target, an owner and a cost.
 
 All 52 answers are on [Module 4 answers](#perf-m04): 26 at Solution Architect level and 26 at Enterprise Architect level.
 
@@ -686,7 +690,9 @@ This module is the easy start to speed engineering. Every scenario is a real pro
 - Amdahl's law;
 - the USE and RED methods.
 
-It tests whether you can do the simple maths first and let it guide the design, instead of just buying a bigger size. A bar-raiser wants candidates who explain how it works in plain words and check it with numbers anyone can follow. They say what they would measure to prove it, and they know where the simple model stops being true.
+It tests whether you can do the simple maths first and let it guide the design, instead of just buying a bigger size. A bar-raiser wants candidates who explain how it works in plain words and check it with numbers anyone can follow.
+
+They say what they would measure to prove it, and they know where the simple model stops being true.
 
 All 47 answers are on [Module 7 answers](#perf-m07): 32 at Solution Architect level and 15 at Enterprise Architect level.
 
@@ -873,7 +879,9 @@ This module tests whether you can see the truth behind results that look wrong a
 - savings that cost more than they save;
 - correct behaviour that breaks silently when load arrives.
 
-Every scenario has a trap: a surprising measure or a confident claim someone has already made. A bar-raiser wants candidates who stop and ask what was really measured. They name the one cause that explains the surprise and check it with simple maths. Only then do they suggest a change, and they say plainly what it costs and when it stops working.
+Every scenario has a trap: a surprising measure or a confident claim someone has already made. A bar-raiser wants candidates who stop and ask what was really measured. They name the one cause that explains the surprise and check it with simple maths.
+
+Only then do they suggest a change, and they say plainly what it costs and when it stops working.
 
 All 47 answers are on [Module 9 answers](#perf-m09): 26 at Solution Architect level and 21 at Enterprise Architect level.
 

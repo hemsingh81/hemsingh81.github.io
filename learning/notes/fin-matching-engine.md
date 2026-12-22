@@ -61,9 +61,13 @@ This section starts with a complaint about timing. The investigation shows that 
 
 ### Year 3, month 3: the email with microseconds in it
 
-It's 09:12 on a Thursday. Hrishikesh is drinking coffee when his laptop makes a sound. The email from Sudha has two screenshots and one line on top. He zooms into the times and counts the digits after the decimal point. Then he puts the cup down. The customer is right about something. Hrishikesh does not yet know what.
+It's 09:12 on a Thursday. Hrishikesh is drinking coffee when his laptop makes a sound. The email from Sudha has two screenshots and one line on top.
 
-ApexWealth launched two months ago, and trading volume has grown three times since then. The **internal crossing engine** matches customers' small orders against each other. These are fractional orders (part of a share) and odd-lot orders (fewer than 100 shares). Each trade is at, or better than, the national best bid and offer (the best public prices). The engine now handles about 40% of retail (ordinary customer) orders.
+He zooms into the times and counts the digits after the decimal point. Then he puts the cup down. The customer is right about something. Hrishikesh does not yet know what.
+
+ApexWealth launched two months ago, and trading volume has grown three times since then. The **internal crossing engine** matches customers' small orders against each other. These are fractional orders (part of a share) and odd-lot orders (fewer than 100 shares).
+
+Each trade is at, or better than, the national best bid and offer (the best public prices). The engine now handles about 40% of retail (ordinary customer) orders.
 
 On a Thursday morning, **Sudha Kelkar** forwards an email to **Hrishikesh Apte** with one line on top: "Is he right?"
 
@@ -80,7 +84,9 @@ His order was first by 22 microseconds, at the same price. Under price-time prio
 
 ### What the investigation found
 
-An engineer on Hrishikesh's team wrote the crossing engine, **CrossEngine v1**, in the months before launch. On paper it was a reasonable design. A pool of worker threads each picked up the next new order. There was a **lock on each price level** and another lock on the order-ID map. So orders at different prices could be handled at the same time. Its unit tests ran each test case on one thread, and there it worked perfectly.
+An engineer on Hrishikesh's team wrote the crossing engine, **CrossEngine v1**, in the months before launch. On paper it was a reasonable design. A pool of worker threads each picked up the next new order.
+
+There was a **lock on each price level** and another lock on the order-ID map. So orders at different prices could be handled at the same time. Its unit tests ran each test case on one thread, and there it worked perfectly.
 
 Under real load, "first come" no longer meant "first served":
 
@@ -105,7 +111,9 @@ sequenceDiagram
 
 *The order in the queue was the order in which threads got the locks. It was not the order in which customers arrived. No single line of code was wrong. The design had no single place that decided the arrival order.*
 
-Hrishikesh's team compared gateway acknowledgement times with queue positions in the logs. In the last month they found **1,212 priority inversions**. A priority inversion is an order placed behind a later order at the same price. Most cost the customer nothing, because both orders filled within milliseconds. **Thirty-eight** lost a fill completely, like the one in the email.
+Hrishikesh's team compared gateway acknowledgement times with queue positions in the logs. In the last month they found **1,212 priority inversions**. A priority inversion is an order placed behind a later order at the same price.
+
+Most cost the customer nothing, because both orders filled within milliseconds. **Thirty-eight** lost a fill completely, like the one in the email.
 
 They could not replay the day to prove which trades should have happened. The engine had no journal of its inputs in sequence order. Even with a journal, running the same inputs again would not give the same answer. The threads would run in a different order.
 
@@ -113,7 +121,11 @@ They could not replay the day to prove which trades should have happened. The en
 
 <details><summary>Answer</summary>
 
-Not reliably. Two gateways have two clocks, and the clocks never agree to the microsecond. So "earlier" still depends on which clock you trust. It can be worse. Customer A's order can reach the price level **after** B's order has already matched. Moving A to the front afterwards cannot undo a fill that already happened. You need one place that decides arrival order **before** anything is matched: a sequencer.
+Not reliably. Two gateways have two clocks, and the clocks never agree to the microsecond. So "earlier" still depends on which clock you trust.
+
+It can be worse. Customer A's order can reach the price level **after** B's order has already matched. Moving A to the front afterwards cannot undo a fill that already happened.
+
+You need one place that decides arrival order **before** anything is matched: a sequencer.
 
 </details>
 
@@ -132,7 +144,11 @@ pie title Where the 40 ms p99 went, CrossEngine v1, illustrative breakdown
 
 *Every order created about 2 KB of short-lived objects. At peak volume this kept the garbage collector busy, and every pause stopped every thread.*
 
-**Stop orders fired on old prices.** CrossEngine v1 checked stop orders on a 500 ms timer, using a saved (cached) copy of the last trade price. One afternoon the price moved a lot. NPKIND dropped to $39.98 for a moment and went straight back to $40.60. A customer had a **sell stop at $40.00**. It fired about 1.8 seconds later from the cached $39.98. By then the market was at $40.60. The order sold at $40.05 into an internal book with few buyers. This is the second complaint on Sudha's desk.
+**Stop orders fired on old prices.** CrossEngine v1 checked stop orders on a 500 ms timer, using a saved (cached) copy of the last trade price. One afternoon the price moved a lot. NPKIND dropped to $39.98 for a moment and went straight back to $40.60.
+
+A customer had a **sell stop at $40.00**. It fired about 1.8 seconds later from the cached $39.98. By then the market was at $40.60.
+
+The order sold at $40.05 into an internal book with few buyers. This is the second complaint on Sudha's desk.
 
 ```mermaid
 timeline
@@ -154,7 +170,11 @@ timeline
 
 ### The review
 
-**Damodar Pai** explains the risk: "If we can't replay a day, we can't prove to a regulator or a customer that we were fair on that day." **Sudha** confirms that ApexWealth will review all 38 lost fills. It will pay the customer where the customer was harmed. **Vishwanath Kamat** asks the one question that matters to him: "Can we be fast *and* fair?" Hrishikesh says the engineer who wrote v1 built what the request asked for: parallel and fast. Nobody, including Hrishikesh, had written "deterministic (same input, same result) and replayable" in that request.
+**Damodar Pai** explains the risk: "If we can't replay a day, we can't prove to a regulator or a customer that we were fair on that day." **Sudha** confirms that ApexWealth will review all 38 lost fills.
+
+It will pay the customer where the customer was harmed. **Vishwanath Kamat** asks the one question that matters to him: "Can we be fast *and* fair?" Hrishikesh says the engineer who wrote v1 built what the request asked for: parallel and fast.
+
+Nobody, including Hrishikesh, had written "deterministic (same input, same result) and replayable" in that request.
 
 **You** write the design rules for CrossEngine v2 on one slide:
 
@@ -186,7 +206,9 @@ Every example in this chapter uses NPKIND's book from [Chapter 7](#fin-trading-a
 
 The **spread** is the price of trading immediately. If you want to buy *now*, you pay the ask. If you want to sell now, you get the bid. A person who buys and then sells at once loses the spread.
 
-**Everyday example:** the money exchange counter at an airport. It buys your dollars at one rate and sells them at a higher rate. The gap is its fee for being there when you need it. A busy counter in a big airport has a small gap. A quiet counter in a tiny airport has a large gap.
+**Everyday example:** the money exchange counter at an airport. It buys your dollars at one rate and sells them at a higher rate. The gap is its fee for being there when you need it.
+
+A busy counter in a big airport has a small gap. A quiet counter in a tiny airport has a large gap.
 
 | | NPKIND (US) | Sahyadri Agritech (India, fictional) |
 |---|---|---|
@@ -197,7 +219,9 @@ The **spread** is the price of trading immediately. If you want to buy *now*, yo
 | Spread in basis points of mid | 0.04 ÷ 41.22 = **9.7 bps** | 0.15 ÷ 612.475 = **2.4 bps** |
 | Cost of crossing the spread on 100 shares, versus mid | 100 × $0.02 = **$2.00** | 100 × ₹0.075 = **₹7.50** |
 
-The last row uses the **half-spread** (ask minus mid). The mid is the fairest estimate of "the price" at that moment. A small spread means a liquid market (easy to trade) and a cheap one. A wide spread means a thin market (few orders) and an expensive one. The tick size (the smallest allowed price step) sets the lowest possible spread. It differs by venue (trading place) and by price, so check the current rules for each market.
+The last row uses the **half-spread** (ask minus mid). The mid is the fairest estimate of "the price" at that moment. A small spread means a liquid market (easy to trade) and a cheap one.
+
+A wide spread means a thin market (few orders) and an expensive one. The tick size (the smallest allowed price step) sets the lowest possible spread. It differs by venue (trading place) and by price, so check the current rules for each market.
 
 > **Boundary check:** the quoted spread is the cost for a **small** order at **this moment**. It says nothing about depth (how many shares are waiting). 300 shares at the best ask do not help a buyer who wants 1,200, as the example below shows. The spread also changes. It is usually widest just after the market opens and around news.
 
@@ -245,13 +269,19 @@ Each example starts from the book above.
 
 a4 keeps 600 shares and becomes the best ask, at $41.27.
 
-**Limit buy 1,000 at $41.25, DAY.** It takes everything at $41.25 or better. That is a1 (300 at $41.24), a2 (200) and a3 (300) at $41.25. The total is 800 shares for $32,997.00. The other 200 shares **rest** (wait) on the bid side at $41.25. They become the new best bid. The new spread is $41.27 − $41.25 = $0.02.
+**Limit buy 1,000 at $41.25, DAY.** It takes everything at $41.25 or better. That is a1 (300 at $41.24), a2 (200) and a3 (300) at $41.25. The total is 800 shares for $32,997.00.
+
+The other 200 shares **rest** (wait) on the bid side at $41.25. They become the new best bid. The new spread is $41.27 − $41.25 = $0.02.
 
 **The same order as IOC.** 800 shares fill exactly as above. The other 200 are cancelled and do not wait.
 
 **The same order as FOK.** Only 800 shares are available at $41.25 or better. That is less than 1,000. So **nothing** trades and the whole order is cancelled. The book does not change.
 
-**Sell stop at $41.00 for 500.** Nothing happens while NPKIND trades above $41.00. If a trade happens at $41.00 or lower, the stop **triggers** (fires). It becomes a market sell of 500. On today's book that would take b1, b2 and 100 of b3: 200 at $41.20, 200 at $41.20 and 100 at $41.19. That is $20,599.00, an average of $41.198. In a falling market the bids will be lower by then. That is both the purpose and the danger of stops.
+**Sell stop at $41.00 for 500.** Nothing happens while NPKIND trades above $41.00. If a trade happens at $41.00 or lower, the stop **triggers** (fires). It becomes a market sell of 500.
+
+On today's book that would take b1, b2 and 100 of b3: 200 at $41.20, 200 at $41.20 and 100 at $41.19. That is $20,599.00, an average of $41.198. In a falling market the bids will be lower by then.
+
+That is both the purpose and the danger of stops.
 
 **Sell stop-limit, stop $41.00, limit $40.90.** It fires in the same way, but it becomes a limit sell at $40.90. It will not sell below $40.90. So if the price jumps down past $40.90, the customer keeps the shares and also the loss.
 
@@ -283,7 +313,9 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-The order takes bids from the top: b1 200 at $41.20, b2 200 at $41.20, then 200 of b3 at $41.19. All 600 fill for $8,240.00 + $8,240.00 + $8,238.00 = $24,718.00. The average is about $41.1967. Nothing is left to cancel. The seller got $41.20 on 400 shares, one cent better than their limit, because the waiting order sets the price.
+The order takes bids from the top: b1 200 at $41.20, b2 200 at $41.20, then 200 of b3 at $41.19. All 600 fill for $8,240.00 + $8,240.00 + $8,238.00 = $24,718.00. The average is about $41.1967.
+
+Nothing is left to cancel. The seller got $41.20 on 400 shares, one cent better than their limit, because the waiting order sets the price.
 
 </details>
 
@@ -322,11 +354,15 @@ It takes a1 300 at $41.24 ($12,372.00) and 200 of a2 at $41.25 ($8,250.00), whic
 
 ### Makers, takers and fees
 
-The order that was **already waiting** in the book offered liquidity (something others can trade with). It is the **maker**. The order that **arrived and matched it** used that liquidity. It is the **taker**. Many exchanges charge takers a fee per share and pay makers a rebate (money back). This rewards people for showing prices that others can trade with.
+The order that was **already waiting** in the book offered liquidity (something others can trade with). It is the **maker**. The order that **arrived and matched it** used that liquidity.
+
+It is the **taker**. Many exchanges charge takers a fee per share and pay makers a rebate (money back). This rewards people for showing prices that others can trade with.
 
 **Everyday example:** a farmers' market. The seller who came at dawn and set out the food is the maker. The shopper who walks up and buys is the taker. The market charges the shopper a little and pays the seller a little. So there is always someone selling at a stall.
 
-Each venue sets its own fees. In the US, Regulation NMS Rule 610(c) limits access fees (the fee to trade against a shown price). Changes made in 2024 lower that limit and add a half-penny tick for some stocks. The date when they start has been delayed twice. It is now the **first business day of November 2027**, so check the current rules before you use any number. The figures below are **illustrative**.
+Each venue sets its own fees. In the US, Regulation NMS Rule 610(c) limits access fees (the fee to trade against a shown price). Changes made in 2024 lower that limit and add a half-penny tick for some stocks.
+
+The date when they start has been delayed twice. It is now the **first business day of November 2027**, so check the current rules before you use any number. The figures below are **illustrative**.
 
 | | Per share, illustrative | On the 1,200-share market buy |
 |---|---|---|
@@ -446,9 +482,15 @@ The final book:
 
 #### Pro-rata and other allocation rules
 
-Price-time is not the only rule. Some markets, mainly some futures and options markets, use **pro-rata** matching. A new order is shared among all waiting orders at the best price, in proportion to their size. Sometimes the first order also gets an extra share first. This rewards size, not speed. ApexWealth's crossing engine uses strict price-time. Retail customers expect this rule and can check it from their own timestamps.
+Price-time is not the only rule. Some markets, mainly some futures and options markets, use **pro-rata** matching. A new order is shared among all waiting orders at the best price, in proportion to their size.
 
-An illustrative example: two orders wait at the best bid, for 3,000 shares and 1,000 shares. A sell of 1,000 arrives. Under price-time, the first order gets all 1,000 if it arrived first. Under pure pro-rata, they get 750 and 250 (three-quarters and one-quarter), whoever was first. Each venue's published rules say how to round odd shares and what the smallest share of a fill is.
+Sometimes the first order also gets an extra share first. This rewards size, not speed. ApexWealth's crossing engine uses strict price-time.
+
+Retail customers expect this rule and can check it from their own timestamps.
+
+An illustrative example: two orders wait at the best bid, for 3,000 shares and 1,000 shares. A sell of 1,000 arrives. Under price-time, the first order gets all 1,000 if it arrived first.
+
+Under pure pro-rata, they get 750 and 250 (three-quarters and one-quarter), whoever was first. Each venue's published rules say how to round odd shares and what the smallest share of a fill is.
 
 ### Stop orders, done properly
 
@@ -489,23 +531,35 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-Yes, it fires, at the same sequenced moment as the $39.98 trade, and sells at about $39.99, as in the diagram above. That is **lower** than the $40.05 that v1 got. v2 does not promise a better price. It promises that the stop fires on the real market at the real moment, in the same way for every customer, and that a replay shows it. The price risk belongs to the order type. A stop-limit at, for example, $39.90 would have set a lowest price.
+Yes, it fires, at the same sequenced moment as the $39.98 trade, and sells at about $39.99, as in the diagram above. That is **lower** than the $40.05 that v1 got. v2 does not promise a better price.
+
+It promises that the stop fires on the real market at the real moment, in the same way for every customer, and that a replay shows it. The price risk belongs to the order type.
+
+A stop-limit at, for example, $39.90 would have set a lowest price.
 
 </details>
 
 ### Determinism: why one thread beats many
 
-A matching engine must be **deterministic**. With the same inputs in the same order, it must produce the same trades, every time, on any machine. This is not just good engineering. It is the only way to prove fairness later, to rebuild the book after a crash. It also lets you run a hot standby (a live backup) that agrees with the main one.
+A matching engine must be **deterministic**. With the same inputs in the same order, it must produce the same trades, every time, on any machine. This is not just good engineering.
+
+It is the only way to prove fairness later, to rebuild the book after a crash. It also lets you run a hot standby (a live backup) that agrees with the main one.
 
 Three ideas make it work. Each is simpler than what CrossEngine v1 did.
 
 **In plain English:** write down every instruction in the exact order it arrived. Let the engine follow only that list. Then anyone can follow the same list later and must get the same trades. That is how you prove you were fair.
 
-**1. A sequencer decides the order of events.** Every input passes through one point, which gives it the next sequence number. Inputs are new orders, cancels, replaces, price events for stops and end of session. After that, "earlier" means "lower sequence number" and nothing else. It is like the ticket machine at a food counter. Once everyone holds a numbered ticket, there is no argument about who came first.
+**1. A sequencer decides the order of events.** Every input passes through one point, which gives it the next sequence number. Inputs are new orders, cancels, replaces, price events for stops and end of session.
 
-**2. The journal is written before the book changes.** Each sequenced input is added to the journal (and copied to a standby) before the matcher processes it. If the machine dies, replaying the journal rebuilds the exact book. The book in memory is only a copy. The journal is the truth. This is event sourcing (storing events, not only the current state). [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) compares the two patterns.
+After that, "earlier" means "lower sequence number" and nothing else. It is like the ticket machine at a food counter. Once everyone holds a numbered ticket, there is no argument about who came first.
 
-**3. One thread owns each book.** The matcher for NPKIND is one thread that processes NPKIND's inputs in sequence order. It needs no locks, because nothing else touches NPKIND's book. Different symbols can run on different threads or machines, because one stock's queue never affects another's. You grow by **sharding books** (splitting them across workers), never by sharing one book.
+**2. The journal is written before the book changes.** Each sequenced input is added to the journal (and copied to a standby) before the matcher processes it. If the machine dies, replaying the journal rebuilds the exact book.
+
+The book in memory is only a copy. The journal is the truth. This is event sourcing (storing events, not only the current state). [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) compares the two patterns.
+
+**3. One thread owns each book.** The matcher for NPKIND is one thread that processes NPKIND's inputs in sequence order. It needs no locks, because nothing else touches NPKIND's book.
+
+Different symbols can run on different threads or machines, because one stock's queue never affects another's. You grow by **sharding books** (splitting them across workers), never by sharing one book.
 
 ```mermaid
 flowchart LR
@@ -544,25 +598,39 @@ What the matcher must never do, if it is to be deterministic:
 
 <details><summary>Answer</summary>
 
-The overnight replay breaks. Every fill now has a different time, so the output hash never matches. That is a severity-1 (most serious) incident every night. Use the time that the sequencer put on the input that caused the fill. It is the official time of the event, and it is the same in every replay.
+The overnight replay breaks. Every fill now has a different time, so the output hash never matches. That is a severity-1 (most serious) incident every night.
+
+Use the time that the sequencer put on the input that caused the fill. It is the official time of the event, and it is the same in every replay.
 
 </details>
 
 ### The LMAX Disruptor intuition
 
-**Everyday example:** a sushi restaurant with a moving belt. A fixed number of plates go round and round. The chef puts food on the next empty plate. Diners take plates in order. Nobody washes plates between courses, because the plates never leave the belt. The example is not exact in one way: on a real belt, a diner can take any plate. In the Disruptor, every reader must take slots strictly in order, and that is what makes it fair.
+**Everyday example:** a sushi restaurant with a moving belt. A fixed number of plates go round and round. The chef puts food on the next empty plate.
+
+Diners take plates in order. Nobody washes plates between courses, because the plates never leave the belt. The example is not exact in one way: on a real belt, a diner can take any plate.
+
+In the Disruptor, every reader must take slots strictly in order, and that is what makes it fair.
 
 Around 2010 and 2011, the team at LMAX (a UK trading venue) described in public how it processed millions of orders a second. All its business logic ran on a **single thread** in Java. The centre of the design was a data structure they called the **Disruptor**. The same ideas work well in .NET.
 
-**The ring buffer.** A normal queue creates a new object for each message. A ring buffer does not. You create a fixed array of slots in advance (for example 65,536) and reuse them for ever, going round like a clock face. Producers (writers) write into the next free slot. Consumers (readers) read slots in order. Nothing new is created and there is no garbage. The memory is in one continuous block, which the CPU cache (fast memory near the processor) handles well.
+**The ring buffer.** A normal queue creates a new object for each message. A ring buffer does not. You create a fixed array of slots in advance (for example 65,536) and reuse them for ever, going round like a clock face.
 
-**Sequence numbers instead of locks.** Each producer and consumer keeps one counter: "I have finished up to slot N". A producer claims the next slot by moving a counter forward. With several producers this is one atomic operation (a step that cannot be interrupted). With one producer it is a simple add. A consumer just waits until the counter it depends on passes the slot it wants. Claiming a slot *is* sequencing: the order in which gateways claim slots is the official arrival order.
+Producers (writers) write into the next free slot. Consumers (readers) read slots in order. Nothing new is created and there is no garbage.
+
+The memory is in one continuous block, which the CPU cache (fast memory near the processor) handles well.
+
+**Sequence numbers instead of locks.** Each producer and consumer keeps one counter: "I have finished up to slot N". A producer claims the next slot by moving a counter forward. With several producers this is one atomic operation (a step that cannot be interrupted).
+
+With one producer it is a simple add. A consumer just waits until the counter it depends on passes the slot it wants. Claiming a slot *is* sequencing: the order in which gateways claim slots is the official arrival order.
 
 **Sequence barriers.** Consumers can depend on each other. The journaler and the replicator (copier) both read slot N at the same time. The matcher's **barrier** says "do not touch slot N until both have passed it". This gives "journal before match" without one lock.
 
 **Free batching.** If the matcher falls behind and finds 40 slots ready, it processes all 40 without asking again. The journaler can write 40 records to disk in one go. So when load rises, the system becomes *more* efficient, not less.
 
-**Mechanical sympathy** (designing to suit how the hardware works). Keep busy data close together in memory. Let only one writer change each piece of memory. Add padding (empty space) around counters, so two threads' counters do not share a 64-byte cache line. If they do, two cores fight over that line although neither really shares data. This is called **false sharing**.
+**Mechanical sympathy** (designing to suit how the hardware works). Keep busy data close together in memory. Let only one writer change each piece of memory.
+
+Add padding (empty space) around counters, so two threads' counters do not share a 64-byte cache line. If they do, two cores fight over that line although neither really shares data. This is called **false sharing**.
 
 ```mermaid
 flowchart TB
@@ -580,7 +648,11 @@ flowchart TB
 
 *Every part is just a counter following another counter round the same array.*
 
-In .NET, the **Disruptor-net** library is the maintained version. When this chapter was written, **6.0.1** was the latest stable release on NuGet (package `Disruptor`, June 2025). **7.0.0-rc2** was a pre-release. So check NuGet for the current version. The licence is **Apache 2.0**. You do not have to use it. One `System.Threading.Channels` channel per book, with a single reader, gives most of the fairness benefit with fewer moving parts. Use the Disruptor when you need the barriers and the last bit of speed.
+In .NET, the **Disruptor-net** library is the maintained version. When this chapter was written, **6.0.1** was the latest stable release on NuGet (package `Disruptor`, June 2025). **7.0.0-rc2** was a pre-release.
+
+So check NuGet for the current version. The licence is **Apache 2.0**. You do not have to use it.
+
+One `System.Threading.Channels` channel per book, with a single reader, gives most of the fairness benefit with fewer moving parts. Use the Disruptor when you need the barriers and the last bit of speed.
 
 > **Boundary check:** the ring has a fixed size. When it is full, producers must wait or reject. So one slow consumer slows everyone. A two-millisecond disk delay in the journaler stops the matcher behind its barrier. That is the price of "journal before match". It is why the journal is on local NVMe (a very fast disk).
 
@@ -1171,7 +1243,9 @@ The tests use LINQ and lists freely. Only the book itself must create no new mem
 
 ### 3. Sequencer, journal and matcher with Disruptor-net
 
-The ring's slot type is a struct that can change and is reused for ever. Gateways claim slots (this is sequencing). The journaler and replicator read at the same time. The matcher runs behind both. The Disruptor-net 6.0.1 API names here show **only the general shape**. Check the project's README for the current value-type disruptor and handler interfaces.
+The ring's slot type is a struct that can change and is reused for ever. Gateways claim slots (this is sequencing). The journaler and replicator read at the same time.
+
+The matcher runs behind both. The Disruptor-net 6.0.1 API names here show **only the general shape**. Check the project's README for the current value-type disruptor and handler interfaces.
 
 ```csharp
 using System.Buffers.Binary;
@@ -1291,13 +1365,17 @@ public static ulong ReplayDay(string journalPath, Func<OrderBook[]> freshBooks)
 }
 ```
 
-If the replay hash is different from production's, something non-deterministic got in: a clock read, a loop over a dictionary, or a field with no starting value. That is a severity-1, because nobody can explain the engine's behaviour. CrossEngine v2's CI (the automatic build and test system) also runs a **priority checker** on every replay. For each fill, it checks that no waiting order at the same price with a lower sequence number was skipped.
+If the replay hash is different from production's, something non-deterministic got in: a clock read, a loop over a dictionary, or a field with no starting value. That is a severity-1, because nobody can explain the engine's behaviour.
+
+CrossEngine v2's CI (the automatic build and test system) also runs a **priority checker** on every replay. For each fill, it checks that no waiting order at the same price with a lower sequence number was skipped.
 
 > **Mini-challenge:** the replay fails with "Journal gap at 1,204,331". Production ran well all day. What happened, and can the day still be proved?
 
 <details><summary>Answer</summary>
 
-A record is missing from the archived journal. The cause may be a lost file, a bad copy or a half-finished write. Production built its book from the inputs it received, so trading may have been fine. But this file cannot **prove** the day. Get the standby's copy of the journal, which received every input before matching, and replay that. If both copies are damaged, it is an incident for Sudha as well as for engineering.
+A record is missing from the archived journal. The cause may be a lost file, a bad copy or a half-finished write. Production built its book from the inputs it received, so trading may have been fine.
+
+But this file cannot **prove** the day. Get the standby's copy of the journal, which received every input before matching, and replay that. If both copies are damaged, it is an incident for Sudha as well as for engineering.
 
 </details>
 
@@ -1364,7 +1442,9 @@ Disruptor-net already pads its own sequences. You need this only for counters th
 
 ### 6. Latency budgets
 
-A latency budget gives each step a share of the time target, like a home budget gives each bill a share of the salary. ApexWealth's target for CrossEngine v2 is **p99 under 500 µs (microseconds) from gateway receipt to acknowledgement**, inside one Azure proximity placement group (VMs placed close together). The numbers are **illustrative**, from ApexWealth's own tests. Yours will be different.
+A latency budget gives each step a share of the time target, like a home budget gives each bill a share of the salary. ApexWealth's target for CrossEngine v2 is **p99 under 500 µs (microseconds) from gateway receipt to acknowledgement**, inside one Azure proximity placement group (VMs placed close together).
+
+The numbers are **illustrative**, from ApexWealth's own tests. Yours will be different.
 
 | Stage | v1 p99 | v2 budget at p99 | What changed |
 |---|---|---|---|
@@ -1385,13 +1465,17 @@ The table teaches two lessons. First, matching was never the problem: it is 5 µ
 
 <details><summary>Answer</summary>
 
-By the budget, yes: about 260 µs against a 500 µs target. But measure it from end to end before you say so. Also watch p99.9: a check that sometimes calls another service can add milliseconds. If it needs data from somewhere else, send that data in as sequenced events, as is already done for limits.
+By the budget, yes: about 260 µs against a 500 µs target. But measure it from end to end before you say so. Also watch p99.9: a check that sometimes calls another service can add milliseconds.
+
+If it needs data from somewhere else, send that data in as sequenced events, as is already done for limits.
 
 </details>
 
 ### 7. Where Azure fits, honestly
 
-Professional trading firms that compete on speed put their servers **inside the exchange's data centre** (colocation). They use special network cards and sometimes microwave links between exchanges. They measure in nanoseconds. No public cloud region offers this, and Microsoft publishes no reference design for trading platforms. Do not claim anything different in an interview or a design review.
+Professional trading firms that compete on speed put their servers **inside the exchange's data centre** (colocation). They use special network cards and sometimes microwave links between exchanges. They measure in nanoseconds.
+
+No public cloud region offers this, and Microsoft publishes no reference design for trading platforms. Do not claim anything different in an interview or a design review.
 
 ApexWealth does not need that. Its crossing engine matches **ApexWealth's own customers** with each other, at prices tied to the public NBBO. It is not racing anyone to a queue at an exchange. It needs **consistency**: a steady p99, fairness, and recovery without losing acknowledged orders.
 
@@ -1440,7 +1524,9 @@ flowchart LR
 
 > **Boundary check:** a proximity placement group asks Azure to put VMs close together. It does not promise that space is available. A resize or redeploy can fail if the datacentre has no room for that size. So create the whole group at the same time and keep spare capacity reserved. Check the current docs for how allocation works.
 
-Failover (switching to the standby) is simple on purpose. The hot standby has processed every journaled input, so it can continue at the next sequence number. A lease with an epoch number (a counter that goes up at each takeover) makes sure the old main engine cannot keep accepting orders. See [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing). The warm DR copy in another zone takes minutes to start and may lose up to one second of inputs. The OMS fixes this by asking again for the state of every order that was still in progress.
+Failover (switching to the standby) is simple on purpose. The hot standby has processed every journaled input, so it can continue at the next sequence number. A lease with an epoch number (a counter that goes up at each takeover) makes sure the old main engine cannot keep accepting orders.
+
+See [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing). The warm DR copy in another zone takes minutes to start and may lose up to one second of inputs. The OMS fixes this by asking again for the state of every order that was still in progress.
 
 ### Production checklist
 
@@ -1473,19 +1559,33 @@ Practise these answers slowly. A clear reason matters more than a fast reply.
 
 **Q1. Why is a single-threaded matching engine faster and fairer than a multi-threaded one?**
 
-It is fairer because one thread reads one sequenced stream of inputs. So arrival order is clear: the sequence number decides who was first, not the thread that got a lock. It is faster because matching takes only microseconds. In multi-threaded designs the cost is waiting for locks, cores passing memory back and forth, and switching between threads. You grow by splitting books across threads, never by sharing one book. See [Tier 3 of the interview bank](#fin-interview-tier3).
+It is fairer because one thread reads one sequenced stream of inputs. So arrival order is clear: the sequence number decides who was first, not the thread that got a lock. It is faster because matching takes only microseconds.
+
+In multi-threaded designs the cost is waiting for locks, cores passing memory back and forth, and switching between threads. You grow by splitting books across threads, never by sharing one book. See [Tier 3 of the interview bank](#fin-interview-tier3).
 
 **Q2. Walk me through a limit buy that partly crosses the book.**
 
-It takes the best ask first. It then moves up price levels while the price is at or below its limit. At each level it fills the queue in arrival order, and each fill is at the waiting order's price. The rest waits at its limit price, at the back of that level's queue, if its time in force allows. IOC cancels the rest. FOK would have refused the whole order at the start. On NPKIND's book, 1,000 at $41.25 fills 800 for $32,997.00, and 200 wait as the new best bid.
+It takes the best ask first. It then moves up price levels while the price is at or below its limit. At each level it fills the queue in arrival order, and each fill is at the waiting order's price.
+
+The rest waits at its limit price, at the back of that level's queue, if its time in force allows. IOC cancels the rest. FOK would have refused the whole order at the start.
+
+On NPKIND's book, 1,000 at $41.25 fills 800 for $32,997.00, and 200 wait as the new best bid.
 
 **Q3. How do you make a matching engine recoverable and provably correct?**
 
-Give every input a sequence number. Journal and copy it before matching. Keep the matcher deterministic: no clocks, random values, floating point or I/O inside. Then you can rebuild the book by replaying the journal. A hot standby can run in step with the main engine. A nightly replay can prove the day's trades by comparing output hashes. A priority checker on the replay proves that no order was skipped.
+Give every input a sequence number. Journal and copy it before matching. Keep the matcher deterministic: no clocks, random values, floating point or I/O inside.
+
+Then you can rebuild the book by replaying the journal. A hot standby can run in step with the main engine. A nightly replay can prove the day's trades by comparing output hashes.
+
+A priority checker on the replay proves that no order was skipped.
 
 **Q4. Where does a cloud like Azure fit for low-latency trading?**
 
-To be honest, the cloud does not host the speed race. Firms that compete on speed put servers in exchange data centres. Some venues do not race, such as an internal crossing engine tied to the NBBO. They need steady delay more than the lowest delay. A sensible design is: dedicated VMs with local NVMe and accelerated networking in a proximity placement group. Put a hot standby next to them, and a warm DR copy rebuilt from an archived journal. Everything around the engine stays cloud-native. [Tier 2 of the interview bank](#fin-interview-tier2) covers the OMS side.
+To be honest, the cloud does not host the speed race. Firms that compete on speed put servers in exchange data centres. Some venues do not race, such as an internal crossing engine tied to the NBBO.
+
+They need steady delay more than the lowest delay. A sensible design is: dedicated VMs with local NVMe and accelerated networking in a proximity placement group. Put a hot standby next to them, and a warm DR copy rebuilt from an archived journal.
+
+Everything around the engine stays cloud-native. [Tier 2 of the interview bank](#fin-interview-tier2) covers the OMS side.
 
 ## Check your understanding
 

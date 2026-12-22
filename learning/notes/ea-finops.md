@@ -125,7 +125,11 @@ This section explains the routine step by step: who owns what, how to share cost
 
 **In plain English:** FinOps is a routine. It shows everyone who spends cloud money what they spent and what it bought. Then engineering, finance and product decide together what is worth paying for.
 
-Imagine a large shared house. Twenty-two housemates each have a credit card. All the cards use **one** shared account. Only the person who pays at the end of the month sees the statement. Some housemates leave the heating on all day. One has six streaming services. Another buys food in large amounts to save money, and half of it goes bad.
+Imagine a large shared house. Twenty-two housemates each have a credit card. All the cards use **one** shared account.
+
+Only the person who pays at the end of the month sees the statement. Some housemates leave the heating on all day. One has six streaming services.
+
+Another buys food in large amounts to save money, and half of it goes bad.
 
 You could fix this in three ways:
 
@@ -221,7 +225,11 @@ The idea is simple. FinOps started with cloud bills. The same discipline also wo
 
 The exact domain and capability names have changed between versions. So check the current framework instead of learning a list by heart.
 
-**The everyday example:** a gym training plan. It lists everything you could train, grouped by goal. Nobody does every exercise every week. You pick what your body needs now. The difference: a gym plan is only yours. A FinOps framework gives shared words. Its value is that Kamini and the platform team mean the same thing by "allocation" (splitting costs to owners).
+**The everyday example:** a gym training plan. It lists everything you could train, grouped by goal. Nobody does every exercise every week.
+
+You pick what your body needs now. The difference: a gym plan is only yours. A FinOps framework gives shared words.
+
+Its value is that Kamini and the platform team mean the same thing by "allocation" (splitting costs to owners).
 
 ```mermaid
 mindmap
@@ -288,7 +296,9 @@ FinOps fails when "everyone is responsible", because that means nobody is. The F
 
 <details><summary>Answer</summary>
 
-Gayatri, as Product. The table gives Product the decision on whether a feature is worth its cost. Nitin's team owns how efficiently it is built. So their job is to give her an honest unit cost and any cheaper design. The trade-off may be big enough to move the company's cloud cost target. Then it goes to leadership: Sushant, or Anirudh.
+Gayatri, as Product. The table gives Product the decision on whether a feature is worth its cost. Nitin's team owns how efficiently it is built.
+
+So their job is to give her an honest unit cost and any cheaper design. The trade-off may be big enough to move the company's cloud cost target. Then it goes to leadership: Sushant, or Anirudh.
 
 </details>
 
@@ -561,7 +571,11 @@ This is NexaCorp's rule, agreed by Vandana, Kamini and Sushant:
 
 **In plain English:** budgets set the limit. Forecasts warn you before you reach it. Anomaly alerts catch sudden jumps. Each warning should reach the person who can act, fast enough to matter.
 
-**The everyday example:** a car dashboard. The fuel gauge shows how far you can go (forecast). The low-fuel light says you are nearly empty (actual spend). The engine warning light says something is wrong right now (anomaly). The difference: a car's lights are instant. Cost data can arrive a day late. So a cost alert is more like a letter from the garage.
+**The everyday example:** a car dashboard. The fuel gauge shows how far you can go (forecast). The low-fuel light says you are nearly empty (actual spend).
+
+The engine warning light says something is wrong right now (anomaly). The difference: a car's lights are instant. Cost data can arrive a day late.
+
+So a cost alert is more like a letter from the garage.
 
 A budget alert that only comes at month-end is too late. It only explains what already happened. You want three different signals, each sent to a different person:
 
@@ -608,7 +622,9 @@ Real forecasts give more weight to recent days and patterns. So check how your t
 
 <details><summary>Answer</summary>
 
-More than 3× expected is **S1** (the most urgent level). It needs a response in 4 hours from the team's on-call and Vandana. After acknowledging, they find the resource and the meter (what is being charged). If spend is still going up, they **contain** it with a technical limit, such as the API Management quota on the pilot's route. The weekend war story shows why the alert goes to on-call, not to a shared mailbox.
+More than 3× expected is **S1** (the most urgent level). It needs a response in 4 hours from the team's on-call and Vandana. After acknowledging, they find the resource and the meter (what is being charged).
+
+If spend is still going up, they **contain** it with a technical limit, such as the API Management quota on the pilot's route. The weekend war story shows why the alert goes to on-call, not to a shared mailbox.
 
 </details>
 
@@ -712,7 +728,9 @@ flowchart TD
 
 #### Right-sizing
 
-Most resources got their size from a guess on day one. Azure Advisor points out VMs and databases that are used very little. A useful rule: size to the **measured peak plus some spare room**, not to the largest load you can imagine. NexaCorp's policy-admin SQL databases ran below 20% of their paid capacity for six months. Halving them made no difference to latency (response time).
+Most resources got their size from a guess on day one. Azure Advisor points out VMs and databases that are used very little. A useful rule: size to the **measured peak plus some spare room**, not to the largest load you can imagine.
+
+NexaCorp's policy-admin SQL databases ran below 20% of their paid capacity for six months. Halving them made no difference to latency (response time).
 
 > **Watch out!** Right-size on the **peak**, not the average. A database may average 15% CPU but reach 85% during month-end billing runs. You cannot halve it. Look at a few months of data, including month-end, before you cut.
 
@@ -724,7 +742,9 @@ Autoscale turns a fixed cost into a cost that changes with use. Add instances on
 
 #### Serverless vs always-on vs committed
 
-Serverless means compute that runs only when needed, such as Azure Functions on a consumption-based plan, or Container Apps scaling to zero. It is cheapest when load is **spiky or low**. Always-on compute with a commitment is cheapest when load is **steady and high**. There is a break-even point between them, and it moves as volume grows.
+Serverless means compute that runs only when needed, such as Azure Functions on a consumption-based plan, or Container Apps scaling to zero. It is cheapest when load is **spiky or low**. Always-on compute with a commitment is cheapest when load is **steady and high**.
+
+There is a break-even point between them, and it moves as volume grows.
 
 - NexaCorp's quote engine has bursts in UK business hours and almost nothing at night. Serverless suits it well.
 - The payments core runs a steady load all day. So committed AKS capacity wins.
@@ -733,7 +753,9 @@ Serverless means compute that runs only when needed, such as Azure Functions on 
 
 #### Storage tiers and lifecycle
 
-Azure Blob Storage has access tiers: hot, cool, cold and archive. Cheaper tiers cost less to store but more to read. Archive also makes you wait to get data back. NexaCorp keeps policy documents for seven years because the regulator requires it. It reads almost none after year one. A **lifecycle rule** moves documents to cooler tiers as they get older, and to archive after a set time. It cut storage cost with no code change.
+Azure Blob Storage has access tiers: hot, cool, cold and archive. Cheaper tiers cost less to store but more to read. Archive also makes you wait to get data back.
+
+NexaCorp keeps policy documents for seven years because the regulator requires it. It reads almost none after year one. A **lifecycle rule** moves documents to cooler tiers as they get older, and to archive after a set time. It cut storage cost with no code change.
 
 > 🔗 **Deep dive:** For a worked lifecycle rule, see [System Design · Ch 10 · Blobs, search and data pipelines — A lifecycle rule](#sd-data-pipelines/h-a-lifecycle-rule). For storage tiers at very large scale, see [System Design · Case 5 · Video upload and streaming — Deep dive 6 · Storage tiering and retention: taming 255 PB](#sd-case-video/h-deep-dive-6-storage-tiering-and-retention-taming-255-pb).
 
@@ -1306,7 +1328,9 @@ Commit to the **floor** of usage, not the average or the peak. Track **utilisati
 
 **Q4. How do you stop FinOps becoming an architecture bottleneck?**
 
-Make guardrails automatic: tag policies, budgets, spending limits and scale limits. Keep human approval for commitments and unusually large new spend. Add a short cost section to the ADR template instead of a separate cost review. Give teams their own data so they optimise without being asked. Judge the FinOps team by better unit costs and allocation coverage, not by how many things it blocked.
+Make guardrails automatic: tag policies, budgets, spending limits and scale limits. Keep human approval for commitments and unusually large new spend. Add a short cost section to the ADR template instead of a separate cost review.
+
+Give teams their own data so they optimise without being asked. Judge the FinOps team by better unit costs and allocation coverage, not by how many things it blocked.
 
 **Q5. Where does an enterprise architect add the most value in FinOps?**
 

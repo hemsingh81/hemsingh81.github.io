@@ -170,11 +170,15 @@ On Wednesday morning, Mukesh Padhye shows his monitoring dashboard on the big sc
 
 Sunil, at the back of the room, now has sixty-three tickets.
 
-Both of them are right. Mukesh's dashboards measure the usual failures of web services: errors, timeouts and slowness. An LLM app can fail in a new way. It returns HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Sunil's inbox shows the quality problem.
+Both of them are right. Mukesh's dashboards measure the usual failures of web services: errors, timeouts and slowness. An LLM app can fail in a new way.
+
+It returns HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Sunil's inbox shows the quality problem.
 
 Vasudha Pendse is VP Engineering and head of the AI platform. She asks the question that starts every chapter of this track: "Is it good?"
 
-Nobody can answer with a number. There is no labelled test set (cases marked with correct answers). There is no baseline (starting score to compare with). There is no score. The best answer anyone gives is "It is mostly good". "Mostly" is not enough for a product that tells people what they can do with their money.
+Nobody can answer with a number. There is no labelled test set (cases marked with correct answers). There is no baseline (starting score to compare with).
+
+There is no score. The best answer anyone gives is "It is mostly good". "Mostly" is not enough for a product that tells people what they can do with their money.
 
 ### Thursday, 16:00: "Can we turn on the agent?"
 
@@ -182,7 +186,9 @@ On Thursday afternoon, Shantanu Gokarn, the CEO, joins the short daily meeting. 
 
 "Can we turn on the agent for everyone?" he asks.
 
-Nobody speaks. Pulse Agent uses the same untested prompts and retriever as Pulse Assist. It also has tools that move money. Archana Wagle leads security and the red team (the people who attack the system to test it). She says what everyone is thinking: "The assistant cannot even agree with itself about a dispute time limit. I do not want the agent *filing* disputes yet."
+Nobody speaks. Pulse Agent uses the same untested prompts and retriever as Pulse Assist. It also has tools that move money.
+
+Archana Wagle leads security and the red team (the people who attack the system to test it). She says what everyone is thinking: "The assistant cannot even agree with itself about a dispute time limit. I do not want the agent *filing* disputes yet."
 
 You give Shantanu the honest answer. "Not until we can measure it. Give us a golden set, a gate and a trace for every answer. Then we will turn it on with numbers, not hope."
 

@@ -68,9 +68,13 @@ This story shows features that were each built correctly but were risky together
 
 ### Month 4, Thursday 17:20: "We ship on Monday"
 
-It is 17:20 and the office is emptying. The big screen by the payments team shows the launch checklist for Monday. It has eleven green ticks: load test passed, feature flag created, runbook written, support briefed. Row twelve says "Threat model: link", and the cell next to it is empty. Nobody has noticed, because nobody reads row twelve.
+It is 17:20 and the office is emptying. The big screen by the payments team shows the launch checklist for Monday. It has eleven green ticks: load test passed, feature flag created, runbook written, support briefed.
 
-Instant payouts is the feature VaultPay's merchants ask for most. Today, merchants wait two working days for their balance to reach their bank. With instant payouts, they tap a button and the money arrives in seconds. It goes over Faster Payments, through a payout partner, for a 1% fee. Sales has three large company prospects who require it. Brijesh Talwar, the CEO, has promised one of them a live demo next Wednesday.
+Row twelve says "Threat model: link", and the cell next to it is empty. Nobody has noticed, because nobody reads row twelve.
+
+Instant payouts is the feature VaultPay's merchants ask for most. Today, merchants wait two working days for their balance to reach their bank. With instant payouts, they tap a button and the money arrives in seconds.
+
+It goes over Faster Payments, through a payout partner, for a 1% fee. Sales has three large company prospects who require it. Brijesh Talwar, the CEO, has promised one of them a live demo next Wednesday.
 
 Revati Dixit's API team has built it in five weeks. The code is reviewed, the tests pass, and the launch is in the release calendar for Monday. On Thursday evening, Mukund Saran, the CISO, asks one question in the release channel: "Where is the threat model?"
 
@@ -114,7 +118,11 @@ This section walks through the method on VaultPay's instant payouts, from scope 
 
 ### What threat modelling is, in plain English
 
-Think of a house you are going to build. Before the walls go up, you go through the plans with a locksmith. They do not look at the bricks. They look at the *doors and windows*. Where can someone get in, what would they want, and what stops them? Examples are a back door hidden from the street, a garage that opens into the kitchen, a key under the mat. Moving a door on paper costs nothing. Moving it after the house is built costs a lot.
+Think of a house you are going to build. Before the walls go up, you go through the plans with a locksmith. They do not look at the bricks.
+
+They look at the *doors and windows*. Where can someone get in, what would they want, and what stops them? Examples are a back door hidden from the street, a garage that opens into the kitchen, a key under the mat.
+
+Moving a door on paper costs nothing. Moving it after the house is built costs a lot.
 
 A threat model is that check for software:
 
@@ -297,7 +305,9 @@ flowchart LR
 
 **The everyday analogy:** a hospital floor plan with the badge-controlled doors marked in red. Corridors are data flows, wards are processes, the pharmacy store is a data store, and every red door is a trust boundary where someone must check who comes through. The picture has a limit: a floor plan shows space, not time. A DFD will not tell you that the webhook can arrive before the payout row is saved. The sequence walk in the next section is for that.
 
-**A worked example: the arrow nobody drew.** The design document showed the payout adapter talking to the partner. While drawing, Keshav asked: "Where does the adapter get its client certificate?" That added DF13, the read from Key Vault. The question "who else can read that key?" became T12. One arrow gave one threat, in under a minute.
+**A worked example: the arrow nobody drew.** The design document showed the payout adapter talking to the partner. While drawing, Keshav asked: "Where does the adapter get its client certificate?" That added DF13, the read from Key Vault.
+
+The question "who else can read that key?" became T12. One arrow gave one threat, in under a minute.
 
 **Edge cases and exceptions:**
 
@@ -360,7 +370,9 @@ mindmap
 | Data store | | ✓ | ✓ (if it holds logs) | ✓ | ✓ | |
 | Data flow | | ✓ | | ✓ | ✓ | |
 
-So for the **Payouts API** (a process) you ask all six. For the **queue** (a data store) you ask about tampering, disclosure and denial of service. For **DF9** (the webhook flow) you ask about tampering, disclosure and denial of service *while the data travels*. You ask about spoofing on the **Webhook receiver** process that accepts it.
+So for the **Payouts API** (a process) you ask all six. For the **queue** (a data store) you ask about tampering, disclosure and denial of service. For **DF9** (the webhook flow) you ask about tampering, disclosure and denial of service *while the data travels*.
+
+You ask about spoofing on the **Webhook receiver** process that accepts it.
 
 The facilitator's questions, one for each letter:
 
@@ -395,7 +407,9 @@ The facilitator's questions, one for each letter:
 
 ### Walking a flow: where the threats sit
 
-DFDs show structure. For the most important flow, it also helps to draw the sequence and mark threats at the exact step. It is like following one parcel through a sorting office with a stopwatch. The floor plan shows where the belts are. Only the walk shows the moment the parcel sits alone on a trolley. Here is the payout request, with the threat IDs from the full model below:
+DFDs show structure. For the most important flow, it also helps to draw the sequence and mark threats at the exact step. It is like following one parcel through a sorting office with a stopwatch.
+
+The floor plan shows where the belts are. Only the walk shows the moment the parcel sits alone on a trolley. Here is the payout request, with the threat IDs from the full model below:
 
 ```mermaid
 sequenceDiagram
@@ -512,7 +526,9 @@ flowchart TB
   C --> C3
 ```
 
-Attack trees are good at showing **where one protection breaks a whole branch**. On the "take over a real merchant" branch, all three steps are needed (AND). A 24-hour waiting time on new bank accounts breaks step A3 for most attacks. So it protects the whole branch, even if phishing still works. That is why VaultPay chose it, instead of trying to make phishing impossible.
+Attack trees are good at showing **where one protection breaks a whole branch**. On the "take over a real merchant" branch, all three steps are needed (AND). A 24-hour waiting time on new bank accounts breaks step A3 for most attacks.
+
+So it protects the whole branch, even if phishing still works. That is why VaultPay chose it, instead of trying to make phishing impossible.
 
 On the "make VaultPay pay twice" branch, any one child is enough (OR). So you must close *every* leaf (end point). One missing fix leaves the branch open.
 
@@ -584,7 +600,9 @@ quadrantChart
 - **Reproducibility and exploitability overlap**, so the same thing is counted twice.
 - **Averaging hides the extremes.** A threat with very bad damage and low reproducibility averages out to "medium".
 
-Adam Shostack reports that Microsoft's own SDL (Security Development Lifecycle) stopped using DREAD in the late 2000s. Likelihood × impact is also a matter of opinion, but there is less of it. It fits straight into a risk register. And the talk it forces ("why do you think that is a 4?") is the useful part.
+Adam Shostack reports that Microsoft's own SDL (Security Development Lifecycle) stopped using DREAD in the late 2000s. Likelihood × impact is also a matter of opinion, but there is less of it. It fits straight into a risk register.
+
+And the talk it forces ("why do you think that is a 4?") is the useful part.
 
 **What about CVSS?** CVSS scores **vulnerabilities** that exist in released software. Threat modelling is about **design threats**, which may never become vulnerabilities if you fix the design. Use CVSS for your pen test findings in [Chapter 7](#sec-owasp-web-api). Use likelihood × impact for your design.
 
@@ -705,7 +723,9 @@ In practice you combine them. VaultPay ran STRIDE per element on the whole featu
 
 **The everyday analogy:** a toolbox. STRIDE is the screwdriver you use every day. LINDDUN is the tool you take out to find pipes before you drill. PASTA is the surveyor you hire before you buy a building. Most jobs need the screwdriver and one other tool.
 
-**A worked example: the 15-minute LINDDUN pass.** For a sole trader (a one-person business), an account name is often a person's name. So the bank details store holds personal data. Checking the store with LINDDUN's privacy categories (check [linddun.org](https://linddun.org/) for the current list) found one thing STRIDE had not. Every ops user could see full account numbers in the admin console. Now they are hidden by default. "Reveal" needs a reason and is logged.
+**A worked example: the 15-minute LINDDUN pass.** For a sole trader (a one-person business), an account name is often a person's name. So the bank details store holds personal data. Checking the store with LINDDUN's privacy categories (check [linddun.org](https://linddun.org/) for the current list) found one thing STRIDE had not.
+
+Every ops user could see full account numbers in the admin console. Now they are hidden by default. "Reveal" needs a reason and is logged.
 
 > **Boundary check:** PASTA has seven stages, takes days and suits a risk study for a whole business, not a sprint. And no method replaces the builder in the room. A method gives you questions, not knowledge of the system.
 
@@ -1211,7 +1231,9 @@ Use its output as a list of questions for the session, never as the model itself
 
 ### Mitigation T01: step-up in the BFF
 
-The BFF holds the merchant's session and ID token (tokens never reach the browser, as in [Chapter 2](#sec-oauth-flows)). Before a payout or a bank account change, it checks how long ago the merchant signed in. If it was too long ago, it sends them back through sign-in with `max_age`. Then the identity provider authenticates them again, including MFA. Check in the current docs whether Conditional Access authentication context is available in your External ID tenant. This method works either way.
+The BFF holds the merchant's session and ID token (tokens never reach the browser, as in [Chapter 2](#sec-oauth-flows)). Before a payout or a bank account change, it checks how long ago the merchant signed in.
+
+If it was too long ago, it sends them back through sign-in with `max_age`. Then the identity provider authenticates them again, including MFA. Check in the current docs whether Conditional Access authentication context is available in your External ID tenant. This method works either way.
 
 ```csharp
 using System.Security.Claims;
@@ -1440,7 +1462,9 @@ These stories show what a threat model can catch, and how the practice can fail.
 
 ### The BOLA that a threat model would have asked about
 
-Back in week 1, before this track's story starts, the invoices API let one merchant read another's invoices by changing an ID. In this chapter's terms, that is T05 and T11. Revati's team had a design document, a code review and passing tests. Nobody had asked the **I** question at the invoices process: "Can one tenant see another tenant's data here?"
+Back in week 1, before this track's story starts, the invoices API let one merchant read another's invoices by changing an ID. In this chapter's terms, that is T05 and T11. Revati's team had a design document, a code review and passing tests.
+
+Nobody had asked the **I** question at the invoices process: "Can one tenant see another tenant's data here?"
 
 In month 4 you ran a threat model on the invoices API after the fact. That question was the third one asked, and the answer was clear in seconds. Revati said it best: "We were not missing skill. We were missing the question." That is why VaultPay's prompt cards put access across tenants under **I** and **E** for every process that takes an ID.
 
@@ -1448,15 +1472,21 @@ In month 4 you ran a threat model on the invoices API after the fact. That quest
 
 ### The 140-threat document
 
-Before joining VaultPay, Mukund had seen a large retailer's threat modelling programme fail. A consulting company ran a three-day workshop for each system. It delivered a 40-page document with 140 threats per system, mostly made by a tool and sorted in a hurry. The documents went into a SharePoint library. A year later, an auditor asked how many of the Highs had been fixed. Nobody knew, because none had owners or tickets, and half no longer matched the architecture.
+Before joining VaultPay, Mukund had seen a large retailer's threat modelling programme fail. A consulting company ran a three-day workshop for each system. It delivered a 40-page document with 140 threats per system, mostly made by a tool and sorted in a hurry.
+
+The documents went into a SharePoint library. A year later, an auditor asked how many of the Highs had been fixed. Nobody knew, because none had owners or tickets, and half no longer matched the architecture.
 
 The programme was stopped as "too expensive for the value". Mukund brought this lesson to VaultPay: **the unit of threat modelling is the mitigation with an owner, not the number of threats.** A session that produces five fixes with owners has done its job. A document with 140 threats and no owners has not.
 
 ### The webhook probe
 
-Three weeks after launch, Keshav notices a sudden group of failed TLS connections in the Application Gateway logs for the webhook listener. There were a few thousand in an hour, from a few IPs, with no client certificate. An automatic scanner had found the host name. It was trying common webhook paths with JSON bodies that looked like events from popular payment providers.
+Three weeks after launch, Keshav notices a sudden group of failed TLS connections in the Application Gateway logs for the webhook listener. There were a few thousand in an hour, from a few IPs, with no client certificate.
 
-Before the threat model, that endpoint accepted any well-formed JSON, and a "failed" status started an automatic retry. After it, the scanner never got past the TLS connection. Nobody can say for sure that the scanner would have found the auto-retry. But T02's fix took two days of work. The other way was to find out at great cost.
+An automatic scanner had found the host name. It was trying common webhook paths with JSON bodies that looked like events from popular payment providers.
+
+Before the threat model, that endpoint accepted any well-formed JSON, and a "failed" status started an automatic retry. After it, the scanner never got past the TLS connection. Nobody can say for sure that the scanner would have found the auto-retry.
+
+But T02's fix took two days of work. The other way was to find out at great cost.
 
 > **War story:** The most useful sentence in a threat modelling session often comes from the product manager, not the engineers. At VaultPay, it was "Wait, can they really change the bank account and pay out in the same minute?" Engineers had built both features correctly, in different sprints, for different reasons. Only the person who knew what a fraudster *wanted* saw the two together.
 
@@ -1475,13 +1505,19 @@ STRIDE is a memory word for six kinds of threat. Each one breaks a security prop
 - Denial of service (availability);
 - Elevation of privilege (authorisation).
 
-In practice you draw a data-flow diagram with trust boundaries, then apply STRIDE per element. External entities get S and R. Processes get all six. Data stores get T, I, D (and R if they hold logs). Data flows get T, I, D. You look hardest at flows that cross trust boundaries. A strong answer says that STRIDE finds kinds of threat, and you still need scoring, owners and follow-up.
+In practice you draw a data-flow diagram with trust boundaries, then apply STRIDE per element. External entities get S and R. Processes get all six.
+
+Data stores get T, I, D (and R if they hold logs). Data flows get T, I, D. You look hardest at flows that cross trust boundaries.
+
+A strong answer says that STRIDE finds kinds of threat, and you still need scoring, owners and follow-up.
 
 **Q2. How would you run a threat-modelling session for a new feature with a team that's never done one?**
 
 Keep it to 60 minutes and five to seven people: a facilitator, the builders, someone from identity and platform, product, and a scribe.
 
-Use the four questions: what are we working on, what can go wrong, what will we do about it, did we do a good job. Draw a DFD together on a whiteboard in 15 minutes. Walk STRIDE per element for 25. Score and give owners in the last 15. No designing fixes while looking for problems, and no blame.
+Use the four questions: what are we working on, what can go wrong, what will we do about it, did we do a good job. Draw a DFD together on a whiteboard in 15 minutes.
+
+Walk STRIDE per element for 25. Score and give owners in the last 15. No designing fixes while looking for problems, and no blame.
 
 Use a whiteboard, not a tool, for the first session. The output is a short list of mitigations with owners, launch blockers, and accepted risks signed off by a risk owner.
 
@@ -1507,7 +1543,9 @@ The threats:
 - denial of service (flooding);
 - the business logic threat of acting on a false status, such as retrying a payout that really succeeded.
 
-Mitigate with mTLS, or at least a signed payload (HMAC over time stamp and body, compared in constant time). Add a time stamp limit and removal of repeated event IDs against replay. Add rate limits and body size limits. Most important: treat the webhook as a notification. Fetch the status again from the partner's API before acting, and never retry money movement automatically without checking the ledger.
+Mitigate with mTLS, or at least a signed payload (HMAC over time stamp and body, compared in constant time). Add a time stamp limit and removal of repeated event IDs against replay. Add rate limits and body size limits.
+
+Most important: treat the webhook as a notification. Fetch the status again from the partner's API before acting, and never retry money movement automatically without checking the ledger.
 
 ## Check your understanding
 

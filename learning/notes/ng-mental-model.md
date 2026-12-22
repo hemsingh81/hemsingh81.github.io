@@ -929,7 +929,9 @@ This section compares the new way with the old way. For each choice, you'll see 
 
 (Commands for other frameworks change. Check their official docs.)
 
-None of these is "better" in every case. React gives a very good core and freedom to choose the rest. Angular gives the full set, and everything works the same way. QuickCart has a .NET backend team that likes one way of doing things, many future developers and a long-life admin app full of forms. So the platform wins.
+None of these is "better" in every case. React gives a very good core and freedom to choose the rest. Angular gives the full set, and everything works the same way.
+
+QuickCart has a .NET backend team that likes one way of doing things, many future developers and a long-life admin app full of forms. So the platform wins.
 
 > **Mini-challenge:** A partner team has a two-year-old Angular app: NgModules, `strict: false`, the webpack builder and a `shared/` folder. They have two days of budget. Which change do you make first, and why?
 
@@ -1280,7 +1282,9 @@ Look at `@if (p.kind === 'simple')`. It **narrows** the type: inside that block,
 
 <details><summary>Answer</summary>
 
-No. `@if (price(); as money)` tests the `Money` **object**. An object counts as true even when its amount is 0. So the card shows a price of zero. If `startingPrice` returned a plain number, `@if` would treat 0 as false and hide a real price. Returning an object (or comparing with `!== undefined`) avoids this trap.
+No. `@if (price(); as money)` tests the `Money` **object**. An object counts as true even when its amount is 0.
+
+So the card shows a price of zero. If `startingPrice` returned a plain number, `@if` would treat 0 as false and hide a real price. Returning an object (or comparing with `!== undefined`) avoids this trap.
 
 </details>
 

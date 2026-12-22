@@ -173,7 +173,9 @@ export function CreatorSearch() {
 
 **Follow-up:** *Why not use `useDeferredValue` instead of a debounce?*
 
-**Answer:** They solve different problems. `useDeferredValue` lets React draw a slow list with a value that lags behind, while the input stays quick. But it does not reduce **network** calls: a fetch that depends on the delayed value still runs for almost every key press. Debounce the network, and delay the slow rendering. On Savita's cheap phone you might use both.
+**Answer:** They solve different problems. `useDeferredValue` lets React draw a slow list with a value that lags behind, while the input stays quick. But it does not reduce **network** calls: a fetch that depends on the delayed value still runs for almost every key press.
+
+Debounce the network, and delay the slow rendering. On Savita's cheap phone you might use both.
 
 **Follow-up:** *How would you test the race?*
 
@@ -246,7 +248,9 @@ export function DropCountdown({ endsAt, onExpire }: DropCountdownProps) {
 
 **Follow-up:** *Why is `useEffectEvent` better than adding `onExpire` to the dependencies?*
 
-**Answer:** If `onExpire` is an inline arrow function in the parent, it is new on every render. So the effect would stop and restart the interval on every parent render. `useEffectEvent` gives the effect a function that stays the same and always reads the newest props. So the effect depends only on what it really keeps in step with: `expired`.
+**Answer:** If `onExpire` is an inline arrow function in the parent, it is new on every render. So the effect would stop and restart the interval on every parent render. `useEffectEvent` gives the effect a function that stays the same and always reads the newest props.
+
+So the effect depends only on what it really keeps in step with: `expired`.
 
 **Follow-up:** *A grid shows 200 Drop countdowns. What changes?*
 
@@ -560,7 +564,9 @@ export function LikeButton({ postId, initial }: LikeButtonProps) {
 
 **Follow-up:** *Kunal taps the heart five times in a second. What happens?*
 
-**Answer:** Each tap sends the wanted final state, and `cancelQueries` stops a reload from replacing the optimistic value. If the order must be exact, TanStack Query v5 can run mutations with the same `scope` one after another (check the docs). On the server, a like means "this user is in the set of likers", not "add one to a counter".
+**Answer:** Each tap sends the wanted final state, and `cancelQueries` stops a reload from replacing the optimistic value. If the order must be exact, TanStack Query v5 can run mutations with the same `scope` one after another (check the docs).
+
+On the server, a like means "this user is in the set of likers", not "add one to a counter".
 
 **Follow-up:** *When should you NOT be optimistic?*
 
@@ -669,7 +675,9 @@ export function Modal({ open, onClose, title, children, appRootId = "root" }: Mo
 
 **Follow-up:** *Why a portal, and what can surprise you?*
 
-**Answer:** A portal gets out of the parents' `overflow: hidden`, transforms and stacking contexts. These would otherwise cut off the pop-up or hide it under other layers. The surprise: React events **move up through the React tree**, not the DOM tree. So a click inside the pop-up still reaches an `onClick` on the component that rendered it, although the DOM elements are under `body`.
+**Answer:** A portal gets out of the parents' `overflow: hidden`, transforms and stacking contexts. These would otherwise cut off the pop-up or hide it under other layers. The surprise: React events **move up through the React tree**, not the DOM tree.
+
+So a click inside the pop-up still reaches an `onClick` on the component that rendered it, although the DOM elements are under `body`.
 
 **Follow-up:** *How do you test it?*
 
@@ -1410,7 +1418,9 @@ Frontend system design is not backend design with a browser added on top. Interv
 - Keep the message box separate, so typing never waits for the list.
 - Treat the stream as a *sample of a broadcast*, not a chat where every message must arrive.
 
-**1 · Requirements.** A fast stream with slow mode (one message every 10 seconds), marked messages from the creator and moderators, deletes and one pinned message. Typing INP under 200 ms on cheap phones, unstable networks, and Hindi, Spanish and Japanese text. Not included: every viewer seeing every message. The server sends only a **sample** ([the chat case study](#sd-case-chat) explains the backend).
+**1 · Requirements.** A fast stream with slow mode (one message every 10 seconds), marked messages from the creator and moderators, deletes and one pinned message. Typing INP under 200 ms on cheap phones, unstable networks, and Hindi, Spanish and Japanese text.
+
+Not included: every viewer seeing every message. The server sends only a **sample** ([the chat case study](#sd-case-chat) explains the backend).
 
 **2 · Architecture.**
 
@@ -1452,7 +1462,9 @@ type ChatEvent =
 
 The store keeps a ring buffer (a fixed-size list that drops the oldest) of 300 messages. Each update publishes a new array that never changes, as the snapshot. The text in the message box stays local state.
 
-**4 · Interfaces.** Get a short-lived ticket with the session cookie, and send it in the first message of the socket, not in the URL, so it never appears in logs. Events carry a `seq` (sequence number). Sending is a `POST` with a `clientMessageId`, so a retry never posts twice. After reconnecting, continue after the last `seq`, or jump to live.
+**4 · Interfaces.** Get a short-lived ticket with the session cookie, and send it in the first message of the socket, not in the URL, so it never appears in logs. Events carry a `seq` (sequence number).
+
+Sending is a `POST` with a `clientMessageId`, so a retry never posts twice. After reconnecting, continue after the last `seq`, or jump to live.
 
 **5 · Performance.** Send groups of updates in a transition, so typing stays urgent. Keep at most about 150 rows in the DOM and virtualise, with memoised rows (React Compiler does this). Scroll automatically only when the reader is near the bottom. If not, show "48 new messages ↓". Stop rendering in hidden tabs.
 
@@ -1468,7 +1480,9 @@ The store keeps a ring buffer (a fixed-size list that drops the oldest) of 300 m
 
 **Follow-up:** *Savita loses signal for 30 seconds. What does she see, and what happens on reconnect?*
 
-**Answer:** A "Reconnecting…" message over a chat that she can still read, with her waiting messages marked "Not sent, tap to retry". Reconnect with exponential backoff (wait longer each time) **and jitter** (a random extra wait), so two million browsers do not return in the same second ([System Design, Chapter 8](#sd-resilience)). Then continue from the last `seq`, or skip to live.
+**Answer:** A "Reconnecting…" message over a chat that she can still read, with her waiting messages marked "Not sent, tap to retry". Reconnect with exponential backoff (wait longer each time) **and jitter** (a random extra wait), so two million browsers do not return in the same second ([System Design, Chapter 8](#sd-resilience)).
+
+Then continue from the last `seq`, or skip to live.
 
 **Follow-up:** *INP on the composer is 700 ms during the Drop. Where do you look?*
 
@@ -1585,7 +1599,9 @@ flowchart TB
 
 **4 · Interfaces.** `GET /v1/feed?cursor={opaque}&limit=20` returns `{ items, nextCursor }`. A count of new posts, checked regularly or pushed, controls the button. Likes are a `PUT` or `DELETE` that is safe to repeat.
 
-**5 · Performance.** Render page 1 on the server and load only the first video poster early. Give images and videos a fixed size (no layout shift), load about two screens early, limit memory with `maxPages` and virtualisation, and unload videos that are off screen. Keep cards as Server Components, with `"use client"` only on the like button and the video player.
+**5 · Performance.** Render page 1 on the server and load only the first video poster early. Give images and videos a fixed size (no layout shift), load about two screens early, limit memory with `maxPages` and virtualisation, and unload videos that are off screen.
+
+Keep cards as Server Components, with `"use client"` only on the like button and the video player.
 
 **6 · Accessibility.** The ARIA feed pattern (as in Drill 7), a "Load more" backup, captions, visible pause controls, and automatic video that respects `prefers-reduced-motion`.
 
@@ -1595,11 +1611,15 @@ flowchart TB
 
 **Follow-up:** *Kunal likes a post in the feed, opens it, unlikes it in the detail view and goes back. How does the feed stay correct?*
 
-**Answer:** Both views read one query cache. The mutation updates the detail key, changes the item in every cached feed page with `setQueriesData`, and invalidates when the request ends. So the feed shows the right state at once when he returns. Another choice is a normalised store (each item stored once), when many views share many items.
+**Answer:** Both views read one query cache. The mutation updates the detail key, changes the item in every cached feed page with `setQueriesData`, and invalidates when the request ends. So the feed shows the right state at once when he returns.
+
+Another choice is a normalised store (each item stored once), when many views share many items.
 
 **Follow-up:** *Back navigation loses the scroll position. Fix it.*
 
-**Answer:** Keep the infinite query cached (a long enough `gcTime`), so the same pages show at once. Save the scroll position, or the ID of the first visible item, for each history entry in `sessionStorage`. Restore it after the first render (the virtualiser's starting position helps). Loading again from page 1 would make the position point at different content.
+**Answer:** Keep the infinite query cached (a long enough `gcTime`), so the same pages show at once. Save the scroll position, or the ID of the first visible item, for each history entry in `sessionStorage`.
+
+Restore it after the first render (the virtualiser's starting position helps). Loading again from page 1 would make the position point at different content.
 
 **Follow-up:** *How do you show new posts without moving what Kunal is reading?*
 

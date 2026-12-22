@@ -51,7 +51,9 @@ On Azure: Blob Storage with user delegation SAS and block uploads, Event Grid, A
 
 This section shows three incidents in one week: a large upload, a slow search box and a late dashboard. Each one comes from data that outgrew the simple design.
 
-**18:52, a Tuesday in late October.** In the Pune office, the bandwidth (network traffic) graph on the big screen has shot straight up. Sid reads Anushka's latest story aloud from his phone, in a flat voice: "Third time. From zero. Is anyone at PulseStream awake?" Thirty million people have just read it. Ira keeps looking at the API dashboard. "Comments are at fourteen seconds," she says. "Why are *comments* slow because of *videos*?"
+**18:52, a Tuesday in late October.** In the Pune office, the bandwidth (network traffic) graph on the big screen has shot straight up. Sid reads Anushka's latest story aloud from his phone, in a flat voice: "Third time. From zero. Is anyone at PulseStream awake?" Thirty million people have just read it.
+
+Ira keeps looking at the API dashboard. "Comments are at fourteen seconds," she says. "Why are *comments* slow because of *videos*?"
 
 By Friday, search and analytics have the same question. You are now drawing three separate paths where there was only one.
 
@@ -114,7 +116,9 @@ This section has three parts, one for each problem: big files, search and data p
 - Blob Storage is the garage.
 - A **SAS token** is the parking ticket.
 
-Where the analogy is wrong: a parking attendant looks at the car and can refuse a lorry. A SAS is checked by a machine. It reads only what is written on the SAS: the path, the permissions and the expiry time. A rule that is not written there, such as "no bigger than 3 GB", is not checked.
+Where the analogy is wrong: a parking attendant looks at the car and can refuse a lorry. A SAS is checked by a machine. It reads only what is written on the SAS: the path, the permissions and the expiry time.
+
+A rule that is not written there, such as "no bigger than 3 GB", is not checked.
 
 > 🔗 **Deep dive:** For the general pattern, and other places it fits, see [Design Patterns · Ch 10 · Claim check, asynchronous request-reply and valet key — Pattern: Valet Key](#dp-claim-check-async/h-pattern-valet-key).
 
@@ -277,13 +281,17 @@ Protection features to turn on:
 
 #### Variants and delivery
 
-Viewers never download the raw file. Workers create **variants** (different versions): thumbnails, previews, and several video resolutions (quality levels) for adaptive streaming (the player picks the quality to suit the network). These are stored once and served through **Azure Front Door**. It keeps copies at edge locations close to viewers (see [Chapter 1](#sd-networking)). The full video pipeline, with transcoding and adaptive bitrate, is [Case study 5](#sd-case-video).
+Viewers never download the raw file. Workers create **variants** (different versions): thumbnails, previews, and several video resolutions (quality levels) for adaptive streaming (the player picks the quality to suit the network). These are stored once and served through **Azure Front Door**.
+
+It keeps copies at edge locations close to viewers (see [Chapter 1](#sd-networking)). The full video pipeline, with transcoding and adaptive bitrate, is [Case study 5](#sd-case-video).
 
 > **Mini-challenge:** Sid writes the first draft of the code that issues SAS URLs. It signs a URL for the whole `raw-uploads` container, with read, write and list permissions, valid for 24 hours, "so the app can resume tomorrow without asking again". It passes every test. What can a curious creator do with that URL, and what would you change?
 
 <details><summary>Answer</summary>
 
-They can list and download every other creator's raw uploads, including Drop videos that are not yet released. They can also replace them. They can do this for a whole day, from anywhere the URL leaks to: logs, screenshots, a support ticket. Instead, sign one blob path, create and write only, for 15 minutes. Resuming tomorrow is still easy. The app asks for a new SAS for the same `uploadId`, and the uncommitted blocks are still waiting.
+They can list and download every other creator's raw uploads, including Drop videos that are not yet released. They can also replace them. They can do this for a whole day, from anywhere the URL leaks to: logs, screenshots, a support ticket.
+
+Instead, sign one blob path, create and write only, for 15 minutes. Resuming tomorrow is still easy. The app asks for a new SAS for the same `uploadId`, and the uncommitted blocks are still waiting.
 
 </details>
 
@@ -416,7 +424,11 @@ No amount of repeating can go past k1 + 1 = 2.2. A creator who writes "sneakers"
 
 <details><summary>Answer</summary>
 
-Post 1 wins, by a very small amount. The terms, counts and IDF are the same, so only length normalisation is different. After analysis, post 1's title has four terms. Post 3's has five (`best`, `sneaker`, `run`, `2`, `minut`). So each match in post 1 counts a little more. With the 7-day freshness boost, post 3 gets extra points that post 1 is now too old for, and post 3 moves ahead. BM25 decides **what matches well**. Boosts decide **what the business wants first**.
+Post 1 wins, by a very small amount. The terms, counts and IDF are the same, so only length normalisation is different. After analysis, post 1's title has four terms.
+
+Post 3's has five (`best`, `sneaker`, `run`, `2`, `minut`). So each match in post 1 counts a little more. With the 7-day freshness boost, post 3 gets extra points that post 1 is now too old for, and post 3 moves ahead.
+
+BM25 decides **what matches well**. Boosts decide **what the business wants first**.
 
 </details>
 
@@ -456,7 +468,9 @@ An outbox is a table where you save "this changed" together with the change itse
 
 With either way, the index is **eventually consistent** (it catches up after a short delay). A new post may take a few seconds to appear in search. Design the screens for this: right after posting, show the post from the database, not from search.
 
-**Rebuilding an index without downtime:** never delete and recreate the live index. Build a **new** index, fill it and test it. Then switch users to it. Use an index **alias** (a fixed name that points to the real index) if your search service supports one (check the current status in Azure AI Search). Or use a setting in your app that names the active index.
+**Rebuilding an index without downtime:** never delete and recreate the live index. Build a **new** index, fill it and test it. Then switch users to it.
+
+Use an index **alias** (a fixed name that points to the real index) if your search service supports one (check the current status in Azure AI Search). Or use a setting in your app that names the active index.
 
 **The everyday analogy:** a library's catalogue. A new book goes on the shelf first. Later a librarian writes its catalogue card. For a few minutes the book exists but the catalogue cannot find it. Nobody panics, because the desk can still hand it to you. Where the analogy is wrong: in a library, a book is rarely changed and removed in the same second. In PulseStream this happens all day.
 
@@ -570,9 +584,13 @@ session   [ * * *  * ]   gap > 30 min   [ * *  * ]
 - **Event time:** when the thing really happened (the phone's time when Kunal tapped "add to cart").
 - **Processing time:** when your stream job saw it.
 
-These can be different, sometimes by a lot. Kunal's phone was in a metro tunnel. His events arrive **six minutes late**, all at once. If you count by processing time, his add-to-cart goes into the wrong minute. Counting by **event time** is correct. But then when is the 21:00–21:01 window **finished**? You cannot wait forever for late events.
+These can be different, sometimes by a lot. Kunal's phone was in a metro tunnel. His events arrive **six minutes late**, all at once.
 
-A **watermark** is the stream job saying: "I believe I have now seen everything up to time T." It usually stays behind the newest event time by an **allowed lateness**, for example 2 minutes. When the watermark passes 21:01, the window closes and its result is sent out. Events that arrive after that are **late**. You choose what to do with them: drop them, move their time into the current window, or update the result you already sent.
+If you count by processing time, his add-to-cart goes into the wrong minute. Counting by **event time** is correct. But then when is the 21:00–21:01 window **finished**? You cannot wait forever for late events.
+
+A **watermark** is the stream job saying: "I believe I have now seen everything up to time T." It usually stays behind the newest event time by an **allowed lateness**, for example 2 minutes. When the watermark passes 21:01, the window closes and its result is sent out.
+
+Events that arrive after that are **late**. You choose what to do with them: drop them, move their time into the current window, or update the result you already sent.
 
 > **Watch out!** Event times come from phones, and phone clocks can be wrong (see [Chapter 9](#sd-coordination)). Limit values that are clearly impossible. Also record the time the server received the event, next to the phone's time.
 
@@ -606,13 +624,19 @@ The rule from [Messaging Ch 2](#messaging-delivery) applies: **at-least-once del
 
 <details><summary>Answer</summary>
 
-The engine kept its own **state** exactly once. Sending an email is an action outside the engine, and the replay did it again. Make the sink idempotent. Insert a "milestone reached" row with the key `dropId` plus milestone, with a unique constraint (a rule that blocks duplicates). Send the email only from that row (an outbox). During the replay, the second insert fails and does no harm.
+The engine kept its own **state** exactly once. Sending an email is an action outside the engine, and the replay did it again. Make the sink idempotent.
+
+Insert a "milestone reached" row with the key `dropId` plus milestone, with a unique constraint (a rule that blocks duplicates). Send the email only from that row (an outbox). During the replay, the second insert fails and does no harm.
 
 </details>
 
 #### Backfills and reprocessing
 
-Logic changes. Bugs happen. Keep raw events in the lake unchanged (immutable), split into folders by date (`/clickstream/date=…/hour=…`). Then you can calculate any day again. This is a backfill: filling in past data. Batch jobs should be **safe to run again**: write to a temporary place first, then swap it in. Then a second run replaces the results instead of adding duplicates.
+Logic changes. Bugs happen. Keep raw events in the lake unchanged (immutable), split into folders by date (`/clickstream/date=…/hour=…`).
+
+Then you can calculate any day again. This is a backfill: filling in past data. Batch jobs should be **safe to run again**: write to a temporary place first, then swap it in.
+
+Then a second run replaces the results instead of adding duplicates.
 
 ## Trade-offs and alternatives
 

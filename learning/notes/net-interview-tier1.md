@@ -206,7 +206,11 @@ object boxed = a;        // allocates on the heap: boxing
 
 **Interviewer follow-up:** *Is `string` a value type?*
 
-**Answer:** No. `string` is a reference type, but it behaves like a value. It is immutable. `==` and `Equals` compare the text, not the references. Assigning a string copies the reference. This is safe because nobody can change the characters. So "changing" a string in a loop creates a new string every time. That is why `StringBuilder` and interpolated string handlers exist.
+**Answer:** No. `string` is a reference type, but it behaves like a value. It is immutable.
+
+`==` and `Equals` compare the text, not the references. Assigning a string copies the reference. This is safe because nobody can change the characters.
+
+So "changing" a string in a loop creates a new string every time. That is why `StringBuilder` and interpolated string handlers exist.
 
 **Interviewer follow-up:** *You put a struct in a `List<T>`. Is it boxed?*
 
@@ -216,7 +220,9 @@ The catch is the indexer. `list[3]` returns a copy, so you cannot change an item
 
 **Interviewer follow-up:** *Where does the `GeoPoint` local live after an `await` in an async method?*
 
-**Answer:** If the method finishes synchronously (without pausing), it may never leave the stack. If the method really pauses, the state machine that the compiler made is boxed to the heap. Every local that is used after the `await` becomes a field on it. So "stack or heap" depends on what happens at run time. That is exactly why the question is a trap.
+**Answer:** If the method finishes synchronously (without pausing), it may never leave the stack. If the method really pauses, the state machine that the compiler made is boxed to the heap. Every local that is used after the `await` becomes a field on it.
+
+So "stack or heap" depends on what happens at run time. That is exactly why the question is a trap.
 
 ---
 
@@ -345,7 +351,9 @@ hook.ReferenceNumber.Trim();   // NullReferenceException, despite the annotation
 
 Since .NET 9, `System.Text.Json` can respect these marks. You opt in with `JsonSerializerOptions.RespectNullableAnnotations = true`. `required` members (C# 11) force a value to be there. Still, the real guard at the entry point of your app is validation (`[Required]`, or the built-in minimal API validation in .NET 10).
 
-**The EF Core surprise.** EF Core reads these marks. With nullable on, a non-nullable `string` property becomes a `NOT NULL` column. So turning nullable on in a project with a `DbContext` can create a migration that changes many columns. After you turn it on, always run `dotnet ef migrations add`. Read the result before anyone releases it.
+**The EF Core surprise.** EF Core reads these marks. With nullable on, a non-nullable `string` property becomes a `NOT NULL` column. So turning nullable on in a project with a `DbContext` can create a migration that changes many columns.
+
+After you turn it on, always run `dotnet ef migrations add`. Read the result before anyone releases it.
 
 **Rolling it out at ParcelPath.** New templates have had `<Nullable>enable</Nullable>` since .NET 6. But four of ParcelPath's older services are older than that. The plan you agreed with Sumedha Bhosle:
 
@@ -452,7 +460,9 @@ Do not call it "always, just in case". Calling `ToList` in the middle of an `IQu
 
 **Interviewer follow-up:** *Does `Select` on an `IQueryable` change what SQL runs?*
 
-**Answer:** Yes, and it is the best single tool for EF Core speed. You project (select) into a DTO with only the columns you need. Then EF Core reads only those columns, does not track entities, and cannot start lazy loading. ParcelPath's tracking page reads five columns from three tables. Projecting removed most of the data that came from the database.
+**Answer:** Yes, and it is the best single tool for EF Core speed. You project (select) into a DTO with only the columns you need. Then EF Core reads only those columns, does not track entities, and cannot start lazy loading.
+
+ParcelPath's tracking page reads five columns from three tables. Projecting removed most of the data that came from the database.
 
 ---
 
@@ -492,7 +502,11 @@ Two dangers:
 1. A scope may hold a service that implements **only** `IAsyncDisposable`. Then disposing the scope **synchronously** throws an `InvalidOperationException`. ASP.NET Core disposes request scopes asynchronously. But `using var scope = factory.CreateScope();`, written by hand in a background job, does not. Use `await using var scope = factory.CreateAsyncScope();`.
 2. You may resolve disposable transients from the root provider, for example inside a singleton. Then every object stays alive until the app stops. Memory use grows slowly, with no error.
 
-**ParcelPath's label-print leak.** The label-print Azure Functions app created a linked `CancellationTokenSource` for every label. It joined the host's shutdown token with a 10-second timeout. The code never disposed it. Each one added a callback to the long-lived shutdown token. Memory grew by a few megabytes an hour until the worker restarted. Adding `using` to one line fixed it. The encyclopedia has the same pattern at larger scale in [linked cancellation sources never disposed](#sa-m09/h-q423-linked-cancellation-sources-never-disposed).
+**ParcelPath's label-print leak.** The label-print Azure Functions app created a linked `CancellationTokenSource` for every label. It joined the host's shutdown token with a 10-second timeout. The code never disposed it.
+
+Each one added a callback to the long-lived shutdown token. Memory grew by a few megabytes an hour until the worker restarted. Adding `using` to one line fixed it.
+
+The encyclopedia has the same pattern at larger scale in [linked cancellation sources never disposed](#sa-m09/h-q423-linked-cancellation-sources-never-disposed).
 
 **The full dispose pattern.** You need a finaliser (`~Type()`) only when your class directly owns an **unmanaged** handle (a resource outside .NET's control). Even then, it is better to wrap it in a `SafeHandle`. For most classes: make them `sealed`, write `Dispose` (or `DisposeAsync`) that disposes what you own, and do nothing else.
 
@@ -513,7 +527,9 @@ Two dangers:
 
 **Interviewer follow-up:** *What happens if you forget to dispose a `SqlConnection`?*
 
-**Answer:** The connection does not go back to the pool (the shared set of connections) until the finaliser runs, which may be much later. Under load, the pool uses up its default maximum of 100 connections. New requests wait for a connection until they time out. The sign is "timeout expired while obtaining a connection from the pool", while the database does very little.
+**Answer:** The connection does not go back to the pool (the shared set of connections) until the finaliser runs, which may be much later. Under load, the pool uses up its default maximum of 100 connections.
+
+New requests wait for a connection until they time out. The sign is "timeout expired while obtaining a connection from the pool", while the database does very little.
 
 ---
 ## Async basics
@@ -589,11 +605,15 @@ If every awaited task is already complete (for example, a cache hit), the method
 
 **Interviewer follow-up:** *If async doesn't make a request faster, why did ParcelPath's latency improve after removing blocking calls?*
 
-**Answer:** Because under load, latency (response time) is mostly **waiting in a queue**. With blocking calls, every running request holds a thread while it waits. At the busiest time the pool runs out, and new requests wait in line. When you free the threads, requests stop waiting behind each other. A single request on a quiet system takes the same time either way.
+**Answer:** Because under load, latency (response time) is mostly **waiting in a queue**. With blocking calls, every running request holds a thread while it waits. At the busiest time the pool runs out, and new requests wait in line.
+
+When you free the threads, requests stop waiting behind each other. A single request on a quiet system takes the same time either way.
 
 **Interviewer follow-up:** *What does `await Task.WhenAll(a, b)` buy you?*
 
-**Answer:** You do two things at once without extra threads. Both I/O operations run at the same time, so the total time is close to the slower one, not the sum. ParcelPath's tracking endpoint gets the parcel from Azure SQL and the live van position from Redis together. One warning: do not run two queries at the same time on the **same** `DbContext`. It is not thread-safe.
+**Answer:** You do two things at once without extra threads. Both I/O operations run at the same time, so the total time is close to the slower one, not the sum. ParcelPath's tracking endpoint gets the parcel from Azure SQL and the live van position from Redis together.
+
+One warning: do not run two queries at the same time on the **same** `DbContext`. It is not thread-safe.
 
 ---
 
@@ -674,7 +694,9 @@ dotnet-counters monitor -p 1 --counters System.Runtime
 
 **Interviewer follow-up:** *Why is CPU low when the service is falling over?*
 
-**Answer:** Because the threads are not working. They are waiting. Blocked threads use no CPU. The limit is the number of free threads, not processor time. High latency with low CPU is the typical sign of starvation. It can also be a connection pool that is used up. Check the pool metrics to rule that out.
+**Answer:** Because the threads are not working. They are waiting. Blocked threads use no CPU.
+
+The limit is the number of free threads, not processor time. High latency with low CPU is the typical sign of starvation. It can also be a connection pool that is used up. Check the pool metrics to rule that out.
 
 **Interviewer follow-up:** *A constructor needs data from an async call. What do you do instead of `.Result`?*
 
@@ -692,7 +714,9 @@ To prepare data at start-up, a `BackgroundService` or `IHostedLifecycleService` 
 
 > **The idea:** Cancellation is a polite "please stop" that your code must pass on. `ValueTask` is only for busy methods that usually finish without waiting.
 
-**Short answer:** Accept a `CancellationToken` (a "please stop" signal) in every async method that does I/O. Pass it all the way down: to EF Core, `HttpClient`, Redis and Service Bus. In ASP.NET Core, a `CancellationToken` parameter on an endpoint is connected to `HttpContext.RequestAborted`. So when a retailer closes the page, the database query is cancelled. Cancellation is **cooperative**: code must check the token or pass it on.
+**Short answer:** Accept a `CancellationToken` (a "please stop" signal) in every async method that does I/O. Pass it all the way down: to EF Core, `HttpClient`, Redis and Service Bus. In ASP.NET Core, a `CancellationToken` parameter on an endpoint is connected to `HttpContext.RequestAborted`.
+
+So when a retailer closes the page, the database query is cancelled. Cancellation is **cooperative**: code must check the token or pass it on.
 
 Use `ValueTask` only when a method on a busy path **usually finishes without waiting**, such as a cache hit. Then follow its rules: await it once, and never from two places at once. By default, use `Task`.
 
@@ -731,7 +755,9 @@ What happens on cancel depends on who receives the token:
 
 An `OperationCanceledException` is the expected result. It is not an error to log at error level.
 
-**Where cancellation should stop.** Some work must finish once it has started. One example is publishing the `ParcelStatusChanged` event after a database commit (save). Do not pass the request token into that work. Use an outbox, or a separate token with its own timeout. Leaving a two-step write half done is worse than finishing it for a user who has left.
+**Where cancellation should stop.** Some work must finish once it has started. One example is publishing the `ParcelStatusChanged` event after a database commit (save). Do not pass the request token into that work.
+
+Use an outbox, or a separate token with its own timeout. Leaving a two-step write half done is worse than finishing it for a user who has left.
 
 **`ValueTask` in one table:**
 
@@ -758,7 +784,9 @@ ParcelPath's tracking cache wrapper is a fair case for `ValueTask`. About nine l
 
 **Interviewer follow-up:** *A retailer's tracking page times out after 5 seconds. What should the tracking API do?*
 
-**Answer:** Stop work as soon as the client disconnects (that is `RequestAborted`). More important, never take 5 seconds at all. Give each call to another service its own timeout, inside the 300 ms p99 target. Return a reduced response rather than nothing: the last known status, without the live van position. Timeouts and fallbacks are Tier 2 topics in [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
+**Answer:** Stop work as soon as the client disconnects (that is `RequestAborted`). More important, never take 5 seconds at all. Give each call to another service its own timeout, inside the 300 ms p99 target.
+
+Return a reduced response rather than nothing: the last known status, without the live van position. Timeouts and fallbacks are Tier 2 topics in [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 **Interviewer follow-up:** *Why can't you await a `ValueTask` twice?*
 
@@ -868,7 +896,9 @@ Validation catches the second case, not the first.
 
 **Interviewer follow-up:** *Why is a `DbContext` scoped by default?*
 
-**Answer:** Because it is a unit of work (one set of changes that belong together). It has a change tracker, and an open connection while a query runs. It is not thread-safe. Its tracked entities should belong to one business operation. One context per request matches that. The scope disposes it at the end, and the connection goes back to the pool.
+**Answer:** Because it is a unit of work (one set of changes that belong together). It has a change tracker, and an open connection while a query runs. It is not thread-safe.
+
+Its tracked entities should belong to one business operation. One context per request matches that. The scope disposes it at the end, and the connection goes back to the pool.
 
 **Interviewer follow-up:** *How do you get the current user into a singleton service?*
 
@@ -1288,7 +1318,9 @@ Usually the right answer is to load it with tracking from the start.
 
 > **The idea:** N+1 means one query for a list, then one more for every item. It stays hidden with little data and hurts with real data.
 
-**Short answer:** N+1 means one query to load a list, then **one more query for each item** to load related data. The usual causes are **lazy loading** (data loaded only when you first touch it) or a query inside a loop. It looks fine with 5 rows in development and fails with 100 rows in production.
+**Short answer:** N+1 means one query to load a list, then **one more query for each item** to load related data. The usual causes are **lazy loading** (data loaded only when you first touch it) or a query inside a loop.
+
+It looks fine with 5 rows in development and fails with 100 rows in production.
 
 To find it:
 
@@ -1383,7 +1415,9 @@ Choose split queries when several large collections multiply the number of rows.
 
 **Interviewer follow-up:** *The tracking page now runs three queries, but it still makes 40 calls to the carrier API. What is that?*
 
-**Answer:** It is the same N+1 shape, over HTTP. Ask the carrier for an endpoint that returns many statuses at once. Or cache carrier statuses by parcel, and refresh them from webhooks or a background job, so the page reads from the cache. Calling an external API in a loop on a busy path also exposes you more to that API's slowness. That is exactly what went wrong later in the week ([Ch 5](#net-http-resilience)).
+**Answer:** It is the same N+1 shape, over HTTP. Ask the carrier for an endpoint that returns many statuses at once. Or cache carrier statuses by parcel, and refresh them from webhooks or a background job, so the page reads from the cache.
+
+Calling an external API in a loop on a busy path also exposes you more to that API's slowness. That is exactly what went wrong later in the week ([Ch 5](#net-http-resilience)).
 
 ---
 
@@ -1512,7 +1546,11 @@ flowchart TB
   end
 ```
 
-**The ParcelPath version.** carrier-gateway, one of the older services, called a carrier's status API with `using var client = new HttpClient();` inside the method. It ran like this for years at normal traffic. In December the carrier became slow. The service's retry loop made many more calls. The container ran out of outbound ports. Requests failed with `SocketException` before they even left the server. That incident starts [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
+**The ParcelPath version.** carrier-gateway, one of the older services, called a carrier's status API with `using var client = new HttpClient();` inside the method. It ran like this for years at normal traffic. In December the carrier became slow.
+
+The service's retry loop made many more calls. The container ran out of outbound ports. Requests failed with `SocketException` before they even left the server.
+
+That incident starts [Ch 5 · HttpClient, resilience and caching](#net-http-resilience).
 
 **The fix, as a typed client:**
 
@@ -1562,7 +1600,9 @@ ParcelPath uses a typed client for each external partner. It also uses keyed reg
 
 **Interviewer follow-up:** *What does `TIME_WAIT` have to do with it?*
 
-**Answer:** The side that closes a TCP connection keeps the socket in `TIME_WAIT` for a few minutes. This stops late data from confusing a new connection on the same pair of ports. Each per-request `HttpClient` closes its connection, so each request leaves one socket waiting. At hundreds of requests per second to one address, the waiting sockets use up all the ports long before they are freed.
+**Answer:** The side that closes a TCP connection keeps the socket in `TIME_WAIT` for a few minutes. This stops late data from confusing a new connection on the same pair of ports. Each per-request `HttpClient` closes its connection, so each request leaves one socket waiting.
+
+At hundreds of requests per second to one address, the waiting sockets use up all the ports long before they are freed.
 
 ---
 
@@ -1640,7 +1680,9 @@ Choose .NET 11 for one service only if it needs a specific .NET 11 or C# 15 feat
 
 **Interviewer follow-up:** *Is a service on .NET 10.0.3 supported?*
 
-**Answer:** Not if newer patches exist. The rule says you must be on the latest patch to be supported. As of 8 December 2026, the latest .NET 10 patch was 10.0.16. Each patch includes all earlier ones and is made to be safe to apply. So the right process is to build and deploy again automatically on every monthly release.
+**Answer:** Not if newer patches exist. The rule says you must be on the latest patch to be supported. As of 8 December 2026, the latest .NET 10 patch was 10.0.16.
+
+Each patch includes all earlier ones and is made to be safe to apply. So the right process is to build and deploy again automatically on every monthly release.
 
 **Interviewer follow-up:** *How do you upgrade 11 services two weeks before peak without risking peak?*
 
@@ -1748,7 +1790,9 @@ timeline
 
 **Interviewer follow-up:** *Which .NET 10 change would you measure before claiming a win?*
 
-**Answer:** Any claim about runtime speed. The JIT and GC improvements in .NET 10 are real on Microsoft's benchmarks. But the tracking API's latency comes mostly from round trips to Azure SQL and Redis. Run the load test before and after on the same infrastructure. Compare p99 and CPU per request. The likely, honest result: a little less CPU, a small change in memory, and no change to the slowest requests, which wait on the database.
+**Answer:** Any claim about runtime speed. The JIT and GC improvements in .NET 10 are real on Microsoft's benchmarks. But the tracking API's latency comes mostly from round trips to Azure SQL and Redis.
+
+Run the load test before and after on the same infrastructure. Compare p99 and CPU per request. The likely, honest result: a little less CPU, a small change in memory, and no change to the slowest requests, which wait on the database.
 
 ---
 

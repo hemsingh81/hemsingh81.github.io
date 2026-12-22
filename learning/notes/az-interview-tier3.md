@@ -182,7 +182,9 @@ A truly different set of regulations (a PCI cardholder data environment, where c
 
 **Interviewer / AZ-305 scenario follow-up:** *AetherCorp already has three subscriptions with policies. Do you add the Security management group or skip it?*
 
-**Answer:** For a new (greenfield) hierarchy, add it. It is in the current design and gives the security operations team (SOC) a clear boundary. For an existing setup, it is optional. To add it, you move the Sentinel workspace's subscription under a new management group. You also review which security policies to assign there. The risk is low, but plan it. Do not do it during an audit.
+**Answer:** For a new (greenfield) hierarchy, add it. It is in the current design and gives the security operations team (SOC) a clear boundary. For an existing setup, it is optional.
+
+To add it, you move the Sentinel workspace's subscription under a new management group. You also review which security policies to assign there. The risk is low, but plan it. Do not do it during an audit.
 
 ---
 
@@ -781,7 +783,9 @@ The choices, with important dates:
 - **Application Gateway for Containers (AGC)** is the option built for Kubernetes. It is GA and uses Gateway API. Its **WAF became GA in November 2025, with DRS 2.1 only**.
 - **AKS ingress.** The managed NGINX of the app routing add-on stopped getting patches on **30 November 2026**, after the open-source Ingress-NGINX project retired. On AKS, its successor is app routing **Gateway API on Istio**, with managed Gateway API CRDs (GA in April 2026). If AetherCorp's clusters still run managed NGINX, they must migrate now.
 
-**One WAF, placed on purpose.** The Front Door WAF sees every internet request. It has geo-filtering, bot protection and rate limits at the edge. A second WAF on Application Gateway adds delay, double tuning and confusing blocks. Add it only when some traffic reaches Application Gateway *without going through Front Door* (internal callers, partners over ExpressRoute) and also needs inspection.
+**One WAF, placed on purpose.** The Front Door WAF sees every internet request. It has geo-filtering, bot protection and rate limits at the edge. A second WAF on Application Gateway adds delay, double tuning and confusing blocks.
+
+Add it only when some traffic reaches Application Gateway *without going through Front Door* (internal callers, partners over ExpressRoute) and also needs inspection.
 
 **Stopping bypass:** with Private Link origins there is no public IP to go around. If the origin must stay public:
 
@@ -889,7 +893,9 @@ Two technical traps:
 
 **Interviewer / AZ-305 scenario follow-up:** *A developer's deployment fails with 403 when it uploads a blob. But the ARM deployment of the storage account worked. Why?*
 
-**Answer:** The ARM call goes to the public control plane, which is fine. The blob upload goes to the storage **data plane**. That now accepts traffic only through the private endpoint, and the pipeline agent is outside the VNet. Move that step to a runner inside the VNet. Or let the app upload the content itself when it starts, from inside.
+**Answer:** The ARM call goes to the public control plane, which is fine. The blob upload goes to the storage **data plane**. That now accepts traffic only through the private endpoint, and the pipeline agent is outside the VNet.
+
+Move that step to a runner inside the VNet. Or let the app upload the content itself when it starts, from inside.
 
 **Interviewer / AZ-305 scenario follow-up:** *Does "zero public endpoints" protect you from data theft (exfiltration)?*
 
@@ -968,7 +974,9 @@ The real answer is a talk with Madhuri and the Leeds network team, written down 
 
 **Interviewer / AZ-305 scenario follow-up:** *A spoke overlaps with the network of a company you bought, and they must connect next month. What are the options?*
 
-**Answer:** If it is cheap, give new IPs to the smaller side. If not, connect only the few services they need through **Private Link Service**, or use NAT on the firewall or an NVA. Then each side sees the other through translated addresses. Do not try to route overlapping ranges. It fails in ways that only show under load.
+**Answer:** If it is cheap, give new IPs to the smaller side. If not, connect only the few services they need through **Private Link Service**, or use NAT on the firewall or an NVA. Then each side sees the other through translated addresses.
+
+Do not try to route overlapping ranges. It fails in ways that only show under load.
 
 ---
 
@@ -1020,7 +1028,9 @@ flowchart TB
   RB["Runbook and IaC<br/>scale up, fail over, verify"] --> P2
 ```
 
-**Which second region?** The paired region (UK West for UK South) gives platform updates one at a time and recovery priority. But check that every service and SKU you need is there, and check its zone support and capacity. Because AetherCorp has EU customers, **West Europe** is an option for the EU portal's standby. This raises residency questions (Q54). Choosing a region is Q53.
+**Which second region?** The paired region (UK West for UK South) gives platform updates one at a time and recovery priority. But check that every service and SKU you need is there, and check its zone support and capacity.
+
+Because AetherCorp has EU customers, **West Europe** is an option for the EU portal's standby. This raises residency questions (Q54). Choosing a region is Q53.
 
 **Composite SLA, honestly.** These percentages are only *examples*:
 
@@ -1566,7 +1576,9 @@ A one-day jump in inter-region transfer would have raised an alert on day 2.
 
 **Interviewer / AZ-305 scenario follow-up:** *A team says the firewall's data processing is "platform cost", so they should not pay it. Who is right?*
 
-**Answer:** Both, partly. The fixed firewall cost belongs to the platform and is shared by an allocation rule. The variable processing from one team's traffic can be measured with flow logs and charged back to them. Then that team has a reason to fix chatty designs. Write the rule in the FinOps operating model (how teams manage cost) before the argument starts.
+**Answer:** Both, partly. The fixed firewall cost belongs to the platform and is shared by an allocation rule. The variable processing from one team's traffic can be measured with flow logs and charged back to them.
+
+Then that team has a reason to fix chatty designs. Write the rule in the FinOps operating model (how teams manage cost) before the argument starts.
 
 ---
 

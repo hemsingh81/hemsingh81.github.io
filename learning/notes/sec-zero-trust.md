@@ -19,9 +19,13 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Zero Trust is one sentence: **never trust a request because of where it came from. Trust it only because of what it can prove.** A packet from `10.0.4.17` proves nothing. Compare a token signed by Microsoft Entra ID. It was given to a known workload, for this exact API, with this exact role, and has not expired. That proves a lot.
+Zero Trust is one sentence: **never trust a request because of where it came from. Trust it only because of what it can prove.** A packet from `10.0.4.17` proves nothing. Compare a token signed by Microsoft Entra ID.
 
-The old model was a castle: a hard wall outside, and easy trust inside. Once you were "in the network", you were a friend. That model fails as soon as one thing inside is taken over. It might be a developer laptop on the VPN, a library with a backdoor (hidden entry), or a VM with RDP (remote desktop) open to the internet. Now the attacker is a "friend".
+It was given to a known workload, for this exact API, with this exact role, and has not expired. That proves a lot.
+
+The old model was a castle: a hard wall outside, and easy trust inside. Once you were "in the network", you were a friend. That model fails as soon as one thing inside is taken over.
+
+It might be a developer laptop on the VPN, a library with a backdoor (hidden entry), or a VM with RDP (remote desktop) open to the internet. Now the attacker is a "friend".
 
 Zero Trust replaces the wall with three principles:
 
@@ -39,7 +43,9 @@ On Azure, these principles become a stack of real controls. Each one does a diff
 | Network | **Private Endpoint**, VNet integration, **NSGs**, **Azure Firewall** | Take data stores off the internet, segment, and control egress |
 | Humans | **PIM**, Conditional Access, **Azure Bastion**, JIT | No standing admin, no public management ports |
 
-This chapter takes VaultPay from "the network is the security" to "the network is one layer of five". You will see the exact HTTP requests at each step. You will see the APIM policies, and the Bicep for Private Endpoints, NSGs and a Front Door WAF policy. You will also get an honest answer to the question everyone asks: **do we need mTLS everywhere?** (Usually not.)
+This chapter takes VaultPay from "the network is the security" to "the network is one layer of five". You will see the exact HTTP requests at each step. You will see the APIM policies, and the Bicep for Private Endpoints, NSGs and a Front Door WAF policy.
+
+You will also get an honest answer to the question everyone asks: **do we need mTLS everywhere?** (Usually not.)
 
 > 🔗 **Deep dive:** the platform side of networking is in the Azure Infrastructure track. For DNS for Private Endpoints, see [Azure Infrastructure Chapter 4](#az-private-endpoints-dns). For hub-and-spoke, firewall and NSG details, see [Azure Firewall: the hub's traffic cop](#az-hub-spoke/h-azure-firewall-the-hub-s-traffic-cop) and [NSGs and ASGs: segmentation inside the spoke](#az-hub-spoke/h-nsgs-and-asgs-segmentation-inside-the-spoke). This chapter is the security architect's view: which control stops which attack, and how they fit together.
 
@@ -81,17 +87,25 @@ He hires an outside penetration tester and gives them one week. The first email 
 
 The first attachment is a screenshot of a SQL login screen for VaultPay's payments database, taken from a laptop in a café. Mukund reads it on the train. He is at your desk at 08:50 with his coat still on.
 
-**Finding 1: the payments database is on the internet.** The Azure SQL logical server `vaultpay-sql.database.windows.net` answers on port 1433 from anywhere. Its firewall has two rules: the office IP, and the checkbox **"Allow Azure services and resources to access this server"**. SQL authentication (password login) is still on, with a login called `payouts_svc`. The tester did not try to guess the password. They did not need to: the point was made.
+**Finding 1: the payments database is on the internet.** The Azure SQL logical server `vaultpay-sql.database.windows.net` answers on port 1433 from anywhere. Its firewall has two rules: the office IP, and the checkbox **"Allow Azure services and resources to access this server"**.
+
+SQL authentication (password login) is still on, with a login called `payouts_svc`. The tester did not try to guess the password. They did not need to: the point was made.
 
 > **Attacker's view:** "Allow Azure services" does not mean "allow *your* Azure services". It adds a rule that accepts connections from Azure's IP addresses. That includes every VM that anyone can rent with a credit card. I start a VM in my own subscription, and now I am on your allow list.
 
-**Finding 2: the "internal" admin API trusts the network.** VaultPay's `payouts-admin` service lets operations staff raise a merchant's payout limit. Revati Dixit's team built it as "internal only". Its App Service access restrictions allow the office IP and the **`AzureCloud` service tag** (a named list of Azure's IP addresses), so other VaultPay services can call it. Inside, the code checks one thing: a header called `X-Internal-Caller: true`.
+**Finding 2: the "internal" admin API trusts the network.** VaultPay's `payouts-admin` service lets operations staff raise a merchant's payout limit. Revati Dixit's team built it as "internal only". Its App Service access restrictions allow the office IP and the **`AzureCloud` service tag** (a named list of Azure's IP addresses), so other VaultPay services can call it.
+
+Inside, the code checks one thing: a header called `X-Internal-Caller: true`.
 
 The tester rents a VM in their own Azure subscription. They send `GET /internal/merchants/m_1042/limits` with that header, and get `200 OK` with a JSON body. Then they start a `PUT`. They stop before it is applied, and write: "I could have raised any merchant's payout limit."
 
-**Finding 3: the origin can be reached without the WAF.** VaultPay has Azure Front Door with a WAF policy. But the policy is in **Detection** mode (it only logs), still on DRS 1.1. The App Service origins have public host names that accept traffic from anyone. The tester sends a SQL injection test straight to `vaultpay-api.azurewebsites.net`. The WAF never sees it.
+**Finding 3: the origin can be reached without the WAF.** VaultPay has Azure Front Door with a WAF policy. But the policy is in **Detection** mode (it only logs), still on DRS 1.1. The App Service origins have public host names that accept traffic from anyone.
 
-**Finding 4: the jump box** (a VM used to log in to other machines). A Windows VM called `vm-jump-01` has a public IP with RDP (TCP 3389) open to `0.0.0.0/0` (the whole internet). It has been there "temporarily" for eleven months. Its local admin password is in a shared password vault that 31 people can open.
+The tester sends a SQL injection test straight to `vaultpay-api.azurewebsites.net`. The WAF never sees it.
+
+**Finding 4: the jump box** (a VM used to log in to other machines). A Windows VM called `vm-jump-01` has a public IP with RDP (TCP 3389) open to `0.0.0.0/0` (the whole internet). It has been there "temporarily" for eleven months.
+
+Its local admin password is in a shared password vault that 31 people can open.
 
 ```mermaid
 flowchart LR
@@ -108,13 +122,17 @@ flowchart LR
 
 ### Tuesday: "but nothing happened"
 
-Shobha Venkat, the CTO, asks the fair question first: has anyone really used these holes? The honest answer is "we cannot tell". SQL server diagnostic logs went to a storage account that kept them for 30 days. App Service HTTP logs were not on for `payouts-admin` at all. The jump box has Windows Security events, but nobody has looked at them since it was built.
+Shobha Venkat, the CTO, asks the fair question first: has anyone really used these holes? The honest answer is "we cannot tell". SQL server diagnostic logs went to a storage account that kept them for 30 days.
+
+App Service HTTP logs were not on for `payouts-admin` at all. The jump box has Windows Security events, but nobody has looked at them since it was built.
 
 Brijesh Talwar, the CEO, asks the second question: does this stop the large company deals? Usha Raman, the compliance and audit manager, answers as an auditor would.
 
 > **Auditor's view:** A QSA (card industry assessor) deciding the scope of PCI DSS asks one early question: "Show me how the systems that store, process or send cardholder data, or can affect their security, are separated from everything else." If the answer is "it is one flat network", everything on it is in scope. PCI DSS v4.0.1 also expects that where you rely on separation controls, penetration testing confirms them (requirement 11.4.5, and more often for service providers; check the current standard). A SOC 2 auditor asks the same thing in other words: how do you limit logical access to production data (CC6.1 and CC6.6 in the common criteria)?
 
-VaultPay uses a payment processor that replaces card numbers with tokens, so its card data environment is small. But payouts move real money to real bank accounts. The ledger holds merchant balances. The admin API can change payout limits. These are the most valuable things. They share a network, a database server and a trust model with everything else.
+VaultPay uses a payment processor that replaces card numbers with tokens, so its card data environment is small. But payouts move real money to real bank accounts. The ledger holds merchant balances.
+
+The admin API can change payout limits. These are the most valuable things. They share a network, a database server and a trust model with everything else.
 
 ### Wednesday: what you write on the whiteboard
 
@@ -137,7 +155,11 @@ This section starts with the principles and then adds one layer at a time.
 
 Think of an old office building. You show your badge at reception once, and after that every door inside is open. If someone follows you through the front door, they can walk into the server room.
 
-Now think of a modern hotel. Anyone can enter the lobby. But your key card is checked at the lift, at your floor and at your door. It opens *your* room, not the next one. It stops working at checkout. If you lose it, reception cancels it and the next tap fails. No door asks "are you in the building?". The lock asks "is this card valid, for this door, right now?"
+Now think of a modern hotel. Anyone can enter the lobby. But your key card is checked at the lift, at your floor and at your door.
+
+It opens *your* room, not the next one. It stops working at checkout. If you lose it, reception cancels it and the next tap fails.
+
+No door asks "are you in the building?". The lock asks "is this card valid, for this door, right now?"
 
 That is Zero Trust:
 
@@ -281,7 +303,9 @@ sequenceDiagram
   FD-->>B: 202 Accepted
 ```
 
-Why does the Payouts API check the token again if APIM already did? Because APIM is a **filter**, not a **guarantee**. Someone may set up a route wrongly, deploy a new API without the policy, or find a way to reach the service privately. The service must still say no. Defence in depth means each layer is correct on its own.
+Why does the Payouts API check the token again if APIM already did? Because APIM is a **filter**, not a **guarantee**. Someone may set up a route wrongly, deploy a new API without the policy, or find a way to reach the service privately.
+
+The service must still say no. Defence in depth means each layer is correct on its own.
 
 **A worked example: which hop stops which attack.**
 
@@ -308,7 +332,11 @@ Why does the Payouts API check the token again if APIM already did? Because APIM
 
 The edge has three jobs, and only three.
 
-**1. Absorb volume.** Azure Front Door is a global edge network. Since May 2026 it uses unicast routing. DNS sends each user to a nearby point of presence (edge site), chosen from the IP of the client (or their resolver). A request from Leeds arrives at a Microsoft edge site near Leeds. A flood from a botnet is spread over the many sites that its machines resolve to. Front Door's platform includes DDoS protection at infrastructure level for the traffic it fronts.
+**1. Absorb volume.** Azure Front Door is a global edge network. Since May 2026 it uses unicast routing.
+
+DNS sends each user to a nearby point of presence (edge site), chosen from the IP of the client (or their resolver). A request from Leeds arrives at a Microsoft edge site near Leeds. A flood from a botnet is spread over the many sites that its machines resolve to.
+
+Front Door's platform includes DDoS protection at infrastructure level for the traffic it fronts.
 
 For public IPs that are *not* behind Front Door (Azure Firewall's public IPs, the public IP of an APIM inside a VNet), you buy **Azure DDoS Protection**. There are two kinds:
 
@@ -408,7 +436,9 @@ Notice the last step: APIM **removes** any header the backend treats as meaningf
 
 **The everyday analogy:** a company's internal phone extension. Outsiders call the public switchboard number. Staff dial 4412 and get straight through. Turn off the switchboard and only extensions work. But the staff phone book (DNS) must list the extension. Otherwise people keep calling the switchboard and get no answer.
 
-A **Private Endpoint** is a network interface in *your* subnet, with a private IP from *your* address space. It connects to one specific PaaS (platform service) resource, such as one SQL server, one storage account or one key vault, over **Private Link**. Traffic never goes over the public internet. Once you set the resource's **public network access** to Disabled, the public endpoint stops accepting connections.
+A **Private Endpoint** is a network interface in *your* subnet, with a private IP from *your* address space. It connects to one specific PaaS (platform service) resource, such as one SQL server, one storage account or one key vault, over **Private Link**.
+
+Traffic never goes over the public internet. Once you set the resource's **public network access** to Disabled, the public endpoint stops accepting connections.
 
 The key part is DNS. Your connection string still says `vaultpay-sql.database.windows.net`, and the TLS certificate is still issued for that name. Azure makes this work with a CNAME chain (name aliases) and a **private DNS zone**:
 
@@ -429,11 +459,15 @@ sequenceDiagram
   SQL-->>PA: TLS server certificate for database.windows.net names, login proceeds
 ```
 
-The zone may not be linked, or a custom DNS server may not forward to Azure DNS. Then the name resolves to the **public** IP. The connection hits a disabled public endpoint, and you get a confusing "deny public network access" error. This is the most common Private Endpoint failure. That is why the Azure Infrastructure track gives it a whole chapter.
+The zone may not be linked, or a custom DNS server may not forward to Azure DNS. Then the name resolves to the **public** IP. The connection hits a disabled public endpoint, and you get a confusing "deny public network access" error.
+
+This is the most common Private Endpoint failure. That is why the Azure Infrastructure track gives it a whole chapter.
 
 > 🔗 **Deep dive:** private DNS zones, the DNS Private Resolver and hybrid name resolution are covered in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns). The Services track does the same change for a smaller system in [Step 4: get the data stores off the internet](#services-security/h-step-4-get-the-data-stores-off-the-internet).
 
-**VNet integration** is the other half for App Service and similar platforms. A Private Endpoint gives a resource a private *incoming* address. **VNet integration** gives an App Service a private *outgoing* path. Its calls leave from a delegated subnet in your VNet. So they can reach Private Endpoints. With all outgoing traffic routed through the VNet, they also go through your UDRs (custom routes) and your firewall.
+**VNet integration** is the other half for App Service and similar platforms. A Private Endpoint gives a resource a private *incoming* address. **VNet integration** gives an App Service a private *outgoing* path.
+
+Its calls leave from a delegated subnet in your VNet. So they can reach Private Endpoints. With all outgoing traffic routed through the VNet, they also go through your UDRs (custom routes) and your firewall.
 
 VaultPay's services use both:
 
@@ -554,7 +588,9 @@ Azure Firewall SKUs (price levels), one line each:
 
 ### Service-to-service authentication
 
-Inside your own system, how does the Ledger API know that a call really came from the Payouts API? Not by IP. By token. The Payouts API's managed identity gets an Entra token for the Ledger API's audience. It carries an **app role** that the Ledger API defined. The Ledger API checks it exactly as it would check a user token.
+Inside your own system, how does the Ledger API know that a call really came from the Payouts API? Not by IP. By token.
+
+The Payouts API's managed identity gets an Entra token for the Ledger API's audience. It carries an **app role** that the Ledger API defined. The Ledger API checks it exactly as it would check a user token.
 
 ```mermaid
 sequenceDiagram
@@ -610,7 +646,11 @@ sequenceDiagram
 
 **The everyday analogy:** at a border, two travellers show passports to each other before they talk business. Normal TLS is only the border guard showing a badge to you. mTLS is you showing yours back.
 
-mTLS is strong. It is also a lot of work to run. You run (or rent) a CA (certificate authority), issue certificates, and renew them before they expire. You handle revocation (cancelling certificates). You also debug failed connections with unclear errors at 02:00. So the question is not "is mTLS secure?". It is "what does it add to what I already have?"
+mTLS is strong. It is also a lot of work to run. You run (or rent) a CA (certificate authority), issue certificates, and renew them before they expire.
+
+You handle revocation (cancelling certificates). You also debug failed connections with unclear errors at 02:00. So the question is not "is mTLS secure?".
+
+It is "what does it add to what I already have?"
 
 ```mermaid
 flowchart TD
@@ -688,7 +728,9 @@ Think of a safe key at a hotel desk. You sign for it, keep it only as long as yo
 - **Azure Bastion**, so nobody needs a public IP or an open RDP or SSH port to reach a VM;
 - **JIT (just-in-time) VM access** in Defender for Cloud (a Defender for Servers feature; check which plan includes it). It opens a management port for one source IP for a few hours, if you cannot remove the port completely.
 
-**A worked example: Keshav's Friday fix, with PIM.** At 16:40 Keshav needs to change the hub's DNS forwarding. He opens PIM and activates Network Contributor on the connectivity subscription for two hours. He writes "Private DNS forwarding for the Key Vault zone" and completes phishing-resistant MFA on his compliant laptop. The activation is logged with his reason. At 18:40 the role ends by itself. Later, an auditor who samples the change finds a named person, a reason, a time window and the change itself.
+**A worked example: Keshav's Friday fix, with PIM.** At 16:40 Keshav needs to change the hub's DNS forwarding. He opens PIM and activates Network Contributor on the connectivity subscription for two hours. He writes "Private DNS forwarding for the Key Vault zone" and completes phishing-resistant MFA on his compliant laptop.
+
+The activation is logged with his reason. At 18:40 the role ends by itself. Later, an auditor who samples the change finds a named person, a reason, a time window and the change itself.
 
 **Edge cases and exceptions:**
 
@@ -1448,15 +1490,23 @@ These stories cover private DNS, a firewall that blocked real payouts and a tool
 
 In month 3, week 2, Keshav adds a Private Endpoint for the Key Vault and turns off its public access. Ten minutes later, every service in the payments spoke fails to start: "Public network access is disabled and request is not from a trusted service nor via an approved private link."
 
-The Private Endpoint was fine. The **private DNS zone** `privatelink.vaultcore.azure.net` had been created in the payments subscription and linked to the payments VNet. But the payments VNet used custom DNS servers in the hub (to look up on-premises names). Those servers sent Azure names to a public resolver, not to Azure DNS through the DNS Private Resolver. So the name resolved to the public address. The connection went to the public endpoint, and the vault refused it, exactly as set up.
+The Private Endpoint was fine. The **private DNS zone** `privatelink.vaultcore.azure.net` had been created in the payments subscription and linked to the payments VNet. But the payments VNet used custom DNS servers in the hub (to look up on-premises names).
 
-Keshav turned public access back on to stop the outage. That was the right choice at 16:55 on a Friday. On Monday, the zone moved to the connectivity subscription and was linked to the hub. The hub's DNS sent `privatelink.*` zones through the DNS Private Resolver. VaultPay wrote the lesson into its runbook: **prove the name resolves from the calling subnet before you turn off public access.** The full story of why this happens is in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns).
+Those servers sent Azure names to a public resolver, not to Azure DNS through the DNS Private Resolver. So the name resolved to the public address. The connection went to the public endpoint, and the vault refused it, exactly as set up.
+
+Keshav turned public access back on to stop the outage. That was the right choice at 16:55 on a Friday. On Monday, the zone moved to the connectivity subscription and was linked to the hub.
+
+The hub's DNS sent `privatelink.*` zones through the DNS Private Resolver. VaultPay wrote the lesson into its runbook: **prove the name resolves from the calling subnet before you turn off public access.** The full story of why this happens is in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns).
 
 ### The WAF that blocked the payouts it was meant to protect
 
 In month 3, week 3, the Front Door WAF moves from Detection to Prevention on DRS 2.2. Within an hour, Sonal Gokhale's mobile team reports that payout requests from Android fail with 403. The WAF log shows an SQL injection rule matching the `reference` field in the JSON body. Merchants were typing payment references like `INV-0042 OR 0043`.
 
-The easy fix is to turn the rule off. The right fix is a **narrow exclusion**. Exclude the JSON body field `reference` from that one rule, on that one path, with a ticket that names Revati as owner. The Payouts API already uses parameterised queries (input is kept apart from the SQL), so the field was never open to injection. The WAF was the second line of defence, not the first. VaultPay also changed how it rolls out rules. Run Prevention mode for one route at a time, starting with the least important, and review a week of Detection logs first.
+The easy fix is to turn the rule off. The right fix is a **narrow exclusion**. Exclude the JSON body field `reference` from that one rule, on that one path, with a ticket that names Revati as owner.
+
+The Payouts API already uses parameterised queries (input is kept apart from the SQL), so the field was never open to injection. The WAF was the second line of defence, not the first. VaultPay also changed how it rolls out rules.
+
+Run Prevention mode for one route at a time, starting with the least important, and review a week of Detection logs first.
 
 > **War story:** A team in another company "fixed" a similar false alarm by switching the whole policy back to Detection "for a few days". It stayed there for fourteen months, until a penetration tester noticed. A switch back needs an end date, just like a risk exception.
 
@@ -1507,7 +1557,9 @@ Prove it by resolving the resource's normal FQDN from the app's subnet (from a V
 
 **Q5. Front Door sits in front of your App Service with a WAF. A penetration tester still reaches the App Service directly. How do you close it, and what's the trap?**
 
-Best: use a Front Door Premium Private Link origin and turn off the App Service's public access, so there is no public path. Otherwise: limit access to the `AzureFrontDoor.Backend` service tag **and** check that the `X-Azure-FDID` header equals your profile's ID. The trap is using the service tag alone. It covers every Front Door profile in Azure, so an attacker can make their own profile and point it at your origin.
+Best: use a Front Door Premium Private Link origin and turn off the App Service's public access, so there is no public path. Otherwise: limit access to the `AzureFrontDoor.Backend` service tag **and** check that the `X-Azure-FDID` header equals your profile's ID.
+
+The trap is using the service tag alone. It covers every Front Door profile in Azure, so an attacker can make their own profile and point it at your origin.
 
 ## Check your understanding
 

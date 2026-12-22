@@ -90,9 +90,13 @@ The 10.7598 has been live for fifty minutes on the app, the website and three di
 
 "Freeze dealing," Padmini says, before anyone has explained anything. Then she turns to you. "And then tell me how a pipeline with no errors all night produced that."
 
-ApexWealth & Trade launched the **Apex Balanced Growth Fund** at the start of year 2. It is a US fund in US dollars. It is open-ended (units are created and cancelled as people buy and sell). It holds US shares, Indian shares bought in rupees, a group of company notes (bonds) and some cash. The robo-advisor puts customers into it. Customers can also buy it directly in the app. Units started at **$10.00**.
+ApexWealth & Trade launched the **Apex Balanced Growth Fund** at the start of year 2. It is a US fund in US dollars. It is open-ended (units are created and cancelled as people buy and sell).
 
-Smita Chandran runs the fund. Padmini Chitnis is CFO and financial controller. She owns the NAV process: she approves the daily price before it goes to the platforms, website and app. The prospectus (the fund's official document) sets the valuation point and dealing cut-off at **16:00 US Eastern time**, when the US market closes. It promises a published NAV by **18:00**.
+It holds US shares, Indian shares bought in rupees, a group of company notes (bonds) and some cash. The robo-advisor puts customers into it. Customers can also buy it directly in the app. Units started at **$10.00**.
+
+Smita Chandran runs the fund. Padmini Chitnis is CFO and financial controller. She owns the NAV process: she approves the daily price before it goes to the platforms, website and app.
+
+The prospectus (the fund's official document) sets the valuation point and dealing cut-off at **16:00 US Eastern time**, when the US market closes. It promises a published NAV by **18:00**.
 
 On Thursday of week 2, month 5 (day 120 since launch), three things went wrong at once. None of them looked like a failure from inside the system.
 
@@ -156,7 +160,9 @@ pie title Where the 239,118.73 dollar NAV overstatement came from
 
 <details><summary>Answer</summary>
 
-No, but only just. Net assets would have been $42,800,000.00 + $212,368.73 = $43,012,368.73. That is a NAV of $10.7531, which is 0.496% above $10.7000, just under 0.50%. The missing fee (about 0.06% on its own, so it stayed hidden for a month) pushed the error over the limit. Two small faults made one serious one, and the policy looks at the total.
+No, but only just. Net assets would have been $42,800,000.00 + $212,368.73 = $43,012,368.73. That is a NAV of $10.7531, which is 0.496% above $10.7000, just under 0.50%.
+
+The missing fee (about 0.06% on its own, so it stayed hidden for a month) pushed the error over the limit. Two small faults made one serious one, and the policy looks at the total.
 
 </details>
 
@@ -278,7 +284,11 @@ Trading at the right price never moves value between investors. Trading at the *
 
 **In plain English:** you gain or lose on a share from the moment the trade is agreed, even though shares and cash move a day later. The books must show both facts at once.
 
-**The everyday example:** buying a house in England. Contracts are exchanged on Monday, and you are committed. If the house burns down on Tuesday, it is your problem. Completion, when the money moves and you get the keys, is Friday. Trade date is the exchange of contracts. Settlement date is completion. Where this comparison fails: a fund's "completion" is one business day away and happens thousands of times a day. So the gap is tracked in receivable and payable accounts (money owed to you and by you), not in a lawyer's file.
+**The everyday example:** buying a house in England. Contracts are exchanged on Monday, and you are committed. If the house burns down on Tuesday, it is your problem.
+
+Completion, when the money moves and you get the keys, is Friday. Trade date is the exchange of contracts. Settlement date is completion.
+
+Where this comparison fails: a fund's "completion" is one business day away and happens thousands of times a day. So the gap is tracked in receivable and payable accounts (money owed to you and by you), not in a lawyer's file.
 
 When the fund buys 1,000 shares on Monday, it owns them economically from Monday. Their price changes affect it from that moment. But shares and cash only change hands on the **settlement date**: **T+1** (one day after trading) in the US since 28 May 2024, and T+1 in India too. So a position has two views:
 
@@ -295,7 +305,9 @@ The gap between them is kept as **receivables and payables**. Here is one purcha
 | Monday 16:00, NAV struck | 1,000 | 0 | $1,000,000.00 | $24,100.00 |
 | Tuesday, settlement | 1,000 | 1,000 | $975,900.00 | $0.00 |
 
-On Monday's NAV the fund counts the shares **and** the money it still owes. If it counted the shares but forgot the debt, the NAV would be $24,100 too high. If it counted neither, its holdings would be wrong for a day. Fund accounting is trade-date accounting. The event is recorded when it happens. Settlement only moves an amount from "payable" to "paid".
+On Monday's NAV the fund counts the shares **and** the money it still owes. If it counted the shares but forgot the debt, the NAV would be $24,100 too high. If it counted neither, its holdings would be wrong for a day.
+
+Fund accounting is trade-date accounting. The event is recorded when it happens. Settlement only moves an amount from "payable" to "paid".
 
 ```mermaid
 sequenceDiagram
@@ -317,7 +329,9 @@ sequenceDiagram
 
 *Trade date decides value; settlement date decides cash. Both must match the records every day.*
 
-The same split applies to the fund's own units. An investor buys $10,700 of units on Thursday. That day, the fund records 1,000 new units and a **subscription receivable** (money still to come in). The cash arrives on settlement. The ledger entries are in [Chapter 2](#fin-ledger). The point here: **units outstanding on the NAV must include today's accepted orders, at today's price**, but nothing received after the cut-off.
+The same split applies to the fund's own units. An investor buys $10,700 of units on Thursday. That day, the fund records 1,000 new units and a **subscription receivable** (money still to come in).
+
+The cash arrives on settlement. The ledger entries are in [Chapter 2](#fin-ledger). The point here: **units outstanding on the NAV must include today's accepted orders, at today's price**, but nothing received after the cut-off.
 
 > **Watch out!** The most common position bug in a new fund mixes the two views: trade-date shares with settled cash, or the reverse. The NAV is then wrong by exactly the value of unsettled trades. The rule that stops it: *the NAV uses trade-date positions plus receivables and payables for everything.*
 
@@ -333,7 +347,9 @@ The same split applies to the fund's own units. An investor buys $10,700 of unit
 
 <details><summary>Answer</summary>
 
-Too high, by $24,100. The settled view still shows the 1,000 shares (the custodian will not deliver them until Tuesday). The cash view already includes the $24,100 to be received from the sale. So the fund counts the same value twice. Use trade-date positions **and** trade-date cash, or settled positions **and** settled cash. Never mix them. The NAV rule uses the first.
+Too high, by $24,100. The settled view still shows the 1,000 shares (the custodian will not deliver them until Tuesday). The cash view already includes the $24,100 to be received from the sale.
+
+So the fund counts the same value twice. Use trade-date positions **and** trade-date cash, or settled positions **and** settled cash. Never mix them. The NAV rule uses the first.
 
 </details>
 
@@ -341,7 +357,9 @@ Too high, by $24,100. The settled view still shows the 1,000 shares (the custodi
 
 **In plain English:** every time you buy, you start a new pile with its own price and date. When you sell some, you must say which pile the shares came from, because that decides your taxable gain.
 
-**The everyday example:** a fridge with three cartons of milk bought on different days. FIFO drinks the oldest first; LIFO the newest. Specific identification lets you pick any carton, if you say which **before** you pour. Where this comparison fails: milk cartons are really different objects. Shares are identical, so the "carton" exists only as a record. If the record is wrong, nobody can look in the fridge to check.
+**The everyday example:** a fridge with three cartons of milk bought on different days. FIFO drinks the oldest first; LIFO the newest. Specific identification lets you pick any carton, if you say which **before** you pour.
+
+Where this comparison fails: milk cartons are really different objects. Shares are identical, so the "carton" exists only as a record. If the record is wrong, nobody can look in the fridge to check.
 
 A **tax lot** is one purchase: a date, a quantity and a total cost. If you buy one share three times at three prices, you have three lots. When you sell part, "how much did I gain?" depends on **which lots you are treated as having sold**. That choice is the **lot relief method**.
 
@@ -435,7 +453,9 @@ quadrantChart
 | Average cost | Only for mutual fund shares and dividend-reinvestment plan shares | Effectively yes: the section 104 pool holds every share at the same average cost | Not as a general method (check the current rules) |
 | Holding period | Matters for rates | Not by lot, since the pool merges them | Matters for rates; thresholds change with budgets |
 
-The US and UK rows come from IRS Publication 550 (US tax office) and HMRC's (UK tax office) capital gains manual. The India row is hedged on purpose. Rates and limits change most years in all three countries. So keep them in settings, with a start date and an owner in the tax team. Never write them into code as fixed values.
+The US and UK rows come from IRS Publication 550 (US tax office) and HMRC's (UK tax office) capital gains manual. The India row is hedged on purpose. Rates and limits change most years in all three countries.
+
+So keep them in settings, with a start date and an owner in the tax team. Never write them into code as fixed values.
 
 A UK investor with no same-day or 30-day matches gets the average-cost numbers from the section 104 pool. If they bought HGRIDE again within 30 days after S2, S2 would match that new purchase first. That matters for tax-loss harvesting (selling at a loss to reduce tax) in [Chapter 6](#fin-rebalancing-risk).
 
@@ -448,7 +468,11 @@ The bug in the crisis was not about which method to use. It was about **partial 
 | L2 relieved by S1 | 20 | $2,500 × 20 / 100 = $500 | closed, with S1 |
 | L2 remaining | 80 | $2,500 − $500 = $2,000 | open, keeps the month 3 date |
 
-The remaining piece keeps the **original purchase date**. Its cost is **total minus the cost sold**. Take a lot of 3 shares bought for $100.00. Selling 1 takes $33.33 and leaves $66.67. Rounding both pieces separately would lose a cent for ever. Also, two sales of the same holding must never use the same lot at the same time. Do lot changes one at a time per account, or use optimistic concurrency (detect clashes when saving) on the lot row, as in the [Databases track](#db-concurrency).
+The remaining piece keeps the **original purchase date**. Its cost is **total minus the cost sold**. Take a lot of 3 shares bought for $100.00.
+
+Selling 1 takes $33.33 and leaves $66.67. Rounding both pieces separately would lose a cent for ever. Also, two sales of the same holding must never use the same lot at the same time.
+
+Do lot changes one at a time per account, or use optimistic concurrency (detect clashes when saving) on the lot row, as in the [Databases track](#db-concurrency).
 
 > **Boundary check:** the lot method changes **when** gain is taxed, never **how much** gain there is over a lifetime, and only within the investor's tax rules. Lots also belong to the investor's level. A customer holding Apex fund units has lots of **fund units**. The fund's own shares have lots inside the fund. Do not mix the two sets of books.
 
@@ -463,7 +487,9 @@ The remaining piece keeps the **original purchase date**. Its cost is **total mi
 
 <details><summary>Answer</summary>
 
-Refused the sale. The lots cover only 50 shares, so a 60-share sale cannot be done. The engine in this chapter raises the error "exceeds holding", which alerts a person. A forgiving engine that sold 50 and ignored the rest would have issued a tax statement for 50 shares on a 60-share sale, and passed the problem further on. That first loud error was the cheapest moment to find the S1 bug, two months before Venkatesh's check did.
+Refused the sale. The lots cover only 50 shares, so a 60-share sale cannot be done. The engine in this chapter raises the error "exceeds holding", which alerts a person.
+
+A forgiving engine that sold 50 and ignored the rest would have issued a tax statement for 50 shares on a 60-share sale, and passed the problem further on. That first loud error was the cheapest moment to find the S1 bug, two months before Venkatesh's check did.
 
 </details>
 
@@ -473,7 +499,9 @@ Calculating a NAV is a pipeline (a chain of steps) with a deadline. At ApexWealt
 
 **In plain English:** collect every number the fund needs for one moment, freeze them, check them, and only then calculate. If a number is missing or from the wrong moment, stop.
 
-**The everyday example:** a school class photo. The photographer counts heads, checks nobody is missing, then takes one picture with one click. You cannot add the child who was ill using yesterday's picture and call it Thursday's class. Where this comparison fails: a photographer can take the photo again. A published NAV has already been traded on, so doing it again is a regulated correction.
+**The everyday example:** a school class photo. The photographer counts heads, checks nobody is missing, then takes one picture with one click. You cannot add the child who was ill using yesterday's picture and call it Thursday's class.
+
+Where this comparison fails: a photographer can take the photo again. A published NAV has already been traded on, so doing it again is a regulated correction.
 
 ```mermaid
 gantt
@@ -510,9 +538,13 @@ gantt
 
 #### 1. Prices at the valuation point
 
-Each holding is priced at its **official closing price for the valuation date**, from the security master's approved source ([Chapter 4](#fin-security-master)). Indian shares close at 15:30 India time, which is early morning in New York. So their price is already known at 16:00 ET. US shares close at 16:00 ET. For each holding, the pipeline checks one thing first: is this price for **today**, on that market's own calendar?
+Each holding is priced at its **official closing price for the valuation date**, from the security master's approved source ([Chapter 4](#fin-security-master)). Indian shares close at 15:30 India time, which is early morning in New York.
 
-Bond prices are quoted **clean** (without interest), as a percentage of face value. The NAV uses the **dirty** value: clean price plus **accrued interest**, the coupon earned since the last payment but not yet paid. The fund has four company notes. Each has $2,000,000 face value, a 5.00% coupon and a 30/360 day count. 90 days have passed since the last coupon:
+So their price is already known at 16:00 ET. US shares close at 16:00 ET. For each holding, the pipeline checks one thing first: is this price for **today**, on that market's own calendar?
+
+Bond prices are quoted **clean** (without interest), as a percentage of face value. The NAV uses the **dirty** value: clean price plus **accrued interest**, the coupon earned since the last payment but not yet paid.
+
+The fund has four company notes. Each has $2,000,000 face value, a 5.00% coupon and a 30/360 day count. 90 days have passed since the last coupon:
 
 | Step | Calculation | Per note | Four notes |
 |---|---|---|---|
@@ -524,7 +556,9 @@ Bond prices are quoted **clean** (without interest), as a percentage of face val
 
 #### 2. The FX snapshot
 
-The fund's base currency is USD, so every rupee value must be converted. The rate must come from the **same moment** as the prices. Many funds use a published fix at a set time. Whichever you choose, the valuation policy names it, and the pipeline must refuse anything else. Apex's policy is the 16:00 ET fix (illustrative; check your fund's valuation policy). The rate is quoted as rupees per dollar, so you **divide**:
+The fund's base currency is USD, so every rupee value must be converted. The rate must come from the **same moment** as the prices. Many funds use a published fix at a set time.
+
+Whichever you choose, the valuation policy names it, and the pipeline must refuse anything else. Apex's policy is the 16:00 ET fix (illustrative; check your fund's valuation policy). The rate is quoted as rupees per dollar, so you **divide**:
 
 | Holding | Shares | Close (₹) | Value (₹) | ÷ 87.00 | USD |
 |---|---|---|---|---|---|
@@ -539,7 +573,11 @@ At 85.70 the same rupees are $14,212,368.73. The difference, $212,368.73, comes 
 
 <details><summary>Answer</summary>
 
-It sees Wednesday's close, dated Wednesday. So `PriceDate != ValuationDate`, and the run **blocks**. That is the right default, but the fund needs a policy. When the security master's calendar says the market was closed, the latest close is the valid price for today, recorded as "market closed". Add that rule to the price check, using the calendar, and the run passes for the right reason. The FX rate must still be Thursday's 16:00 fix, because the currency market was open.
+It sees Wednesday's close, dated Wednesday. So `PriceDate != ValuationDate`, and the run **blocks**. That is the right default, but the fund needs a policy.
+
+When the security master's calendar says the market was closed, the latest close is the valid price for today, recorded as "market closed". Add that rule to the price check, using the calendar, and the run passes for the right reason.
+
+The FX rate must still be Thursday's 16:00 fix, because the currency market was open.
 
 </details>
 
@@ -600,7 +638,11 @@ pie title Apex Balanced Growth Fund gross assets on day 120
 
 *About a third of the fund is in rupees. That is why the FX timestamp mattered so much.*
 
-**Rounding.** Keep every line at full `decimal` precision. Round the fund total to cents once. Round the per-unit figure once, to the number of places and with the rounding rule the fund's documents state. Apex publishes four decimal places, rounding half away from zero (illustrative; many US funds publish two places, so check your fund's documents). If you round each line first and add later, small differences keep appearing. That is the lesson of the $14,000 in [Chapter 2](#fin-ledger).
+**Rounding.** Keep every line at full `decimal` precision. Round the fund total to cents once. Round the per-unit figure once, to the number of places and with the rounding rule the fund's documents state.
+
+Apex publishes four decimal places, rounding half away from zero (illustrative; many US funds publish two places, so check your fund's documents). If you round each line first and add later, small differences keep appearing.
+
+That is the lesson of the $14,000 in [Chapter 2](#fin-ledger).
 
 **Edge cases and exceptions:**
 
@@ -618,7 +660,9 @@ Funds remove this trick with **forward pricing**: an order gets the **next** NAV
 - An order at 15:59 gets today's 16:00 NAV.
 - An order at 16:01 gets tomorrow's.
 
-Nobody knows their price when they order, so nobody can use news that arrives after the valuation point. In the US, mutual funds follow this under the forward-pricing rule (Rule 22c-1) of the Investment Company Act. Knowingly accepting orders after the cut-off at today's price is **late trading**, and regulators treat it very seriously (check the current rules).
+Nobody knows their price when they order, so nobody can use news that arrives after the valuation point. In the US, mutual funds follow this under the forward-pricing rule (Rule 22c-1) of the Investment Company Act.
+
+Knowingly accepting orders after the cut-off at today's price is **late trading**, and regulators treat it very seriously (check the current rules).
 
 ```mermaid
 sequenceDiagram
@@ -652,7 +696,9 @@ What the UTC bug cost, step by step:
 
 *The late buyers gained $12,000 from news they could see, while the fund's other investors could not act on it. ApexWealth paid the fund that $12,000.*
 
-**India works the same way, with one more rule.** For the Indian scheme with the same strategy, SEBI's rules set the cut-off at 3:00 p.m. for most schemes and 1:30 p.m. for liquid and overnight funds. For purchases, the NAV depends on when the money is **realised** in the scheme's account, not when the customer pressed "buy":
+**India works the same way, with one more rule.** For the Indian scheme with the same strategy, SEBI's rules set the cut-off at 3:00 p.m. for most schemes and 1:30 p.m. for liquid and overnight funds.
+
+For purchases, the NAV depends on when the money is **realised** in the scheme's account, not when the customer pressed "buy":
 
 | Customer action | Money credited to scheme | Applicable NAV (non-liquid scheme) |
 |---|---|---|
@@ -675,7 +721,11 @@ Indian amounts are often written in lakh and crore: ₹5,00,000 is five lakh, an
 
 <details><summary>Answer</summary>
 
-Friday's. The rule is that the fund (or its approved agent) receives the order before the cut-off. Pressing a button on a phone is not receiving. The app should say this clearly: "Orders received after 16:00 ET get the next day's price", and show the dealing date on the confirmation. Say ApexWealth wanted taps at 15:57 to count. Then the app would need to be the fund's agent, with a receipt time on the device that shows any tampering. That is a legal and audit decision, not a small design change.
+Friday's. The rule is that the fund (or its approved agent) receives the order before the cut-off. Pressing a button on a phone is not receiving.
+
+The app should say this clearly: "Orders received after 16:00 ET get the next day's price", and show the dealing date on the confirmation. Say ApexWealth wanted taps at 15:57 to count. Then the app would need to be the fund's agent, with a receipt time on the device that shows any tampering.
+
+That is a legal and audit decision, not a small design change.
 
 </details>
 
@@ -685,9 +735,13 @@ Friday's. The rule is that the fund (or its approved agent) receives the order b
 
 **In plain English:** when a lot of money leaves or arrives, the fund has to trade, and trading costs money. Swing pricing makes the people who cause the trades pay that cost, not everyone else.
 
-**The everyday example:** friends share a taxi home from a wedding. If one asks for a 20-minute detour, it is fair that they pay for the extra miles, not the others. Where this comparison fails: the taxi meter is exact. The fund's trading cost is an **estimate** set in advance. On a bad market day the real cost can be several times bigger.
+**The everyday example:** friends share a taxi home from a wedding. If one asks for a 20-minute detour, it is fair that they pay for the extra miles, not the others. Where this comparison fails: the taxi meter is exact.
 
-When a big investor leaves a fund, the fund must sell securities to pay them. Selling costs money: the bid-ask spread (gap between buying and selling price), commissions, taxes and market impact (your own sale pushing the price). Without protection, the fund pays these costs. That means **the investors who stayed** pay. This is called **dilution**.
+The fund's trading cost is an **estimate** set in advance. On a bad market day the real cost can be several times bigger.
+
+When a big investor leaves a fund, the fund must sell securities to pay them. Selling costs money: the bid-ask spread (gap between buying and selling price), commissions, taxes and market impact (your own sale pushing the price).
+
+Without protection, the fund pays these costs. That means **the investors who stayed** pay. This is called **dilution**.
 
 **Swing pricing** moves the NAV a little in the direction of the day's net flow (money in minus money out). So the people causing the trading pay for it:
 
@@ -794,7 +848,11 @@ flowchart TB
 
 > **Boundary check:** below the threshold does not mean "fine". It means the policy does not require compensation. The books are still corrected and the cause still fixed. Above it, you compensate the people harmed, even if they have closed their accounts. So remediation needs the original trade records and the customers' payment details, not only today's balances.
 
-One small but important point. The fee error grew by about $880 a day for 30 days. On day 91 it was 0.002%. On day 120, on its own, it was 0.06%. Each of those NAVs was wrong, but each was below the threshold. So policy required correcting the books and the cause, not paying compensation. That is why thresholds need a second control: **a daily check that would have caught the error on day 91**, when it was cheap.
+One small but important point. The fee error grew by about $880 a day for 30 days. On day 91 it was 0.002%.
+
+On day 120, on its own, it was 0.06%. Each of those NAVs was wrong, but each was below the threshold. So policy required correcting the books and the cause, not paying compensation.
+
+That is why thresholds need a second control: **a daily check that would have caught the error on day 91**, when it was cheap.
 
 **Edge cases and exceptions:**
 
@@ -807,7 +865,9 @@ One small but important point. The fee error grew by about $880 a day for 30 day
 
 <details><summary>Answer</summary>
 
-Yes, near the end. At about $879.45 a day, 270 days is $237,451.50, or 0.55% of $42.8M. The error would have passed 0.50% after about 244 days (0.50% of $42.8M is $214,000). From then on, every dealing day would need compensation. A silent daily accrual failure is a cheap bug on day 1 and a regulated incident by month 8.
+Yes, near the end. At about $879.45 a day, 270 days is $237,451.50, or 0.55% of $42.8M. The error would have passed 0.50% after about 244 days (0.50% of $42.8M is $214,000).
+
+From then on, every dealing day would need compensation. A silent daily accrual failure is a cheap bug on day 1 and a regulated incident by month 8.
 
 </details>
 
@@ -817,7 +877,11 @@ Two questions, two measures:
 
 **In plain English:** one number grades the fund manager. The other tells you what happened to your own money. They differ when you add or take out money at good or bad moments.
 
-**The everyday example:** a train from Mumbai to Pune. The train's average speed is the manager's skill. It is the same whoever is on board. Your own average speed depends on where you got on. Get on for the fast part after the ghats (mountain section), and you average more than the train did over the whole trip. Get on for the slow climb up the ghats, and you average less. Where this comparison fails: passengers do not slow a train. But big money moving in or out of a fund can affect it, through trading costs (see swing pricing above).
+**The everyday example:** a train from Mumbai to Pune. The train's average speed is the manager's skill. It is the same whoever is on board.
+
+Your own average speed depends on where you got on. Get on for the fast part after the ghats (mountain section), and you average more than the train did over the whole trip. Get on for the slow climb up the ghats, and you average less.
+
+Where this comparison fails: passengers do not slow a train. But big money moving in or out of a fund can affect it, through trading costs (see swing pricing above).
 
 - **"How good is the manager?"** The manager does not control when you add or take out money, so the measure must ignore it. That is the **time-weighted return (TWR)**.
 - **"How did my money do?"** Your timing is part of your experience. That is the **money-weighted return (MWR)**, usually calculated as an **internal rate of return (IRR)**.
@@ -860,7 +924,9 @@ The last two say "about 12%". The customer really did earn about 12% on their mo
 
 > **Aha!** TWR answers a question about the manager. MWR answers a question about the investor. Neither is "the real return". The crisis was a labelling failure, not a calculation failure. The app now shows "Your money-weighted return" with a one-line explanation, and the fund's TWR beside it, labelled "Fund return".
 
-One more trap: **annualising** (turning a return into a yearly rate). The XIRR function returns a yearly rate. For 120 days, that yearly rate is **41.6%**: the 12.12% compounded over a year. Showing "+41.6%" for four months would be silly, and GIPS says not to annualise periods shorter than a year. Show the period figure for short periods.
+One more trap: **annualising** (turning a return into a yearly rate). The XIRR function returns a yearly rate. For 120 days, that yearly rate is **41.6%**: the 12.12% compounded over a year.
+
+Showing "+41.6%" for four months would be silly, and GIPS says not to annualise periods shorter than a year. Show the period figure for short periods.
 
 ```mermaid
 flowchart TB
@@ -895,9 +961,13 @@ flowchart TB
 
 **In plain English:** GIPS is a voluntary rulebook. It stops investment firms from showing only their best results to win new clients.
 
-**The everyday example:** a cricket club that advertises its batting record must show every innings, not only the big scores. It must group them fairly: short matches with short matches, long with long. Where this comparison fails: GIPS is a choice. A firm that does not claim it follows GIPS is not bound by it, though advertising rules may still catch picking only the best.
+**The everyday example:** a cricket club that advertises its batting record must show every innings, not only the big scores. It must group them fairly: short matches with short matches, long with long. Where this comparison fails: GIPS is a choice.
 
-The **Global Investment Performance Standards (GIPS)**, run by CFA Institute, are a voluntary standard for how investment firms **show** performance to possible clients. They exist because firms used to show their best accounts and quietly drop their worst. GIPS makes a firm group all the portfolios it manages with its own judgement (discretionary) into **composites** by strategy, and show them the same way.
+A firm that does not claim it follows GIPS is not bound by it, though advertising rules may still catch picking only the best.
+
+The **Global Investment Performance Standards (GIPS)**, run by CFA Institute, are a voluntary standard for how investment firms **show** performance to possible clients. They exist because firms used to show their best accounts and quietly drop their worst.
+
+GIPS makes a firm group all the portfolios it manages with its own judgement (discretionary) into **composites** by strategy, and show them the same way.
 
 ```mermaid
 mindmap
@@ -948,7 +1018,9 @@ For an engineer, the point is that **returns are a controlled calculation with i
 
 <details><summary>Answer</summary>
 
-"Up to" the best account is cherry-picking (choosing only the best). It is the best MWR out of thousands, caused by that customer's timing. For possible clients, show the composite's TWR for the strategy, after fees, with the benchmark and the period. If ApexWealth claims GIPS compliance, the banner would also break the standard. Advertising rules may catch it anyway (check the current rules with compliance).
+"Up to" the best account is cherry-picking (choosing only the best). It is the best MWR out of thousands, caused by that customer's timing. For possible clients, show the composite's TWR for the strategy, after fees, with the benchmark and the period.
+
+If ApexWealth claims GIPS compliance, the banner would also break the standard. Advertising rules may catch it anyway (check the current rules with compliance).
 
 </details>
 
@@ -956,9 +1028,15 @@ For an engineer, the point is that **returns are a controlled calculation with i
 
 **In plain English:** a benchmark is the cheap alternative you compare with. Tracking error measures how differently the fund behaves from it, week to week.
 
-**The everyday example:** a marathon runner with a pacer (a runner who keeps a set speed). Active return is how far ahead of the pacer you finish. Tracking error is how much the gap changes along the way. A steady 20 metres is low tracking error. Swinging from 200 metres ahead to 100 behind is high, even if you finish level. Where this comparison fails: the pacer's speed is fixed. A benchmark has its own rules (rebalancing, dividends, FX timing) that the fund must copy before the gap means anything.
+**The everyday example:** a marathon runner with a pacer (a runner who keeps a set speed). Active return is how far ahead of the pacer you finish. Tracking error is how much the gap changes along the way.
 
-A **benchmark** answers "what if you had just bought the market?". The Apex Balanced Growth Fund uses a mix, rebalanced (reset to these shares) monthly: **45% S&P 500, 20% NIFTY 50 (in USD) and 35% a broad US investment-grade bond index** (illustrative). The fund's return minus the benchmark's return is the **active return**. How much that difference moves around is the **tracking error**: the standard deviation (typical spread) of active returns, annualised.
+A steady 20 metres is low tracking error. Swinging from 200 metres ahead to 100 behind is high, even if you finish level. Where this comparison fails: the pacer's speed is fixed.
+
+A benchmark has its own rules (rebalancing, dividends, FX timing) that the fund must copy before the gap means anything.
+
+A **benchmark** answers "what if you had just bought the market?". The Apex Balanced Growth Fund uses a mix, rebalanced (reset to these shares) monthly: **45% S&P 500, 20% NIFTY 50 (in USD) and 35% a broad US investment-grade bond index** (illustrative).
+
+The fund's return minus the benchmark's return is the **active return**. How much that difference moves around is the **tracking error**: the standard deviation (typical spread) of active returns, annualised.
 
 Eight weeks after the crisis, Ambika Sawant, the quant (maths specialist) and risk analyst, put this in the monthly report:
 
@@ -981,7 +1059,9 @@ Eight weeks after the crisis, Ambika Sawant, the quant (maths specialist) and ri
 | Annualised active return | 0.0675% × 52 | 3.51% |
 | Information ratio | 3.51% / 1.19% | 2.95 |
 
-Ambika's note under the table mattered more than the table: "Eight weeks is far too short to judge skill; an information ratio near 3 over eight weeks is noise." (The information ratio is active return divided by tracking error.) Tracking error is a **risk** measure. [Chapter 6](#fin-rebalancing-risk) builds the others: volatility, beta, Sharpe, drawdown and VaR.
+Ambika's note under the table mattered more than the table: "Eight weeks is far too short to judge skill; an information ratio near 3 over eight weeks is noise." (The information ratio is active return divided by tracking error.) Tracking error is a **risk** measure.
+
+[Chapter 6](#fin-rebalancing-risk) builds the others: volatility, beta, Sharpe, drawdown and VaR.
 
 > **Watch out!** Calculate a benchmark the same way as the fund: same currency conversion time, same rebalancing rule, same dividend treatment. Suppose you compare a fund struck at 16:00 ET with an index converted at a London rate. The "active return" you get is really just a clock difference.
 
@@ -997,7 +1077,9 @@ Ambika's note under the table mattered more than the table: "Eight weeks is far 
 
 <details><summary>Answer</summary>
 
-Tracking error is 0%, because the active return never changes. So the information ratio cannot be calculated (division by zero). Be suspicious, not impressed. A perfectly steady win usually means something constant, such as a fee, dividend or FX timing difference, is counted on one side only. Check that the benchmark is calculated like the fund before you believe it.
+Tracking error is 0%, because the active return never changes. So the information ratio cannot be calculated (division by zero). Be suspicious, not impressed.
+
+A perfectly steady win usually means something constant, such as a fee, dividend or FX timing difference, is counted on one side only. Check that the benchmark is calculated like the fund before you believe it.
 
 </details>
 
@@ -1206,7 +1288,9 @@ GROUP BY p.account_id, p.instrument_id, p.quantity
 HAVING p.quantity <> ISNULL(SUM(l.quantity_open), 0);
 ```
 
-Azure SQL ledger tables have two kinds: **updatable** (UPDATE and DELETE allowed, history kept) and **append-only** (INSERT only). Their digests can be stored automatically in immutable Blob Storage or Azure confidential ledger, and the check fails if anything was changed. The exact table-creation options are an outline only; check the current docs. For ledger design in general, and why balances are calculated rather than stored, see [Chapter 2](#fin-ledger).
+Azure SQL ledger tables have two kinds: **updatable** (UPDATE and DELETE allowed, history kept) and **append-only** (INSERT only). Their digests can be stored automatically in immutable Blob Storage or Azure confidential ledger, and the check fails if anything was changed.
+
+The exact table-creation options are an outline only; check the current docs. For ledger design in general, and why balances are calculated rather than stored, see [Chapter 2](#fin-ledger).
 
 ### Ledger entries around a NAV
 
@@ -1369,7 +1453,9 @@ public sealed class DealingCalendar(TimeZoneInfo fundZone, TimeOnly cutOff, IRea
 }
 ```
 
-Why not worry about the server clock ordering two orders a millisecond apart? You do not need to. Dealing is by date, not by order of arrival. A few milliseconds of clock difference cannot move an order across a cut-off unless it arrives right at the edge. Then the receipt time from one trusted clock decides (see [clocks](#sd-coordination/h-clocks)).
+Why not worry about the server clock ordering two orders a millisecond apart? You do not need to. Dealing is by date, not by order of arrival.
+
+A few milliseconds of clock difference cannot move an order across a cut-off unless it arrives right at the edge. Then the receipt time from one trusted clock decides (see [clocks](#sd-coordination/h-clocks)).
 
 - A Thursday order at 20:25 UTC is 16:25 New York daylight time, so it maps to Friday.
 - One at 19:59:59 UTC maps to Thursday.
@@ -1774,7 +1860,11 @@ With the top-up customer's numbers (day 0: $10,000 in; day 60: value $9,500 befo
 | `Irr` (annual, XIRR convention) | 41.64% |
 | `ToPeriodReturn(irr, 120)` | 12.12% |
 
-Why use `double` inside the IRR calculation? Because a return is a **measurement**, not money: nobody is paid 12.1244770%. Inputs and outputs that are money stay `decimal`. The solver uses `Math.Pow`, which `decimal` does not have. It uses bisection (halving the range again and again) instead of Newton-Raphson, because bisection cannot run away. When money changes direction more than once, there may be more than one IRR. The code says so, rather than returning a confident wrong number.
+Why use `double` inside the IRR calculation? Because a return is a **measurement**, not money: nobody is paid 12.1244770%. Inputs and outputs that are money stay `decimal`.
+
+The solver uses `Math.Pow`, which `decimal` does not have. It uses bisection (halving the range again and again) instead of Newton-Raphson, because bisection cannot run away. When money changes direction more than once, there may be more than one IRR.
+
+The code says so, rather than returning a confident wrong number.
 
 > **Watch out!** `ModifiedDietz` takes deposits as positive (the account's view). `Irr` takes them as negative (the investor's view). Both are standard, and both use `CashFlow`. If you pass the investor-view list to `ModifiedDietz` by mistake, the customer's 12.03% becomes a nonsense figure of about 272%. In real code, give the two views different types, so the compiler catches the swap.
 

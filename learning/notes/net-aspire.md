@@ -80,7 +80,9 @@ You started at ParcelPath on Tuesday 1 December 2026, two weeks before peak. You
 - Run seven services in seven terminals, in a fixed order, because `scan-ingest-worker` crashed if `tracking-api` was not up yet.
 - "If ports clash, edit `launchSettings.json`, but don't commit it."
 
-**Prachi Naik**, in her first year at ParcelPath, had written about half of the page. She had spent her own first week the same way, and she wrote down everything that had helped her. Nobody else had ever kept it up to date. Without any plan, this made her the owner of onboarding (getting new people started). She sat with you for most of the morning and said sorry for steps she had not written.
+**Prachi Naik**, in her first year at ParcelPath, had written about half of the page. She had spent her own first week the same way, and she wrote down everything that had helped her. Nobody else had ever kept it up to date.
+
+Without any plan, this made her the owner of onboarding (getting new people started). She sat with you for most of the morning and said sorry for steps she had not written.
 
 The developer who joined in November had needed **three days** to get a working tracking lookup. The next new hire joins in January. ParcelPath has about 70 engineers, and every one of them had used this page.
 
@@ -90,7 +92,9 @@ By Wednesday evening you could build everything but run nothing. `tracking-api` 
 
 > "Has anyone got label-print running against dev? My regression run just lost 300 label requests."
 
-Your laptop was a competing consumer (one of several readers that share the messages) on the **shared dev queue**. It took Yatin's test messages. It failed to print labels, because the laptop had no fake printer set up. So it moved them to the dead-letter queue (the place for failed messages). Yatin's test run failed for reasons unrelated to the code being tested. You had followed the wiki exactly. The wiki had told you to do it.
+Your laptop was a competing consumer (one of several readers that share the messages) on the **shared dev queue**. It took Yatin's test messages. It failed to print labels, because the laptop had no fake printer set up.
+
+So it moved them to the dead-letter queue (the place for failed messages). Yatin's test run failed for reasons unrelated to the code being tested. You had followed the wiki exactly. The wiki had told you to do it.
 
 ```mermaid
 flowchart LR
@@ -215,7 +219,9 @@ Here is what happened to the wiki's manual tasks after the recipe existed:
 | Container runtime | An OCI runtime such as Docker or Podman, for local resources |
 | CLI install | `dotnet tool install -g Aspire.Cli`, or the install scripts on aspire.dev |
 
-Aspire no longer follows the .NET release schedule. Microsoft describes about one major release a year, minor releases during the year and patch releases between them. For ParcelPath, the AppHost packages, the CLI and any client integrations need an update every couple of months to stay supported. That is a job for the platform team, not a task for every team.
+Aspire no longer follows the .NET release schedule. Microsoft describes about one major release a year, minor releases during the year and patch releases between them. For ParcelPath, the AppHost packages, the CLI and any client integrations need an update every couple of months to stay supported.
+
+That is a job for the platform team, not a task for every team.
 
 > **Where this stops:** every version number in this table is good for months, not years. These things stay true: only the latest is supported, Aspire's own packages need at least .NET 10, and local resources need a container runtime. Write versions in files (the tool install line, the package references). Never write them in a wiki sentence, which will quietly go out of date like the 40 steps did.
 
@@ -448,7 +454,9 @@ builder.Services.AddHttpClient<TrackingClient>(c =>
 
 `https+http://` means "use HTTPS first, and HTTP if there is none". The library looks up `tracking-api` in configuration and puts in the chosen address. A named address uses `https://_admin.tracking-api`.
 
-In a deployed environment, the same logical name is found through what the platform provides: settings written by the deployment, or DNS. On Container Apps, apps in one environment call each other by app name. On Kubernetes, service discovery can use DNS SRV records for named ports. The ideas behind this (finding services in the client or in the platform, and what each Azure platform offers) are in [Service discovery: how does Ordering find Catalog?](#services-gateways/h-service-discovery-how-does-ordering-find-catalog) and [Service discovery on each Azure platform](#services-gateways/h-service-discovery-on-each-azure-platform).
+In a deployed environment, the same logical name is found through what the platform provides: settings written by the deployment, or DNS. On Container Apps, apps in one environment call each other by app name.
+
+On Kubernetes, service discovery can use DNS SRV records for named ports. The ideas behind this (finding services in the client or in the platform, and what each Azure platform offers) are in [Service discovery: how does Ordering find Catalog?](#services-gateways/h-service-discovery-how-does-ordering-find-catalog) and [Service discovery on each Azure platform](#services-gateways/h-service-discovery-on-each-azure-platform).
 
 > **Watch out!** The supplied names are a contract (an agreement both sides must follow). Suppose ParcelPath's existing services read `ConnectionStrings:TrackingDb` and the AppHost resource is called `tracking`. Then the service will not find its database. Either name the resource to match the setting the service already reads, or set it clearly with `WithEnvironment`. ParcelPath chose to match the existing names. So not one line of service code changed before peak.
 
@@ -498,7 +506,11 @@ The OpenTelemetry side follows the same rules as the rest of the Learning Lab:
 
 If a service already uses the Azure Monitor OpenTelemetry Distro (Microsoft's ready-made setup), add the distro inside the shared defaults, not next to them. Never set up a distro next to the Application Insights SDK 3.x.
 
-An example of the second trap, with illustrative numbers. `carrier-gateway` already wraps each carrier call in its own pipeline with 3 attempts. Then service defaults add the standard resilience handler to the same `HttpClient`. Its retry rule allows several more attempts for each call (check the current docs for its defaults). Say 3 retries, so 4 attempts. On a good day nobody notices. On the day a carrier becomes slow, one quote becomes up to 3 × 4 = 12 calls to the carrier. This happens exactly when the carrier can least handle them. Turning the default off for that one service (Template 2's `UseStandardResilience = false`) brings it back to 3.
+An example of the second trap, with illustrative numbers. `carrier-gateway` already wraps each carrier call in its own pipeline with 3 attempts. Then service defaults add the standard resilience handler to the same `HttpClient`.
+
+Its retry rule allows several more attempts for each call (check the current docs for its defaults). Say 3 retries, so 4 attempts. On a good day nobody notices.
+
+On the day a carrier becomes slow, one quote becomes up to 3 × 4 = 12 calls to the carrier. This happens exactly when the carrier can least handle them. Turning the default off for that one service (Template 2's `UseStandardResilience = false`) brings it back to 3.
 
 > **Where this stops:** service defaults make the technical setup the same, not the behaviour. They do not choose a timeout for each dependency, do not protect health addresses and do not update themselves. Each service is only as new as the package version it uses.
 
@@ -603,7 +615,9 @@ The dashboard is where Aspire gives value fastest. It shows:
 - **Console logs** for each resource, so you do not need seven terminals.
 - **Structured logs**, **traces** and **metrics** (measurements) from OpenTelemetry, across all services.
 
-Since Aspire 13.6 the dashboard saves telemetry and run history in SQLite (a small file database). By default, the dashboard started by the AppHost keeps up to ten finished runs for each application. Each kind of data has a size limit. Aspire's docs warn that this database can contain sensitive values, and it has no separate encryption or access control.
+Since Aspire 13.6 the dashboard saves telemetry and run history in SQLite (a small file database). By default, the dashboard started by the AppHost keeps up to ten finished runs for each application. Each kind of data has a size limit.
+
+Aspire's docs warn that this database can contain sensitive values, and it has no separate encryption or access control.
 
 **The dashboard on its own.** The dashboard also comes as a container image that you can run without an AppHost, for any application that sends OTLP. That includes ParcelPath's two App Service apps when you run them locally, or a Python script that calls the tracking API:
 
@@ -615,7 +629,11 @@ docker run --rm -it -d --name aspire-dashboard \
 
 Port 18888 is the web page. 4317 and 4318 on your machine receive OTLP over gRPC and HTTP. The sign-in token for the browser is in the container logs. There is also `aspire dashboard run`, which keeps data between restarts if you ask. In anything shared, fix the image tag instead of using `latest`.
 
-An example: Wednesday again, this time with a dashboard. `tracking-api` fails its first query. You do not search through seven terminals. You open the failed request in the trace view. The span (one step of the request) for the SQL call is red, and its error says a column does not exist. The log next to it names the last migration applied to the database. Two clicks, and "my laptop is broken" becomes "the schema is two migrations behind". With the migration job in the AppHost, the error does not happen at all.
+An example: Wednesday again, this time with a dashboard. `tracking-api` fails its first query. You do not search through seven terminals.
+
+You open the failed request in the trace view. The span (one step of the request) for the SQL call is red, and its error says a column does not exist. The log next to it names the last migration applied to the database.
+
+Two clicks, and "my laptop is broken" becomes "the schema is two migrations behind". With the migration job in the AppHost, the error does not happen at all.
 
 **Special cases:**
 
@@ -624,7 +642,9 @@ An example: Wednesday again, this time with a dashboard. `tracking-api` fails it
 - **The OTLP protocol and port must match.** In the standalone example, gRPC uses 4317 and HTTP uses 4318. A service that sends HTTP to the gRPC port sends nothing, and logs very little about it. Set `OTEL_EXPORTER_OTLP_PROTOCOL` to match the port.
 - **Stored data has a limit.** A long load test on a laptop loses its early telemetry. Use Azure Monitor or the Collector for anything you must keep.
 
-The dashboard is made for development and short-term problem finding, not for keeping production data. ParcelPath's production telemetry goes to Azure Monitor, as it does today. When you `aspire deploy` to Container Apps, the deployment includes a dashboard in the environment by default. Container Apps also has its own Aspire dashboard option for the whole environment (check its current status in the Container Apps docs). Treat both as debugging help, behind Entra ID sign-in, not as your monitoring platform.
+The dashboard is made for development and short-term problem finding, not for keeping production data. ParcelPath's production telemetry goes to Azure Monitor, as it does today. When you `aspire deploy` to Container Apps, the deployment includes a dashboard in the environment by default.
+
+Container Apps also has its own Aspire dashboard option for the whole environment (check its current status in the Container Apps docs). Treat both as debugging help, behind Entra ID sign-in, not as your monitoring platform.
 
 > 🔗 **Deep dive:** The reasons for "observability (seeing what your system does) on day one, in dev" are in [Step 10: Aspire dashboard for local development](#services-observability/h-step-10-aspire-dashboard-for-local-development). This chapter adds how to do it.
 
@@ -705,7 +725,9 @@ Aspire's deployment works as a pipeline of steps. You add a **compute environmen
 - **`aspire deploy`** creates the same output, fills in the values, creates the infrastructure and applies the deployment directly. It does not use files that were published before.
 - **`aspire do <step>`** runs one named pipeline step and the steps it needs. Use it when you want only part of the pipeline (build images, push, create resources).
 
-The deployment targets in the current docs, each with publish and deploy support, are **Docker Compose**, **Kubernetes**, **AKS**, **Azure Container Apps** and **Azure App Service**. In Aspire 17 the Kubernetes and AKS hosting packages became stable. `aspire deploy` to Kubernetes applies Helm charts using your current Kubernetes context. One AppHost can have several compute environments (a mixed deployment). `WithComputeEnvironment` chooses one when a resource could go to more than one.
+The deployment targets in the current docs, each with publish and deploy support, are **Docker Compose**, **Kubernetes**, **AKS**, **Azure Container Apps** and **Azure App Service**. In Aspire 17 the Kubernetes and AKS hosting packages became stable.
+
+`aspire deploy` to Kubernetes applies Helm charts using your current Kubernetes context. One AppHost can have several compute environments (a mixed deployment). `WithComputeEnvironment` chooses one when a resource could go to more than one.
 
 For **Azure Container Apps**, the steps are:
 
@@ -714,11 +736,15 @@ For **Azure Container Apps**, the steps are:
 3. Sign in with `az login`.
 4. Run `aspire deploy`.
 
-It creates the Container Apps environment, an Azure Container Registry (or uses an existing one) and a user-assigned managed identity. It also creates one container app for each compute resource. It builds and pushes images, gives permission to download them, connects volumes to Azure Files, and includes the dashboard. `AsExisting(...)` on the environment deploys into an environment that someone else already created. `PublishAsAzureContainerApp` changes the generated app (scale rules, replicas). `aspire destroy` removes everything.
+It creates the Container Apps environment, an Azure Container Registry (or uses an existing one) and a user-assigned managed identity. It also creates one container app for each compute resource. It builds and pushes images, gives permission to download them, connects volumes to Azure Files, and includes the dashboard.
+
+`AsExisting(...)` on the environment deploys into an environment that someone else already created. `PublishAsAzureContainerApp` changes the generated app (scale rules, replicas). `aspire destroy` removes everything.
 
 **Environments and secrets.** `--environment Staging` chooses an Aspire environment (Development, Staging, Production). This is not the same as a compute environment. Aspire 17 added secrets for each environment (`aspire secret set ... --environment Staging`), stored under `~/.aspire/secrets`. Deployment state is kept separate under `ASPIRE_HOME`.
 
-**Where azd fits now.** For two years the usual answer was "deploy Aspire with `azd up`". That has changed. The current docs say azd is still supported for existing setups but is **no longer the recommended default**. For new Azure deployments, use `aspire deploy`. azd reads Aspire's old deployment manifest (a description file), a format that the docs call deprecated (being phased out) and no longer changing. If you move an existing azd deployment to `aspire deploy`, `WithAzdResourceNaming()` keeps azd's names, so you do not create the same Azure resources twice.
+**Where azd fits now.** For two years the usual answer was "deploy Aspire with `azd up`". That has changed. The current docs say azd is still supported for existing setups but is **no longer the recommended default**.
+
+For new Azure deployments, use `aspire deploy`. azd reads Aspire's old deployment manifest (a description file), a format that the docs call deprecated (being phased out) and no longer changing. If you move an existing azd deployment to `aspire deploy`, `WithAzdResourceNaming()` keeps azd's names, so you do not create the same Azure resources twice.
 
 An example: what one review environment for the tracking slice would contain, when deployed into Tushar's existing Container Apps environment. The counts come from Template 1. The rest is what the deploy steps above describe.
 
@@ -1067,7 +1093,9 @@ public sealed class ServiceDefaultsOptions
 }
 ```
 
-Inside `ConfigureOpenTelemetry`, the package adds Azure Monitor export only when a connection string is set. So local runs send OTLP to the dashboard, and deployed runs send to Azure Monitor (or to the Collector). The public ingress does not expose the health paths, and the health responses give no details. [Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness) explains why readiness and liveness must check different things.
+Inside `ConfigureOpenTelemetry`, the package adds Azure Monitor export only when a connection string is set. So local runs send OTLP to the dashboard, and deployed runs send to Azure Monitor (or to the Collector). The public ingress does not expose the health paths, and the health responses give no details.
+
+[Step 9: health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness) explains why readiness and liveness must check different things.
 
 ### Template 3: the one-page README that replaced the wiki
 
@@ -1204,7 +1232,9 @@ app.MapPost("/bookings", BookingEndpoints.CreateAsync);
 app.Run();
 ```
 
-In Azure, the Service Bus connection string is a namespace address with no key, and the client integration signs in with the app's managed identity. On a laptop it is the emulator's connection string. The service code is the same in both. The sign-in side, including why `DefaultAzureCredential` needs care in production, is in [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential) and [Ch 6](#net-azure-sdk-identity).
+In Azure, the Service Bus connection string is a namespace address with no key, and the client integration signs in with the app's managed identity. On a laptop it is the emulator's connection string. The service code is the same in both.
+
+The sign-in side, including why `DefaultAzureCredential` needs care in production, is in [DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential) and [Ch 6](#net-azure-sdk-identity).
 
 > **Watch out!** Client integrations add their own retries and health checks. Suppose the EF Core client integration retries, and your code also wraps `SaveChangesAsync` in a retry loop. Then you have made the double-retry problem again, this time against SQL. Check each integration's settings. [Ch 4](#net-efcore) covers EF Core's execution strategy (its retry rule).
 
@@ -1280,7 +1310,9 @@ public sealed class TrackingSliceTests
 }
 ```
 
-`Eventually.ReturnsAsync` is a small helper in ParcelPath's test library. It checks again and again until a value matches or time runs out. The test project references the AppHost project, so ParcelPath keeps project-based AppHosts. If you want to test a file-based one, check the current docs. Method names such as `WaitForResourceHealthyAsync` have not changed for several releases. But treat the exact method forms as "shape only — check the current docs".
+`Eventually.ReturnsAsync` is a small helper in ParcelPath's test library. It checks again and again until a value matches or time runs out. The test project references the AppHost project, so ParcelPath keeps project-based AppHosts.
+
+If you want to test a file-based one, check the current docs. Method names such as `WaitForResourceHealthyAsync` have not changed for several releases. But treat the exact method forms as "shape only — check the current docs".
 
 ### 4. Slice tests in Azure DevOps
 
@@ -1338,7 +1370,9 @@ trackingApi.PublishAsAzureContainerApp((infra, app) =>
 });
 ```
 
-The pipeline signs in through a workload identity federation service connection (sign-in without a stored password), in an Azure CLI task. It sets the subscription and location for runs with no person watching, and runs `aspire deploy --environment Review`. A clean-up stage runs `aspire destroy` when the pull request closes. The review subscription has its own budget and rules, so a mistake in an AppHost cannot touch production.
+The pipeline signs in through a workload identity federation service connection (sign-in without a stored password), in an Azure CLI task. It sets the subscription and location for runs with no person watching, and runs `aspire deploy --environment Review`.
+
+A clean-up stage runs `aspire destroy` when the pull request closes. The review subscription has its own budget and rules, so a mistake in an AppHost cannot touch production.
 
 ### 6. Standalone dashboard for the App Service apps
 
@@ -1385,13 +1419,19 @@ Use this section to practise. Each question comes with a model answer, so try yo
 
 **Q1. What is Aspire, and what problem does it solve?**
 
-Aspire is Microsoft's code-based toolkit for distributed applications. You describe services and their dependencies in an AppHost (C#, TypeScript or Go). Aspire runs it locally, with containers or emulators for the infrastructure and supplied settings. It gives a start order based on health, and a dashboard with logs, traces and metrics. It also gives you shared service defaults, and integrations with sensible client defaults. There is a testing package that starts the real AppHost. There are publish and deploy commands for Container Apps, App Service, Kubernetes, AKS and Docker Compose.
+Aspire is Microsoft's code-based toolkit for distributed applications. You describe services and their dependencies in an AppHost (C#, TypeScript or Go). Aspire runs it locally, with containers or emulators for the infrastructure and supplied settings.
+
+It gives a start order based on health, and a dashboard with logs, traces and metrics. It also gives you shared service defaults, and integrations with sensible client defaults. There is a testing package that starts the real AppHost.
+
+There are publish and deploy commands for Container Apps, App Service, Kubernetes, AKS and Docker Compose.
 
 The main problem it solves: in most systems, how things connect is written in wikis and kept in people's heads. Aspire turns it into code that runs and can be reviewed. In December 2026 it is Aspire 17, the ".NET" at the front is gone, and only the latest release is supported.
 
 **Q2. Is Aspire a production orchestrator? How does it relate to Container Apps or Kubernetes?**
 
-No. On a laptop, Aspire's orchestrator starts and watches processes and containers for development and tests. In production, the platform (Container Apps, App Service, Kubernetes) runs, restarts, scales and sends traffic, and the AppHost does not run at all. In production, Aspire's job is only to describe what to deploy. `aspire publish` writes Compose, Helm or Bicep files, and `aspire deploy` creates and applies them. Your services use only normal libraries from it (OpenTelemetry, resilience, SDK clients), so they do not depend on Aspire while running.
+No. On a laptop, Aspire's orchestrator starts and watches processes and containers for development and tests. In production, the platform (Container Apps, App Service, Kubernetes) runs, restarts, scales and sends traffic, and the AppHost does not run at all.
+
+In production, Aspire's job is only to describe what to deploy. `aspire publish` writes Compose, Helm or Bicep files, and `aspire deploy` creates and applies them. Your services use only normal libraries from it (OpenTelemetry, resilience, SDK clients), so they do not depend on Aspire while running.
 
 **Q3. You're the principal at a company with 40 services. How would you adopt Aspire?**
 
@@ -1414,11 +1454,19 @@ The template adds:
 - service discovery for every `HttpClient`;
 - the standard resilience handler for every `HttpClient`.
 
-Before production I would change three things. First, add health addresses in every environment on internal paths, because the template adds them only in Development. Second, let each service turn standard resilience off, so it never sits on top of an existing pipeline. Third, add Azure Monitor export inside the defaults, so there is one OpenTelemetry setup in each process. Then I would ship it as a versioned package instead of copied source code.
+Before production I would change three things. First, add health addresses in every environment on internal paths, because the template adds them only in Development. Second, let each service turn standard resilience off, so it never sits on top of an existing pipeline.
+
+Third, add Azure Monitor export inside the defaults, so there is one OpenTelemetry setup in each process. Then I would ship it as a versioned package instead of copied source code.
 
 **Q5. How would you deploy an Aspire app to Azure Container Apps today, and where does azd fit?**
 
-Add the Container Apps hosting integration, call `AddAzureContainerAppEnvironment`, sign in with the Azure CLI and run `aspire deploy`. It creates the environment, a registry, a user-assigned managed identity and a container app for each compute resource. It also builds and pushes images, and includes the dashboard. `AsExisting` targets an environment that someone else owns, and `PublishAsAzureContainerApp` changes each app's settings. azd still works for existing setups, but Aspire's docs no longer recommend it as the default. It reads the old deployment manifest, which is deprecated. When moving from azd, `WithAzdResourceNaming()` avoids creating resources twice. I would also say that the deploy commands are still marked Preview in the CLI reference. So in a company with strict rules, I would start with non-production environments.
+Add the Container Apps hosting integration, call `AddAzureContainerAppEnvironment`, sign in with the Azure CLI and run `aspire deploy`. It creates the environment, a registry, a user-assigned managed identity and a container app for each compute resource.
+
+It also builds and pushes images, and includes the dashboard. `AsExisting` targets an environment that someone else owns, and `PublishAsAzureContainerApp` changes each app's settings. azd still works for existing setups, but Aspire's docs no longer recommend it as the default.
+
+It reads the old deployment manifest, which is deprecated. When moving from azd, `WithAzdResourceNaming()` avoids creating resources twice. I would also say that the deploy commands are still marked Preview in the CLI reference.
+
+So in a company with strict rules, I would start with non-production environments.
 
 > **Mini-challenge:** An early version of the tracking-slice AppHost worked on every laptop. In the first review environment on Container Apps, every booking in `booking-api` failed with a name-lookup error for `https+http://carrier-gateway`. Both services were in the AppHost with `AddDotnetProject`. Months earlier, the developers of the slice had put a `services__carrier-gateway__https__0` entry in their `appsettings.Development.json`, from the old wiki. What is the most likely cause, and what is the fix?
 >

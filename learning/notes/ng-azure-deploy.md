@@ -52,7 +52,9 @@ A release day with a long manual list goes wrong. The story shows where each mis
 
 **Year 4, week 30. Thursday, 15:30. Release day.**
 
-Manav has two monitors and a cold cup of chai. The left one shows the runbook (the step-by-step guide). The right one shows four terminal tabs with almost the same prompts. Tarun's team is waiting for a refunds fix. Support has asked for it for a week. Nothing about this afternoon feels risky. That is the risk.
+Manav has two monitors and a cold cup of chai. The left one shows the runbook (the step-by-step guide). The right one shows four terminal tabs with almost the same prompts.
+
+Tarun's team is waiting for a refunds fix. Support has asked for it for a week. Nothing about this afternoon feels risky. That is the risk.
 
 Manav opens the wiki page "Storefront and Admin deploy runbook (v7)". It has **14 steps**. Step 3 says "build each environment separately". Every environment needs its own build. This is because the API URLs are in `environment.staging.ts`, `environment.prod-eu.ts`, `environment.prod-us.ts` and `environment.prod-apac.ts`. The CLI puts the right file in at build time.
 
@@ -67,7 +69,11 @@ TypeError: Failed to fetch dynamically imported module:
 https://admin.quickcart.example/chunk-7QF3K2LM.js
 ```
 
-Gopal's tab still runs **this morning's** `main.js`. That file knows that the refunds code is in `chunk-7QF3K2LM.js`. That chunk was deleted at 16:40. Some other users see an even stranger error. The server has an SPA fallback: for a missing file, it sends `index.html`. So it answered the missing `.js` request with `index.html`. The browser expected a JavaScript module but got `text/html`, and it complained.
+Gopal's tab still runs **this morning's** `main.js`. That file knows that the refunds code is in `chunk-7QF3K2LM.js`. That chunk was deleted at 16:40.
+
+Some other users see an even stranger error. The server has an SPA fallback: for a missing file, it sends `index.html`. So it answered the missing `.js` request with `index.html`.
+
+The browser expected a JavaScript module but got `text/html`, and it complained.
 
 **17:05.** Production US goes live. Manav uploaded the build from the wrong terminal tab: the **staging** build.
 
@@ -146,7 +152,11 @@ Two kinds of files matter:
 - **Hashed files** (`main-4FJ2KQ7A.js`). The hash is a fingerprint of the content. If one character changes, the name changes. So one name **always** means the same bytes. It is safe to cache it **forever**.
 - **Unhashed files** (`index.html`, `config.json`, `ngsw.json`, `federation.manifest.json`). The name stays the same, but the content changes every release. You must **never** cache these for long.
 
-Think of a library. Nobody edits a book that is already there. A new edition gets a new catalogue number (hashed files). The **card catalogue** (`index.html`) is rewritten every day to point to the current editions. You may copy a book and keep the copy forever. You must never copy the catalogue and trust it next month. The example is not perfect: a library keeps every old edition on the shelf. A web host keeps only your last deploy, unless you make it keep more.
+Think of a library. Nobody edits a book that is already there. A new edition gets a new catalogue number (hashed files).
+
+The **card catalogue** (`index.html`) is rewritten every day to point to the current editions. You may copy a book and keep the copy forever. You must never copy the catalogue and trust it next month.
+
+The example is not perfect: a library keeps every old edition on the shelf. A web host keeps only your last deploy, unless you make it keep more.
 
 ```mermaid
 flowchart LR
@@ -182,7 +192,11 @@ QuickCart has two very different frontends:
 - **QuickCart Admin** is a pure single-page app (SPA). After the build it is **just files**. Any static host (a server that only sends files) can serve it.
 - **QuickCart Storefront** is server-rendered. For every page request, Angular runs in a **Node.js process** and creates the HTML. It needs a place that runs a server.
 
-**An everyday example:** one shop sells ready-made sandwiches from a fridge. This is the SPA: any shelf will do. A kitchen makes each order fresh. This is SSR: you need cooks at work. The example is not perfect. Prerendering is a kitchen that makes every sandwich at 6 a.m. and puts them in the fridge. That works until the price on the label changes at noon.
+**An everyday example:** one shop sells ready-made sandwiches from a fridge. This is the SPA: any shelf will do. A kitchen makes each order fresh.
+
+This is SSR: you need cooks at work. The example is not perfect. Prerendering is a kitchen that makes every sandwich at 6 a.m. and puts them in the fridge.
+
+That works until the price on the label changes at noon.
 
 | Option | Serves | Runs Node SSR? | Best for |
 |---|---|---|---|
@@ -301,7 +315,9 @@ QuickCart chose Container Apps for the storefront for two reasons. Black Friday 
 
 ### Azure Front Door: one front door for everything
 
-**An everyday example:** a chain of local post office counters. You give your parcel to the nearest counter. The counter keeps popular items in stock. Everything else travels in the company's own vans to the right depot. The example is not perfect: each counter keeps its own stock. So the first shopper who asks one edge location for a new `main` file must wait for the trip to the origin (your server).
+**An everyday example:** a chain of local post office counters. You give your parcel to the nearest counter. The counter keeps popular items in stock.
+
+Everything else travels in the company's own vans to the right depot. The example is not perfect: each counter keeps its own stock. So the first shopper who asks one edge location for a new `main` file must wait for the trip to the origin (your server).
 
 **Azure Front Door** (Standard or Premium) is a global entry point. DNS sends each shopper to a nearby Microsoft edge location (a point of presence). Front Door ends the TLS (HTTPS) connection there. It serves cached files from the edge. It sends other requests to your origins over Microsoft's network. It adds:
 
@@ -370,7 +386,9 @@ There are three layers of defence, from the server to the browser:
 2. **Recover in the app.** Catch chunk-load failures in the router with `withNavigationErrorHandler`, and in `@defer` with an `@error` block. Do not reload without telling the user (Radhika might have 40 minutes of unsaved edits, [Chapter 7](#ng-routing)). Show "A new version is available. Reload to continue." Stop endless reload loops.
 3. **Keep each tab on one version with a service worker** (a browser script that can cache files). `@angular/service-worker` downloads **all** files of a version first and serves them from its cache. So an old tab keeps working on its old version. `SwUpdate` tells you when a new version is ready, so you can ask the user to reload. `unrecoverable` tells you when a tab cannot continue.
 
-The service worker is perfect for **QuickCart Admin**: Gopal's 10-hour tabs are exactly the case it is made for. Be careful with the **SSR storefront**. A service worker that answers page loads from its cache sends the client-side shell, not fresh server-rendered HTML. Read the navigation section of the service worker guide before you add one to an SSR app. QuickCart uses layers 1 and 2 for the storefront and all three for Admin.
+The service worker is perfect for **QuickCart Admin**: Gopal's 10-hour tabs are exactly the case it is made for. Be careful with the **SSR storefront**. A service worker that answers page loads from its cache sends the client-side shell, not fresh server-rendered HTML.
+
+Read the navigation section of the service worker guide before you add one to an SSR app. QuickCart uses layers 1 and 2 for the storefront and all three for Admin.
 
 > **Boundary check:** "keep old files" only works as long as you keep them. Some laptops sleep with tabs open for weeks, so no time limit covers everyone. Layer 2 is the safety net. Because of it, how long you keep files is only a cost choice, not a question of correct behaviour.
 
@@ -489,7 +507,9 @@ The **Application Insights JavaScript SDK** (a code library; the npm package `@m
 - **dependency calls**: every `fetch` or XHR with duration and status;
 - **custom events and metrics**: "chunk_load_error", "refund_submitted", Core Web Vitals.
 
-**Correlation** (linking related events) is the magic. Turn on W3C trace context. Then the SDK adds a `traceparent` header to calls to your API. The ASP.NET Core BFF (which uses OpenTelemetry, see [Observability and correlation IDs](#services-observability)) continues the same trace. In Application Insights you can then follow one click on **Refund** as **one** end-to-end operation. It goes from Gopal's browser, through the BFF, to the payments API and Service Bus.
+**Correlation** (linking related events) is the magic. Turn on W3C trace context. Then the SDK adds a `traceparent` header to calls to your API.
+
+The ASP.NET Core BFF (which uses OpenTelemetry, see [Observability and correlation IDs](#services-observability)) continues the same trace. In Application Insights you can then follow one click on **Refund** as **one** end-to-end operation. It goes from Gopal's browser, through the BFF, to the payments API and Service Bus.
 
 ```mermaid
 sequenceDiagram
@@ -529,7 +549,9 @@ Telemetry costs money for each item. So use **sampling** (keep only a part) and 
 
 ### Feature flags with Azure App Configuration
 
-Feature flags (on/off switches in config) separate **deploy** (code is on the servers) from **release** (users see it). It is like a light switch on the wall, so you do not rewire the house each time. Catalog's half-finished filter panel from [Chapter 15](#ng-micro-frontends) could have shipped hidden behind a flag. Then it would not have blocked the whole release.
+Feature flags (on/off switches in config) separate **deploy** (code is on the servers) from **release** (users see it). It is like a light switch on the wall, so you do not rewire the house each time.
+
+Catalog's half-finished filter panel from [Chapter 15](#ng-micro-frontends) could have shipped hidden behind a flag. Then it would not have blocked the whole release.
 
 **Azure App Configuration** stores feature flags in one place. It has filters for percentage rollouts, for chosen users or groups, and for time windows. For a frontend, the question is **where to check** the flags:
 
@@ -683,7 +705,9 @@ sequenceDiagram
   Note over G: Gopal reloads when it suits him and moves to release 42
 ```
 
-**Compared with other tools:** Next.js, Nuxt and SvelteKit have adapters for specific hosts. Some hosts include "skew protection", which keeps a client on the files of its own version. Angular's SSR output is a plain Node server (Express by default). So it runs on any Node host, and you build the same protection yourself from the three layers above. React and Vue SPAs get exactly the same chunk-load errors, and the fixes are the same.
+**Compared with other tools:** Next.js, Nuxt and SvelteKit have adapters for specific hosts. Some hosts include "skew protection", which keeps a client on the files of its own version. Angular's SSR output is a plain Node server (Express by default).
+
+So it runs on any Node host, and you build the same protection yourself from the three layers above. React and Vue SPAs get exactly the same chunk-load errors, and the fixes are the same.
 
 > **How to choose:**
 >
@@ -698,7 +722,9 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-Use Static Web Apps (or Blob behind Front Door). It is just files, so you do not need to run Node. Put Front Door in front for the large traffic from the newspaper. First check that `index.html` and every prerendered page are `no-cache`, and hashed files are `immutable`. If not, readers will not get the twice-weekly update.
+Use Static Web Apps (or Blob behind Front Door). It is just files, so you do not need to run Node. Put Front Door in front for the large traffic from the newspaper.
+
+First check that `index.html` and every prerendered page are `no-cache`, and hashed files are `immutable`. If not, readers will not get the twice-weekly update.
 
 </details>
 
@@ -709,7 +735,9 @@ Here are the config files, server code and pipelines. The Azure definitions are 
 > [!CAUTION]
 > Old tabs may ask for files that the new release removed. Keep the old files and offer a reload.
 
-All code targets Angular 22 and uses the CLI's v20+ file naming (`runtime-config.ts`, not `runtime-config.service.ts`; older projects use endings such as `.service.ts` and `.component.ts`). In QuickCart's Nx workspace, `RuntimeConfig`, `Telemetry`, `UpdateNotice` and `UpdateBanner` are in one shared library that both apps use. The paths below are made shorter so they are easy to read. The Azure resource definitions are **shape only** (they show the structure): check the Bicep and CLI references for current property names and API versions.
+All code targets Angular 22 and uses the CLI's v20+ file naming (`runtime-config.ts`, not `runtime-config.service.ts`; older projects use endings such as `.service.ts` and `.component.ts`). In QuickCart's Nx workspace, `RuntimeConfig`, `Telemetry`, `UpdateNotice` and `UpdateBanner` are in one shared library that both apps use.
+
+The paths below are made shorter so they are easy to read. The Azure resource definitions are **shape only** (they show the structure): check the Bicep and CLI references for current property names and API versions.
 
 ### 1. `staticwebapp.config.json` for QuickCart Admin
 
@@ -1278,7 +1306,9 @@ For `@defer` blocks, give each one an `@error` sub-block (for example "This sect
 }
 ```
 
-`installMode: "prefetch"` for the `app` group downloads **every** chunk of a version. So Gopal's tab never asks the server for a chunk that is gone. The two extra `navigationUrls` exclusions are important on SWA. Without them, the service worker would answer `/.auth/login/aad` with the cached `index.html`, and sign-in would break without any error. `config.json` is not listed, so it always comes from the network.
+`installMode: "prefetch"` for the `app` group downloads **every** chunk of a version. So Gopal's tab never asks the server for a chunk that is gone. The two extra `navigationUrls` exclusions are important on SWA.
+
+Without them, the service worker would answer `/.auth/login/aad` with the cached `index.html`, and sign-in would break without any error. `config.json` is not listed, so it always comes from the network.
 
 **apps/admin/src/app/release/app-updates.ts**
 
@@ -1641,7 +1671,9 @@ jobs:
           test "$code" = "302"
 ```
 
-SWA has a maximum app size per plan. That is one more reason to delete old archive files by age. Admin requires sign-in for everything. So the anonymous quick test only proves that sign-in is on. A separate scheduled job checks the headers of `index.html` and `config.json`. It signs in with a test account from the project's test fixtures.
+SWA has a maximum app size per plan. That is one more reason to delete old archive files by age. Admin requires sign-in for everything.
+
+So the anonymous quick test only proves that sign-in is on. A separate scheduled job checks the headers of `index.html` and `config.json`. It signs in with a test account from the project's test fixtures.
 
 ### 9. Workflow: storefront to Container Apps with a canary
 

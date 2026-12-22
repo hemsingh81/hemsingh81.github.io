@@ -54,7 +54,9 @@ This chapter:
 
 Three problems arrive at once: a wrong search result, a crashing tab and a double refund. The story shows what they share.
 
-It is Monday, 09:12, one week later. Hema's reconciliation spreadsheet (the sheet that checks money records match) arrives in the engineering channel with one red row. **QC-20417** was refunded twice: €498 paid out for a €249 pair of headphones. By 09:30, the incident channel has more: a search ticket about headboards, and a photo of Gopal's warehouse PC showing "Aw, Snap!" (Chrome's crash page) for the third time this month. Naina reads all three and asks for one post-mortem, not three.
+It is Monday, 09:12, one week later. Hema's reconciliation spreadsheet (the sheet that checks money records match) arrives in the engineering channel with one red row. **QC-20417** was refunded twice: €498 paid out for a €249 pair of headphones.
+
+By 09:30, the incident channel has more: a search ticket about headboards, and a photo of Gopal's warehouse PC showing "Aw, Snap!" (Chrome's crash page) for the third time this month. Naina reads all three and asks for one post-mortem, not three.
 
 One week in year 2. Three problems, three teams, one root cause.
 
@@ -98,7 +100,9 @@ ngOnInit(): void {
 }
 ```
 
-Every time Gopal switches screens, about 100 widgets are destroyed and created again. The old ones leave the screen, but their subscriptions to the live order feed stay. By noon there are about **9,000 zombie subscriptions** (subscriptions nobody needs, still running). Each one handles four feed messages a second. Each one also keeps a destroyed component and its removed DOM in memory.
+Every time Gopal switches screens, about 100 widgets are destroyed and created again. The old ones leave the screen, but their subscriptions to the live order feed stay. By noon there are about **9,000 zombie subscriptions** (subscriptions nobody needs, still running).
+
+Each one handles four feed messages a second. Each one also keeps a destroyed component and its removed DOM in memory.
 
 ### Friday, 14:02: the double refund
 
@@ -298,7 +302,9 @@ terms$.pipe(switchMap((q) => this.#api.search(q)));
 
 #### `mergeMap`: parallel uploads with a limit
 
-A seller drops 30 product photos onto the Admin upload box. Uploading one at a time is slow. Uploading all 30 at once fills the seller's internet connection and hits the API's rate limit (maximum requests allowed). `mergeMap` runs inner jobs **in parallel** (at the same time), and its second argument sets the maximum number at once.
+A seller drops 30 product photos onto the Admin upload box. Uploading one at a time is slow. Uploading all 30 at once fills the seller's internet connection and hits the API's rate limit (maximum requests allowed).
+
+`mergeMap` runs inner jobs **in parallel** (at the same time), and its second argument sets the maximum number at once.
 
 ```text
 slot 1            111111111555555555555
@@ -354,7 +360,11 @@ exhaustMap          RRRRRRRRRR          RRRRRRRRRR
 clicks$.pipe(exhaustMap(() => this.#api.refund(request, idempotencyKey)));
 ```
 
-Look at the last click. It arrives *after* the first refund finished, so it starts a second one. `exhaustMap` protects against double-clicks, not against a second click a minute later. So the production version also disables the button after the refund is done. It also sends an **idempotency key**, so the server can recognise a repeat. The frontend makes double refunds *unlikely*. Only the server can make them *impossible*. (The backend side of this story is in [Messaging Chapter 2](#messaging-delivery).)
+Look at the last click. It arrives *after* the first refund finished, so it starts a second one. `exhaustMap` protects against double-clicks, not against a second click a minute later.
+
+So the production version also disables the button after the refund is done. It also sends an **idempotency key**, so the server can recognise a repeat. The frontend makes double refunds *unlikely*.
+
+Only the server can make them *impossible*. (The backend side of this story is in [Messaging Chapter 2](#messaging-delivery).)
 
 > **Limits:** a flattening operator manages jobs inside **one subscription**. Two browser tabs, two components, or two subscribers to the same unshared pipeline each get their own `exhaustMap`. Each one will send its own refund. That is why the production code uses `share()` on the refund pipeline.
 
@@ -532,7 +542,9 @@ flowchart LR
 
 **The everyday example:** a library card that never expires. While a former employee's card is still on file, the library keeps their reserved books on a shelf. The employee left months ago, and the books are still reserved. Unsubscribing is giving the card back.
 
-The feed service lives as long as the browser tab, and it holds its subscribers. Each subscriber holds your callback. The callback uses `this`, so it holds the component, and the component holds its DOM and data. Angular removed the component from the page. But the garbage collector (the automatic memory cleaner) cannot free anything that something still points to. A **detached DOM node** is exactly that: not on the page, but JavaScript still points to it.
+The feed service lives as long as the browser tab, and it holds its subscribers. Each subscriber holds your callback. The callback uses `this`, so it holds the component, and the component holds its DOM and data.
+
+Angular removed the component from the page. But the garbage collector (the automatic memory cleaner) cannot free anything that something still points to. A **detached DOM node** is exactly that: not on the page, but JavaScript still points to it.
 
 `HttpClient` calls finish after one answer, so they free themselves. **Endless** sources never finish, so they leak unless you unsubscribe: WebSockets, `interval`, router events, `Subject`s in long-living services, and DOM events through `fromEvent`.
 
@@ -580,7 +592,9 @@ export class CarrierPanel {
 
 **`DestroyRef`** is the general "tell me when this is destroyed" tool. Inject it and call `onDestroy(callback)` to clean up timers, third-party widgets or anything else.
 
-**The `async` pipe** subscribes with the view and unsubscribes when the view is destroyed. It also calls `markForCheck` on each value (which also starts change detection in zoneless apps). It is still fine to use. But `toSignal` is usually easier to read in new code, because the value becomes a signal that you can use in `computed`.
+**The `async` pipe** subscribes with the view and unsubscribes when the view is destroyed. It also calls `markForCheck` on each value (which also starts change detection in zoneless apps). It is still fine to use.
+
+But `toSignal` is usually easier to read in new code, because the value becomes a signal that you can use in `computed`.
 
 > **Old vs new:** The old pattern was a `destroy$ = new Subject<void>()`, `takeUntil(this.destroy$)` on every stream, and an `ngOnDestroy` that calls `next()` and `complete()`. If you forgot one step, you had a leak. `takeUntilDestroyed()` is one line.
 
@@ -637,7 +651,9 @@ query.set('h'); query.set('he'); query.set('hea');
 
 Search is a **read that depends on state**. You could go signal, then observable, then `switchMap`, then signal again. It works, but it is a lot of connecting code. Angular's **asynchronous signals** (stable in v22) say it directly: a signal whose value is loaded, and loaded again when its parameters change.
 
-**The everyday example:** a parcel tracking page. You type the parcel number (the parameters), and the page shows "in transit", "delivered" or "problem with delivery". Type a different number, and it forgets the old parcel and tracks the new one. The example is not perfect: a tracking page cannot change the parcel. A resource only reads. You change data through a method on a service.
+**The everyday example:** a parcel tracking page. You type the parcel number (the parameters), and the page shows "in transit", "delivered" or "problem with delivery". Type a different number, and it forgets the old parcel and tracks the new one.
+
+The example is not perfect: a tracking page cannot change the parcel. A resource only reads. You change data through a method on a service.
 
 **`resource`** is the general form:
 
@@ -1252,7 +1268,9 @@ export class BulkImageUpload {
 }
 ```
 
-Retrying an image `POST` is acceptable here, because the API stores images by a hash of their content (a fingerprint), so a repeat changes nothing. Check that this is true for *your* API before you copy the line. To show upload progress in bytes, you need the XHR backend, which v22 lets you choose with `withXhr()` (shape only; check the HTTP guide).
+Retrying an image `POST` is acceptable here, because the API stores images by a hash of their content (a fingerprint), so a repeat changes nothing. Check that this is true for *your* API before you copy the line.
+
+To show upload progress in bytes, you need the XHR backend, which v22 lets you choose with `withXhr()` (shape only; check the HTTP guide).
 
 **src/app/admin/products/product-autosave.ts**
 

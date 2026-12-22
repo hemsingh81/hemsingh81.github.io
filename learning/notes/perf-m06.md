@@ -107,7 +107,9 @@ The arithmetic (the partition count is illustrative, because the scenario does n
 - Clearing it takes 1,800 × 0.94 ms ≈ **1.7 s**.
 - At 85% busy there is no spare room for a lunchtime peak.
 
-Also check what the 85% measures. A single-threaded handler can use only one core. So a pod may show spare CPU while the partition is full. If the handler mostly waits for a read from the feature store (the database of fraud signals), the fix is the same: handle more work at once in each partition.
+Also check what the 85% measures. A single-threaded handler can use only one core. So a pod may show spare CPU while the partition is full.
+
+If the handler mostly waits for a read from the feature store (the database of fraud signals), the fix is the same: handle more work at once in each partition.
 
 **How to prove it:** for each partition, chart event age (`now − EnqueuedTime`) next to the arrival rate. The age should rise exactly when a partition's rate goes above about 1,000/s. It should fall as fast as the backlog is cleared.
 
@@ -486,7 +488,9 @@ Kafka transactions give exactly-once **inside Kafka**. Reading input, writing ou
 - Consumers with `isolation.level=read_committed` cannot read past the oldest open transaction. So the total delay includes the whole transaction time.
 - To get speed back, teams make transactions longer, which raises delay. That explains the jump from 2 to 9 s.
 
-The point people miss: the sink (final destination) is a **feature store**, not a Kafka topic. Kafka transactions do not cover writes to an outside store. The pipeline writes features and then commits. A crash between the two still replays and writes again. So the team may be losing half its throughput for a guarantee that **stops one step before** the place where duplicates would matter.
+The point people miss: the sink (final destination) is a **feature store**, not a Kafka topic. Kafka transactions do not cover writes to an outside store. The pipeline writes features and then commits.
+
+A crash between the two still replays and writes again. So the team may be losing half its throughput for a guarantee that **stops one step before** the place where duplicates would matter.
 
 The numbers for at-least-once (every event processed, sometimes twice):
 
@@ -524,7 +528,9 @@ Also check the platform. On the Kafka endpoint of Event Hubs, Learn lists Kafka 
 | Idempotent sink | Full | About 2 s | Same effect as once, if IDs do not change |
 | Plain at-least-once | Full | About 2 s | A few duplicates that you can measure |
 
-**Where this stops working:** some feature stores can only add to a number. They have no upsert or conditional write. Then replays add to counters, and the sink cannot be made safe for repeats. You must then keep transactions, with a transactional outbox (a saved list of messages to send) into Kafka, or change the store.
+**Where this stops working:** some feature stores can only add to a number. They have no upsert or conditional write. Then replays add to counters, and the sink cannot be made safe for repeats.
+
+You must then keep transactions, with a transactional outbox (a saved list of messages to send) into Kafka, or change the store.
 
 **Edge cases and exceptions:**
 
@@ -761,7 +767,9 @@ Show it as **cost per million engagement events delivered to ranking**. Value fr
 - Some own big machines that are idle most of the week.
 - Two ran out of clean towels on the busiest weekend.
 
-Comparing only the monthly bill is unfair. The fair test is cost per clean towel on the busiest weekend, with the same towels. Where the analogy breaks: washing machines do not care what is in the load. Stream engines behave very differently on simple filtering and on windowed joins. So you test each type of work separately.
+Comparing only the monthly bill is unfair. The fair test is cost per clean towel on the busiest weekend, with the same towels. Where the analogy breaks: washing machines do not care what is in the load.
+
+Stream engines behave very differently on simple filtering and on windowed joins. So you test each type of work separately.
 
 #### Architectural answer
 
@@ -852,7 +860,9 @@ Where the analogy breaks: fans who are turned away go home in the end. Apps that
 
 **1. Root cause / core challenge**
 
-On the Standard tier, one throughput unit (TU, a unit of bought capacity) allows incoming data of **1 MB/s or 1,000 events/s, whichever comes first**. Twenty TUs give 20 MB/s or **20,000 events/s**. Likes and views are tiny. So the **event count** limit is reached long before the byte limit. Above it, Learn says incoming requests are throttled (refused) with a `ServiceBusy` failure.
+On the Standard tier, one throughput unit (TU, a unit of bought capacity) allows incoming data of **1 MB/s or 1,000 events/s, whichever comes first**. Twenty TUs give 20 MB/s or **20,000 events/s**. Likes and views are tiny.
+
+So the **event count** limit is reached long before the byte limit. Above it, Learn says incoming requests are throttled (refused) with a `ServiceBusy` failure.
 
 Then three things made it worse:
 
@@ -973,7 +983,9 @@ The fixed part is the real problem. It comes from three places:
 
 At year-end, say volume is four times normal, plus adding interest to balances once a year (illustrative). Then 2 + 4 × 1 = **6 h**, which is 2.5 h too long. Adding nodes reduces only V. It hardly changes F.
 
-**How to prove it:** from the job's run history, draw last month-end as a Gantt chart (a bar per step on a time line). Show start, end and rows processed for each step. Mark which steps took about 3× more and which did not. The steps that did not grow, and the gaps between steps, are F.
+**How to prove it:** from the job's run history, draw last month-end as a Gantt chart (a bar per step on a time line). Show start, end and rows processed for each step. Mark which steps took about 3× more and which did not.
+
+The steps that did not grow, and the gaps between steps, are F.
 
 **2. Production architectural fix**
 
@@ -1116,7 +1128,9 @@ GROUP BY c.category, c.brand, k.stage
 | Aggregate first | Tiny | Low | The report must work from totals |
 | Bucketing | None at join | Low | Daily write cost. Not on Delta. |
 
-**Where this stops working:** the report may need row-level detail, for example the path of each session joined to product details. Then you cannot add up first. Making the catalogue smaller plus broadcast still works while it stays small. If it grows past a few hundred MB, a one-time bucketed or co-partitioned (split the same way) layout is worth the cost.
+**Where this stops working:** the report may need row-level detail, for example the path of each session joined to product details. Then you cannot add up first. Making the catalogue smaller plus broadcast still works while it stays small.
+
+If it grows past a few hundred MB, a one-time bucketed or co-partitioned (split the same way) layout is worth the cost.
 
 **Edge cases and exceptions:**
 
@@ -1454,7 +1468,9 @@ Three things make it run too long:
 - That is comfortable at p50, with about 20 minutes spare at p90, and late when two slow jobs happen on the same night.
 - Four overruns a quarter is exactly that pattern.
 
-**How to prove it:** export job definitions, dependencies and 90 days of real start and end times from both schedulers and the mainframe's job logs into one graph. Calculate the longest path using p50 and p90 run times. Calculate each job's **slack**: how late it can finish without moving 06:00. Usually fewer than 10% of jobs (illustrative) have no slack.
+**How to prove it:** export job definitions, dependencies and 90 days of real start and end times from both schedulers and the mainframe's job logs into one graph. Calculate the longest path using p50 and p90 run times.
+
+Calculate each job's **slack**: how late it can finish without moving 06:00. Usually fewer than 10% of jobs (illustrative) have no slack.
 
 **2. Production architectural fix**
 
@@ -1754,7 +1770,9 @@ Daily average compute: (6 × 0.67 h + 7 h) ÷ 7 = about **1.6 hours**, against 7
 - **Approximate community scores** may change ranking quality. Approve releases using an offline ranking measure, not only feature differences.
 - **Two code paths** (incremental and full) must stay the same. Share one library of feature definitions, and test that both give the same result on a small test graph.
 
-**Where this stops working:** daily change may rise far above 0.4%. Or a feature may depend on the whole graph (a new score like PageRank). Then incremental work costs almost as much as a full rebuild. If it costs more than about a third of a full rebuild (illustrative), run the full rebuild nightly and keep the design simple.
+**Where this stops working:** daily change may rise far above 0.4%. Or a feature may depend on the whole graph (a new score like PageRank). Then incremental work costs almost as much as a full rebuild.
+
+If it costs more than about a third of a full rebuild (illustrative), run the full rebuild nightly and keep the design simple.
 
 **Edge cases and exceptions:**
 
@@ -2031,7 +2049,9 @@ vLLM (software that serves language models) uses **continuous batching**: on eac
 - If peak arrivals reach 80 a second per replica, the queue keeps growing until traffic falls. p99 is then mostly waiting.
 - At 64 at once, the time per request might rise to 200 ms. But throughput becomes 64 ÷ 0.2 = **320 a second**, and the queue disappears.
 
-The 35% number is also misleading. The usual utilisation measure (`DCGM_FI_DEV_GPU_UTIL`, the `nvidia-smi` figure) counts time when any program part (kernel) is running, not how much of the chip is busy. Profiling measures such as `DCGM_FI_PROF_SM_ACTIVE` are closer (check the current DCGM docs and turn them on in the exporter). Even better, measure the output you care about: **classifications a second per GPU within the latency target**.
+The 35% number is also misleading. The usual utilisation measure (`DCGM_FI_DEV_GPU_UTIL`, the `nvidia-smi` figure) counts time when any program part (kernel) is running, not how much of the chip is busy. Profiling measures such as `DCGM_FI_PROF_SM_ACTIVE` are closer (check the current DCGM docs and turn them on in the exporter).
+
+Even better, measure the output you care about: **classifications a second per GPU within the latency target**.
 
 **How to prove it:**
 
@@ -2069,7 +2089,9 @@ The 35% number is also misleading. The usual utilisation measure (`DCGM_FI_DEV_G
 - **Removing the limit** lets bursts reach the replica. The entry queue and timeout then protect it.
 - **A dedicated classifier** is faster and cheaper. But it needs training data, testing and regular retraining.
 
-**Where this stops working:** even the best setup may miss the latency target with a batch of one. Then the model is too big for the job. A smaller or distilled model (trained to copy a bigger one) is better than any batching. So is a cheap first filter that sends only unclear comments to the large model.
+**Where this stops working:** even the best setup may miss the latency target with a batch of one. Then the model is too big for the job. A smaller or distilled model (trained to copy a bigger one) is better than any batching.
+
+So is a cheap first filter that sends only unclear comments to the large model.
 
 **Edge cases and exceptions:**
 
@@ -2578,7 +2600,9 @@ flowchart LR
   gw --> batch["Data Zone Batch<br/>summaries, evaluations"]
 ```
 
-**Showing it to the risk committee.** Explain it as one boundary and three ways to pay for speed inside it, using the table below. None of them moves data out of the zone. The committee confirms the boundary. The AI platform owner decides capacity inside it. FinOps reports cost per thousand conversations next to each app's p95 every month.
+**Showing it to the risk committee.** Explain it as one boundary and three ways to pay for speed inside it, using the table below. None of them moves data out of the zone. The committee confirms the boundary.
+
+The AI platform owner decides capacity inside it. FinOps reports cost per thousand conversations next to each app's p95 every month.
 
 **3. Key trade-offs**
 
@@ -2589,7 +2613,9 @@ flowchart LR
 | Workload shaping and Batch | Frees peak capacity | Cheaper | Some outputs arrive hours later |
 | Back to Global Standard | Old performance | Cheapest | Breaks the data boundary. Not an option. |
 
-**Where this stops working:** the peak may be much higher than the normal load, for example four times higher for two hours a day. PTUs sized for the normal load then leave most of the peak on spillover. The spillover goes to the same limited zone pool. The answer is then smaller models and fewer tokens per answer, not more capacity.
+**Where this stops working:** the peak may be much higher than the normal load, for example four times higher for two hours a day. PTUs sized for the normal load then leave most of the peak on spillover.
+
+The spillover goes to the same limited zone pool. The answer is then smaller models and fewer tokens per answer, not more capacity.
 
 **Edge cases and exceptions:**
 
@@ -2648,7 +2674,9 @@ Where the analogy breaks: a listing page is not quite the same for everyone, bec
 
 **1. Root cause / core challenge**
 
-LCP (Largest Contentful Paint) is the time until the largest visible item appears. web.dev splits it into four parts: time to first byte (TTFB), **resource load delay**, resource load duration and element render delay. It says resource load delay should be close to zero. Here it is most of the 4.1 seconds, because the browser cannot find the hero (main) image until JavaScript builds the page.
+LCP (Largest Contentful Paint) is the time until the largest visible item appears. web.dev splits it into four parts: time to first byte (TTFB), **resource load delay**, resource load duration and element render delay. It says resource load delay should be close to zero.
+
+Here it is most of the 4.1 seconds, because the browser cannot find the hero (main) image until JavaScript builds the page.
 
 An illustrative time budget for a mid-range phone on a slow 4G connection:
 
@@ -2725,7 +2753,11 @@ The worry about SSR (server-side rendering: the server builds the HTML) assumes 
 
 **1. Root cause / core challenge**
 
-INP (Interaction to Next Paint) measures how long the page takes to respond. web.dev defines it as the delay of the slowest click, tap or key press on the page, ignoring one extreme value for every 50 interactions. Good is 200 ms or less. Poor is above 500 ms. At 480 ms, the checkout is close to poor. Each interaction has three parts, and this page is slow in two:
+INP (Interaction to Next Paint) measures how long the page takes to respond. web.dev defines it as the delay of the slowest click, tap or key press on the page, ignoring one extreme value for every 50 interactions.
+
+Good is 200 ms or less. Poor is above 500 ms. At 480 ms, the checkout is close to poor.
+
+Each interaction has three parts, and this page is slow in two:
 
 - **Input delay.** A key press arrives while a tag (third-party script) is running a long task, so the response waits.
 - **Processing time.** The basket component draws the whole page again on every key press.
@@ -2738,7 +2770,9 @@ INP (Interaction to Next Paint) measures how long the page takes to respond. web
 - Fixing only the tags leaves about 260 ms.
 - You need both.
 
-**How to prove it:** add the `web-vitals` attribution build. It reports which element was used, and splits each interaction into input delay, processing and presentation delay. Add the Long Animation Frames API (Chromium browsers only; check current support). It names the script URL behind each long frame. Group by script source: that is the cost of your tags, in milliseconds.
+**How to prove it:** add the `web-vitals` attribution build. It reports which element was used, and splits each interaction into input delay, processing and presentation delay. Add the Long Animation Frames API (Chromium browsers only; check current support).
+
+It names the script URL behind each long frame. Group by script source: that is the cost of your tags, in milliseconds.
 
 **2. Production architectural fix**
 
@@ -2806,7 +2840,9 @@ A cold start means opening the app when it is not already in memory. Two things 
 - **SDK start-up on the main thread.** (An SDK is a third-party code library.) 70% of 4.8 s is about **3.4 s**. It is spent in `Application.onCreate` and content provider start-up code, plus the wait for remote config (settings from a server).
 - **A network call that everything waits for.** A blocking remote config fetch on a slow mobile network adds one round trip, and sometimes a very slow one, to every cold start.
 
-Android vitals treats a cold start of 5 seconds or more as excessive. It measures time to initial display (TTID, first screen drawn). A 4.8 s p90 is just under that line, so many users are already over it. The business measure is the first screen with the feed. That is closer to time to full display (TTFD). Report it with `reportFullyDrawn`, or `ReportDrawnWhen` in Compose.
+Android vitals treats a cold start of 5 seconds or more as excessive. It measures time to initial display (TTID, first screen drawn). A 4.8 s p90 is just under that line, so many users are already over it.
+
+The business measure is the first screen with the feed. That is closer to time to full display (TTFD). Report it with `reportFullyDrawn`, or `ReportDrawnWhen` in Compose.
 
 **Worked example:**
 
@@ -3721,7 +3757,9 @@ Where the analogy breaks: boxes left on a counter's tray at closing time stay th
 
 **1. Root cause / core challenge**
 
-An exact global counter puts a network round trip in front of every request. By Little's law, 80,000 a second × 3 ms is about 240 requests waiting for Redis at any moment. The 25 ms p99 does not come from the network. It comes from **queueing on one shard** (one part of the Redis database).
+An exact global counter puts a network round trip in front of every request. By Little's law, 80,000 a second × 3 ms is about 240 requests waiting for Redis at any moment. The 25 ms p99 does not come from the network.
+
+It comes from **queueing on one shard** (one part of the Redis database).
 
 - **One merchant's counter is one key, and one key lives on one shard.** Adding shards never spreads one very busy key. If the largest merchants are, say, 30% of traffic (illustrative), one shard runs 24,000 read-and-update scripts a second while the others are idle.
 - **Queues grow faster than load.** With one server, waiting grows with ρ ÷ (1 − ρ), where ρ is how busy it is: four service times at 80%, nineteen at 95%.
@@ -3905,13 +3943,17 @@ The same limit per minute for everyone measures the wrong thing. It limits each 
 - The building entrance checks it again, in its own book.
 - The front desk on the floor checks it a third time.
 
-The fix is not to remove guards at random. It is to agree that the park gate checks once and gives a badge that the inner doors just read. Where the analogy breaks: guards do not usually slow down together. But gateways that call the same identity provider or logging system can slow down at the same moment, so their delays add up.
+The fix is not to remove guards at random. It is to agree that the park gate checks once and gives a badge that the inner doors just read. Where the analogy breaks: guards do not usually slow down together.
+
+But gateways that call the same identity provider or logging system can slow down at the same moment, so their delays add up.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The cost is **the same work done again, one step after another**, plus slow cases that add up. Each gateway ends the TLS connection, checks a token and checks a limit. It then writes a log and opens a new connection to the next step. Checking a token sometimes means calling a token checking service (introspection).
+The cost is **the same work done again, one step after another**, plus slow cases that add up. Each gateway ends the TLS connection, checks a token and checks a limit. It then writes a log and opens a new connection to the next step.
+
+Checking a token sometimes means calling a token checking service (introspection).
 
 - **Percentiles do not add, but linked slow cases do.**
   - Say each gateway's own p99 is 8–13 ms (illustrative). A payment through three then lands between about 15 ms and the full sum.
@@ -3919,7 +3961,9 @@ The cost is **the same work done again, one step after another**, plus slow case
 - **Throttling three times is worse than once.** Three limiters with different keys and windows mean a payment can be refused by the one that knows the least. Retries then add load on the other two.
 - **The real obstacle is ownership.** Each gateway's team owns a set of policies, a budget and an audit record. A design decision that ignores this gets stuck.
 
-**How to prove it:** pass the W3C `traceparent` header (a shared trace ID) through all three gateways. At each step, log the time from request in to request sent on. Learn warns that logging every request through API Management can reduce throughput at high rates, so sample the logs and keep the trace. One week of traces shows each gateway's own time at p50 and p99.
+**How to prove it:** pass the W3C `traceparent` header (a shared trace ID) through all three gateways. At each step, log the time from request in to request sent on. Learn warns that logging every request through API Management can reduce throughput at high rates, so sample the logs and keep the trace.
+
+One week of traces shows each gateway's own time at p50 and p99.
 
 **2. Production architectural fix**
 
@@ -4261,7 +4305,9 @@ public class PricerBench
 | Allocation gate | Stable, cheap signal | Misses slowdowns that only use more processor. Can block harmless memory use. |
 | Statistical test | Fewer false alarms | Needs enough runs. Unclear results mean running again. |
 
-**Where this stops working:** the slowdown may come from how parts work together, not from one method: competition, total cache use of the whole pricer, or a change in how the risk engine calls the library. Small benchmarks miss that. You need a large benchmark that replays a real set of trades, and production measures of processor time per pricing call.
+**Where this stops working:** the slowdown may come from how parts work together, not from one method: competition, total cache use of the whole pricer, or a change in how the risk engine calls the library.
+
+Small benchmarks miss that. You need a large benchmark that replays a real set of trades, and production measures of processor time per pricing call.
 
 **Edge cases and exceptions:**
 
@@ -4353,7 +4399,9 @@ Three design faults added up:
 - **Efficiency limits give false alarms** for planned changes, such as a richer model. Each approved slowdown needs an owner and a recorded cost.
 - **Requiring the same server type** may delay a canary if that node pool is short of capacity.
 
-**Where this stops working:** some slowdowns appear only with the whole fleet. For example, a shared cache has fewer hits as more pods use the new key format, or a service behind reaches its limit at 100% of traffic. A 5% canary cannot show this. You need a step-by-step increase with a check at each step, or a load test at full size.
+**Where this stops working:** some slowdowns appear only with the whole fleet. For example, a shared cache has fewer hits as more pods use the new key format, or a service behind reaches its limit at 100% of traffic.
+
+A 5% canary cannot show this. You need a step-by-step increase with a check at each step, or a load test at full size.
 
 **Edge cases and exceptions:**
 
@@ -4684,7 +4732,9 @@ Two risks remain in the safe class:
 - **Labels.** Teams add tags to profiles (endpoint, tenant). A URL path with an account number, or a customer ID used as a label, leaks data. Labels must come from an allow list.
 - **Privilege.** eBPF-based profilers for the whole fleet (they run inside the Linux kernel) need high-level access to the servers. That is a platform security question of its own, even if the data is harmless.
 
-**Overhead on payment paths.** Learn says Application Insights Profiler for .NET adds 5–15% CPU and memory **while active**, in short sessions about once an hour. On a payment path close to its time budget, 15% for even two minutes is too much. Low-rate stack sampling is designed for continuous production use. Set the payment path budget at under 1% CPU and no measurable change in p99 (illustrative), proven by an A/A canary (same version with and without the profiler) before rollout.
+**Overhead on payment paths.** Learn says Application Insights Profiler for .NET adds 5–15% CPU and memory **while active**, in short sessions about once an hour. On a payment path close to its time budget, 15% for even two minutes is too much.
+
+Low-rate stack sampling is designed for continuous production use. Set the payment path budget at under 1% CPU and no measurable change in p99 (illustrative), proven by an A/A canary (same version with and without the profiler) before rollout.
 
 **Worked example (illustrative):**
 
@@ -4871,7 +4921,9 @@ Common causes in a logging upgrade, which a profile (a measure of where time goe
 - logs are sent while the caller waits, or in smaller batches, so threads wait for input and output;
 - each event is cleaned of sensitive data (for example with regular expressions, text patterns) without compiled or saved patterns.
 
-**Who should have caught it?** The **platform team**, as the producer. It is the only group that sees the change before 300 users of the library do. Asking every user to test the speed of a dependency does not work at that size. But this is a gap in the system, not one person's failure. There was no speed contract for platform libraries, no benchmark gate and no rule for step-by-step adoption.
+**Who should have caught it?** The **platform team**, as the producer. It is the only group that sees the change before 300 users of the library do. Asking every user to test the speed of a dependency does not work at that size.
+
+But this is a gap in the system, not one person's failure. There was no speed contract for platform libraries, no benchmark gate and no rule for step-by-step adoption.
 
 **How to prove it:** compare CPU profiles of one affected service before and after the upgrade, per request. The library's functions will show growth. Confirm by setting one service back to the old version and comparing CPU per request.
 

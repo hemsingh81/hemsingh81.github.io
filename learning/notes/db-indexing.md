@@ -21,7 +21,9 @@ After reading this page, you'll be able to:
 
 This section states the main trade-off and the index types you'll use.
 
-An index is a **second copy of some of your data, sorted in another way, and updated on every write**. That one sentence holds the whole trade-off. The copy makes some reads cheap. The sort order decides *which* reads. And keeping it updated costs something on every insert, update and delete, in CPU, log and memory.
+An index is a **second copy of some of your data, sorted in another way, and updated on every write**. That one sentence holds the whole trade-off. The copy makes some reads cheap.
+
+The sort order decides *which* reads. And keeping it updated costs something on every insert, update and delete, in CPU, log and memory.
 
 In SQL Server and Azure SQL Database:
 
@@ -65,7 +67,9 @@ A customer's order page keeps spinning, even though the query uses an index.
 
 Three weeks after the flash sale, ShopScale's checkout database runs on vCore Hyperscale. `dbo.Orders` now has a short `bigint` clustered key (`OrderSeq`), and the public GUID `OrderId` is in a non-clustered unique index. The flash-sale fix worked. Inserts are cheap again. The table now has about 31 million orders.
 
-On Tuesday morning, customer support sends on a sudden rise in complaints. The **"My orders"** page in the mobile app spins for five or six seconds before it shows anything. At lunchtime it starts to time out. **Rukmini Oak** sees CPU on the primary rise from 30% to 75%, with no more orders than usual. The Hyperscale compute's reads from page servers (the storage servers) grow ten times.
+On Tuesday morning, customer support sends on a sudden rise in complaints. The **"My orders"** page in the mobile app spins for five or six seconds before it shows anything. At lunchtime it starts to time out.
+
+**Rukmini Oak** sees CPU on the primary rise from 30% to 75%, with no more orders than usual. The Hyperscale compute's reads from page servers (the storage servers) grow ten times.
 
 The page's default tab is **"In progress"**: the shopper's orders that are paid but not yet delivered. **Vasant Purohit**'s team released a new design of it the evening before. Query Store captured this query:
 
@@ -202,9 +206,13 @@ This section explains how each kind of index works and what it costs you.
 
 Think of the clustered index as the **library's shelves**, with books placed in order of call number (shelf code). A non-clustered index is a **card catalogue** sorted by something else, such as author. Each card shows the author, the title and the **call number** of the book.
 
-If you only need the author and title, the card catalogue gives the answer by itself. That is a **covering** index. If you need the book's page count, you must walk to the shelf with the call number and take the book out. That is a **key lookup**. One lookup is fine. ShopScale's "My orders" page walked to the shelves 500,000 times, for books it put straight back.
+If you only need the author and title, the card catalogue gives the answer by itself. That is a **covering** index. If you need the book's page count, you must walk to the shelf with the call number and take the book out.
 
-A **filtered** index is a card catalogue for one section only, such as "books on loan now". A **columnstore** is very different. Instead of books, the library keeps one huge compressed list for each fact ("all page counts", "all publication years"). So it can answer "average page count of books published in 2026" without opening one book.
+That is a **key lookup**. One lookup is fine. ShopScale's "My orders" page walked to the shelves 500,000 times, for books it put straight back.
+
+A **filtered** index is a card catalogue for one section only, such as "books on loan now". A **columnstore** is very different. Instead of books, the library keeps one huge compressed list for each fact ("all page counts", "all publication years").
+
+So it can answer "average page count of books published in 2026" without opening one book.
 
 ### Non-clustered indexes and the key lookup
 
@@ -214,7 +222,9 @@ A **filtered** index is a card catalogue for one section only, such as "books on
 - any **`INCLUDE`** columns, stored only in the leaf rows and not sorted;
 - the **row locator** (pointer to the row): the clustering key (for ShopScale, `OrderSeq`) or, for a heap, the RID.
 
-Sometimes a query needs a column that is not in the leaf row. Then the plan adds a **Key Lookup** (or **RID Lookup** for a heap). For each matching row, it does a separate search of the clustered index from root to leaf, joined with **Nested Loops**. Each lookup costs as many page reads as the clustered index has levels, usually three or four. The pages are wherever those rows are stored. That is random IO, one row at a time.
+Sometimes a query needs a column that is not in the leaf row. Then the plan adds a **Key Lookup** (or **RID Lookup** for a heap). For each matching row, it does a separate search of the clustered index from root to leaf, joined with **Nested Loops**.
+
+Each lookup costs as many page reads as the clustered index has levels, usually three or four. The pages are wherever those rows are stored. That is random IO, one row at a time.
 
 ```mermaid
 flowchart LR
@@ -234,7 +244,11 @@ flowchart LR
 
 *Each arrow from the non-clustered leaf is a full trip down the clustered tree. A covering index removes all of them.*
 
-At some number of rows, the optimizer decides it is cheaper to scan the whole table than to do lookups. This is called the **tipping point**. It is surprisingly low, often well under a few per cent of the table's rows. That is because a scan reads pages in order and in large blocks, while lookups read them one at a time. The exact point depends on row size and cost estimates, so do not memorise a number. Remember the idea: **lookups are fine for tens or hundreds of rows, and a warning sign for thousands.**
+At some number of rows, the optimizer decides it is cheaper to scan the whole table than to do lookups. This is called the **tipping point**. It is surprisingly low, often well under a few per cent of the table's rows.
+
+That is because a scan reads pages in order and in large blocks, while lookups read them one at a time. The exact point depends on row size and cost estimates, so do not memorise a number.
+
+Remember the idea: **lookups are fine for tens or hundreds of rows, and a warning sign for thousands.**
 
 > **Aha!** "The query uses an index" tells you almost nothing. What matters is how many rows each step processes and how many times it runs. In the actual plan, look at **Actual Number of Rows** and **Number of Executions** on the Key Lookup. 500,000 executions explains everything.
 
@@ -261,7 +275,9 @@ Here is how the common choices compare:
 
 #### The GUID sort-order trap
 
-SQL Server does not compare `uniqueidentifier` values byte by byte from left to right. It compares the **last six bytes first**, then the groups before them. A **UUIDv7** or **ULID** puts its time value in the **first** six bytes. So in a `uniqueidentifier` column, SQL Server looks at the increasing part *last*. Inserts are then random again in practice.
+SQL Server does not compare `uniqueidentifier` values byte by byte from left to right. It compares the **last six bytes first**, then the groups before them. A **UUIDv7** or **ULID** puts its time value in the **first** six bytes.
+
+So in a `uniqueidentifier` column, SQL Server looks at the increasing part *last*. Inserts are then random again in practice.
 
 There are two fixes:
 
@@ -272,7 +288,11 @@ There are two fixes:
 
 #### The last-page hotspot and OPTIMIZE_FOR_SEQUENTIAL_KEY
 
-A key that always increases has one weakness: every insert wants the **same last page**. With hundreds of sessions inserting at once, they queue on that page's latch (a short lock on a page in memory, `PAGELATCH_EX`). This is called **last-page insert contention**. SQL Server 2019 added the index option **`OPTIMIZE_FOR_SEQUENTIAL_KEY = ON`**. It controls how threads enter the busy page, so the queue does not make throughput collapse. It does not remove the busy page; it manages it. ShopScale turned it on for `PK_Orders` and `PK_OrderLines` in week 2.
+A key that always increases has one weakness: every insert wants the **same last page**. With hundreds of sessions inserting at once, they queue on that page's latch (a short lock on a page in memory, `PAGELATCH_EX`).
+
+This is called **last-page insert contention**. SQL Server 2019 added the index option **`OPTIMIZE_FOR_SEQUENTIAL_KEY = ON`**. It controls how threads enter the busy page, so the queue does not make throughput collapse.
+
+It does not remove the busy page; it manages it. ShopScale turned it on for `PK_Orders` and `PK_OrderLines` in week 2.
 
 For extremely high insert rates, there are other options. You can split the key by a hash so inserts go to several places, or move the busy table to memory-optimised tables. ShopScale is not big enough to need either.
 
@@ -301,7 +321,9 @@ quadrantChart
 
 ### Composite column order: what an index can seek on
 
-A composite index on `(A, B, C)` is sorted by `A`, then by `B` inside each `A`, then by `C` inside each `(A, B)`. It is like a phone book sorted by surname, then first name. You can find everyone with one surname, or one exact surname and first name. But you cannot find everyone with one first name without reading the whole book.
+A composite index on `(A, B, C)` is sorted by `A`, then by `B` inside each `A`, then by `C` inside each `(A, B)`. It is like a phone book sorted by surname, then first name.
+
+You can find everyone with one surname, or one exact surname and first name. But you cannot find everyone with one first name without reading the whole book.
 
 So an index on `(A, B, C)` can **seek** on:
 
@@ -379,7 +401,9 @@ Changes that ShopScale made:
 | `LEFT(PostCode, 3) = 'SW1'` | `PostCode LIKE 'SW1%'` (a trailing wildcard is SARGable) |
 | `TotalAmount * 1.2 > 100` | `TotalAmount > 100 / 1.2` |
 
-**Implicit conversion** (the database changing a type on its own) is the one that is easy to miss. Suppose `Status` is `varchar(20)` and the application sends an `nvarchar` parameter. SQL Server must then convert the *column* to `nvarchar` (its type priority rules go that way), and the seek may become a scan. [Chapter 3](#db-execution-plans) starts with exactly that bug in Vasant's checkout search.
+**Implicit conversion** (the database changing a type on its own) is the one that is easy to miss. Suppose `Status` is `varchar(20)` and the application sends an `nvarchar` parameter. SQL Server must then convert the *column* to `nvarchar` (its type priority rules go that way), and the seek may become a scan.
+
+[Chapter 3](#db-execution-plans) starts with exactly that bug in Vasant's checkout search.
 
 > **Mini-challenge:** an index exists on `dbo.Orders (MerchantId, Status, OrderDate)`. Which of these can seek on all three columns? (a) `MerchantId = 40017 AND Status = 'Paid' AND OrderDate >= @from`; (b) `MerchantId = 40017 AND OrderDate >= @from`; (c) `Status = 'Paid' AND OrderDate >= @from`; (d) `MerchantId = 40017 AND Status IN ('Paid','Packed') AND OrderDate >= @from`.
 
@@ -533,7 +557,11 @@ sequenceDiagram
 
 *One insert, eleven B+ tree inserts, and at least eleven log records. Two of the non-clustered keys start with random GUIDs, so they split.*
 
-ShopScale learned this in **week 3**. After the "My orders" success, several teams added indexes for their own pages. `dbo.Orders` reached **eleven** non-clustered indexes. A nightly job bulk-inserts orders from partner sales channels. It became about 40% slower, and the log created during the job doubled. Some new indexes started with `CustomerId` or `OrderId` (random GUIDs). So each one added page splits as well as rows.
+ShopScale learned this in **week 3**. After the "My orders" success, several teams added indexes for their own pages. `dbo.Orders` reached **eleven** non-clustered indexes.
+
+A nightly job bulk-inserts orders from partner sales channels. It became about 40% slower, and the log created during the job doubled. Some new indexes started with `CustomerId` or `OrderId` (random GUIDs).
+
+So each one added page splits as well as rows.
 
 The team checked (audited) the indexes with `sys.dm_db_index_usage_stats`. It counts **reads** (seeks, scans, lookups) and **writes** (updates) for each index since the last restart or failover:
 
@@ -599,7 +627,9 @@ flowchart TB
 
 *Treat the DMVs as a list of questions, not a list of answers.*
 
-Azure SQL Database's **automatic tuning** can create and drop indexes for you. But in Azure the defaults are **`CREATE_INDEX = OFF`** and **`DROP_INDEX = OFF`**, with **`FORCE_LAST_GOOD_PLAN = ON`**. ShopScale creates indexes by hand with review, because a person must weigh the write cost on `dbo.Orders`. It keeps automatic plan correction on. [Chapter 3](#db-execution-plans) explains plan correction and Query Store.
+Azure SQL Database's **automatic tuning** can create and drop indexes for you. But in Azure the defaults are **`CREATE_INDEX = OFF`** and **`DROP_INDEX = OFF`**, with **`FORCE_LAST_GOOD_PLAN = ON`**. ShopScale creates indexes by hand with review, because a person must weigh the write cost on `dbo.Orders`.
+
+It keeps automatic plan correction on. [Chapter 3](#db-execution-plans) explains plan correction and Query Store.
 
 ### The finished model
 
@@ -705,11 +735,17 @@ CREATE INDEX CONCURRENTLY ix_entries_merchant_created
 
 Four differences matter in real work.
 
-**There is no clustered index.** The table is a heap. So even a "primary key lookup" searches the index and then reads the heap. An **index-only scan** can skip the heap only for pages that the **visibility map** marks as visible to everyone. On a busy table where vacuum (cleanup) is behind, `EXPLAIN (ANALYZE)` shows "Heap Fetches" rising, and the covering index stops covering. Keeping vacuum healthy is part of indexing in PostgreSQL ([Chapter 5](#db-postgres-mvcc)).
+**There is no clustered index.** The table is a heap. So even a "primary key lookup" searches the index and then reads the heap. An **index-only scan** can skip the heap only for pages that the **visibility map** marks as visible to everyone.
 
-**Partial indexes are more flexible** than SQL Server's filtered indexes: any immutable condition (one that always gives the same result) works. The matching warning is similar. With prepared statements, PostgreSQL may switch to a general plan after a few runs. A general plan cannot prove that a parameter matches the partial index's condition. For queue-style queries, write the condition as a fixed value.
+On a busy table where vacuum (cleanup) is behind, `EXPLAIN (ANALYZE)` shows "Heap Fetches" rising, and the covering index stops covering. Keeping vacuum healthy is part of indexing in PostgreSQL ([Chapter 5](#db-postgres-mvcc)).
 
-**Updates cost more index work.** Some updates are not **HOT** updates: they change an indexed column, or the new version does not fit on the same page. Such an update must add a new entry to **every** index on the table, because the new row version has a new address. So each extra index on a busy PostgreSQL table costs more than in SQL Server. Watch `n_tup_hot_upd` compared with `n_tup_upd` in `pg_stat_user_tables`. Leave free space with a lower `fillfactor` on busy tables.
+**Partial indexes are more flexible** than SQL Server's filtered indexes: any immutable condition (one that always gives the same result) works. The matching warning is similar. With prepared statements, PostgreSQL may switch to a general plan after a few runs.
+
+A general plan cannot prove that a parameter matches the partial index's condition. For queue-style queries, write the condition as a fixed value.
+
+**Updates cost more index work.** Some updates are not **HOT** updates: they change an indexed column, or the new version does not fit on the same page. Such an update must add a new entry to **every** index on the table, because the new row version has a new address.
+
+So each extra index on a busy PostgreSQL table costs more than in SQL Server. Watch `n_tup_hot_upd` compared with `n_tup_upd` in `pg_stat_user_tables`. Leave free space with a lower `fillfactor` on busy tables.
 
 **PostgreSQL 18 added B-tree skip scan**: a query with no condition on the first column of a multi-column index can still use it. This works well when that first column has few different values. It is useful, but it is not a reason to get column order wrong.
 
@@ -717,9 +753,15 @@ Four differences matter in real work.
 
 ### Cosmos DB: index everything, then take it back
 
-Cosmos DB does the opposite of SQL by default. Every property of every item is **indexed automatically** with a range index, so any filter works from day one. You tune it by **excluding** paths you never query. You also add **composite indexes** for queries that `ORDER BY` several properties, or filter on one and sort on another. An `ORDER BY` on more than one property needs a matching composite index.
+Cosmos DB does the opposite of SQL by default. Every property of every item is **indexed automatically** with a range index, so any filter works from day one. You tune it by **excluding** paths you never query.
 
-The cheapest operation is a **point read** by `id` and partition key. It does not use the index at all and costs about 1 RU for a 1 KB item. Queries use the index and cost more. Writes pay for every indexed path. That is why "index everything" doubled ShopScale's write RUs in month 7. [Chapter 8](#db-cosmos-modeling) tells that story and shows how to design an indexing policy for the `carts` and `orders-view` containers. There are no filtered or covering indexes. When you need another way to search at large scale, you keep a second container up to date from the change feed (the list of changes). This is the **index table** pattern.
+You also add **composite indexes** for queries that `ORDER BY` several properties, or filter on one and sort on another. An `ORDER BY` on more than one property needs a matching composite index.
+
+The cheapest operation is a **point read** by `id` and partition key. It does not use the index at all and costs about 1 RU for a 1 KB item. Queries use the index and cost more.
+
+Writes pay for every indexed path. That is why "index everything" doubled ShopScale's write RUs in month 7. [Chapter 8](#db-cosmos-modeling) tells that story and shows how to design an indexing policy for the `carts` and `orders-view` containers.
+
+There are no filtered or covering indexes. When you need another way to search at large scale, you keep a second container up to date from the change feed (the list of changes). This is the **index table** pattern.
 
 ```mermaid
 flowchart LR
@@ -1053,23 +1095,41 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. What is a key lookup, and when is it a problem?**
 
-The leaf row of a non-clustered index holds its key, its included columns and the clustering key. When the query needs another column, the plan does a key lookup for each row: a seek into the clustered index, joined with nested loops. For tens of rows that is fine. For thousands, it is a random read for every row. Usually it means the index should cover the query with `INCLUDE`, or the query should select less. In the actual plan I check how many times the lookup runs, not just whether it is there. More in [Tier 1](#db-interview-tier1).
+The leaf row of a non-clustered index holds its key, its included columns and the clustering key. When the query needs another column, the plan does a key lookup for each row: a seek into the clustered index, joined with nested loops.
+
+For tens of rows that is fine. For thousands, it is a random read for every row. Usually it means the index should cover the query with `INCLUDE`, or the query should select less.
+
+In the actual plan I check how many times the lookup runs, not just whether it is there. More in [Tier 1](#db-interview-tier1).
 
 **Q2. How do you choose the column order of a composite index?**
 
-Equality conditions first, then the one range condition, then the `ORDER BY` column if it is different. Everything that is only returned goes in `INCLUDE`. Among equality columns, order matters more for other queries than for this one. Only the first column can be searched alone, and SQL Server builds its histogram only on that column. I also make sure conditions are SARGable, because `YEAR(OrderDate) = 2026` cannot seek, however good the index is. See [Tier 1](#db-interview-tier1).
+Equality conditions first, then the one range condition, then the `ORDER BY` column if it is different. Everything that is only returned goes in `INCLUDE`. Among equality columns, order matters more for other queries than for this one.
+
+Only the first column can be searched alone, and SQL Server builds its histogram only on that column. I also make sure conditions are SARGable, because `YEAR(OrderDate) = 2026` cannot seek, however good the index is. See [Tier 1](#db-interview-tier1).
 
 **Q3. GUID or identity for a clustered key?**
 
-For a table with many inserts, use a short, always-increasing key: `bigint` identity or a sequence. A random `NEWID()` key splits pages, leaves them half full and adds 16 bytes to every non-clustered index row. If the business needs a unique ID that cannot be guessed, I keep it as a non-clustered unique column. If it must be the clustered key, I use a format that is sequential in SQL Server's GUID sort order, or a UUIDv7 or ULID in `binary(16)`. I never use a UUIDv7 in `uniqueidentifier`. With very many users at once, I would turn on `OPTIMIZE_FOR_SEQUENTIAL_KEY` for the busy last page. [Tier 2](#db-interview-tier2) goes further.
+For a table with many inserts, use a short, always-increasing key: `bigint` identity or a sequence. A random `NEWID()` key splits pages, leaves them half full and adds 16 bytes to every non-clustered index row.
+
+If the business needs a unique ID that cannot be guessed, I keep it as a non-clustered unique column. If it must be the clustered key, I use a format that is sequential in SQL Server's GUID sort order, or a UUIDv7 or ULID in `binary(16)`.
+
+I never use a UUIDv7 in `uniqueidentifier`. With very many users at once, I would turn on `OPTIMIZE_FOR_SEQUENTIAL_KEY` for the busy last page. [Tier 2](#db-interview-tier2) goes further.
 
 **Q4. A new covering index makes a read 200 times faster, but bulk inserts slow down and the log grows. What happened?**
 
-Every non-clustered index is updated inside every insert transaction. That means another B+ tree insert, more log records, and page splits if its first column is random. The read became cheaper because the write became more expensive. I would measure insert time and log creation for each index. Then I would merge overlapping indexes and use filtered indexes for busy parts. I would widen an existing index instead of adding one, and batch the inserts. I would keep only indexes whose measured reads are worth their writes. [Tier 2](#db-interview-tier2) asks the full version of this question.
+Every non-clustered index is updated inside every insert transaction. That means another B+ tree insert, more log records, and page splits if its first column is random. The read became cheaper because the write became more expensive.
+
+I would measure insert time and log creation for each index. Then I would merge overlapping indexes and use filtered indexes for busy parts. I would widen an existing index instead of adding one, and batch the inserts.
+
+I would keep only indexes whose measured reads are worth their writes. [Tier 2](#db-interview-tier2) asks the full version of this question.
 
 **Q5. How far do you trust the missing-index DMVs?**
 
-I treat them as a source of questions. They show which queries wanted an index and about how much they would gain. But they ignore write cost, list equality columns in table order and ignore `ORDER BY`. They never suggest filtered or columnstore indexes, they make near-copies, and they reset on restart. I trace each suggestion to its queries and check whether an existing index can be widened. Then I design the key order myself and measure the effect on writes. In Azure SQL Database, I leave automatic index creation off on databases with many writes. [Tier 3](#db-interview-tier3) has the version with billions of rows.
+I treat them as a source of questions. They show which queries wanted an index and about how much they would gain. But they ignore write cost, list equality columns in table order and ignore `ORDER BY`.
+
+They never suggest filtered or columnstore indexes, they make near-copies, and they reset on restart. I trace each suggestion to its queries and check whether an existing index can be widened. Then I design the key order myself and measure the effect on writes.
+
+In Azure SQL Database, I leave automatic index creation off on databases with many writes. [Tier 3](#db-interview-tier3) has the version with billions of rows.
 
 ## Key takeaways
 

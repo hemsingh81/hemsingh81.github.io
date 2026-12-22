@@ -29,7 +29,9 @@ At 100 million daily users it teaches you much more:
 - **analytics** (click reports) at a billion events a day;
 - **abuse** (people misusing the service).
 
-Anyone on the internet can flood a public endpoint (a public web address of your service) with requests. So this case study has a second part: a **distributed rate limiter** (a limit on requests, shared by many servers). It answers "is this caller allowed?" in about a millisecond. It does this in every region, even when part of it is broken.
+Anyone on the internet can flood a public endpoint (a public web address of your service) with requests. So this case study has a second part: a **distributed rate limiter** (a limit on requests, shared by many servers).
+
+It answers "is this caller allowed?" in about a millisecond. It does this in every region, even when part of it is broken.
 
 ## Words you need
 
@@ -1017,7 +1019,9 @@ Rate limiting can happen at four layers. PulseStream uses three of them, each fo
 - **Carrier-grade NAT.** A mobile company can put thousands of Indian users behind one public IP. So the edge limit per IP must be generous, and the strict limits must be per user.
 - **Endpoints without sign-in.** Login and sign-up have no user ID yet. Limit by IP, device and target account (tries on one username), not by caller only.
 
-**Why a library, not a separate limiter service?** Calling a "limiter service", which then calls Redis, doubles the delay. It also adds one more thing that can fail. So the service limiter is a **NuGet package** (a shared .NET library). Every PulseStream API uses it and talks directly to Redis in its region. The only "service" parts are the rule settings and the admin API.
+**Why a library, not a separate limiter service?** Calling a "limiter service", which then calls Redis, doubles the delay. It also adds one more thing that can fail. So the service limiter is a **NuGet package** (a shared .NET library).
+
+Every PulseStream API uses it and talks directly to Redis in its region. The only "service" parts are the rule settings and the admin API.
 
 ### Deep dive 8: the algorithm, and a Lua script that makes it atomic
 
@@ -1144,7 +1148,9 @@ From then on he can send one comment every 2 seconds. A refused call gets `Retry
 
 ### Deep dive 9: scaling the limiter: shards, hot keys, regions and failure
 
-**Sharding** means splitting data across servers. Azure Managed Redis runs in clustered mode: keys are spread across shards by hash slot (a number worked out from the key). Every limiter key contains a user or API key, so load spreads evenly by itself. A few shards can easily handle 290,000 checks a second, as long as each check is **one** script call.
+**Sharding** means splitting data across servers. Azure Managed Redis runs in clustered mode: keys are spread across shards by hash slot (a number worked out from the key). Every limiter key contains a user or API key, so load spreads evenly by itself.
+
+A few shards can easily handle 290,000 checks a second, as long as each check is **one** script call.
 
 **The everyday analogy:** a festival with three gates and one daily ticket limit. You can phone the main gate for every visitor (slow). You can let each gate sell freely (you sell too many). Or you can give each gate a share and adjust the shares every few minutes (regional budgets).
 
@@ -1521,7 +1527,9 @@ To shorten this period, a warm-up job loads the top links (from yesterday's stat
 **3. "A creator's link goes viral at 200,000 clicks a second. Walk me through it."**
 Each Front Door POP caches the redirect for 60 seconds. So the origin sees about one request per POP per minute for that code.
 
-Click events still arrive (from edge logs and origin misses). They are grouped by code, so they all go to one Event Hubs partition, which could be overloaded. The fix, for analytics only: for very busy links, use the partition key `code + random suffix (0–7)`. Then add up the parts when you make the totals.
+Click events still arrive (from edge logs and origin misses). They are grouped by code, so they all go to one Event Hubs partition, which could be overloaded. The fix, for analytics only: for very busy links, use the partition key `code + random suffix (0–7)`.
+
+Then add up the parts when you make the totals.
 
 **4. "How do you stop someone from finding unlisted videos by guessing pls.to codes?"**
 Random 7-character codes give 3.5 trillion options. Only 0.5% are used after 5 years. So blind guesses mostly find nothing.
@@ -1531,12 +1539,16 @@ Per-IP limits at the edge and negative caching make guessing slow, and cheap for
 **5. "Why not use a token bucket in API Management for everything?"**
 APIM is very good for **partner API keys** and products, and partner calls already pass through it.
 
-But PulseStream's own mobile traffic goes through BFFs (a backend built for each app type). A rule like "10 comments per minute per user, by tier" needs the user ID and tier. The service knows these best. Also, sending every call through one more gateway adds delay at 290,000 requests a second. Use each layer for what it can see best.
+But PulseStream's own mobile traffic goes through BFFs (a backend built for each app type). A rule like "10 comments per minute per user, by tier" needs the user ID and tier. The service knows these best.
+
+Also, sending every call through one more gateway adds delay at 290,000 requests a second. Use each layer for what it can see best.
 
 **6. "Your limiter allowed 3× the limit for a user who travels between regions. Is that a bug?"**
 No, it is a known trade-off that we wrote down. Per-user rules are regional, because Front Door almost always keeps a user in their home region.
 
-The worst case has a ceiling (N regions × limit). It lasts a short time and affects only users who really move. Some rules must be global, for example an expensive AI feature with a strict daily cap. Those use regional budgets with a controller, or a strongly consistent store (always up to date everywhere), and accept the extra delay.
+The worst case has a ceiling (N regions × limit). It lasts a short time and affects only users who really move. Some rules must be global, for example an expensive AI feature with a strict daily cap.
+
+Those use regional budgets with a controller, or a strongly consistent store (always up to date everywhere), and accept the extra delay.
 
 **7. "What if the clock on an API server is 30 seconds fast?"**
 The Lua script uses Redis's clock (`TIME`), not the caller's. So a wrong server clock cannot create extra tokens.

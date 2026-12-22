@@ -92,7 +92,9 @@ She sends **Archana Wagle**, the security lead, a screenshot of the attribute na
 - Some are prompts. Some are answers that repeat the number.
 - A few are error messages from a parser that logged a whole tool message.
 
-The cause goes back to month 3. **Kedar Athavale**, the engineer who shipped the first release, was fixing Pulse Agent's tool loops ([Chapter 5](#llmops-agent-eval)). He turned on the switch that records content, in the shared settings. It worked, and the loop was fixed in two days. Nobody turned the switch off. Nothing told anyone it was on: no policy, no pipeline check, no scan of the telemetry.
+The cause goes back to month 3. **Kedar Athavale**, the engineer who shipped the first release, was fixing Pulse Agent's tool loops ([Chapter 5](#llmops-agent-eval)). He turned on the switch that records content, in the shared settings.
+
+It worked, and the loop was fixed in two days. Nobody turned the switch off. Nothing told anyone it was on: no policy, no pipeline check, no scan of the telemetry.
 
 **Prashant Dhamdhere**, head of compliance, asks three questions:
 
@@ -135,9 +137,13 @@ The total stayed flat because two changes cancelled each other:
 
 ### Month 5, week 3: the questions nobody had planned for
 
-Two weeks before the card number was found, FinPulse launched the **Pulse Travel Card**. It has no foreign transaction fees, plus travel insurance and airport lounge access. Marketing worked well. Within days, about a fifth of Pulse Assist's questions were about travel: "Am I covered if my flight's cancelled?", "Do I pay a fee in euros?", "How do I get into the lounge in Frankfurt?"
+Two weeks before the card number was found, FinPulse launched the **Pulse Travel Card**. It has no foreign transaction fees, plus travel insurance and airport lounge access. Marketing worked well.
 
-The travel card's policy documents were approved and stored in SharePoint. But they were not in the search index, because nobody had updated the source list of the loading job. Retrieval returned the closest documents it had: the standard card's fee list and a general insurance FAQ. The model answered from them. Some answers were unclear. Some were wrong, because the standard card charges a foreign transaction fee and the travel card does not.
+Within days, about a fifth of Pulse Assist's questions were about travel: "Am I covered if my flight's cancelled?", "Do I pay a fee in euros?", "How do I get into the lounge in Frankfurt?"
+
+The travel card's policy documents were approved and stored in SharePoint. But they were not in the search index, because nobody had updated the source list of the loading job. Retrieval returned the closest documents it had: the standard card's fee list and a general insurance FAQ.
+
+The model answered from them. Some answers were unclear. Some were wrong, because the standard card charges a foreign transaction fee and the travel card does not.
 
 None of the offline checks (tests before release) caught it. `pulse-golden-v3` is the 600-case golden set (trusted test questions) from [Chapter 2](#llmops-golden-datasets). It was built before the travel card existed. It had zero travel questions. Every nightly evaluation passed.
 
@@ -240,7 +246,9 @@ One row alone is only a hint. All five together on one screen tell a clear story
 
 <details><summary>Answer</summary>
 
-The *amount or behaviour* of use changed for that tenant, not the quality. It could be a retry loop in their code, a batch job, or scraping (automated copying of data). This is the month-7 pattern in [Chapter 9](#llmops-finops). Check the tenant's request count and tokens per request. If requests doubled, it is traffic. If tokens per request doubled, look for a growing context or a loop.
+The *amount or behaviour* of use changed for that tenant, not the quality. It could be a retry loop in their code, a batch job, or scraping (automated copying of data). This is the month-7 pattern in [Chapter 9](#llmops-finops).
+
+Check the tenant's request count and tokens per request. If requests doubled, it is traffic. If tokens per request doubled, look for a growing context or a loop.
 
 </details>
 
@@ -281,9 +289,13 @@ mindmap
 
 **The everyday analogy:** a hospital patient's notes for one visit. Check-in, blood test, X-ray, doctor review and prescription each have a time, a person and a result. All are filed under one visit number. Where the analogy breaks: people write patient notes and they know the visit matters. Code writes spans. If one step forgets to pass on the visit number, its records are filed nowhere.
 
-You already know the basics. A **trace** is one unit of work. It is made of **spans**, each with a start, an end, a parent and some attributes. The trace context travels between services in the `traceparent` header. That does not change for LLM applications. What changes is the *shape* of the tree and what you put on each span.
+You already know the basics. A **trace** is one unit of work. It is made of **spans**, each with a start, an end, a parent and some attributes.
 
-An LLM turn's trace is **deep and has many branches**. An agent's trace also **changes in size**: the same question can give three spans or thirty. For an agent, the span tree *is* the trajectory you learned to score in [Chapter 5](#llmops-agent-eval). If you cannot rebuild it from production traces, you cannot evaluate how production behaves.
+The trace context travels between services in the `traceparent` header. That does not change for LLM applications. What changes is the *shape* of the tree and what you put on each span.
+
+An LLM turn's trace is **deep and has many branches**. An agent's trace also **changes in size**: the same question can give three spans or thirty. For an agent, the span tree *is* the trajectory you learned to score in [Chapter 5](#llmops-agent-eval).
+
+If you cannot rebuild it from production traces, you cannot evaluate how production behaves.
 
 Here is one Pulse Agent turn. A customer asks to dispute a hotel charge that was taken twice.
 
@@ -357,7 +369,9 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-Check the number of model and tool calls per turn. If each call takes the same time but turns are slower, turns have more steps. The agent is looping, checking again or calling an extra tool. Group turns by call count. Compare the groups before and after the release. Then read a few of the long trees.
+Check the number of model and tool calls per turn. If each call takes the same time but turns are slower, turns have more steps. The agent is looping, checking again or calling an extra tool.
+
+Group turns by call count. Compare the groups before and after the release. Then read a few of the long trees.
 
 </details>
 
@@ -377,7 +391,9 @@ Check the mix of `pulse.stream.outcome` values. Maybe more users disconnect in t
 
 #### Agents across process boundaries
 
-Passing through a queue or a separate tool service is normal context passing. See [Step 4: propagate context through Service Bus](#services-observability/h-step-4-propagate-context-through-service-bus). Systems with many agents have one extra rule: **each agent call gets its own `invoke_agent` span** with `gen_ai.agent.name`. If not, a handoff from the triage (sorting) agent to the disputes agent looks like one long, confusing run.
+Passing through a queue or a separate tool service is normal context passing. See [Step 4: propagate context through Service Bus](#services-observability/h-step-4-propagate-context-through-service-bus). Systems with many agents have one extra rule: **each agent call gets its own `invoke_agent` span** with `gen_ai.agent.name`.
+
+If not, a handoff from the triage (sorting) agent to the disputes agent looks like one long, confusing run.
 
 ### OpenTelemetry GenAI semantic conventions
 
@@ -389,7 +405,9 @@ Where the analogy breaks: airport codes almost never change. The GenAI conventio
 
 #### Where they live now, and what that means
 
-As of December 2026, the GenAI conventions are in their own repository, **`open-telemetry/semantic-conventions-genai`**. The opentelemetry.io registry shows every `gen_ai.*` attribute as **"Deprecated (moved)"**. The definitions have moved to a new place. They were not dropped. Outside articles say the move happened in semconv v1.42.0 in mid-2026. That is not officially confirmed, so check the repository's history if the date matters.
+As of December 2026, the GenAI conventions are in their own repository, **`open-telemetry/semantic-conventions-genai`**. The opentelemetry.io registry shows every `gen_ai.*` attribute as **"Deprecated (moved)"**. The definitions have moved to a new place.
+
+They were not dropped. Outside articles say the move happened in semconv v1.42.0 in mid-2026. That is not officially confirmed, so check the repository's history if the date matters.
 
 Their status is **Development**. In practice this means:
 
@@ -415,7 +433,9 @@ Their status is **Development**. In practice this means:
 
 Two of these need a closer look.
 
-**`gen_ai.response.model` compared with `gen_ai.request.model`** warns you early when the model changes without notice. This was the month-4 crisis in [Chapter 6](#llmops-cicd-gates). If you use the Foundry model router, or a deployment is upgraded automatically, the response model tells you what really answered. A KQL alert on "response model not in the approved list" costs nothing. It would have caught month 4 in minutes.
+**`gen_ai.response.model` compared with `gen_ai.request.model`** warns you early when the model changes without notice. This was the month-4 crisis in [Chapter 6](#llmops-cicd-gates). If you use the Foundry model router, or a deployment is upgraded automatically, the response model tells you what really answered.
+
+A KQL alert on "response model not in the approved list" costs nothing. It would have caught month 4 in minutes.
 
 **`gen_ai.response.finish_reasons`** catches cut-off answers. When an answer stops because it reached `max_output_tokens`, the user sees a half sentence, but the request is a 200. A rising `length` rate after a prompt change is a common sign that something got worse.
 
@@ -454,7 +474,9 @@ Never invent new `gen_ai.*` names. The conventions may later define the same ide
 
 #### Worked example: the rename that halved the token chart
 
-In month 4, one Python service upgraded its tracing library and started writing `gen_ai.usage.input_tokens`. The .NET tool service still wrote `gen_ai.usage.prompt_tokens`. A workbook tile (a chart on a dashboard) added up only the old name. It showed input tokens falling by 46% overnight (illustrative), and someone briefly celebrated the saving. The query later in this chapter uses `coalesce()` on both names and puts the line back where it belongs.
+In month 4, one Python service upgraded its tracing library and started writing `gen_ai.usage.input_tokens`. The .NET tool service still wrote `gen_ai.usage.prompt_tokens`. A workbook tile (a chart on a dashboard) added up only the old name.
+
+It showed input tokens falling by 46% overnight (illustrative), and someone briefly celebrated the saving. The query later in this chapter uses `coalesce()` on both names and puts the line back where it belongs.
 
 > **Boundary check:** conventions give you the same names, not the same meaning. Two SDKs can both write `gen_ai.usage.output_tokens` but disagree on whether reasoning tokens (tokens the model uses to think) are included. Check what each library counts before you compare numbers between services.
 
@@ -614,7 +636,9 @@ Sometimes an investigation needs the words. Then a support engineer asks for vau
 | Names and addresses in free text | Azure AI Language PII detection, in an async path | Replace with a type token |
 | Secrets and tokens | Known key formats, high-entropy strings | Drop the attribute |
 
-Regular expressions (text patterns) are fast enough for the check inside the program. Model-based personal data detection (Azure AI Language) finds more in free text but adds a network call. So FinPulse uses it on the path that loads data into the content vault. The check on the way in is in [Guard 3: redact private data with Azure AI Language](#azure-production/h-guard-3-redact-private-data-with-azure-ai-language).
+Regular expressions (text patterns) are fast enough for the check inside the program. Model-based personal data detection (Azure AI Language) finds more in free text but adds a network call. So FinPulse uses it on the path that loads data into the content vault.
+
+The check on the way in is in [Guard 3: redact private data with Azure AI Language](#azure-production/h-guard-3-redact-private-data-with-azure-ai-language).
 
 > **Aha!** The Luhn check makes a card number (PAN) detector usable. Financial telemetry is full of 16-digit transaction and reference numbers. Only about one random 16-digit number in ten passes Luhn, but real card numbers always pass.
 
@@ -752,7 +776,9 @@ Probably not. 1.0 + 0.25 is 1.25 s, so the reranker explains almost all of the r
 
 **Token burn rate** is how many tokens are used in a set time, usually per minute. Split it by things you can act on: tenant, feature, prompt version and model. Multiply by price and you have **cost burn rate**, in dollars per minute.
 
-This matters for monitoring, not only for finance. Burn rate is often the *first* sign of a behaviour bug: a retry loop, an agent stuck on one tool, context that doubled, or a tenant copying data automatically. The month-7 $120K weekend in [Chapter 9](#llmops-finops) happened because no burn-rate alert existed. This chapter builds the measurement. Chapter 9 builds the budgets and limits.
+This matters for monitoring, not only for finance. Burn rate is often the *first* sign of a behaviour bug: a retry loop, an agent stuck on one tool, context that doubled, or a tenant copying data automatically.
+
+The month-7 $120K weekend in [Chapter 9](#llmops-finops) happened because no burn-rate alert existed. This chapter builds the measurement. Chapter 9 builds the budgets and limits.
 
 The best source is the **gateway**. APIM's `llm-emit-token-metric` policy sends token metrics for every call with up to **five custom dimensions** (labels you can group by). FinPulse uses tenant subscription, feature, prompt version, tenant tier and deployment. The data is complete even for code paths that nobody added tracing to.
 
@@ -810,7 +836,9 @@ The weighted number is the honest estimate for the whole day's traffic, and it i
 
 <details><summary>Answer</summary>
 
-You lose the only fair estimate of overall quality. Targeted groups are chosen because they look bad. Their scores cannot tell you if production as a whole is above the gate, or if a release made normal answers worse. Keep a random baseline, even a small one. Use the targeted groups to learn *why* things fail.
+You lose the only fair estimate of overall quality. Targeted groups are chosen because they look bad. Their scores cannot tell you if production as a whole is above the gate, or if a release made normal answers worse.
+
+Keep a random baseline, even a small one. Use the targeted groups to learn *why* things fail.
 
 </details>
 
@@ -926,7 +954,11 @@ Every question is already turned into an embedding for search.
 - cosine similarity = (c_baseline · c_current) ÷ (‖c_baseline‖ × ‖c_current‖)
 - cosine distance = 1 − cosine similarity
 
-If the mix of questions is stable, the two centroids are almost the same. If a new topic takes a large share, it pulls the current centroid towards itself. Think of the centre of a city's population. It moves when a new area fills up, even if most people stay where they are. And like that centre, **a centroid can hide change**. If equal groups move east and west, the centre does not move. So centroid distance is a *first alarm*, never the only one.
+If the mix of questions is stable, the two centroids are almost the same. If a new topic takes a large share, it pulls the current centroid towards itself. Think of the centre of a city's population.
+
+It moves when a new area fills up, even if most people stay where they are. And like that centre, **a centroid can hide change**. If equal groups move east and west, the centre does not move.
+
+So centroid distance is a *first alarm*, never the only one.
 
 #### PSI: has the shape of a distribution changed?
 
@@ -1032,7 +1064,9 @@ Telemetry cannot answer every question. Here you learn when to use each signal a
 
 <details><summary>Answer</summary>
 
-Do not turn on the global switch. Use the content vault path. Record only the specific conversations or the one tenant, with consent. Keep it 14 days, give access only when needed through PIM, and set an end date when the request is approved. Most loops can also be found from the span tree alone: tool names, argument sizes, schema results and call counts.
+Do not turn on the global switch. Use the content vault path. Record only the specific conversations or the one tenant, with consent.
+
+Keep it 14 days, give access only when needed through PIM, and set an end date when the request is approved. Most loops can also be found from the span tree alone: tool names, argument sizes, schema results and call counts.
 
 </details>
 
@@ -1126,13 +1160,17 @@ The standard error (the usual size of random error) of a proportion p from n sep
 | 400 | 0.90 | 0.015 | ± 2.9 points |
 | 1,600 | 0.90 | 0.0075 | ± 1.5 points |
 
-With 400 baseline turns scored a day, a drop from 92% to 88% is only just visible in one day. (The other groups add about 1,000 targeted turns, which are weighted separately.) FinPulse alerts when the pass rate is below the gate for **two daily windows in a row** of at least 400 samples, or on a seven-day average. This is about 0.2% of normal traffic, so judge costs stay low. Four times more samples halve the margin.
+With 400 baseline turns scored a day, a drop from 92% to 88% is only just visible in one day. (The other groups add about 1,000 targeted turns, which are weighted separately.) FinPulse alerts when the pass rate is below the gate for **two daily windows in a row** of at least 400 samples, or on a seven-day average.
+
+This is about 0.2% of normal traffic, so judge costs stay low. Four times more samples halve the margin.
 
 > **Mini-challenge:** Rohini asks if FinPulse could score 100 baseline turns a day instead of 400 to save money on the judge. What happens to the alert?
 
 <details><summary>Answer</summary>
 
-The 95% margin on a 90% pass rate about doubles, from about ±3 to about ±6 points. For several days you could not tell a real drop from 92% to 88% from random noise. You could keep 100 a day only if you alert on a seven-day average and accept slower detection. The table shows the trade. The choice is how fast you need to know.
+The 95% margin on a 90% pass rate about doubles, from about ±3 to about ±6 points. For several days you could not tell a real drop from 92% to 88% from random noise. You could keep 100 a day only if you alert on a seven-day average and accept slower detection.
+
+The table shows the trade. The choice is how fast you need to know.
 
 </details>
 
@@ -1246,7 +1284,9 @@ These are the same limits as [Chapter 6](#llmops-cicd-gates)'s CI gate, on purpo
 
 <details><summary>Answer</summary>
 
-Retrieval-score PSI is above 0.25, so it acts. Score more samples from the affected clusters, alert the knowledge team, and check what the index covers and whether loading worked. Quality and frustration are still green, so nobody wakes the AI engineers. Drift warns first. If documents really are missing, Relevance and frustration will get worse within days unless it is fixed.
+Retrieval-score PSI is above 0.25, so it acts. Score more samples from the affected clusters, alert the knowledge team, and check what the index covers and whether loading worked. Quality and frustration are still green, so nobody wakes the AI engineers.
+
+Drift warns first. If documents really are missing, Relevance and frustration will get worse within days unless it is fixed.
 
 </details>
 
@@ -1818,7 +1858,9 @@ customEvents
 
 ### 9. Python: the nightly drift job
 
-The job reads the day's top-1 retrieval scores and topic clusters from span attributes. It also reads a sample of question embeddings from the content vault. Embeddings are treated as sensitive, because research has shown that text can be partly rebuilt from them. The job writes three numbers per day back to `appi-finpulse` as a custom event.
+The job reads the day's top-1 retrieval scores and topic clusters from span attributes. It also reads a sample of question embeddings from the content vault. Embeddings are treated as sensitive, because research has shown that text can be partly rebuilt from them.
+
+The job writes three numbers per day back to `appi-finpulse` as a custom event.
 
 ```python
 # drift_job.py
@@ -2038,7 +2080,11 @@ The shape and the meaning are different.
 
 **Q2. Define TTFT and TPOT, and explain why end-to-end latency isn't enough for a streaming assistant.**
 
-TTFT is the time from sending the request to the first token. TPOT is the time from first to last token, divided by output tokens minus one. Total time is TTFT plus TPOT times (N − 1). Users judge streaming mostly by TTFT. Total time mixes it with answer length, so shorter answers can hide a TTFT that became four times longer. I alert on TTFT p95 for each deployment and prompt version. I split it into safety checks, search, queueing and prefill. If it rises after raising reasoning effort, I treat that as a product decision.
+TTFT is the time from sending the request to the first token. TPOT is the time from first to last token, divided by output tokens minus one. Total time is TTFT plus TPOT times (N − 1).
+
+Users judge streaming mostly by TTFT. Total time mixes it with answer length, so shorter answers can hide a TTFT that became four times longer. I alert on TTFT p95 for each deployment and prompt version.
+
+I split it into safety checks, search, queueing and prefill. If it rises after raising reasoning effort, I treat that as a product decision.
 
 **Q3. How do you keep PII out of LLM telemetry without losing the ability to debug?**
 
@@ -2062,7 +2108,11 @@ Then I run targeted online evaluation and watch the frustration rate on the new 
 
 **Q5. Your online groundedness score dropped 0.3 points overnight. What do you check first?**
 
-First I check the measurement, before the system. Did the judge model change? Did the sampling mix change without weights? Is the sample big enough (at 400 a day the pass-rate margin is about three points)? Then I check the response model, prompt version, search settings, index freshness and drift metrics. Then I check the cause labels on the low-scoring turns. They separate search misses, missing knowledge, unfaithful answers and judge errors, each with a different owner.
+First I check the measurement, before the system. Did the judge model change? Did the sampling mix change without weights?
+
+Is the sample big enough (at 400 a day the pass-rate margin is about three points)? Then I check the response model, prompt version, search settings, index freshness and drift metrics. Then I check the cause labels on the low-scoring turns.
+
+They separate search misses, missing knowledge, unfaithful answers and judge errors, each with a different owner.
 
 ## Check your understanding
 

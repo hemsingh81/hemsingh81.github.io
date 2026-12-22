@@ -45,7 +45,9 @@ Every chapter follows the same steps:
 4. A comparison of the three engines.
 5. The scripts and Azure settings that fix it.
 
-At the end you can read an execution plan (the steps the database takes to run a query) aloud. You can choose a partition key (the value that decides where data is stored) that you won't regret. You can explain MVCC (keeping old row versions) to a doubtful developer. You can change a 2-billion-row table without anyone noticing.
+At the end you can read an execution plan (the steps the database takes to run a query) aloud. You can choose a partition key (the value that decides where data is stored) that you won't regret.
+
+You can explain MVCC (keeping old row versions) to a doubtful developer. You can change a 2-billion-row table without anyone noticing.
 
 This page is your map. It starts the story and introduces the people. It also shows where this site already covers database topics, so this track can go deeper and not repeat them.
 
@@ -130,9 +132,15 @@ sequenceDiagram
   Note over Log: At 900 inserts per second the log flush is the queue everyone waits in
 ```
 
-At 20:22 Prakash approves a move from S3 to S7 (a bigger size). The move finishes at 20:31. The connection drops for a short time while the database changes to the new machine. Checkout gets a little better, then slows down again, because the log is still full. The sale ends at 21:00. About 2,300 checkouts failed. About $410,000 of shopping baskets were left unpaid (an illustrative figure).
+At 20:22 Prakash approves a move from S3 to S7 (a bigger size). The move finishes at 20:31. The connection drops for a short time while the database changes to the new machine.
 
-Nobody is blamed. Vasant Purohit, the checkout backend lead, got this table from the original service template. The ORM (a library that writes database queries for your code) let the database create the key. `NEWID()` was the example in the template. It never caused a problem in testing. A default that looked sensible became a log bottleneck (the slowest part) when traffic grew.
+Checkout gets a little better, then slows down again, because the log is still full. The sale ends at 21:00. About 2,300 checkouts failed.
+
+About $410,000 of shopping baskets were left unpaid (an illustrative figure).
+
+Nobody is blamed. Vasant Purohit, the checkout backend lead, got this table from the original service template. The ORM (a library that writes database queries for your code) let the database create the key.
+
+`NEWID()` was the example in the template. It never caused a problem in testing. A default that looked sensible became a log bottleneck (the slowest part) when traffic grew.
 
 > **Aha!** Watch for this pattern: CPU is at 70% and checkout p99 is more than 4 seconds. When CPU is not the limit but responses are slow, the database is waiting, not working. Always ask "waiting for what?". SQL Server tells you exactly, through wait statistics. That evening, six of every ten seconds of waiting were about the log. [Chapter 1](#db-storage-internals) teaches you to read that answer.
 
@@ -490,7 +498,9 @@ pie showData
   "PostgreSQL ledger entries" : 1
 ```
 
-The biggest tables are the least interesting. History and events are added once and read by time range. They need partitioning, BRIN and cheap storage. Incidents come from the small, busy tables that are written thousands of times a second. Size tells you where the disk space goes. Contention (many users wanting the same data) tells you where the alerts come from.
+The biggest tables are the least interesting. History and events are added once and read by time range. They need partitioning, BRIN and cheap storage.
+
+Incidents come from the small, busy tables that are written thousands of times a second. Size tells you where the disk space goes. Contention (many users wanting the same data) tells you where the alerts come from.
 
 ### One checkout, end to end
 
@@ -565,7 +575,11 @@ You will see these boxes throughout:
 
 > **War story:** A short incident and what it taught.
 
-The ShopScale incidents are illustrative. They are the kinds of failure that happen on real systems, told through one company. The engines, DMVs, catalogue views and Azure services are real. But products change fast. SQL Server 2025 is generally available. PostgreSQL 19 was released on 19 November 2026. Several Azure migration tools were retired in 2026. Check the current docs before you build.
+The ShopScale incidents are illustrative. They are the kinds of failure that happen on real systems, told through one company. The engines, DMVs, catalogue views and Azure services are real.
+
+But products change fast. SQL Server 2025 is generally available. PostgreSQL 19 was released on 19 November 2026.
+
+Several Azure migration tools were retired in 2026. Check the current docs before you build.
 
 ## The cross-link map
 

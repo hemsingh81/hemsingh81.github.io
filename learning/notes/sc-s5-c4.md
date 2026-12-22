@@ -126,7 +126,9 @@ Arvind Kamath leans back. "Relax. Every gold buy is one journal. It's one UPDATE
 
 Jaya Pandit does not look up. She pushes a steel jar across the desk. A label in her neat accountant's writing says: **₹100 · "It's one UPDATE"**. It is a fine for saying that sentence. Arvind looks at it, then puts in a note. Everyone in the room claps.
 
-A second screen shows the Dubai team. This is Diwali week, the busiest time for money sent from the Gulf. UAE remittances will come in at about 20 a second all afternoon. There is a new client logo on the wall: Tvara Exchange. This trading company has just moved its settlement accounts (accounts used to pay for trades) to Kosh Core.
+A second screen shows the Dubai team. This is Diwali week, the busiest time for money sent from the Gulf. UAE remittances will come in at about 20 a second all afternoon.
+
+There is a new client logo on the wall: Tvara Exchange. This trading company has just moved its settlement accounts (accounts used to pay for trades) to Kosh Core.
 
 Padma Chatterjee will be at home later for the family *puja* (prayer ceremony). Her last message in `#leadership` says: *"Whose money is it, and where is it right now? I want that answer to be boring today."* In other words, she wants no surprises.
 
@@ -692,7 +694,9 @@ This is Saturday's problem from the other side. On Saturday, Kosh finished after
 - Kosh sends events to `ledger.journal.v1`, using `account_id` as the key. So one account's events stay in order, on one of 256 partitions.
 - Each reader keeps an inbox table of event IDs it has already handled. That is what the event `id` is for.
 
-**6. The ledger, sharded.** There are **64 logical shards** on **8 PostgreSQL clusters**. Each shard is a separate database, so it can be moved as one unit. The rule is `shard = hash(shard_key) mod 64`. The `shard_key` is `account_id`, or `joint_id` for joint members. So a family's pool and wallets are on the same shard, and can use one local transaction.
+**6. The ledger, sharded.** There are **64 logical shards** on **8 PostgreSQL clusters**. Each shard is a separate database, so it can be moved as one unit.
+
+The rule is `shard = hash(shard_key) mod 64`. The `shard_key` is `account_id`, or `joint_id` for joint members. So a family's pool and wallets are on the same shard, and can use one local transaction.
 
 Subhash works out the price on the glass wall. Two random accounts are on the same shard only 1 time in 64. So about 98.4% of transfers are **cross-shard** (between two shards). These use holds and fixed, predictable IDs, not one transaction across both databases:
 
@@ -716,7 +720,9 @@ The clearing account only gets new lines added (the lesson from Chapter 3). Ever
 
 Every feature has a watermark (a time stamp that shows how fresh it is). If it is more than 60 seconds old, `fraud-svc` uses only fixed rules, with **lower** amount limits. It never just allows large amounts when it fails ([velocity rules](#fin-compliance/h-fraud-velocity-checks-and-risk-scores)).
 
-**8. `recon-svc`.** Jaya's spreadsheet becomes a service. Every 15 minutes it does a three-way match: ledger, partner statements and saga state. It compares the **number** and the **amount** for each business reference. It also checks fixed rules: no pool is below its floor, and `H-XSHARD-CLEARING` adds up to zero. It pages (calls the on-call person) above ₹1 lakh or 50 unmatched items.
+**8. `recon-svc`.** Jaya's spreadsheet becomes a service. Every 15 minutes it does a three-way match: ledger, partner statements and saga state.
+
+It compares the **number** and the **amount** for each business reference. It also checks fixed rules: no pool is below its floor, and `H-XSHARD-CLEARING` adds up to zero. It pages (calls the on-call person) above ₹1 lakh or 50 unmatched items.
 
 Jaya saves one last copy, `RECON_FINAL_v7_REALFINAL_ARCHIVED.xlsx`. Then she holds a two-minute silence for the spreadsheet. She is only partly joking.
 
@@ -865,7 +871,9 @@ effective RPO (async): up to 3.4 s
 clusters: 8 → 16 (plan, Q3)    sync standby: zone 2, same region
 ```
 
-She taps the last line with a pen. There is a standby copy in a second zone of the same region, which is updated before each save finishes (synchronous). There is another copy in South India, which is updated a little later (asynchronous). At the busiest Dhanteras moment, 3.4 seconds is about 14,000 journals that existed in only one region.
+She taps the last line with a pen. There is a standby copy in a second zone of the same region, which is updated before each save finishes (synchronous). There is another copy in South India, which is updated a little later (asynchronous).
+
+At the busiest Dhanteras moment, 3.4 seconds is about 14,000 journals that existed in only one region.
 
 Padma walks in with a letter from the regulator (role only, fictional). She puts it next to her brass *tijori* (safe) paperweight and taps the paperweight twice.
 
@@ -1048,7 +1056,9 @@ A stream removes those 9,275 queries. The cost is that you need watermarks and a
 
 <details><summary>Answer</summary>
 
-Each transaction sees a snapshot taken at its first statement. One transaction may save a change to a row that the other then tries to change. The second then fails with "could not serialize access due to concurrent update" and must retry. So lost updates on the same row cannot happen. Write skew can still happen: transactions read shared rows and write different ones.
+Each transaction sees a snapshot taken at its first statement. One transaction may save a change to a row that the other then tries to change. The second then fails with "could not serialize access due to concurrent update" and must retry.
+
+So lost updates on the same row cannot happen. Write skew can still happen: transactions read shared rows and write different ones.
 
 </details>
 
@@ -1056,7 +1066,9 @@ Each transaction sees a snapshot taken at its first statement. One transaction m
 
 <details><summary>Answer</summary>
 
-`X-Message-Id` is a transport ID. It is unique for each HTTP message, so a retry gets a new one. `remittance_ref` is the business reference on the sender's receipt, and it stays the same on every retry. The idempotency key is `(partner_id, ref_year, remittance_ref)` plus a hash of the request. The transport ID is kept only for tracing.
+`X-Message-Id` is a transport ID. It is unique for each HTTP message, so a retry gets a new one. `remittance_ref` is the business reference on the sender's receipt, and it stays the same on every retry.
+
+The idempotency key is `(partner_id, ref_year, remittance_ref)` plus a hash of the request. The transport ID is kept only for tracing.
 
 </details>
 
@@ -1064,7 +1076,9 @@ Each transaction sees a snapshot taken at its first statement. One transaction m
 
 <details><summary>Answer</summary>
 
-Nothing you can see, if the reader is built as planned. Messages are delivered at least once, so repeats are expected after a connector restart. Each reader keeps an inbox table of handled event IDs. That is what Debezium's event `id` is for. The second copy finds its ID in the inbox and is skipped: one SMS, not two.
+Nothing you can see, if the reader is built as planned. Messages are delivered at least once, so repeats are expected after a connector restart. Each reader keeps an inbox table of handled event IDs.
+
+That is what Debezium's event `id` is for. The second copy finds its ID in the inbox and is skipped: one SMS, not two.
 
 </details>
 
@@ -1085,7 +1099,9 @@ It may pay twice. The first call may have worked after Kosh stopped waiting, so 
 
 <details><summary>Answer</summary>
 
-Use a counter row if refunds happen often: `merchant_refund_day(merchant_id, day, refunded_paise)`, with a CHECK of at most ₹2 lakh. Every refund updates it in the same transaction. This turns the rule into a cheap clash on one row. SERIALIZABLE also works, but it adds predicate lock cost and retries to every refund. It is simpler only if refunds are rare and the rules keep changing.
+Use a counter row if refunds happen often: `merchant_refund_day(merchant_id, day, refunded_paise)`, with a CHECK of at most ₹2 lakh. Every refund updates it in the same transaction. This turns the rule into a cheap clash on one row.
+
+SERIALIZABLE also works, but it adds predicate lock cost and retries to every refund. It is simpler only if refunds are rare and the rules keep changing.
 
 </details>
 
@@ -1093,7 +1109,9 @@ Use a counter row if refunds happen often: `merchant_refund_day(merchant_id, day
 
 <details><summary>Answer</summary>
 
-Orchestration. Money flows need one place that holds the saga state, step keys and undo logic. During an incident, one place must answer "where is this payment?". With six partner connectors, choreography spreads that state around and hides stuck payments. Use choreography for extra actions around the saga, such as notifications, where nothing needs to be undone.
+Orchestration. Money flows need one place that holds the saga state, step keys and undo logic. During an incident, one place must answer "where is this payment?".
+
+With six partner connectors, choreography spreads that state around and hides stuck payments. Use choreography for extra actions around the saga, such as notifications, where nothing needs to be undone.
 
 </details>
 

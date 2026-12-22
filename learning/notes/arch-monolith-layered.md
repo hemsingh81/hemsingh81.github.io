@@ -59,7 +59,11 @@ This story shows the problem first. MelaPass's app restarts during a big sale, a
 
 **Month 9. Wednesday afternoon. Your third day.**
 
-14:10. The meeting room still smells of this morning's cold chai (tea). Someone has written the drop's timeline on the whiteboard in red marker. One line is circled twice: **10:02, app restarted**. Through the glass you can see Ganesh at his desk. He is looking at a memory graph that goes up very steeply. Ujwala has asked for one sentence she can tell the organisers by five o'clock. Nobody has written it yet.
+14:10. The meeting room still smells of this morning's cold chai (tea). Someone has written the drop's timeline on the whiteboard in red marker.
+
+One line is circled twice: **10:02, app restarted**. Through the glass you can see Ganesh at his desk. He is looking at a memory graph that goes up very steeply.
+
+Ujwala has asked for one sentence she can tell the organisers by five o'clock. Nobody has written it yet.
 
 This morning you watched the **Diwali on the Common** drop from the back of the office. The [story page](#arch-story) tells it minute by minute.
 
@@ -103,7 +107,9 @@ Sudhir Karnik, the principal cloud architect, is giving advice two days a week. 
 
 Ganesh agrees, on one condition. The code inside that one app will be **layered**. This keeps HTTP code, business rules and database code from getting mixed together. On the first morning he sets up three folders: `Web`, `Domain` and `Data`.
 
-Six weeks later, in **month 2**, MelaPass goes live. The first big sale is the **Holi Colour Run**. About 1,800 tickets sell in the first hour (all numbers in this track are illustrative). The app runs on two App Service instances. The database has very little work, and Rajendra sleeps all night. The whole platform costs less per month than the team's coffee.
+Six weeks later, in **month 2**, MelaPass goes live. The first big sale is the **Holi Colour Run**. About 1,800 tickets sell in the first hour (all numbers in this track are illustrative).
+
+The app runs on two App Service instances. The database has very little work, and Rajendra sleeps all night. The whole platform costs less per month than the team's coffee.
 
 Back in the meeting room in month 9, Sudhir taps the box on the whiteboard.
 
@@ -133,7 +139,9 @@ This one building with three areas is a **layered monolith**:
 - **Monolith** means "one building". Everything is under one roof. It opens and closes together. It shares one front door, one electricity supply and one set of staff toilets.
 - **Layered** means "areas with one job each, that only talk inwards".
 
-Where the analogy is not the same: in a real curry house, people notice a waiter who walks into the store room and send him back. In code, nothing stops a Razor page (web page file) from opening a SQL connection. The walls between layers exist only while the team (and, ideally, an automated test) protects them.
+Where the analogy is not the same: in a real curry house, people notice a waiter who walks into the store room and send him back. In code, nothing stops a Razor page (web page file) from opening a SQL connection.
+
+The walls between layers exist only while the team (and, ideally, an automated test) protects them.
 
 ### Mapping the analogy to software
 
@@ -195,7 +203,11 @@ The feature is the same. The difference is cohesion (the rule is in one place) a
 
 <details><summary>Answer</summary>
 
-If the page uses the EF Core entity, the build fails. Ganesh must then fix a page that he did not know about. If it uses a raw SQL string, the code builds without errors. It then fails while running, with an "invalid column" error, on an organiser's screen, probably on payment day. In both cases, a storage change broke a screen that had nothing to do with it. That is high coupling. Send the page through the business layer (or a query service), so storage changes stop at the data layer.
+If the page uses the EF Core entity, the build fails. Ganesh must then fix a page that he did not know about. If it uses a raw SQL string, the code builds without errors.
+
+It then fails while running, with an "invalid column" error, on an organiser's screen, probably on payment day. In both cases, a storage change broke a screen that had nothing to do with it. That is high coupling.
+
+Send the page through the business layer (or a query service), so storage changes stop at the data layer.
 
 </details>
 
@@ -245,7 +257,11 @@ Let us follow one real request through Ganesh's month-2 design. A fan called "Fa
 
 <details><summary>Answer</summary>
 
-Steps 1 to 4 finish in milliseconds and the order **commits**. Step 5 then waits 30 seconds on the email call while the fan looks at a loading circle. Most people do not wait 30 seconds. They think it is broken and refresh, even though the order and seats are already saved. When they try again, the seats are now theirs, so the seats are "taken". They get "Seat taken" for their own seats, and support gets a confused email. The fix is the one MelaPass makes later: move slow, non-essential work out of the request.
+Steps 1 to 4 finish in milliseconds and the order **commits**. Step 5 then waits 30 seconds on the email call while the fan looks at a loading circle. Most people do not wait 30 seconds.
+
+They think it is broken and refresh, even though the order and seats are already saved. When they try again, the seats are now theirs, so the seats are "taken". They get "Seat taken" for their own seats, and support gets a confused email.
+
+The fix is the one MelaPass makes later: move slow, non-essential work out of the request.
 
 </details>
 
@@ -361,7 +377,11 @@ There is a problem hidden in that sentence. To register `OrderRepository`, `Web`
 
 <details><summary>Answer</summary>
 
-Both requests count four. Both see "4 + 2 = 6, fine". Both save, and the fan ends up with eight. It is the same check-then-act race (the gap between checking and saving) as the seat check. The business layer states the rule. But when requests run at the same time, only the database can enforce it. It can lock the fan's row for that event, or run a serialisable check (one at a time) inside the same transaction as the save. The business layer still owns the rule. It just needs help from the data layer to make it hold.
+Both requests count four. Both see "4 + 2 = 6, fine". Both save, and the fan ends up with eight.
+
+It is the same check-then-act race (the gap between checking and saving) as the seat check. The business layer states the rule. But when requests run at the same time, only the database can enforce it.
+
+It can lock the fan's row for that event, or run a serialisable check (one at a time) inside the same transaction as the save. The business layer still owns the rule. It just needs help from the data layer to make it hold.
 
 </details>
 
@@ -369,9 +389,15 @@ Both requests count four. Both see "4 + 2 = 6, fine". Both save, and the fan end
 
 ### What goes wrong (two failure cases)
 
-**Failure 1: the database is slow.** Suppose a heavy sales report runs against `sqldb-melapass` during a ticket drop. Step 4 now waits. Each waiting request holds a thread and a database connection. **Every** feature shares the same process and the same connection pool. So the home page, the event page and sign-in all slow down too, even though they have nothing to do with the report. One busy feature becomes everyone's problem.
+**Failure 1: the database is slow.** Suppose a heavy sales report runs against `sqldb-melapass` during a ticket drop. Step 4 now waits. Each waiting request holds a thread and a database connection.
 
-**Failure 2: one feature crashes the process.** Step 5 runs inside the same process as checkout. If the PDF code leaks memory, or throws an error that nobody catches on a background thread, the **whole app** restarts. Every fan in the middle of checkout gets an error. In the curry house, a fire in the tandoor (clay oven) closes the bar too. This is called **shared fate**: parts that share a process share each other's bad days. Remember this one. It is exactly what happened in month 9.
+**Every** feature shares the same process and the same connection pool. So the home page, the event page and sign-in all slow down too, even though they have nothing to do with the report. One busy feature becomes everyone's problem.
+
+**Failure 2: one feature crashes the process.** Step 5 runs inside the same process as checkout. If the PDF code leaks memory, or throws an error that nobody catches on a background thread, the **whole app** restarts.
+
+Every fan in the middle of checkout gets an error. In the curry house, a fire in the tandoor (clay oven) closes the bar too. This is called **shared fate**: parts that share a process share each other's bad days.
+
+Remember this one. It is exactly what happened in month 9.
 
 **The everyday analogy:** a block of flats with one shared water tank. When one flat leaves a tap running, every flat's water pressure drops. When the tank is empty, everybody's shower stops, including the people who were careful.
 
@@ -432,7 +458,9 @@ Here are the choices Sudhir cares about most:
 
 <details><summary>Answer</summary>
 
-The migration ran against the **shared** database while production was still running the old code, which queries `Status`. For those four minutes, every seat query in production failed. Slots let you undo code changes, not database structure changes. Use expand and contract instead: add `State`, write both, switch reads, and remove `Status` in a later release ([Databases · Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases)).
+The migration ran against the **shared** database while production was still running the old code, which queries `Status`. For those four minutes, every seat query in production failed. Slots let you undo code changes, not database structure changes.
+
+Use expand and contract instead: add `State`, write both, switch reads, and remove `Status` in a later release ([Databases · Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases)).
 
 </details>
 
@@ -463,7 +491,9 @@ flowchart LR
   app -->|"take payment"| partner
 ```
 
-Everything MelaPass runs is in one resource group in UK South. Fans and venue scanners both talk to the same App Service app. Only the app touches the database, the storage account and Key Vault, and it uses its managed identity for all three. Application Insights collects telemetry (health and usage data) and stores it in the Log Analytics workspace.
+Everything MelaPass runs is in one resource group in UK South. Fans and venue scanners both talk to the same App Service app. Only the app touches the database, the storage account and Key Vault, and it uses its managed identity for all three.
+
+Application Insights collects telemetry (health and usage data) and stores it in the Log Analytics workspace.
 
 ### Build it: the baseline with the Azure CLI
 
@@ -714,7 +744,9 @@ The modular monolith is still **one deployment**, but with walls between the mod
 
 ### Why the modular monolith is the stepping stone
 
-Sudhir calls the modular monolith "microservices with the training wheels on". You get most of the design benefits of services: clear owners, small areas of change, and clear contracts (agreed rules) between modules. You do not pay for networks, distributed transactions or many deployments. And if you ever need to split, each module is already shaped like a service, with a clear edge.
+Sudhir calls the modular monolith "microservices with the training wheels on". You get most of the design benefits of services: clear owners, small areas of change, and clear contracts (agreed rules) between modules. You do not pay for networks, distributed transactions or many deployments.
+
+And if you ever need to split, each module is already shaped like a service, with a clear edge.
 
 The rules that make it work are easy to say and hard to keep:
 
@@ -747,7 +779,9 @@ Those 11 failures are a gift. Each one is a hidden link that would have become a
 
 <details><summary>Answer</summary>
 
-Yes, in exactly the same way. The static PDF cache would still be in the one shared process. It would fill the one shared memory and restart checkout with it. Modules separate **code**, not **memory**. The modular monolith would have changed the **next** step: moving Fulfilment out into `tickets-worker` would have taken days instead of weeks, because the wall and its contract were already there.
+Yes, in exactly the same way. The static PDF cache would still be in the one shared process. It would fill the one shared memory and restart checkout with it.
+
+Modules separate **code**, not **memory**. The modular monolith would have changed the **next** step: moving Fulfilment out into `tickets-worker` would have taken days instead of weeks, because the wall and its contract were already there.
 
 </details>
 
@@ -774,7 +808,9 @@ It is the biggest festival MelaPass has ever sold. About 40,000 fans arrive in t
 
 ### What actually went wrong
 
-In month 7, a developer working on ticket delivery added a "reprint my ticket" feature. To make reprints instant, they kept every ticket PDF in a **static in-memory dictionary** (a list in the app's memory that is never cleared). It seemed harmless. On a normal day it was: the weekly deploy restarted the app before the cache grew large. On drop day, thousands of orders a minute filled that dictionary with PDFs of about 1.5 MB each. Nothing ever removed them.
+In month 7, a developer working on ticket delivery added a "reprint my ticket" feature. To make reprints instant, they kept every ticket PDF in a **static in-memory dictionary** (a list in the app's memory that is never cleared).
+
+It seemed harmless. On a normal day it was: the weekly deploy restarted the app before the cache grew large. On drop day, thousands of orders a minute filled that dictionary with PDFs of about 1.5 MB each. Nothing ever removed them.
 
 The developer did nothing unusual. The **system** allowed a "nice to have" feature to share memory with the most important feature in the company. That is shared fate.
 
@@ -815,7 +851,9 @@ The diagram shows the chain of events:
 
 Pournima asked this during the drop. She asks it again at the review on Thursday morning. Everybody asks it first, and it is a fair question.
 
-Giving one machine more CPU and memory is called **scaling up** (or vertical scaling): a bigger server instead of more servers. On App Service, it means moving the plan to a larger size. Scaling up is often the right first step, because you do not need to change code. It helps when the app simply does not have enough CPU or memory for real work.
+Giving one machine more CPU and memory is called **scaling up** (or vertical scaling): a bigger server instead of more servers. On App Service, it means moving the plan to a larger size. Scaling up is often the right first step, because you do not need to change code.
+
+It helps when the app simply does not have enough CPU or memory for real work.
 
 > **Sudhir:** "A bigger server only fills up more slowly. The crash comes later; it still comes. More copies of the app each have the same leak. We'd be buying a bigger bucket for a tap we can't turn off. Fix the leak first, then ask the real question: why could a reprint feature take down checkout at all?"
 
@@ -854,7 +892,9 @@ The hotfix removed the static cache. But the post-incident review (meeting after
 
 <details><summary>Answer</summary>
 
-The 02:00 payments job is the easiest win. Move it out of the web app into a separate process, such as an App Service WebJob on its own plan or a scheduled Azure Function. Point its heavy reads at a readable secondary or replica (copy) of the database instead of the main one. In days, this removes one source of shared fate, with no change to checkout. It is also a small practice for Chapter 2: the first time a part of MelaPass runs somewhere else.
+The 02:00 payments job is the easiest win. Move it out of the web app into a separate process, such as an App Service WebJob on its own plan or a scheduled Azure Function. Point its heavy reads at a readable secondary or replica (copy) of the database instead of the main one.
+
+In days, this removes one source of shared fate, with no change to checkout. It is also a small practice for Chapter 2: the first time a part of MelaPass runs somewhere else.
 
 </details>
 

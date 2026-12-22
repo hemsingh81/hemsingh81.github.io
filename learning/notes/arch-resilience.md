@@ -53,7 +53,9 @@ In this chapter, MelaPass has a bad morning in month 18. After that, it adds all
 
 This story shows a confusing kind of failure. Nothing has crashed and no errors appear, but everything is waiting.
 
-Saturday, 10:04. Rajendra is at his kitchen table with the on-call laptop, a cold paratha and two browser tabs. The left tab is MelaPass's dashboard. In ninety seconds, the checkout line has gone from green to amber to red. The right tab is the status page of the card payment partner. It says, in green letters, **"All systems operational."**
+Saturday, 10:04. Rajendra is at his kitchen table with the on-call laptop, a cold paratha and two browser tabs. The left tab is MelaPass's dashboard.
+
+In ninety seconds, the checkout line has gone from green to amber to red. The right tab is the status page of the card payment partner. It says, in green letters, **"All systems operational."**
 
 His phone lights up. Milind has sent a message: "Fans are saying the site is frozen. Even the seat map. Is it us?"
 
@@ -104,7 +106,9 @@ At the review on Monday, Ujwala asked the simple question: "The partner was slow
 
 Ganesh answered honestly. "We wrote `payments-api` thinking the partner always answers quickly. That was fine at 200 checkouts an hour. It is not fine at 5,000 a minute."
 
-Sudhir drew a kitchen on the whiteboard. One cook waits at the back door for a delivery that is not coming. All the other cooks wait with him. "Our code was not *wrong*," he said. "It trusted too much. We will teach it four things. Stop waiting. Retry politely. Give up fast when something is clearly broken. Keep each problem in its own room."
+Sudhir drew a kitchen on the whiteboard. One cook waits at the back door for a delivery that is not coming. All the other cooks wait with him.
+
+"Our code was not *wrong*," he said. "It trusted too much. We will teach it four things. Stop waiting. Retry politely. Give up fast when something is clearly broken. Keep each problem in its own room."
 
 Pournima asked the question everyone was thinking: "Why not just add a bigger server?"
 
@@ -116,7 +120,11 @@ Pournima asked the question everyone was thinking: "Why not just add a bigger se
 
 <details><summary>Answer</summary>
 
-It hurt. Each new replica filled up with stuck calls, just like the old ones. So fans saw no improvement. Even worse, three times as many replicas meant up to three times as many calls waiting on the partner at once. That added load to a partner that already had problems. Scaling out helps when **your** code is the bottleneck. When someone else is the bottleneck, more replicas just means more people waiting at their door.
+It hurt. Each new replica filled up with stuck calls, just like the old ones. So fans saw no improvement.
+
+Even worse, three times as many replicas meant up to three times as many calls waiting on the partner at once. That added load to a partner that already had problems. Scaling out helps when **your** code is the bottleneck.
+
+When someone else is the bottleneck, more replicas just means more people waiting at their door.
 
 </details>
 
@@ -182,7 +190,11 @@ None of the patterns makes the partner faster. They decide **how** MelaPass fail
 
 <details><summary>Answer</summary>
 
-They never get a chance. The first try used 1.9 of the 2 seconds. The retry waits about 200 ms. So the outer 2-second timeout ends everything before try 2 even starts. The fan gets a timeout, although a second try might have worked. That is why the timeout for one try goes **innermost** (each try gets its own 2 s). A separate, longer total budget (6 s) goes outside the retry.
+They never get a chance. The first try used 1.9 of the 2 seconds. The retry waits about 200 ms.
+
+So the outer 2-second timeout ends everything before try 2 even starts. The fan gets a timeout, although a second try might have worked. That is why the timeout for one try goes **innermost** (each try gets its own 2 s).
+
+A separate, longer total budget (6 s) goes outside the retry.
 
 </details>
 
@@ -216,7 +228,9 @@ The rule that MelaPass now follows:
 - **Readiness**: "can this replica do useful work?" Never check a dependency that all replicas share, or they all become "not ready" together.
 - **Dependency health** (is the partner slow?): use dashboards, alerts and circuit breakers, never probes.
 
-**An everyday example:** a nurse asks a patient two different questions. "Can you hear me?" decides whether to call the emergency team (liveness). "Are you ready for visitors?" decides whether to let people in (readiness). If the hospital's lifts are broken, the nurse does not call the emergency team for every patient. One difference: the platform asks thousands of times a day and does not think about it. So a badly chosen question causes action at once, everywhere, every time.
+**An everyday example:** a nurse asks a patient two different questions. "Can you hear me?" decides whether to call the emergency team (liveness). "Are you ready for visitors?" decides whether to let people in (readiness).
+
+If the hospital's lifts are broken, the nurse does not call the emergency team for every patient. One difference: the platform asks thousands of times a day and does not think about it. So a badly chosen question causes action at once, everywhere, every time.
 
 > **Boundary check:** a probe looks at one replica from the inside. It can say "this copy is alive and ready". It cannot say "fans can buy tickets". For that you need checks from outside, such as tests that run a fake purchase, and alerts on real error rates.
 
@@ -269,7 +283,11 @@ The BFF chooses between a full answer and a reduced one. If the dependency answe
 
 <details><summary>Answer</summary>
 
-It is safe **if** `booking-api` checks the price again when the fan holds seats, and shows it to them before they pay. A minute-old price on a browsing page is a small problem if checkout catches it. It would be a broken promise if the fan were charged the saved price without a new check. The same is true if they were charged a price different from the one on their payment screen. The rule: **browse from the cache, decide from the source.**
+It is safe **if** `booking-api` checks the price again when the fan holds seats, and shows it to them before they pay. A minute-old price on a browsing page is a small problem if checkout catches it.
+
+It would be a broken promise if the fan were charged the saved price without a new check. The same is true if they were charged a price different from the one on their payment screen.
+
+The rule: **browse from the cache, decide from the source.**
 
 </details>
 
@@ -284,7 +302,9 @@ It is safe **if** `booking-api` checks the price again when the fan holds seats,
 
 ### Retry: The Simple Concept
 
-You ring a friend and the line is busy. You do not give up for ever. You also do not press redial a hundred times a second. You wait a little and try again. If it is still busy, you wait a bit longer. If the phone company says "this number does not exist", you stop at once, because trying again will not help.
+You ring a friend and the line is busy. You do not give up for ever. You also do not press redial a hundred times a second.
+
+You wait a little and try again. If it is still busy, you wait a bit longer. If the phone company says "this number does not exist", you stop at once, because trying again will not help.
 
 That is the **retry** pattern. When a call fails for a reason that is probably **temporary** (short-term), wait a moment and try again. When it fails for a **permanent** reason, stop and report the failure.
 
@@ -305,7 +325,9 @@ Two words need a simple explanation.
 
 **Jitter** is a little randomness added to each wait. Without it, 5,000 calls that failed at the same moment all retry at the same moment. These waves knock the recovering service down again. With jitter, the retries spread out.
 
-**Idempotent** means "doing it twice has the same effect as doing it once". It is like pressing a lift button five times and still getting one lift. Reading a seat map is idempotent. Charging a card is **not**. If you retry a charge after a timeout, the first try may have worked, and the fan pays twice.
+**Idempotent** means "doing it twice has the same effect as doing it once". It is like pressing a lift button five times and still getting one lift. Reading a seat map is idempotent.
+
+Charging a card is **not**. If you retry a charge after a timeout, the first try may have worked, and the fan pays twice.
 
 The fix is an **idempotency key**: a unique label such as `capture-ORD-58213` sent with the request. The partner remembers the keys it has seen. For a repeat, it returns the first result. Every retry carries the **same** key.
 
@@ -432,7 +454,9 @@ They chose two retries with exponential backoff, starting at 200 ms, with jitter
 
 Ganesh also added an `IdempotencyKeys` table in `sqldb-booking` with a unique index. The code checks it before every partner call.
 
-The test came in a quieter week. During the **Holi Colour Run** drop, the partner returned 503 replies for two minutes. Before the change, that would have meant a couple of hundred failed checkouts. After the change, about 9 in 10 of the affected captures succeeded on the first or second retry, and the fans never knew (illustrative). The reconciliation job (a job that compares records and fixes differences) found **zero** double charges.
+The test came in a quieter week. During the **Holi Colour Run** drop, the partner returned 503 replies for two minutes. Before the change, that would have meant a couple of hundred failed checkouts.
+
+After the change, about 9 in 10 of the affected captures succeeded on the first or second retry, and the fans never knew (illustrative). The reconciliation job (a job that compares records and fixes differences) found **zero** double charges.
 
 Rupali found that the mobile app sent "Pay" again after 5 seconds. She changed it to show "still working..." and to use the same order id on any repeat tap.
 
@@ -632,7 +656,9 @@ With a 6-second total, a stuck capture holds a place for at most 6 seconds:
 - 100 × 6 = about 600 captures in progress across MelaPass.
 - With 12 seconds it is about 1,200.
 
-That is twice the memory, connections and bulkhead places, for the same partner that is not answering anyway. Fans do not see fewer errors. They see the same errors **later**, after looking at a spinner twice as long, and the bulkhead fills sooner. A few fans who would have succeeded between second 6 and second 12 are saved, but everyone else waits longer. It is better to keep the timeouts and improve the "payment is slow" message.
+That is twice the memory, connections and bulkhead places, for the same partner that is not answering anyway. Fans do not see fewer errors. They see the same errors **later**, after looking at a spinner twice as long, and the bulkhead fills sooner.
+
+A few fans who would have succeeded between second 6 and second 12 are saved, but everyone else waits longer. It is better to keep the timeouts and improve the "payment is slow" message.
 
 </details>
 
@@ -672,9 +698,13 @@ A **circuit breaker** stops calling a service that keeps failing. After a pause,
 
 ### Circuit breaker: The Simple Concept
 
-Every home has a fuse box. A broken kettle starts to take too much power. The fuse switches off and cuts the circuit. That is annoying, but it stops the wires from getting too hot and starting a fire. Later you switch it back on. If the kettle is still broken, it switches off again at once. If it has been fixed, the power stays on.
+Every home has a fuse box. A broken kettle starts to take too much power. The fuse switches off and cuts the circuit.
 
-A **circuit breaker** in software works the same way. It sits in front of a call to another service and watches the results. When too many calls fail, it **trips** (switches off) and stops sending calls for a while. Callers get an instant "no" instead of waiting for something that is clearly broken. After a pause, it lets a few test calls through. If they succeed, normal traffic starts again. If not, it trips again.
+That is annoying, but it stops the wires from getting too hot and starting a fire. Later you switch it back on. If the kettle is still broken, it switches off again at once. If it has been fixed, the power stays on.
+
+A **circuit breaker** in software works the same way. It sits in front of a call to another service and watches the results. When too many calls fail, it **trips** (switches off) and stops sending calls for a while.
+
+Callers get an instant "no" instead of waiting for something that is clearly broken. After a pause, it lets a few test calls through. If they succeed, normal traffic starts again. If not, it trips again.
 
 | Fuse box | Software |
 |---|---|
@@ -835,7 +865,9 @@ They made three decisions:
 2. **Hold, do not release.** On "busy", `booking-api` keeps the `SeatHeld` hold for 10 minutes. The app shows a countdown and a "Try again" button that follows `Retry-After`.
 3. **Alert when it stays open long.** Open for 15 seconds is the breaker doing its job. Open for 5 minutes means the partner is down, so Rajendra is called.
 
-A few months later, at the year-two **Diwali on the Common** drop, about 41,000 fans arrived in the first minute. (This drop had the virtual waiting room in [Chapter 9](#arch-change-scale-patterns).) The partner had two bad periods. The breaker opened four times for 15 to 45 seconds. `payments-api` answered "busy" in under 5 ms, and its replicas never filled up. About 92% of fans who saw "busy" paid within 3 minutes (illustrative).
+A few months later, at the year-two **Diwali on the Common** drop, about 41,000 fans arrived in the first minute. (This drop had the virtual waiting room in [Chapter 9](#arch-change-scale-patterns).) The partner had two bad periods.
+
+The breaker opened four times for 15 to 45 seconds. `payments-api` answered "busy" in under 5 ms, and its replicas never filled up. About 92% of fans who saw "busy" paid within 3 minutes (illustrative).
 
 **Elsewhere in the industry:** streaming services often put a breaker around the "recommendations" service. When it opens, they show a general top-ten list, so the home page always loads.
 
@@ -1055,7 +1087,9 @@ Pournima asked: "If we reject the 201st capture, aren't we turning fans away?"
 
 "Yes, but quickly, with their seats held," Sudhir said. "Without the limit, we turned *everyone* away slowly."
 
-At the next big drop, the partner had problems again. Captures hit their limit for about 90 seconds, and around 1,100 fans saw "busy, seats held" (illustrative). Meanwhile, the event page stayed under 200 ms at the 95th percentile (95 in 100 loads were faster). Refunds kept moving, and gate scanning was not affected at all.
+At the next big drop, the partner had problems again. Captures hit their limit for about 90 seconds, and around 1,100 fans saw "busy, seats held" (illustrative). Meanwhile, the event page stayed under 200 ms at the 95th percentile (95 in 100 loads were faster).
+
+Refunds kept moving, and gate scanning was not affected at all.
 
 **Elsewhere in the industry:** most online shops run checkout on different machines from product search. So a sudden rise in searches, caused by a popular post, cannot stop people paying.
 
@@ -1063,7 +1097,11 @@ At the next big drop, the partner had problems again. Captures hit their limit f
 
 <details><summary>Answer</summary>
 
-It is not a bug. Refunds run in the background through Durable Functions, which simply tries the rejected ones again a little later. No fan is looking at a spinner. A queue of 50 would let refunds wait for places while holding memory and time. It would also hide the pressure instead of showing it. For background work, rejecting fast and retrying later is exactly right. Captures have a queue of 50 only because a fan **is** waiting, and a short wait may be better than an instant "busy".
+It is not a bug. Refunds run in the background through Durable Functions, which simply tries the rejected ones again a little later. No fan is looking at a spinner.
+
+A queue of 50 would let refunds wait for places while holding memory and time. It would also hide the pressure instead of showing it. For background work, rejecting fast and retrying later is exactly right.
+
+Captures have a queue of 50 only because a fan **is** waiting, and a short wait may be better than an instant "busy".
 
 </details>
 
@@ -1104,7 +1142,9 @@ A **sidecar** is a helper program that runs next to your app. It does the connec
 
 Picture a motorcycle with a **sidecar** (a small seat on wheels) fixed to its side. It goes everywhere the motorcycle goes. It carries the map and the tools, so the rider can think only about riding.
 
-The **sidecar pattern** puts a helper program right next to your app, deployed together with it. On Azure Container Apps, that means a second container in the same **replica** (one running copy of your app). The helper does a job that is not part of your business rules: retries, talking to a message system, getting secrets, sending logs, or handling certificates. Your app talks to it over `localhost` (the same machine), which is fast and needs no network setup.
+The **sidecar pattern** puts a helper program right next to your app, deployed together with it. On Azure Container Apps, that means a second container in the same **replica** (one running copy of your app).
+
+The helper does a job that is not part of your business rules: retries, talking to a message system, getting secrets, sending logs, or handling certificates. Your app talks to it over `localhost` (the same machine), which is fast and needs no network setup.
 
 | Motorcycle and sidecar | Software |
 |---|---|
@@ -1121,7 +1161,9 @@ The **sidecar pattern** puts a helper program right next to your app, deployed t
 - **Secrets**: read secrets through one API, while the sidecar talks to Key Vault.
 - **Resiliency policies**: retries, timeouts and circuit breakers written as settings, not code.
 
-You do not have to use Dapr to use this pattern. A **plain sidecar container** is just your own extra container in the same app. Examples are a program that sends logs, or the ambassador in the next section. Container Apps allows several containers per app. It also has **init containers**, which run once before the app starts. Check the current docs for the limits.
+You do not have to use Dapr to use this pattern. A **plain sidecar container** is just your own extra container in the same app. Examples are a program that sends logs, or the ambassador in the next section.
+
+Container Apps allows several containers per app. It also has **init containers**, which run once before the app starts. Check the current docs for the limits.
 
 > **In plain English:** a sidecar is a helper that lives next to your app and does the connection work, so your code only does the business work.
 
@@ -1257,7 +1299,9 @@ Over the next months, every app got a Dapr sidecar, mostly for pub/sub and secre
 
 <details><summary>Answer</summary>
 
-Each of Dapr's 3 attempts reaches `payments-api`, which makes up to 3 partner tries. That is up to 3 × 3 = **9** partner calls, three times the agreed maximum. It also breaks the time budget: three 6-second captures do not fit inside the 7 seconds of `booking-api`. Remove the Dapr retry on that call (you may keep a Dapr timeout). The retry belongs in `payments-api`. It is the one layer that knows the capture is safe to repeat, and it owns the idempotency key.
+Each of Dapr's 3 attempts reaches `payments-api`, which makes up to 3 partner tries. That is up to 3 × 3 = **9** partner calls, three times the agreed maximum. It also breaks the time budget: three 6-second captures do not fit inside the 7 seconds of `booking-api`.
+
+Remove the Dapr retry on that call (you may keep a Dapr timeout). The retry belongs in `payments-api`. It is the one layer that knows the capture is safe to repeat, and it owns the idempotency key.
 
 </details>
 
@@ -1301,7 +1345,9 @@ An **ambassador** is a special sidecar. It handles all your app's calls to one o
 
 A country sends an **ambassador** (official representative) to another country. The leaders at home do not need to learn the local language, customs and paperwork. They talk to the ambassador in their own language. The ambassador handles the translation, the rules and the polite repeat requests, and keeps a record of every meeting.
 
-The **ambassador pattern** is a special kind of sidecar. It is a helper next to your app that handles all its **outgoing** calls to one particular remote system. Your app talks to the ambassador on `localhost` in a simple, modern way. The ambassador adds what that remote system needs: login details, retries, a limit on calls at once, logging, and sometimes a change from JSON to an older data format.
+The **ambassador pattern** is a special kind of sidecar. It is a helper next to your app that handles all its **outgoing** calls to one particular remote system. Your app talks to the ambassador on `localhost` in a simple, modern way.
+
+The ambassador adds what that remote system needs: login details, retries, a limit on calls at once, logging, and sometimes a change from JSON to an older data format.
 
 | An ambassador abroad | Software |
 |---|---|
@@ -1321,7 +1367,9 @@ One difference: a country has one ambassador in each foreign capital. MelaPass h
 
 ### Ambassador: How It Works (The Flow)
 
-A few older partner venues still run their own **box-office system** (ticket counter system). It is an old server, many years old, that sells tickets at the venue counter. MelaPass must tell it about every seat sold online, or the counter could sell the same seat again. The box office has a slow XML API (an older data format) and a fixed API key. It can handle only about 12 sessions (open connections) at once (illustrative). Nobody at MelaPass can change it.
+A few older partner venues still run their own **box-office system** (ticket counter system). It is an old server, many years old, that sells tickets at the venue counter. MelaPass must tell it about every seat sold online, or the counter could sell the same seat again.
+
+The box office has a slow XML API (an older data format) and a fixed API key. It can handle only about 12 sessions (open connections) at once (illustrative). Nobody at MelaPass can change it.
 
 Here is what happens when `tickets-worker` sends a sold seat:
 
@@ -1460,7 +1508,9 @@ Then a venue phoned again about a seat sold twice. Rajendra searched Application
 
 <details><summary>Answer</summary>
 
-Not in each replica. Even 1 session each gives 20 sessions at full scale, and you cannot divide one session into parts. Instead, deploy the image as its own small container app with a **fixed** number of replicas. For example, 2 replicas × 3 sessions = 6. Every `booking-api` replica calls it. That is the "separate container app shared by several callers" choice in the table above.
+Not in each replica. Even 1 session each gives 20 sessions at full scale, and you cannot divide one session into parts. Instead, deploy the image as its own small container app with a **fixed** number of replicas.
+
+For example, 2 replicas × 3 sessions = 6. Every `booking-api` replica calls it. That is the "separate container app shared by several callers" choice in the table above.
 
 Then reduce `tickets-worker` to 6 as well (for example 3 replicas × 2 sessions). Write "total 12" next to every one of those settings. If the box office is slow, the check from `booking-api` should time out quickly. It should then use MelaPass's own seat ledger, and not leave a fan looking at a spinner.
 
@@ -1597,7 +1647,9 @@ Each layer makes up to 3 tries, so 3 × 3 × 3 = **27** calls. The fix is to ret
 
 <details><summary>Answer</summary>
 
-At full scale there can be 5 × 4 = **20** sessions, more than the box office can take. Either lower the limit to 2 per replica (5 × 2 = 10), or lower the maximum replicas to 3 (3 × 4 = 12). Change the two numbers together, and write the total next to both.
+At full scale there can be 5 × 4 = **20** sessions, more than the box office can take. Either lower the limit to 2 per replica (5 × 2 = 10), or lower the maximum replicas to 3 (3 × 4 = 12).
+
+Change the two numbers together, and write the total next to both.
 
 </details>
 

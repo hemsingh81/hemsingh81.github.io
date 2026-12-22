@@ -66,7 +66,9 @@ On demo day, the sales director types: "Which of my accounts are at risk this qu
 
 Someone from finance opens the CRM (the customer records system) on a laptop and shows it. One of the three accounts renewed last week, for twice the value. "Where did the bot get that?" Nobody can answer. The bot does not know the numbers. It cannot add up revenue. It guesses.
 
-What went wrong? The team built a **chatbot**. The real job was **talk-to-your-data analytics** (text-to-SQL, which turns a question into a database query). It also needed a little **classic ML** (a score for how likely a customer is to leave). A different project type needs a different design and different tests. The chat window was the least important part.
+What went wrong? The team built a **chatbot**. The real job was **talk-to-your-data analytics** (text-to-SQL, which turns a question into a database query).
+
+It also needed a little **classic ML** (a score for how likely a customer is to leave). A different project type needs a different design and different tests. The chat window was the least important part.
 
 > **Aha!** The *user interface* (a chat box, a button, a nightly job) tells you almost nothing about the project type. The **job under it** does. Does it answer from documents? Take fields out of paper? Do maths over a database? Take an action? Name the job first. Then the design becomes almost obvious.
 
@@ -300,7 +302,9 @@ Each method covers the weak point of the other.
 
 <details><summary>Answer</summary>
 
-Two project types that share the same platform. Warranty questions are type 2: one current policy, a short answer with a citation, and "not found" when the policy says nothing. Repair notes are type 3: thousands of notes that disagree with each other, and engineers want to read the originals and decide. The same Azure AI Search service can hold both indexes. But each gets its own screen, answer key and success measure.
+Two project types that share the same platform. Warranty questions are type 2: one current policy, a short answer with a citation, and "not found" when the policy says nothing. Repair notes are type 3: thousands of notes that disagree with each other, and engineers want to read the originals and decide.
+
+The same Azure AI Search service can hold both indexes. But each gets its own screen, answer key and success measure.
 
 </details>
 
@@ -568,7 +572,9 @@ One ticket out of 1,400 looks unimportant to every reduce step. A separate field
 
 **Watch out:** invented specifications ("filters last 5 years!"), copyright and protected material, and publishing without a human editor.
 
-**Worked example:** the 40 AirPure 500 product page versions. Code compares every number in each draft with the product record (filter life, room size). Six drafts have a number that is not in the record, such as "filters last 18 months" when the record says 12. Those six are generated again before the editor sees them. Of the 40 that reach the editor (illustrative): 22 sent unchanged, 12 edited a little, 6 rewritten.
+**Worked example:** the 40 AirPure 500 product page versions. Code compares every number in each draft with the product record (filter life, room size). Six drafts have a number that is not in the record, such as "filters last 18 months" when the record says 12.
+
+Those six are generated again before the editor sees them. Of the 40 that reach the editor (illustrative): 22 sent unchanged, 12 edited a little, 6 rewritten.
 
 > **Boundary check:** do not use generation when the words must be exact and approved in advance, such as a warranty clause or a price table. Copy those from the source. Generate only the words around them.
 
@@ -607,7 +613,11 @@ One ticket out of 1,400 looks unimportant to every reduce step. A separate field
 
 **Watch out:** special terms (keep a do-not-translate list), legal text (always reviewed by a person), and layout bugs in right-to-left languages.
 
-**Worked example:** the warranty sentence "Your AirPure 300 is covered for 30 days from delivery" goes into German and French. Code confirms that "AirPure 300" and "30" are unchanged in both outputs. It also confirms that each term from the word list uses the approved translation. Both pass. Then the human expert sees that one draft says "30 days from **order**". Code checks catch names and numbers. Only a person catches a changed meaning in legal text. That is why legal text always gets a person.
+**Worked example:** the warranty sentence "Your AirPure 300 is covered for 30 days from delivery" goes into German and French. Code confirms that "AirPure 300" and "30" are unchanged in both outputs. It also confirms that each term from the word list uses the approved translation.
+
+Both pass. Then the human expert sees that one draft says "30 days from **order**". Code checks catch names and numbers.
+
+Only a person catches a changed meaning in legal text. That is why legal text always gets a person.
 
 > **Boundary check:** translation cannot fix a source that is wrong or unclear. Quality differs between language pairs. Score each pair separately. An average over all languages hides the weak one.
 
@@ -628,7 +638,11 @@ One ticket out of 1,400 looks unimportant to every reduce step. A separate field
 
 <details><summary>Answer</summary>
 
-No. The warranty needs exact words that can be audited. Use Azure AI Translator with the word list, then a human language expert approves. No model should "improve" the meaning. The slogans need the right tone and culture. Use an LLM with the word list and company style, then the marketing editor. The languages are the same, but the risk is different, so the pipeline is different.
+No. The warranty needs exact words that can be audited. Use Azure AI Translator with the word list, then a human language expert approves.
+
+No model should "improve" the meaning. The slogans need the right tone and culture. Use an LLM with the word list and company style, then the marketing editor.
+
+The languages are the same, but the risk is different, so the pipeline is different.
 
 </details>
 
@@ -730,7 +744,11 @@ An idempotency key is an id that stops the same action happening twice. The crea
 
 **Watch out:** do not guess about licences; check who has which one before you design. Watch for permission leaks through connectors. These products have been renamed often, so **check Microsoft Learn** for current names and features.
 
-**Worked example:** AirPure's "returns helper" is a declarative agent. It has the returns policy from SharePoint and one API action that lists tickets. Sameer asks in Teams: "Show me Priya's open tickets." The action calls AirPure's ticket API with Sameer's own identity. The API returns only the tickets he may see. A colleague in marketing asks the same question. The API answers `403` (not allowed), so Copilot says they have no access. The permission is in the API, not in the agent's instructions.
+**Worked example:** AirPure's "returns helper" is a declarative agent. It has the returns policy from SharePoint and one API action that lists tickets. Sameer asks in Teams: "Show me Priya's open tickets." The action calls AirPure's ticket API with Sameer's own identity.
+
+The API returns only the tickets he may see. A colleague in marketing asks the same question. The API answers `403` (not allowed), so Copilot says they have no access.
+
+The permission is in the API, not in the agent's instructions.
 
 > **Boundary check:** you cannot put your own checks between Microsoft's orchestrator and its model. If you need a citation check in code, a specific model or your own guards, you need a custom engine agent.
 
@@ -851,7 +869,11 @@ Now say speech generation waits for the model's whole reply. Add the full writin
 
 **Watch out:** faces and personal data in photos, light and camera angle. Do not treat the image result as the final word on a refund. It is evidence for a person.
 
-**Worked example:** each photo is checked with a strict schema: `visible_damage`, `damage_location`, `matches_complaint`, `image_usable`. Priya's photo shows a cracked housing that matches her rattle complaint. So it is attached as evidence for Sameer. Another customer's photo is dark and blurred, so `image_usable` is false. The reply asks for a new photo instead of guessing. A wrong "yes" costs AirPure a product. A wrong "no" costs an unhappy customer, who reaches Sameer anyway.
+**Worked example:** each photo is checked with a strict schema: `visible_damage`, `damage_location`, `matches_complaint`, `image_usable`. Priya's photo shows a cracked housing that matches her rattle complaint. So it is attached as evidence for Sameer.
+
+Another customer's photo is dark and blurred, so `image_usable` is false. The reply asks for a new photo instead of guessing. A wrong "yes" costs AirPure a product.
+
+A wrong "no" costs an unhappy customer, who reaches Sameer anyway.
 
 > **Boundary check:** vision cannot see what is not in the photo, such as a fault inside the fan motor. Is the photo really of this customer's product? That is a fraud question for other controls. The model cannot answer it.
 
@@ -872,7 +894,9 @@ Now say speech generation waits for the model's whole reply. Add the full writin
 
 <details><summary>Answer</summary>
 
-The trial probably has almost no negative examples. Customers who complain mostly send photos of damaged products. With no undamaged or wrong photos in the answer key, you cannot measure the false accept rate, which is the expensive one. Add undamaged products, wrong products and blurred shots to the test set before you trust the 98%.
+The trial probably has almost no negative examples. Customers who complain mostly send photos of damaged products. With no undamaged or wrong photos in the answer key, you cannot measure the false accept rate, which is the expensive one.
+
+Add undamaged products, wrong products and blurred shots to the test set before you trust the 98%.
 
 </details>
 
@@ -903,7 +927,9 @@ These projects work with large amounts of data, or predict something from past r
 
 **Watch out:** feedback loops (only suggesting what was already popular), privacy (use only data people agreed to), and personal suggestions that feel creepy.
 
-**Worked example:** after Priya's replacement is sent, rules find two suggestions: the AirPure 300 filter and a placement article. A business rule blocks sales suggestions (another purifier) while a fault ticket is open. To prove value, run an A/B test (compare two groups) for four weeks. Half the customers see general best sellers. Half see the filter and article. Compare clicks, filter subscription sign-ups and opt-outs between the groups.
+**Worked example:** after Priya's replacement is sent, rules find two suggestions: the AirPure 300 filter and a placement article. A business rule blocks sales suggestions (another purifier) while a fault ticket is open. To prove value, run an A/B test (compare two groups) for four weeks.
+
+Half the customers see general best sellers. Half see the filter and article. Compare clicks, filter subscription sign-ups and opt-outs between the groups.
 
 > **Boundary check:** predicting past clicks well in a test does not prove business value. Only a controlled experiment does. Collaborative filtering also needs history. For brand-new customers, rules and content-based methods do most of the work.
 
@@ -972,7 +998,9 @@ def check_sql(sql: str) -> str:
 
 **Watch out:** the model is not the security layer. Use a **read-only** login, row-level security (each user sees only allowed rows), timeouts and row limits. Also watch for answers that are a little wrong. One missing `WHERE` clause gives a wrong total that looks certain.
 
-**Worked example:** "How many AirPure 300 defect tickets per week since March?" The SQL also counts tickets that were merged as duplicates. So the weekly numbers are about 18% too high (illustrative). The comparison with the answer key catches it. A cleverer prompt is not the fix. Create a database view, `v_tickets_reportable`, with the merge rule inside it. Allow only that view. Every later question then follows the rule.
+**Worked example:** "How many AirPure 300 defect tickets per week since March?" The SQL also counts tickets that were merged as duplicates. So the weekly numbers are about 18% too high (illustrative). The comparison with the answer key catches it.
+
+A cleverer prompt is not the fix. Create a database view, `v_tickets_reportable`, with the merge rule inside it. Allow only that view. Every later question then follows the rule.
 
 > **Boundary check:** text-to-SQL cannot decide business definitions that nobody has agreed ("what is an active customer?"). It should not run on the main live order database. One heavy query at a busy time hurts real customers. Point it at a replica (a copy) or the data warehouse.
 
@@ -1010,7 +1038,9 @@ def check_sql(sql: str) -> str:
 
 **Watch out:** secrets in indexed code, the licence and source of generated code, and approving AI pull requests without reading them.
 
-**Worked example:** AirPure's review bot reads a change to the return-window calculation. It comments: "No test covers the 30-day boundary." The developer adds tests for day 30 and day 31. The day-31 test fails: an off-by-one error (the limit was wrong by one day). Over a month (illustrative), the bot posts 120 comments and 45 are accepted, 37.5%. The noisiest rule, about naming style, made 50 comments with only 3 accepted. So the team turns it off, and the share of accepted comments goes up.
+**Worked example:** AirPure's review bot reads a change to the return-window calculation. It comments: "No test covers the 30-day boundary." The developer adds tests for day 30 and day 31. The day-31 test fails: an off-by-one error (the limit was wrong by one day).
+
+Over a month (illustrative), the bot posts 120 comments and 45 are accepted, 37.5%. The noisiest rule, about naming style, made 50 comments with only 3 accepted. So the team turns it off, and the share of accepted comments goes up.
 
 > **Boundary check:** keep the bot as advice only. If it becomes a required check, every false alarm slows every pull request. Checks that block should always give the same result: tests, linters, secret scanners.
 
@@ -1119,7 +1149,9 @@ An LLM can still help *around* the model. It can write the code that prepares th
 
 **Watch out:** data leakage (training on information you will not have when you predict), drift over time, and no baseline. Always compare with a simple guess such as "same as last year".
 
-**Worked example:** forecasting filter demand per region (the errors are illustrative). The simple baseline, "same week last year", has a MAPE of 22% (MAPE is the average percentage error). An AutoML model gets 14%. An LLM with the same table in a prompt gives two different forecasts on two runs, with no error range. Keep the AutoML model. Use the LLM to write the one-paragraph explanation that the warehouse manager reads.
+**Worked example:** forecasting filter demand per region (the errors are illustrative). The simple baseline, "same week last year", has a MAPE of 22% (MAPE is the average percentage error). An AutoML model gets 14%.
+
+An LLM with the same table in a prompt gives two different forecasts on two runs, with no error range. Keep the AutoML model. Use the LLM to write the one-paragraph explanation that the warehouse manager reads.
 
 > **Boundary check:** ML needs past data that looks like the future. The AirPure 500 has none. So use the history of a similar product, or human judgement, until you have data. A churn score makes a prediction. It does not tell you what to do about it.
 
@@ -1140,7 +1172,9 @@ An LLM can still help *around* the model. It can write the code that prepares th
 
 <details><summary>Answer</summary>
 
-(a) Type 14, talk to your data, through a reviewed view or semantic layer, so weekly numbers match the official reports. (b) Type 17, classic ML: a churn model from AutoML, with a calibrated probability. (c) Type 16, the Batch API, after a 100-ticket pilot. Notice that (c) helps (a). Once old tickets have labels, the chart can go back five years.
+(a) Type 14, talk to your data, through a reviewed view or semantic layer, so weekly numbers match the official reports. (b) Type 17, classic ML: a churn model from AutoML, with a calibrated probability. (c) Type 16, the Batch API, after a 100-ticket pilot.
+
+Notice that (c) helps (a). Once old tickets have labels, the chart can go back five years.
 
 </details>
 
@@ -1186,7 +1220,9 @@ Then ask two more questions that change everything:
 
 <details><summary>Answer</summary>
 
-The first question catches it: the answer is a number from tables and time series. The core is 17 (a demand forecast) plus 14 (comparing the forecast with stock levels). Teams is only the way to deliver it, which may make the front screen a 10. A chat-only version that "asks the model" would repeat the mistake from the story at the start.
+The first question catches it: the answer is a number from tables and time series. The core is 17 (a demand forecast) plus 14 (comparing the forecast with stock levels). Teams is only the way to deliver it, which may make the front screen a 10.
+
+A chat-only version that "asks the model" would repeat the mistake from the story at the start.
 
 </details>
 

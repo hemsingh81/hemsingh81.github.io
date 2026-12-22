@@ -87,7 +87,9 @@ If a senior candidate struggles with these questions, that is a warning sign. If
 
 > **The idea:** A broker sits between two programs and holds messages. So the sender doesn't have to wait for the receiver.
 
-**Short answer:** A broker is a server between two programs that holds messages for them. The sender leaves the message and continues its work. The receiver takes it when it is ready. Use a broker for decoupling (the two sides do not depend on each other), buffering, fan-out (one message to many receivers) and retry. Use a direct call when you need the answer now before you can continue.
+**Short answer:** A broker is a server between two programs that holds messages for them. The sender leaves the message and continues its work. The receiver takes it when it is ready.
+
+Use a broker for decoupling (the two sides do not depend on each other), buffering, fan-out (one message to many receivers) and retry. Use a direct call when you need the answer now before you can continue.
 
 **Full answer:**
 
@@ -277,7 +279,9 @@ Then keep the table as an outbox, and let a relay send to a real broker.
 
 > **The idea:** The question is who starts the transfer. Either the broker sends messages, or the consumer asks for them.
 
-**Short answer:** With **push**, the broker sends messages to the consumer as they arrive (RabbitMQ, Event Grid webhooks; the Service Bus processor also looks like this to your code). With **pull**, the consumer asks when it is ready (Kafka, Event Hubs, Storage Queues). Push needs flow control (a limit on how much is sent). Pull needs rules to check that the consumer is still alive.
+**Short answer:** With **push**, the broker sends messages to the consumer as they arrive (RabbitMQ, Event Grid webhooks; the Service Bus processor also looks like this to your code). With **pull**, the consumer asks when it is ready (Kafka, Event Hubs, Storage Queues).
+
+Push needs flow control (a limit on how much is sent). Pull needs rules to check that the consumer is still alive.
 
 **Full answer:**
 
@@ -314,7 +318,9 @@ The Service Bus SDK is between the two. Inside, it uses AMQP links with credit (
 
 **Full answer:**
 
-In year 2, a QuickCart consumer acknowledged each order as soon as it arrived, and processed it after that. During a short network problem, the pods (running copies of the service) restarted in the middle of a batch. The broker had already been told "done". So **1,100 orders disappeared**: no error, no retry, no DLQ entry. One line of code was in the wrong place.
+In year 2, a QuickCart consumer acknowledged each order as soon as it arrived, and processed it after that. During a short network problem, the pods (running copies of the service) restarted in the middle of a batch.
+
+The broker had already been told "done". So **1,100 orders disappeared**: no error, no retry, no DLQ entry. One line of code was in the wrong place.
 
 Each broker has its own words for settlement (telling the broker the result):
 
@@ -425,7 +431,9 @@ You will repeat this formula all through this question bank:
 
 **Full answer:**
 
-PeekLock is like borrowing a library book with a return date. Nobody else can take it while you have it. If you do not return it (complete) or extend the loan in time, it goes back on the shelf for someone else. ReceiveAndDelete is like taking a free newspaper. Once you hold it, it is yours. If you drop it in water, it is gone.
+PeekLock is like borrowing a library book with a return date. Nobody else can take it while you have it. If you do not return it (complete) or extend the loan in time, it goes back on the shelf for someone else.
+
+ReceiveAndDelete is like taking a free newspaper. Once you hold it, it is yours. If you drop it in water, it is gone.
 
 How PeekLock works:
 1. The broker gives you the message and starts a **lock timer**. You set it per queue or subscription: one minute by default, five minutes at most.
@@ -644,7 +652,9 @@ var msg = new ServiceBusMessage(body) { TimeToLive = TimeSpan.FromMinutes(2) };
 
 > **The idea:** Some messages can't be processed. They need a separate place, so they stop blocking the others.
 
-**Short answer:** A place for messages that failed too many times, expired, or were rejected because they cannot be processed. Then they stop blocking the messages behind them and wait for a person. Service Bus has one built in for every queue and subscription. RabbitMQ uses a dead-letter exchange that you set up. Kafka has none, so you create a DLQ topic yourself.
+**Short answer:** A place for messages that failed too many times, expired, or were rejected because they cannot be processed. Then they stop blocking the messages behind them and wait for a person. Service Bus has one built in for every queue and subscription.
+
+RabbitMQ uses a dead-letter exchange that you set up. Kafka has none, so you create a DLQ topic yourself.
 
 **Full answer:**
 

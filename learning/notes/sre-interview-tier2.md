@@ -108,7 +108,11 @@ Still broken:
 
 > **The idea:** The difference is when you decide what to keep. Deciding at the start is cheap but blind, while deciding at the end can keep every error and slow trace.
 
-**Short answer:** **Head sampling** decides at the **start** of a trace, usually by turning the trace ID into a number and comparing it with a ratio (`ParentBased(TraceIdRatioBased(0.1))` keeps 10%). It is cheap, needs no memory of the trace and gives the same answer in every service. But it is **blind**: it keeps only 10% of errors and 10% of slow requests, which are the traces you most need. **Tail sampling** decides **after** the trace has finished, in the Collector. So it can keep every error and every slow trace, and a small share of the rest. It is smarter, but it must hold data, uses much memory and is harder to scale.
+**Short answer:** **Head sampling** decides at the **start** of a trace, usually by turning the trace ID into a number and comparing it with a ratio (`ParentBased(TraceIdRatioBased(0.1))` keeps 10%). It is cheap, needs no memory of the trace and gives the same answer in every service.
+
+But it is **blind**: it keeps only 10% of errors and 10% of slow requests, which are the traces you most need. **Tail sampling** decides **after** the trace has finished, in the Collector. So it can keep every error and every slow trace, and a small share of the rest.
+
+It is smarter, but it must hold data, uses much memory and is harder to scale.
 
 PulsePay uses both: light head sampling where the volume is extreme, tail sampling in a Collector gateway, and RED metrics calculated **before** any sampling, so counts stay exact.
 
@@ -116,7 +120,11 @@ PulsePay uses both: light head sampling where the volume is extreme, tail sampli
 
 The comparison: head sampling is like a newspaper choosing which stories to cover before anything has happened, by throwing a die. Tail sampling is like choosing which stories to print at the end of the day, when you know which ones mattered.
 
-Week 3 at PulsePay was the worst of both. There were three tracing SDKs (the classic Application Insights 2.x SDK, a Jaeger client in `payments-svc` and OpenCensus in `fraud-svc`), **100% sampling** everywhere, and no consistent passing of context. Data sent in rose to 4.6 times the normal level, until the workspace's daily cap stopped it at 22:41 on Tuesday. Yet traces were still **missing**. Each SDK started its own traces, so one checkout became three pieces, and nobody could follow a request from start to end. Sampling everything did not make the system observable; it only made it expensive.
+Week 3 at PulsePay was the worst of both. There were three tracing SDKs (the classic Application Insights 2.x SDK, a Jaeger client in `payments-svc` and OpenCensus in `fraud-svc`), **100% sampling** everywhere, and no consistent passing of context.
+
+Data sent in rose to 4.6 times the normal level, until the workspace's daily cap stopped it at 22:41 on Tuesday. Yet traces were still **missing**. Each SDK started its own traces, so one checkout became three pieces, and nobody could follow a request from start to end.
+
+Sampling everything did not make the system observable; it only made it expensive.
 
 ```mermaid
 flowchart LR
@@ -158,11 +166,15 @@ The Azure Monitor and Microsoft distros also have their own sampling settings (a
 
 **Interviewer follow-up:** *It's 3 a.m. A merchant reports one particular failed payment, with a time. You search for its trace and it isn't there. Why, and how do you stop that happening again?*
 
-**Answer:** With head sampling at 25%, there is a 75% chance the trace was never recorded. With tail sampling, the error rule should have kept it, so its absence suggests a broken trace (context lost at one step) or a dropped batch. Tonight: use the logs, which are not sampled at Warning level and above and carry the trace ID, and `AppRequests` if that row survived. For the future: tail-sample with an "always keep errors" rule; make sure every log line carries the trace ID; and record a business value such as `payment.id` as a span attribute, so you can find the trace with what the merchant gives you.
+**Answer:** With head sampling at 25%, there is a 75% chance the trace was never recorded. With tail sampling, the error rule should have kept it, so its absence suggests a broken trace (context lost at one step) or a dropped batch.
+
+Tonight: use the logs, which are not sampled at Warning level and above and carry the trace ID, and `AppRequests` if that row survived. For the future: tail-sample with an "always keep errors" rule; make sure every log line carries the trace ID; and record a business value such as `payment.id` as a span attribute, so you can find the trace with what the merchant gives you.
 
 **Interviewer follow-up:** *A partner calls PulsePay's API with `traceparent` flags set to `01` on every request. Does that force you to keep 100% of their traces?*
 
-**Answer:** Only if you let it. By default, `ParentBased` follows the sampled flag of a **remote** parent. At the public edge (`merchant-api`, behind API Management), set the sampler for remote parents to use your own ratio. Or start a new root trace and record the partner's context as a span link. Inside PulsePay, follow the flag. From the internet, treat it as a suggestion.
+**Answer:** Only if you let it. By default, `ParentBased` follows the sampled flag of a **remote** parent. At the public edge (`merchant-api`, behind API Management), set the sampler for remote parents to use your own ratio.
+
+Or start a new root trace and record the partner's context as a span link. Inside PulsePay, follow the flag. From the internet, treat it as a suggestion.
 
 ---
 
@@ -170,9 +182,13 @@ The Azure Monitor and Microsoft distros also have their own sampling settings (a
 
 > **The idea:** A sampler can only judge a whole trace if it sees all of its spans. So you first send spans with the same trace ID to the same place.
 
-**Short answer:** Run **two Collector tiers**. The first tier (agents or a stateless gateway) receives spans and forwards them with the **load-balancing exporter**, routing by **trace ID**, so every span of a trace lands on the same instance. The second tier runs the **`tail_sampling` processor**, buffers each trace for a `decision_wait` (say 10 seconds), applies policies (keep errors, keep slow traces, keep a probabilistic share) and exports the survivors. What goes wrong: memory exhaustion during spikes, traces split when the second tier scales, late spans arriving after the decision, and an "always keep errors" policy that keeps **everything** during a retry storm.
+**Short answer:** Run **two Collector tiers**. The first tier (agents or a stateless gateway) receives spans and forwards them with the **load-balancing exporter**, routing by **trace ID**, so every span of a trace lands on the same instance.
 
-**Short answer:** Run **two layers of Collectors**. The first layer (agents, or a gateway that holds no state) receives spans and passes them on with the **load-balancing exporter**, which chooses the target by **trace ID**. So every span of a trace reaches the same instance. The second layer runs the **`tail_sampling` processor**. It holds each trace for a `decision_wait` (say 10 seconds), applies rules (keep errors, keep slow traces, keep a random share) and sends on what is kept.
+The second tier runs the **`tail_sampling` processor**, buffers each trace for a `decision_wait` (say 10 seconds), applies policies (keep errors, keep slow traces, keep a probabilistic share) and exports the survivors. What goes wrong: memory exhaustion during spikes, traces split when the second tier scales, late spans arriving after the decision, and an "always keep errors" policy that keeps **everything** during a retry storm.
+
+**Short answer:** Run **two layers of Collectors**. The first layer (agents, or a gateway that holds no state) receives spans and passes them on with the **load-balancing exporter**, which chooses the target by **trace ID**.
+
+So every span of a trace reaches the same instance. The second layer runs the **`tail_sampling` processor**. It holds each trace for a `decision_wait` (say 10 seconds), applies rules (keep errors, keep slow traces, keep a random share) and sends on what is kept.
 
 What goes wrong:
 
@@ -181,7 +197,9 @@ What goes wrong:
 - late spans arrive after the decision;
 - an "always keep errors" rule keeps **everything** during a retry storm.
 
-The comparison: a post sorting office. The first room only reads the address code (trace ID) and puts each letter in the right sack. The second room opens each sack after the day's post for that address has arrived, and decides what to keep. If the first room ever sends letters for one address to two different rooms, nobody sees the whole picture.
+The comparison: a post sorting office. The first room only reads the address code (trace ID) and puts each letter in the right sack. The second room opens each sack after the day's post for that address has arrived, and decides what to keep.
+
+If the first room ever sends letters for one address to two different rooms, nobody sees the whole picture.
 
 ```mermaid
 flowchart LR
@@ -257,11 +275,15 @@ processors:
 
 **Interviewer follow-up:** *At 3 a.m., during an incident, one layer-2 Collector restarts. What have you lost, and does it matter?*
 
-**Answer:** You have lost the traces it was holding: about a quarter of the last `decision_wait` (around 10 seconds) of traces, because it is one of four replicas. You also lose the traces split by the ring change for a minute or so. For debugging, that is fine: you have thousands of other error traces from the same incident. For SLOs, it does not matter at all **if** RED metrics are calculated before sampling. It only matters if someone uses traces to count things, which is a design mistake to fix after the incident.
+**Answer:** You have lost the traces it was holding: about a quarter of the last `decision_wait` (around 10 seconds) of traces, because it is one of four replicas. You also lose the traces split by the ring change for a minute or so.
+
+For debugging, that is fine: you have thousands of other error traces from the same incident. For SLOs, it does not matter at all **if** RED metrics are calculated before sampling. It only matters if someone uses traces to count things, which is a design mistake to fix after the incident.
 
 **Interviewer follow-up:** *Why not just send 100% of spans to Application Insights and let it sample?*
 
-**Answer:** You can, and for a smaller system it is simpler. The costs are network traffic out of the cluster and ingestion of everything. You also lose control over *which* traces are kept: sampling at ingestion usually cannot see whole traces, so it cannot keep all errors and slow requests. At PulsePay's volume, the trace bill of week 3 was the reason for a Collector layer that throws away the boring 97% of span data before it leaves the cluster.
+**Answer:** You can, and for a smaller system it is simpler. The costs are network traffic out of the cluster and ingestion of everything. You also lose control over *which* traces are kept: sampling at ingestion usually cannot see whole traces, so it cannot keep all errors and slow requests.
+
+At PulsePay's volume, the trace bill of week 3 was the reason for a Collector layer that throws away the boring 97% of span data before it leaves the cluster.
 
 ---
 
@@ -269,7 +291,11 @@ processors:
 
 > **The idea:** A queue breaks the chain unless the message carries the context. The sender writes it into the message, and the receiver reads it back.
 
-**Short answer:** The trace context must travel **inside the message**. The producer (sender) puts `traceparent` (and `tracestate`) into the message's **application properties** and records a **producer** span. The consumer (receiver) reads that context and starts a **consumer** span. That span either has the producer as its parent, or (for batches and long delays) **links** to it. The Azure SDK for Service Bus does much of this for you with its built-in tracing. It adds a `Diagnostic-Id` property in W3C format (check the current docs for the property names and the OpenTelemetry setting your SDK version needs). Traces break when something in between copies the body but drops the properties: a custom wrapper, a forwarding function, or a dead-letter replay tool.
+**Short answer:** The trace context must travel **inside the message**. The producer (sender) puts `traceparent` (and `tracestate`) into the message's **application properties** and records a **producer** span. The consumer (receiver) reads that context and starts a **consumer** span.
+
+That span either has the producer as its parent, or (for batches and long delays) **links** to it. The Azure SDK for Service Bus does much of this for you with its built-in tracing. It adds a `Diagnostic-Id` property in W3C format (check the current docs for the property names and the OpenTelemetry setting your SDK version needs).
+
+Traces break when something in between copies the body but drops the properties: a custom wrapper, a forwarding function, or a dead-letter replay tool.
 
 **Full answer:**
 
@@ -332,11 +358,19 @@ activity?.SetTag("pulsepay.business_key", $"payout:{payoutId}");
 
 **Interviewer follow-up:** *It's 3 a.m. You replay 5,000 dead-lettered payouts after fixing a bug. Should the replayed messages rejoin their original traces?*
 
-**Answer:** No, not as children. The original traces finished hours ago. Adding spans to them makes them confusing, and with tail sampling they are judged as new, partial traces anyway. Start a **new** trace for the replay job. Give the processing of each replayed message a **link** to its original context (from the properties of the dead-lettered message). Add an attribute such as `pulsepay.replay=true`. Make sure the replay tool **copies the application properties**, or the links will be empty too. And replay slowly: 5,000 payouts at once can go over the limits of the bank connector.
+**Answer:** No, not as children. The original traces finished hours ago. Adding spans to them makes them confusing, and with tail sampling they are judged as new, partial traces anyway.
+
+Start a **new** trace for the replay job. Give the processing of each replayed message a **link** to its original context (from the properties of the dead-lettered message). Add an attribute such as `pulsepay.replay=true`.
+
+Make sure the replay tool **copies the application properties**, or the links will be empty too. And replay slowly: 5,000 payouts at once can go over the limits of the bank connector.
 
 **Interviewer follow-up:** *The trace shows the message was sent, and the worker's span starts 14 minutes later. Is the worker slow?*
 
-**Answer:** Not necessarily. The gap is **queue time**: the message waited in `payouts` for a worker. Look at the queue's active message count and the age of the oldest message at that time, and at the worker's number of replicas and processing speed. A 14-minute wait with a healthy worker points to too few consumers (a KEDA scaler with a limit set too low, see [Kubernetes autoscaling](#k8s-autoscaling)) or a lock on a session. Record the time the message entered the queue as a span attribute (the `messaging` attributes include it). Then the wait shows on the span itself, not as a mystery gap.
+**Answer:** Not necessarily. The gap is **queue time**: the message waited in `payouts` for a worker. Look at the queue's active message count and the age of the oldest message at that time, and at the worker's number of replicas and processing speed.
+
+A 14-minute wait with a healthy worker points to too few consumers (a KEDA scaler with a limit set too low, see [Kubernetes autoscaling](#k8s-autoscaling)) or a lock on a session. Record the time the message entered the queue as a span attribute (the `messaging` attributes include it).
+
+Then the wait shows on the span itself, not as a mystery gap.
 
 ---
 
@@ -398,7 +432,11 @@ When PulsePay uses each one:
 
 **Interviewer follow-up:** *It's 3 a.m. A batch span in `payout-worker` failed. The trace view shows the batch but no way to see which merchants' payouts were in it. How do you find them quickly?*
 
-**Answer:** There are two ways. If the batch span recorded its links, query them: the Azure Monitor exporter keeps links as a property on the span (check the property name in your version). A KQL query can take out the linked operation IDs and join them back to the `merchant-api` requests. If links were not recorded (or went over the limit), use business data: the worker should log each `payout.id` that it processed, with the batch's trace ID. Then `AppTraces` filtered on that trace ID gives the list. The lesson for the postmortem: a batch span should always carry, or log, the IDs of what it processed.
+**Answer:** There are two ways. If the batch span recorded its links, query them: the Azure Monitor exporter keeps links as a property on the span (check the property name in your version). A KQL query can take out the linked operation IDs and join them back to the `merchant-api` requests.
+
+If links were not recorded (or went over the limit), use business data: the worker should log each `payout.id` that it processed, with the batch's trace ID. Then `AppTraces` filtered on that trace ID gives the list.
+
+The lesson for the postmortem: a batch span should always carry, or log, the IDs of what it processed.
 
 **Interviewer follow-up:** *Should a link affect whether the linked trace is sampled?*
 
@@ -413,7 +451,9 @@ When PulsePay uses each one:
 
 **Short answer:** Every different combination of a metric's label values is a separate **time series**. Metric systems charge per series: in memory, storage, ingestion and query time. The number of series is each label's number of values **multiplied** together. So one label with no limit (user ID, merchant ID, full URL, trace ID) multiplies everything.
 
-In week 1, someone added `MerchantId` to PulsePay's checkout metrics. With about 48,000 active merchants, the number of active series went from about 54,000 to about 3.8 million, about seventy times more, and the possible number was in billions. Keep metric labels **limited** (tens of values, not thousands). Put detail with very many values on traces and logs, where you pay per event, not per series.
+In week 1, someone added `MerchantId` to PulsePay's checkout metrics. With about 48,000 active merchants, the number of active series went from about 54,000 to about 3.8 million, about seventy times more, and the possible number was in billions.
+
+Keep metric labels **limited** (tens of values, not thousands). Put detail with very many values on traces and logs, where you pay per event, not per series.
 
 **Full answer:**
 
@@ -451,7 +491,9 @@ Where each kind of detail should go:
 | User, card, payment or trace ID | **Never** | Spans and logs; exemplars for the trace link |
 | Pod name | Careful: it changes on every release | Prefer the deployment or node pool |
 
-**How to enforce it.** In the SDK, an OpenTelemetry **view** can allow only a fixed list of attribute names on a metric. In the Collector, a `transform` or `attributes` processor can remove or group attributes before sending. For Prometheus, `metric_relabel_configs` with `labeldrop` removes a label when the metrics are collected (scraped). PulsePay does all three: views in the shared service template, a Collector rule as a safety net, and a CI check that rejects new metric attributes that are not on the list.
+**How to enforce it.** In the SDK, an OpenTelemetry **view** can allow only a fixed list of attribute names on a metric. In the Collector, a `transform` or `attributes` processor can remove or group attributes before sending.
+
+For Prometheus, `metric_relabel_configs` with `labeldrop` removes a label when the metrics are collected (scraped). PulsePay does all three: views in the shared service template, a Collector rule as a safety net, and a CI check that rejects new metric attributes that are not on the list.
 
 > 🔗 **Deep dive:** [Chapter 1](#sre-pillars) tells the week 1 story of the label, and [the cheat sheet](#sre-cheatsheet) has the cardinality rules on one card.
 
@@ -466,11 +508,15 @@ Where each kind of detail should go:
 
 **Interviewer follow-up:** *It's 3 a.m. The metrics agent on AKS is OOM-killing every few minutes after this evening's deploy. How do you find the cause fast?*
 
-**Answer:** Ask the metrics back end which metric names have the most series. In PromQL, `topk(10, count by (__name__)({__name__=~".+"}))` does this (it is expensive, so run it once, over a short time). Then, for the top suspect, use `count by` on each label to find the one that is growing. Compare with what changed in the release: a new attribute on an instrument, or a route that no longer uses a template. Tonight, remove the label with `labeldrop` at scrape time or with a Collector rule, which needs no app release. Fix the code tomorrow.
+**Answer:** Ask the metrics back end which metric names have the most series. In PromQL, `topk(10, count by (__name__)({__name__=~".+"}))` does this (it is expensive, so run it once, over a short time). Then, for the top suspect, use `count by` on each label to find the one that is growing.
+
+Compare with what changed in the release: a new attribute on an instrument, or a route that no longer uses a template. Tonight, remove the label with `labeldrop` at scrape time or with a Collector rule, which needs no app release. Fix the code tomorrow.
 
 **Interviewer follow-up:** *Customer success insists on per-merchant latency for the top 50 enterprise merchants. Can you give them a metric?*
 
-**Answer:** Yes, with a limited label. Add `pulsepay.merchant.key` with a fixed list of 50 named large merchants and the value `other` for everyone else. That is at most 51 values. It multiplies the series count by 51 on **one** metric, not on all of them. Preferably use a counter or a histogram with few buckets, not the full one. For one-off questions about any merchant, KQL on traces is cheaper than a metric: `AppRequests | where Properties["pulsepay.merchant.id"] == "..."`.
+**Answer:** Yes, with a limited label. Add `pulsepay.merchant.key` with a fixed list of 50 named large merchants and the value `other` for everyone else. That is at most 51 values.
+
+It multiplies the series count by 51 on **one** metric, not on all of them. Preferably use a counter or a histogram with few buckets, not the full one. For one-off questions about any merchant, KQL on traces is cheaper than a metric: `AppRequests | where Properties["pulsepay.merchant.id"] == "..."`.
 
 ---
 
@@ -478,7 +524,9 @@ Where each kind of detail should go:
 
 > **The idea:** A metric tells you something is slow but not which request. An exemplar attaches an example trace ID, so you can open a real one.
 
-**Short answer:** An **exemplar** is one example trace ID (with its value and time) attached to a metric data point, usually to a histogram bucket. It answers "show me a real request behind this spike". You click a dot on the p99 latency chart and open the trace of a request that fell into the slow bucket. Exemplars connect metrics to traces **without** adding a label with very many values, because they are only a few examples per series in each time period, not new series.
+**Short answer:** An **exemplar** is one example trace ID (with its value and time) attached to a metric data point, usually to a histogram bucket. It answers "show me a real request behind this spike".
+
+You click a dot on the p99 latency chart and open the trace of a request that fell into the slow bucket. Exemplars connect metrics to traces **without** adding a label with very many values, because they are only a few examples per series in each time period, not new series.
 
 **Full answer:**
 
@@ -509,7 +557,9 @@ How the parts fit together:
 | Metric store | Keeps a few exemplars per series | Self-managed Prometheus needs exemplar storage switched on; for managed Prometheus, check the current docs for exemplar support |
 | Grafana | Draws exemplars as dots and links them to a trace data source | You configure the link from the trace ID to your trace viewer |
 
-**The Azure choice.** If your metrics are in Application Insights instead of Prometheus, a query gives the same result. When a latency alert fires for a 5-minute window, take a few `OperationId` values from `AppRequests` in that window with `DurationMs` over the limit, and open them. PulsePay puts this query in the runbook that every latency alert links to.
+**The Azure choice.** If your metrics are in Application Insights instead of Prometheus, a query gives the same result. When a latency alert fires for a 5-minute window, take a few `OperationId` values from `AppRequests` in that window with `DurationMs` over the limit, and open them.
+
+PulsePay puts this query in the runbook that every latency alert links to.
 
 **What great candidates add:**
 - **Exemplars and tail sampling can disagree.** The SDK attaches an exemplar based on the **head** sampling decision. If the tail sampler later drops that trace, the exemplar points to nothing. A tail rule that keeps all slow and failed traces covers most cases, because those are exactly the buckets that people click.
@@ -533,7 +583,9 @@ Tonight, use the KQL query for slow `OperationId` values in that window. Tomorro
 
 **Interviewer follow-up:** *Do exemplars add cost?*
 
-**Answer:** A little. Each series stores a small, limited number of exemplars in each export period. So the cost grows with the number of series, not with the number of requests. It is much cheaper than a trace ID label and much cheaper than keeping every trace. The bigger cost is in the trace store: exemplars are only useful if the traces they point to are kept.
+**Answer:** A little. Each series stores a small, limited number of exemplars in each export period. So the cost grows with the number of series, not with the number of requests.
+
+It is much cheaper than a trace ID label and much cheaper than keeping every trace. The bigger cost is in the trace store: exemplars are only useful if the traces they point to are kept.
 
 ---
 
@@ -543,7 +595,11 @@ Tonight, use the KQL query for slow `OperationId` values in that window. Tomorro
 
 > **The idea:** Burn rate compares the errors you have with the errors you're allowed. A rate of 1 spends the budget exactly over the whole period.
 
-**Short answer:** **Burn rate** is how fast you use error budget compared with the safe speed: **measured error rate ÷ (1 − SLO)**. A burn rate of 1 uses exactly the whole budget over the SLO period (30 days). A burn rate of 14.4 for 1 hour uses 14.4 × 1 / 720 = **2%** of a 30-day budget. For checkout at 99.9%, the allowed error rate is 0.1%, so a burn rate of 14.4 means an error rate of **1.44%**. The slow leak of 2% errors over 3 days that nobody noticed was a burn rate of **20**: enough to use up the month's budget in about 36 hours.
+**Short answer:** **Burn rate** is how fast you use error budget compared with the safe speed: **measured error rate ÷ (1 − SLO)**. A burn rate of 1 uses exactly the whole budget over the SLO period (30 days).
+
+A burn rate of 14.4 for 1 hour uses 14.4 × 1 / 720 = **2%** of a 30-day budget. For checkout at 99.9%, the allowed error rate is 0.1%, so a burn rate of 14.4 means an error rate of **1.44%**.
+
+The slow leak of 2% errors over 3 days that nobody noticed was a burn rate of **20**: enough to use up the month's budget in about 36 hours.
 
 **Full answer:**
 
@@ -567,7 +623,9 @@ For checkout (SLO 99.9%, 30 days = 720 hours):
 
 For payouts (SLO 99.5%, allowed rate 0.5%), the same burn rates mean higher error rates: 14.4 means 7.2% of payouts late or failed, 6 means 3%, and 1 means 0.5%.
 
-**Where 14.4 comes from.** It is not magic. The Google SRE Workbook chooses "page if 2% of the monthly budget is used in one hour". Solve for the burn rate: 0.02 × 720 hours ÷ 1 hour = **14.4**. In the same way, "5% in 6 hours" gives 0.05 × 720 ÷ 6 = **6**, and "10% in 3 days" gives 0.10 × 720 ÷ 72 = **1**.
+**Where 14.4 comes from.** It is not magic. The Google SRE Workbook chooses "page if 2% of the monthly budget is used in one hour". Solve for the burn rate: 0.02 × 720 hours ÷ 1 hour = **14.4**.
+
+In the same way, "5% in 6 hours" gives 0.05 × 720 ÷ 6 = **6**, and "10% in 3 days" gives 0.10 × 720 ÷ 72 = **1**.
 
 ```mermaid
 flowchart LR
@@ -601,11 +659,15 @@ AppRequests
 
 **Interviewer follow-up:** *At 3 a.m., checkout has a burn rate of 50 for exactly 5 minutes, then recovers. Should the 1-hour, 14.4 page fire?*
 
-**Answer:** Do the maths. Over the 1-hour window, the average burn rate is 50 × 5 ÷ 60 ≈ **4.2**, below 14.4, so the 1-hour rule does not fire. The budget used is 50 × 5 minutes ÷ 43,200 minutes ≈ **0.58%**. This is real, but not worth waking someone. If short problems like this repeat, the slower rules (6 hours at burn 6, 3 days at burn 1) catch the pattern as a ticket. That is the design working: short spikes do not page; long burns do.
+**Answer:** Do the maths. Over the 1-hour window, the average burn rate is 50 × 5 ÷ 60 ≈ **4.2**, below 14.4, so the 1-hour rule does not fire. The budget used is 50 × 5 minutes ÷ 43,200 minutes ≈ **0.58%**.
+
+This is real, but not worth waking someone. If short problems like this repeat, the slower rules (6 hours at burn 6, 3 days at burn 1) catch the pattern as a ticket. That is the design working: short spikes do not page; long burns do.
 
 **Interviewer follow-up:** *At 3 a.m., traffic is very small: 12 checkouts in the last 5 minutes, and 1 failed. The burn rate reads 83. Page?*
 
-**Answer:** The short window alone should not page. That is why burn-rate alerts also use a **long** window. Over the last hour, one failure among, say, 150 checkouts is a burn rate of about 6.7, under 14.4, so there is no page. If your traffic is so low that even the hour is unreliable, you need the low-traffic methods in Q25: a minimum number of events, longer windows or synthetic (test) traffic.
+**Answer:** The short window alone should not page. That is why burn-rate alerts also use a **long** window. Over the last hour, one failure among, say, 150 checkouts is a burn rate of about 6.7, under 14.4, so there is no page.
+
+If your traffic is so low that even the hour is unreliable, you need the low-traffic methods in Q25: a minimum number of events, longer windows or synthetic (test) traffic.
 
 ---
 
@@ -613,7 +675,9 @@ AppRequests
 
 > **The idea:** One window can't be both careful and quick to clear. The long one shows the problem is serious, and the short one shows it's still happening.
 
-**Short answer:** Each rule checks the burn rate over a **long** window (to prove the problem is serious) **and** a **short** window, 1/12 of the long one (to prove it is still happening). The long window avoids false alarms: one bad minute does not page. The short window makes the alert **clear** fast: when the problem stops, the alert stops within minutes instead of staying red for an hour.
+**Short answer:** Each rule checks the burn rate over a **long** window (to prove the problem is serious) **and** a **short** window, 1/12 of the long one (to prove it is still happening). The long window avoids false alarms: one bad minute does not page.
+
+The short window makes the alert **clear** fast: when the problem stops, the alert stops within minutes instead of staying red for an hour.
 
 PulsePay uses the three rules of the Google SRE Workbook for 99.9%:
 
@@ -677,11 +741,15 @@ groups:
 
 **Interviewer follow-up:** *It's 3 a.m. The fast-burn page fired at 02:14, but the outage started at 02:06. Where did 8 minutes go?*
 
-**Answer:** Add up the steps: the telemetry send period and batching (under a minute), the delay for data to arrive in Log Analytics (often a couple of minutes, sometimes more), how often the alert rule runs (every 5 minutes for a log alert), and the delivery by the action group. For a log alert, 8 minutes is normal. If that is too slow for checkout, move the fast-burn rule to Prometheus or Azure Monitor metrics, which run every minute with less delay, and keep the slower rules on logs.
+**Answer:** Add up the steps: the telemetry send period and batching (under a minute), the delay for data to arrive in Log Analytics (often a couple of minutes, sometimes more), how often the alert rule runs (every 5 minutes for a log alert), and the delivery by the action group.
+
+For a log alert, 8 minutes is normal. If that is too slow for checkout, move the fast-burn rule to Prometheus or Azure Monitor metrics, which run every minute with less delay, and keep the slower rules on logs.
 
 **Interviewer follow-up:** *A team asks for the 14.4 rule on a 99% SLO "because that's the standard". Does it transfer?*
 
-**Answer:** The burn rates transfer, because they are relative to the budget. 14.4 on a 99% SLO means a 14.4% error rate, and it still means "2% of the monthly budget in an hour". What does not transfer automatically is whether those budget shares suit the service. For an internal tool that matters little, maybe only the ticket rule should exist. For checkout, use the full set. Choose the response for each rule, not only the numbers.
+**Answer:** The burn rates transfer, because they are relative to the budget. 14.4 on a 99% SLO means a 14.4% error rate, and it still means "2% of the monthly budget in an hour". What does not transfer automatically is whether those budget shares suit the service.
+
+For an internal tool that matters little, maybe only the ticket rule should exist. For checkout, use the full set. Choose the response for each rule, not only the numbers.
 
 ---
 
@@ -723,7 +791,9 @@ flowchart TB
   D --> E["Page only for sustained<br/>loss, ticket the rest"]
 ```
 
-**The minimum-volume rule, and its trap.** Adding `Total >= 50` to the burn-rate condition stops one failure from paging. But it also stops a **total outage** from paging, if the outage means no requests arrive at all. So this rule must come with synthetic traffic. A test every minute guarantees at least 60 events an hour. If the tests fail, the minimum is met and the page fires.
+**The minimum-volume rule, and its trap.** Adding `Total >= 50` to the burn-rate condition stops one failure from paging. But it also stops a **total outage** from paging, if the outage means no requests arrive at all.
+
+So this rule must come with synthetic traffic. A test every minute guarantees at least 60 events an hour. If the tests fail, the minimum is met and the page fires.
 
 ```kusto
 let slo = 0.999;
@@ -749,11 +819,17 @@ AppRequests
 
 **Interviewer follow-up:** *At 3 a.m., the onboarding synthetic test starts to fail, but real merchants are fine. Page or not?*
 
-**Answer:** It depends on what is failing. Maybe the test's own dependency broke (an expired test password, a sandbox outage at the card network). Then it is a test problem, and paging on it teaches people to ignore tests. Send failures of the test setup to a ticket and fix the test in the morning. But if the test fails at the same step that real merchants use, and real traffic is too low to show it yet, this is a real outage that you see early. Make the test say which step failed, so the on-call engineer can decide in 30 seconds.
+**Answer:** It depends on what is failing. Maybe the test's own dependency broke (an expired test password, a sandbox outage at the card network). Then it is a test problem, and paging on it teaches people to ignore tests.
+
+Send failures of the test setup to a ticket and fix the test in the morning. But if the test fails at the same step that real merchants use, and real traffic is too low to show it yet, this is a real outage that you see early.
+
+Make the test say which step failed, so the on-call engineer can decide in 30 seconds.
 
 **Interviewer follow-up:** *Is it ever right to have no SLO on a service?*
 
-**Answer:** Yes. An internal report used once a week does not need an SLO; it needs a "did it finish?" check and an owner. SLOs are worth their cost on journeys that users see, and on the dependencies of those journeys. Forty services do not need forty SLOs. PulsePay has SLOs on a few user journeys, and uses dependency metrics to explain them.
+**Answer:** Yes. An internal report used once a week does not need an SLO; it needs a "did it finish?" check and an owner. SLOs are worth their cost on journeys that users see, and on the dependencies of those journeys.
+
+Forty services do not need forty SLOs. PulsePay has SLOs on a few user journeys, and uses dependency metrics to explain them.
 
 ---
 
@@ -761,7 +837,9 @@ AppRequests
 
 > **The idea:** The argument about speed and safety gets easier when the response is agreed in advance. The budget then decides what happens.
 
-**Short answer:** An **error budget policy** is a short written agreement, signed by the leaders of product, engineering and operations. It says **what happens automatically** as the error budget is used: when to slow down, when to stop risky changes, what reliability work comes first, who can allow exceptions, and how it is reviewed. It turns an argument about opinions ("ship faster!" against "freeze deploys!") into a rule about data. While budget remains, Vidya's teams release every day. When it runs out, Chandrakant's freeze (stop on releases) happens automatically, for that service only, until reliability recovers.
+**Short answer:** An **error budget policy** is a short written agreement, signed by the leaders of product, engineering and operations. It says **what happens automatically** as the error budget is used: when to slow down, when to stop risky changes, what reliability work comes first, who can allow exceptions, and how it is reviewed.
+
+It turns an argument about opinions ("ship faster!" against "freeze deploys!") into a rule about data. While budget remains, Vidya's teams release every day. When it runs out, Chandrakant's freeze (stop on releases) happens automatically, for that service only, until reliability recovers.
 
 **Full answer:**
 
@@ -809,11 +887,15 @@ What made it work, apart from the table:
 
 **Interviewer follow-up:** *Suppose a card network outage at 3 a.m. uses 60% of checkout's budget, and PulsePay changed nothing. Does the freeze apply?*
 
-**Answer:** The budget counts the harm, because merchants felt it. The policy should say how to respond to **outside** causes. PulsePay's policy drops the change freeze when the postmortem shows that no internal change would have helped. But it still requires a reliability action, such as a second acquirer for that card scheme, or failing faster with a clear decline code. Stopping releases would not fix a card network; investing in backup paths might.
+**Answer:** The budget counts the harm, because merchants felt it. The policy should say how to respond to **outside** causes. PulsePay's policy drops the change freeze when the postmortem shows that no internal change would have helped.
+
+But it still requires a reliability action, such as a second acquirer for that card scheme, or failing faster with a clear decline code. Stopping releases would not fix a card network; investing in backup paths might.
 
 **Interviewer follow-up:** *Vidya wants to release a feature that is very important for income while checkout is frozen. What happens?*
 
-**Answer:** The exception path in the policy: she uses one of her two special exceptions ("silver bullets") for the quarter, in writing, with Sharad's agreement, the risk and the protections. A reasonable approval: release it hidden behind a feature flag, turn it on for 1% of merchants with automatic rollback on burn rate, and only after the freeze's most important reliability fix is released. If exceptions become normal, the SLO or the policy is wrong. The quarterly review should change it, instead of everyone ignoring it.
+**Answer:** The exception path in the policy: she uses one of her two special exceptions ("silver bullets") for the quarter, in writing, with Sharad's agreement, the risk and the protections. A reasonable approval: release it hidden behind a feature flag, turn it on for 1% of merchants with automatic rollback on burn rate, and only after the freeze's most important reliability fix is released.
+
+If exceptions become normal, the SLO or the policy is wrong. The quarterly review should change it, instead of everyone ignoring it.
 
 ---
 
@@ -821,7 +903,11 @@ What made it work, apart from the table:
 
 > **The idea:** When a request needs several services in a row, their availability multiplies. The result is lower than any single one.
 
-**Short answer:** If a request needs several services **one after another** (in series), its availability is about the **product** of theirs. Four dependencies at 99.95% each give about 0.9995⁴ ≈ **99.80%**, below a 99.9% target. Spare paths side by side (in **parallel**) combine as 1 − (1 − a)(1 − b), if they fail independently, which they rarely do. Use the maths to set targets for dependencies and to find impossible promises. But measure the SLO of the **user journey** directly, from start to end, because the formula misses shared failures, timeouts and the connections between services.
+**Short answer:** If a request needs several services **one after another** (in series), its availability is about the **product** of theirs. Four dependencies at 99.95% each give about 0.9995⁴ ≈ **99.80%**, below a 99.9% target.
+
+Spare paths side by side (in **parallel**) combine as 1 − (1 − a)(1 − b), if they fail independently, which they rarely do. Use the maths to set targets for dependencies and to find impossible promises.
+
+But measure the SLO of the **user journey** directly, from start to end, because the formula misses shared failures, timeouts and the connections between services.
 
 **Full answer:**
 
@@ -847,7 +933,9 @@ The worked numbers (illustrative targets, not Azure's published SLA figures):
 | Three serial at 99.99% | 0.9999³ | 99.97% |
 | Two acquirers at 99% each, in parallel, if independent | 1 − 0.01 × 0.01 | 99.99% |
 
-**Sharing out the error budget.** The checkout journey has a budget of 0.1%. If PulsePay wants the journey at 99.9%, each internal dependency on the required path must be better than 99.9%, or the design must take it off that path (backups, caches, background work). That is why `fraud-svc` got a fallback in month 2: a simpler fraud check with saved rules is better than a failed checkout.
+**Sharing out the error budget.** The checkout journey has a budget of 0.1%. If PulsePay wants the journey at 99.9%, each internal dependency on the required path must be better than 99.9%, or the design must take it off that path (backups, caches, background work).
+
+That is why `fraud-svc` got a fallback in month 2: a simpler fraud check with saved rules is better than a failed checkout.
 
 > 🔗 **Deep dive:** the Azure track's [composite SLA maths](#az-bcdr/h-composite-slas-the-maths-every-architect-must-do-by-hand) covers the platform side, and the Design Patterns track covers [fallbacks and other resilience patterns](#dp-resilience/h-pattern-fallback).
 
@@ -892,7 +980,9 @@ You can change a table's plan only **once a week**. PulsePay keeps anything that
 
 **Full answer:**
 
-The comparison: a library. Analytics is the open shelves: anything, at any time, but the space is expensive. Basic is the reference room: you can read there for a month, and you pay a small fee each time you ask for something. Auxiliary is a store far away: cheap to keep, slow to fetch, and nobody watches those boxes for fires.
+The comparison: a library. Analytics is the open shelves: anything, at any time, but the space is expensive. Basic is the reference room: you can read there for a month, and you pay a small fee each time you ask for something.
+
+Auxiliary is a store far away: cheap to keep, slow to fetch, and nobody watches those boxes for fires.
 
 | | Analytics | Basic | Auxiliary / Lake |
 |---|---|---|---|
@@ -953,7 +1043,9 @@ az monitor log-analytics workspace table update \
 
 **Interviewer follow-up:** *It's 3 a.m., in the middle of an incident, and the evidence you need is in an Auxiliary table. What do you do?*
 
-**Answer:** Query it directly, knowing that it is slower and you pay per query. Keep the time range narrow and filter early, so the query reads as little as possible. If you need the data many times or with full KQL, copy the part you need into an Analytics table (search jobs and similar features exist for this; check the current docs for what works on Auxiliary). Do not try to change the table's plan during the incident: it does not help with data already stored, and you cannot change it again for a week. Note it for the postmortem: if responders needed it, maybe it belongs in Basic.
+**Answer:** Query it directly, knowing that it is slower and you pay per query. Keep the time range narrow and filter early, so the query reads as little as possible. If you need the data many times or with full KQL, copy the part you need into an Analytics table (search jobs and similar features exist for this; check the current docs for what works on Auxiliary).
+
+Do not try to change the table's plan during the incident: it does not help with data already stored, and you cannot change it again for a week. Note it for the postmortem: if responders needed it, maybe it belongs in Basic.
 
 **Interviewer follow-up:** *How would you stop a table move from silently killing an alert again?*
 
@@ -969,7 +1061,9 @@ az monitor log-analytics workspace table update \
 
 > **The idea:** The cheapest data is the data you never store. A transformation changes or drops it on the way in.
 
-**Short answer:** A **data collection rule** (DCR) says what data Azure Monitor collects, its shape (schema), where it goes, and an optional **KQL transformation** that runs on the data **before it is stored**. The transformation (`transformKql`, which always starts from the virtual table `source`) can drop rows, drop or hide columns, split up fields and send data to different tables. Standard DCRs cover the Azure Monitor Agent, the Logs Ingestion API and other sources. A **workspace transformation DCR** applies to supported tables that receive data through other paths. Multi-stage transformations are in preview.
+**Short answer:** A **data collection rule** (DCR) says what data Azure Monitor collects, its shape (schema), where it goes, and an optional **KQL transformation** that runs on the data **before it is stored**. The transformation (`transformKql`, which always starts from the virtual table `source`) can drop rows, drop or hide columns, split up fields and send data to different tables.
+
+Standard DCRs cover the Azure Monitor Agent, the Logs Ingestion API and other sources. A **workspace transformation DCR** applies to supported tables that receive data through other paths. Multi-stage transformations are in preview.
 
 PulsePay used them to drop useless Debug lines, hide anything that looked like a card number, and split the payout audit stream. The few bank events an alert needs go to a small Analytics table, and the rest stays on Auxiliary.
 
@@ -1015,7 +1109,9 @@ What transformations are good for, and what they are not:
 | Routing rows to different tables and plans | Being your only PII control (mask at source too) |
 | Splitting a string into typed columns | Business rules that change often |
 
-**Where should you filter: Collector or DCR?** Both, for different data. PulsePay filters the OpenTelemetry data from its services in the Collector, before it leaves the cluster. This saves network traffic and ingestion. Some data never passes through the Collector (Azure Monitor Agent logs from virtual machines, diagnostic settings from Azure resources, the Logs Ingestion API). DCRs filter that. The DCR is also the last chance to hide sensitive data.
+**Where should you filter: Collector or DCR?** Both, for different data. PulsePay filters the OpenTelemetry data from its services in the Collector, before it leaves the cluster. This saves network traffic and ingestion.
+
+Some data never passes through the Collector (Azure Monitor Agent logs from virtual machines, diagnostic settings from Azure resources, the Logs Ingestion API). DCRs filter that. The DCR is also the last chance to hide sensitive data.
 
 **What great candidates add:**
 - A transformation that throws away **everything** is a silent loss of your telemetry. Treat DCR changes like code: in Bicep, reviewed, tested on sample data, and followed by a check of the data volume.
@@ -1028,11 +1124,17 @@ What transformations are good for, and what they are not:
 
 **Interviewer follow-up:** *It's 3 a.m. Burn-rate alerts went quiet at 22:00, and so did every dashboard for the bank connector that runs on a virtual machine. Nothing is red. What do you suspect first?*
 
-**Answer:** That the data stopped, not that the system became healthy. Check the number of rows per table over the last day (`summarize count() by bin(TimeGenerated, 15m)`). If the connector's table falls to zero at 22:00, look at what changed then. The main suspect is a release of a DCR or transformation (a `where` condition that matches nothing, a renamed column). Next check the agent's health (`Heartbeat` table) and the link to the DCR. Tonight, undo the DCR change. Tomorrow, add a "no data" alert on every table that feeds a critical alert: silence must be loud.
+**Answer:** That the data stopped, not that the system became healthy. Check the number of rows per table over the last day (`summarize count() by bin(TimeGenerated, 15m)`). If the connector's table falls to zero at 22:00, look at what changed then.
+
+The main suspect is a release of a DCR or transformation (a `where` condition that matches nothing, a renamed column). Next check the agent's health (`Heartbeat` table) and the link to the DCR. Tonight, undo the DCR change.
+
+Tomorrow, add a "no data" alert on every table that feeds a critical alert: silence must be loud.
 
 **Interviewer follow-up:** *Aparna asks why you don't just set a daily cap on the workspace to stop bills tripling.*
 
-**Answer:** Because a daily cap stops **ingestion** when the limit is reached. The day you reach it is usually the day something is going wrong: a retry storm or an incident creates more logs, the cap stops them, and you cannot see during the incident. Use a cap only on workspaces that are not production. In production, alert on unusual ingestion for each table instead (the anomaly query in Q34 works well), and fix the source.
+**Answer:** Because a daily cap stops **ingestion** when the limit is reached. The day you reach it is usually the day something is going wrong: a retry storm or an incident creates more logs, the cap stops them, and you cannot see during the incident.
+
+Use a cap only on workspaces that are not production. In production, alert on unusual ingestion for each table instead (the anomaly query in Q34 works well), and fix the source.
 
 ---
 
@@ -1097,7 +1199,9 @@ AppTraces
 | top 20 by GB desc
 ```
 
-**Step 4: when?** Compare the daily volume with the list of changes. At PulsePay, the volume rose slowly in month 2. Services started to use the OpenTelemetry log bridge while still writing to the console (stdout), so every line arrived twice. Then it rose steeply in month 3, when five teams switched to Debug "for a day" during the alert and leak investigations and never switched back.
+**Step 4: when?** Compare the daily volume with the list of changes. At PulsePay, the volume rose slowly in month 2. Services started to use the OpenTelemetry log bridge while still writing to the console (stdout), so every line arrived twice.
+
+Then it rose steeply in month 3, when five teams switched to Debug "for a day" during the alert and leak investigations and never switched back.
 
 **The fix, ordered by money saved per hour of work:**
 
@@ -1122,11 +1226,17 @@ AppTraces
 
 **Interviewer follow-up:** *At 3 a.m., during a SEV2, an engineer turns on Debug logging for `payments-svc` to diagnose it. The ingestion anomaly alert then fires. Do you turn Debug off?*
 
-**Answer:** Not at once. The incident comes first. If the Debug logs help to find the cause of a SEV2, a few hours of extra data is a fair price. Confirm the cost alert, write in the incident channel that Debug is on and will be turned off by a set time, and make sure the switch has an end time. If Debug is not helping (nobody reads it), turn it off. The job of the cost alert is to stop forgotten switches, not to overrule the people handling the incident.
+**Answer:** Not at once. The incident comes first. If the Debug logs help to find the cause of a SEV2, a few hours of extra data is a fair price.
+
+Confirm the cost alert, write in the incident channel that Debug is on and will be turned off by a set time, and make sure the switch has an end time. If Debug is not helping (nobody reads it), turn it off.
+
+The job of the cost alert is to stop forgotten switches, not to overrule the people handling the incident.
 
 **Interviewer follow-up:** *Aparna wants to charge each team for its own telemetry. Good idea?*
 
-**Answer:** Show the costs first, charge later. Show each team its `_BilledSize` by service every month, with a trend. This makes people aware without an argument about how to divide costs. Charging works after teams have the tools to control their costs: log levels, sampling settings and a clear standard. If you charge a team for telemetry it cannot control, people are only unhappy. If you charge too hard, teams may cut the telemetry they need at 3 a.m.
+**Answer:** Show the costs first, charge later. Show each team its `_BilledSize` by service every month, with a trend. This makes people aware without an argument about how to divide costs.
+
+Charging works after teams have the tools to control their costs: log levels, sampling settings and a clear standard. If you charge a team for telemetry it cannot control, people are only unhappy. If you charge too hard, teams may cut the telemetry they need at 3 a.m.
 
 ---
 
@@ -1134,7 +1244,11 @@ AppTraces
 
 > **The idea:** Azure can run the storage side of Prometheus for you. You still collect with scraping or remote write, and you query with PromQL.
 
-**Short answer:** **Azure Monitor managed service for Prometheus** (generally available since May 2023) stores Prometheus metrics in an **Azure Monitor workspace** (`amw-pulsepay`). It keeps them for **18 months**, and you pay for ingestion and queries. On AKS, you turn on a managed metrics add-on that collects (scrapes) metrics from pods and nodes. You can also send data from your own Prometheus or other agents (remote write). You query with **PromQL**, usually from Azure Managed Grafana. You define **recording rules** and **alert rules** as Prometheus rule groups.
+**Short answer:** **Azure Monitor managed service for Prometheus** (generally available since May 2023) stores Prometheus metrics in an **Azure Monitor workspace** (`amw-pulsepay`). It keeps them for **18 months**, and you pay for ingestion and queries.
+
+On AKS, you turn on a managed metrics add-on that collects (scrapes) metrics from pods and nodes. You can also send data from your own Prometheus or other agents (remote write). You query with **PromQL**, usually from Azure Managed Grafana.
+
+You define **recording rules** and **alert rules** as Prometheus rule groups.
 
 Use it for frequent infrastructure and service metrics, RED dashboards and fast SLO alerts. Keep request detail and investigation data in Application Insights and Log Analytics.
 
@@ -1204,7 +1318,9 @@ Missing metrics on one service are almost always a configuration problem, not a 
 
 **Interviewer follow-up:** *Why not run your own Prometheus and Thanos instead?*
 
-**Answer:** You can, and some teams do, for full control, the newest features or the same setup on several clouds. The cost is running it: high availability, long-term storage, upgrades, capacity and its own on-call. This is exactly the toil that an SRE team should avoid unless it gets something for it. For PulsePay, the 18 months of history in managed Prometheus and its links with Grafana and Azure alerts are enough, and Ninad spends his time on the Collector and SLOs instead.
+**Answer:** You can, and some teams do, for full control, the newest features or the same setup on several clouds. The cost is running it: high availability, long-term storage, upgrades, capacity and its own on-call.
+
+This is exactly the toil that an SRE team should avoid unless it gets something for it. For PulsePay, the 18 months of history in managed Prometheus and its links with Grafana and Azure alerts are enough, and Ninad spends his time on the Collector and SLOs instead.
 
 ---
 
@@ -1259,11 +1375,15 @@ The guides that the on-call engineer opens from each alert are also Workbooks, b
 
 **Interviewer follow-up:** *At 3 a.m., Grafana is unavailable. Can the on-call engineer still work?*
 
-**Answer:** They must be able to. Every runbook includes the raw KQL queries and a direct link to the Workbook and to Log Analytics in the portal. So the on-call engineer can run the same queries without Grafana. Alert messages should carry enough information (service, SLO, burn rate, a link to a query) to start without any dashboard. Then check Grafana's status and the role assignments of its managed identity. A dashboard tool is a help during an incident, never something you depend on.
+**Answer:** They must be able to. Every runbook includes the raw KQL queries and a direct link to the Workbook and to Log Analytics in the portal. So the on-call engineer can run the same queries without Grafana.
+
+Alert messages should carry enough information (service, SLO, burn rate, a link to a query) to start without any dashboard. Then check Grafana's status and the role assignments of its managed identity. A dashboard tool is a help during an incident, never something you depend on.
 
 **Interviewer follow-up:** *Since this evening, every Grafana panel that queries Log Analytics shows "No data", but the portal shows the data. What changed?*
 
-**Answer:** Almost certainly access, not data. Grafana queries as its managed identity. Check whether that identity still has a reader role on `law-pulsepay-prod` (a clean-up of roles or a policy change may have removed it). Or check whether the workspace's network access changed (public access turned off with no private endpoint for Grafana). The portal works because you query as yourself. Give the role back, then put the role assignment in Bicep so it cannot change again unnoticed.
+**Answer:** Almost certainly access, not data. Grafana queries as its managed identity. Check whether that identity still has a reader role on `law-pulsepay-prod` (a clean-up of roles or a policy change may have removed it).
+
+Or check whether the workspace's network access changed (public access turned off with no private endpoint for Grafana). The portal works because you query as yourself. Give the role back, then put the role assignment in Bicep so it cannot change again unnoticed.
 
 ---
 
@@ -1273,7 +1393,11 @@ The guides that the on-call engineer opens from each alert are also Workbooks, b
 
 > **The idea:** Joins connect tables and `make-series` builds a full timeline. Both have defaults that can mislead you if you don't set them on purpose.
 
-**Short answer:** **Joins** connect data across tables: joining failed `AppRequests` with failed `AppDependencies` on `OperationId` tells you which dependency broke which checkouts. The trap: the **default join type in KQL is `innerunique`**, which removes duplicate keys on the left side. So write `kind=inner` (or another type) on purpose. Also filter both sides by time first, remove empty keys, and put the smaller table on the left. **`make-series`** builds regular time series with **gaps filled** (with 0 by default). This fixes the "missing bins" problem of `summarize` and feeds the `series_*` functions, such as anomaly detection.
+**Short answer:** **Joins** connect data across tables: joining failed `AppRequests` with failed `AppDependencies` on `OperationId` tells you which dependency broke which checkouts. The trap: the **default join type in KQL is `innerunique`**, which removes duplicate keys on the left side.
+
+So write `kind=inner` (or another type) on purpose. Also filter both sides by time first, remove empty keys, and put the smaller table on the left. **`make-series`** builds regular time series with **gaps filled** (with 0 by default).
+
+This fixes the "missing bins" problem of `summarize` and feeds the `series_*` functions, such as anomaly detection.
 
 **Full answer:**
 
@@ -1356,7 +1480,9 @@ Details of `make-series` to know:
 
 **Interviewer follow-up:** *At 3 a.m., your join returns 40 million rows from two tables that each had 50,000 rows in the window. What happened?*
 
-**Answer:** A key with many duplicates on both sides. Almost always these are **empty** `OperationId` values (spans from a service with broken context passing, or rows from a library that does not set it). Thousands of empty keys on each side match each other, so the number of rows explodes. Add `where isnotempty(OperationId)` on both sides. Then check why so many rows have no operation ID: you have just found a context bug for free.
+**Answer:** A key with many duplicates on both sides. Almost always these are **empty** `OperationId` values (spans from a service with broken context passing, or rows from a library that does not set it). Thousands of empty keys on each side match each other, so the number of rows explodes.
+
+Add `where isnotempty(OperationId)` on both sides. Then check why so many rows have no operation ID: you have just found a context bug for free.
 
 **Interviewer follow-up:** *You want a 1-second resolution series over 30 days for a latency chart. Will `make-series` do it?*
 
@@ -1374,7 +1500,9 @@ Details of `make-series` to know:
 - seasonality (a repeating pattern) −1, which means detect it automatically;
 - trend `'avg'` (or `'linefit'` or `'none'`).
 
-You can also set the number of test points, the anomaly method (`'ctukey'` by default, or `'tukey'`) and a seasonality threshold. It returns an **anomaly flag** (+1, −1 or 0), a **score** and a **baseline** (the expected value). Use it for signals **without** an obvious fixed limit: checkout volume, approval rates by card scheme, data volume per table. It is a tool for tickets and early hints, not a replacement for SLO burn-rate pages.
+You can also set the number of test points, the anomaly method (`'ctukey'` by default, or `'tukey'`) and a seasonality threshold. It returns an **anomaly flag** (+1, −1 or 0), a **score** and a **baseline** (the expected value).
+
+Use it for signals **without** an obvious fixed limit: checkout volume, approval rates by card scheme, data volume per table. It is a tool for tickets and early hints, not a replacement for SLO burn-rate pages.
 
 **Full answer:**
 
@@ -1430,11 +1558,15 @@ Azure Monitor also has **dynamic thresholds** on metric alerts, which learn the 
 
 **Interviewer follow-up:** *At 3 a.m., anomaly detection says checkout volume is 40% below normal, while error rate and latency are perfect. Real or noise?*
 
-**Answer:** Treat it as possibly real. Perfect errors and latency with low volume is exactly what a failure **in front of** the service looks like: requests never arrive (Front Door, DNS, a certificate on the public address, a broken checkout page script, a large merchant whose system broke). Check the edge logs and the synthetic checkout test first. If those are healthy, check for a known event (planned maintenance at a big merchant, a bank holiday in a large market). A drop in volume is one of the few signals that catches "nobody can reach us", so look at it even at 3 a.m.
+**Answer:** Treat it as possibly real. Perfect errors and latency with low volume is exactly what a failure **in front of** the service looks like: requests never arrive (Front Door, DNS, a certificate on the public address, a broken checkout page script, a large merchant whose system broke).
+
+Check the edge logs and the synthetic checkout test first. If those are healthy, check for a known event (planned maintenance at a big merchant, a bank holiday in a large market). A drop in volume is one of the few signals that catches "nobody can reach us", so look at it even at 3 a.m.
 
 **Interviewer follow-up:** *Why does the anomaly query sometimes flag the first few hours after midnight every Sunday?*
 
-**Answer:** Probably the pattern was not detected well. If the weekly pattern is not found (too little history, or the seasonality threshold is not met), the model treats the normal Sunday drop as unusual. Compare the detected baseline with a simple chart of the last two Sundays laid on top of each other. Fixes: more history, a set seasonality value (for 15-minute steps, a week is 672 points), or trend `'none'` if `'linefit'` bends the baseline.
+**Answer:** Probably the pattern was not detected well. If the weekly pattern is not found (too little history, or the seasonality threshold is not met), the model treats the normal Sunday drop as unusual. Compare the detected baseline with a simple chart of the last two Sundays laid on top of each other.
+
+Fixes: more history, a set seasonality value (for 15-minute steps, a week is 672 points), or trend `'none'` if `'linefit'` bends the baseline.
 
 ---
 ## Incident command and operations
@@ -1498,7 +1630,9 @@ How you would run it with roles:
 | Mitigation | Mandar proposes sending scheme B to acquirer 2; the IC decides and announces it |
 | Close | The harm has ended; the scribe's timeline goes to the postmortem owner; the IC declares it resolved |
 
-**Handling Sharad.** By default, leaders do not join the call. When the CTO arrives, the IC gives a 30-second summary and sends him to the leadership channel, where Ashwini posts every 15 minutes in a SEV1. Chandrakant, as **executive liaison**, keeps leaders' questions away from the room. He also takes on actions that need authority, such as calling the acquirer's account team. So senior authority is used where it helps, and the interruptions stop.
+**Handling Sharad.** By default, leaders do not join the call. When the CTO arrives, the IC gives a 30-second summary and sends him to the leadership channel, where Ashwini posts every 15 minutes in a SEV1.
+
+Chandrakant, as **executive liaison**, keeps leaders' questions away from the room. He also takes on actions that need authority, such as calling the acquirer's account team. So senior authority is used where it helps, and the interruptions stop.
 
 > 🔗 **Deep dive:** [Chapter 8 · Calm incident command and on-call](#sre-incident-command) tells the month 6 story and gives the full role cards. The Agentic SDLC track's [deployment, SRE and incident response chapter](#agentic-deploy-sre) uses the same roles for AI systems.
 
@@ -1513,11 +1647,15 @@ How you would run it with roles:
 
 **Interviewer follow-up:** *It's 3 a.m. You are on call, alone, and checkout is failing. Who is the IC?*
 
-**Answer:** You are, until someone takes over. Declare the incident and page the IC rota and the owning team. Meanwhile, do the IC's most important jobs: reduce the harm if there is a known safe action (roll back the last release), and post a first status update or ask the comms person to. When the IC arrives, hand over clearly with a summary, then become the scribe or a responder. Being alone does not remove the roles; one person holds them for a short time.
+**Answer:** You are, until someone takes over. Declare the incident and page the IC rota and the owning team. Meanwhile, do the IC's most important jobs: reduce the harm if there is a known safe action (roll back the last release), and post a first status update or ask the comms person to.
+
+When the IC arrives, hand over clearly with a summary, then become the scribe or a responder. Being alone does not remove the roles; one person holds them for a short time.
 
 **Interviewer follow-up:** *Two senior engineers disagree loudly about the fix in the middle of a SEV1. What does the IC do?*
 
-**Answer:** Give it a time limit. Ask each for their idea in one sentence, its risk, and how quickly you would know if it worked. Prefer the option that can be **undone** and is fastest to check. If both are like that, try one with a clear check time ("we'll know in 5 minutes; if errors don't fall, we roll back and try the other"). The IC decides and says so on the call. Agreement is nice; a decision is required.
+**Answer:** Give it a time limit. Ask each for their idea in one sentence, its risk, and how quickly you would know if it worked. Prefer the option that can be **undone** and is fastest to check.
+
+If both are like that, try one with a clear check time ("we'll know in 5 minutes; if errors don't fall, we roll back and try the other"). The IC decides and says so on the call. Agreement is nice; a decision is required.
 
 ---
 
@@ -1594,7 +1732,9 @@ The rules behind it:
 
 **Interviewer follow-up:** *Legal insists on approving every status update. How do you handle it?*
 
-**Answer:** Agree the **templates** with legal in advance, not during the incident. Use approved words for investigating, identified, monitoring and resolved, with blank fields for component, impact and times. Then the comms lead can publish without a review. Anything outside the templates (a data breach, words for regulators, naming a partner) goes to legal, with a named on-call contact and a target response time. Waiting for approvals was part of the 50 minutes of silence in month 6.
+**Answer:** Agree the **templates** with legal in advance, not during the incident. Use approved words for investigating, identified, monitoring and resolved, with blank fields for component, impact and times. Then the comms lead can publish without a review.
+
+Anything outside the templates (a data breach, words for regulators, naming a partner) goes to legal, with a named on-call contact and a target response time. Waiting for approvals was part of the 50 minutes of silence in month 6.
 
 ---
 
@@ -1602,7 +1742,11 @@ The rules behind it:
 
 > **The idea:** Toil is work that keeps coming back and leaves nothing lasting behind. You can only reduce it if you measure it first.
 
-**Short answer:** **Toil** is operations work that is **manual, repeated, possible to automate, reactive, with no lasting value, and that grows in line with** the service (the Google SRE book's definition, in general terms). It is not "work I dislike": a design review is overhead (general work), not toil, and a new kind of incident is not toil either. Google's advice is to keep toil **under about 50%** of an SRE's time. Measure it by tagging time and tickets, rank it by how often × how long × how risky, and remove the biggest items with automation, self-service, or by fixing the cause. At PulsePay, the biggest toil was replaying dead letters by hand, restarting stuck workers, renewing certificates by hand and sorting 400 alerts a night.
+**Short answer:** **Toil** is operations work that is **manual, repeated, possible to automate, reactive, with no lasting value, and that grows in line with** the service (the Google SRE book's definition, in general terms). It is not "work I dislike": a design review is overhead (general work), not toil, and a new kind of incident is not toil either.
+
+Google's advice is to keep toil **under about 50%** of an SRE's time. Measure it by tagging time and tickets, rank it by how often × how long × how risky, and remove the biggest items with automation, self-service, or by fixing the cause.
+
+At PulsePay, the biggest toil was replaying dead letters by hand, restarting stuck workers, renewing certificates by hand and sorting 400 alerts a night.
 
 **Full answer:**
 
@@ -1650,11 +1794,15 @@ What PulsePay did, ordered by hours saved:
 
 **Interviewer follow-up:** *It's 3 a.m. The new automatic dead-letter replay is sending the same 200 payouts again and again, and the bank connector is limiting PulsePay's rate. What happened, and what do you do?*
 
-**Answer:** The automation is replaying **poison** messages, which will never succeed. So each replay fails, goes to the dead-letter queue again and is replayed again. Tonight: use the off switch of the automation (if there is none, turn off its trigger), and check that the bank connector recovers. Tomorrow: the replay must sort failures by type (replay only temporary ones), limit the attempts per message, limit its own rate and rely on idempotency, so a payout is never sent twice. The Messaging track's [why "just retry" turns into an infinite loop](#messaging-failures/h-why-just-retry-turns-into-an-infinite-loop) is exactly this.
+**Answer:** The automation is replaying **poison** messages, which will never succeed. So each replay fails, goes to the dead-letter queue again and is replayed again. Tonight: use the off switch of the automation (if there is none, turn off its trigger), and check that the bank connector recovers.
+
+Tomorrow: the replay must sort failures by type (replay only temporary ones), limit the attempts per message, limit its own rate and rely on idempotency, so a payout is never sent twice. The Messaging track's [why "just retry" turns into an infinite loop](#messaging-failures/h-why-just-retry-turns-into-an-infinite-loop) is exactly this.
 
 **Interviewer follow-up:** *Vidya asks why she should give up feature time to reduce toil. What do you say?*
 
-**Answer:** Show the numbers: on-call hours spent on toil, the incidents that toil caused or slowed (the expired certificate, the missed page), and the trend as traffic grows, because toil grows with the business but the number of engineers does not. Then make a clear offer: one sprint of toil work removes about 20 hours of on-call toil a week. That gives the time back to features and lowers the risk of the incidents that stop her releases under the error budget policy. Reducing toil protects her release speed.
+**Answer:** Show the numbers: on-call hours spent on toil, the incidents that toil caused or slowed (the expired certificate, the missed page), and the trend as traffic grows, because toil grows with the business but the number of engineers does not.
+
+Then make a clear offer: one sprint of toil work removes about 20 hours of on-call toil a week. That gives the time back to features and lowers the risk of the incidents that stop her releases under the error budget policy. Reducing toil protects her release speed.
 
 ---
 
@@ -1671,7 +1819,9 @@ What PulsePay did, ordered by hours saved:
 - says **when to escalate (ask for more help) and whom**;
 - has an **owner and a review date**.
 
-It is tested in GameDays (practice failures), not only written. Automate in stages: first the diagnosis (queries that run and summarise themselves), then the safe, undoable, frequent mitigations, with a person approving anything that changes something. AI tools for operations such as the **Azure SRE Agent** (generally available since March 2026) can help run diagnostics and suggest steps. Keep a person in control of actions, and check the current docs for what it can do.
+It is tested in GameDays (practice failures), not only written. Automate in stages: first the diagnosis (queries that run and summarise themselves), then the safe, undoable, frequent mitigations, with a person approving anything that changes something.
+
+AI tools for operations such as the **Azure SRE Agent** (generally available since March 2026) can help run diagnostics and suggest steps. Keep a person in control of actions, and check the current docs for what it can do.
 
 **Full answer:**
 
@@ -1719,7 +1869,9 @@ flowchart LR
 
 Level 5 is right only for actions that are **safe, undoable, frequent and well understood**, such as rolling back a canary. Moving a card scheme to another acquirer has business effects, so it stays at level 4.
 
-**AI help, with care.** The Azure SRE Agent became generally available in March 2026 (some Learn pages may still say preview; check the current docs). Used well, it is a level-3 tool: it runs diagnostic queries, links recent changes to the problem and writes a draft summary. By default, give it a limited, read-only identity, and have a person approve and log every action it suggests.
+**AI help, with care.** The Azure SRE Agent became generally available in March 2026 (some Learn pages may still say preview; check the current docs). Used well, it is a level-3 tool: it runs diagnostic queries, links recent changes to the problem and writes a draft summary.
+
+By default, give it a limited, read-only identity, and have a person approve and log every action it suggests.
 
 **What great candidates add:**
 - Every runbook step must say **how to check** that it worked, using the SLI, not the pod status. "Restart the pods" without "then check that the burn rate falls" leads to fixes done out of habit that do not work.
@@ -1732,11 +1884,17 @@ Level 5 is right only for actions that are **safe, undoable, frequent and well u
 
 **Interviewer follow-up:** *It's 3 a.m. You follow the runbook, and step 3a says to roll back with a pipeline that was renamed last month. What do you do?*
 
-**Answer:** Use your judgement. The aim is clear (undo the last release), so find the current pipeline or use the history in the deployment tool directly. Say what you did in the incident channel, so the scribe records it. Do not stop the incident to fix the document. After the incident, update the runbook, and add a check that catches this next time, such as a CI step that tests every link in the runbooks, or a runbook practice every quarter.
+**Answer:** Use your judgement. The aim is clear (undo the last release), so find the current pipeline or use the history in the deployment tool directly. Say what you did in the incident channel, so the scribe records it.
+
+Do not stop the incident to fix the document. After the incident, update the runbook, and add a check that catches this next time, such as a CI step that tests every link in the runbooks, or a runbook practice every quarter.
 
 **Interviewer follow-up:** *Sharad asks whether the SRE Agent can handle the 3 a.m. pages so Anjali can sleep. What do you say?*
 
-**Answer:** It can take part of the work, not the responsibility. Let it run diagnosis automatically on every page and post a summary. This shortens the time Anjali needs to understand the problem. For well-understood, low-risk patterns, it could suggest a mitigation for approval with one click. But a person still owns the decision for anything that changes production or affects merchants, at least until it has a good record on PulsePay's own incidents. The bigger help for Anjali's sleep is work already done: fewer, better alerts and less toil.
+**Answer:** It can take part of the work, not the responsibility. Let it run diagnosis automatically on every page and post a summary. This shortens the time Anjali needs to understand the problem.
+
+For well-understood, low-risk patterns, it could suggest a mitigation for approval with one click. But a person still owns the decision for anything that changes production or affects merchants, at least until it has a good record on PulsePay's own incidents.
+
+The bigger help for Anjali's sleep is work already done: fewer, better alerts and less toil.
 
 ---
 

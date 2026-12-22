@@ -102,7 +102,9 @@ The dining table is Chitra's office.
 - Pavitra is on a beanbag, reading Postgres documents for fun.
 - Raghunath, on his second day, holds the system diagram Sharada drew on Monday. It has four boxes. Three of them are the same VM.
 
-In his kitchen in Udupi, sixty kilometres up the coast from Mangaluru, Vasanth Hegde copies a file from his new camera to his phone. His fish curry is the best thing he has ever filmed. It is twelve minutes of 4K HEVC (a video format), very sharp. On his 100 Mbit/s home internet, he taps **Publish**. Video `1047`. 4.05 GB.
+In his kitchen in Udupi, sixty kilometres up the coast from Mangaluru, Vasanth Hegde copies a file from his new camera to his phone. His fish curry is the best thing he has ever filmed.
+
+It is twelve minutes of 4K HEVC (a video format), very sharp. On his 100 Mbit/s home internet, he taps **Publish**. Video `1047`. 4.05 GB.
 
 Sharada is watching the admin screen. "Our biggest upload ever is coming," she says. "Vasanth bought a camera."
 
@@ -349,7 +351,9 @@ $ top -b -n1 -o %CPU | head -12
   ...   (7 of 9 Gunicorn workers busy; 2 idle)
 ```
 
-Two `ffmpeg` processes hold 775% of the VM's 800%. A load average of 19.4 means about 19 tasks are waiting or running on 8 cores. Raghunath reads `TIME+` (CPU time used): 92 CPU-minutes in only 24 minutes of real time. "Four cores each, at full power, since 21:38. Converting 4K HEVC to H.264 costs a lot of CPU."
+Two `ffmpeg` processes hold 775% of the VM's 800%. A load average of 19.4 means about 19 tasks are waiting or running on 8 cores. Raghunath reads `TIME+` (CPU time used): 92 CPU-minutes in only 24 minutes of real time.
+
+"Four cores each, at full power, since 21:38. Converting 4K HEVC to H.264 costs a lot of CPU."
 
 ### Step 2 · Is it demand?
 
@@ -430,7 +434,9 @@ Mar xx 21:56:13 chitra-vm-01 postgres[901]: LOG:  all server processes terminate
   reinitializing
 ```
 
-(These are realistic log lines. The important part is `No space left on device`.) Postgres must write its WAL before it confirms any change. If the disk with the WAL is full, Postgres stops instead of risking broken data. That is the correct behaviour. It is also why one creator's upload gave every viewer a 500 error.
+(These are realistic log lines. The important part is `No space left on device`.) Postgres must write its WAL before it confirms any change. If the disk with the WAL is full, Postgres stops instead of risking broken data.
+
+That is the correct behaviour. It is also why one creator's upload gave every viewer a 500 error.
 
 ### Red herring: "Vasanth's followers DDoSed us"
 
@@ -631,11 +637,15 @@ Raghunath frowns at `interval '2 hours'`. "That is a guess about how long a job 
 
 **4. `dl.chitra.app` serves progressive MP4 straight from object storage.**
 
-(Progressive MP4 means one normal video file that plays while it downloads.) Video players, embedded players and the download button load `https://dl.chitra.app/v/1047/1080.mp4` in byte ranges. It comes straight from the bucket's public read address. It is simple, cheap at today's traffic, and it works. Nobody writes it in any runbook (operations guide), because there is nothing to run.
+(Progressive MP4 means one normal video file that plays while it downloads.) Video players, embedded players and the download button load `https://dl.chitra.app/v/1047/1080.mp4` in byte ranges. It comes straight from the bucket's public read address. It is simple, cheap at today's traffic, and it works.
+
+Nobody writes it in any runbook (operations guide), because there is nothing to run.
 
 **5. Managed Postgres on its own storage.**
 
-The database now has its own disk, automatic backups and point-in-time restore (go back to any moment). Disk alerts are at 75%, 85% and 95%, and none can be muted. `max_connections` stays at the usual default of 100 (it can only change at server start). That is plenty for 9 web workers and 2 conversion processes. Murali restores a backup into a test database to prove it works. It works, in 11 minutes.
+The database now has its own disk, automatic backups and point-in-time restore (go back to any moment). Disk alerts are at 75%, 85% and 95%, and none can be muted. `max_connections` stays at the usual default of 100 (it can only change at server start).
+
+That is plenty for 9 web workers and 2 conversion processes. Murali restores a backup into a test database to prove it works. It works, in 11 minutes.
 
 **6. The `views` column.** Pavitra creates a ticket: "`videos.views` is a 32-bit `integer`. Change to `bigint`?" The team marks it "low priority, 3,800 users". She writes the ticket number on page 4.
 
@@ -736,7 +746,9 @@ A separate worker changes what can go wrong. The worst a 4K upload can do is mak
 
 **Reasoning and trade-offs:** At 40 uploads a day of 90-second clips, the simple path was ready a week earlier. In that week Chitra found its first 400 creators. The "proper" design needed a queue, a worker, a status API, phone notifications and an app release.
 
-The shortcut was fine. The unwatched shortcut was not. Nothing warned that uploads had grown to 4 GB or that the disk was at 94.8%. So the problem came the night before a demo, not in a planned sprint. Sharada writes a rule on the debt jar: "A shortcut needs a tripwire." (A tripwire is an early warning.)
+The shortcut was fine. The unwatched shortcut was not. Nothing warned that uploads had grown to 4 GB or that the disk was at 94.8%.
+
+So the problem came the night before a demo, not in a planned sprint. Sharada writes a rule on the debt jar: "A shortcut needs a tripwire." (A tripwire is an early warning.)
 
 Doing it properly first is better when a failure cannot be undone: money, lost user data, security, or anything you cannot simply do again.
 
@@ -763,7 +775,9 @@ The cost is storage, often more than all the copies together. But cheap "cold" s
 - Mobile networks and load balancers that close quiet connections.
 - The app's 10-minute stall timer.
 
-Each time you raise a limit, you hide the next failure. With `202 Accepted`, a status address and a notification, the app does not have to wait while the server works. The cost is a status address, a job table and a notification path. Keeping the request open is better only for work that always finishes in well under a second. There, a job queue adds delay and complexity for nothing.
+Each time you raise a limit, you hide the next failure. With `202 Accepted`, a status address and a notification, the app does not have to wait while the server works. The cost is a status address, a job table and a notification path.
+
+Keeping the request open is better only for work that always finishes in well under a second. There, a job queue adds delay and complexity for nothing.
 
 ## 7 · The cliffhanger
 
@@ -933,7 +947,11 @@ One attempt needs 3 × 4.05 + 0.45 = 12.6 GB.
 
 26 ÷ 12.6 = 2.06. So two attempts fit, with about 0.8 GB left (26 − 25.2). A third cannot even finish arriving.
 
-On Tuesday that spare 0.8 GB did not exist. Other creators' uploads took 0.8 GB, and the forgotten `DEBUG` logs took 0.6 GB. That is 1.4 GB in total. So attempt 2 had 26 − 12.6 − 1.4 = 12.0 GB. That was enough for the nginx temp file (4.05), the Django temp file (4.05) and 3.9 GB of the saved original. Then came `ENOSPC`. The disk was full at 21:56:12, and Postgres could not write WAL.
+On Tuesday that spare 0.8 GB did not exist. Other creators' uploads took 0.8 GB, and the forgotten `DEBUG` logs took 0.6 GB. That is 1.4 GB in total.
+
+So attempt 2 had 26 − 12.6 − 1.4 = 12.0 GB. That was enough for the nginx temp file (4.05), the Django temp file (4.05) and 3.9 GB of the saved original. Then came `ENOSPC`.
+
+The disk was full at 21:56:12, and Postgres could not write WAL.
 
 </details>
 
@@ -987,7 +1005,9 @@ That is 12.15 GB before converting starts, and 12.6 GB when you count the part o
 
 <details><summary>Answer</summary>
 
-Gunicorn stops and restarts any worker that is silent for longer than `timeout`, which is 30 seconds by default. A worker waiting on `ffmpeg` is silent, so long conversions were being stopped. Raising it to one hour stopped that. But it hid the real problem: one request did minutes of heavy work and held a worker all that time.
+Gunicorn stops and restarts any worker that is silent for longer than `timeout`, which is 30 seconds by default. A worker waiting on `ffmpeg` is silent, so long conversions were being stopped. Raising it to one hour stopped that.
+
+But it hid the real problem: one request did minutes of heavy work and held a worker all that time.
 
 </details>
 
@@ -995,7 +1015,9 @@ Gunicorn stops and restarts any worker that is silent for longer than `timeout`,
 
 <details><summary>Answer</summary>
 
-The job row stays `processing` with an old `locked_at` time. Nothing is lost. The original is safe in object storage, and no other request is affected. After two hours the sweeper sets the job back to `queued` (or `failed` after three attempts). The worker takes it again when it is back. The creator waits longer, and the app keeps showing "processing".
+The job row stays `processing` with an old `locked_at` time. Nothing is lost. The original is safe in object storage, and no other request is affected.
+
+After two hours the sweeper sets the job back to `queued` (or `failed` after three attempts). The worker takes it again when it is back. The creator waits longer, and the app keeps showing "processing".
 
 </details>
 
@@ -1011,7 +1033,9 @@ Nothing bad. `get_or_create` on the video and the `UNIQUE` rule on `transcode_jo
 
 <details><summary>Answer</summary>
 
-Send them through the API. The files are tiny, so disk, memory and worker time do not matter. You must check and crop them before you accept them. Signed links would add CORS, a time limit, a "complete" call and later checking, for no benefit. Signed uploads are better for large files, which would otherwise overload the app servers.
+Send them through the API. The files are tiny, so disk, memory and worker time do not matter. You must check and crop them before you accept them.
+
+Signed links would add CORS, a time limit, a "complete" call and later checking, for no benefit. Signed uploads are better for large files, which would otherwise overload the app servers.
 
 </details>
 
@@ -1019,7 +1043,9 @@ Send them through the API. The files are tiny, so disk, memory and worker time d
 
 <details><summary>Answer</summary>
 
-The Postgres table, for now. The job is saved together with the video row, and `SKIP LOCKED` lets several workers share the jobs safely. There is no new system for a five-person team to run. Move to a managed queue when you need many workers on many machines, one message going to many readers, a built-in failed-job queue, or hundreds of jobs a second. Chapter 2 gets there.
+The Postgres table, for now. The job is saved together with the video row, and `SKIP LOCKED` lets several workers share the jobs safely. There is no new system for a five-person team to run.
+
+Move to a managed queue when you need many workers on many machines, one message going to many readers, a built-in failed-job queue, or hundreds of jobs a second. Chapter 2 gets there.
 
 </details>
 

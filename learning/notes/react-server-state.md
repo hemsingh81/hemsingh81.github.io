@@ -169,7 +169,9 @@ When you see API data as **a cache of data that lives elsewhere**, you ask diffe
 
 **In plain English:** there is one shared cache for the whole app. Components watch entries by name.
 
-A `QueryClient` holds a **QueryCache**. Inside it, each **query** has a **query key**, an array like `['creators', '42', 'summary']`. The query holds the data, an error, a status and a time. Every `useQuery` call is an **observer** (a watcher of one query). Six observers of one key share **one** query, **one** request and **one** copy of the data.
+A `QueryClient` holds a **QueryCache**. Inside it, each **query** has a **query key**, an array like `['creators', '42', 'summary']`. The query holds the data, an error, a status and a time.
+
+Every `useQuery` call is an **observer** (a watcher of one query). Six observers of one key share **one** query, **one** request and **one** copy of the data.
 
 ```mermaid
 flowchart TB
@@ -292,7 +294,9 @@ Fresh queries ignore all of these. Polling (asking repeatedly) pauses in backgro
 
 **Removing duplicates.** If a request for a key is already running, new observers join it. Six cards, one request. The double mount of Strict Mode in development ([Chapter 5](#react-effects)) is handled the same way.
 
-**Retries.** In the browser, a failed query is tried again **3 times** by default. It waits longer each time (about 1 s, 2 s, 4 s, at most 30 s). On the server the default is 0. Mutations are not retried by default. Repeating a write is only safe if the API is idempotent ([System Design: resilience](#sd-resilience)). Change `retry` so that 4xx errors (except 408 and 429) fail at once.
+**Retries.** In the browser, a failed query is tried again **3 times** by default. It waits longer each time (about 1 s, 2 s, 4 s, at most 30 s). On the server the default is 0.
+
+Mutations are not retried by default. Repeating a write is only safe if the API is idempotent ([System Design: resilience](#sd-resilience)). Change `retry` so that 4xx errors (except 408 and 429) fail at once.
 
 **Offline,** queries pause (`fetchStatus: 'paused'`) and continue on reconnect, because of the default `networkMode: 'online'`.
 
@@ -335,7 +339,9 @@ But a dependent query **is always a waterfall**. Before you write one, ask if th
 
 ### 9. Query-key factories and `queryOptions`
 
-If you type keys by hand in 40 files, you will make typing mistakes. Use a **key factory** instead: one object per feature that builds keys in levels (`dropKeys.detail(id)`). Then wrap each query's key, function and options in **`queryOptions`**. One definition works for `useQuery`, `useSuspenseQuery`, `prefetchQuery` and `ensureQueryData`. TypeScript then knows that `queryClient.getQueryData(dropQueries.detail(id).queryKey)` returns a `Drop`. The production code builds both.
+If you type keys by hand in 40 files, you will make typing mistakes. Use a **key factory** instead: one object per feature that builds keys in levels (`dropKeys.detail(id)`). Then wrap each query's key, function and options in **`queryOptions`**.
+
+One definition works for `useQuery`, `useSuspenseQuery`, `prefetchQuery` and `ensureQueryData`. TypeScript then knows that `queryClient.getQueryData(dropQueries.detail(id).queryKey)` returns a `Drop`. The production code builds both.
 
 ### 10. Mutations, invalidation and `setQueryData`
 

@@ -219,7 +219,9 @@ Two separate changes split the cache into many small pieces.
 - **Query strings.** The article route uses **Use Query String**. So every different URL is a separate cache entry. Campaign links add `utm_source`, `utm_medium`, `utm_campaign` and `utm_content` in endless combinations. So most requests are first-time misses. Each PoP keeps its own cache, which makes this worse.
 - **The consent cookie.** The consent code runs on the origin. When it sees the cookie, it changes the page (it adds tags). It also marks the response `Cache-Control: private` with a `Set-Cookie`. Learn says Front Door obeys `private`, `no-cache` and `no-store`, even if a rules engine rule tries to override them. So those responses become `PRIVATE_NOSTORE`.
 
-The origin was right to do that. The cache key is what Front Door uses to decide if two requests can share one copy. Front Door documents only the path and query string as parts of this key, not cookies. It also doesn't document using the `Vary` header. So it is not safe to cache a page that changes with a cookie.
+The origin was right to do that. The cache key is what Front Door uses to decide if two requests can share one copy. Front Door documents only the path and query string as parts of this key, not cookies.
+
+It also doesn't document using the `Vary` header. So it is not safe to cache a page that changes with a cookie.
 
 How to prove it:
 
@@ -293,7 +295,9 @@ resource anon 'Microsoft.Cdn/profiles/ruleSets/rules@2025-06-01' = {
 
 **1. Root cause / core challenge**
 
-The origin logs are empty. This tells you the request never reached the app's worker processes. The failure is on the path after the Front Door PoP. That path goes to Front Door's regional managed network, then through its private endpoint (a private network connection) to App Service. Possible causes, in the order I would check them:
+The origin logs are empty. This tells you the request never reached the app's worker processes. The failure is on the path after the Front Door PoP.
+
+That path goes to Front Door's regional managed network, then through its private endpoint (a private network connection) to App Service. Possible causes, in the order I would check them:
 
 - **The private endpoint connection is still Pending.** Front Door creates the private endpoint in its own managed network. It leaves a request on the App Service for you to approve.
   - Learn says traffic cannot pass until you approve it.
@@ -365,7 +369,9 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' https://quote-afd.example.co.uk/he
 
 An App Service app has a public entry point by default. So anyone can reach the default host name. The WAF (web application firewall), rate limits and bot rules are all at Front Door. A direct call skips all of them.
 
-A common partial fix is an access restriction that allows the **AzureFrontDoor.Backend** service tag (a named list of Azure IP addresses). This tag covers the IP addresses that *every* customer's Front Door uses. Learn says clearly that IP filtering alone is not enough, because other Azure customers use the same addresses. An attacker can create their own Front Door Standard profile with no WAF. They point it at your default host name and arrive from allowed IPs. This is the same "shared tag" problem as [Q114](#sa-m03/h-q114-exfiltration-through-the-storage-service-tag).
+A common partial fix is an access restriction that allows the **AzureFrontDoor.Backend** service tag (a named list of Azure IP addresses). This tag covers the IP addresses that *every* customer's Front Door uses. Learn says clearly that IP filtering alone is not enough, because other Azure customers use the same addresses.
+
+An attacker can create their own Front Door Standard profile with no WAF. They point it at your default host name and arrive from allowed IPs. This is the same "shared tag" problem as [Q114](#sa-m03/h-q114-exfiltration-through-the-storage-service-tag).
 
 How to prove it:
 
@@ -591,9 +597,13 @@ done
 
 **1. Root cause / core challenge**
 
-Two very different workloads share everything: the profile, the routes, the WAF policy and usually the origin. 2 TB a day is only about 185 Mbps on average (2 × 10¹² × 8 ÷ 86,400). But patch day is a sudden peak on a **cold cache** (empty cache). Every new file is a miss at every PoP.
+Two very different workloads share everything: the profile, the routes, the WAF policy and usually the origin. 2 TB a day is only about 185 Mbps on average (2 × 10¹² × 8 ÷ 86,400).
 
-For large files, Front Door uses **object chunking** (it fetches the file in pieces). It gets 8 MB pieces from the origin and fetches one piece ahead. Hundreds of PoPs asking for many pieces hit the origin at the same time. Suppose patches come from the same App Service or cluster as login. Then login waits in line behind them, and that is the 900 ms.
+But patch day is a sudden peak on a **cold cache** (empty cache). Every new file is a miss at every PoP.
+
+For large files, Front Door uses **object chunking** (it fetches the file in pieces). It gets 8 MB pieces from the origin and fetches one piece ahead. Hundreds of PoPs asking for many pieces hit the origin at the same time.
+
+Suppose patches come from the same App Service or cluster as login. Then login waits in line behind them, and that is the 900 ms.
 
 Things that often make it worse:
 
@@ -772,7 +782,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The `Host` header changed. When you add an App Service origin in the portal, Front Door **fills in the origin host header** with the origin's host name, `admissions-prod.azurewebsites.net`. The old Application Gateway most likely kept the original host. Now the app sees `Host: admissions-prod.azurewebsites.net`. It builds its OpenID Connect (sign-in protocol) `redirect_uri` (the return address after sign-in) from it.
+The `Host` header changed. When you add an App Service origin in the portal, Front Door **fills in the origin host header** with the origin's host name, `admissions-prod.azurewebsites.net`. The old Application Gateway most likely kept the original host.
+
+Now the app sees `Host: admissions-prod.azurewebsites.net`. It builds its OpenID Connect (sign-in protocol) `redirect_uri` (the return address after sign-in) from it.
 
 The loop then works like this:
 
@@ -1029,7 +1041,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-Autoscale only reacts after load rises, and new instances take time to start. On the Standard and Network Isolated tiers, Learn says a new instance takes **about three to five minutes**. A fivefold rise in under a minute is much faster than that. The running instances become full, and requests fail until new capacity arrives. With a minimum instance count near zero, the gateway reaches 08:00 with the size it needed at 07:59.
+Autoscale only reacts after load rises, and new instances take time to start. On the Standard and Network Isolated tiers, Learn says a new instance takes **about three to five minutes**. A fivefold rise in under a minute is much faster than that.
+
+The running instances become full, and requests fail until new capacity arrives. With a minimum instance count near zero, the gateway reaches 08:00 with the size it needed at 07:59.
 
 Each instance gives at least **10 capacity units (CU)**. One CU is the highest of three measures:
 
@@ -1075,7 +1089,9 @@ az network application-gateway update -g rg-selfcare -n agw-selfcare \
 5. **Watch the newer platform.** The **Accelerated** deployment tier (preview) adds capacity in under a minute. During preview it has no WAF or Private Link, it is only in some regions, and you cannot change an existing gateway to it. Note it for the future, not for this quarter.
 6. **Add a guardrail.** Alert when `CapacityUnits` reaches 80% of `FixedBillableCapacityUnits` at 07:55. Then you resize the minimum before business growth reaches it.
 
-**Explaining the cost to finance.** The bill is a fixed charge per hour plus CU-hours. The CU-hours billed each hour are the higher of reserved and used. A part hour counts as a full hour. Multiply the extra CU-hours below by the current WAF_v2 CU-hour price for your region from the [pricing page](https://azure.microsoft.com/pricing/details/application-gateway/). Learn's pricing guide has worked examples.
+**Explaining the cost to finance.** The bill is a fixed charge per hour plus CU-hours. The CU-hours billed each hour are the higher of reserved and used. A part hour counts as a full hour.
+
+Multiply the extra CU-hours below by the current WAF_v2 CU-hour price for your region from the [pricing page](https://azure.microsoft.com/pricing/details/application-gateway/). Learn's pricing guide has worked examples.
 
 | Option | Extra CU-hours per month (illustrative) | Cost compared |
 |---|---|---|
@@ -1271,7 +1287,9 @@ One requirement hides three separate problems:
 - **How the number of trusted CAs grows.** If each partner brings its own CA, 200 partners use the whole chain limit of the gateway. There is no room for the time when an old and new CA overlap.
 - **How identity passes through the proxy.** The backend never sees the certificate. It only sees headers that the gateway writes from these server variables: `client_certificate` (PEM), `client_certificate_fingerprint` (SHA1), `client_certificate_subject`, `client_certificate_issuer`, `client_certificate_serial` and `client_certificate_verification`.
 
-That last point is the spoofing (faking) gap. Front Door removes `X-Azure-ClientCert*` headers sent by clients. But Learn does not say that Application Gateway removes your own header names, so assume they can be faked. If one rule is missing the rewrite, a partner can send `X-Client-Cert-Subject: CN=partner-007` and the backend believes it. So can anyone who reaches the backend directly.
+That last point is the spoofing (faking) gap. Front Door removes `X-Azure-ClientCert*` headers sent by clients. But Learn does not say that Application Gateway removes your own header names, so assume they can be faked.
+
+If one rule is missing the rewrite, a partner can send `X-Client-Cert-Subject: CN=partner-007` and the backend believes it. So can anyone who reaches the backend directly.
 
 How to prove it:
 
@@ -1410,7 +1428,9 @@ latest=$(az keyvault certificate show --vault-name $KV -n $CERT \
 
 **1. Root cause / core challenge**
 
-The SSO (single sign-on) change put every group ID into the sign-in cookie. For example, someone changed the groups claim to **All groups** and saved tokens in the session. ASP.NET Core cookie authentication stores the whole ticket: the claims (facts about the user), plus tokens when `SaveTokens` is on. It splits the ticket into cookie pieces of about 4 KB each. The browser sends **all of them with every request**.
+The SSO (single sign-on) change put every group ID into the sign-in cookie. For example, someone changed the groups claim to **All groups** and saved tokens in the session. ASP.NET Core cookie authentication stores the whole ticket: the claims (facts about the user), plus tokens when `SaveTokens` is on.
+
+It splits the ticket into cookie pieces of about 4 KB each. The browser sends **all of them with every request**.
 
 Illustrative maths:
 
@@ -1434,7 +1454,9 @@ This table explains why it happens only sometimes. It depends on:
 - which other cookies are there;
 - whether a token refresh just added tokens.
 
-There is one surprise. Users with **more than 200 groups** (150 for SAML) get no `groups` claim at all. Entra sends an overage (too many) marker instead: `_claim_names` pointing at `_claim_sources`. So the users with the most groups have *small* cookies. The 400s hit users just under the limit. And if the app ignores the overage claim, users above the limit lose their permissions without any error.
+There is one surprise. Users with **more than 200 groups** (150 for SAML) get no `groups` claim at all. Entra sends an overage (too many) marker instead: `_claim_names` pointing at `_claim_sources`.
+
+So the users with the most groups have *small* cookies. The 400s hit users just under the limit. And if the app ignores the overage claim, users above the limit lose their permissions without any error.
 
 How to prove it:
 
@@ -1587,7 +1609,9 @@ az network application-gateway probe update -g rg-shop --gateway-name agw-shop \
 
 **1. Root cause / core challenge**
 
-On v2, the **rule priority** decides which listener wins when several match. It is a number from 1 to 20,000, different for each rule, and 1 is checked first. A **basic listener** matches *every* host name on its IP and port. So if the basic listener's rule has a lower number than a multi-site rule, the basic rule takes that tenant's (customer's) traffic.
+On v2, the **rule priority** decides which listener wins when several match. It is a number from 1 to 20,000, different for each rule, and 1 is checked first. A **basic listener** matches *every* host name on its IP and port.
+
+So if the basic listener's rule has a lower number than a multi-site rule, the basic rule takes that tenant's (customer's) traffic.
 
 How it happened:
 
@@ -1824,7 +1848,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-The load balancer's **TCP idle timeout** (how long a silent connection is kept) is removing the connections. Learn gives a default of **4 minutes** for every rule type. Load balancing and inbound NAT rules can be set from 4 to 100 minutes, and outbound rules from 4 to 120. When the time ends, by default the connection is **dropped silently**, and neither side is told.
+The load balancer's **TCP idle timeout** (how long a silent connection is kept) is removing the connections. Learn gives a default of **4 minutes** for every rule type. Load balancing and inbound NAT rules can be set from 4 to 100 minutes, and outbound rules from 4 to 120.
+
+When the time ends, by default the connection is **dropped silently**, and neither side is told.
 
 That explains why the two sides see different things:
 
@@ -1832,7 +1858,9 @@ That explains why the two sides see different things:
 - When matchmaking finds a game and the server writes, the data reaches a load balancer that has no record of the connection, so it is dropped. Learn says that without TCP reset, packets are dropped silently.
 - The server keeps sending again, with longer waits each time. With default operating system settings, it can take many minutes before the write fails. Meanwhile, a place in a match is held for a player who will never come.
 
-There is a second setting that is easy to miss. Learn says that if an inbound rule's idle timeout is different from that of the **frontend public IP** it uses, the **frontend IP's value wins**. A public IP's inbound idle timeout can be 4 to 30 minutes and is 4 by default. So changing only the rule does nothing.
+There is a second setting that is easy to miss. Learn says that if an inbound rule's idle timeout is different from that of the **frontend public IP** it uses, the **frontend IP's value wins**.
+
+A public IP's inbound idle timeout can be 4 to 30 minutes and is 4 by default. So changing only the rule does nothing.
 
 How to prove it:
 
@@ -2041,7 +2069,11 @@ Choose Traffic Manager only if clients look up DNS again and one IP per region i
 
 **1. Root cause / core challenge**
 
-A Standard Load Balancer gets its zone behaviour from its **frontend**, and a public frontend takes the zone of its public IP. Learn says a zonal IP (tied to one zone) "shares fate with the health of the zone". That means it fails when the zone fails. The API's IP was tied to zone 1, maybe copied from a tutorial about zonal setup. When zone 1 failed, the only way in failed with it. The healthy VMs in zones 2 and 3 could not be reached.
+A Standard Load Balancer gets its zone behaviour from its **frontend**, and a public frontend takes the zone of its public IP. Learn says a zonal IP (tied to one zone) "shares fate with the health of the zone".
+
+That means it fails when the zone fails. The API's IP was tied to zone 1, maybe copied from a tutorial about zonal setup. When zone 1 failed, the only way in failed with it.
+
+The healthy VMs in zones 2 and 3 could not be reached.
 
 Where the backends are placed does not depend on the frontend, so spreading the backends was correct. But the same review usually finds two more problems:
 
@@ -2125,7 +2157,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-An inbound NAT rule sends one frontend IP and port to **one specific VM**. Forty rules such as `50001 → vm01:3389` put forty admin ports on the internet. Using high port numbers only slows attackers' scans a little. The rules are on the load balancer, not on a network card. So policies that only look for public IPs on network cards miss them. That is why they survived earlier clean-ups.
+An inbound NAT rule sends one frontend IP and port to **one specific VM**. Forty rules such as `50001 → vm01:3389` put forty admin ports on the internet. Using high port numbers only slows attackers' scans a little.
+
+The rules are on the load balancer, not on a network card. So policies that only look for public IPs on network cards miss them. That is why they survived earlier clean-ups.
 
 There are two questions, and they need different answers:
 
@@ -2202,7 +2236,9 @@ Treat that as shape only. Confirm the aliases (property names for policy) with `
 
 **1. Root cause / core challenge**
 
-The TTL is only the last step. With the default settings (30 second interval, 10 second timeout, 3 allowed failures), Learn's timeline marks an endpoint **Degraded** (unhealthy) after the fourth failure in a row. That is about two minutes. Add the 30 second TTL, and a well-behaved client moves in about 2.5 minutes. Twenty minutes means something is still holding the old IP. Learn says clearly that Traffic Manager "cannot influence existing connections".
+The TTL is only the last step. With the default settings (30 second interval, 10 second timeout, 3 allowed failures), Learn's timeline marks an endpoint **Degraded** (unhealthy) after the fourth failure in a row. That is about two minutes.
+
+Add the 30 second TTL, and a well-behaved client moves in about 2.5 minutes. Twenty minutes means something is still holding the old IP. Learn says clearly that Traffic Manager "cannot influence existing connections".
 
 Three things can hold it, usually in this order of importance:
 
@@ -2427,7 +2463,9 @@ app.Use(async (ctx, next) =>
 
 **1. Root cause / core challenge**
 
-Traffic Manager never sees the student. It only sees the **recursive resolver** (the DNS server that asks for the student). Performance routing looks up the *source IP of the DNS query* in its table of internet delays, and that IP is the resolver's. Suppose a large ISP (internet provider) sends its DNS queries through resolvers in Europe. Then Traffic Manager correctly answers "West Europe is closest". It is closest to the resolver.
+Traffic Manager never sees the student. It only sees the **recursive resolver** (the DNS server that asks for the student). Performance routing looks up the *source IP of the DNS query* in its table of internet delays, and that IP is the resolver's.
+
+Suppose a large ISP (internet provider) sends its DNS queries through resolvers in Europe. Then Traffic Manager correctly answers "West Europe is closest". It is closest to the resolver.
 
 There is one way around this. If the resolver adds **EDNS Client Subnet (ECS)**, which carries part of the client's address, Traffic Manager also uses it for performance, geographic and subnet routing (FAQ, RFC 7871). These ISPs' resolvers clearly do not send it.
 
@@ -2574,9 +2612,13 @@ Choose a cheaper plan B, or none, when most traffic relies on caching, or the bu
 
 **1. Root cause / core challenge**
 
-Traffic Manager routes on **probe health, not on the state of the data**. With priority routing, Learn says the first *available* endpoint is always returned. It keeps probing a degraded (unhealthy) endpoint and "brings it back into rotation" as soon as the probe passes. So when the on-premises web server (IIS) answered 200 again, DNS started giving out the on-premises address again. Nobody decided to fail back. The probe did.
+Traffic Manager routes on **probe health, not on the state of the data**. With priority routing, Learn says the first *available* endpoint is always returned. It keeps probing a degraded (unhealthy) endpoint and "brings it back into rotation" as soon as the probe passes.
 
-The data layer was never told. Replication (copying data) went one way, from on-premises to Azure. During the outage, the Azure copy became writable and took two hours of orders. Nothing copied them back. Failback sent suppliers to a database that had stopped two hours earlier. Because of DNS TTLs and open connections, both sites took writes for a while. So the two copies became different in both directions.
+So when the on-premises web server (IIS) answered 200 again, DNS started giving out the on-premises address again. Nobody decided to fail back. The probe did.
+
+The data layer was never told. Replication (copying data) went one way, from on-premises to Azure. During the outage, the Azure copy became writable and took two hours of orders.
+
+Nothing copied them back. Failback sent suppliers to a database that had stopped two hours earlier. Because of DNS TTLs and open connections, both sites took writes for a while. So the two copies became different in both directions.
 
 ```mermaid
 sequenceDiagram
@@ -2650,7 +2692,9 @@ az network traffic-manager endpoint update -g rg-portal --profile-name tm-suppli
 
 **1. Root cause / core challenge**
 
-Each of the two tiers fails part of the requirements. **Premium (classic)** is the only tier with built-in **multi-region deployment**, but its VNet injection (placing the service inside your network) is the older and heavier model. **Premium v2** (GA November 2025) has simpler networking and more units. But Learn lists **multi-region deployment as not available** in the v2 tiers. So the real question is: one instance spread over regions, or one instance per region that you connect yourself?
+Each of the two tiers fails part of the requirements. **Premium (classic)** is the only tier with built-in **multi-region deployment**, but its VNet injection (placing the service inside your network) is the older and heavier model.
+
+**Premium v2** (GA November 2025) has simpler networking and more units. But Learn lists **multi-region deployment as not available** in the v2 tiers. So the real question is: one instance spread over regions, or one instance per region that you connect yourself?
 
 Facts that shape the answer, from Learn's tier comparison and v2 overview:
 
@@ -2731,7 +2775,9 @@ Then accept internal mode with your own routing between regions, and a control p
 
 **1. Root cause / core challenge**
 
-Standard v2 allows at most **10 units** (Learn). When they are full, Learn says API Management does not slow callers down gently. It behaves "like an overloaded web server": requests wait in a queue, delay grows, connections drop and requests time out. The service limits page adds that protection of gateway capacity can also return 429s. So the 900 ms is waiting inside the gateway. You have only two options left: **less work per request** and **fewer requests reaching it**.
+Standard v2 allows at most **10 units** (Learn). When they are full, Learn says API Management does not slow callers down gently. It behaves "like an overloaded web server": requests wait in a queue, delay grows, connections drop and requests time out.
+
+The service limits page adds that protection of gateway capacity can also return 429s. So the 900 ms is waiting inside the gateway. You have only two options left: **less work per request** and **fewer requests reaching it**.
 
 Gateway CPU does not depend only on the number of requests. Learn lists the causes: complex transformation policies, TLS handshakes on new connections, large bodies, and **slow backends**, because slow responses hold resources longer.
 
@@ -2879,7 +2925,9 @@ ApiManagementGatewayLogs
 
 **1. Root cause / core challenge**
 
-Classic Premium with several regions copies **only the gateway**. Learn says clearly that the management plane (the part where you change settings) and the developer portal stay in the primary region, where you first deployed. If the primary region goes down, both are unavailable. Secondary regions "continue to serve API requests by using the most recent gateway configuration".
+Classic Premium with several regions copies **only the gateway**. Learn says clearly that the management plane (the part where you change settings) and the developer portal stay in the primary region, where you first deployed.
+
+If the primary region goes down, both are unavailable. Secondary regions "continue to serve API requests by using the most recent gateway configuration".
 
 Each task in the scenario is a change through the management plane: publish a policy, create a new key, add a user or subscription. So the platform worked as documented. The design wrongly treated "the gateway is up" as "the service is up".
 
@@ -3039,7 +3087,9 @@ az network application-gateway waf-policy custom-rule match-condition add -g rg-
 
 **1. Root cause / core challenge**
 
-This is a decision about the cost of owning something, not a fault. API Management mainly helps you **manage the users of your APIs**: products, subscriptions, limits per user, a developer portal, versions and revisions, and shared policies over many backends. A small team with one codebase and its own clients may need none of that yet. It would pay a fixed unit cost, add a hop and learn a new service to run.
+This is a decision about the cost of owning something, not a fault. API Management mainly helps you **manage the users of your APIs**: products, subscriptions, limits per user, a developer portal, versions and revisions, and shared policies over many backends.
+
+A small team with one codebase and its own clients may need none of that yet. It would pay a fixed unit cost, add a hop and learn a new service to run.
 
 But "Front Door plus middleware already does it" hides two gaps that you should check:
 
@@ -3274,7 +3324,9 @@ data:
 
 **1. Root cause / core challenge**
 
-The 70 ms is a **hairpin** (a detour out and back): partner, then the cloud gateway, then ExpressRoute (private line to Azure) to the data centre, then back the same way. Learn describes exactly this trade-off. Keeping every gateway in Azure is simple to run, but costs delay, compliance and data transfer. A self-hosted gateway next to the backends removes the detour.
+The 70 ms is a **hairpin** (a detour out and back): partner, then the cloud gateway, then ExpressRoute (private line to Azure) to the data centre, then back the same way. Learn describes exactly this trade-off.
+
+Keeping every gateway in Azure is simple to run, but costs delay, compliance and data transfer. A self-hosted gateway next to the backends removes the detour.
 
 The price is ownership. The self-hosted gateway is Microsoft's container running on **your** platform. Learn's support policy makes the customer responsible for:
 
@@ -3283,7 +3335,9 @@ The price is ownership. The self-hosted gateway is Microsoft's container running
 - the **gateway SLA**: capacity, scaling and uptime;
 - diagnostics.
 
-Keeping the gateway up to date is a **shared** job. Microsoft owns the configuration endpoint and the container image. The feature exists only in the **Developer** and **Premium (classic)** tiers. The pricing page lists it as not available in all v2 tiers. On Premium it costs extra. Developer is free but allows only one replica per deployment, so it is not for production.
+Keeping the gateway up to date is a **shared** job. Microsoft owns the configuration endpoint and the container image. The feature exists only in the **Developer** and **Premium (classic)** tiers.
+
+The pricing page lists it as not available in all v2 tiers. On Premium it costs extra. Developer is free but allows only one replica per deployment, so it is not for production.
 
 Before you decide, prove where the 70 ms comes from:
 
@@ -3314,7 +3368,9 @@ flowchart LR
 
 **2. Production architectural fix**
 
-My answer is **yes, when partners can reach the data centre directly** (an extranet, private lines or the bank's DMZ, the protected outer network) **and the 70 ms breaks a partner SLO** (speed promise). One argument settles most of the risk debate: the backends already live in that data centre. A gateway there fails when they fail, so it adds little new availability risk.
+My answer is **yes, when partners can reach the data centre directly** (an extranet, private lines or the bank's DMZ, the protected outer network) **and the 70 ms breaks a partner SLO** (speed promise). One argument settles most of the risk debate: the backends already live in that data centre.
+
+A gateway there fails when they fail, so it adds little new availability risk.
 
 1. **Run it as a production system.**
    - Learn's production minimum is **three replicas**, spread over zones or racks, with pod disruption budgets.
@@ -3451,9 +3507,13 @@ ApiManagementGatewayLogs
 
 **1. Root cause / core challenge**
 
-The fare engine survives because of a cache that the platform only treats as **best effort** (no promise). Learn says the built-in cache can lose data at any time. In the **classic tiers**, its contents are not kept across service updates, and an update empties it step by step, up to **50% at a time**. Learn also says all units in a region share the built-in cache. So scale-out alone should not empty it. You need to prove which event does: a platform update, a scale action or a redeploy onto a new instance.
+The fare engine survives because of a cache that the platform only treats as **best effort** (no promise). Learn says the built-in cache can lose data at any time. In the **classic tiers**, its contents are not kept across service updates, and an update empties it step by step, up to **50% at a time**.
 
-Whatever the cause, the next effect is a **stampede** (everyone hits the backend at once). Every miss is sent on immediately. Learn documents no joining of identical requests in `cache-lookup`. Learn's own advice is to put a rate limit straight after any cache lookup, in case the cache is not available. Here that protection is missing.
+Learn also says all units in a region share the built-in cache. So scale-out alone should not empty it. You need to prove which event does: a platform update, a scale action or a redeploy onto a new instance.
+
+Whatever the cause, the next effect is a **stampede** (everyone hits the backend at once). Every miss is sent on immediately. Learn documents no joining of identical requests in `cache-lookup`.
+
+Learn's own advice is to put a rate limit straight after any cache lookup, in case the cache is not available. Here that protection is missing.
 
 How to prove it: chart the hit ratio per minute and compare it with scale, update and deployment events in the activity log.
 
@@ -3612,7 +3672,9 @@ ApiManagementGatewayLogs
 
 **1. Root cause / core challenge**
 
-Only Premium (classic) supports several regions, and there the **rate limit counters are kept in each regional gateway**. Learn says clearly: `rate-limit` and `rate-limit-by-key` count calls separately at each regional gateway and do not add them up for the instance. So each region gives its own 1,000. By default, each caller goes to the gateway with the lowest delay. A partner with workers on three continents, or who spreads load on purpose, gets 3 × 1,000 ≈ 3,000 before any gateway says 429.
+Only Premium (classic) supports several regions, and there the **rate limit counters are kept in each regional gateway**. Learn says clearly: `rate-limit` and `rate-limit-by-key` count calls separately at each regional gateway and do not add them up for the instance.
+
+So each region gives its own 1,000. By default, each caller goes to the gateway with the lowest delay. A partner with workers on three continents, or who spreads load on purpose, gets 3 × 1,000 ≈ 3,000 before any gateway says 429.
 
 Two more facts shape the fix:
 
@@ -3687,7 +3749,9 @@ An IP address describes a network path, not a person. So the same key fails in b
 - **Blocking good users.** CGNAT (carrier-grade NAT) lets thousands of phone users share one public IPv4 address. Fifty thousand fans behind a few IPs quickly pass any per-IP limit sized for one person.
 - **Missing bad users.** Residential proxy networks send each request through a different home's IP, so every IP stays under the limit.
 
-Learn's throttling guide says the same: per-IP keys assume each user has their own address, and NAT breaks that. There is also a hidden trap. `context.Request.IpAddress` is the machine directly connected to you. If API Management sits behind Front Door, that is the edge, not the fan, unless you read the client IP header. That header can only be trusted if the origin only accepts your profile ([Q155](#sa-m04/h-q155-locking-an-app-service-origin-to-one-front-door-profile)).
+Learn's throttling guide says the same: per-IP keys assume each user has their own address, and NAT breaks that. There is also a hidden trap. `context.Request.IpAddress` is the machine directly connected to you.
+
+If API Management sits behind Front Door, that is the edge, not the fan, unless you read the client IP header. That header can only be trusted if the origin only accepts your profile ([Q155](#sa-m04/h-q155-locking-an-app-service-origin-to-one-front-door-profile)).
 
 How to prove it:
 
@@ -3895,7 +3959,9 @@ How to prove it: from `ApiManagementGatewayLogs`, chart `RequestSize` percentile
    - Learn's FAQ says Front Door WAF does not decompress compressed bodies. So the gateway's decompressed check is the one that counts.
    - Add tests that send bodies that are too large and too deep, and alert on `RequestSize` p99.
 
-**Delay added.** The `Content-Length` check is almost free. Schema validation must read and parse the body. Learn says throughput falls as the schema and body grow, and schema size matters more. Schemas of several megabytes can cause timeouts. Checking size first keeps the parsing limited. Load test with bodies like real ones before you switch to prevent.
+**Delay added.** The `Content-Length` check is almost free. Schema validation must read and parse the body. Learn says throughput falls as the schema and body grow, and schema size matters more.
+
+Schemas of several megabytes can cause timeouts. Checking size first keeps the parsing limited. Load test with bodies like real ones before you switch to prevent.
 
 **3. Key trade-offs**
 
@@ -3928,7 +3994,9 @@ The two features do different jobs:
 - **A revision** is a change to the *same* API on the *same* URL. Learn says the current revision serves every request that does not name a revision with `;rev=n`. So making a revision current switches every caller at once. Callers cannot choose, and there is no gradual release.
 - **A version** is a separate API resource in a **version set**, chosen by path, header or query string. An old app keeps calling v1 while new apps call v2.
 
-Learn's advice is clear: use versions for breaking changes (changes that break old clients) and revisions for small, safe changes. The "bug fix" changed the contract: a renamed field, a changed type, a new enum value (a new option in a fixed list), or a field that can now be empty. The old app reads responses strictly and rejected it. The newer app was built with the new shape, so it passed testing.
+Learn's advice is clear: use versions for breaking changes (changes that break old clients) and revisions for small, safe changes. The "bug fix" changed the contract: a renamed field, a changed type, a new enum value (a new option in a fixed list), or a field that can now be empty.
+
+The old app reads responses strictly and rejected it. The newer app was built with the new shape, so it passed testing.
 
 How to prove it:
 

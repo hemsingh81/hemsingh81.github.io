@@ -56,7 +56,9 @@ This incident shows what one change to a message can do to readers.
 
 **Year 4. Tuesday, 02:04. QuickCart is handling about 300,000 orders a day.**
 
-The Checkout team has a clean-up ticket that has waited for months: *"`OrderPlaced.totalAmount` is a confusing name. Rename to `orderTotal`. Also store money as integer minor units (cents), like PayGate does."* It is a good idea. Tarun's team does it properly in their own code. They write tests, get two approvals and release with the nightly deploy.
+The Checkout team has a clean-up ticket that has waited for months: *"`OrderPlaced.totalAmount` is a confusing name. Rename to `orderTotal`. Also store money as integer minor units (cents), like PayGate does."* It is a good idea.
+
+Tarun's team does it properly in their own code. They write tests, get two approvals and release with the nightly deploy.
 
 Nobody asks who else reads `OrderPlaced`.
 
@@ -188,7 +190,9 @@ QuickCart now puts this information on every message:
 
 > **Watch out!** Correlation ID and message ID are different. A retried send must keep the **same message ID** (so duplicates can be found) and the **same correlation ID**. A *new* message caused by this one gets a **new** message ID, the **same** correlation ID, and a causation ID that points back.
 
-**What a consumer could have decided at 02:05 without opening the box.** With today's envelope, the bad message would carry `message-type = quickcart.orders.OrderPlaced`, correlation ID `QC-20418` and a `schema-version`. If Checkout had raised the version to 2, a consumer that only knew v1 could have set aside every v2 message as "unknown version" before touching money. If Checkout had forgotten to raise it, the envelope would be wrong, and only checks on the data would catch it. The envelope is only as honest as the producer that writes it.
+**What a consumer could have decided at 02:05 without opening the box.** With today's envelope, the bad message would carry `message-type = quickcart.orders.OrderPlaced`, correlation ID `QC-20418` and a `schema-version`. If Checkout had raised the version to 2, a consumer that only knew v1 could have set aside every v2 message as "unknown version" before touching money.
+
+If Checkout had forgotten to raise it, the envelope would be wrong, and only checks on the data would catch it. The envelope is only as honest as the producer that writes it.
 
 > **Boundary check:** headers describe the message. They are not a second place for data. Keep them small and stable. Brokers limit total header size, and every bridge or SDK may change their types. Business data goes in the body.
 
@@ -208,7 +212,9 @@ QuickCart now puts this information on every message:
 | **Full** | Both directions | Any order | Add or remove an **optional** field with a default |
 | **None** | No promise | Everyone at once (a "big bang") | Anything. Avoid. |
 
-Kafka and Event Hubs add a hidden problem: **time**. Messages are replayed. So "old messages" does not only mean "messages from before yesterday's deploy". It means **every message still inside the retention window**. If you keep 30 days, your consumers must read 30 days of history. If you keep 7 years (as QuickCart's analytics archive does), your schema must remember 7 years.
+Kafka and Event Hubs add a hidden problem: **time**. Messages are replayed. So "old messages" does not only mean "messages from before yesterday's deploy".
+
+It means **every message still inside the retention window**. If you keep 30 days, your consumers must read 30 days of history. If you keep 7 years (as QuickCart's analytics archive does), your schema must remember 7 years.
 
 **The everyday example:** a new edition of a cookbook.
 
@@ -305,7 +311,9 @@ A tolerant consumer:
 
 > **Watch out!** "Tolerant" does not mean "accept anything". Be tolerant about things you *do not* use. For fields you *do* use, be strict and fail loudly. Payments was right to throw an error. Fraud scoring €0 orders without complaint was the disaster.
 
-**The crisis again, with tolerant readers.** Loyalty and Fraud read `decimal? TotalAmount` and reject a message with no amount, like Payments. At 02:06 three DLQ alerts fire instead of one, and no customer gets zero points. Shipping never reads the amount and carries on. The bad deploy is the same, but every failure is loud and can be recovered.
+**The crisis again, with tolerant readers.** Loyalty and Fraud read `decimal? TotalAmount` and reject a message with no amount, like Payments. At 02:06 three DLQ alerts fire instead of one, and no customer gets zero points.
+
+Shipping never reads the amount and carries on. The bad deploy is the same, but every failure is loud and can be recovered.
 
 > **Boundary check:** tolerance hides change as well as surviving it. A consumer that ignores unknown fields will not notice a new `pricesIncludeTax` field that changes what the old `totalAmount` means. So a tolerant reader needs a partner: a person who reads the change log and the AsyncAPI (a file that describes your messages) differences.
 
@@ -356,7 +364,9 @@ A simple rule for QuickCart:
 - **Kafka and Event Hubs streams** (clickstream, inventory, the analytics archive): **Avro with a schema registry from day one**. Adding a registry to a live topic later is painful.
 - **Service Bus and RabbitMQ commands and events**: **JSON with a clear version header**, plus a shared contracts package and contract tests. These brokers have no built-in registry.
 
-**What it costs per message.** QuickCart's `OrderPlaced` is about 120 bytes as JSON. As Avro with a registry, the same fields take about a third of that, plus a few bytes of schema ID (illustrative). At 300,000 orders a day the difference does not matter. At clickstream volumes, it is real money in storage and network.
+**What it costs per message.** QuickCart's `OrderPlaced` is about 120 bytes as JSON. As Avro with a registry, the same fields take about a third of that, plus a few bytes of schema ID (illustrative).
+
+At 300,000 orders a day the difference does not matter. At clickstream volumes, it is real money in storage and network.
 
 > **Boundary check:** a binary format with a registry protects only producers that use the serializer (the code that turns objects into bytes). A script that writes raw bytes to the topic, or a bridge that copies messages without the schema ID, skips every check.
 
@@ -367,7 +377,9 @@ A simple rule for QuickCart:
 
 ### Schema registries: a bouncer at the door
 
-A schema registry is like a guard at a club door. It is a small service that stores every version of every schema. It checks new ones against a **compatibility rule** before letting them in. With a registry, Tarun's deploy would have failed **at publish time** (really, at build time in CI, the automated build and test system). The message would say something like *"field `totalAmount` removed: not backward compatible"*. It would not fail at 02:05 in fourteen consumers.
+A schema registry is like a guard at a club door. It is a small service that stores every version of every schema. It checks new ones against a **compatibility rule** before letting them in.
+
+With a registry, Tarun's deploy would have failed **at publish time** (really, at build time in CI, the automated build and test system). The message would say something like *"field `totalAmount` removed: not backward compatible"*. It would not fail at 02:05 in fourteen consumers.
 
 How it works:
 
@@ -1066,9 +1078,13 @@ await pact.ExpectsToReceive("an OrderPlaced event")
 
 Then do the slow-dependency test, which finds more bugs than all the others. Make PayGate's fake answer after **30 seconds**. Do Service Bus locks expire? Does the Kafka group rebalance? Is anyone charged twice?
 
-**Load test.** Azure Load Testing runs JMeter or Locust scripts against the web entry points (checkout, inventory APIs). Watch **end-to-end delay percentiles and lag stability**, not average speed. QuickCart's standard is **peak × 2 for one hour**, then a **24-hour soak** (long run) at normal load. The soak finds connection leaks, slowly growing memory and expiring certificates.
+**Load test.** Azure Load Testing runs JMeter or Locust scripts against the web entry points (checkout, inventory APIs). Watch **end-to-end delay percentiles and lag stability**, not average speed. QuickCart's standard is **peak × 2 for one hour**, then a **24-hour soak** (long run) at normal load.
 
-**End-to-end test with a correlation ID.** Place a fake order with a known correlation ID in staging (the test environment). Then ask each later system, with a time limit, "Does Shipping have a label for `QC-SYN-…`?". The same fake order runs **every 5 minutes in production** as a canary (early warning). It is the first thing to fail when a contract breaks.
+The soak finds connection leaks, slowly growing memory and expiring certificates.
+
+**End-to-end test with a correlation ID.** Place a fake order with a known correlation ID in staging (the test environment). Then ask each later system, with a time limit, "Does Shipping have a label for `QC-SYN-…`?".
+
+The same fake order runs **every 5 minutes in production** as a canary (early warning). It is the first thing to fail when a contract breaks.
 
 ### 8. The NorthStar migration: RabbitMQ to Service Bus
 
@@ -1220,7 +1236,9 @@ public sealed class RabbitToServiceBusBridge(IConnection rabbit, ServiceBusSende
 
 > **Watch out!** Duplicate detection only remembers IDs for the **detection window** you set on the topic. Set it longer than your worst realistic bridge outage. If the bridge is down longer than the window, it can create real duplicates when it catches up. Your idempotent consumers are the real safety net. Duplicate detection is the first defence.
 
-**Shadow consumers.** The new Service Bus consumers for label requests run all the logic. They call the carrier's (delivery company's) label API in **sandbox mode** (a test mode), build the label, and write `(MessageId, ResultHash, CarrierRef)` into a `shadow_results` table. They print nothing and do not update any shipment. Every hour, a comparison job matches `shadow_results` with the old system's results.
+**Shadow consumers.** The new Service Bus consumers for label requests run all the logic. They call the carrier's (delivery company's) label API in **sandbox mode** (a test mode), build the label, and write `(MessageId, ResultHash, CarrierRef)` into a `shadow_results` table.
+
+They print nothing and do not update any shipment. Every hour, a comparison job matches `shadow_results` with the old system's results.
 
 **Week 4's differences:** 0.3% of messages differ. Three bugs, all found before going live:
 
@@ -1262,7 +1280,9 @@ Order of switching, least important first:
 | 4 | Stock movements | Can be checked against the warehouse count |
 | 5 | **Customs and payment-on-delivery** | **Last. Money and law.** |
 
-Each type goes **5% for two days → 50% for three days → 100% for one week**. The next type starts its 5% step when the one before reaches 100%. So the types overlap, and all five are at 100% in about five weeks (5 days × 4 staggered starts + 12 days for the last type), inside the six-week phase. Between steps, someone reads the **verification report** (checks that both sides match):
+Each type goes **5% for two days → 50% for three days → 100% for one week**. The next type starts its 5% step when the one before reaches 100%. So the types overlap, and all five are at 100% in about five weeks (5 days × 4 staggered starts + 12 days for the last type), inside the six-week phase.
+
+Between steps, someone reads the **verification report** (checks that both sides match):
 
 - **Counts.** Messages per type per hour: Rabbit publishes (from bridge/producer metrics) against Service Bus `IncomingMessages` per queue or topic. They must match, except for messages still on the way.
 - **ID checksums.** Each hour, both sides write the sorted list of message IDs they handled. A job compares a hash of each list. If they differ, it finds the exact IDs that differ.

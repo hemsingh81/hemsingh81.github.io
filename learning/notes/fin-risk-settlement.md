@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A trade has two dangerous moments. The first is the **microsecond before the order leaves your company**. Once it reaches a market, it can fill, and a fill is a duty you cannot take back. The second is the **day after the trade**, when shares and cash must really change hands. Between them, the market has its own safety belts. These can stop trading in one stock, or in everything, while your order is half done.
+A trade has two dangerous moments. The first is the **microsecond before the order leaves your company**. Once it reaches a market, it can fill, and a fill is a duty you cannot take back.
+
+The second is the **day after the trade**, when shares and cash must really change hands. Between them, the market has its own safety belts. These can stop trading in one stock, or in everything, while your order is half done.
 
 This chapter covers all three:
 
@@ -68,13 +70,21 @@ This section shows several failures: a setting that stayed on, a sharp price jum
 
 ### Year 3, month 6, Thursday 10:12: one sticky toggle
 
-It is 10:36. The desk head stands behind a junior trader's chair. He points at a number on the EMS screen that keeps going up: 90,000 shares, 94,000, 99,000. "Stop it," he says. The trader is already clicking. There is no single button that stops it. There is only a list of child orders (small pieces) at three venues, and each must be cancelled by hand.
+It is 10:36. The desk head stands behind a junior trader's chair. He points at a number on the EMS screen that keeps going up: 90,000 shares, 94,000, 99,000.
+
+"Stop it," he says. The trader is already clicking. There is no single button that stops it.
+
+There is only a list of child orders (small pieces) at three venues, and each must be cancelled by hand.
 
 It will take eleven and a half minutes. To see how a 1,000-share order got this far, go back twenty-four minutes.
 
 ApexWealth & Trade has been trading for six months. Retail customers trade US and Indian shares from the app. Smita Chandran's asset management desk sends fund trades through the same platform as **block** orders (large orders split between accounts afterwards).
 
-At 10:12:04, a junior execution trader on Smita's desk enters a normal order. It is for the **Apex Balanced Growth Fund**: buy **1,000** shares of **Lumora Health (LUMORA)**, last traded at **$50.00**. The new order screen has a switch for the quantity unit, **Shares** or **Thousands**, because the same screen also books bonds. The switch remembers its last setting, and his last order was a bond. He types `1,000`. The order that leaves is for **1,000,000 shares**. It is a VWAP algorithm order (software buys it in pieces, aiming at the average price of the day).
+At 10:12:04, a junior execution trader on Smita's desk enters a normal order. It is for the **Apex Balanced Growth Fund**: buy **1,000** shares of **Lumora Health (LUMORA)**, last traded at **$50.00**. The new order screen has a switch for the quantity unit, **Shares** or **Thousands**, because the same screen also books bonds.
+
+The switch remembers its last setting, and his last order was a bond. He types `1,000`. The order that leaves is for **1,000,000 shares**.
+
+It is a VWAP algorithm order (software buys it in pieces, aiming at the average price of the day).
 
 What the platform checked:
 
@@ -117,9 +127,13 @@ sequenceDiagram
 
 ### 10:30:15: the pause in the middle of an order
 
-LUMORA is a Tier 2 stock in the LULD plan (the group of smaller stocks). Its band is 10% above and below a $50.00 reference price. So trades can happen only between **$45.00 and $55.00**. Her order got 60 shares at an average of $54.97. The other 130 waited at the band. At 10:30:00.180, LUMORA entered a **Limit State** (the price is stuck at the band). 15 seconds later the listing exchange declared a **5-minute trading pause**.
+LUMORA is a Tier 2 stock in the LULD plan (the group of smaller stocks). Its band is 10% above and below a $50.00 reference price. So trades can happen only between **$45.00 and $55.00**.
 
-ApexWealth's OMS had never seen a pause in the middle of an order. Its 30-second "no response" timer ran out. It marked the order **Done** and released the unused reservation. Her app showed $6,701.80 free, and she spent $6,600.00 on another stock. At 10:35:40, LUMORA reopened through an auction at **$58.40**. The executing broker filled the other 130 shares, as its rules said it would.
+Her order got 60 shares at an average of $54.97. The other 130 waited at the band. At 10:30:00.180, LUMORA entered a **Limit State** (the price is stuck at the band). 15 seconds later the listing exchange declared a **5-minute trading pause**.
+
+ApexWealth's OMS had never seen a pause in the middle of an order. Its 30-second "no response" timer ran out. It marked the order **Done** and released the unused reservation.
+
+Her app showed $6,701.80 free, and she spent $6,600.00 on another stock. At 10:35:40, LUMORA reopened through an auction at **$58.40**. The executing broker filled the other 130 shares, as its rules said it would.
 
 | Item | Amount |
 |---|---|
@@ -135,15 +149,27 @@ By the close of the day, **312 retail accounts** were below zero, by **$412,600*
 
 <details><summary>Answer</summary>
 
-No. Her free buying power during the pause is $10,000.00 − $9,503.80 = $496.20, so the $6,600.00 purchase is rejected. But the reservation still holds only $6,205.60 for the other 130 shares, and they fill at $58.40 for $7,592.00. Her cash ends at $10,000.00 − $3,298.20 − $7,592.00 = **−$890.20**. Keeping the reservation stops the second spend. Only a worst price on the order stops the first one from spending too much. The design needs both.
+No. Her free buying power during the pause is $10,000.00 − $9,503.80 = $496.20, so the $6,600.00 purchase is rejected. But the reservation still holds only $6,205.60 for the other 130 shares, and they fill at $58.40 for $7,592.00.
+
+Her cash ends at $10,000.00 − $3,298.20 − $7,592.00 = **−$890.20**. Keeping the reservation stops the second spend. Only a worst price on the order stops the first one from spending too much. The design needs both.
 
 </details>
 
-After the pause, the wrong-size algorithm was "behind" its VWAP plan. So it caught up, buying 151,600 more shares at an average of $58.71 between 10:35:40 and 10:47:10. A desk head saw it at 10:36. But to stop one parent order (the large order), someone had to cancel child orders by hand in the EMS. It took **11 minutes 30 seconds**. In total the order bought **238,000 shares for $13,227,348.00**. The fund wanted 1,000. The other 237,000 went to ApexWealth's error account. LUMORA closed at $57.10, a **gain** on paper of about $355,000. Damodar Pai, the Chief Risk Officer, will not call it good news: "We held $13 million of a stock nobody wanted. There was also $50 million of unchecked buying behind it. The direction of the price was luck." At 13:00 the clearing firm made an **intraday margin call of $4.2 million** (it asked for more money the same day). The reason was that so much was in one stock.
+After the pause, the wrong-size algorithm was "behind" its VWAP plan. So it caught up, buying 151,600 more shares at an average of $58.71 between 10:35:40 and 10:47:10. A desk head saw it at 10:36.
+
+But to stop one parent order (the large order), someone had to cancel child orders by hand in the EMS. It took **11 minutes 30 seconds**. In total the order bought **238,000 shares for $13,227,348.00**.
+
+The fund wanted 1,000. The other 237,000 went to ApexWealth's error account. LUMORA closed at $57.10, a **gain** on paper of about $355,000.
+
+Damodar Pai, the Chief Risk Officer, will not call it good news: "We held $13 million of a stock nobody wanted. There was also $50 million of unchecked buying behind it. The direction of the price was luck." At 13:00 the clearing firm made an **intraday margin call of $4.2 million** (it asked for more money the same day).
+
+The reason was that so much was in one stock.
 
 ### 21:00: the affirmations that never came
 
-To settle well on T+1, US institutional trades must be **allocated, confirmed and affirmed on the trade date**. The industry measures affirmation at **9 p.m. ET**. Smita's desk spent the evening sorting out the fat-finger block. So allocations for **47 other blocks** went out at 22:40. On Friday morning, Venkatesh Gowda's operations team finds **19 settlement fails** worth **$31.6 million**.
+To settle well on T+1, US institutional trades must be **allocated, confirmed and affirmed on the trade date**. The industry measures affirmation at **9 p.m. ET**.
+
+Smita's desk spent the evening sorting out the fat-finger block. So allocations for **47 other blocks** went out at 22:40. On Friday morning, Venkatesh Gowda's operations team finds **19 settlement fails** worth **$31.6 million**.
 
 ```mermaid
 pie title The 19 settlement fails on T+1, by root cause
@@ -180,7 +206,9 @@ timeline
 
 Damodar opens the review before anyone else can speak: "The trader typed what the screen asked for. The customer spent money the app said she had. Operations did the most urgent thing first. The system let every one of them down, so we're fixing the system."
 
-You have been ApexWealth's principal architect for three weeks. Sudha Kelkar, head of compliance, sets the question for the quarter: "Which controls would we show the SEC as our Rule 15c3-5 controls? And which of them fired yesterday?" The answer is one. It was a credit limit set 10 times higher than it should have been, since the fund's whole daily limit should have been $25 million. The findings:
+You have been ApexWealth's principal architect for three weeks. Sudha Kelkar, head of compliance, sets the question for the quarter: "Which controls would we show the SEC as our Rule 15c3-5 controls? And which of them fired yesterday?" The answer is one.
+
+It was a credit limit set 10 times higher than it should have been, since the fund's whole daily limit should have been $25 million. The findings:
 
 1. **No controls for wrong orders:** no size, value or volume collars.
 2. **Credit limits that did not limit,** with no end date on "temporary" values.
@@ -216,9 +244,13 @@ Before 2010, some brokers gave clients "unfiltered" access. Orders went to excha
 
 The firm must also review its controls regularly; check the rule text for the review and certification duties. A June 2026 SEC proposal would also change 15c3-5, according to one law firm's summary, so check the current rules.
 
-The case that made the rule famous is **Knight Capital, 1 August 2012**. In 45 minutes its router sent more than 4 million orders while trying to fill 212 customer orders. It traded more than 397 million shares and lost more than $460 million. In October 2013, the SEC brought its first Market Access Rule case, against this firm, with a $12 million fine.
+The case that made the rule famous is **Knight Capital, 1 August 2012**. In 45 minutes its router sent more than 4 million orders while trying to fill 212 customer orders. It traded more than 397 million shares and lost more than $460 million.
 
-ApexWealth sends most orders through **executing brokers**, which run their own 15c3-5 controls. It also runs an **internal crossing engine**. Which firm must run which control is a legal question for Sudha's team. Her rule is simple. ApexWealth runs the full set itself, as the first and fastest layer. It treats the brokers' checks as a second safety net.
+In October 2013, the SEC brought its first Market Access Rule case, against this firm, with a $12 million fine.
+
+ApexWealth sends most orders through **executing brokers**, which run their own 15c3-5 controls. It also runs an **internal crossing engine**. Which firm must run which control is a legal question for Sudha's team.
+
+Her rule is simple. ApexWealth runs the full set itself, as the first and fastest layer. It treats the brokers' checks as a second safety net.
 
 > **Boundary check:** the rule says **which** controls must exist, not the numbers in them. A credit limit of $250,000,000 for a client who really needs $25,000,000 has "a pre-set limit" but does not protect anything. Also, an executing broker's controls do not remove ApexWealth's own duties for orders it sends or matches internally.
 
@@ -233,7 +265,9 @@ ApexWealth sends most orders through **executing brokers**, which run their own 
 
 A **fat-finger** error is a typing mistake, such as an extra zero or the wrong unit. The protection is a **collar**: a band around "normal". An order outside the band is rejected or held for approval.
 
-**Everyday example:** a bank cashier knows that a customer usually takes out ₹5,000. When the slip says ₹50,00,000, she politely asks "Are you sure?" Usually it is a writing mistake. The example is not exact in one way: the cashier has a minute to ask. The risk engine has only microseconds. So "are you sure?" becomes a clear reject, or a hold for a named approver.
+**Everyday example:** a bank cashier knows that a customer usually takes out ₹5,000. When the slip says ₹50,00,000, she politely asks "Are you sure?" Usually it is a writing mistake. The example is not exact in one way: the cashier has a minute to ask.
+
+The risk engine has only microseconds. So "are you sure?" becomes a clear reject, or a hold for a named approver.
 
 **Price collars** compare a limit price with a reference price: the best offer for a buy, the best bid for a sell. ApexWealth's illustrative bands:
 
@@ -243,7 +277,9 @@ A **fat-finger** error is a typing mistake, such as an extra zero or the wrong u
 | $1.00 to $10.00 | 10% | 7% |
 | Above $10.00 | 5% | 3% |
 
-A buy limit of $90.00 when the offer is $50.02 is almost certainly a typing mistake, and it is rejected. Ambika Sawant, the quant (a maths specialist), wants bands that change with how much each stock usually moves. That is fine, if they are calculated away from the hot path (the fast order route) and published as simple numbers.
+A buy limit of $90.00 when the offer is $50.02 is almost certainly a typing mistake, and it is rejected. Ambika Sawant, the quant (a maths specialist), wants bands that change with how much each stock usually moves.
+
+That is fine, if they are calculated away from the hot path (the fast order route) and published as simple numbers.
 
 Collars on **size**, **notional** (price × quantity) and **volume** (a percentage of average daily volume, ADV) would each have stopped the fat finger:
 
@@ -255,7 +291,9 @@ Collars on **size**, **notional** (price × quantity) and **volume** (a percenta
 | Unusual for this client | 20 × the 90-day median of $48,000 = $960,000 | $50,000,000 | Hold for approval |
 | Per-client daily credit threshold | $25,000,000 | $50,000,000 | Reject |
 
-You need several collars because each one misses different things. A size collar ignores price. A notional collar catches a correct quantity at a wrong price. An ADV collar catches an order that is small in dollars but very large for a thinly traded stock. **Duplicate checks** (same account, symbol, side, quantity and price within a second) usually hold the order, not reject it, and they never block cancels.
+You need several collars because each one misses different things. A size collar ignores price. A notional collar catches a correct quantity at a wrong price.
+
+An ADV collar catches an order that is small in dollars but very large for a thinly traded stock. **Duplicate checks** (same account, symbol, side, quantity and price within a second) usually hold the order, not reject it, and they never block cancels.
 
 > **Watch out!** A collar needs a **fresh** reference price. A collar based on a price that is 4 seconds old (the [Chapter 7](#fin-trading-anatomy) problem) protects the wrong number. When market data is old, reject orders that need a reference price.
 
@@ -271,7 +309,9 @@ You need several collars because each one misses different things. A size collar
 
 <details><summary>Answer</summary>
 
-The collars for single orders do not stop him. 100,000 shares is not above the 100,000 limit. $5,000,000 is not above $5,000,000. 100,000 is under 10% of ADV. "Unusual for this client" ($5,000,000 against $960,000) holds **each** order for approval. The $25,000,000 daily credit limit rejects the sixth. That is why you need limits on the running total as well as on each order. It is also why held orders go to a person who can see all ten.
+The collars for single orders do not stop him. 100,000 shares is not above the 100,000 limit. $5,000,000 is not above $5,000,000. 100,000 is under 10% of ADV. "Unusual for this client" ($5,000,000 against $960,000) holds **each** order for approval.
+
+The $25,000,000 daily credit limit rejects the sixth. That is why you need limits on the running total as well as on each order. It is also why held orders go to a person who can see all ten.
 
 </details>
 
@@ -297,7 +337,9 @@ With the new design, the worst case is known before the order leaves. If LUMORA 
 
 > **Aha!** Buying power is a **reservation system**, like airline seats. The seat is held from the time of booking. It is released only when the airline confirms that you boarded (a fill) or cancelled (the venue's cancel). It is never released because your own timer ran out.
 
-Cash accounts have one more detail. Buying with money from a sale that has not settled, and then selling the new shares before paying for them, can break Regulation T. This is called a "good faith" or "free-riding" violation. T+1 makes the time window shorter but does not remove the rule. Check the current rules before you code it.
+Cash accounts have one more detail. Buying with money from a sale that has not settled, and then selling the new shares before paying for them, can break Regulation T. This is called a "good faith" or "free-riding" violation.
+
+T+1 makes the time window shorter but does not remove the rule. Check the current rules before you code it.
 
 > **Boundary check:** buying power is only reliable if one place writes it. If the app, the withdrawal service and the risk engine each subtract from their own copy, two of them can spend the same dollar. It also cannot protect you from money that does not really exist. An ACH (US bank transfer) deposit that you allow before it settles can be returned days later.
 
@@ -311,9 +353,13 @@ Cash accounts have one more detail. Buying with money from a sale that has not s
 
 **In plain English:** margin means borrowing from the broker to buy more, with the shares as security. If the shares fall far enough, the broker asks for more money, or sells them.
 
-**Everyday example:** a home loan with an extra rule. The bank lends against the house. If house prices fall far enough, it asks you to pay more **this week**, or it sells the house. The example is not exact in one way: house prices move month by month. A stock can jump 18% in 50 milliseconds, straight past the point where a margin call could have been made in time.
+**Everyday example:** a home loan with an extra rule. The bank lends against the house. If house prices fall far enough, it asks you to pay more **this week**, or it sells the house.
 
-A **margin account** lets the customer borrow from the broker against their shares. In the US, **initial margin** (the part of a purchase that the customer pays) has long been 50% under Regulation T. FINRA Rule 4210 sets a **maintenance** minimum (the least you must keep later, 25% for most long positions). Brokers raise it with their own "house" level. ApexWealth uses 30%. Check the current rules for the exact figures.
+The example is not exact in one way: house prices move month by month. A stock can jump 18% in 50 milliseconds, straight past the point where a margin call could have been made in time.
+
+A **margin account** lets the customer borrow from the broker against their shares. In the US, **initial margin** (the part of a purchase that the customer pays) has long been 50% under Regulation T. FINRA Rule 4210 sets a **maintenance** minimum (the least you must keep later, 25% for most long positions).
+
+Brokers raise it with their own "house" level. ApexWealth uses 30%. Check the current rules for the exact figures.
 
 A margin customer pays in **$20,000.00**:
 
@@ -325,7 +371,11 @@ A margin customer pays in **$20,000.00**:
 | Equity | $30,000.00 − $10,000.00 | $20,000.00, 66.7% of the position |
 | Remaining buying power | ($20,000.00 − $30,000.00 × 0.50) ÷ 0.50 | $10,000.00 |
 
-A **margin call** (a demand for more money) comes when equity (the customer's own part) falls to 30% of the position. So (V − $10,000) ÷ V = 0.30, so V = **$14,285.71**, or **$23.81 a share**. That is a 52% fall. After an 18% fall to $41.00, equity is still 59.3%. The margin call is not the danger here. The danger is a margin order reserved at the last price. In a price jump it can push the account past its initial margin. That breaks a regulation and can also lose money.
+A **margin call** (a demand for more money) comes when equity (the customer's own part) falls to 30% of the position. So (V − $10,000) ÷ V = 0.30, so V = **$14,285.71**, or **$23.81 a share**.
+
+That is a 52% fall. After an 18% fall to $41.00, equity is still 59.3%. The margin call is not the danger here.
+
+The danger is a margin order reserved at the last price. In a price jump it can push the account past its initial margin. That breaks a regulation and can also lose money.
 
 In India, SEBI's upfront margin rules require brokers to collect margin before or at the time of the trade. The exchanges set parts of the margin, and these change often; check the current SEBI rules. The result is the same: the margin check runs before the order leaves.
 
@@ -333,15 +383,21 @@ In India, SEBI's upfront margin rules require brokers to collect margin before o
 
 <details><summary>Answer</summary>
 
-She holds 800 shares worth $40,000.00 with a $20,000.00 loan. The call comes when (V − $20,000) ÷ V = 0.30, so V = $28,571.43, or **$35.71 a share**. That is a 28.6% fall, not 52%. Using all the buying power almost halves the safety margin. That is why brokers raise house margin for large positions in one stock that moves a lot, such as LUMORA after results.
+She holds 800 shares worth $40,000.00 with a $20,000.00 loan. The call comes when (V − $20,000) ÷ V = 0.30, so V = $28,571.43, or **$35.71 a share**. That is a 28.6% fall, not 52%.
+
+Using all the buying power almost halves the safety margin. That is why brokers raise house margin for large positions in one stock that moves a lot, such as LUMORA after results.
 
 </details>
 
 #### Intraday margin replaces the pattern day trader rule
 
-Most material about US day trading describes the **pattern day trader (PDT)** rule: four day trades in five business days, then at least **$25,000** of equity. That rule no longer exists. On **14 April 2026** the SEC approved FINRA's change to **Rule 4210** (SR-FINRA-2025-017). It replaces the day-trading margin rules with **intraday margin standards** (margin checked during the day). It removes the PDT definition, the four-in-five test and the $25,000 minimum. It took effect on **4 June 2026**, and firms may move to it in steps until **20 October 2027** (FINRA Regulatory Notice 26-10). Check the rule text for how to calculate it.
+Most material about US day trading describes the **pattern day trader (PDT)** rule: four day trades in five business days, then at least **$25,000** of equity. That rule no longer exists. On **14 April 2026** the SEC approved FINRA's change to **Rule 4210** (SR-FINRA-2025-017).
 
-For a system, the old rule was a **counting** problem: count trades every night and set a flag. The new rule is an **exposure** (amount at risk) problem. Margin applies to the positions a customer opens and closes during the day. So you must calculate it on every fill and check it on every order. ApexWealth runs both models side by side until it switches over. It logs where they disagree, so Sudha's team can see the effect on customers.
+It replaces the day-trading margin rules with **intraday margin standards** (margin checked during the day). It removes the PDT definition, the four-in-five test and the $25,000 minimum. It took effect on **4 June 2026**, and firms may move to it in steps until **20 October 2027** (FINRA Regulatory Notice 26-10). Check the rule text for how to calculate it.
+
+For a system, the old rule was a **counting** problem: count trades every night and set a flag. The new rule is an **exposure** (amount at risk) problem. Margin applies to the positions a customer opens and closes during the day.
+
+So you must calculate it on every fill and check it on every order. ApexWealth runs both models side by side until it switches over. It logs where they disagree, so Sudha's team can see the effect on customers.
 
 > **Watch out!** People and blog posts that learned from old material still say the $25,000 rule is current. For any margin rule you learned before 2026, say "check the current rules".
 
@@ -349,15 +405,23 @@ For a system, the old rule was a **counting** problem: count trades every night 
 
 #### Market orders become marketable limit orders
 
-**Everyday example:** an online auction where you set a maximum bid. You win at the current price if it stays under your maximum. If the price goes higher, you do not win, and you never pay more than you said. The example is not exact in one way: in the auction, you chose the maximum. Here the platform chooses it for the customer. So it must tell her about the collar and let her set her own.
+**Everyday example:** an online auction where you set a maximum bid. You win at the current price if it stays under your maximum. If the price goes higher, you do not win, and you never pay more than you said.
+
+The example is not exact in one way: in the auction, you chose the maximum. Here the platform chooses it for the customer. So it must tell her about the collar and let her set her own.
 
 A **marketable limit order** is a limit order priced to trade immediately at the current price, with a highest price (for a buy). If you turn every market order into one, every order has a **worst price**:
 
 > buy limit = best offer × (1 + collar), rounded **down** to the tick; sell limit = best bid × (1 − collar), rounded **up**
 
-For LUMORA at 10:30:00.040, with a 5% collar and a $0.01 tick: $50.02 × 1.05 = $52.521, rounded down to **$52.52**. The order goes out as a Day limit at $52.52. The reservation is 190 × $52.52 + $5.00 = **$9,983.80**. If you rounded a buy limit up, she could pay a cent more than she was told. And you would reserve a cent less than the worst case. So always round towards safety.
+For LUMORA at 10:30:00.040, with a 5% collar and a $0.01 tick: $50.02 × 1.05 = $52.521, rounded down to **$52.52**. The order goes out as a Day limit at $52.52. The reservation is 190 × $52.52 + $5.00 = **$9,983.80**.
 
-In a calm market, the order fills at the best price available, well below the limit. In a price jump, it fills up to $52.52 and then waits. The app says clearly: "Your order is waiting at $52.52 because the price moved more than 5%." If she raises the limit, all the checks run again. Tell customers about the collar and let them set their own limit. Best execution duties (FINRA Rule 5310) still apply. A collar protects against prices with no limit. It is not permission to fill at a worse price.
+If you rounded a buy limit up, she could pay a cent more than she was told. And you would reserve a cent less than the worst case. So always round towards safety.
+
+In a calm market, the order fills at the best price available, well below the limit. In a price jump, it fills up to $52.52 and then waits. The app says clearly: "Your order is waiting at $52.52 because the price moved more than 5%." If she raises the limit, all the checks run again.
+
+Tell customers about the collar and let them set their own limit. Best execution duties (FINRA Rule 5310) still apply. A collar protects against prices with no limit.
+
+It is not permission to fill at a worse price.
 
 > **Boundary check:** a marketable limit limits the price, not the result. In a price jump the customer may get nothing and miss a move she wanted. That is the cost of never spending too much. It also does not help an order already waiting at the venue. After it is sent, only a cancel changes it.
 
@@ -371,13 +435,17 @@ In a calm market, the order fills at the best price available, well below the li
 
 <details><summary>Answer</summary>
 
-$47.50. In ticks: 499,900 × 9,500 ÷ 10,000 = 474,905. That is above the lower LULD band of 450,000, so it is kept. The remainder for a 100-tick step is 5, so the code rounds **up** to 475,000 ticks. If you rounded a sell limit down, she could receive a cent less than the worst price she was shown.
+$47.50. In ticks: 499,900 × 9,500 ÷ 10,000 = 474,905. That is above the lower LULD band of 450,000, so it is kept.
+
+The remainder for a 100-tick step is 5, so the code rounds **up** to 475,000 ticks. If you rounded a sell limit down, she could receive a cent less than the worst price she was shown.
 
 </details>
 
 #### Short sales and locates
 
-**Everyday example:** you borrow a friend's concert ticket and sell it, and promise to buy one and give it back before the show. The locate is checking that your friend really has a spare ticket before you sell it. The example is not exact in one way: your friend can ask for the ticket back early. A share lender can also recall (take back) shares. That is how two of the fails in the story happened.
+**Everyday example:** you borrow a friend's concert ticket and sell it, and promise to buy one and give it back before the show. The locate is checking that your friend really has a spare ticket before you sell it.
+
+The example is not exact in one way: your friend can ask for the ticket back early. A share lender can also recall (take back) shares. That is how two of the fails in the story happened.
 
 A **short sale** sells borrowed shares. If you cannot borrow them, you cannot deliver them, and the trade fails. Under US **Regulation SHO**, before a broker accepts a short sale, it must have done one of these (this is the **locate**):
 - borrowed the security;
@@ -399,7 +467,9 @@ So locates keep state, like buying power, and are reserved at the end of the che
 
 #### Kill switches
 
-**Everyday example:** the red emergency stop button at the bottom of every escalator. Any trained person can press it. It stops the stairs without asking why, and nobody has to find the engineer first. The example is not exact in one way: an escalator stops immediately. Orders already waiting at an exchange keep working until each venue confirms its cancel. So "stopped" becomes true only after a few milliseconds up to a second.
+**Everyday example:** the red emergency stop button at the bottom of every escalator. Any trained person can press it. It stops the stairs without asking why, and nobody has to find the engineer first.
+
+The example is not exact in one way: an escalator stops immediately. Orders already waiting at an exchange keep working until each venue confirms its cancel. So "stopped" becomes true only after a few milliseconds up to a second.
 
 A **kill switch** stops trading for a chosen part of the business, immediately, without anyone needing to understand the code. Knight Capital's 45 minutes and ApexWealth's 11 minutes 30 seconds both show what happens without one. ApexWealth's design has six levels, each with named people who may press it:
 - parent order or algorithm;
@@ -423,7 +493,9 @@ The rules:
 
 <details><summary>Answer</summary>
 
-"Kill requested: new child orders blocked; cancels sent for 3,000 shares; awaiting venue confirmations." Until the venues confirm, some of those 3,000 shares may still fill. So the order stays in `PendingCancel`, its reservation is kept, and any fill is recorded as normal. If it showed "Stopped" at 10:36:00.001, it would repeat the mistake from the story: a local action declaring an order finished.
+"Kill requested: new child orders blocked; cancels sent for 3,000 shares; awaiting venue confirmations." Until the venues confirm, some of those 3,000 shares may still fill. So the order stays in `PendingCancel`, its reservation is kept, and any fill is recorded as normal.
+
+If it showed "Stopped" at 10:36:00.001, it would repeat the mistake from the story: a local action declaring an order finished.
 
 </details>
 
@@ -567,7 +639,9 @@ stateDiagram-v2
 
 #### Market-wide circuit breakers
 
-**Everyday example:** LULD is a smoke alarm in one room. A market-wide circuit breaker is the fire alarm that empties the whole building. The example is not exact in one way: after a Level 1 or 2 halt, everyone comes back after 15 minutes. Also, the alarm cannot ring twice for the same level that day.
+**Everyday example:** LULD is a smoke alarm in one room. A market-wide circuit breaker is the fire alarm that empties the whole building. The example is not exact in one way: after a Level 1 or 2 halt, everyone comes back after 15 minutes.
+
+Also, the alarm cannot ring twice for the same level that day.
 
 LULD protects one stock. **Market-wide circuit breakers** protect the whole US market. They compare with the **previous day's S&P 500 close**:
 
@@ -577,7 +651,9 @@ LULD protects one stock. **Market-wide circuit breakers** protect the whole US m
 | 2 | 13% | 15-minute halt, same window |
 | 3 | 20% | Halt for the rest of the day, at any time |
 
-Level 1 and Level 2 can each happen only once a day. With a previous close of 6,000, the trigger points are 5,580, 5,220 and 4,800. How trading restarts after a Level 3 halt under 23/5 trading, which started on 6 December 2026, was the subject of 2026 filings by exchanges. Check whether they have been approved, and check the current rules.
+Level 1 and Level 2 can each happen only once a day. With a previous close of 6,000, the trigger points are 5,580, 5,220 and 4,800. How trading restarts after a Level 3 halt under 23/5 trading, which started on 6 December 2026, was the subject of 2026 filings by exchanges.
+
+Check whether they have been approved, and check the current rules.
 
 ```mermaid
 flowchart TB
@@ -608,7 +684,9 @@ No halt at 15:30, because Level 1 cannot halt at or after 15:25. At 15:50 the fa
 
 #### Volatility auctions and reopening
 
-An **auction** collects orders for a short time without matching them. Then it finds the one price at which the most shares can trade. **Everyday example:** a shop collects everyone's offers for five minutes at the start of a sale, instead of opening the doors to a crowd that pushes. Opening and closing auctions run every day. **Volatility auctions** run when a price moves too far, too fast.
+An **auction** collects orders for a short time without matching them. Then it finds the one price at which the most shares can trade. **Everyday example:** a shop collects everyone's offers for five minutes at the start of a sale, instead of opening the doors to a crowd that pushes.
+
+Opening and closing auctions run every day. **Volatility auctions** run when a price moves too far, too fast.
 
 - **US:** the primary listing exchange runs a reopening auction after a LULD pause or a halt. It can make the auction longer when there is a big imbalance (many more buyers than sellers, or the opposite).
 - **EU and UK venues** often use **volatility interruptions**: a trade outside a set range stops normal trading and starts a short auction. Each venue sets ranges and lengths for each instrument.
@@ -637,7 +715,11 @@ A FIX fill has symbol, side, quantity, price and execution ID. Settlement needs 
 | Standing settlement instructions (SSIs) | The client's custodian and depository accounts |
 | Account, or block awaiting allocation | The OMS order |
 
-Trade records are **immutable** (never changed). A correction is a new record that points to the original (or a FIX ExecType G TradeCorrect or H TradeCancel). The **execution ID** is the idempotency key (the value used to spot repeats), because resends and drop copies deliver the same fill twice ([Chapter 7](#fin-trading-anatomy)). Settlement dates hide quiet bugs. T+1 means one **business day** in the calendar of the settlement market. So a Friday trade settles on Monday, or Tuesday after a holiday. An Indian customer's US trade settles on the US calendar, while the rupees move on Indian banking days.
+Trade records are **immutable** (never changed). A correction is a new record that points to the original (or a FIX ExecType G TradeCorrect or H TradeCancel). The **execution ID** is the idempotency key (the value used to spot repeats), because resends and drop copies deliver the same fill twice ([Chapter 7](#fin-trading-anatomy)).
+
+Settlement dates hide quiet bugs. T+1 means one **business day** in the calendar of the settlement market. So a Friday trade settles on Monday, or Tuesday after a holiday.
+
+An Indian customer's US trade settles on the US calendar, while the rupees move on Indian banking days.
 
 **Edge cases and exceptions:**
 
@@ -646,7 +728,9 @@ Trade records are **immutable** (never changed). A correction is a new record th
 
 #### Allocation, affirmation and confirmation
 
-**Everyday example:** at a group dinner, everyone agrees **before ordering** to split the bill equally. Splitting it afterwards, when you have seen who ordered the expensive dish, invites tricks. The example is not exact in one way: the restaurant does not care how you split. A broker's regulators do care, and so does every client in the block.
+**Everyday example:** at a group dinner, everyone agrees **before ordering** to split the bill equally. Splitting it afterwards, when you have seen who ordered the expensive dish, invites tricks. The example is not exact in one way: the restaurant does not care how you split.
+
+A broker's regulators do care, and so does every client in the block.
 
 Retail trades are booked to one account when the order is placed. Institutional trades usually are not. Smita's desk sends one **block** for many accounts, which is cheaper and fairer, and splits it afterwards.
 
@@ -654,9 +738,13 @@ Retail trades are booked to one account when the order is placed. Institutional 
 - **Confirmation:** the broker sends the details of each allocated trade to the manager and the custodian.
 - **Affirmation:** the manager or custodian agrees that the details are right. Then the trade can go into automatic settlement.
 
-The SEC release that moved the US to T+1 also added **Rule 15c6-2**, which requires allocation, confirmation and affirmation on the same day; check the rule text for exactly what a broker must have in place. DTCC (the US central clearing and depository group) measures the share of trades **affirmed by 9 p.m. ET on the trade date**. It was **94.80%** in its April 2026 figures, up from 88.39% in May 2024.
+The SEC release that moved the US to T+1 also added **Rule 15c6-2**, which requires allocation, confirmation and affirmation on the same day; check the rule text for exactly what a broker must have in place.
 
-Here is a block that went right that Thursday: 30,000 shares of the fictional company **Corvane Logistics (CRVNLG)**. It filled in three parts: 12,000 at $24.10, 10,000 at $24.16 and 8,000 at $24.22. The total was $724,560.00, an average of **$24.152**. Every account gets the average price, so no account gets the cheapest fill for itself:
+DTCC (the US central clearing and depository group) measures the share of trades **affirmed by 9 p.m. ET on the trade date**. It was **94.80%** in its April 2026 figures, up from 88.39% in May 2024.
+
+Here is a block that went right that Thursday: 30,000 shares of the fictional company **Corvane Logistics (CRVNLG)**. It filled in three parts: 12,000 at $24.10, 10,000 at $24.16 and 8,000 at $24.22. The total was $724,560.00, an average of **$24.152**.
+
+Every account gets the average price, so no account gets the cheapest fill for itself:
 
 | Account | Shares | Value at $24.152 |
 |---|---|---|
@@ -710,7 +798,11 @@ sequenceDiagram
 
 **Novation.** When A buys from B, the CCP becomes the buyer for B and the seller for A. So neither side has to worry whether the other can pay. It is like one trusted agent who guarantees both sides of every house sale in the country.
 
-**Netting** (adding buys and sells together). Every trade is now with the CCP, so each member's trades in one stock become **one** net amount. Take ApexWealth's LUMORA trades on the Thursday, as an illustration. Total buys were 400,000 shares ($22,000,000.00). Total sells were 360,000 ($19,620,000.00). The net is: **receive 40,000 shares and pay $2,380,000.00**. Only 40,000 shares move instead of 760,000, which is 95% fewer.
+**Netting** (adding buys and sells together). Every trade is now with the CCP, so each member's trades in one stock become **one** net amount. Take ApexWealth's LUMORA trades on the Thursday, as an illustration.
+
+Total buys were 400,000 shares ($22,000,000.00). Total sells were 360,000 ($19,620,000.00). The net is: **receive 40,000 shares and pay $2,380,000.00**.
+
+Only 40,000 shares move instead of 760,000, which is 95% fewer.
 
 ```mermaid
 flowchart LR
@@ -728,7 +820,11 @@ flowchart LR
 
 *Risk against three different firms becomes risk against one firm with a lot of capital. Many share movements become one per member for each security.*
 
-**Margin.** A CCP collects **margin** (money held as protection, called clearing fund deposits at NSCC). The amount depends on each member's risk from unsettled trades. It asks for more **during the day** when risk jumps. The CPMI-IOSCO **Principles for Financial Market Infrastructures** (world rules for clearing and settlement bodies) require enough money to cover the failure of the largest member (**Cover 1**). CCPs that matter to the system in several countries, or have more complex risk, need enough for the two largest (**Cover 2**). On 27 January 2021, during the GameStop price swings, NSCC made intraday margin calls of **$6.9 billion** to 36 clearing members. ApexWealth's $4.2 million call worked in the same way, at a smaller size. Padmini's lesson: holding a lot of one stock that moves a lot is a **liquidity** (available cash) problem, because margin cash is due today.
+**Margin.** A CCP collects **margin** (money held as protection, called clearing fund deposits at NSCC). The amount depends on each member's risk from unsettled trades. It asks for more **during the day** when risk jumps.
+
+The CPMI-IOSCO **Principles for Financial Market Infrastructures** (world rules for clearing and settlement bodies) require enough money to cover the failure of the largest member (**Cover 1**). CCPs that matter to the system in several countries, or have more complex risk, need enough for the two largest (**Cover 2**).
+
+On 27 January 2021, during the GameStop price swings, NSCC made intraday margin calls of **$6.9 billion** to 36 clearing members. ApexWealth's $4.2 million call worked in the same way, at a smaller size. Padmini's lesson: holding a lot of one stock that moves a lot is a **liquidity** (available cash) problem, because margin cash is due today.
 
 > **Boundary check:** the CCP guarantees its **members**. ApexWealth's customers are protected by ApexWealth (or its clearing firm), not directly by the CCP. The guarantee is paid for with margin that can rise with only a few hours' notice. So a firm with plenty of capital can still be short of cash that day.
 
@@ -739,11 +835,15 @@ flowchart LR
 
 #### Custody and DvP settlement
 
-**Everyday example:** you sell a car at a dealer's desk. The keys and the money cross the same counter at the same moment, and neither one leaves alone. The example is not exact in one way: here the desk is a computer doing millions of swaps each night. It cannot swap if either side is missing. So one late cash payment can stop a chain of other deliveries.
+**Everyday example:** you sell a car at a dealer's desk. The keys and the money cross the same counter at the same moment, and neither one leaves alone. The example is not exact in one way: here the desk is a computer doing millions of swaps each night.
+
+It cannot swap if either side is missing. So one late cash payment can stop a chain of other deliveries.
 
 **Custody** means keeping assets safe. Shares are records at a **central securities depository (CSD)** (the central record keeper): DTC in the US, and two depositories in India. Brokers and custodians hold accounts there. Customers' holdings are in the brokers' and custodians' own books below that. Custodians also handle corporate actions and income.
 
-**Settlement** is when ownership and cash change hands. The rule that makes it safe is **delivery versus payment (DvP)**: securities move only if cash moves, at the same moment, in the same system. Without it, one side could deliver and never be paid. That is **principal risk** (losing the full value of the trade). The BIS (Bank for International Settlements) describes three classic DvP models:
+**Settlement** is when ownership and cash change hands. The rule that makes it safe is **delivery versus payment (DvP)**: securities move only if cash moves, at the same moment, in the same system. Without it, one side could deliver and never be paid.
+
+That is **principal risk** (losing the full value of the trade). The BIS (Bank for International Settlements) describes three classic DvP models:
 - gross for both sides (each trade settled alone);
 - gross securities with net cash;
 - net for both.
@@ -775,7 +875,9 @@ timeline
 | UK | T+2 | **T+1 targeted for 11 October 2027**; HM Treasury published a draft instrument in November 2025, and the final one hadn't been laid as of early December 2026, so check |
 | India | T+1 for all stocks since 27 January 2023 | **Optional T+0** for the top 500 stocks alongside T+1, from 31 January 2025; some later deadlines were extended, so check SEBI's circulars |
 
-In rupees: a customer in Pune buys 50 shares of the fictional **Narmada Cement Works (XNRMCW)** at ₹2,340.50 on a Tuesday. The consideration is ₹117,025.00, plus illustrative charges and taxes of ₹142.00 (check the current schedule), and the broker collects the full ₹117,167.00 upfront. On T+1, Wednesday, funds are paid in and the shares are credited to her depository account; if XNRMCW is on the eligible list and both she and the broker opt in, T+0 settles the same day.
+In rupees: a customer in Pune buys 50 shares of the fictional **Narmada Cement Works (XNRMCW)** at ₹2,340.50 on a Tuesday. The consideration is ₹117,025.00, plus illustrative charges and taxes of ₹142.00 (check the current schedule), and the broker collects the full ₹117,167.00 upfront.
+
+On T+1, Wednesday, funds are paid in and the shares are credited to her depository account; if XNRMCW is on the eligible list and both she and the broker opt in, T+0 settles the same day.
 
 US T+1 causes a problem for foreign investors. Someone in India or Europe who buys US shares must have dollars ready on T, often after their own currency market (FX) has closed. Two of ApexWealth's 19 fails were exactly this.
 
@@ -783,7 +885,9 @@ US T+1 causes a problem for foreign investors. Someone in India or Europe who bu
 
 <details><summary>Answer</summary>
 
-Tuesday, the next US business day, because T+1 counts business days in the calendar of the settlement market. The dollars must be at ApexWealth's US settlement bank in time for Tuesday's run. So the rupee-to-dollar exchange must happen on Indian banking days that fit that. Two calendars, one deadline: calculate it from both, never by adding one day.
+Tuesday, the next US business day, because T+1 counts business days in the calendar of the settlement market. The dollars must be at ApexWealth's US settlement bank in time for Tuesday's run. So the rupee-to-dollar exchange must happen on Indian banking days that fit that.
+
+Two calendars, one deadline: calculate it from both, never by adding one day.
 
 </details>
 
@@ -816,9 +920,13 @@ Under T+2 there was a whole business day for allocations and affirmations. Under
 
 #### Settlement fails: causes, penalties and buy-ins
 
-**Everyday example:** a house sale reaches the final day, but the seller's own purchase has failed, so they cannot move out. Nobody is a thief. One link in a chain broke, and every buyer behind them waits. The example is not exact in one way: a late house sale has no daily fine in most countries. In the EU, a failed settlement does.
+**Everyday example:** a house sale reaches the final day, but the seller's own purchase has failed, so they cannot move out. Nobody is a thief. One link in a chain broke, and every buyer behind them waits.
 
-A **fail** is a settlement that does not happen on the planned date because shares or cash were not delivered. A small rate of fails is normal. In DTCC's April 2026 figures the **NSCC fail rate was 2.14%** (2.00% before T+1) and the **DTC rate was 3.01%** (2.83% before). The usual causes at ApexWealth, roughly from most to least common:
+The example is not exact in one way: a late house sale has no daily fine in most countries. In the EU, a failed settlement does.
+
+A **fail** is a settlement that does not happen on the planned date because shares or cash were not delivered. A small rate of fails is normal. In DTCC's April 2026 figures the **NSCC fail rate was 2.14%** (2.00% before T+1) and the **DTC rate was 3.01%** (2.83% before).
+
+The usual causes at ApexWealth, roughly from most to least common:
 
 1. **Allocation and affirmation that are late or do not match.**
 2. **Wrong standing settlement instructions** after a custodian account changed.
@@ -864,7 +972,9 @@ flowchart TB
 
 #### Reconciliation: Venkatesh's three-way match
 
-**Everyday example:** three people saw the same event. If ApexWealth, the clearing firm and the depository all tell the same story, it happened. If one disagrees, you do not vote; you find out why. The example is not exact in one way: all three people can remember wrongly in the same way. Three systems fed from one wrong file will agree and all be wrong. So at least one side must come from outside ApexWealth's own data.
+**Everyday example:** three people saw the same event. If ApexWealth, the clearing firm and the depository all tell the same story, it happened. If one disagrees, you do not vote; you find out why.
+
+The example is not exact in one way: all three people can remember wrongly in the same way. Three systems fed from one wrong file will agree and all be wrong. So at least one side must come from outside ApexWealth's own data.
 
 **Reconciliation** (comparing records) proves every morning that three sets of books agree:
 - what **ApexWealth** thinks happened;
@@ -879,7 +989,11 @@ It is Padmini's ledger reconciliation from [Chapter 2](#fin-ledger), extended to
 | **Position** | Positions per account and security | Depository and custodian statements | Split not applied; error-account shares on a customer |
 | **Cash** | Cash ledger per account and settlement bank | Bank statement and CCP money report | Margin call funded but not booked |
 
-Every **break** (difference) gets a type, owner, age and value. Breaks older than a day go into Damodar's weekly risk report. Breaks over $100,000, or three days old, go to him the same day. The LUMORA Thursday produced 412 trade breaks. Almost all were orphan fills (fills for orders the system thought were finished). The fix was not "reconcile harder". It was the order state machine that stops orphan fills from happening. Reconciliation is the safety net, not the main act.
+Every **break** (difference) gets a type, owner, age and value. Breaks older than a day go into Damodar's weekly risk report. Breaks over $100,000, or three days old, go to him the same day.
+
+The LUMORA Thursday produced 412 trade breaks. Almost all were orphan fills (fills for orders the system thought were finished). The fix was not "reconcile harder".
+
+It was the order state machine that stops orphan fills from happening. Reconciliation is the safety net, not the main act.
 
 **Edge cases and exceptions:**
 
@@ -940,7 +1054,9 @@ This is a map, not legal advice. Sudha's team decides what the rules mean, and e
 
 <details><summary>Answer</summary>
 
-It needs an approver who is not the person asking, a reason, and a `ValidTo` (end time) at today's market close. All are written to the append-only audit log before the new value starts. Rule 15c3-5 does not forbid the change. It requires the firm to control it. The limit in the story was the same request with no end date, three months earlier.
+It needs an approver who is not the person asking, a reason, and a `ValidTo` (end time) at today's market close. All are written to the append-only audit log before the new value starts. Rule 15c3-5 does not forbid the change.
+
+It requires the firm to control it. The limit in the story was the same request with no end date, three months earlier.
 
 </details>
 
@@ -1016,7 +1132,9 @@ CREATE TABLE settle.SettlementInstruction (
 );
 ```
 
-`settle.SettlementEvent` is an append-only ledger table (rows can be added, never changed). Its key is `EventId`, the idempotency key for settlement events. The `Version` column on the instruction handles two workers changing it at once (optimistic concurrency). The [concurrency chapter](#db-concurrency) of the Databases track explains this. The settlement state is built from the append-only events, so it can always be rebuilt.
+`settle.SettlementEvent` is an append-only ledger table (rows can be added, never changed). Its key is `EventId`, the idempotency key for settlement events. The `Version` column on the instruction handles two workers changing it at once (optimistic concurrency).
+
+The [concurrency chapter](#db-concurrency) of the Databases track explains this. The settlement state is built from the append-only events, so it can always be rebuilt.
 
 > **Mini-challenge:** at the end of a day, how would Venkatesh use these tables to prove that no reservation was released without a fill or a cancel?
 
@@ -1049,7 +1167,9 @@ erDiagram
 
 ### Ledger entries for a buy, from trade date to settlement
 
-Take the school teacher's corrected order on a normal day. It fills 190 LUMORA at an average of $50.31. That is $9,558.90, with no commission and a $0.02 regulatory fee (illustrative). ApexWealth uses **trade-date accounting** for positions (they are recorded on the trade date). It keeps money that is promised separate from money that has settled.
+Take the school teacher's corrected order on a normal day. It fills 190 LUMORA at an average of $50.31. That is $9,558.90, with no commission and a $0.02 regulatory fee (illustrative).
+
+ApexWealth uses **trade-date accounting** for positions (they are recorded on the trade date). It keeps money that is promised separate from money that has settled.
 
 | When | Debit | Credit | Amount |
 |---|---|---|---|
@@ -1061,7 +1181,9 @@ Take the school teacher's corrected order on a normal day. It fills 190 LUMORA a
 | Settlement, T+1 | Payable to CCP | Settlement bank | $9,558.92 |
 | Settlement, T+1 | Depository account: 190 LUMORA (where the shares are) | Due from CCP: 190 LUMORA | 190 shares, now settled |
 
-Each row balances in its own unit, dollars or shares. The share rows follow the usual stock-record rule: one side says who owns the shares, the other says where they are. The **reservation shows in the ledger**. So Padmini can see promised but unsettled money at any moment. A reconciliation can also prove that no reservation was released without a matching fill or cancel.
+Each row balances in its own unit, dollars or shares. The share rows follow the usual stock-record rule: one side says who owns the shares, the other says where they are. The **reservation shows in the ledger**.
+
+So Padmini can see promised but unsettled money at any moment. A reconciliation can also prove that no reservation was released without a matching fill or cancel.
 
 ### The order state machine, with halts and unknowns
 
@@ -1096,7 +1218,9 @@ stateDiagram-v2
 
 *Every arrow that releases money is started by a message from the market. The two new states, Paused and StatusUnknown, are the ones that were missing on the LUMORA Thursday.*
 
-`Paused` is an ApexWealth state, not a FIX OrdStatus. In the FIX messages, the order is still New or PartiallyFilled. `StatusUnknown` sends a FIX order status request (MsgType H in FIX 4.4; check the other side's specification). If no answer comes, trading support makes a phone call. Note that the replace flow uses ExecType 5 (Replaced) on the execution report; OrdStatus 5 is deprecated (no longer used).
+`Paused` is an ApexWealth state, not a FIX OrdStatus. In the FIX messages, the order is still New or PartiallyFilled. `StatusUnknown` sends a FIX order status request (MsgType H in FIX 4.4; check the other side's specification).
+
+If no answer comes, trading support makes a phone call. Note that the replace flow uses ExecType 5 (Replaced) on the execution report; OrdStatus 5 is deprecated (no longer used).
 
 ### The settlement instruction state machine
 
@@ -1139,7 +1263,9 @@ The code targets **.NET 10 (LTS)**. On the hot path, money is whole cents and pr
 
 ### 1. The pre-trade risk pipeline: ordered, short-circuiting, allocation-free
 
-The pipeline is a list of checks built once at start-up. Each check reads an `OrderWork` struct (by reference) and returns a reject code. The first code that is not zero stops the run. No check creates objects, throws errors, builds text or makes a network call. Each account group runs on one thread, so the final reservation needs no lock.
+The pipeline is a list of checks built once at start-up. Each check reads an `OrderWork` struct (by reference) and returns a reject code. The first code that is not zero stops the run.
+
+No check creates objects, throws errors, builds text or makes a network call. Each account group runs on one thread, so the final reservation needs no lock.
 
 ```csharp
 public enum Side : byte { Buy = 1, Sell = 2, SellShort = 5 }      // FIX tag 54 values
@@ -1261,7 +1387,9 @@ public sealed class ReservationStep : IRiskCheck
 }
 ```
 
-LUMORA's ask is 500,200 ticks ($50.02), the collar is 500 basis points (5%) and the tick is 100 ticks ($0.01). The market buy becomes a limit of 525,200 ticks ($52.52). The total value is 190 × 525,200 ÷ 100 = 997,880 cents. With a $5.00 buffer, the reservation is **$9,983.80**, as in the example. The fat-finger order stops at `SizeCheck` with `MaxQty`, before any state changes.
+LUMORA's ask is 500,200 ticks ($50.02), the collar is 500 basis points (5%) and the tick is 100 ticks ($0.01). The market buy becomes a limit of 525,200 ticks ($52.52). The total value is 190 × 525,200 ÷ 100 = 997,880 cents.
+
+With a $5.00 buffer, the reservation is **$9,983.80**, as in the example. The fat-finger order stops at `SizeCheck` with `MaxQty`, before any state changes.
 
 **Edge cases and exceptions:**
 
@@ -1445,7 +1573,11 @@ With the outbox, the fails dashboard never shows a state that the database does 
 
 ### 4. Service Bus sessions per account
 
-Post-trade work for one account must happen in order: a fill before its cancel, an allocation before its confirmation. **Service Bus sessions** deliver messages with the same `SessionId` in order to one receiver at a time. That receiver holds an exclusive lock on the session. Sessions must be turned on when the queue or topic is created. They are not available on the Basic tier. They hold up to 256 KB of state on Standard and 100 MB on Premium.
+Post-trade work for one account must happen in order: a fill before its cancel, an allocation before its confirmation. **Service Bus sessions** deliver messages with the same `SessionId` in order to one receiver at a time.
+
+That receiver holds an exclusive lock on the session. Sessions must be turned on when the queue or topic is created. They are not available on the Basic tier.
+
+They hold up to 256 KB of state on Standard and 100 MB on Premium.
 
 ```csharp
 // shape only: check Azure.Messaging.ServiceBus for current option names
@@ -1470,13 +1602,19 @@ await sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(
 }, ct);
 ```
 
-Duplicate detection on `MessageId` works only on the sending side (a 10-minute window by default, up to 7 days). So the consumer must still be idempotent. On a rebalancing day, Smita's fund is a very large account that can overload one session. Split its work by block, where order matters only inside a block. The Messaging track covers [sessions](#messaging-service-bus/h-sessions-a-personal-banker-per-customer) and [the whale customer problem](#messaging-delivery/h-the-whale-customer-problem). The System Design track covers [single writer per key](#sd-coordination/h-a-single-writer-per-key-with-service-bus-sessions). Service Bus is for work that takes milliseconds to days, never for the microsecond order path.
+Duplicate detection on `MessageId` works only on the sending side (a 10-minute window by default, up to 7 days). So the consumer must still be idempotent. On a rebalancing day, Smita's fund is a very large account that can overload one session.
+
+Split its work by block, where order matters only inside a block. The Messaging track covers [sessions](#messaging-service-bus/h-sessions-a-personal-banker-per-customer) and [the whale customer problem](#messaging-delivery/h-the-whale-customer-problem). The System Design track covers [single writer per key](#sd-coordination/h-a-single-writer-per-key-with-service-bus-sessions).
+
+Service Bus is for work that takes milliseconds to days, never for the microsecond order path.
 
 > **Boundary check:** sessions keep order **within** an account and spread accounts across receivers. They do not make a slow handler fast. One account with a burst of 10,000 events (Smita's fund on a rebalance day) is processed one event at a time, whatever `MaxConcurrentSessions` says.
 
 ### 5. Azure Managed Redis for buying power, with care for consistency
 
-The app, the withdrawal service and the support screen all want to read buying power. But they cannot call into the engine's thread, and they must not query the SQL ledger on every screen refresh. **Azure Managed Redis** holds a **projection** (a copy made for reading). It has been generally available since May 2025, is clustered and zone-redundant by default, and replaces Azure Cache for Redis, which is being retired. The rules:
+The app, the withdrawal service and the support screen all want to read buying power. But they cannot call into the engine's thread, and they must not query the SQL ledger on every screen refresh.
+
+**Azure Managed Redis** holds a **projection** (a copy made for reading). It has been generally available since May 2025, is clustered and zone-redundant by default, and replaces Azure Cache for Redis, which is being retired. The rules:
 
 1. **Redis never approves a reservation.** It copies data to its replica with a delay, so a failover can lose writes it already confirmed. A balance kept only in Redis can be spent twice. The engine is the single writer, and the SQL ledger is the record.
 2. **Writes have versions.** The engine publishes `(balance, version)`. Redis accepts it only if the version is newer. So late or repeated updates cannot move a balance backwards.
@@ -1562,15 +1700,23 @@ These questions describe hard situations. Explain what protects the customer fir
 
 **Q1. "Your retail trading platform routes a customer's Market Order right as a major earnings surprise hits, causing the stock price to gap up 18% in 50 milliseconds. How do pre-trade buying-power collars and order state transitions protect both the customer and your brokerage from negative account balances?"**
 
-Turn the market order into a marketable limit at the offer plus a collar (5% here). Round it down to the tick and keep it within the LULD band. Reserve buying power at that limit plus a fee buffer. Then the worst charge is known before the order is sent: $9,983.80 for 190 LUMORA against $10,000.00 of cash. In a price jump the order fills up to $52.52 or waits; it cannot spend too much. For order state, only execution reports from the market can end an order. A LULD pause moves it to a paused state, and a timeout moves it to `StatusUnknown`. Both keep the reservation, so the customer cannot spend money that a reopening fill will need. [Tier 3](#fin-interview-tier3) has the full answer and follow-up questions.
+Turn the market order into a marketable limit at the offer plus a collar (5% here). Round it down to the tick and keep it within the LULD band. Reserve buying power at that limit plus a fee buffer.
+
+Then the worst charge is known before the order is sent: $9,983.80 for 190 LUMORA against $10,000.00 of cash. In a price jump the order fills up to $52.52 or waits; it cannot spend too much.
+
+For order state, only execution reports from the market can end an order. A LULD pause moves it to a paused state, and a timeout moves it to `StatusUnknown`. Both keep the reservation, so the customer cannot spend money that a reopening fill will need. [Tier 3](#fin-interview-tier3) has the full answer and follow-up questions.
 
 **Q2. What does SEC Rule 15c3-5 require, and how would you implement it?**
 
-It requires credit and capital limits, set in advance. These block orders before entry. It also requires controls on wrong orders (price, size and duplicates), and regulatory checks before the order. All must be under the broker's direct and exclusive control, with regular review. In software: an ordered set of checks inside the process, in front of every route. It also needs limits that are recorded and that expire, and kill switches at several levels. More in [Tier 3](#fin-interview-tier3).
+It requires credit and capital limits, set in advance. These block orders before entry. It also requires controls on wrong orders (price, size and duplicates), and regulatory checks before the order.
+
+All must be under the broker's direct and exclusive control, with regular review. In software: an ordered set of checks inside the process, in front of every route. It also needs limits that are recorded and that expire, and kill switches at several levels. More in [Tier 3](#fin-interview-tier3).
 
 **Q3. What happens between a fill and settlement for an institutional block?**
 
-Capture and enrich the fill. Allocate at the average price. Confirm each allocation and get affirmation on the trade date. Clear through the CCP with novation and netting. Then settle DvP on T+1. Each fail gets a cause, owner, age and cost, and reconciliation proves that the books agree. The basics are in [Tier 1](#fin-interview-tier1) and [Tier 2](#fin-interview-tier2).
+Capture and enrich the fill. Allocate at the average price. Confirm each allocation and get affirmation on the trade date.
+
+Clear through the CCP with novation and netting. Then settle DvP on T+1. Each fail gets a cause, owner, age and cost, and reconciliation proves that the books agree. The basics are in [Tier 1](#fin-interview-tier1) and [Tier 2](#fin-interview-tier2).
 
 **Q4. Is the pattern day trader rule still current?**
 

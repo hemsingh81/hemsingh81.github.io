@@ -126,7 +126,9 @@ Chapter 4's layout-aware parsing (reading a page and keeping its structure) is i
 
 **It's slow.** On a normal afternoon, the support copilot's p95 end-to-end latency (full wait) is **15 seconds**. Satish's agents should finish each call in 6 minutes. They wait 15 seconds, three or four times a call, while the customer hears silence. So they quietly stopped using it.
 
-**It's expensive.** The CFO (finance chief) sends the month-10 invoice to Pradyumna with one line: "Is this right?" The monthly AI bill went from **£18,000** in month 1 to **£54,000** in month 10 (illustrative figures). Questions per working day grew about six times in that period, from about 20,000 to about 120,000. So growth explains part of it. But nobody can say which tenants, features and calls use the money, or why so much of it gives nothing back.
+**It's expensive.** The CFO (finance chief) sends the month-10 invoice to Pradyumna with one line: "Is this right?" The monthly AI bill went from **£18,000** in month 1 to **£54,000** in month 10 (illustrative figures).
+
+Questions per working day grew about six times in that period, from about 20,000 to about 120,000. So growth explains part of it. But nobody can say which tenants, features and calls use the money, or why so much of it gives nothing back.
 
 Here is where the £54,000 went:
 
@@ -216,7 +218,11 @@ The chunk then goes through everything you already have:
 
 **Why it's usually the first choice:** it reuses the whole text pipeline. It costs nothing extra at query time. You can read the descriptions, so you can find errors.
 
-**Where it fails:** the description is a one-time summary that loses detail. It is written before anyone asks a question. Someone may ask "what's the torque value next to bolt 6?" (torque: how hard to tighten). If the description didn't mention bolt 6, the answer is gone. You also pay vision tokens for every figure at ingestion, even logos and decoration photos, unless you filter them out. This was a large part of the £10,000 of image tokens on DocuMind's month-10 bill. The job described **unchanged** pages again every time a document was loaded again. Nobody saved the description under the image hash.
+**Where it fails:** the description is a one-time summary that loses detail. It is written before anyone asks a question. Someone may ask "what's the torque value next to bolt 6?" (torque: how hard to tighten).
+
+If the description didn't mention bolt 6, the answer is gone. You also pay vision tokens for every figure at ingestion, even logos and decoration photos, unless you filter them out. This was a large part of the £10,000 of image tokens on DocuMind's month-10 bill.
+
+The job described **unchanged** pages again every time a document was loaded again. Nobody saved the description under the image hash.
 
 > **Watch out!** A vision model describing a page is generating text. It can hallucinate (invent) a value that isn't on the page, especially on bad scans. For forms and tables, use extraction with confidence scores instead of free text. Document Intelligence or Content Understanding can do this, with a confidence and source position for each field. Keep the cut-out image, so the answer can show the original.
 
@@ -240,7 +246,9 @@ As of December 2026, the options in Foundry (Microsoft's AI platform) include:
 
 #### Option C: ColPali-style visual retrieval
 
-The most interesting design skips OCR (reading text from an image) and description completely. **ColPali** (Faysse et al., "ColPali: Efficient Document Retrieval with Vision Language Models", arXiv 2407.01449, 2024) gives each **page image** to a vision-language model. It keeps one embedding per image **patch**. A patch is one small square in a grid across the page. A query becomes one vector per query token.
+The most interesting design skips OCR (reading text from an image) and description completely. **ColPali** (Faysse et al., "ColPali: Efficient Document Retrieval with Vision Language Models", arXiv 2407.01449, 2024) gives each **page image** to a vision-language model.
+
+It keeps one embedding per image **patch**. A patch is one small square in a grid across the page. A query becomes one vector per query token.
 
 Scoring uses **late interaction** (compare query and page only at search time, piece by piece). The idea comes from **ColBERT** (Khattab and Zaharia, arXiv 2004.12832). For each query token, find the best-matching patch on the page (the maximum similarity). Then add those best scores up. That is called **MaxSim**.
 
@@ -299,7 +307,11 @@ So DocuMind uses A to *find* the figure cheaply. It uses C, for manuals only, to
 
 <details><summary>Answer</summary>
 
-Ask these things. What share of all traffic, not only of failures, is visual? Which indexes do the 41 come from? What does C cost per page in storage, and per question in GPU time and image tokens? Most visual failures may be in product manuals. Then use C as a reranker on that one index, behind a "visual question" classifier. That gets most of the gain. The 12 call questions need transcription. No image option helps with them.
+Ask these things. What share of all traffic, not only of failures, is visual? Which indexes do the 41 come from?
+
+What does C cost per page in storage, and per question in GPU time and image tokens? Most visual failures may be in product manuals. Then use C as a reranker on that one index, behind a "visual question" classifier.
+
+That gets most of the gain. The 12 call questions need transcription. No image option helps with them.
 
 </details>
 
@@ -318,7 +330,9 @@ Recorded support calls become searchable with **speech-to-text**. Add **speaker 
 
 **In plain English:** the wait for an answer is the total of many small steps. Some steps wait for others for no good reason. You can't speed up what you haven't measured. So time every step first.
 
-**An everyday example:** a one-hour flight takes four hours from your door to the other door. People talk about the flight. But the time goes on the taxi, check-in, security queue and boarding. Where this example fails: airport queues come in a fixed order. In software, many steps can run at the same time. So the fix is often to change the order, not to speed up.
+**An everyday example:** a one-hour flight takes four hours from your door to the other door. People talk about the flight. But the time goes on the taxi, check-in, security queue and boarding.
+
+Where this example fails: airport queues come in a fixed order. In software, many steps can run at the same time. So the fix is often to change the order, not to speed up.
 
 Before changing anything, Pradyumna measures every step with OpenTelemetry spans (timing records). He takes the p95 times, step by step, for a typical support question on a normal afternoon:
 
@@ -337,7 +351,9 @@ pie title p95 of 15 s for one support question, by stage (illustrative)
 
 *Values are seconds. Only the bottom two slices are the "RAG" that the first test version was built around.*
 
-You can see two things. First, **less than a quarter of the time is retrieval** (search). Most of it is LLM calls: one rewrites the query, one or more plan a second search, and then one writes the answer. Second, **2.6 seconds is only waiting**: queues and retries caused by throttling, even on a quiet afternoon.
+You can see two things. First, **less than a quarter of the time is retrieval** (search). Most of it is LLM calls: one rewrites the query, one or more plan a second search, and then one writes the answer.
+
+Second, **2.6 seconds is only waiting**: queues and retries caused by throttling, even on a quiet afternoon.
 
 #### A real-life worked example: the critical path
 
@@ -369,7 +385,11 @@ The bigger wins come from removing the rewrite and the second search for questio
 
 <details><summary>Answer</summary>
 
-No. Step p95s don't add up. Also, several steps no longer run on most requests. Short queries skip the rewrite, and the second search runs only for multi-hop questions (needing several searches). So their p95 figures describe a small group of requests. The permission lookup also runs at the same time as retrieval. The only number you can trust is the end-to-end p95 measured after the change.
+No. Step p95s don't add up. Also, several steps no longer run on most requests.
+
+Short queries skip the rewrite, and the second search runs only for multi-hop questions (needing several searches). So their p95 figures describe a small group of requests. The permission lookup also runs at the same time as retrieval.
+
+The only number you can trust is the end-to-end p95 measured after the change.
 
 </details>
 
@@ -520,7 +540,9 @@ So each hit costs 57% less for input. With a 61% cached share over all traffic, 
 
 <details><summary>Answer</summary>
 
-Tool definitions are at the very start of the prompt. Building them from a set gives a different order in different processes. Each tenant also gets its own tool list, so tenants no longer share even the first block. Sort the tools. Put the tools that all tenants have first. Place the first breakpoint after this shared block. Then watch the cached share recover on the dashboard.
+Tool definitions are at the very start of the prompt. Building them from a set gives a different order in different processes. Each tenant also gets its own tool list, so tenants no longer share even the first block.
+
+Sort the tools. Put the tools that all tenants have first. Place the first breakpoint after this shared block. Then watch the cached share recover on the dashboard.
 
 </details>
 
@@ -569,9 +591,17 @@ quadrantChart
 
 *The top half is about security and correct answers, not hit rates. Most teams tune the bottom half first and find the top half during an incident.*
 
-**1. Cross-tenant leakage** (one company sees another's data). Tenant A asks "what's our notice period for suppliers?" and gets an answer from A's contracts. Tenant B asks the same words. If the cache is not split by tenant, B gets A's answer, with A's clause numbers and maybe A's supplier names. This is a data breach. Chapter 10's whole design (see [Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security)) is broken by one cache that forgot the tenant.
+**1. Cross-tenant leakage** (one company sees another's data). Tenant A asks "what's our notice period for suppliers?" and gets an answer from A's contracts.
 
-**2. ACL leakage inside one tenant.** Even inside one tenant, two users can see different documents. An HR manager's question uses a restricted folder. A support agent asks the same question. The agent gets the HR-based answer from the cache. No search ever runs with the agent's permissions. Security trimming happens in the search query, and **a cache hit skips the query.**
+Tenant B asks the same words. If the cache is not split by tenant, B gets A's answer, with A's clause numbers and maybe A's supplier names. This is a data breach.
+
+Chapter 10's whole design (see [Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security)) is broken by one cache that forgot the tenant.
+
+**2. ACL leakage inside one tenant.** Even inside one tenant, two users can see different documents. An HR manager's question uses a restricted folder.
+
+A support agent asks the same question. The agent gets the HR-based answer from the cache. No search ever runs with the agent's permissions.
+
+Security trimming happens in the search query, and **a cache hit skips the query.**
 
 **3. Old answers (staleness).** The returns policy changes at 10:00. The cache gives the old policy until the entry ends. A TTL alone is the wrong tool, because the change can happen at any time.
 
@@ -659,7 +689,9 @@ At least two, because the two groups have different ACL fingerprints for that in
 
 **In plain English:** send easy questions to a small, fast, cheap model and hard ones to a big model. You can decide before (routing). Or you can try the small one first and move up when its answer fails a check (cascading).
 
-DocuMind's month-9 version sent every question to a large reasoning model at medium effort. That's like sending every patient to the specialist doctor, even for a small cut. Most support questions are simple look-ups, such as "what's the warranty on the DM-400?". The answer is in the top chunk, and any good model can read it out.
+DocuMind's month-9 version sent every question to a large reasoning model at medium effort. That's like sending every patient to the specialist doctor, even for a small cut. Most support questions are simple look-ups, such as "what's the warranty on the DM-400?".
+
+The answer is in the top chunk, and any good model can read it out.
 
 Two patterns fix this.
 
@@ -722,7 +754,9 @@ Routing cuts this illustrative cost by about 80%. A cascade on the simple route 
 
 <details><summary>Answer</summary>
 
-The new product's questions are harder than the classifier expects. Or the small model doesn't understand the product's words from the context alone. Above about 20–30%, the cascade pays for two calls too often. Add the new product's question types to the classifier's training examples. Route them straight to the explain route. Then run the route tests again.
+The new product's questions are harder than the classifier expects. Or the small model doesn't understand the product's words from the context alone. Above about 20–30%, the cascade pays for two calls too often.
+
+Add the new product's question types to the classifier's training examples. Route them straight to the explain route. Then run the route tests again.
 
 </details>
 
@@ -749,7 +783,9 @@ DocuMind uses its own router for the support copilot, because it already has lab
 
 **In plain English:** a 429 means "too busy, come back later". Wait as long as the service asks, plus a little random time, so clients don't all return together. Stop quickly when the wait is too long. Then a burst is a short problem, not an outage (service down).
 
-**An everyday example:** a bakery with a long queue gives out tickets: "come back in six minutes". If every customer comes back at exactly the same moment, the queue is back. Spread them out and the bakers keep up. Where this example fails: customers can see the queue. Your clients can't. They only have the status code, the header and your own limit on retries.
+**An everyday example:** a bakery with a long queue gives out tickets: "come back in six minutes". If every customer comes back at exactly the same moment, the queue is back. Spread them out and the bakers keep up.
+
+Where this example fails: customers can see the queue. Your clients can't. They only have the status code, the header and your own limit on retries.
 
 A **429 Too Many Requests** from Azure OpenAI means you hit the deployment's rate limit. The limit is tokens or requests per minute on Standard, or capacity on PTU. Your request is not wrong. The service asks you to slow down, and usually says for how long in the **`Retry-After`** header.
 
@@ -872,7 +908,9 @@ Users see one slightly slower minute, not 40 minutes of failures.
 
 <details><summary>Answer</summary>
 
-Not in this pool. DocuMind's UK and EU customers have contracts about where data is processed. Sweden Central is fine for EU Data Boundary customers, but a US region isn't. Make pools per location zone. For more spare capacity, raise quota or PTU in allowed regions. Move batch work off the live pool. Lower demand with routing and caching.
+Not in this pool. DocuMind's UK and EU customers have contracts about where data is processed. Sweden Central is fine for EU Data Boundary customers, but a US region isn't.
+
+Make pools per location zone. For more spare capacity, raise quota or PTU in allowed regions. Move batch work off the live pool. Lower demand with routing and caching.
 
 </details>
 
@@ -904,7 +942,9 @@ This handles [Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumptio
 
 <details><summary>Answer</summary>
 
-First, check whether something on DocuMind's side added tokens per question. It could be a prompt change, more chunks, a new tool list, or a lower cached share that changes estimates. Then check the tenant's own pattern, such as a new connection or a loop. A 403 means the monthly quota. So the 80% use alert should have warned their admin around the 20th. If it didn't, fix the alert too.
+First, check whether something on DocuMind's side added tokens per question. It could be a prompt change, more chunks, a new tool list, or a lower cached share that changes estimates. Then check the tenant's own pattern, such as a new connection or a loop.
+
+A 403 means the monthly quota. So the 80% use alert should have warned their admin around the 20th. If it didn't, fix the alert too.
 
 </details>
 
@@ -1028,7 +1068,9 @@ These are bad patterns (anti-patterns) that DocuMind really released at some poi
 
 <details><summary>Answer</summary>
 
-Prompt caching, yes: it reuses work, never output. A fixed model per route, yes. The semantic answer cache, no: contract reviews are regulated, are about one document and must come from current sources. The model router, no: the output must come from the same fixed model so it can be reviewed. Running non-urgent reviews as scheduled batch jobs is a fair saving.
+Prompt caching, yes: it reuses work, never output. A fixed model per route, yes. The semantic answer cache, no: contract reviews are regulated, are about one document and must come from current sources.
+
+The model router, no: the output must come from the same fixed model so it can be reviewed. Running non-urgent reviews as scheduled batch jobs is a fair saving.
 
 </details>
 
@@ -1075,7 +1117,9 @@ These tables compare the options for visual search, caching and resilience.
 
 <details><summary>Answer</summary>
 
-Start with Option A, with descriptions that list every label and part number, so BM25 finds exact codes. Add Option C as a reranker if tests show descriptions miss detail. Add prompt and query-embedding caches at once. Add a retrieval or answer cache only when you know questions repeat. Set token limits per tenant. Use a separate batch path for the first loading, so describing thousands of drawings never competes with live traffic.
+Start with Option A, with descriptions that list every label and part number, so BM25 finds exact codes. Add Option C as a reranker if tests show descriptions miss detail. Add prompt and query-embedding caches at once.
+
+Add a retrieval or answer cache only when you know questions repeat. Set token limits per tenant. Use a separate batch path for the first loading, so describing thousands of drawings never competes with live traffic.
 
 </details>
 
@@ -1313,7 +1357,9 @@ If APIM already retries on another backend in the pool, let the client try only 
 
 <details><summary>Answer</summary>
 
-Now each try in `call_with_retries` also runs the SDK's own retries inside it. APIM's backend retry sits on top of both. Three layers multiply. A burst becomes several times more calls than this chapter planned for. The retry budget no longer sees most of them. Keep the SDK at zero retries, so your one designed layer is the only one.
+Now each try in `call_with_retries` also runs the SDK's own retries inside it. APIM's backend retry sits on top of both. Three layers multiply.
+
+A burst becomes several times more calls than this chapter planned for. The retry budget no longer sees most of them. Keep the SDK at zero retries, so your one designed layer is the only one.
 
 </details>
 
@@ -1400,7 +1446,9 @@ public sealed class AnswerCache(IConnectionMultiplexer redis, float maxDistance 
 }
 ```
 
-You create the index `idx:answers` once. It has a `TAG` (exact match) field `partition`, a `TAG` field `tenant` and an HNSW `VECTOR` field `vec`. The vector field uses cosine distance and the embedding model's dimensions. The partition is a hash of everything that must match exactly. So the vector search can never cross a tenant, an access level or a corpus version.
+You create the index `idx:answers` once. It has a `TAG` (exact match) field `partition`, a `TAG` field `tenant` and an HNSW `VECTOR` field `vec`. The vector field uses cosine distance and the embedding model's dimensions.
+
+The partition is a hash of everything that must match exactly. So the vector search can never cross a tenant, an access level or a corpus version.
 
 ### 6. APIM policy: tenant limits, semantic cache, pool and metrics
 
@@ -1466,7 +1514,9 @@ This policy runs on the chat API in `apim-documind`. Element and attribute names
 </policies>
 ```
 
-The `x-documind-cache-partition` header carries the hashed ACL fingerprint and corpus version. The copilot API sets it, and logs in with its own managed identity. APIM accepts the header only for that reason. A policy fragment (a shared piece of policy) rejects it from any other caller. The same caller sets `x-documind-cacheable: true` only when every chunk in the prompt is visible to the whole tenant. So answers built on restricted or personal sources are never stored.
+The `x-documind-cache-partition` header carries the hashed ACL fingerprint and corpus version. The copilot API sets it, and logs in with its own managed identity. APIM accepts the header only for that reason.
+
+A policy fragment (a shared piece of policy) rejects it from any other caller. The same caller sets `x-documind-cacheable: true` only when every chunk in the prompt is visible to the whole tenant. So answers built on restricted or personal sources are never stored.
 
 ### 7. Bicep: a backend pool with circuit breakers, priority and weight
 
@@ -1689,7 +1739,9 @@ These questions cover delay, cost and overload. Start with what you would measur
 
 **Q1. Your RAG system's p95 is 15 seconds. Where do you start?**
 
-I'd start with a trace (step times), not a guess. I'd split a p95 request into steps: query rewrite, embedding, search, rerank, permission lookup, any agent search steps, prefill and decode. Then I'd find steps that run one after another for no reason. In DocuMind's case, search was under a quarter of the time. The rest was extra LLM calls, retries and a reasoning model writing long answers.
+I'd start with a trace (step times), not a guess. I'd split a p95 request into steps: query rewrite, embedding, search, rerank, permission lookup, any agent search steps, prefill and decode. Then I'd find steps that run one after another for no reason.
+
+In DocuMind's case, search was under a quarter of the time. The rest was extra LLM calls, retries and a reasoning model writing long answers.
 
 Then I'd do this:
 
@@ -1714,11 +1766,15 @@ Don't cache answers built on restricted, personal or live data. Start with a str
 
 **Q3. What happens at 09:00 when every client gets a 429, and how do you design for it?**
 
-Clients that retry after a fixed delay all retry together, so the overload repeats every second. In the code: obey `Retry-After`, add full jitter, limit tries by the user's deadline, keep a retry budget and retry in one layer. In the design: put APIM in front of a pool with PTU first and Standard spillover. Add circuit breakers that accept `Retry-After`, token limits per tenant, and a separate deployment for batch work. [Q52 in Tier 3](#rag-interview-tier3/h-q52-every-weekday-at-09-00-documind-gets-a-429-storm-fix-it-for-good) explains the storm.
+Clients that retry after a fixed delay all retry together, so the overload repeats every second. In the code: obey `Retry-After`, add full jitter, limit tries by the user's deadline, keep a retry budget and retry in one layer.
+
+In the design: put APIM in front of a pool with PTU first and Standard spillover. Add circuit breakers that accept `Retry-After`, token limits per tenant, and a separate deployment for batch work. [Q52 in Tier 3](#rag-interview-tier3/h-q52-every-weekday-at-09-00-documind-gets-a-429-storm-fix-it-for-good) explains the storm.
 
 **Q4. When would you use ColPali-style retrieval rather than describing images as text?**
 
-Use it when the documents are very visual and the answers are in details that a one-time description would miss: manuals, drawings, slide decks, forms. I'd still use text descriptions for most figures, because they reuse hybrid search and citations. I'd use the visual model as a reranker on a small set of documents. That is because storing and searching hundreds of patch vectors per page is expensive.
+Use it when the documents are very visual and the answers are in details that a one-time description would miss: manuals, drawings, slide decks, forms. I'd still use text descriptions for most figures, because they reuse hybrid search and citations.
+
+I'd use the visual model as a reranker on a small set of documents. That is because storing and searching hundreds of patch vectors per page is expensive.
 
 **Q5. How do you cut an LLM bill by 70% without hurting quality?**
 

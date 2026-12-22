@@ -225,7 +225,9 @@ flowchart TB
 
 React's docs call these **trigger, render, commit**. Rendering must be **pure**: no DOM writes, no network calls, no changing existing objects. One fact matters here: **your handler finishes completely before the next render starts**. That is why `console.log(qty)` after a set call shows the old value.
 
-**An everyday example:** a restaurant. The waiter takes the order (trigger), the kitchen cooks the food for the table (render), and another worker puts all the plates down at once (commit). The example is not perfect. React may cook a dish, throw it away and cook it again (Strict Mode, an interrupted render). So the kitchen must do nothing that cannot be repeated.
+**An everyday example:** a restaurant. The waiter takes the order (trigger), the kitchen cooks the food for the table (render), and another worker puts all the plates down at once (commit). The example is not perfect.
+
+React may cook a dish, throw it away and cook it again (Strict Mode, an interrupted render). So the kitchen must do nothing that cannot be repeated.
 
 When Kunal taps "+" on the fixed stepper, the commit changes exactly two pieces of text, the number and the total. The video and chat are not touched.
 
@@ -329,14 +331,18 @@ The interval callback was created in the first render, where `seconds` was 60. S
 
 **An everyday example:** a library return desk scans the barcode, not the pages. You return a book with three pages torn out. Nobody notices until the next reader opens it. That is the ghost cart: the damage appears later, to someone else.
 
-Now look at Mihir's cart. When you call a set function, React compares the new value with the current one using **`Object.is`** (almost the same as `===`). If they are the same, React can skip rendering the component and its children. For objects and arrays, "the same" means **the same reference** (the very same object), not "the same contents".
+Now look at Mihir's cart. When you call a set function, React compares the new value with the current one using **`Object.is`** (almost the same as `===`). If they are the same, React can skip rendering the component and its children.
+
+For objects and arrays, "the same" means **the same reference** (the very same object), not "the same contents".
 
 ```tsx
 cart.lines.push(line); // mutates the array React already holds
 setCart(cart);         // Object.is(cart, cart) is true → "nothing changed"
 ```
 
-React skipped the render, so the number stayed at 0. But the array really *had* changed, because Mihir changed it in place. Later, something else caused the header to render again (Kunal typed a coupon code). It then read the changed array and showed 3. The ghost items are real: they are **changes in place that appear late**.
+React skipped the render, so the number stayed at 0. But the array really *had* changed, because Mihir changed it in place. Later, something else caused the header to render again (Kunal typed a coupon code).
+
+It then read the changed array and showed 3. The ghost items are real: they are **changes in place that appear late**.
 
 Here are the ghost items, in time order:
 
@@ -470,7 +476,9 @@ flowchart TB
   S -.->|"calls onValueChange"| P
 ```
 
-**One source of truth.** Each piece of data has exactly **one** owner. Everyone else gets it as props. A stepper that keeps its own copy of `qty` *and* reports changes upward has two sources of truth, and they will become different. That is the difference between **controlled** components (value from the parent) and **uncontrolled** ones (own state, maybe started from `defaultValue`). [Chapter 10](#react-forms) explains more.
+**One source of truth.** Each piece of data has exactly **one** owner. Everyone else gets it as props. A stepper that keeps its own copy of `qty` *and* reports changes upward has two sources of truth, and they will become different.
+
+That is the difference between **controlled** components (value from the parent) and **uncontrolled** ones (own state, maybe started from `defaultValue`). [Chapter 10](#react-forms) explains more.
 
 > **Watch out!** When the "closest shared parent" is ten levels up, you are **prop drilling** (passing props through many layers). [Chapter 7](#react-context-state) fixes that with composition, Context and external stores.
 
@@ -549,7 +557,9 @@ The cost: a key reset creates the **whole subtree** again. That is right for "a 
 
 ### 12. Adjusting state when a prop changes
 
-Sometimes you need to react when a prop **changes**. The Drop page shows "Selling fast!" when the live `stockLeft` prop goes **down**. So you must compare with the last value. The first idea is to use an effect, but that shows an old trend first and then renders again. The pattern in the docs stores the last value **in state** and adjusts it **during render**:
+Sometimes you need to react when a prop **changes**. The Drop page shows "Selling fast!" when the live `stockLeft` prop goes **down**. So you must compare with the last value.
+
+The first idea is to use an effect, but that shows an old trend first and then renders again. The pattern in the docs stores the last value **in state** and adjusts it **during render**:
 
 **`src/features/drop/StockMeter.tsx`**
 
@@ -710,7 +720,9 @@ After four cases, TypeScript knows that `state` is `never`, which means nothing 
 
 <details><summary>Answer</summary>
 
-A new status, `{ status: "confirming"; idempotencyKey: string }`. You reach it from `submitting` when a failure that can be retried arrives on attempt 3. `renderBody` gets a new case, and `idempotencyKeyForPay` returns `null` for it. `assertNever` makes the build fail until every `switch` handles it. An `isConfirming` flag would let "confirming" and "failed" show together: the nine-flag bug again.
+A new status, `{ status: "confirming"; idempotencyKey: string }`. You reach it from `submitting` when a failure that can be retried arrives on attempt 3. `renderBody` gets a new case, and `idempotencyKeyForPay` returns `null` for it.
+
+`assertNever` makes the build fail until every `switch` handles it. An `isConfirming` flag would let "confirming" and "failed" show together: the nine-flag bug again.
 
 </details>
 
@@ -775,7 +787,9 @@ Here is the same "+3" handler in other frameworks:
 | What re-runs | The component and, by default, its children | Only what read the signal | Only what read the ref | Only what read the state |
 | Objects | Replace, never mutate | Replace (default equality is `Object.is`) | Deep proxy tracks mutation | Deep proxy tracks mutation |
 
-Signals and proxies (objects that watch for changes) update at once and run again only what read the value. React's snapshot gives you **consistency**: inside one render and one handler, every value comes from the same moment. If you have done [the Angular track](#ng-story), `signal.update(fn)` is like an updater, and `computed()` is like calculating during render.
+Signals and proxies (objects that watch for changes) update at once and run again only what read the value. React's snapshot gives you **consistency**: inside one render and one handler, every value comes from the same moment.
+
+If you have done [the Angular track](#ng-story), `signal.update(fn)` is like an updater, and `computed()` is like calculating during render.
 
 > **Limits:** this compares **ways of thinking**, not speed. A React app with React Compiler can be faster than a signals app with messy effects, or the other way round. Measure first ([Chapter 11](#react-performance)).
 
@@ -855,7 +869,9 @@ export function assertNever(value: never): never {
 
 ### The quantity stepper, fixed
 
-The stepper is **controlled**: the parent owns `qty`. It takes the parent's set function, so it can add **updaters** to the queue. It keeps the value inside limits (clamps it) within the updater, so even many fast taps cannot go past the limits. The stock check moves to "Add to cart". This sends one request with the final quantity instead of one request per tap.
+The stepper is **controlled**: the parent owns `qty`. It takes the parent's set function, so it can add **updaters** to the queue. It keeps the value inside limits (clamps it) within the updater, so even many fast taps cannot go past the limits.
+
+The stock check moves to "Add to cart". This sends one request with the final quantity instead of one request per tap.
 
 **`src/features/drop/QuantityStepper.tsx`**
 

@@ -99,7 +99,9 @@ this.products$ = combineLatest([this.api.list(slug), this.cart.items$]).pipe(
 );
 ```
 
-Every cart change creates **2,000 completely new product objects**. `*ngFor` has no `trackBy` (ID function). So it compares items by object identity (is it the same object?). It sees 2,000 unknown items and builds the whole list again. The images have no `width` and `height`. While they reload, the list shrinks and the scroll position jumps.
+Every cart change creates **2,000 completely new product objects**. `*ngFor` has no `trackBy` (ID function). So it compares items by object identity (is it the same object?).
+
+It sees 2,000 unknown items and builds the whole list again. The images have no `width` and `height`. While they reload, the list shrinks and the scroll position jumps.
 
 **13:40.** Pallavi Shah, the payments lead, writes in the team chat. A customer, Manoj, set the stepper on the cart page to **6** kettles. The order was for **5**. He asks where the sixth one is.
 
@@ -317,7 +319,11 @@ Why must you write `track`? Think of a **coat check** at a theatre (a desk that 
 
 You give your coat and get **ticket 42**. During the break, the worker moves coats around to make space. Later you give ticket 42 and get *your* coat on *your* hanger. The ticket is the **track key**: a fixed identity that stays the same when the order changes.
 
-Now think of a coat check with no tickets. The worker knows coats only by looking at them. You come back and your coat has just been cleaned. It is the same coat, but for Angular it is a *new object*. "I have never seen this one," says the worker. They throw away the old hanger and hang the coat again. Do that for 2,000 coats, and you get Ishita's flicker. `*ngFor` without `trackBy` did this: it tracked by **object identity**.
+Now think of a coat check with no tickets. The worker knows coats only by looking at them. You come back and your coat has just been cleaned.
+
+It is the same coat, but for Angular it is a *new object*. "I have never seen this one," says the worker. They throw away the old hanger and hang the coat again.
+
+Do that for 2,000 coats, and you get Ishita's flicker. `*ngFor` without `trackBy` did this: it tracked by **object identity**.
 
 This is what `@for` does on each update:
 
@@ -668,7 +674,9 @@ Sometimes a component needs the thing itself, not a value from it: to focus an i
 | `contentChild(locator)` | My **content**: what the parent put between my tags | A signal of the first match, or `undefined` |
 | `contentChildren(locator)` | My content | A signal of a read-only array |
 
-Each single-result query also has a `.required` form (`viewChild.required(...)`). Its signal is never `undefined`. If you read it before the view exists, it throws an error. A locator (what to look for) is a template reference name (`'box'`) or a component or directive class. Options include `read` (for example, `{ read: ElementRef }`). For `contentChildren`, `descendants: true` looks deeper than direct children.
+Each single-result query also has a `.required` form (`viewChild.required(...)`). Its signal is never `undefined`. If you read it before the view exists, it throws an error.
+
+A locator (what to look for) is a template reference name (`'box'`) or a component or directive class. Options include `read` (for example, `{ read: ElementRef }`). For `contentChildren`, `descendants: true` looks deeper than direct children.
 
 ```ts
 export class SearchBox {
@@ -816,7 +824,9 @@ This is done with `ngTemplateOutlet` and a **context**: an object whose fields b
 
 `let-money` reads the special `$implicit` (default) field. `let-label="label"` reads the `label` field. React developers call this **render props**. Vue developers call it **scoped slots**.
 
-There is a problem. By default, Angular does not know the type of the context. So `money` is in fact `any`, and a spelling mistake like `money.amout` compiles. For a reusable component, fix this with a small directive that declares a **template context guard**. This is a static method that tells the type checker what the context contains.
+There is a problem. By default, Angular does not know the type of the context. So `money` is in fact `any`, and a spelling mistake like `money.amout` compiles.
+
+For a reusable component, fix this with a small directive that declares a **template context guard**. This is a static method that tells the type checker what the context contains.
 
 ```ts
 @Directive({ selector: 'ng-template[qcRowOf]' })
@@ -836,7 +846,9 @@ The `qcRowOf` input does nothing while the app runs. It exists so that the type 
 
 <details><summary>Answer</summary>
 
-`contentChildren(Tab)`. The parent writes the tabs between the `qc-tabs` tags, so they are **content**, not part of the tabs component's own view. It returns a signal of a read-only array of `Tab` instances. So the template can do `@for (tab of tabs(); track tab)` and read `tab.label()`. Tracking by the instance is fine here, because each `Tab` instance stays the same for its whole life.
+`contentChildren(Tab)`. The parent writes the tabs between the `qc-tabs` tags, so they are **content**, not part of the tabs component's own view. It returns a signal of a read-only array of `Tab` instances.
+
+So the template can do `@for (tab of tabs(); track tab)` and read `tab.label()`. Tracking by the instance is fine here, because each `Tab` instance stays the same for its whole life.
 
 </details>
 

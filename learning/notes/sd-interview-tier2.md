@@ -75,7 +75,11 @@ flowchart TB
 
 > **The idea:** You need a rule that says which server holds each key. Consistent hashing is a rule where adding a server moves only a small share of keys.
 
-**Short answer:** Consistent hashing puts both servers and keys on the same circle of hash values (a ring). Each key belongs to the next server clockwise. When a server joins or leaves, only the keys in its part move. That is about 1/N of the keys. With `hash(key) % N`, almost all keys move. **Virtual nodes** give each real server many positions on the ring. This spreads load evenly and lets bigger servers take bigger shares.
+**Short answer:** Consistent hashing puts both servers and keys on the same circle of hash values (a ring). Each key belongs to the next server clockwise. When a server joins or leaves, only the keys in its part move.
+
+That is about 1/N of the keys. With `hash(key) % N`, almost all keys move. **Virtual nodes** give each real server many positions on the ring.
+
+This spreads load evenly and lets bigger servers take bigger shares.
 
 **Full answer:**
 
@@ -190,7 +194,9 @@ Also let only one request load each missing key. This limits the burst on the da
 
 > **The idea:** A copy of the database can be a little behind the main one. If a user reads from that copy right after writing, their change seems to be missing.
 
-**Short answer:** The write went to the primary (main database). The read went to an asynchronous replica (copy) that was still behind. Fix: when a user reads **their own recent writes**, send the read to the primary, or to a replica that has caught up. Use a session token or a "last write" mark for this. Everyone else keeps reading from replicas.
+**Short answer:** The write went to the primary (main database). The read went to an asynchronous replica (copy) that was still behind. Fix: when a user reads **their own recent writes**, send the read to the primary, or to a replica that has caught up.
+
+Use a session token or a "last write" mark for this. Everyone else keeps reading from replicas.
 
 **Full answer:**
 
@@ -260,7 +266,9 @@ public SqlConnection OpenFor(UserContext user)
 
 **Follow-up:** *Kunal posts from his phone and checks on his laptop. The session token lives on the phone. Now what?*
 
-**Answer:** A session on one device cannot help another device. Save the "last write position" (or time) **per user** in a shared fast store (Redis). Any request from any device checks it. Or send all of that user's reads to the primary for a short time after any write. Read-your-writes across devices is about the user, so the mark must be per user.
+**Answer:** A session on one device cannot help another device. Save the "last write position" (or time) **per user** in a shared fast store (Redis). Any request from any device checks it.
+
+Or send all of that user's reads to the primary for a short time after any write. Read-your-writes across devices is about the user, so the mark must be per user.
 
 **Follow-up:** *Routing recent writers to the primary is overloading the primary. What next?*
 
@@ -273,7 +281,9 @@ If lag is often several seconds, the replicas are too small.
 
 **Follow-up:** *One replica falls 10 minutes behind. What happens, and what should happen?*
 
-**Answer:** Without protection, users sent to that replica see very old data. Their view can also jump back and forth between replicas. With protection, health checks watch replica lag. They remove a replica from the read pool when lag passes a limit (say 30 seconds) and alert the team. The other replicas then take its reads, so make sure they can handle them.
+**Answer:** Without protection, users sent to that replica see very old data. Their view can also jump back and forth between replicas. With protection, health checks watch replica lag.
+
+They remove a replica from the read pool when lag passes a limit (say 30 seconds) and alert the team. The other replicas then take its reads, so make sure they can handle them.
 
 ---
 
@@ -336,7 +346,9 @@ Test it with your most common queries and your biggest user or tenant (customer)
 
 **Follow-up:** *You need to query posts by author **and** by hashtag. One key can't serve both. What do you do?*
 
-**Answer:** Keep the main store split by the main access path (author). Keep a **second copy** for the other path: a read model split by hashtag and updated from the change feed, or a search index. Accept that the two match only after a short delay (eventual consistency). This is the standard pattern: one write model, several read models.
+**Answer:** Keep the main store split by the main access path (author). Keep a **second copy** for the other path: a read model split by hashtag and updated from the change feed, or a search index.
+
+Accept that the two match only after a short delay (eventual consistency). This is the standard pattern: one write model, several read models.
 
 ---
 
@@ -650,7 +662,9 @@ In .NET, `HybridCache` already joins loads of the same key at the same time, ins
 
 > **The idea:** The cache is a copy, so it can be out of date. You can't make it perfect cheaply. Instead, you decide how old it may be and remove it after writes.
 
-**Short answer:** You cannot make them match perfectly at low cost. Instead, you limit how old the cache can be. The default is **write to the database, then delete the cache key**, with a TTL as a safety net. For stronger promises, add versions, a second delayed delete, or deletes driven by change data capture (the database's stream of changes). And do not cache data that must never be old.
+**Short answer:** You cannot make them match perfectly at low cost. Instead, you limit how old the cache can be. The default is **write to the database, then delete the cache key**, with a TTL as a safety net.
+
+For stronger promises, add versions, a second delayed delete, or deletes driven by change data capture (the database's stream of changes). And do not cache data that must never be old.
 
 **Full answer:**
 
@@ -894,7 +908,9 @@ Systems with global strong consistency still pay agreement delay on writes.
 
 **Follow-up:** *Which algorithm for the Drop checkout endpoint?*
 
-**Answer:** A token bucket per user with a **small** bucket, so bursts are not worth abusing. Plus a global **concurrency** limit (how many run at once) or a leaky bucket in front of the stock service. Then it only ever gets a rate it can handle. Bots are rejected per user, and the stock service gets a smooth, safe flow.
+**Answer:** A token bucket per user with a **small** bucket, so bursts are not worth abusing. Plus a global **concurrency** limit (how many run at once) or a leaky bucket in front of the stock service.
+
+Then it only ever gets a rate it can handle. Bots are rejected per user, and the stock service gets a smooth, safe flow.
 
 **Follow-up:** *The mobile app syncs 50 requests at once on launch and gets 429s. Fix?*
 
@@ -965,7 +981,9 @@ bool allowed = (int)result![0] == 1;
 
 **Follow-up:** *At 500,000 requests per second, the extra Redis round trip is too expensive. What do you do?*
 
-**Answer:** Use two levels. Each instance has its own local token bucket. It refills in batches from the global Redis budget every few hundred milliseconds. Most decisions are local and free. Each instance calls Redis only a few times per second. You lose a little accuracy (a burst can go over by up to one batch per instance), but you save much delay and load.
+**Answer:** Use two levels. Each instance has its own local token bucket. It refills in batches from the global Redis budget every few hundred milliseconds.
+
+Most decisions are local and free. Each instance calls Redis only a few times per second. You lose a little accuracy (a burst can go over by up to one batch per instance), but you save much delay and load.
 
 **Follow-up:** *Ishaan wants one global limit of 1,000 Drop checkouts per second across three regions. How?*
 
@@ -1049,7 +1067,9 @@ builder.Services.AddHttpClient<ProfileClient>()
 
 **Follow-up:** *Can you retry a payment request?*
 
-**Answer:** Only with an **idempotency key**. The client creates a unique key for each payment attempt and sends it with every retry. The payment service saves the result under the key. For repeats, it returns the same result and does not charge again. Without this, after a timeout you do not know if the charge happened, and a retry can charge twice. See [Idempotency, retries and sagas](#services-resilience).
+**Answer:** Only with an **idempotency key**. The client creates a unique key for each payment attempt and sends it with every retry. The payment service saves the result under the key.
+
+For repeats, it returns the same result and does not charge again. Without this, after a timeout you do not know if the charge happened, and a retry can charge twice. See [Idempotency, retries and sagas](#services-resilience).
 
 **Follow-up:** *The database recovers after a 2-minute outage and immediately falls over again. Why?*
 
@@ -1125,7 +1145,9 @@ Fixes: require a minimum number of calls before judging, use longer windows, sen
 
 **Follow-up:** *What's the fallback for the payments breaker?*
 
-**Answer:** There is no safe fake payment. Fail fast with a clear message and keep the cart reserved for a short time. For Drops, if the business agrees, you can put the order in a queue as "payment pending". Process it when payments return and tell the user. The breaker's job is to protect the rest of the system and give users a fast, honest answer.
+**Answer:** There is no safe fake payment. Fail fast with a clear message and keep the cart reserved for a short time. For Drops, if the business agrees, you can put the order in a queue as "payment pending".
+
+Process it when payments return and tell the user. The breaker's job is to protect the rest of the system and give users a fast, honest answer.
 
 ---
 
@@ -1199,7 +1221,9 @@ On these servers, correct the clock slowly (slewing) rather than in one jump (st
 
 > **The idea:** A distributed lock is a turn with a time limit. A paused holder may not know its turn has ended. A **fencing token** is a rising number that blocks its late writes.
 
-**Short answer:** A distributed lock is a **lease**: a client holds it for a limited time, saved in a shared store, and must renew it. A lease cannot fully protect you. The holder can freeze (GC, or a paused VM) past the end of its lease. It then wakes up and still thinks it holds the lock.
+**Short answer:** A distributed lock is a **lease**: a client holds it for a limited time, saved in a shared store, and must renew it. A lease cannot fully protect you. The holder can freeze (GC, or a paused VM) past the end of its lease.
+
+It then wakes up and still thinks it holds the lock.
 
 **Fencing tokens** fix this. Each new lock gets a bigger number. The protected resource rejects writes that carry an older number.
 
@@ -1330,7 +1354,9 @@ stateDiagram-v2
 
 **Follow-up:** *How long should the lease be?*
 
-**Answer:** Long enough that normal pauses and short network problems do not cause false switches (several heartbeat intervals). Short enough that a real failure does not stop the job for too long. For a nightly payout scheduler, 30–60 seconds is fine. For a database leader, much shorter, with tuned timeouts. In both cases, the leader stops working before the lease would end.
+**Answer:** Long enough that normal pauses and short network problems do not cause false switches (several heartbeat intervals). Short enough that a real failure does not stop the job for too long. For a nightly payout scheduler, 30–60 seconds is fine.
+
+For a database leader, much shorter, with tuned timeouts. In both cases, the leader stops working before the lease would end.
 
 ---
 
@@ -1393,7 +1419,9 @@ Neither dominates → concurrent edits → conflict to resolve (or merge)
 
 **Follow-up:** *How does last-writer-wins lose data?*
 
-**Answer:** Two writes happen at the same time: Kunal adds item X to his cart on his phone and item Y on his laptop. They reach different replicas. Last-writer-wins keeps the one with the later timestamp and throws the other away. A merge (joining both sets, or a CRDT, a data type made to merge) keeps both. Use last-writer-wins only when losing one update is acceptable.
+**Answer:** Two writes happen at the same time: Kunal adds item X to his cart on his phone and item Y on his laptop. They reach different replicas. Last-writer-wins keeps the one with the later timestamp and throws the other away.
+
+A merge (joining both sets, or a CRDT, a data type made to merge) keeps both. Use last-writer-wins only when losing one update is acceptable.
 
 ---
 
@@ -1476,7 +1504,9 @@ With a user delegation SAS, you can also cancel it by revoking the user delegati
 
 > **The idea:** A search engine builds a list of words and the documents that contain each one. Then it looks up words instead of reading every row.
 
-**Short answer:** An inverted index links each **term** (word) to the list of documents that contain it (a posting list). It is like the index at the back of a book, which links words to page numbers. A query looks up the list for each term and combines them. Then it ranks the results (often with BM25). That is why search engines answer in milliseconds, while `LIKE '%word%'` reads every row.
+**Short answer:** An inverted index links each **term** (word) to the list of documents that contain it (a posting list). It is like the index at the back of a book, which links words to page numbers.
+
+A query looks up the list for each term and combines them. Then it ranks the results (often with BM25). That is why search engines answer in milliseconds, while `LIKE '%word%'` reads every row.
 
 **Full answer:**
 
@@ -1534,7 +1564,9 @@ PulseStream indexes video titles, descriptions, hashtags and creator names, upda
 
 **Follow-up:** *A creator posts a video and can't find it in search for 30 seconds. Bug?*
 
-**Answer:** This is expected. The index is filled later, in steps (change feed → indexer → index refresh). To reduce the delay, push new posts directly into the index. Show "your post is being processed" on screen. Never use search as the true source for "does this exist". If the delay grows to minutes, check the indexer's backlog.
+**Answer:** This is expected. The index is filled later, in steps (change feed → indexer → index refresh). To reduce the delay, push new posts directly into the index.
+
+Show "your post is being processed" on screen. Never use search as the true source for "does this exist". If the delay grows to minutes, check the indexer's backlog.
 
 **Follow-up:** *How do you support "sneakrs" finding "sneakers"?*
 
@@ -1588,7 +1620,9 @@ Choose by how fresh the answer must be. Usually you use both.
 
 **Follow-up:** *A bug miscounted trending for three days. How do you fix the history?*
 
-**Answer:** Fix the code, then process the events again. Either read them from the event log (Kafka or Event Hubs, if it still keeps three days) into a new output. Or recalculate in batch from the raw events that Capture wrote to the data lake. Then switch to the corrected output. That is why you keep raw events that never change.
+**Answer:** Fix the code, then process the events again. Either read them from the event log (Kafka or Event Hubs, if it still keeps three days) into a new output. Or recalculate in batch from the raw events that Capture wrote to the data lake.
+
+Then switch to the corrected output. That is why you keep raw events that never change.
 
 **Follow-up:** *Do you need both batch and streaming?*
 
@@ -1665,7 +1699,9 @@ See [Multi-region and disaster recovery](#sd-multi-region).
 
 **Follow-up:** *Can you get RPO zero across regions?*
 
-**Answer:** Only with synchronous copying across regions. This adds the round trip between regions to every write. It can also hurt availability if the other region cannot be reached. Most teams accept a few seconds of RPO for most data. They use synchronous methods (or business checks, such as asking the payment company for the status again) only for the few things that must never be lost.
+**Answer:** Only with synchronous copying across regions. This adds the round trip between regions to every write. It can also hurt availability if the other region cannot be reached.
+
+Most teams accept a few seconds of RPO for most data. They use synchronous methods (or business checks, such as asking the payment company for the status again) only for the few things that must never be lost.
 
 **Follow-up:** *Who decides to fail over, a script or a human?*
 
@@ -1673,7 +1709,9 @@ See [Multi-region and disaster recovery](#sd-multi-region).
 
 **Follow-up:** *After failover, the old region comes back with writes that never replicated. What now?*
 
-**Answer:** Do not let it come back as a writer. Make it a new secondary (backup copy). Take out its writes that were never copied and check them. Replay them if they are safe and still useful, or review them with the business (orders, payments). That is why every write should carry IDs and timestamps that make this possible.
+**Answer:** Do not let it come back as a writer. Make it a new secondary (backup copy). Take out its writes that were never copied and check them.
+
+Replay them if they are safe and still useful, or review them with the business (orders, payments). That is why every write should carry IDs and timestamps that make this possible.
 
 ---
 

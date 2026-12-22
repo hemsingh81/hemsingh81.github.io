@@ -69,7 +69,9 @@ A big match brings a sudden flood of orders, and then more goes wrong.
 
 It is the final of the Lakeview Premier League: the **Lakeview Lions** against the **Harbour City Hawks**. Half the city is watching. Marketing has a plan: "Order during the innings break and get free delivery." Nobody tells engineering until 17:45.
 
-At 17:45 the email arrives for Sanjana with the subject line "Small promo tonight". She reads it twice. Then she opens the capacity dashboard. She finds what every SRE (site reliability engineer) fears before a big night: nothing. There is no forecast, no load test and no plan. There is only a calm green screen, and three hours until the first ball. She walks to the marketing desk.
+At 17:45 the email arrives for Sanjana with the subject line "Small promo tonight". She reads it twice. Then she opens the capacity dashboard.
+
+She finds what every SRE (site reliability engineer) fears before a big night: nothing. There is no forecast, no load test and no plan. There is only a calm green screen, and three hours until the first ball. She walks to the marketing desk.
 
 > **Sanjana:** "How much extra traffic are we expecting?"
 >
@@ -340,7 +342,9 @@ There are two related ideas:
 - **Throttling and admission control** (limiting what you let in): when you really cannot keep up, say "not now" early with **429 Too Many Requests** and a `Retry-After` header. Do not accept work that will fail later.
 - **Prioritisation:** if you must drop some load, drop **browsing** before **checkout**. A slow menu costs a little. A failed payment costs a customer.
 
-**A worked example.** For one minute, orders arrive 150 per second faster than workers can process them. The queue grows by 9,000 messages. Then more workers start and process, say, 40 per second more than arrive. The 9,000 messages clear in 9,000 ÷ 40 = 225 seconds, just under four minutes. That is the queue curve when the final is played again, and nobody saw an error.
+**A worked example.** For one minute, orders arrive 150 per second faster than workers can process them. The queue grows by 9,000 messages. Then more workers start and process, say, 40 per second more than arrive.
+
+The 9,000 messages clear in 9,000 ÷ 40 = 225 seconds, just under four minutes. That is the queue curve when the final is played again, and nobody saw an error.
 
 > **Boundary check:** a queue smooths **short rushes**, not a lasting shortage. If work arrives faster than you can handle it for hours, the queue just grows until messages expire or customers give up. It also changes your promise. The customer hears "accepted", not "done". So the app must show progress and handle a failure that happens later.
 
@@ -375,7 +379,9 @@ Stateless services scale out easily. **Databases do not.** That is why the datab
 
 #### Hot partitions: the busiest-shelf problem
 
-A Cosmos DB container is split into physical partitions. Each partition can only do a certain amount of work. You may choose a partition key (the field used to split the data) that sends most traffic to **one** value. Then that one partition is overloaded ("hot") while the others do nothing. It is like a supermarket where every customer wants the same shelf.
+A Cosmos DB container is split into physical partitions. Each partition can only do a certain amount of work. You may choose a partition key (the field used to split the data) that sends most traffic to **one** value.
+
+Then that one partition is overloaded ("hot") while the others do nothing. It is like a supermarket where every customer wants the same shelf.
 
 SwiftBite's first tracking design used `/city` as the partition key. Lakeview has 70% of orders. On match night, the Lakeview partition reached its limit and returned 429s, while other cities' partitions were almost idle.
 
@@ -615,7 +621,9 @@ You can scale services one by one, but that brings new limits.
 | **Testing at scale** | One app to load test | Needs end-to-end load tests; a slow point can hide anywhere |
 | **Cost visibility** | One line on the bill, hard to divide | You can see cost per service and per order, *if* you tag everything |
 
-**The honest summary:** microservices let you **scale in smaller pieces and keep failures smaller**. But only if you avoid chains of waiting calls, protect shared slow points such as databases, and plan many regions for every piece. Cricket night proved this. Ordering could scale out very well and still fail, because the database behind it could not.
+**The honest summary:** microservices let you **scale in smaller pieces and keep failures smaller**. But only if you avoid chains of waiting calls, protect shared slow points such as databases, and plan many regions for every piece.
+
+Cricket night proved this. Ordering could scale out very well and still fail, because the database behind it could not.
 
 > **Boundary check:** "scale each service separately" only helps when services have **different** load patterns. Catalog jumps 15 times at the innings break, while Partner Portal hardly notices. If every service goes up and down together, you pay the extra work of microservices and get only the scaling of a monolith.
 
@@ -869,7 +877,9 @@ How each part behaves:
 | **Redis** | One cache per region (warm it up; or use geo-replication where the tier supports it) | B's cache serves; some misses at first |
 | **Key Vault, App Configuration** | Replicas or one instance per region | Config is available in B |
 
-**Cosmos DB conflict resolution** (choosing a winner). With writes in many regions, two regions can change the same item at almost the same time. Cosmos DB solves this with **last-writer-wins** (by default using the `_ts` time stamp, or a property you choose) or a **custom** procedure. SwiftBite uses writes in many regions only where last-writer-wins is acceptable. An example is tracking updates, where the newest position should win anyway.
+**Cosmos DB conflict resolution** (choosing a winner). With writes in many regions, two regions can change the same item at almost the same time. Cosmos DB solves this with **last-writer-wins** (by default using the `_ts` time stamp, or a property you choose) or a **custom** procedure.
+
+SwiftBite uses writes in many regions only where last-writer-wins is acceptable. An example is tracking updates, where the newest position should win anyway.
 
 **Azure SQL failover policy.** Decide **who** starts the failover. A failover group can switch automatically or wait for a person. Many teams choose a **customer-managed** failover (a person or a runbook decides). An automatic switch during a short glitch can cause more trouble than the glitch.
 
@@ -906,7 +916,9 @@ requests
 
 This catches real trouble quickly and ignores small blips.
 
-**A worked example.** A 99.9% SLO allows 0.1% failures. So a burn rate of 14.4 means 1.44% of checkouts are failing. If that lasts one hour, it uses 2% of the month's budget. That is about 360 of SwiftBite's 18,000 allowed failed checkouts, so it is worth waking someone. The full table and maths are in [multiple burn rates](#sre-burn-rate/h-multiple-burn-rates-page-fast-page-slow-ticket-the-leak).
+**A worked example.** A 99.9% SLO allows 0.1% failures. So a burn rate of 14.4 means 1.44% of checkouts are failing. If that lasts one hour, it uses 2% of the month's budget.
+
+That is about 360 of SwiftBite's 18,000 allowed failed checkouts, so it is worth waking someone. The full table and maths are in [multiple burn rates](#sre-burn-rate/h-multiple-burn-rates-page-fast-page-slow-ticket-the-leak).
 
 > **Boundary check:** a burn-rate alert is only as good as the SLI under it. Say the query counts only requests that reached Ordering. Then a gateway that rejects everyone looks perfectly healthy. Pair SLO alerts with a synthetic check (a fake user test) from outside: a test order through Front Door every minute.
 
@@ -1003,7 +1015,9 @@ Load testing asks "can we handle the load?" **Chaos engineering** asks "can we h
 | NSG rule changes | The network is cut between layers | Health checks fail clearly; alerts fire |
 | Cosmos DB region failover | Database region loss | Reads and writes move to the other region |
 
-Here is a classic experiment in outline (basic form only). "Experiments (classic)" is now Chaos Studio's old model and gets only critical fixes. New features come in **Workspaces**. There you choose a Scenario, such as Compute Zone Down, for a scope, instead of writing selectors and steps by hand (Learn, November 2026). Classic is still where the full fault library is, including the Chaos Mesh pod faults below.
+Here is a classic experiment in outline (basic form only). "Experiments (classic)" is now Chaos Studio's old model and gets only critical fixes. New features come in **Workspaces**.
+
+There you choose a Scenario, such as Compute Zone Down, for a scope, instead of writing selectors and steps by hand (Learn, November 2026). Classic is still where the full fault library is, including the Chaos Mesh pod faults below.
 
 ```json
 {

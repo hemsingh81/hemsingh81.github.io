@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A **pipeline** (an automatic set of steps) is a promise about how code reaches production. A **classic release pipeline** keeps that promise in a setup that anyone with edit rights can quietly change. A **multi-stage YAML pipeline** keeps the *steps* in Git, where they are reviewed like code. It keeps the *gates* (checks that can stop a run) on the **resources** the pipeline uses. There, only the owners of those resources can change them. That split is the whole idea of this chapter.
+A **pipeline** (an automatic set of steps) is a promise about how code reaches production. A **classic release pipeline** keeps that promise in a setup that anyone with edit rights can quietly change. A **multi-stage YAML pipeline** keeps the *steps* in Git, where they are reviewed like code.
+
+It keeps the *gates* (checks that can stop a run) on the **resources** the pipeline uses. There, only the owners of those resources can change them. That split is the whole idea of this chapter.
 
 The parts, from code to production:
 
@@ -34,7 +36,9 @@ The parts, from code to production:
    - **self-hosted** (yours to patch and secure).
 7. **Secrets** that must exist come from **variable groups linked to Key Vault**. Masking (hiding values in logs) is only a best effort, not a protection. It does not hide parts of a value, encoded forms or pieces of structured secrets.
 
-ParcelPath's rule after this chapter: **no person and no pipeline edit can put code in production.** Only one thing can: a run of the approved template, from a protected branch. The run goes through an environment whose checks the platform team owns. It uses a federated identity limited to one resource group. Emergency changes use the same path, only faster, never a side door.
+ParcelPath's rule after this chapter: **no person and no pipeline edit can put code in production.** Only one thing can: a run of the approved template, from a protected branch. The run goes through an environment whose checks the platform team owns.
+
+It uses a federated identity limited to one resource group. Emergency changes use the same path, only faster, never a side door.
 
 > 🔗 **Deep dive:** how federation works with identities (issuer, subject, audience, client assertion) is taught once in [Workload identity federation: trust a token from somewhere else](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else). Deployment strategies in general (blue-green, canary, feature flags) are in [Zero-downtime deployments](#services-deployments). Pipelines for infrastructure, with what-if and deployment stacks, are in [Azure Pipelines: Bicep with what-if and a Deployment Stack](#az-iac/h-azure-pipelines-bicep-with-what-if-and-a-deployment-stack). This chapter is about the application pipeline that a .NET team owns.
 
@@ -63,11 +67,17 @@ This story shows a change that reached production by a side door. A freeze in a 
 
 ### Day one: a freeze that lived in a calendar invite
 
-You arrived on **Tuesday 1 December 2026**, just before ParcelPath's **peak change freeze** (a time when changes are limited). It starts with peak week on **Tuesday 15 December**. The freeze was announced as it is every year: an email from **Shirish Kamble** and a calendar entry called "PEAK FREEZE: fixes only, CAB approval". There was also a pinned message in the engineering channel. (CAB is the change approval board.) In the weeks before, the team rule was already "fixes only, each with a change record and two approvers".
+You arrived on **Tuesday 1 December 2026**, just before ParcelPath's **peak change freeze** (a time when changes are limited). It starts with peak week on **Tuesday 15 December**. The freeze was announced as it is every year: an email from **Shirish Kamble** and a calendar entry called "PEAK FREEZE: fixes only, CAB approval".
+
+There was also a pinned message in the engineering channel. (CAB is the change approval board.) In the weeks before, the team rule was already "fixes only, each with a change record and two approvers".
 
 Nothing in Azure DevOps knew about any of it.
 
-**Tushar Jadhav** owns Azure DevOps and the Container Apps environments. He had spent two years moving services to YAML. Of ParcelPath's 40 services, 31 had YAML pipelines. Nine still deployed through **classic release pipelines**: both App Service apps (`retailer-portal` and `returns-api`) and seven Container Apps services, including `retailer-config-api`. On your first afternoon he turned his laptop to show you the release list: nine classic definitions, all with green ticks. "They work, and nobody wants to touch them before peak," he said. That was reasonable. It was also the weak point.
+**Tushar Jadhav** owns Azure DevOps and the Container Apps environments. He had spent two years moving services to YAML. Of ParcelPath's 40 services, 31 had YAML pipelines.
+
+Nine still deployed through **classic release pipelines**: both App Service apps (`retailer-portal` and `returns-api`) and seven Container Apps services, including `retailer-config-api`. On your first afternoon he turned his laptop to show you the release list: nine classic definitions, all with green ticks.
+
+"They work, and nobody wants to touch them before peak," he said. That was reasonable. It was also the weak point.
 
 ### What ParcelPath was running
 
@@ -98,9 +108,13 @@ flowchart LR
 
 ### Wednesday 2 December, 16:40: the fast lane
 
-On your second morning, a retailer's tracking page showed **another retailer's logo and return address**. At 10:21 Sumedha switched off the branding feature flag (an on/off switch in the app). That hid the leak but did not fix it. The cause was a singleton cache (one shared copy for the whole app) that kept a scoped `DbContext` (an object meant for one request). That problem is the subject of [Ch 3](#net-aspnetcore). The code fix was one line, and Devika wanted branding back before the evening traffic.
+On your second morning, a retailer's tracking page showed **another retailer's logo and return address**. At 10:21 Sumedha switched off the branding feature flag (an on/off switch in the app). That hid the leak but did not fix it.
 
-A developer on the retailer integrations team made the one-line change on a branch called `hotfix/branding-leak` and pushed it at 16:18. There was no pull request (a request for review), because the fast lane did not need one. The classic build ran, and the fast lane did exactly what it was built to do. At **16:40**, the fix was in production. No one reviewed it. No one approved it. No one was asked.
+The cause was a singleton cache (one shared copy for the whole app) that kept a scoped `DbContext` (an object meant for one request). That problem is the subject of [Ch 3](#net-aspnetcore). The code fix was one line, and Devika wanted branding back before the evening traffic.
+
+A developer on the retailer integrations team made the one-line change on a branch called `hotfix/branding-leak` and pushed it at 16:18. There was no pull request (a request for review), because the fast lane did not need one.
+
+The classic build ran, and the fast lane did exactly what it was built to do. At **16:40**, the fix was in production. No one reviewed it. No one approved it. No one was asked.
 
 At 17:20 Tushar was looking at the Container Apps revision list for another reason. He saw a production revision created at 16:40, with no matching run in any YAML pipeline and no change record. He wrote in the platform channel: "Who deployed retailer-config at twenty to five?" The answer was polite and honest: "I used the hotfix lane, like the wiki says."
 
@@ -134,7 +148,9 @@ You, Tushar and **Harshad Vyas**, the security engineer, spent the evening worki
 3. **The freeze did not stop anything.** No check anywhere knew the dates or the "fixes only" rule. Even on the YAML services, the same push would have been stopped only where an environment happened to have an approval.
 4. **It was a near miss, not a success.** ParcelPath's wiki page about hotfixes said "branch from the last release tag". The developer happened to branch from `main`. If they had followed the wiki, the build would have used the 14 November tag. It would have silently removed three weeks of changes, through a path with no gate.
 
-At Thursday's review, **Prachi Naik** asked the question that everyone was thinking: "If I had been asked to ship that fix, I would have used the fast lane too. It's in the wiki. How were they supposed to know?" She was right. The developer had followed a path that the system offered. The solution was to stop offering it.
+At Thursday's review, **Prachi Naik** asked the question that everyone was thinking: "If I had been asked to ship that fix, I would have used the fast lane too. It's in the wiki. How were they supposed to know?" She was right.
+
+The developer had followed a path that the system offered. The solution was to stop offering it.
 
 > **Aha!** In a classic release, the approvals are part of the **pipeline definition**. So anyone who can edit the release can remove them. In YAML, approvals and checks belong to the **resource** (the environment, the service connection). So editing the pipeline cannot remove them. That is the difference between a real gate and a polite request.
 
@@ -156,7 +172,9 @@ At Thursday's review, **Prachi Naik** asked the question that everyone was think
 7. Move the nine services to full YAML pipelines, two a week, starting with `retailer-config-api`.
 8. Move deploy jobs that need the private network to the **Managed DevOps Pool** `parcelpath-managed-pool`, and remove the three long-running self-hosted agent VMs.
 
-The proper cache fix from Ch 3 went through the new production-only pipeline for `retailer-config-api` as an emergency change. It came from `main`, through a pull request, with two approvers, in business hours. Nobody had to remember any of those rules, because the environment enforced them. This chapter builds that pipeline, which later grew into the January template.
+The proper cache fix from Ch 3 went through the new production-only pipeline for `retailer-config-api` as an emergency change. It came from `main`, through a pull request, with two approvers, in business hours. Nobody had to remember any of those rules, because the environment enforced them.
+
+This chapter builds that pipeline, which later grew into the January template.
 
 ## How it works under the hood
 
@@ -243,13 +261,21 @@ Most YAML confusion comes from not knowing *when* something is worked out. There
 | `$[ variables.x ]`, `$[ dependencies... ]` | **Run time**, when a job or stage is about to start | Conditions and values from earlier jobs |
 | `$(x)` | **Run time**, just before a task runs, by replacing the text | Passing values to task inputs and scripts |
 
-**Template expressions** are the security tool. They run before anything else runs. So a template can check the steps that a pipeline author passed in, and refuse or rewrite them. A pipeline author cannot use a run-time variable to change the shape, because the shape was fixed before the variable existed. That is why ParcelPath's template takes **typed parameters** (`string` with a list of allowed values, `boolean`, `stepList`). It never takes raw strings that become part of the pipeline structure.
+**Template expressions** are the security tool. They run before anything else runs. So a template can check the steps that a pipeline author passed in, and refuse or rewrite them.
+
+A pipeline author cannot use a run-time variable to change the shape, because the shape was fixed before the variable existed. That is why ParcelPath's template takes **typed parameters** (`string` with a list of allowed values, `boolean`, `stepList`).
+
+It never takes raw strings that become part of the pipeline structure.
 
 > **Watch out!** `$(var)` inside a `${{ }}` expression is only text at compile time. Also, a pipeline variable that is "settable at queue time" can be changed by anyone who can start a run. Anything that decides *where* code goes (environment, service connection, pool) should be a template parameter with a fixed list of values. It should never be a queue-time variable.
 
 #### Worked example: the production stage that never appeared
 
-Before the template, one team's pipeline worked out its target in a script, with `echo "##vso[task.setvariable variable=target]prod"`. Then it used `${{ if eq(variables.target, 'prod') }}` to add a production stage. The production stage never appeared. At compile time `target` did not exist yet. So the condition was false, and the stage was removed before the script ever ran. The team then "fixed" it by making `target` settable at queue time. That meant anyone starting a run could type `prod`. `service.v1` replaces both with a typed parameter whose allowed values are fixed in the template.
+Before the template, one team's pipeline worked out its target in a script, with `echo "##vso[task.setvariable variable=target]prod"`. Then it used `${{ if eq(variables.target, 'prod') }}` to add a production stage. The production stage never appeared.
+
+At compile time `target` did not exist yet. So the condition was false, and the stage was removed before the script ever ran. The team then "fixed" it by making `target` settable at queue time.
+
+That meant anyone starting a run could type `prod`. `service.v1` replaces both with a typed parameter whose allowed values are fixed in the template.
 
 > **Where this stops:** compile-time rules cover only what is written in the YAML. They can refuse an `AzureCLI@2` step. They cannot see what an allowed `script` does once it runs. Identities and checks limit behaviour at run time, not template expressions.
 
@@ -322,7 +348,11 @@ flowchart LR
 
 #### Worked example: ten minutes at ten per cent
 
-At the peak of 9 million tracking lookups an hour (illustrative), 10% traffic for 10 minutes is a lot. It sends about **150,000 requests** to the canary (9,000,000 x 0.1 / 6). If the new revision fails one request in a thousand, you would see about 150 errors: you cannot miss them. At 03:00 there may be 300,000 lookups an hour (illustrative). The same 10 minutes then gives about 5,000 requests and about five errors. An alert that needs ten errors never notices. So `smoke.yml` compares the canary's error *rate* with the stable revision's rate. Deployments in quiet hours are watched for longer.
+At the peak of 9 million tracking lookups an hour (illustrative), 10% traffic for 10 minutes is a lot. It sends about **150,000 requests** to the canary (9,000,000 x 0.1 / 6). If the new revision fails one request in a thousand, you would see about 150 errors: you cannot miss them.
+
+At 03:00 there may be 300,000 lookups an hour (illustrative). The same 10 minutes then gives about 5,000 requests and about five errors. An alert that needs ten errors never notices.
+
+So `smoke.yml` compares the canary's error *rate* with the stable revision's rate. Deployments in quiet hours are watched for longer.
 
 > **Where this stops:** a canary limits the damage from bad *code*, not bad *data*. Both revisions share Azure SQL, Redis and Service Bus. A migration that removes a column, or a message that the stable revision cannot read, breaks 100% of traffic while the canary dashboard shows 10%. Use canaries together with expand-and-contract migrations (add the new shape first, remove the old later) and tolerant readers (code that accepts extra or unknown fields).
 
@@ -354,7 +384,11 @@ Fix the template repository to a **tag** (`ref: refs/tags/v1.4.0`), not a branch
 
 #### Worked example: a step the template refuses
 
-A team adds `- task: AzureCLI@2` to `extraTestSteps` to clean up a test database before its tests. When the run compiles, the `${{ each }}` loop in `service.v1` sees a task name that starts with `AzureCLI`. It replaces the step with one that prints "Azure tasks are not allowed in extraTestSteps" and exits with 1. The build stage fails in its first minute, long before any job holds an Azure credential. The team moves the clean-up into their integration tests, against a temporary database ([Ch 10](#net-testing)). That is where it should have been anyway.
+A team adds `- task: AzureCLI@2` to `extraTestSteps` to clean up a test database before its tests. When the run compiles, the `${{ each }}` loop in `service.v1` sees a task name that starts with `AzureCLI`.
+
+It replaces the step with one that prints "Azure tasks are not allowed in extraTestSteps" and exits with 1. The build stage fails in its first minute, long before any job holds an Azure credential.
+
+The team moves the clean-up into their integration tests, against a temporary database ([Ch 10](#net-testing)). That is where it should have been anyway.
 
 > **Where this stops:** an extends template limits the *shape* of a pipeline, not the *code* that it builds. A harmful unit test can still do anything that the build agent can do. That is why build agents hold no Azure identity, and why team steps get limited logging commands.
 
@@ -369,7 +403,9 @@ A team adds `- task: AzureCLI@2` to `extraTestSteps` to clean up a test database
 
 **The everyday analogy:** a hospital pharmacy that gives out controlled drugs only with the hospital's own printed form. A doctor's handwritten note gets nothing, even if it is correct. Where the analogy fails: the pharmacist reads the form. Azure Pipelines checks only the *reference* (repository, ref and path), not the content. So an identical copy of the file fails, and a changed approved file passes.
 
-A template protects you only if pipelines cannot avoid it. The **required template** check does that. You add it to a **protected resource**, usually the production **service connection** or the production **environment**. You name the repository, the ref and the template path. When a stage uses that resource, the check passes only if the pipeline **extends** that template. A pipeline that deploys with a hand-written job fails the check, however correct its YAML looks.
+A template protects you only if pipelines cannot avoid it. The **required template** check does that. You add it to a **protected resource**, usually the production **service connection** or the production **environment**.
+
+You name the repository, the ref and the template path. When a stage uses that resource, the check passes only if the pipeline **extends** that template. A pipeline that deploys with a hand-written job fails the check, however correct its YAML looks.
 
 > **Watch out!** The required template check works only when the pipeline uses `extends`. An `includes` of the same file does not count. Also, if the check names `refs/heads/main` of the template repository, anyone who can push to that branch controls every production deployment. Protect the template repository's branches as strongly as production itself.
 
@@ -405,7 +441,9 @@ Every gate in Azure Pipelines is attached to a **protected resource**:
 | Secure file | Signing certificate | Approvals |
 | Repository | `pipeline-templates` | Branch control for pipelines that check it out |
 
-Resources also have **pipeline permissions**: which pipelines may use them at all. "Grant access permission to all pipelines" lets every pipeline in the project use the resource, including pipelines created next year. ParcelPath turns it off everywhere and allows each pipeline one by one. So the first run of a new pipeline against production waits until a resource administrator approves it.
+Resources also have **pipeline permissions**: which pipelines may use them at all. "Grant access permission to all pipelines" lets every pipeline in the project use the resource, including pipelines created next year. ParcelPath turns it off everywhere and allows each pipeline one by one.
+
+So the first run of a new pipeline against production waits until a resource administrator approves it.
 
 > **Where this stops:** checks and pipeline permissions protect resources used by YAML pipelines. Classic release pipelines do not follow checks on service connections (check the current docs). That is why ParcelPath removed production rights from the classic releases instead of adding checks to `azure-prod-legacy`.
 
@@ -459,7 +497,11 @@ What each check is for:
 - **Required template** and **evaluate artifact** (rules for container images), both static.
 - **Exclusive lock.** One run at a time for each resource. See the next section.
 
-Every check has a timeout. If the checks have not all passed by then, the stage is skipped (approvals) or failed (branch control). A **resource administrator can skip** an approval, business hours, Invoke Azure Function or Invoke REST API check while it is waiting. An example is during an emergency. The checks panel records who skipped it. That is ParcelPath's break-glass (emergency override). It is also why only three named people, not a team, are "resource administrator" on a production environment.
+Every check has a timeout. If the checks have not all passed by then, the stage is skipped (approvals) or failed (branch control). A **resource administrator can skip** an approval, business hours, Invoke Azure Function or Invoke REST API check while it is waiting.
+
+An example is during an emergency. The checks panel records who skipped it. That is ParcelPath's break-glass (emergency override).
+
+It is also why only three named people, not a team, are "resource administrator" on a production environment.
 
 > **Mini-challenge:** a run from `feature/x` reaches the production stage. The environment has branch control (`refs/heads/main`), approval by two people and business hours. It is 22:00. Which check do people see first, and how long does the run wait?
 >
@@ -582,7 +624,9 @@ The first federated service connections used a token issuer run by Azure DevOps,
 - **1 July 2026**: the Azure DevOps issuer was **deprecated**. From July 2026 to June 2027, connections that still use it show a warning in pipeline runs and in the list of service connections.
 - **1 July 2027**: the Azure DevOps issuer **retires**. Connections that still use it will fail to sign in.
 
-What is affected: any federated service connection that uses the Azure DevOps issuer in Azure public cloud. This applies when it has a **single-tenant** app registration (used by one organisation only) or a managed identity. This includes Azure Resource Manager and Docker registry connections, and connections created by extensions. Connections to sovereign clouds (special national clouds) and connections that use **multitenant** app registrations are not affected for now. The Entra issuer does not support multitenant apps (`AADSTS70052`).
+What is affected: any federated service connection that uses the Azure DevOps issuer in Azure public cloud. This applies when it has a **single-tenant** app registration (used by one organisation only) or a managed identity.
+
+This includes Azure Resource Manager and Docker registry connections, and connections created by extensions. Connections to sovereign clouds (special national clouds) and connections that use **multitenant** app registrations are not affected for now. The Entra issuer does not support multitenant apps (`AADSTS70052`).
 
 How to change:
 
@@ -592,7 +636,9 @@ How to change:
 
 > **Watch out!** Do not type the subject identifier yourself. Copy it from the service connection. With the old issuer, the subject contained the organisation, project and connection names (`sc://org/project/name`). So **renaming any of them broke sign-in** with `AADSTS70021`. Microsoft says the Entra issuer's subject never changes, which removes that trap, but only if you use the value that Azure DevOps creates.
 
-ParcelPath had seven federated connections on the old issuer, created in 2024. Tushar changed them on Thursday 3 December, before the freeze. The change touches no pipeline and no application, and the warning already showed in every run. Every principal engineer who joins an Azure DevOps setup in 2027 should have this on the checklist: **search for the warning before July**.
+ParcelPath had seven federated connections on the old issuer, created in 2024. Tushar changed them on Thursday 3 December, before the freeze. The change touches no pipeline and no application, and the warning already showed in every run.
+
+Every principal engineer who joins an Azure DevOps setup in 2027 should have this on the checklist: **search for the warning before July**.
 
 > **Where this stops:** changing the issuer changes how a pipeline proves who it is, not what it may do. A connection with Contributor on a whole subscription is just as dangerous with the Entra issuer. So use this visit to limit its scope.
 
@@ -625,7 +671,11 @@ An **agent** is the machine that a job runs on. You have three choices:
 | Patching (security updates) | Microsoft | Microsoft (or your image pipeline, for custom images) | **You** |
 | Best for | Builds and tests that need nothing private | Deploy and test jobs that need private endpoints, bigger machines or a chosen region | Special hardware, or networks with no internet (air-gapped) |
 
-**Managed DevOps Pools** is the newer form of agent pools built on virtual machine scale sets. The agents run in a Microsoft subscription but can be placed into a subnet (a part of your network) of yours. So a deploy job can run EF Core migration bundles against Azure SQL Database over a private endpoint. It can also quickly test an internal Container Apps address. You do not patch any VM. You pay for the Azure resources it uses plus Azure DevOps parallel jobs. Check the current price docs before you choose sizes.
+**Managed DevOps Pools** is the newer form of agent pools built on virtual machine scale sets. The agents run in a Microsoft subscription but can be placed into a subnet (a part of your network) of yours.
+
+So a deploy job can run EF Core migration bundles against Azure SQL Database over a private endpoint. It can also quickly test an internal Container Apps address. You do not patch any VM.
+
+You pay for the Azure resources it uses plus Azure DevOps parallel jobs. Check the current price docs before you choose sizes.
 
 ```mermaid
 flowchart TB
@@ -714,7 +764,9 @@ Two things make .NET pipelines fast and honest: caching NuGet packages, and publ
 - build the cache key from a hash of the lock files plus the agent's operating system;
 - restore with `--locked-mode`, so a build fails if the lock file and the project disagree.
 
-Fix the SDK version in `global.json`. Microsoft advises turning off SDK roll-forward (automatic use of a newer SDK) when you use lock files, because hidden dependencies can differ between SDK versions. A cache can **never be changed** after it is written. Also, a pull request build can read the target branch's cache but cannot write to it.
+Fix the SDK version in `global.json`. Microsoft advises turning off SDK roll-forward (automatic use of a newer SDK) when you use lock files, because hidden dependencies can differ between SDK versions. A cache can **never be changed** after it is written.
+
+Also, a pull request build can read the target branch's cache but cannot write to it.
 
 **Test results.** With the .NET 10 SDK, `dotnet test` can run directly on **Microsoft.Testing.Platform** (MTP, the newer test runner) when `global.json` says `"test": { "runner": "Microsoft.Testing.Platform" }`. Then:
 
@@ -821,7 +873,9 @@ The structural difference that matters for ParcelPath:
 
 Neither is safer by default. Both are unsafe if the people who can change the gates are the same people who want the gates gone.
 
-ParcelPath stays on Azure DevOps, where its code, task boards and pipelines already are. For a new start with code on GitHub, GitHub Actions with environments and OIDC is the natural default. The wider comparison of the platforms is in [Azure DevOps vs GitHub Actions](#azs-observability-devops/h-azure-devops-vs-github-actions). The GitHub side of supply chain protection is in [GitHub Advanced Security, its Azure DevOps sibling, and Defender for Cloud](#sec-devsecops/h-github-advanced-security-its-azure-devops-sibling-and-defender-for-cloud).
+ParcelPath stays on Azure DevOps, where its code, task boards and pipelines already are. For a new start with code on GitHub, GitHub Actions with environments and OIDC is the natural default. The wider comparison of the platforms is in [Azure DevOps vs GitHub Actions](#azs-observability-devops/h-azure-devops-vs-github-actions).
+
+The GitHub side of supply chain protection is in [GitHub Advanced Security, its Azure DevOps sibling, and Defender for Cloud](#sec-devsecops/h-github-advanced-security-its-azure-devops-sibling-and-defender-for-cloud).
 
 ## Templates, checklists and YAML
 
@@ -1126,7 +1180,9 @@ public sealed class FreezeCheck(
 }
 ```
 
-The freeze date ranges are stored in Azure App Configuration. The function reads them with its managed identity ([Ch 6](#net-azure-sdk-identity)). A "no" is not final while the check keeps running again. So a run that was queued at 17:30 on the last day of the freeze continues by itself when the freeze ends. This happens if business hours allow.
+The freeze date ranges are stored in Azure App Configuration. The function reads them with its managed identity ([Ch 6](#net-azure-sdk-identity)). A "no" is not final while the check keeps running again.
+
+So a run that was queued at 17:30 on the last day of the freeze continues by itself when the freeze ends. This happens if business hours allow.
 
 **Special cases:**
 
@@ -1340,7 +1396,11 @@ Use this section to practise. Each question comes with a model answer, so try yo
 
 **Q1. Why move a working classic release pipeline to YAML?**
 
-Not because of a deadline. Classic pipelines are not retired and still run. I would move because classic keeps approvals and gates inside the release definition. So anyone who can edit the release can remove them, and the change is not reviewed as code. In YAML, the steps are in Git and reviewed. Approvals and checks belong to environments and service connections, owned by their administrators, so editing the pipeline cannot remove them. Before a freeze, I would remove classic production rights first and migrate afterwards.
+Not because of a deadline. Classic pipelines are not retired and still run. I would move because classic keeps approvals and gates inside the release definition.
+
+So anyone who can edit the release can remove them, and the change is not reviewed as code. In YAML, the steps are in Git and reviewed. Approvals and checks belong to environments and service connections, owned by their administrators, so editing the pipeline cannot remove them.
+
+Before a freeze, I would remove classic production rights first and migrate afterwards.
 
 **Q2. Design the production gate for a service during a change freeze.**
 
@@ -1357,15 +1417,23 @@ On the service connection: a required template check. Static checks run first, t
 
 **Q3. What is workload identity federation in Azure DevOps, and what changes in 2027?**
 
-The service connection has no secret. At run time Azure DevOps creates a short-lived OIDC token for that connection. Entra compares its issuer and subject with a federated credential on an app registration or user-assigned managed identity, and returns an Azure token. The first issuer, `vstoken.dev.azure.com`, was deprecated on 1 July 2026 and retires on 1 July 2027. New connections have used the Entra issuer since November 2025. I would find the flagged connections and change them in place with Update. Where the tool cannot write the credential, I would give the created issuer and subject to the identity owners. I would use a script for the rest.
+The service connection has no secret. At run time Azure DevOps creates a short-lived OIDC token for that connection. Entra compares its issuer and subject with a federated credential on an app registration or user-assigned managed identity, and returns an Azure token.
+
+The first issuer, `vstoken.dev.azure.com`, was deprecated on 1 July 2026 and retires on 1 July 2027. New connections have used the Entra issuer since November 2025. I would find the flagged connections and change them in place with Update.
+
+Where the tool cannot write the credential, I would give the created issuer and subject to the identity owners. I would use a script for the rest.
 
 **Q4. Microsoft-hosted, Managed DevOps Pools or self-hosted?**
 
-Microsoft-hosted for anything that needs nothing private. Managed DevOps Pools when a job needs my virtual network, bigger machines, custom images or warm caches. Microsoft runs it, it gives a new agent every time by default, and it is placed into my subnet. Self-hosted only for special hardware or networks with no internet, because then I own the patching and the risk that one build affects the next. Whatever the pool, I do not give it an identity with production rights. Deploy rights stay on service connections with checks.
+Microsoft-hosted for anything that needs nothing private. Managed DevOps Pools when a job needs my virtual network, bigger machines, custom images or warm caches. Microsoft runs it, it gives a new agent every time by default, and it is placed into my subnet.
+
+Self-hosted only for special hardware or networks with no internet, because then I own the patching and the risk that one build affects the next. Whatever the pool, I do not give it an identity with production rights. Deploy rights stay on service connections with checks.
 
 **Q5. Forty teams, forty pipelines. How do you make them all safe without reviewing each one?**
 
-One extends template, versioned by tag. It owns the stages, pools, environments and deploy jobs. It accepts only typed parameters and a limited list of steps for each team's own tests, with limited logging commands. A required template check on every production service connection and deployment pool, so a pipeline that does not extend the template cannot get credentials. Branch protection on the template repository as strict as production, classic creation turned off, and auditing streamed. Then I review one template, not forty pipelines.
+One extends template, versioned by tag. It owns the stages, pools, environments and deploy jobs. It accepts only typed parameters and a limited list of steps for each team's own tests, with limited logging commands.
+
+A required template check on every production service connection and deployment pool, so a pipeline that does not extend the template cannot get credentials. Branch protection on the template repository as strict as production, classic creation turned off, and auditing streamed. Then I review one template, not forty pipelines.
 
 ## Check your understanding
 

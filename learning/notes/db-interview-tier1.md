@@ -104,7 +104,11 @@ These questions cover pages, trees, indexes and conditions that can use them.
 - A **heap** (no clustered index). Rows sit on pages in no special order. Each row is found by a row identifier (RID): file, page and slot.
 - A **clustered index**. This is a **B+ tree** (a sorted tree of pages) whose bottom level *is* the data, sorted by the clustering key.
 
-A B+ tree has a root page, one or more middle levels and a leaf (bottom) level. Only the leaves hold rows. The leaves link to each other, so a range scan can move sideways. Each page points to hundreds of pages below it (fan-out). So even a billion-row table is only about four levels deep. Pages are read into the **buffer pool** (the memory cache). A read from memory is a *logical* read. A read that must first go to disk is a *physical* read.
+A B+ tree has a root page, one or more middle levels and a leaf (bottom) level. Only the leaves hold rows. The leaves link to each other, so a range scan can move sideways.
+
+Each page points to hundreds of pages below it (fan-out). So even a billion-row table is only about four levels deep. Pages are read into the **buffer pool** (the memory cache).
+
+A read from memory is a *logical* read. A read that must first go to disk is a *physical* read.
 
 **Full answer:**
 
@@ -132,7 +136,9 @@ flowchart TB
   L2 -.->|"next page"| L3
 ```
 
-**Inside one page.** Each 8 KB page has a 96-byte header, the rows, and a **slot array** at the end that points to where each row starts. Rows do not need to be physically in key order. The slot array is kept in order instead. One row can hold up to 8,060 bytes on the page (fixed and variable-length data). Larger values move to row-overflow or LOB (large object) pages.
+**Inside one page.** Each 8 KB page has a 96-byte header, the rows, and a **slot array** at the end that points to where each row starts. Rows do not need to be physically in key order.
+
+The slot array is kept in order instead. One row can hold up to 8,060 bytes on the page (fixed and variable-length data). Larger values move to row-overflow or LOB (large object) pages.
 
 **How deep is the tree?** In the interview, do this maths out loud, and say it is an estimate:
 
@@ -194,11 +200,15 @@ The fix is a small, always-increasing clustering key, such as a `bigint IDENTITY
 
 **Interviewer follow-up:** *Roughly how many reads does a single-row lookup by primary key cost on a 1-billion-row table, and what changes on PostgreSQL?*
 
-**Answer:** About three or four logical reads on SQL Server: root, one or two middle levels, then the leaf. The leaf holds the whole row because it is the clustered index. On PostgreSQL it is the B-tree depth (also three or four) **plus one heap fetch**, because the index stores only the key and a tuple id. The row is in the heap. An index-only scan can skip the heap fetch, but only when the visibility map says every row on the page is visible to all.
+**Answer:** About three or four logical reads on SQL Server: root, one or two middle levels, then the leaf. The leaf holds the whole row because it is the clustered index. On PostgreSQL it is the B-tree depth (also three or four) **plus one heap fetch**, because the index stores only the key and a tuple id.
+
+The row is in the heap. An index-only scan can skip the heap fetch, but only when the visibility map says every row on the page is visible to all.
 
 **Interviewer follow-up:** *When would you deliberately choose a heap?*
 
-**Answer:** For a staging table that is bulk loaded, read fully once, then emptied. An example is the nightly import of marketplace payouts. Inserts into a heap are cheap, logging can be very small in the right conditions, and there is no tree to maintain. Do not use heaps for tables that are updated in place (forwarded records) or read by key (RID lookups and full scans).
+**Answer:** For a staging table that is bulk loaded, read fully once, then emptied. An example is the nightly import of marketplace payouts. Inserts into a heap are cheap, logging can be very small in the right conditions, and there is no tree to maintain.
+
+Do not use heaps for tables that are updated in place (forwarded records) or read by key (RID lookups and full scans).
 
 ---
 
@@ -206,7 +216,11 @@ The fix is a small, always-increasing clustering key, such as a `bigint IDENTITY
 
 > **The idea:** One index is the table itself. Others are separate sorted copies that may send you back to the table.
 
-**Short answer:** The **clustered index** is the table itself, stored as a B+ tree sorted by the clustering key. There can be only one. A **non-clustered index** is a separate B+ tree. It holds its key columns, any `INCLUDE` columns (extra stored columns) and a **row locator** that points to the row: the clustering key, or the RID on a heap. Sometimes a query needs a column that is not in the non-clustered index. Then SQL Server goes to the clustered index for each matching row. This is a **key lookup** (or **RID lookup** on a heap). A few lookups are fine. Hundreds of thousands make a classic slow query.
+**Short answer:** The **clustered index** is the table itself, stored as a B+ tree sorted by the clustering key. There can be only one. A **non-clustered index** is a separate B+ tree.
+
+It holds its key columns, any `INCLUDE` columns (extra stored columns) and a **row locator** that points to the row: the clustering key, or the RID on a heap. Sometimes a query needs a column that is not in the non-clustered index.
+
+Then SQL Server goes to the clustered index for each matching row. This is a **key lookup** (or **RID lookup** on a heap). A few lookups are fine. Hundreds of thousands make a classic slow query.
 
 **Full answer:**
 
@@ -289,7 +303,9 @@ See [Chapter 2](#db-indexing). System Design's [Q11 on how an index works](#sd-i
 
 **Interviewer follow-up:** *How do you find key lookups across the whole workload, not just one query?*
 
-**Answer:** Start with **Query Store**: the top queries by logical reads and by total CPU over the last day. Open each plan and look for Key Lookup or RID Lookup with a high actual row count. For many queries, search saved plan XML for `Lookup="1"` in `sys.dm_exec_query_plan`. Use it only as a short list to review. The fix is usually to widen an existing index, not to add a new one.
+**Answer:** Start with **Query Store**: the top queries by logical reads and by total CPU over the last day. Open each plan and look for Key Lookup or RID Lookup with a high actual row count.
+
+For many queries, search saved plan XML for `Lookup="1"` in `sys.dm_exec_query_plan`. Use it only as a short list to review. The fix is usually to widen an existing index, not to add a new one.
 
 **Interviewer follow-up:** *Why is `(CustomerId, OrderDate)` better than `(OrderDate, CustomerId)` for this query?*
 
@@ -367,7 +383,9 @@ flowchart TB
   Q2b -->|"yes"| A4
 ```
 
-**The cost.** Every index is a second, sorted copy of some columns. Every insert writes to it. Every change to its columns changes it. Every delete removes from it. All of this goes through the transaction log. This is the topic of the most important follow-up in this bank, [the covering-index write trade-off in Tier 2](#db-interview-tier2).
+**The cost.** Every index is a second, sorted copy of some columns. Every insert writes to it. Every change to its columns changes it.
+
+Every delete removes from it. All of this goes through the transaction log. This is the topic of the most important follow-up in this bank, [the covering-index write trade-off in Tier 2](#db-interview-tier2).
 
 **In Cosmos DB** you do not build covering indexes. By default, every property path is indexed. You control cost with the **indexing policy**: leave out paths you never filter on, and add **composite indexes** (several properties) for `ORDER BY` on several properties. More in [Chapter 8](#db-cosmos-modeling).
 
@@ -469,7 +487,9 @@ CREATE INDEX CONCURRENTLY ix_customers_email_lower ON shop.customers (lower(emai
 
 **Implicit conversion** (automatic type change) is the most hidden problem, because the query looks fine. If a `varchar` column is compared with an `nvarchar` parameter, SQL Server converts the *column*, because `nvarchar` has higher priority. That was half of Vasant's month-2 crisis. The full story is in [Tier 2](#db-interview-tier2) and [Chapter 3](#db-execution-plans).
 
-**In Cosmos DB** this shows up as RU cost. Some system functions on a property use the index well (for example `STARTSWITH`). Others scan the index and raise the RU charge. The safe method is to **store the value in the form you search it**, for example a lowercase copy of the email. Check the current docs for which functions use the index.
+**In Cosmos DB** this shows up as RU cost. Some system functions on a property use the index well (for example `STARTSWITH`). Others scan the index and raise the RU charge.
+
+The safe method is to **store the value in the form you search it**, for example a lowercase copy of the email. Check the current docs for which functions use the index.
 
 **What great candidates add:**
 - **Ranges with `>=` start and `<` next start** avoid an end-of-day bug with `datetime2` precision that `BETWEEN '...' AND '... 23:59:59'` has.
@@ -484,7 +504,9 @@ CREATE INDEX CONCURRENTLY ix_customers_email_lower ON shop.customers (lower(emai
 
 **Interviewer follow-up:** *Is `WHERE Sku LIKE 'ABC%'` SARGable? What about `WHERE Sku LIKE @pattern`?*
 
-**Answer:** `LIKE 'ABC%'` is SARGable: a fixed start becomes a range seek from `'ABC'` to the next start. `LIKE @pattern` depends on the value when it runs. SQL Server can build a range from the parameter. But the plan is made for the first value it saw. So a later `'%ABC'` value gets a seek-style plan that must read everything. This is related to parameter sniffing.
+**Answer:** `LIKE 'ABC%'` is SARGable: a fixed start becomes a range seek from `'ABC'` to the next start. `LIKE @pattern` depends on the value when it runs. SQL Server can build a range from the parameter.
+
+But the plan is made for the first value it saw. So a later `'%ABC'` value gets a seek-style plan that must read everything. This is related to parameter sniffing.
 
 **Interviewer follow-up:** *How do you find non-SARGable predicates in a plan?*
 
@@ -503,7 +525,9 @@ These questions cover how the engine chooses the way to run a query.
 
 > **The idea:** A seek jumps to a range and a scan reads everything. Which is better depends on how much you need.
 
-**Short answer:** A **seek** uses the B+ tree to jump to the first matching key and reads only the matching range. A **scan** reads every leaf page of an index or table from one end to the other (or until a `TOP` is filled). Neither is good or bad by itself. A scan is right when the query needs much of the table, the table is small, or for reporting on a columnstore (data stored by column). It is wrong when it reads millions of rows to return ten. Watch **rows read vs rows returned**, and **logical reads**.
+**Short answer:** A **seek** uses the B+ tree to jump to the first matching key and reads only the matching range. A **scan** reads every leaf page of an index or table from one end to the other (or until a `TOP` is filled).
+
+Neither is good or bad by itself. A scan is right when the query needs much of the table, the table is small, or for reporting on a columnstore (data stored by column). It is wrong when it reads millions of rows to return ten. Watch **rows read vs rows returned**, and **logical reads**.
 
 **Full answer:**
 
@@ -579,7 +603,9 @@ Check estimated vs actual rows first. If they are far apart, the problem is stat
 
 **Interviewer follow-up:** *When would you deliberately accept a scan on a large table?*
 
-**Answer:** For a nightly total that needs every row from the last day of a 2-billion-row table. A scan of one partition, or a columnstore scan that skips blocks, beats any B-tree plan. Also for a small busy table of a few pages, where a scan needs fewer reads than walking the tree plus lookups. The point is to scan **on purpose**, knowing the reads in advance.
+**Answer:** For a nightly total that needs every row from the last day of a 2-billion-row table. A scan of one partition, or a columnstore scan that skips blocks, beats any B-tree plan. Also for a small busy table of a few pages, where a scan needs fewer reads than walking the tree plus lookups.
+
+The point is to scan **on purpose**, knowing the reads in advance.
 
 ---
 
@@ -631,7 +657,9 @@ The right join existed. The plan had been chosen for a different parameter value
 
 **Adaptive joins.** In SQL Server, for some queries, an **Adaptive Join** waits to see how many rows the build side gives before choosing hash or nested loops. It helps, but not for every plan. Check the current docs for when it applies.
 
-**PostgreSQL** has the same three: `Nested Loop`, `Hash Join` and `Merge Join`. `work_mem` works like the memory grant. A hash that exceeds it uses several batches on disk, shown as `Batches: 8` in `EXPLAIN ANALYZE`. **Cosmos DB** has no joins between items. Its `JOIN` keyword is a **self-join inside one item**, for example over a list of order lines. Joins between documents happen in your code, or you copy data together (denormalise). See [Q12](#db-interview-tier1/h-q12-when-do-you-normalise-and-when-do-you-denormalise) and [Q13](#db-interview-tier1/h-q13-sql-vs-nosql-how-do-you-choose-and-what-actually-changes-under-the-hood).
+**PostgreSQL** has the same three: `Nested Loop`, `Hash Join` and `Merge Join`. `work_mem` works like the memory grant. A hash that exceeds it uses several batches on disk, shown as `Batches: 8` in `EXPLAIN ANALYZE`.
+
+**Cosmos DB** has no joins between items. Its `JOIN` keyword is a **self-join inside one item**, for example over a list of order lines. Joins between documents happen in your code, or you copy data together (denormalise). See [Q12](#db-interview-tier1/h-q12-when-do-you-normalise-and-when-do-you-denormalise) and [Q13](#db-interview-tier1/h-q13-sql-vs-nosql-how-do-you-choose-and-what-actually-changes-under-the-hood).
 
 **What great candidates add:**
 - The **inner side of nested loops runs once for each outer row**. So check "Number of Executions" on the inner step.
@@ -656,7 +684,9 @@ Fix the estimate instead of forcing a join: update statistics, rewrite the condi
 
 **Interviewer follow-up:** *Why might a merge join include a Sort operator, and is that a problem?*
 
-**Answer:** A merge join needs both inputs sorted on the join key. If one comes from an index in a different order, the optimizer adds a Sort, which uses memory and can spill to disk. For small inputs that is fine. For large ones, provide an index with the right order, or let a hash join do it.
+**Answer:** A merge join needs both inputs sorted on the join key. If one comes from an index in a different order, the optimizer adds a Sort, which uses memory and can spill to disk.
+
+For small inputs that is fine. For large ones, provide an index with the right order, or let a hash join do it.
 
 ---
 
@@ -669,7 +699,9 @@ Fix the estimate instead of forcing a join: update statistics, rewrite the condi
 - **density** (how unique the values are);
 - the row count when they were built.
 
-The optimizer uses them to guess how many rows each step will produce. Every choice depends on those guesses: seek or scan, join type, memory grant. When data changes a lot, the guesses are wrong, so the plan is wrong. Statistics update automatically after enough changes. But "enough" can be millions of rows on a big table. Always-increasing keys like `OrderDate` are the classic trap.
+The optimizer uses them to guess how many rows each step will produce. Every choice depends on those guesses: seek or scan, join type, memory grant. When data changes a lot, the guesses are wrong, so the plan is wrong.
+
+Statistics update automatically after enough changes. But "enough" can be millions of rows on a big table. Always-increasing keys like `OrderDate` are the classic trap.
 
 **Full answer:**
 
@@ -711,7 +743,9 @@ sequenceDiagram
   Data-->>Cbo: Hash join spills to tempdb, 30 second checkouts
 ```
 
-**When do statistics update automatically?** When enough changes have happened and a query next needs them. Modern compatibility levels use a changing limit that grows more slowly than the old "20% of the table". On billion-row tables it is still many changes. Updates can be **synchronous** (the query waits) or **asynchronous** (the query uses the old statistics, and a background task refreshes them). Check the current docs for the exact formula for your version.
+**When do statistics update automatically?** When enough changes have happened and a query next needs them. Modern compatibility levels use a changing limit that grows more slowly than the old "20% of the table". On billion-row tables it is still many changes.
+
+Updates can be **synchronous** (the query waits) or **asynchronous** (the query uses the old statistics, and a background task refreshes them). Check the current docs for the exact formula for your version.
 
 **The fixes, in order:**
 
@@ -741,11 +775,15 @@ sequenceDiagram
 
 **Interviewer follow-up:** *How would you prove that stale statistics caused a slow query?*
 
-**Answer:** Compare **estimated vs actual rows** in the actual plan. A gap of 100× or more where the plan went wrong is the sign. Then check `last_updated` and `modification_counter` in `sys.dm_db_stats_properties` for the statistics that step used (the plan XML lists them). Finally, update them and run again with the same parameters. If the plan and run time change, you have proved it.
+**Answer:** Compare **estimated vs actual rows** in the actual plan. A gap of 100× or more where the plan went wrong is the sign. Then check `last_updated` and `modification_counter` in `sys.dm_db_stats_properties` for the statistics that step used (the plan XML lists them).
+
+Finally, update them and run again with the same parameters. If the plan and run time change, you have proved it.
 
 **Interviewer follow-up:** *Why is an ascending key like `OrderDate` a special problem?*
 
-**Answer:** Because live app queries mostly ask about the newest values, and these are always past the last histogram step until the next update. So the optimizer must guess. Newer estimator models do better, but the reliable fixes are frequent updates of statistics on that column. On very large tables, use partitioning with **incremental statistics**, so only the newest partition is sampled again.
+**Answer:** Because live app queries mostly ask about the newest values, and these are always past the last histogram step until the next update. So the optimizer must guess. Newer estimator models do better, but the reliable fixes are frequent updates of statistics on that column.
+
+On very large tables, use partitioning with **incremental statistics**, so only the newest partition is sampled again.
 
 ---
 
@@ -798,9 +836,13 @@ sequenceDiagram
   Note over App,PG: Other sessions see all three changes or none
 ```
 
-**The "C" is different from the others.** The engine guarantees isolation, atomicity and durability. Consistency is mostly *your* rules. The engine enforces them only if you declare them as constraints. This is not the same "C" as in CAP, which is about copies agreeing. System Design explains this in [ACID vs BASE](#sd-storage-engines/h-2-acid-vs-base) and [isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models).
+**The "C" is different from the others.** The engine guarantees isolation, atomicity and durability. Consistency is mostly *your* rules. The engine enforces them only if you declare them as constraints.
 
-**Cosmos DB's limit.** Cosmos DB gives ACID **only inside one logical partition**, through transactional batch or stored procedures. Across partitions there is no multi-item transaction. So those flows use steps that are safe to repeat, the change feed and sagas (steps with undo actions). That is why the partition key choice ([Q14](#db-interview-tier1/h-q14-what-is-a-request-unit-and-what-does-a-partition-key-do-in-cosmos-db)) decides what you can do all-or-nothing.
+This is not the same "C" as in CAP, which is about copies agreeing. System Design explains this in [ACID vs BASE](#sd-storage-engines/h-2-acid-vs-base) and [isolation levels are not consistency models](#sd-consistency/h-isolation-levels-are-not-consistency-models).
+
+**Cosmos DB's limit.** Cosmos DB gives ACID **only inside one logical partition**, through transactional batch or stored procedures. Across partitions there is no multi-item transaction. So those flows use steps that are safe to repeat, the change feed and sagas (steps with undo actions).
+
+That is why the partition key choice ([Q14](#db-interview-tier1/h-q14-what-is-a-request-unit-and-what-does-a-partition-key-do-in-cosmos-db)) decides what you can do all-or-nothing.
 
 **What great candidates add:**
 - **Durability can be adjusted.** SQL Server's delayed durability and PostgreSQL's `synchronous_commit = off` give faster commits but risk losing a little data. Fine for page-view events, never for the ledger.
@@ -814,7 +856,9 @@ sequenceDiagram
 
 **Interviewer follow-up:** *What exactly happens if the server crashes after the client sent COMMIT but before it got the reply?*
 
-**Answer:** It depends on whether the commit record reached the disk. If it did, recovery replays the transaction and it is committed, even though the client never heard. If not, recovery undoes it. The client cannot know which. So it must be able to **check or retry safely**. Use an idempotency key (a unique request id) on the payment, so a retry finds the first capture and does not charge twice. See [the Services resilience chapter](#services-resilience/h-how-an-idempotency-key-works).
+**Answer:** It depends on whether the commit record reached the disk. If it did, recovery replays the transaction and it is committed, even though the client never heard. If not, recovery undoes it.
+
+The client cannot know which. So it must be able to **check or retry safely**. Use an idempotency key (a unique request id) on the payment, so a retry finds the first capture and does not charge twice. See [the Services resilience chapter](#services-resilience/h-how-an-idempotency-key-works).
 
 **Interviewer follow-up:** *Can you have atomicity without isolation?*
 
@@ -835,7 +879,9 @@ SQL Server adds **snapshot** isolation, and a read committed that uses row versi
 
 **Full answer:**
 
-Imagine counting stock while staff move boxes. Read uncommitted counts a box someone is still carrying and may put back. Read committed counts only boxes on shelves, but a second count may differ. Repeatable read promises counted boxes will not change, but new ones can appear. Serializable closes the shop while you count, or acts as if it did.
+Imagine counting stock while staff move boxes. Read uncommitted counts a box someone is still carrying and may put back. Read committed counts only boxes on shelves, but a second count may differ.
+
+Repeatable read promises counted boxes will not change, but new ones can appear. Serializable closes the shop while you count, or acts as if it did.
 
 | Anomaly | What happens | Example at ShopScale |
 |---|---|---|
@@ -905,7 +951,11 @@ To prevent it, use serializable isolation (SSI in PostgreSQL detects it and stop
 
 **Interviewer follow-up:** *Why does snapshot isolation in SQL Server throw an error that read committed never does?*
 
-**Answer:** Under snapshot isolation, a transaction reads the data as it was when it started. If it then updates a row that someone else changed and committed since, SQL Server cannot do that without losing the other change. So it raises an **update conflict** (error 3960) and rolls back. Read committed just waits for the lock, then updates the newest version. So snapshot isolation needs retry code. That is why most teams use RCSI for readers and leave writers on read committed behaviour.
+**Answer:** Under snapshot isolation, a transaction reads the data as it was when it started. If it then updates a row that someone else changed and committed since, SQL Server cannot do that without losing the other change.
+
+So it raises an **update conflict** (error 3960) and rolls back. Read committed just waits for the lock, then updates the newest version. So snapshot isolation needs retry code.
+
+That is why most teams use RCSI for readers and leave writers on read committed behaviour.
 
 ---
 
@@ -986,7 +1036,9 @@ So you get more tempdb or version store use and a little more write I/O. Long tr
 
 **Interviewer follow-up:** *Why do readers in PostgreSQL never block writers, but a long-running reader still hurts writers?*
 
-**Answer:** The reader takes no lock that blocks writes, but it holds a **snapshot**. Vacuum cannot remove dead row versions that the oldest snapshot may need. So every update during those hours leaves rubbish behind. Tables and indexes bloat and scans read more pages. In the worst case, freezing (marking old rows as permanent) falls behind, and wraparound protection starts. So the reader hurts writers indirectly, through storage.
+**Answer:** The reader takes no lock that blocks writes, but it holds a **snapshot**. Vacuum cannot remove dead row versions that the oldest snapshot may need. So every update during those hours leaves rubbish behind.
+
+Tables and indexes bloat and scans read more pages. In the worst case, freezing (marking old rows as permanent) falls behind, and wraparound protection starts. So the reader hurts writers indirectly, through storage.
 
 ---
 
@@ -1060,7 +1112,9 @@ ORDER BY end_time DESC;
 
 **Interviewer follow-up:** *Why is a write-ahead log faster than writing data pages on commit, if it's an extra write?*
 
-**Answer:** It turns many **random** page writes into one **sequential** write (in order). It also groups them: several sessions' commit records are saved in one disk write. Data pages are still written, but later, together, and often several changes to one page become one write. On the path the user waits for, you pay one ordered write instead of many random ones.
+**Answer:** It turns many **random** page writes into one **sequential** write (in order). It also groups them: several sessions' commit records are saved in one disk write. Data pages are still written, but later, together, and often several changes to one page become one write.
+
+On the path the user waits for, you pay one ordered write instead of many random ones.
 
 **Interviewer follow-up:** *The transaction log on the on-premises warehouse keeps growing even with log backups. What do you check?*
 
@@ -1085,7 +1139,11 @@ These questions cover design choices and Cosmos DB basics.
 
 > **The idea:** Normalising stores each fact once. Denormalising copies it to make a busy read cheaper.
 
-**Short answer:** **Normalise** to store each fact only once. You avoid update mistakes, rows stay small, and keys keep data correct. Third normal form (3NF, a standard level of this) is the default for transaction systems like ShopScale's orders and ledger. **Denormalise** (copy data on purpose) when a read is very busy and its joins are the bottleneck, or when the database has no joins (Cosmos DB). The cost: one fact now lives in several places, so you must keep the copies the same, using triggers, indexed views, app code, or events and the change feed. Normalise first. Denormalise only with evidence, one access pattern (way of reading) at a time.
+**Short answer:** **Normalise** to store each fact only once. You avoid update mistakes, rows stay small, and keys keep data correct. Third normal form (3NF, a standard level of this) is the default for transaction systems like ShopScale's orders and ledger.
+
+**Denormalise** (copy data on purpose) when a read is very busy and its joins are the bottleneck, or when the database has no joins (Cosmos DB). The cost: one fact now lives in several places, so you must keep the copies the same, using triggers, indexed views, app code, or events and the change feed.
+
+Normalise first. Denormalise only with evidence, one access pattern (way of reading) at a time.
 
 **Full answer:**
 
@@ -1156,7 +1214,9 @@ Either way, decide clearly for each field.
 
 **Interviewer follow-up:** *When would you use an indexed view in Azure SQL instead of denormalising in the application?*
 
-**Answer:** When the total is busy, the base tables are in the same database, and their write rate can bear the extra work. An example is daily sales per merchant. The engine keeps the view correct in the same transaction, so it never drifts. It is a bad choice when many writes hit the same total row, because every write now waits for that row.
+**Answer:** When the total is busy, the base tables are in the same database, and their write rate can bear the extra work. An example is daily sales per merchant. The engine keeps the view correct in the same transaction, so it never drifts.
+
+It is a bad choice when many writes hit the same total row, because every write now waits for that row.
 
 ---
 ### Q13. SQL vs NoSQL: how do you choose, and what actually changes under the hood?
@@ -1171,7 +1231,9 @@ Inside, the change is from "one big B-tree you can query any way" to "many parti
 
 **Full answer:**
 
-A relational database is a well-run library with a card catalogue for every subject. You can ask almost anything, and the librarian works out how. A document store is a warehouse of labelled boxes on many floors. Finding a box by its label is instant. "Find every red item on all floors" means sending someone to every floor.
+A relational database is a well-run library with a card catalogue for every subject. You can ask almost anything, and the librarian works out how. A document store is a warehouse of labelled boxes on many floors.
+
+Finding a box by its label is instant. "Find every red item on all floors" means sending someone to every floor.
 
 | Question | Points to relational | Points to Cosmos DB |
 |---|---|---|
@@ -1230,7 +1292,9 @@ flowchart LR
 
 **Interviewer follow-up:** *Could ShopScale have used PostgreSQL with `jsonb` for the catalogue instead of Cosmos DB?*
 
-**Answer:** Yes, at its early size. A `products` table with a `jsonb` column and a GIN index handles flexible properties well, and the team knows SQL. Cosmos DB proved useful later for fast reads and writes in several regions and easy growth for carts and sessions. A good answer says what would make you switch, not that one is always right.
+**Answer:** Yes, at its early size. A `products` table with a `jsonb` column and a GIN index handles flexible properties well, and the team knows SQL. Cosmos DB proved useful later for fast reads and writes in several regions and easy growth for carts and sessions.
+
+A good answer says what would make you switch, not that one is always right.
 
 ---
 
@@ -1247,7 +1311,9 @@ flowchart LR
 
 **Full answer:**
 
-RUs are like the electricity bill for your queries. A point read is switching on one light. A query across partitions is running a washing machine in every flat. The partition key is the flat number on a letter: it decides which postbox gets it. If every letter goes to one flat, that box overflows while others stay empty.
+RUs are like the electricity bill for your queries. A point read is switching on one light. A query across partitions is running a washing machine in every flat.
+
+The partition key is the flat number on a letter: it decides which postbox gets it. If every letter goes to one flat, that box overflows while others stay empty.
 
 ```mermaid
 flowchart TB
@@ -1324,11 +1390,15 @@ The redesign moved carts to a **hierarchical partition key** (several levels): `
 
 **Interviewer follow-up:** *Total consumption is 30% of provisioned RU/s, yet you see 429s. Explain.*
 
-**Answer:** The speed is split across physical partitions. A hot key, such as `/merchantId` for a giant merchant, sends most requests to one partition. It uses up **its** share and returns 429. The container average still looks low. Confirm with the **Normalized RU Consumption** metric split by partition key range: one range near 100%, the rest low. The fix is a better key (many values, a made-up combined key, or hierarchical), not more RU/s.
+**Answer:** The speed is split across physical partitions. A hot key, such as `/merchantId` for a giant merchant, sends most requests to one partition. It uses up **its** share and returns 429.
+
+The container average still looks low. Confirm with the **Normalized RU Consumption** metric split by partition key range: one range near 100%, the rest low. The fix is a better key (many values, a made-up combined key, or hierarchical), not more RU/s.
 
 **Interviewer follow-up:** *Why is a point read so much cheaper than a query that returns the same single item?*
 
-**Answer:** A point read uses `id` and partition key to go straight to the item: no query reading, no index search. A query like `SELECT * FROM c WHERE c.id = 'cart-7f3a'` must be planned and run on the index. Without the partition key, it goes to every physical partition. Same item, several times the RUs, and slower. Rule: **if you know the `id` and the partition key, use `ReadItemAsync`.**
+**Answer:** A point read uses `id` and partition key to go straight to the item: no query reading, no index search. A query like `SELECT * FROM c WHERE c.id = 'cart-7f3a'` must be planned and run on the index.
+
+Without the partition key, it goes to every physical partition. Same item, several times the RUs, and slower. Rule: **if you know the `id` and the partition key, use `ReadItemAsync`.**
 
 ---
 
@@ -1347,7 +1417,9 @@ Stronger levels cost more RUs per read and add delay, especially across regions.
 
 **Full answer:**
 
-Think of a football score. **Strong** is being in the stadium. **Bounded staleness** is TV that is never more than 10 seconds behind. **Session** is your own phone: anything *you* posted, you see. **Consistent prefix** is a delayed replay that never shows a goal before the corner that led to it. **Eventual** is hearing scores from friends in whatever order the messages arrive.
+Think of a football score. **Strong** is being in the stadium. **Bounded staleness** is TV that is never more than 10 seconds behind.
+
+**Session** is your own phone: anything *you* posted, you see. **Consistent prefix** is a delayed replay that never shows a goal before the corner that led to it. **Eventual** is hearing scores from friends in whatever order the messages arrive.
 
 ```mermaid
 flowchart LR
@@ -1367,7 +1439,13 @@ flowchart LR
 | Consistent prefix | No | Yes | Lower | Activity feeds |
 | Eventual | No | No | Lowest | Recommendation counters |
 
-**ShopScale, month 7.** A shopper added an item in one region. The next request went to a second region, and the cart looked unchanged. The team argued about using **Strong**. The real cause: the two requests ran on **different app servers** (stateless, keeping no memory of users), each with its own Cosmos DB client. So the second did not carry the first one's **session token** (a marker of what you have seen). Session was enough once the token travelled with the user (in a cookie or header) and the request went to a copy able to honour it. Strong would have added delay between regions to every cart write, to solve the wrong problem. The full discussion is in [Chapter 8](#db-cosmos-modeling), and session tokens are in [Tier 2](#db-interview-tier2).
+**ShopScale, month 7.** A shopper added an item in one region. The next request went to a second region, and the cart looked unchanged. The team argued about using **Strong**.
+
+The real cause: the two requests ran on **different app servers** (stateless, keeping no memory of users), each with its own Cosmos DB client. So the second did not carry the first one's **session token** (a marker of what you have seen).
+
+Session was enough once the token travelled with the user (in a cookie or header) and the request went to a copy able to honour it. Strong would have added delay between regions to every cart write, to solve the wrong problem.
+
+The full discussion is in [Chapter 8](#db-cosmos-modeling), and session tokens are in [Tier 2](#db-interview-tier2).
 
 **Where this fits.** These five levels are a range that System Design explains in [CAP, PACELC and consistency models](#sd-consistency/h-cosmos-db-s-five-consistency-levels). In short: Strong pays extra delay for consistency all the time (the "else" in PACELC), not only when the network breaks.
 
@@ -1388,7 +1466,9 @@ flowchart LR
 
 **Interviewer follow-up:** *Why can't you use Strong with multi-region writes?*
 
-**Answer:** Strong needs every read to see the latest committed write everywhere. So a write must be agreed across regions before it is confirmed. When several regions accept writes on their own, that is not possible without losing the fast local writes that multi-region writes exist for. Cosmos DB does not offer this combination. Check the current docs for the exact rules on regions and levels.
+**Answer:** Strong needs every read to see the latest committed write everywhere. So a write must be agreed across regions before it is confirmed. When several regions accept writes on their own, that is not possible without losing the fast local writes that multi-region writes exist for.
+
+Cosmos DB does not offer this combination. Check the current docs for the exact rules on regions and levels.
 
 ---
 

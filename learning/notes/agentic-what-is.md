@@ -61,7 +61,9 @@ This section shows the trouble through two teams. One is a small startup and one
 
 **Week 1, Tuesday, 13:40.** For a year, SwiftLaunch's six engineers have used AI in a gentle way. They used autocomplete in the editor and sometimes asked a question in a chat window. Nobody argues about it. It saves typing. Its mistakes are small and easy to see. You see every suggestion before it is added.
 
-This afternoon is more important than most. Leela's investor demo is on Friday, with a red circle on the wall calendar. The auth (sign-in) code has many small fixes from eighteen months. Chirag has waited all week for a quiet hour to clean it up. Nobody thinks this is risky. It feels like turning on a better autocomplete.
+This afternoon is more important than most. Leela's investor demo is on Friday, with a red circle on the wall calendar. The auth (sign-in) code has many small fixes from eighteen months.
+
+Chirag has waited all week for a quiet hour to clean it up. Nobody thinks this is risky. It feels like turning on a better autocomplete.
 
 Then Chirag Dubey, the senior full-stack engineer, installs Claude Code. He is the first in the team to love agents. He opens a terminal in the top folder of the monorepo (one repo for all the code) and types one line:
 
@@ -348,7 +350,9 @@ Seven turns, one file changed, and the proof (the test output) is included. That
 
 **In plain English:** an agent takes many small steps, and small error rates add up fast. What saves it is checking its work after each step and changing direction.
 
-**The everyday comparison:** driving with a map app. You don't need to take every turn correctly. You need to know quickly when you took a wrong one, so it finds a new route after 200 metres, not 20 miles. One difference: we assume the app's map is right. Your tests can be wrong, and an agent will happily find a new route to the wrong place.
+**The everyday comparison:** driving with a map app. You don't need to take every turn correctly. You need to know quickly when you took a wrong one, so it finds a new route after 200 metres, not 20 miles.
+
+One difference: we assume the app's map is right. Your tests can be wrong, and an agent will happily find a new route to the wrong place.
 
 Errors in a loop multiply. Suppose an agent gets each step right 95% of the time. A task has 20 steps.
 
@@ -361,7 +365,9 @@ What saves it is **looking at the result**. When the agent runs the tests and th
 
 > **An agent is only as good as its feedback loop.**
 
-A feedback loop is how the agent finds out if it is right. It needs fast unit tests, a type checker, a lint tool and a build that runs in seconds. With these, the agent corrects its own errors. Code with no tests gives confident nonsense. So the best first step for a team that starts with agents is usually **fast tests you can trust**, not clever prompts.
+A feedback loop is how the agent finds out if it is right. It needs fast unit tests, a type checker, a lint tool and a build that runs in seconds. With these, the agent corrects its own errors.
+
+Code with no tests gives confident nonsense. So the best first step for a team that starts with agents is usually **fast tests you can trust**, not clever prompts.
 
 > **Watch out!** An agent can also "fix" the feedback loop by changing the feedback. Chirag's agent rewrote 14 snapshots until they agreed with its code. Protect the **oracle** (the tests and checks that decide what "correct" means). Tell the agent not to edit tests to make them pass. Flag any change that edits code and its tests together.
 
@@ -385,7 +391,11 @@ It is the same model. The difference between a coin toss and near certainty is t
 
 **In plain English:** autonomy means how many decisions the agent makes before a person looks. More autonomy saves people's time. But you lose the chance to stop a bad step before it happens.
 
-**The everyday comparison:** a junior doctor's training. First they watch and suggest. Then they do treatments with a senior watching. Then they work a shift alone and report later. One difference: a doctor earns freedom as a person. With agents, freedom belongs to a **type of task**. The same agent can be at L4 for library updates and L1 for payments.
+**The everyday comparison:** a junior doctor's training. First they watch and suggest. Then they do treatments with a senior watching.
+
+Then they work a shift alone and report later. One difference: a doctor earns freedom as a person. With agents, freedom belongs to a **type of task**.
+
+The same agent can be at L4 for library updates and L1 for payments.
 
 "How free should the agent be?" is not one question. It depends on the task. Here are four practical levels, plus the autocomplete level:
 
@@ -595,7 +605,9 @@ Language models choose words partly by chance (probabilities). Small differences
 
 #### 5. Review overload
 
-**Signs.** The number of PRs jumps. The wait for a first review grows from hours to days. Senior reviewers, who know the system best, spend the week reading generated code instead of designing. Tired people review less well. ApexBank will see this at large scale in Chapter 10. There Alok Mathur, the staff engineer and lead reviewer, becomes exhausted.
+**Signs.** The number of PRs jumps. The wait for a first review grows from hours to days. Senior reviewers, who know the system best, spend the week reading generated code instead of designing.
+
+Tired people review less well. ApexBank will see this at large scale in Chapter 10. There Alok Mathur, the staff engineer and lead reviewer, becomes exhausted.
 
 **First fixes.**
 - A **limit on work in progress**: for example, each author can have no more than three PRs waiting for review.
@@ -609,14 +621,18 @@ Language models choose words partly by chance (probabilities). Small differences
 
 **Signs.** A bill nobody expected, like Bhavna's $14,200. A CI job that tries again forever. Everyone uses the most expensive model for everything. Nobody can say what a feature or a PR "cost" in AI spend.
 
-An example shows how fast it adds up. On every retry, Sachin's nightly loop sent large prompts (the file under test, the files it uses and earlier failures). Suppose each retry used 400K input tokens and 20K output tokens on Opus 5.5. The price is **$4 per million input tokens and $20 per million output tokens (list price, Dec 2026; check current pricing; Foundry bills in Claude Consumption Units)**:
+An example shows how fast it adds up. On every retry, Sachin's nightly loop sent large prompts (the file under test, the files it uses and earlier failures). Suppose each retry used 400K input tokens and 20K output tokens on Opus 5.5.
+
+The price is **$4 per million input tokens and $20 per million output tokens (list price, Dec 2026; check current pricing; Foundry bills in Claude Consumption Units)**:
 - Input: 0.4M × $4 = $1.60
 - Output: 0.02M × $20 = $0.40
 - **$2.00 per retry.** At about 340 retries a night for three weeks, that's about 7,100 retries, or about $14,200.
 
 The model wasn't expensive. The **loop with no limit** was.
 
-Now add limits to the same loop, with the same illustrative numbers. If each nightly run stopped after 20 retries, three weeks would mean at most about 420 retries. That is about $840, not $14,200. A limit of three tries per flaky test would cost even less. It would also tell Sachin about the flaky test on the first night.
+Now add limits to the same loop, with the same illustrative numbers. If each nightly run stopped after 20 retries, three weeks would mean at most about 420 retries. That is about $840, not $14,200.
+
+A limit of three tries per flaky test would cost even less. It would also tell Sachin about the flaky test on the first night.
 
 This is Sachin's nightly loop, and the check it did not have:
 
@@ -662,7 +678,9 @@ flowchart TB
 
 #### 8. Skills atrophy for juniors
 
-**Signs.** A junior releases features fast but can't explain them in review. Debugging skills don't grow because the agent always debugs. Code review becomes "looks fine to me" because the reviewer never understood the code. SwiftLaunch will hire Uday Krishnan in month 2. How he learns with agents is a real risk and a real chance.
+**Signs.** A junior releases features fast but can't explain them in review. Debugging skills don't grow because the agent always debugs. Code review becomes "looks fine to me" because the reviewer never understood the code.
+
+SwiftLaunch will hire Uday Krishnan in month 2. How he learns with agents is a real risk and a real chance.
 
 **First fixes.**
 - An **"explain before you merge"** rule: the author must be able to explain every change to a reviewer without the agent.
@@ -689,7 +707,9 @@ To predict if an agent will succeed, ask one question: **can a machine check the
 
 **In plain English:** agents are strongest where a quick, reliable check exists. They are weakest where "correct" is only in someone's head. Choose tasks by this line, not by how hard they feel.
 
-**The everyday comparison:** a very good assistant cook borrowed from another restaurant. They follow any recipe, taste as they go and serve fifty plates an hour. But they can't tell you which dish your regular customers will send back. One difference: a cook says when they are not sure. An agent rarely does, so plan the check before you start.
+**The everyday comparison:** a very good assistant cook borrowed from another restaurant. They follow any recipe, taste as they go and serve fifty plates an hour. But they can't tell you which dish your regular customers will send back.
+
+One difference: a cook says when they are not sure. An agent rarely does, so plan the check before you start.
 
 **A worked example.** Pranav sorts SwiftLaunch's next four tasks with that one question:
 
@@ -892,7 +912,9 @@ This is a small, safe first setup. It is small on purpose: four files for SwiftL
 
 ### 1. A short `CLAUDE.md`
 
-`CLAUDE.md` is the memory file that Claude Code reads at the start of every session. A project file is at `./CLAUDE.md` (or `./.claude/CLAUDE.md`). It is saved in git, so every agent gets the same instructions. Run `/init` to make a draft, then cut it. Short is better than complete: every line costs context on every request.
+`CLAUDE.md` is the memory file that Claude Code reads at the start of every session. A project file is at `./CLAUDE.md` (or `./.claude/CLAUDE.md`). It is saved in git, so every agent gets the same instructions.
+
+Run `/init` to make a draft, then cut it. Short is better than complete: every line costs context on every request.
 
 ```markdown
 # SwiftLaunch: working agreement for agents
@@ -1028,7 +1050,11 @@ It was necessary. For that path, the hook was the only layer that matched, becau
 
 ### 3. A PreToolUse hook that blocks secrets
 
-Why use a hook as well as deny rules? `Read(./.env)` stops Claude's **file tools** from opening `.env`. It can't understand every shell command. So `cat .env` or `printenv` inside `Bash` needs another layer. A **PreToolUse hook** runs before each tool call. If it ends with code **2**, the call is blocked. Its error message goes back to Claude, which then tries another way.
+Why use a hook as well as deny rules? `Read(./.env)` stops Claude's **file tools** from opening `.env`. It can't understand every shell command.
+
+So `cat .env` or `printenv` inside `Bash` needs another layer. A **PreToolUse hook** runs before each tool call. If it ends with code **2**, the call is blocked.
+
+Its error message goes back to Claude, which then tries another way.
 
 Save this as `.claude/hooks/block_secrets.py` and make it executable (allowed to run):
 
@@ -1280,7 +1306,9 @@ What it means, from top to bottom:
 
 **The everyday comparison:** a hospital's approved medicine list. Doctors can prescribe anything on the list. There is a form to ask for a new medicine, and the pharmacy answers within a set time. Nobody hears "no medicines until the review is finished".
 
-**A worked example.** It is Monday of week 2. A card-disputes developer pastes a stack trace into a public chat site out of habit. DLP blocks it and shows the message. She uses the request form to join a group, and gets an answer in four working days. Meanwhile her team lead, who is in the trial, asks Claude Code about a made-up copy of the service. Ten minutes are lost, and no data leaks.
+**A worked example.** It is Monday of week 2. A card-disputes developer pastes a stack trace into a public chat site out of habit. DLP blocks it and shows the message.
+
+She uses the request form to join a group, and gets an answer in four working days. Meanwhile her team lead, who is in the trial, asks Claude Code about a made-up copy of the service. Ten minutes are lost, and no data leaks.
 
 > **Check the limits:** managed settings control **Claude Code on company devices**. They don't control browsers, other AI tools, personal phones or contractors' laptops. The policy works because it is a better way, not because nothing can get out.
 

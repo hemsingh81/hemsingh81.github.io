@@ -23,7 +23,9 @@ Every company wants AI. Very few know **whose data the AI is using**.
 
 > **Related tracks:** [Data Engineering: Ch 8 · Data contracts, data quality, governance and data FinOps](#de-quality-governance); [LLMOps and AI Evaluation: Ch 10 · Enterprise AI governance, compliance and auditability](#llmops-governance).
 
-In month 7, NexaCorp finds seventeen AI pilots (trials) running on customer data. Nobody approved them. Nobody can say who owns the data they use. At the same time, the EU AI Act is starting to apply in stages. This chapter shows you how to govern (control) data and AI **without becoming the department that always says no**. It covers:
+In month 7, NexaCorp finds seventeen AI pilots (trials) running on customer data. Nobody approved them. Nobody can say who owns the data they use.
+
+At the same time, the EU AI Act is starting to apply in stages. This chapter shows you how to govern (control) data and AI **without becoming the department that always says no**. It covers:
 
 - **Data ownership comes first.** You cannot govern AI on data that nobody owns. Every important dataset gets a named business owner, a steward and a classification (sensitivity label).
 - **Data products, not data swamps** (messy data nobody understands). Domains (business areas) publish data as products. Each has an owner, a contract, quality promises and a catalogue entry. Data mesh principles help at large scale, and are too much below it.
@@ -65,7 +67,11 @@ It starts at 09:05 on a wet Monday, with a support ticket.
 
 A customer emails NexaCorp's data protection officer. She is a plumber in Leeds who works for herself. Her question is simple: *"Your renewal letter said my claim history was 'reviewed with the help of AI'. Which AI? What did it see? Who decided my premium?"*
 
-This is really a subject access request (a person asking to see their data). So the time limit has already started. Under GDPR, NexaCorp has one month to answer her. The DPO forwards it to Jagdish Naidu, the CISO. Jagdish forwards it to Tanuja Rege, the Head of Data. Tanuja spends two days finding out. On Wednesday she walks into your office with a spreadsheet and closes the door.
+This is really a subject access request (a person asking to see their data). So the time limit has already started. Under GDPR, NexaCorp has one month to answer her.
+
+The DPO forwards it to Jagdish Naidu, the CISO. Jagdish forwards it to Tanuja Rege, the Head of Data. Tanuja spends two days finding out.
+
+On Wednesday she walks into your office with a spreadsheet and closes the door.
 
 "I asked every team lead one question," she says. "Are you using AI on customer data? I expected three answers. I got seventeen."
 
@@ -185,7 +191,9 @@ When nobody owns a dataset, three things happen:
 - Nobody says no to risky uses, because nobody has the right to.
 - Every new team makes its own copy, because there is nobody to ask for permission.
 
-**The everyday example:** think of the office fridge. Milk with a name on it gets finished, replaced and sometimes defended. Milk with no name stays there until someone opens it in week three and is sorry. Nobody throws it away, because it might be someone's. The difference: unowned milk only hurts the office. An unowned customer dataset hurts the customer, and the regulator will ask whose it was.
+**The everyday example:** think of the office fridge. Milk with a name on it gets finished, replaced and sometimes defended. Milk with no name stays there until someone opens it in week three and is sorry.
+
+Nobody throws it away, because it might be someone's. The difference: unowned milk only hurts the office. An unowned customer dataset hurts the customer, and the regulator will ask whose it was.
 
 You need four roles. The names matter less than the split:
 
@@ -198,7 +206,11 @@ You need four roles. The names matter less than the split:
 
 > **Watch out!** The owner must be a **business** person, not the database team. Engineers can tell you where the claims data is. Only the Head of Claims can say if it is all right to use injury notes to train a summariser. If you make IT the owner of everything, you get perfect backups and nobody who can decide about purpose.
 
-How do you get owners in practice? You do not send an email asking for volunteers. You use the [capability map from Chapter 2](#ea-capabilities). Each business capability already has one leader who answers for it. The data that capability creates belongs to that leader. In one afternoon, you and Tanuja map NexaCorp's 30 databases to 11 capabilities. You get a draft owner for 26 of them. The other four turn out to be abandoned, and two are deleted within the month.
+How do you get owners in practice? You do not send an email asking for volunteers. You use the [capability map from Chapter 2](#ea-capabilities).
+
+Each business capability already has one leader who answers for it. The data that capability creates belongs to that leader. In one afternoon, you and Tanuja map NexaCorp's 30 databases to 11 capabilities.
+
+You get a draft owner for 26 of them. The other four turn out to be abandoned, and two are deleted within the month.
 
 #### Worked example: the afternoon that found 26 owners
 
@@ -233,7 +245,9 @@ Zhamak Dehghani's data mesh work lists qualities a data product should have. In 
 
 If a user must message the producer on Teams to understand a column, it is not a product yet.
 
-**The everyday example:** the same soup can be in a plastic tub in the staff fridge, or in a jar on a shop shelf. The jar has a list of ingredients, a best-before date, the maker's address and a barcode the till can read. You would serve the jar to a guest. You would smell the tub first.
+**The everyday example:** the same soup can be in a plastic tub in the staff fridge, or in a jar on a shop shelf. The jar has a list of ingredients, a best-before date, the maker's address and a barcode the till can read.
+
+You would serve the jar to a guest. You would smell the tub first.
 
 This is the model NexaCorp ends up with. It is the EA metamodel (model of the things and links you record) from [Chapter 1](#ea-what-is), with data and AI added:
 
@@ -265,7 +279,9 @@ If you can answer every line of that diagram for an AI feature, you can answer t
 
 #### Worked example: two teams, one definition of "open"
 
-Before the fix, the finance reporting team and the fraud team each read their own copy of the nightly claims extract. These were two of the nine copies in the crisis table. In month 6 they gave different numbers of open claims in the same meeting. One copy removed withdrawn claims; the other did not. Nobody was wrong, and nobody could say which number to believe.
+Before the fix, the finance reporting team and the fraud team each read their own copy of the nightly claims extract. These were two of the nine copies in the crisis table. In month 6 they gave different numbers of open claims in the same meeting.
+
+One copy removed withdrawn claims; the other did not. Nobody was wrong, and nobody could say which number to believe.
 
 After the fix, both teams read `claims.claim-events` (Template 1 below). Its contract defines "open" once. The meeting now argues about what the number means, not which number is real.
 
@@ -288,7 +304,9 @@ Architects love the fourth principle, because it is [governance as code from Cha
 
 Now the honest part. Data mesh assumes three things: many domains; enough engineers in each to own a data product properly; and a platform team that can build self-service tools. Many companies copy the words without these conditions. They end up with **data swamps spread everywhere**: twenty half-owned datasets instead of one central one.
 
-**The everyday example:** compare one works canteen with a food market. The canteen cooks everything, and the lunch queue grows as the company grows. A market lets each stall cook its own food. It works only because the market gives power, water, hygiene inspections and one card machine. A stall with no cook ends up selling cold sandwiches with no labels.
+**The everyday example:** compare one works canteen with a food market. The canteen cooks everything, and the lunch queue grows as the company grows. A market lets each stall cook its own food.
+
+It works only because the market gives power, water, hygiene inspections and one card machine. A stall with no cook ends up selling cold sandwiches with no labels.
 
 ```mermaid
 flowchart TB
@@ -341,7 +359,11 @@ At NexaCorp, "customer" is in six systems:
 
 None of them are wrong. They are different views of the same real business.
 
-**The everyday example:** think of a big wedding. The bride's family writes "Auntie from Pune" on its list. The groom's side writes her full name. The food company writes "table 7, vegetarian". It is the same guest in three records, each correct for its owner. The seating plan is the registry: it says these three entries are one person, without making anyone rewrite their own list. The difference: guests do not change their names during dinner. Businesses merge, rename and change company numbers. So you must be able to check every match again and undo it.
+**The everyday example:** think of a big wedding. The bride's family writes "Auntie from Pune" on its list. The groom's side writes her full name.
+
+The food company writes "table 7, vegetarian". It is the same guest in three records, each correct for its owner. The seating plan is the registry: it says these three entries are one person, without making anyone rewrite their own list.
+
+The difference: guests do not change their names during dinner. Businesses merge, rename and change company numbers. So you must be able to check every match again and undo it.
 
 The fix is not one giant customer table for everyone. Agree a **golden identifier** (one shared ID) and a **master record** for the few fields everyone needs. Let each domain keep its own view.
 
@@ -409,9 +431,15 @@ The result is one `nexa_customer_id` with four links to the source records. The 
 
 **In plain English:** classification is a label on data that says how careful to be. Lineage is the record of where the data came from and where it went. Together they tell you which AI may see which data, and prove what it did see.
 
-**Classification** answers "how careful must we be with this?" **Lineage** answers "where did this come from, and where did it go?" AI governance needs both. You cannot decide if a pilot may use a dataset until you know how sensitive it is. You cannot answer the plumber until you know which systems her data passed through.
+**Classification** answers "how careful must we be with this?" **Lineage** answers "where did this come from, and where did it go?" AI governance needs both. You cannot decide if a pilot may use a dataset until you know how sensitive it is.
 
-**The everyday example:** a hospital blood bank. Every bag has a label (blood group, donor ID, expiry date) and a record of who held it, from donor to patient. A donor may later test positive for an infection. Then the hospital can find every patient who got that blood within hours, instead of testing everyone. The difference: a blood bag is used once. One dataset feeds dozens of systems at the same time. So lineage is a web, not a chain, and it grows every time someone makes a copy.
+You cannot answer the plumber until you know which systems her data passed through.
+
+**The everyday example:** a hospital blood bank. Every bag has a label (blood group, donor ID, expiry date) and a record of who held it, from donor to patient. A donor may later test positive for an infection.
+
+Then the hospital can find every patient who got that blood within hours, instead of testing everyone. The difference: a blood bag is used once. One dataset feeds dozens of systems at the same time.
+
+So lineage is a web, not a chain, and it grows every time someone makes a copy.
 
 NexaCorp uses four levels. With more than four, people stop using them correctly:
 
@@ -481,7 +509,9 @@ Data contracts solve that problem. A **data contract** is an agreement between a
 
 The key is enforcement. A contract in a wiki is only a wish. A contract checked in the producer's CI pipeline is a promise.
 
-**The everyday example:** a railway timetable. Thousands of people plan their mornings around it. The railway may change it, but it publishes the new one weeks ahead and runs a changeover period. The difference: every passenger on the platform can see a late train. Nobody can see a changed unit, because the data still arrives on time, only wrong. So the check must run in the producer's pipeline, before the data leaves.
+**The everyday example:** a railway timetable. Thousands of people plan their mornings around it. The railway may change it, but it publishes the new one weeks ahead and runs a changeover period.
+
+The difference: every passenger on the platform can see a late train. Nobody can see a changed unit, because the data still arrives on time, only wrong. So the check must run in the producer's pipeline, before the data leaves.
 
 ```mermaid
 sequenceDiagram
@@ -561,7 +591,11 @@ flowchart TB
 
 The high-risk-list question comes before the question about autonomy (acting alone) on purpose. Judging the credit of natural persons, and hiring, are Tier 3 whether or not a person reviews the output. So premium-finance scoring cannot slip into Tier 2 just because an underwriter clicks "accept".
 
-**The everyday example:** a hospital emergency department. A triage nurse (who sorts patients by urgency) sees everyone within minutes. A hurt wrist goes to the minor injuries line. Chest pain goes straight in. Nobody gets heart tests for a splinter, and nobody with chest pain waits behind the splinters. The difference: patients come even if sorting is slow. AI ideas do not. If the desk is slow, they leave and use the public chatbot.
+**The everyday example:** a hospital emergency department. A triage nurse (who sorts patients by urgency) sees everyone within minutes. A hurt wrist goes to the minor injuries line.
+
+Chest pain goes straight in. Nobody gets heart tests for a splinter, and nobody with chest pain waits behind the splinters. The difference: patients come even if sorting is slow.
+
+AI ideas do not. If the desk is slow, they leave and use the public chatbot.
 
 #### Worked example: Mohit's support copilot through the door
 
@@ -579,7 +613,9 @@ But the crisis table says the ticket history contains **parts of card numbers**,
 
 <details><summary>Answer</summary>
 
-Yes. It is bought AI that puts people's claims in order and routes them. That affects their access to a service, so it is at least a Tier 2 candidate. NexaCorp is the **deployer** (the company that uses the AI system). Ask ClaimFlow to keep it off until it has been assessed. Check the processor terms (the data handling contract), and ask for the supplier's evaluation evidence.
+Yes. It is bought AI that puts people's claims in order and routes them. That affects their access to a service, so it is at least a Tier 2 candidate.
+
+NexaCorp is the **deployer** (the company that uses the AI system). Ask ClaimFlow to keep it off until it has been assessed. Check the processor terms (the data handling contract), and ask for the supplier's evaluation evidence.
 
 </details>
 
@@ -589,7 +625,9 @@ Yes. It is bought AI that puts people's claims in order and routes them. That af
 
 NexaCorp's internal tiers are simple on purpose. They are **based on ideas from** the EU AI Act's risk categories, but they are not the same thing. Your internal tiers also cover risks that the law does not, such as cost, reputation and data leaks.
 
-**The everyday example:** building rules. A garden shed needs nothing. A new room in the roof needs an inspector. A block of flats needs structural engineers and fire-safety approval before anyone moves in. The difference: a building's risk is fixed once it is built. An AI use case can quietly move up a tier when someone lets it act alone or adds a data source. So check the tier again after every important change.
+**The everyday example:** building rules. A garden shed needs nothing. A new room in the roof needs an inspector.
+
+A block of flats needs structural engineers and fire-safety approval before anyone moves in. The difference: a building's risk is fixed once it is built. An AI use case can quietly move up a tier when someone lets it act alone or adds a data source. So check the tier again after every important change.
 
 | Tier | Typical NexaCorp example | Required controls | Who approves | Target time |
 |---|---|---|---|---|
@@ -656,9 +694,13 @@ The register is a simple idea that most companies skip. It is one place that lis
 
 Agents (AI that takes actions) need extra fields, because they **act**. An agent's entry also lists its tools, its identity and permissions, its spending limits and what it is never allowed to do.
 
-**The everyday example:** an airline's list of planes and their technical logs. Every plane has a registration, an operator, a repair history and a procedure to stop it flying. When a safety order arrives for one engine type, the airline lists every affected plane in minutes. The difference: planes do not change engines overnight without a signature. A model behind a floating version alias (a name that moves to the newest version) can change without you knowing. So pin (fix) versions and record them in the entry.
+**The everyday example:** an airline's list of planes and their technical logs. Every plane has a registration, an operator, a repair history and a procedure to stop it flying. When a safety order arrives for one engine type, the airline lists every affected plane in minutes.
 
-The register is also how you answer the plumber. "Renewal risk nudge v2" processed her renewal. The register shows that it reads the claims and payments data products. It makes a *suggestion* that an underwriter accepts or rejects. It was last tested in month 6. That is a real answer, sent within the legal one-month limit for a subject access request.
+The difference: planes do not change engines overnight without a signature. A model behind a floating version alias (a name that moves to the newest version) can change without you knowing. So pin (fix) versions and record them in the entry.
+
+The register is also how you answer the plumber. "Renewal risk nudge v2" processed her renewal. The register shows that it reads the claims and payments data products.
+
+It makes a *suggestion* that an underwriter accepts or rejects. It was last tested in month 6. That is a real answer, sent within the legal one-month limit for a subject access request.
 
 #### Worked example: the model retirement drill
 
@@ -695,7 +737,9 @@ stateDiagram-v2
 
 "Keep a human in the loop" is the most repeated and least defined phrase in AI governance. Someone who clicks "approve" on 400 suggestions an hour is not oversight. That is approval without looking.
 
-**The everyday example:** a driving school car with two sets of brakes. The teacher's brake is oversight only if the teacher watches the road and not a phone, and may use it without filling in a form. The difference: a teacher watches one learner at a time. An AI reviewer may face thousands of outputs a day. So oversight needs sampling and measuring that no teacher ever needs.
+**The everyday example:** a driving school car with two sets of brakes. The teacher's brake is oversight only if the teacher watches the road and not a phone, and may use it without filling in a form.
+
+The difference: a teacher watches one learner at a time. An AI reviewer may face thousands of outputs a day. So oversight needs sampling and measuring that no teacher ever needs.
 
 There are three patterns:
 
@@ -881,7 +925,9 @@ Counting from today, mid-December 2026, the Annex III date is a little under twe
 
 AI governance and privacy are not the same, but they share a lot. GDPR (and the UK GDPR) asks a few questions that every AI use case must answer.
 
-**The everyday example:** asking for building permission, or getting an order to remove what you built. If you ask before you build, the council may ask for a smaller window. If you build first, it may ask you to pull the new room down. The difference: building permission is given once, for one building. A lawful basis is tied to a **purpose**. A new purpose for the same data needs a new answer.
+**The everyday example:** asking for building permission, or getting an order to remove what you built. If you ask before you build, the council may ask for a smaller window. If you build first, it may ask you to pull the new room down.
+
+The difference: building permission is given once, for one building. A lawful basis is tied to a **purpose**. A new purpose for the same data needs a new answer.
 
 **1. What's the lawful basis?** GDPR Article 6 gives six: consent, contract, legal obligation, vital interests, public task and legitimate interests. For NexaCorp's AI pilots:
 
@@ -896,7 +942,9 @@ AI governance and privacy are not the same, but they share a lot. GDPR (and the 
 
 **3. Is there automated decision-making?** Article 22 gives people rights about decisions made **only** by automatic processing that have legal or similarly important effects, such as refusing credit. If a person really reviews it, it is not only automatic. Approving without looking does not count.
 
-**4. Is a DPIA required?** Article 35 requires a **data protection impact assessment** when the processing is likely to create a high risk to people's rights. Examples are large amounts of special-category data, regular automatic judging of people, or new technology. The ICO says many AI uses of personal data are likely to need one. At NexaCorp, every Tier 2 and Tier 3 use case gets a DPIA. Tier 1 gets a short check.
+**4. Is a DPIA required?** Article 35 requires a **data protection impact assessment** when the processing is likely to create a high risk to people's rights. Examples are large amounts of special-category data, regular automatic judging of people, or new technology.
+
+The ICO says many AI uses of personal data are likely to need one. At NexaCorp, every Tier 2 and Tier 3 use case gets a DPIA. Tier 1 gets a short check.
 
 **5. Who is the processor?** A processor handles data for you. When a model provider does this, you need a data processing agreement and you need to know where the data goes. That was the marketing team's real problem: a SaaS tool, no contract, and customer data on someone else's servers.
 
@@ -1002,7 +1050,9 @@ Kamini's question from earlier needs a proper answer. AI cost behaves differentl
 
 **The everyday example:** normal cloud is like renting a car: a monthly fee whether you drive or not. Tokens are a taxi meter. Every trip costs money, longer trips cost more, and a detour (a longer prompt, an agent loop) keeps the meter running.
 
-So you treat each AI use case like a product with **unit economics**: cost for each claim summarised, each support ticket drafted and each fraud case scored. The intake form asks for an estimate. The gateway measures the real number. Vandana Shetty, the FinOps lead from [Chapter 6](#ea-finops), adds an "AI" view to the showback report, per use case and per team.
+So you treat each AI use case like a product with **unit economics**: cost for each claim summarised, each support ticket drafted and each fraud case scored. The intake form asks for an estimate. The gateway measures the real number.
+
+Vandana Shetty, the FinOps lead from [Chapter 6](#ea-finops), adds an "AI" view to the showback report, per use case and per team.
 
 | Use case | Volume per month (illustrative) | Estimated cost per unit (illustrative) | Value per unit (illustrative) | Verdict |
 |---|---|---|---|---|
@@ -1081,7 +1131,11 @@ The council does not review every use case. It sets the rules, handles Tier 3 ca
 
 Everything else happens in the teams of the domain owners, and the platform enforces the rules.
 
-**The everyday example:** a football league. The league writes the rules and hears appeals and serious disciplinary cases. Referees apply the rules in every match. Clubs choose their own teams. The league never chooses anyone's players. The difference: footballers cannot play around the referee, but teams can go around a slow council. So the council's speed is a design requirement, not just politeness.
+**The everyday example:** a football league. The league writes the rules and hears appeals and serious disciplinary cases. Referees apply the rules in every match.
+
+Clubs choose their own teams. The league never chooses anyone's players. The difference: footballers cannot play around the referee, but teams can go around a slow council.
+
+So the council's speed is a design requirement, not just politeness.
 
 This is an example month, month 9, with illustrative numbers. 23 intake forms arrive:
 
@@ -1553,7 +1607,9 @@ It matters for three reasons. It is the only way to answer "which AI touched my 
 
 **Q: Your AI council is being called a bottleneck. What do you change?**
 
-Look at the mix of tiers and the queue. If the council sees Tier 1 cases, the tiers or the platform controls are wrong. Move decisions down to data owners and the platform. Automate what a machine can check. Keep the council for Tier 3 and exceptions. The full Monday-morning redesign is in [Tier 3 · Q45](#ea-interview-tier3/h-q45-gayatri-the-vp-product-tells-the-exec-team-that-architecture-has-become-the-bottleneck-she-has-data-releases-needing-architecture-sign-off-take-11-days-longer-how-do-you-respond).
+Look at the mix of tiers and the queue. If the council sees Tier 1 cases, the tiers or the platform controls are wrong. Move decisions down to data owners and the platform.
+
+Automate what a machine can check. Keep the council for Tier 3 and exceptions. The full Monday-morning redesign is in [Tier 3 · Q45](#ea-interview-tier3/h-q45-gayatri-the-vp-product-tells-the-exec-team-that-architecture-has-become-the-bottleneck-she-has-data-releases-needing-architecture-sign-off-take-11-days-longer-how-do-you-respond).
 
 ## Check your understanding
 

@@ -779,7 +779,9 @@ sequenceDiagram
 | 2 | Customer pays on the provider's hosted page. Reference = reservation ID. | Refund (only if paid but we cannot confirm the order) |
 | 3 | Webhook → Service Bus → worker marks slot Sold, order Paid | None needed: after this step we do not go back |
 
-**Idempotency everywhere.** The reservation ID is the idempotency key for the payment, for handling the webhook and for updating the order ([Messaging Chapter 2](#messaging-delivery)). The webhook receiver does only two things. It checks the signature. Then it puts the message on Service Bus (a message queue) with `MessageId = provider event ID`. So if the provider sends a message twice, the copy is removed.
+**Idempotency everywhere.** The reservation ID is the idempotency key for the payment, for handling the webhook and for updating the order ([Messaging Chapter 2](#messaging-delivery)). The webhook receiver does only two things. It checks the signature.
+
+Then it puts the message on Service Bus (a message queue) with `MessageId = provider event ID`. So if the provider sends a message twice, the copy is removed.
 
 **Expiry.** An expiry worker runs every 5 seconds:
 

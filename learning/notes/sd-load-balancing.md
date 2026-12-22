@@ -57,7 +57,9 @@ This section shows PulseStream with one server just before a big live sale. It i
 
 PulseStream now sits behind Front Door ([Chapter 1](#sd-networking)). But behind Front Door there is still **one** VM in Central India.
 
-**Saturday, 19:58 IST.** Anushka Rathore is two minutes from her biggest live stream yet. It is a live "Drop" of 300 limited-edition hoodies. 2,600 viewers are waiting. Her phone leans against a paint tin, and the countdown on screen shows 00:02:00. In Pune, Sid has the dashboard open on his laptop and a samosa in his other hand. "Two thousand six hundred," he says. "Biggest crowd we have ever had." Nobody in the room is looking at the disk graph.
+**Saturday, 19:58 IST.** Anushka Rathore is two minutes from her biggest live stream yet. It is a live "Drop" of 300 limited-edition hoodies. 2,600 viewers are waiting. Her phone leans against a paint tin, and the countdown on screen shows 00:02:00.
+
+In Pune, Sid has the dashboard open on his laptop and a samosa in his other hand. "Two thousand six hundred," he says. "Biggest crowd we have ever had." Nobody in the room is looking at the disk graph.
 
 **19:59:40.** The VM's disk becomes full.
 
@@ -291,7 +293,9 @@ After seven choices every score is zero again, so the pattern repeats exactly: f
 
 <details><summary>Answer</summary>
 
-With two healthy servers, "pick two at random" always picks both. So it becomes "always pick the less loaded one", which is the method that herds. Each YARP copy sees only its own running requests. So they all choose the same server at the same moment. Add a third server (this also gives you N+1), or use round robin for such a small group.
+With two healthy servers, "pick two at random" always picks both. So it becomes "always pick the less loaded one", which is the method that herds. Each YARP copy sees only its own running requests.
+
+So they all choose the same server at the same moment. Add a third server (this also gives you N+1), or use round robin for such a small group.
 
 </details>
 
@@ -421,7 +425,11 @@ Take the Application Gateway probe later in this chapter:
 - a 5-second timeout;
 - unhealthy after 3 failures.
 
-A server dies just after a good probe. It is found after about 3 × 10 = 30 seconds, plus up to one timeout. Say three servers share 200 requests a second. The dead one still gets about 67 a second. So about **2,000 requests fail** before probes alone remove it (illustrative). Passive checks help close most of this gap. So does a client that retries a failed request on another server, when the request is safe to repeat (idempotent).
+A server dies just after a good probe. It is found after about 3 × 10 = 30 seconds, plus up to one timeout. Say three servers share 200 requests a second.
+
+The dead one still gets about 67 a second. So about **2,000 requests fail** before probes alone remove it (illustrative). Passive checks help close most of this gap.
+
+So does a client that retries a failed request on another server, when the request is safe to repeat (idempotent).
 
 > **Boundary check:** a health check only proves that the **probe path** works. A server can answer `/health/ready` with 200 while `/api/checkout` fails because of a wrong setting. Probes find dead and stuck servers. Only error counts per endpoint and passive checks find half-broken ones.
 
@@ -442,7 +450,9 @@ With re-encryption, Application Gateway's HTTPS probe to app-2 would have failed
 
 ### Session persistence ("sticky sessions")
 
-Some balancers can keep a user on one server, using a cookie (L7) or an IP hash (L4). It is tempting when the server keeps the user's session (login data) **in memory**. [Chapter 3](#sd-scaling) explains why this hurts: uneven load, lost sessions on restart, and autoscaling that does not help. In short: **keep no user data on servers** and turn stickiness off.
+Some balancers can keep a user on one server, using a cookie (L7) or an IP hash (L4). It is tempting when the server keeps the user's session (login data) **in memory**. [Chapter 3](#sd-scaling) explains why this hurts: uneven load, lost sessions on restart, and autoscaling that does not help.
+
+In short: **keep no user data on servers** and turn stickiness off.
 
 ### TLS at the balancer: termination, passthrough, re-encryption
 
@@ -517,7 +527,9 @@ One load balancer machine is also a single point of failure. The answers:
 | Traffic | North-south (clients → you) | North-south | East-west (service → service) |
 | Azure | Load Balancer, Application Gateway, Front Door | API Management | Istio-based service mesh add-on for AKS; Dapr |
 
-**Backend for Frontend (BFF):** one small backend **for each type of app** (mobile app, web app, partner API). The team that owns that app owns it. It collects and shapes data for exactly that screen. The mobile home screen makes **one** call to the mobile BFF, not nine calls to nine services. The full SwiftBite story about gateways, BFFs and APIM policies is in [Services Ch 7](#services-gateways). This chapter stays on balancing.
+**Backend for Frontend (BFF):** one small backend **for each type of app** (mobile app, web app, partner API). The team that owns that app owns it. It collects and shapes data for exactly that screen.
+
+The mobile home screen makes **one** call to the mobile BFF, not nine calls to nine services. The full SwiftBite story about gateways, BFFs and APIM policies is in [Services Ch 7](#services-gateways). This chapter stays on balancing.
 
 ## Trade-offs and alternatives
 
@@ -918,7 +930,11 @@ sequenceDiagram
   Note over AGW,DB: The outage lasts 70 seconds instead of 12
 ```
 
-**3. The certificate that nobody owned (PulseStream, month 9).** One VM's certificate, installed by hand, expired. One in three calls failed for nine hours. The fix: certificates moved into Key Vault, and Application Gateway now does TLS termination and re-encryption with automatically renewed certificates. An Azure Monitor alert now fires 30 days before any expiry. This type of outage is very common, even at very large companies. Expired certificates are a classic cause of downtime, and it is fully preventable.
+**3. The certificate that nobody owned (PulseStream, month 9).** One VM's certificate, installed by hand, expired. One in three calls failed for nine hours.
+
+The fix: certificates moved into Key Vault, and Application Gateway now does TLS termination and re-encryption with automatically renewed certificates. An Azure Monitor alert now fires 30 days before any expiry. This type of outage is very common, even at very large companies.
+
+Expired certificates are a classic cause of downtime, and it is fully preventable.
 
 ## Interview corner
 

@@ -92,7 +92,9 @@ Each question below has a **Short answer** (what you would say in the first 30 s
 
 > **The idea:** New architects earn trust by fixing something that hurts. Listen first, then show a result.
 
-**Short answer:** Listen for 30 days. Deliver two visible successes by day 60. Set up a light way of working by day 90. I would not write a target architecture first. I would build trust by fixing something that hurts, make decisions visible with ADRs, and link every step to a number the senior leaders already care about: cost, speed or risk.
+**Short answer:** Listen for 30 days. Deliver two visible successes by day 60. Set up a light way of working by day 90.
+
+I would not write a target architecture first. I would build trust by fixing something that hurts, make decisions visible with ADRs, and link every step to a number the senior leaders already care about: cost, speed or risk.
 
 **Full answer:**
 
@@ -153,11 +155,17 @@ I would ask three questions: what slows you down, what scares you, and what woul
 
 **Interviewer / CTO follow-up:** *On day 20, a VP asks you to approve a £300K vendor contract that's due to be signed next week. You don't know enough yet. What do you do?*
 
-**Answer:** I do not block it automatically, and I do not approve it without looking. I spend two hours on it: what problem does it solve, can it be undone, what are the terms for leaving, and do we already have something that does this? If it can be undone and is not a duplicate, I say yes with two conditions: an ADR that records why, and a review after 12 months. If it locks us in for three years and duplicates something we have, I ask for a short delay or a shorter first term, and explain why in one paragraph. In both cases, the VP gets an answer within the week.
+**Answer:** I do not block it automatically, and I do not approve it without looking. I spend two hours on it: what problem does it solve, can it be undone, what are the terms for leaving, and do we already have something that does this?
+
+If it can be undone and is not a duplicate, I say yes with two conditions: an ADR that records why, and a review after 12 months. If it locks us in for three years and duplicates something we have, I ask for a short delay or a shorter first term, and explain why in one paragraph.
+
+In both cases, the VP gets an answer within the week.
 
 **Interviewer / CTO follow-up:** *Your listening tour reveals that the CTO's favourite project is the main cause of the bill shock. What do you do with that?*
 
-**Answer:** I tell him first, in private, with data, before anyone else sees it. "The data says X costs £Y a month, here's why, and here are two options to fix it without killing the project." I never let a boss learn my findings by surprise in a meeting with his equals. I protect his reputation while I tell him the truth. This is how you keep both his trust and your honesty.
+**Answer:** I tell him first, in private, with data, before anyone else sees it. "The data says X costs £Y a month, here's why, and here are two options to fix it without killing the project." I never let a boss learn my findings by surprise in a meeting with his equals.
+
+I protect his reputation while I tell him the truth. This is how you keep both his trust and your honesty.
 
 ---
 
@@ -274,11 +282,17 @@ flowchart LR
 
 **Interviewer / CTO follow-up:** *Nitin, a VP, says, "My team's service is better and I'll escalate to the CEO if you pick Mohit's." What do you do?*
 
-**Answer:** I tell him he is free to escalate, and that I will help him do it well: the criteria, scores and ADR will go with it. Then I ask what he thinks the criteria missed. Often a threat to escalate really means "I wasn't heard". If he has a fair point, I add it before the decision. If he still escalates, Sushant and Anirudh get one clear page with both views. Escalation is a healthy part of governance, not a betrayal.
+**Answer:** I tell him he is free to escalate, and that I will help him do it well: the criteria, scores and ADR will go with it. Then I ask what he thinks the criteria missed.
+
+Often a threat to escalate really means "I wasn't heard". If he has a fair point, I add it before the decision. If he still escalates, Sushant and Anirudh get one clear page with both views.
+
+Escalation is a healthy part of governance, not a betrayal.
 
 **Interviewer / CTO follow-up:** *The scoring comes out 51 to 49. What now?*
 
-**Answer:** Then the scores are not deciding, so something else must. I look for the choice that is easiest to undo: which one keeps the most options open, and which one has the cheaper way to move? I also ask which team has the people to lead the merge. An almost equal score tells you to decide on moving risk and people, and to say this openly in the ADR.
+**Answer:** Then the scores are not deciding, so something else must. I look for the choice that is easiest to undo: which one keeps the most options open, and which one has the cheaper way to move?
+
+I also ask which team has the people to lead the merge. An almost equal score tells you to decide on moving risk and people, and to say this openly in the ADR.
 
 ---
 
@@ -286,7 +300,9 @@ flowchart LR
 
 > **The idea:** Keep the leader's energy and narrow the plan. A few useful uses with results beat many trials.
 
-**Short answer:** "Yes, and here's how we make it real and not only a slogan." I would turn "everywhere" into three to five valuable uses with results we can measure. I would give every other team a safe paved road to experiment. I would put a fast intake (entry check) that sorts by risk in front of customer data. I would report value for each use, not the number of pilots.
+**Short answer:** "Yes, and here's how we make it real and not only a slogan." I would turn "everywhere" into three to five valuable uses with results we can measure. I would give every other team a safe paved road to experiment.
+
+I would put a fast intake (entry check) that sorts by risk in front of customer data. I would report value for each use, not the number of pilots.
 
 **Full answer:**
 
@@ -342,7 +358,9 @@ quadrantChart
 
 **Interviewer / CTO follow-up:** *What's the biggest risk in your plan?*
 
-**Answer:** Data, not models. If the claims data product is not clean and owned, the summariser will make mistakes, and people will stop trusting AI in general. So the plan includes a data owner and a data product for each flagship. I would rather delay a flagship by a month than launch it on data we cannot trust.
+**Answer:** Data, not models. If the claims data product is not clean and owned, the summariser will make mistakes, and people will stop trusting AI in general. So the plan includes a data owner and a data product for each flagship.
+
+I would rather delay a flagship by a month than launch it on data we cannot trust.
 
 ---
 
@@ -375,7 +393,9 @@ The worst reply is to defend yourself: "Architecture review protects quality." I
 
 Usually, most of the queue is decisions that can be undone and never needed a meeting.
 
-**Redesign around whether a decision can be undone.** Amazon's idea of "one-way door, two-way door" is the best tool here. Two-way doors (can be undone) are decided by teams, written in an ADR and visible to everyone. One-way doors (costly to undo) get a proper review. The board then has a smaller job: one-way doors, and improving the paved road so that fewer decisions need review at all.
+**Redesign around whether a decision can be undone.** Amazon's idea of "one-way door, two-way door" is the best tool here. Two-way doors (can be undone) are decided by teams, written in an ADR and visible to everyone.
+
+One-way doors (costly to undo) get a proper review. The board then has a smaller job: one-way doors, and improving the paved road so that fewer decisions need review at all.
 
 ```mermaid
 flowchart TB
@@ -426,11 +446,15 @@ The idea behind all five: governance should make the right thing **easy**, not m
 
 **Interviewer / CTO follow-up:** *Jagdish, the CISO, objects: "If teams decide on their own, we'll lose control of security." How do you answer him?*
 
-**Answer:** "You will gain control, because the controls move from a meeting into the platform." Security standards become Azure Policy assignments and pipeline gates that apply to every release, not only to the ones that reach the board. Anything that touches regulated data still comes to the forum, where he has a seat. I would also offer him a monthly report of policy exceptions. This shows him much more than a review queue ever did.
+**Answer:** "You will gain control, because the controls move from a meeting into the platform." Security standards become Azure Policy assignments and pipeline gates that apply to every release, not only to the ones that reach the board.
+
+Anything that touches regulated data still comes to the forum, where he has a seat. I would also offer him a monthly report of policy exceptions. This shows him much more than a review queue ever did.
 
 **Interviewer / CTO follow-up:** *Six months later, a team makes a bad reversible decision that costs a month to unwind. Do you bring back the review?*
 
-**Answer:** No. One month of repeat work on a decision that could be undone is the price of speed. It is still cheaper than 11 days on every release. I would run a blameless review (looking for causes, not for a person to blame), ask what the paved road or radar could have told them, and fill that gap. If the same kind of mistake happens three times, then in practice it cannot easily be undone, and that type of decision moves up a level.
+**Answer:** No. One month of repeat work on a decision that could be undone is the price of speed. It is still cheaper than 11 days on every release.
+
+I would run a blameless review (looking for causes, not for a person to blame), ask what the paved road or radar could have told them, and fill that gap. If the same kind of mistake happens three times, then in practice it cannot easily be undone, and that type of decision moves up a level.
 
 ---
 
@@ -502,11 +526,17 @@ Each fix gets an ADR, a cost and a test.
 
 **Interviewer / CTO follow-up:** *Kamini says the second region costs too much. How do you decide?*
 
-**Answer:** Start from the tolerance, not from the technology. If the tolerance is four hours, and a well-tested warm standby (a backup that is already partly running) in a second region meets it, we do not need active-active (both regions serving at once). I would show her two or three options on the DR ladder, with the cost and recovery time of each, and a clear line that shows which ones meet the tolerance. The answer is the cheapest option that meets it, with evidence. The comparison should also include the cost of breaking the regulator's rules.
+**Answer:** Start from the tolerance, not from the technology. If the tolerance is four hours, and a well-tested warm standby (a backup that is already partly running) in a second region meets it, we do not need active-active (both regions serving at once).
+
+I would show her two or three options on the DR ladder, with the cost and recovery time of each, and a clear line that shows which ones meet the tolerance. The answer is the cheapest option that meets it, with evidence.
+
+The comparison should also include the cost of breaking the regulator's rules.
 
 **Interviewer / CTO follow-up:** *How do you stop this happening again for other services?*
 
-**Answer:** Make resilience part of the paved road and the architecture process. Every important business service has a named owner, a mapped chain of dependencies in the EA repository, a tolerance and a test date. A new dependency for an important service needs an ADR that says how it affects resilience. I would also add "days since last successful recovery test" to the quarterly report to senior leaders.
+**Answer:** Make resilience part of the paved road and the architecture process. Every important business service has a named owner, a mapped chain of dependencies in the EA repository, a tolerance and a test date.
+
+A new dependency for an important service needs an ADR that says how it affects resilience. I would also add "days since last successful recovery test" to the quarterly report to senior leaders.
 
 ---
 
@@ -514,7 +544,9 @@ Each fix gets an ADR, a cost and a test.
 
 > **The idea:** One person fixes the incident and another keeps leaders informed. Say what you know and what you don't.
 
-**Short answer:** Keep running the incident separate from communicating about it. The incident commander (the person in charge) runs the technical response. A named communications lead (often the CISO or a person they choose) briefs senior leaders at fixed times, always with three things: what we know, what we do not know yet, and when the next update is. Start counting the legal deadlines at once, because a personal data breach may have to be reported to the regulator within 72 hours.
+**Short answer:** Keep running the incident separate from communicating about it. The incident commander (the person in charge) runs the technical response. A named communications lead (often the CISO or a person they choose) briefs senior leaders at fixed times, always with three things: what we know, what we do not know yet, and when the next update is.
+
+Start counting the legal deadlines at once, because a personal data breach may have to be reported to the regulator within 72 hours.
 
 **Full answer:**
 
@@ -589,11 +621,15 @@ I would also say honestly that no control is perfect. What we changed is how fas
 
 > **The idea:** Support the goal and question the method. Bring another way to reach it.
 
-**Short answer:** Rarely, and never to the goal. I say no to a **method** when it creates a risk the CEO has not seen: legal, security, or a cost bigger than the benefit. I do it in private, early, with data and at least one other way to get what he really wants. If he still decides to go ahead, and it is legal and safe, I support it fully and write down the decision. If it is not legal or safe, I take it higher and do not give way.
+**Short answer:** Rarely, and never to the goal. I say no to a **method** when it creates a risk the CEO has not seen: legal, security, or a cost bigger than the benefit. I do it in private, early, with data and at least one other way to get what he really wants.
+
+If he still decides to go ahead, and it is legal and safe, I support it fully and write down the decision. If it is not legal or safe, I take it higher and do not give way.
 
 **Full answer:**
 
-At NexaCorp, Anirudh comes back from a meeting with a large partner bank. He has promised them a white-label version (sold under the partner's brand) of NexaCorp's payments product **in eight weeks**, running in its own environment with their branding and some custom features. The only way to meet eight weeks is to fork the codebase (copy the code and change the copy).
+At NexaCorp, Anirudh comes back from a meeting with a large partner bank. He has promised them a white-label version (sold under the partner's brand) of NexaCorp's payments product **in eight weeks**, running in its own environment with their branding and some custom features.
+
+The only way to meet eight weeks is to fork the codebase (copy the code and change the copy).
 
 A fork would give NexaCorp two products to maintain for ever, double the PCI scope and slow every future release. So the answer to the method is "no". But the goal, winning the partner, is good.
 
@@ -639,11 +675,17 @@ flowchart TB
 
 **Interviewer / CTO follow-up:** *Anirudh says, "I hear you, but we're doing the fork." What do you do the next morning?*
 
-**Answer:** Make the fork as safe as possible. Limit it: a separate code repository with a clear owner, a written plan to merge it back by a set date, and a budget line for the extra maintenance, so the cost is visible. I tell the team the decision and the reasons, without weakening him. After three months, I report the real cost against the estimate, with facts only, so the next decision is better informed. This is not "I told you so". It is how organisations learn.
+**Answer:** Make the fork as safe as possible. Limit it: a separate code repository with a clear owner, a written plan to merge it back by a set date, and a budget line for the extra maintenance, so the cost is visible.
+
+I tell the team the decision and the reasons, without weakening him. After three months, I report the real cost against the estimate, with facts only, so the next decision is better informed. This is not "I told you so". It is how organisations learn.
 
 **Interviewer / CTO follow-up:** *What if the CEO asks you to quietly delay a security fix until after a funding round?*
 
-**Answer:** I would not do that one quietly. Suppose attackers can use the weakness and it exposes customer data. Then delaying it in secret could mislead investors and break our duties to customers. I would tell him that plainly and suggest the fastest safe fix. If he still insisted, I would take it to the CISO and, if needed, to the board's risk committee. Disagreeing about a trade-off is different from hiding a risk. I will do the first politely. I will not do the second.
+**Answer:** I would not do that one quietly. Suppose attackers can use the weakness and it exposes customer data. Then delaying it in secret could mislead investors and break our duties to customers.
+
+I would tell him that plainly and suggest the fastest safe fix. If he still insisted, I would take it to the CISO and, if needed, to the board's risk committee. Disagreeing about a trade-off is different from hiding a risk.
+
+I will do the first politely. I will not do the second.
 
 ---
 
@@ -677,7 +719,9 @@ A failed choice of supplier hurts twice: in daily work and in pride. The people 
 
 If the money comes back in two to three years, with lower risk, this is usually enough for a CFO, especially if the cost of staying keeps rising.
 
-**3. Protect your position before you announce.** Before the supplier knows, check the contract: notice periods, fees for ending early, **the right to get your data out and in what formats**, and terms about help with the move. Test a full data export. If the supplier will not give you your data cleanly, you need to know now, not in month 9.
+**3. Protect your position before you announce.** Before the supplier knows, check the contract: notice periods, fees for ending early, **the right to get your data out and in what formats**, and terms about help with the move.
+
+Test a full data export. If the supplier will not give you your data cleanly, you need to know now, not in month 9.
 
 **4. Leave step by step behind an anti-corruption layer.** Do not plan to switch all claims work in one big step.
 
@@ -713,11 +757,17 @@ Every system that calls claims talks to NexaCorp's own claims API. Behind it, ca
 
 **Interviewer / CTO follow-up:** *The executive who championed ClaimFlow is now your peer, and resists. How do you handle it?*
 
-**Answer:** In private, with respect for the first decision. I show them the data before anyone else and ask for their help, because they know the supplier and contract better than anyone. Often the person who supported it is glad to find a way out that does not make them look bad. If they still resist, I take the comparison to Sushant with their objections stated fairly, not cut out.
+**Answer:** In private, with respect for the first decision. I show them the data before anyone else and ask for their help, because they know the supplier and contract better than anyone. Often the person who supported it is glad to find a way out that does not make them look bad.
+
+If they still resist, I take the comparison to Sushant with their objections stated fairly, not cut out.
 
 **Interviewer / CTO follow-up:** *ClaimFlow offers a 30% discount to stay. Does that change your answer?*
 
-**Answer:** It changes the numbers, so I would calculate them again. But price was not the main problem. Reliability and the roadmap were. A discount does not fix outages. If the discount comes with service levels in the contract, penalties and promises about the roadmap, it may be worth using as a bridge while we move out the most painful capabilities first. I would not let a discount restart the clock on an exit that we have already shown to be right.
+**Answer:** It changes the numbers, so I would calculate them again. But price was not the main problem. Reliability and the roadmap were.
+
+A discount does not fix outages. If the discount comes with service levels in the contract, penalties and promises about the roadmap, it may be worth using as a bridge while we move out the most painful capabilities first.
+
+I would not let a discount restart the clock on an exit that we have already shown to be right.
 
 ---
 
@@ -725,7 +775,9 @@ Every system that calls claims talks to NexaCorp's own claims API. Behind it, ca
 
 > **The idea:** Split the thing into parts. Own the part that sets you apart and buy the common parts.
 
-**Short answer:** Build the part that makes us different and buy the rest. (Underwriting means judging the risk before you insure it.) Pricing and underwriting rules for small businesses are probably NexaCorp's advantage over competitors, so the decision logic and data should be ours. But the common parts around it, such as the software that runs the rules, document generation and payment collection, should be bought or used as managed services. Before you commit, check with evidence that it really makes us different.
+**Short answer:** Build the part that makes us different and buy the rest. (Underwriting means judging the risk before you insure it.) Pricing and underwriting rules for small businesses are probably NexaCorp's advantage over competitors, so the decision logic and data should be ours.
+
+But the common parts around it, such as the software that runs the rules, document generation and payment collection, should be bought or used as managed services. Before you commit, check with evidence that it really makes us different.
 
 **Full answer:**
 
@@ -764,7 +816,9 @@ quadrantChart
 
 **4. Think about regulation.** Pricing decisions affect customers, and regulators watch them. If we build, we own model governance (control of the models): explaining decisions, testing for fairness and keeping evidence. Some pricing uses may also come under AI law if they involve individual people. Plan money for this whichever way you choose.
 
-**5. Count the full cost of building.** A team of eight engineers for at least two years, plus running costs, plus model governance. If the advantage is worth more than that, build. NexaCorp's case: faster quoting raises conversion (quotes that become sales) by a few points on a very large number of quotes. This is worth much more than the team costs (illustrative, but this pattern is common).
+**5. Count the full cost of building.** A team of eight engineers for at least two years, plus running costs, plus model governance. If the advantage is worth more than that, build.
+
+NexaCorp's case: faster quoting raises conversion (quotes that become sales) by a few points on a very large number of quotes. This is worth much more than the team costs (illustrative, but this pattern is common).
 
 > 🔗 **Deep dive:** the full build or buy method and scorecard are in [Chapter 4 · Build vs buy vs open source](#ea-build-buy). Wardley mapping is in [Chapter 5](#ea-tech-strategy). AI governance for pricing models is in [Chapter 8 · Risk tiering: four tiers, mapped to the law](#ea-data-ai/h-risk-tiering-four-tiers-mapped-to-the-law).
 
@@ -815,9 +869,13 @@ If after a year we do not change pricing faster than we could with a supplier, o
 
 **Full answer:**
 
-This is a conflict between two of your most important stakeholders, and one of them is your boss. If you side with the CTO, the CFO sees architecture as a cost that ignores money. If you side with the CFO, your boss feels you have not supported him. The way through is to **change the question** from "spend more or spend less?" to "what does each pound buy?"
+This is a conflict between two of your most important stakeholders, and one of them is your boss. If you side with the CTO, the CFO sees architecture as a cost that ignores money. If you side with the CFO, your boss feels you have not supported him.
 
-**1. Talk to each one alone first.** Ask Sushant what result he needs: resilience for the regulator, faster delivery, fewer outages? Ask Kamini what she needs: a lower total number this year, or confidence that spend is controlled and linked to value? Usually the CFO's real need is **being able to predict costs and knowing who is responsible**. The CTO's real need is **resilience and speed**. These do not conflict.
+The way through is to **change the question** from "spend more or spend less?" to "what does each pound buy?"
+
+**1. Talk to each one alone first.** Ask Sushant what result he needs: resilience for the regulator, faster delivery, fewer outages? Ask Kamini what she needs: a lower total number this year, or confidence that spend is controlled and linked to value?
+
+Usually the CFO's real need is **being able to predict costs and knowing who is responsible**. The CTO's real need is **resilience and speed**. These do not conflict.
 
 **2. Build one shared picture.**
 
@@ -848,7 +906,9 @@ sequenceDiagram
 
 **4. Treat the second region as a decision about risk, not about taste in technology.** Show the cost of a warm standby next to the regulator and outage risk that it removes. If the tolerance for the payments service needs it, it is a cost of doing business. If not, a cheaper recovery option may be enough.
 
-**5. Answer "is cloud worth it?" honestly.** For workloads that vary and change fast, the speed and elasticity (growing and shrinking on demand) of the cloud are worth the extra price. For a few steady, predictable workloads, other options can be cheaper. A believable strategy says where each is true. It does not say "cloud for everything" or "cloud is too expensive".
+**5. Answer "is cloud worth it?" honestly.** For workloads that vary and change fast, the speed and elasticity (growing and shrinking on demand) of the cloud are worth the extra price. For a few steady, predictable workloads, other options can be cheaper.
+
+A believable strategy says where each is true. It does not say "cloud for everything" or "cloud is too expensive".
 
 > 🔗 **Deep dive:** commitment discounts, showback and unit economics are in [Chapter 6 · FinOps and cloud economics on Azure](#ea-finops). DR options by cost are in [System Design · Ch 11 · Choosing a DR strategy](#sd-multi-region/h-choosing-a-dr-strategy).
 
@@ -864,11 +924,15 @@ sequenceDiagram
 
 **Interviewer / CTO follow-up:** *Kamini insists on a 25% absolute cut this year, no matter what. What do you tell Sushant?*
 
-**Answer:** A 25% cut is probably possible from waste and commitments alone, if the teams act. So modernisation can still start, more slowly. I would show him which waves fit inside the smaller budget and which move to next year. I would ask him which matters most, so that he makes the trade-off, not me. Then both of them get the same report every quarter.
+**Answer:** A 25% cut is probably possible from waste and commitments alone, if the teams act. So modernisation can still start, more slowly. I would show him which waves fit inside the smaller budget and which move to next year.
+
+I would ask him which matters most, so that he makes the trade-off, not me. Then both of them get the same report every quarter.
 
 **Interviewer / CTO follow-up:** *Savings plans lock in three years of spend. Kamini worries that's the opposite of flexibility. How do you size the commitment?*
 
-**Answer:** Commit only to the lowest level of use that we are sure we will keep. Usually this is part of the steady base, not the peak or the planned growth. Start with a one-year term where the difference in discount is small, and add commitments in steps over time. The FinOps hub data on the last six to twelve months of use shows us the lowest level. If you commit too much, the discount becomes a debt.
+**Answer:** Commit only to the lowest level of use that we are sure we will keep. Usually this is part of the steady base, not the peak or the planned growth. Start with a one-year term where the difference in discount is small, and add commitments in steps over time.
+
+The FinOps hub data on the last six to twelve months of use shows us the lowest level. If you commit too much, the discount becomes a debt.
 
 ---
 
@@ -876,7 +940,9 @@ sequenceDiagram
 
 > **The idea:** Large budgets are easy to refuse or cut. Ask for one stage that proves its worth, then the next.
 
-**Short answer:** Do not ask for £6M. Ask for the first wave, with a business result you can measure within six months. Fund the rest as a set of stage gates (checkpoints where the next money is approved), each one earned by results. Link every wave to money (cost avoided, revenue made possible) or risk (regulation, resilience). Report progress in these words. Keep the programme small enough that a budget cut slows it but does not kill it.
+**Short answer:** Do not ask for £6M. Ask for the first wave, with a business result you can measure within six months. Fund the rest as a set of stage gates (checkpoints where the next money is approved), each one earned by results.
+
+Link every wave to money (cost avoided, revenue made possible) or risk (regulation, resilience). Report progress in these words. Keep the programme small enough that a budget cut slows it but does not kill it.
 
 **Full answer:**
 
@@ -935,11 +1001,17 @@ The dates are only there so the chart can be drawn. Read them as waves over thre
 
 **Interviewer / CTO follow-up:** *Halfway through wave 2, the board cuts the technology budget by 15%. What do you do?*
 
-**Answer:** Make sure that half-built work does not become waste. I would finish the current step of wave 2, because stopping in the middle of moving something out leaves two half-systems, which is worse than either. Then I would slow wave 3, not cancel it. I would show the board what the cut delays and what it costs: for example, we will now have to pay for the LedgerOne licence for another year. The board has the right to make a cut. My job is to make its results visible.
+**Answer:** Make sure that half-built work does not become waste. I would finish the current step of wave 2, because stopping in the middle of moving something out leaves two half-systems, which is worse than either.
+
+Then I would slow wave 3, not cancel it. I would show the board what the cut delays and what it costs: for example, we will now have to pay for the LedgerOne licence for another year.
+
+The board has the right to make a cut. My job is to make its results visible.
 
 **Interviewer / CTO follow-up:** *How do you keep engineers motivated on a three-year modernisation?*
 
-**Answer:** With visible successes and real ownership. Each wave ends with something switched off or something new launched, and we celebrate both. The teams own the new services they build, not only the moving tasks. And people in the modernisation team swap with people in product teams, so nobody spends three years only moving old systems.
+**Answer:** With visible successes and real ownership. Each wave ends with something switched off or something new launched, and we celebrate both. The teams own the new services they build, not only the moving tasks.
+
+And people in the modernisation team swap with people in product teams, so nobody spends three years only moving old systems.
 
 ---
 
@@ -947,7 +1019,9 @@ The dates are only there so the chart can be drawn. Read them as waves over thre
 
 > **The idea:** Show changes the business can feel, such as cost, speed and risk. Counting documents proves nothing.
 
-**Short answer:** (ROI means return on investment: what you get back for what you spend.) Measure the results that EA is responsible for, not the documents it produces. Choose four or five measures that the business cares about, such as cost per customer, lead time for change, number of duplicate capabilities, risk findings closed and time to decide. Set a starting value and report the trend every quarter. Say honestly that the credit is shared: EA influences these results but does not own them alone.
+**Short answer:** (ROI means return on investment: what you get back for what you spend.) Measure the results that EA is responsible for, not the documents it produces. Choose four or five measures that the business cares about, such as cost per customer, lead time for change, number of duplicate capabilities, risk findings closed and time to decide.
+
+Set a starting value and report the trend every quarter. Say honestly that the credit is shared: EA influences these results but does not own them alone.
 
 **Full answer:**
 
@@ -966,7 +1040,9 @@ EA teams that measure themselves by documents written, reviews held or models ke
 
 **2. Put money on the biggest items.** Switched-off applications save licences and hosting. Merged databases save running cost and people's time. Duplicate systems that were never built save years of engineering. Add these up carefully, and do not overstate them.
 
-**3. Be honest about who caused what.** EA does not cut the cloud bill alone. FinOps and the teams do. Say so. "EA's role was to make the cost visible, set the standards and broker the decisions." ("Broker" means help people reach them.) A CFO trusts a modest, honest claim much more than a heroic one.
+**3. Be honest about who caused what.** EA does not cut the cloud bill alone. FinOps and the teams do.
+
+Say so. "EA's role was to make the cost visible, set the standards and broker the decisions." ("Broker" means help people reach them.) A CFO trusts a modest, honest claim much more than a heroic one.
 
 **4. Add leading indicators (early signs).** Use of the paved road, the percentage of decisions with ADRs and the share of spend linked to capabilities show whether future results are on track.
 
@@ -1005,7 +1081,9 @@ flowchart LR
 
 **Interviewer / CTO follow-up:** *Kamini says, "Those numbers would have improved anyway as we matured." How do you respond?*
 
-**Answer:** "Some of them probably would. That is why I point to the exact decisions that EA helped to make, and their measured effect: the merge of the payment services, the databases we retired, the fall in decision time." I would also invite her to choose one area where we test it: if EA stopped working on it for two quarters, would it still improve? Honest measurement includes being willing to learn that we are not needed somewhere.
+**Answer:** "Some of them probably would. That is why I point to the exact decisions that EA helped to make, and their measured effect: the merge of the payment services, the databases we retired, the fall in decision time." I would also invite her to choose one area where we test it: if EA stopped working on it for two quarters, would it still improve?
+
+Honest measurement includes being willing to learn that we are not needed somewhere.
 
 **Interviewer / CTO follow-up:** *If you had to cut the EA team by half, what would you stop doing?*
 
@@ -1026,11 +1104,15 @@ A smaller EA team that helps teams is worth more than a larger one that inspects
 
 > **The idea:** First ask why the company was bought, and protect that. Join systems only where it adds value.
 
-**Short answer:** (Synergies means gains from joining two companies.) Integrate to get the value the company paid for, not to make things tidy. First find out why we bought them (customers, product, people or technology), then protect that. In the first 100 days, secure the basics (identity, security, compliance, access to data). Join systems only where this creates value. Many bought systems should run side by side for a year or more, connected by APIs, while the teams keep releasing.
+**Short answer:** (Synergies means gains from joining two companies.) Integrate to get the value the company paid for, not to make things tidy. First find out why we bought them (customers, product, people or technology), then protect that.
+
+In the first 100 days, secure the basics (identity, security, compliance, access to data). Join systems only where this creates value. Many bought systems should run side by side for a year or more, connected by APIs, while the teams keep releasing.
 
 **Full answer:**
 
-The most common technology mistake in M&A (mergers and acquisitions, joining or buying companies) is to start a big move because two sets of tools "should" be one. This uses up the energy of the bought team, slows their product and makes their best engineers leave. Often it destroys the value that the company paid for.
+The most common technology mistake in M&A (mergers and acquisitions, joining or buying companies) is to start a big move because two sets of tools "should" be one. This uses up the energy of the bought team, slows their product and makes their best engineers leave.
+
+Often it destroys the value that the company paid for.
 
 **1. Start from the reason for the deal.** Ask the CEO and the deal team: why did we buy them?
 
@@ -1087,11 +1169,15 @@ flowchart TB
 
 **Interviewer / CTO follow-up:** *The board's synergy target assumes £1.5M a year of technology savings in year 1. You think that's unrealistic. What do you do?*
 
-**Answer:** Tell the CFO and CEO early, with the details: which savings are realistic in year 1 (duplicate SaaS licences, tools, some hosting) and which need a move that takes 18–24 months. I would suggest a target in phases. I would also point out the risk of forcing savings in year 1: losing the engineers who keep the bought product running. It is better to change a target in month 2 than to miss it in month 12.
+**Answer:** Tell the CFO and CEO early, with the details: which savings are realistic in year 1 (duplicate SaaS licences, tools, some hosting) and which need a move that takes 18–24 months. I would suggest a target in phases.
+
+I would also point out the risk of forcing savings in year 1: losing the engineers who keep the bought product running. It is better to change a target in month 2 than to miss it in month 12.
 
 **Interviewer / CTO follow-up:** *The acquired CTO is talented but resists every integration step. How do you work with them?*
 
-**Answer:** Treat them as a partner, not as a problem. Give them a real role in the joint architecture forum and ownership of the integration roadmap for their product. Ask what they are protecting. Often it is their team's freedom and their product's quality, and both are fair. If we agree on the reason for the deal and the "no forced migration" rule, most resistance goes away. If it does not, it becomes a talk between leaders, with Sushant.
+**Answer:** Treat them as a partner, not as a problem. Give them a real role in the joint architecture forum and ownership of the integration roadmap for their product. Ask what they are protecting.
+
+Often it is their team's freedom and their product's quality, and both are fair. If we agree on the reason for the deal and the "no forced migration" rule, most resistance goes away. If it does not, it becomes a talk between leaders, with Sushant.
 
 ---
 
@@ -1099,7 +1185,11 @@ flowchart TB
 
 > **The idea:** The goal is less risk and cost, not a perfect number. Start with what is unused or unsupported.
 
-**Short answer:** (To consolidate means to combine into fewer.) Combine to reduce risk and cost, not to reach a special number. Sort the databases by business value and technical health. Retire the dead ones. Move the unsupported or unpatched ones first (no security updates). Put new work on a small approved set of database engines on the tech radar. Keep "one database per service" as a principle. The aim is fewer *engines and platforms*, not fewer databases.
+**Short answer:** (To consolidate means to combine into fewer.) Combine to reduce risk and cost, not to reach a special number. Sort the databases by business value and technical health. Retire the dead ones.
+
+Move the unsupported or unpatched ones first (no security updates). Put new work on a small approved set of database engines on the tech radar. Keep "one database per service" as a principle.
+
+The aim is fewer *engines and platforms*, not fewer databases.
 
 **Full answer:**
 
@@ -1163,7 +1253,9 @@ Everything else moves to **Hold**: no new use.
 
 **Interviewer / CTO follow-up:** *A team insists its use case needs a graph database, which isn't on the radar. What do you do?*
 
-**Answer:** Ask for the evidence: what queries, at what scale, and have they tried the approved engines? If the need is real, it goes on the radar as "Assess" or "Trial", with the team responsible for running it and a review date. The radar is not a ban. It is a default, with a fair way in for new needs. What I will not accept is a new engine with nobody responsible for running it.
+**Answer:** Ask for the evidence: what queries, at what scale, and have they tried the approved engines? If the need is real, it goes on the radar as "Assess" or "Trial", with the team responsible for running it and a review date.
+
+The radar is not a ban. It is a default, with a fair way in for new needs. What I will not accept is a new engine with nobody responsible for running it.
 
 **Interviewer / CTO follow-up:** *How do you show Kamini the value of this work?*
 
@@ -1175,7 +1267,11 @@ Everything else moves to **Hold**: no new use.
 
 > **The idea:** Team changes reshape the system too. Move in steps and design it with the engineers.
 
-**Short answer:** Design the target from the value streams and the architecture together, because Conway's law means that the team structure will shape the system. Use the four team types from Team Topologies. Move in waves, not all at once. Keep on-call and ownership clear at every step. Measure flow before and after. Most of all, involve engineers in the design. A reorganisation done to people fails more often than one done with them.
+**Short answer:** Design the target from the value streams and the architecture together, because Conway's law means that the team structure will shape the system. Use the four team types from Team Topologies. Move in waves, not all at once.
+
+Keep on-call and ownership clear at every step. Measure flow before and after. Most of all, involve engineers in the design.
+
+A reorganisation done to people fails more often than one done with them.
 
 **Full answer:**
 
@@ -1230,11 +1326,17 @@ flowchart TB
 
 **Interviewer / CTO follow-up:** *The database team will disappear as a team. Its manager is upset. What do you do?*
 
-**Answer:** Talk to him early and honestly, and give him a real choice. His team's skills are valuable. Some people could form the core of a data platform capability inside the platform team. Others could join stream teams as database experts. He might lead the enabling work on combining databases. The message is "your expertise is moving closer to where it's needed". It must be true, not a polite cover for bad news.
+**Answer:** Talk to him early and honestly, and give him a real choice. His team's skills are valuable. Some people could form the core of a data platform capability inside the platform team.
+
+Others could join stream teams as database experts. He might lead the enabling work on combining databases. The message is "your expertise is moving closer to where it's needed".
+
+It must be true, not a polite cover for bad news.
 
 **Interviewer / CTO follow-up:** *Three months in, lead time has got worse. Do you reverse it?*
 
-**Answer:** Not yet. A dip during a reorganisation is normal, because people are learning new code and new working relationships. I would check if it is the normal dip or a fault in the design. Are stream teams waiting for another team for every change? If yes, a platform capability is missing or a boundary is in the wrong place, and I would fix that. I would set a clear checkpoint, for example two quarters, and say in advance what result would make us change direction.
+**Answer:** Not yet. A dip during a reorganisation is normal, because people are learning new code and new working relationships. I would check if it is the normal dip or a fault in the design.
+
+Are stream teams waiting for another team for every change? If yes, a platform capability is missing or a boundary is in the wrong place, and I would fix that. I would set a clear checkpoint, for example two quarters, and say in advance what result would make us change direction.
 
 ---
 
@@ -1242,7 +1344,9 @@ flowchart TB
 
 > **The idea:** The real risk is knowledge held by one person. Write it down, share it and fix how that happened.
 
-**Short answer:** Make things stable, write down the knowledge, share it out, then fix the system that let one person hold so much. Use the notice period (the weeks before he leaves) to record decisions as ADRs and walk-throughs, not to finish more features. Share ownership between two or three people. Give a promising engineer like Saurabh a bigger challenge with real support. Slow the programme if needed, instead of going on with lost knowledge.
+**Short answer:** Make things stable, write down the knowledge, share it out, then fix the system that let one person hold so much. Use the notice period (the weeks before he leaves) to record decisions as ADRs and walk-throughs, not to finish more features.
+
+Share ownership between two or three people. Give a promising engineer like Saurabh a bigger challenge with real support. Slow the programme if needed, instead of going on with lost knowledge.
 
 **Full answer:**
 
@@ -1291,11 +1395,15 @@ flowchart LR
 
 **Interviewer / CTO follow-up:** *Saurabh makes a strong design call, but delivers it so bluntly that Nitin's team is upset. How do you handle it?*
 
-**Answer:** Privately, and as a separate matter. I would tell Saurabh that the decision was right, and that the way he said it lost him support that he will need later. I would give an exact example of what he said, and another way to say it. Then I would help him repair things with Nitin's team, ideally by asking them for ideas on how to build it. Being right is half of an architect's job. Having people follow you is the other half.
+**Answer:** Privately, and as a separate matter. I would tell Saurabh that the decision was right, and that the way he said it lost him support that he will need later. I would give an exact example of what he said, and another way to say it.
+
+Then I would help him repair things with Nitin's team, ideally by asking them for ideas on how to build it. Being right is half of an architect's job. Having people follow you is the other half.
 
 **Interviewer / CTO follow-up:** *Should you counter-offer to keep him?*
 
-**Answer:** (A counter-offer is a better offer to make him stay.) Only if the reason he is leaving is something we should fix anyway, such as pay below the market or no career path, and only if it is fair to his colleagues. A counter-offer that only buys time usually fails within a year. It is better to spend on making sure that one person leaving can never stop a programme again.
+**Answer:** (A counter-offer is a better offer to make him stay.) Only if the reason he is leaving is something we should fix anyway, such as pay below the market or no career path, and only if it is fair to his colleagues.
+
+A counter-offer that only buys time usually fails within a year. It is better to spend on making sure that one person leaving can never stop a programme again.
 
 ---
 
@@ -1315,7 +1423,9 @@ Treat the high-risk deadlines as fixed dates for planning. Under the Digital Omn
 
 **Full answer:**
 
-**1. Know the shape of the law.** The EU AI Act entered into force on 1 August 2024. Banned practices have applied since 2 February 2025, and duties for general-purpose AI models since 2 August 2025. The high-risk duties were first due from 2 August 2026. But the **Digital Omnibus, Regulation (EU) 2026/1744, in force since 27 July 2026**, moved them: **Annex III (stand-alone) high-risk systems from 2 December 2027**, and **Annex I (built into products) ones from 2 August 2028**. Check EUR-Lex for later amendments.
+**1. Know the shape of the law.** The EU AI Act entered into force on 1 August 2024. Banned practices have applied since 2 February 2025, and duties for general-purpose AI models since 2 August 2025.
+
+The high-risk duties were first due from 2 August 2026. But the **Digital Omnibus, Regulation (EU) 2026/1744, in force since 27 July 2026**, moved them: **Annex III (stand-alone) high-risk systems from 2 December 2027**, and **Annex I (built into products) ones from 2 August 2028**. Check EUR-Lex for later amendments.
 
 ```mermaid
 timeline
@@ -1364,7 +1474,9 @@ flowchart TB
 - monitor it and keep logs;
 - in some cases, tell the people affected.
 
-Deployers that judge credit, or set prices for life and health insurance, may also need a **fundamental rights impact assessment** (a study of effects on people's basic rights). If NexaCorp builds its own credit model, it becomes a **provider**, with much heavier duties: risk management, data governance, technical documents, a conformity assessment (a formal check that it meets the law) and registration. That is a strategic decision, and it may change the build or buy answer for premium finance.
+Deployers that judge credit, or set prices for life and health insurance, may also need a **fundamental rights impact assessment** (a study of effects on people's basic rights). If NexaCorp builds its own credit model, it becomes a **provider**, with much heavier duties: risk management, data governance, technical documents, a conformity assessment (a formal check that it meets the law) and registration.
+
+That is a strategic decision, and it may change the build or buy answer for premium finance.
 
 **5. Use standards as a frame.** ISO/IEC 42001 gives the structure of the management system. The NIST AI RMF (Govern, Map, Measure, Manage) shapes the risk assessment. Jagdish's ISO 27001 (information security) processes are reused.
 
@@ -1384,7 +1496,9 @@ Deployers that judge credit, or set prices for life and health insurance, may al
 
 **Interviewer / CTO follow-up:** *The Omnibus gives us until December 2027 for the high-risk systems. Gayatri asks why we're not just switching premium-finance scoring back on until then. What do you say?*
 
-**Answer:** "Because the obligations are only part of the risk." The GDPR rules on automated decisions and fairness already apply. A biased (unfair) credit decision harms a real person today, and the FCA expects fair treatment now. I would suggest switching it back on with a person making every decision, with logging and fairness testing in place. This is most of what the Act will require anyway. That gets the value back this quarter, and makes December 2027 a simple formality instead of a rush.
+**Answer:** "Because the obligations are only part of the risk." The GDPR rules on automated decisions and fairness already apply. A biased (unfair) credit decision harms a real person today, and the FCA expects fair treatment now.
+
+I would suggest switching it back on with a person making every decision, with logging and fairness testing in place. This is most of what the Act will require anyway. That gets the value back this quarter, and makes December 2027 a simple formality instead of a rush.
 
 **Interviewer / CTO follow-up:** *How do you report AI governance to the board?*
 
@@ -1400,7 +1514,9 @@ Plus one sentence on any legal changes, noting that we check EUR-Lex for amendme
 
 **Interviewer / CTO follow-up:** *A team wants to fine-tune a general-purpose model on NexaCorp claims data and offer it to partners. Does that change anything?*
 
-**Answer:** (Fine-tuning means extra training on your own data.) It could change a lot. If we offer a model to others under our name, we could become a **provider**. Depending on how much we change the model, duties for general-purpose AI models may also apply. There are also GDPR questions about the purpose and the legal reason for training on claims data. I would send it through Tier 3 intake with the legal team, and first ask the business question: is this a business we want to be in?
+**Answer:** (Fine-tuning means extra training on your own data.) It could change a lot. If we offer a model to others under our name, we could become a **provider**. Depending on how much we change the model, duties for general-purpose AI models may also apply.
+
+There are also GDPR questions about the purpose and the legal reason for training on claims data. I would send it through Tier 3 intake with the legal team, and first ask the business question: is this a business we want to be in?
 
 ---
 

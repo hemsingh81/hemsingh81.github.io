@@ -1030,7 +1030,9 @@ Updates to one row happen one at a time, so the limit is 1 ÷ lock time.
 - Extra: 600 − 250 = 350 a second join the queue.
 - After 10 s: 350 × 10 = **3,500** waiting.
 
-The last one waits 3,500 ÷ 250 = 14 s for the lock. Also, each waiting request usually holds a database connection. At 350 new ones a second, all 100 `max_connections` are used in 100 ÷ 350 = 0.29 s. So a slow lock can take down the whole site. That is why the row must later be split.
+The last one waits 3,500 ÷ 250 = 14 s for the lock. Also, each waiting request usually holds a database connection. At 350 new ones a second, all 100 `max_connections` are used in 100 ÷ 350 = 0.29 s.
+
+So a slow lock can take down the whole site. That is why the row must later be split.
 
 </details>
 

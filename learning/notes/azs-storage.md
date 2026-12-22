@@ -81,7 +81,9 @@ Remember these two rules before you read more. **Premium SSD v2 cannot be an OS 
 
 This story starts with a storage bill that doubled. It shows why the way you store data matters.
 
-It is Monday, 09:30, in the meeting room in Manchester. Jeevan's first slide is one bar chart. One bar is twice as tall as it was a month ago. "This," he says, pointing at it, "is mostly videos that nobody has opened since the day they were uploaded." Across the table, Sanika has a browser open. It plays a paid course video from a plain URL, with no sign-in at all. She turns her laptop round and says nothing.
+It is Monday, 09:30, in the meeting room in Manchester. Jeevan's first slide is one bar chart. One bar is twice as tall as it was a month ago.
+
+"This," he says, pointing at it, "is mostly videos that nobody has opened since the day they were uploaded." Across the table, Sanika has a browser open. It plays a paid course video from a plain URL, with no sign-in at all. She turns her laptop round and says nothing.
 
 It is **month 3** at HorizonCloud.
 
@@ -247,7 +249,9 @@ HorizonCloud's standard follows that tree:
 
 Some Azure regions have no availability zones and no paired region. Check both before you promise a customer a recovery target.
 
-**A worked example: the afternoon UK South stops working.** This is an illustration. The region of the invoice archive has a big outage at 14:00. The account is GZRS. Its **Last Sync Time** (last time the second copy was up to date) says 13:52. Everything written before 13:52 is safe in the second region. Invoices from the last eight minutes may not be.
+**A worked example: the afternoon UK South stops working.** This is an illustration. The region of the invoice archive has a big outage at 14:00. The account is GZRS.
+
+Its **Last Sync Time** (last time the second copy was up to date) says 13:52. Everything written before 13:52 is safe in the second region. Invoices from the last eight minutes may not be.
 
 Rasika's runbook (written steps for an incident) asks three questions before anyone starts a failover:
 
@@ -375,7 +379,11 @@ There are three blob types:
 
 People often forget the minimum stay. Say you move a blob to Cool, and after 10 days you delete it or move it again. You pay an **early deletion** fee for the other 20 days.
 
-Archive is a different kind of thing. An archived blob is **offline**. You cannot read it until you **rehydrate** it (bring it back online). You can change its tier back to Hot, Cool or Cold, or copy it to an online tier. This takes hours. A high-priority option is faster for smaller blobs. Check the current docs for the exact times before you write a number in a runbook.
+Archive is a different kind of thing. An archived blob is **offline**. You cannot read it until you **rehydrate** it (bring it back online).
+
+You can change its tier back to Hot, Cool or Cold, or copy it to an online tier. This takes hours. A high-priority option is faster for smaller blobs.
+
+Check the current docs for the exact times before you write a number in a runbook.
 
 Blob Storage also has features that do much more than just store files:
 
@@ -427,7 +435,9 @@ Inside Blob, the key decision is **which tier, and when**. Jeevan studied `sthor
 | Thumbnails | Small and read often | Hot, always |
 | Course exports for company customers | Downloaded once, kept 30 days | Hot, then delete on day 30 |
 
-Look at the row for videos nobody has viewed for 60 days. Archive would be cheapest. But a learner who presses Play on an archived video would wait for hours. That is why **Cold** exists. It is online like Cool, cheaper to store, and more expensive to read. If data must still answer in milliseconds, do not go lower than Cold.
+Look at the row for videos nobody has viewed for 60 days. Archive would be cheapest. But a learner who presses Play on an archived video would wait for hours.
+
+That is why **Cold** exists. It is online like Cool, cheaper to store, and more expensive to read. If data must still answer in milliseconds, do not go lower than Cold.
 
 **Lifecycle management** is the tool that applies the table. A lifecycle policy is a JSON document on the account with a list of rules. Each rule has a **filter** (blob type, start of the name, blob index tags) and **actions** based on the blob's age:
 
@@ -589,7 +599,9 @@ This table shows where Learn's data is before the rules, and three months after,
 | Thumbnails | 0.5 TB | Hot | Hot, always |
 | Course exports for companies | 1 TB | Hot, never deleted | About 0.3 TB: deleted on day 30 |
 
-Before the rules, 66.5 TB was in the most expensive tier. After, only about 8 TB is. The war story below shows the bill falling by more than half within six weeks. The price of this saving is waiting time. Any request that needs the 30 TB in Archive now waits hours for rehydration, and pays for it.
+Before the rules, 66.5 TB was in the most expensive tier. After, only about 8 TB is. The war story below shows the bill falling by more than half within six weeks.
+
+The price of this saving is waiting time. Any request that needs the 30 TB in Archive now waits hours for rehydration, and pays for it.
 
 #### Configure it
 
@@ -716,7 +728,9 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05
 }
 ```
 
-Look at the gap in the `raw-uploads` rule. A blob enters Cool on day 1 and leaves for Archive on day 90. It spends 89 days in Cool, well past the 30-day minimum. So there is no early-deletion fee. It then stays in Archive for almost three years before it is deleted, far more than the 180-day minimum.
+Look at the gap in the `raw-uploads` rule. A blob enters Cool on day 1 and leaves for Archive on day 90. It spends 89 days in Cool, well past the 30-day minimum.
+
+So there is no early-deletion fee. It then stays in Archive for almost three years before it is deleted, far more than the 180-day minimum.
 
 In the `idle-renditions` rule, a blob moves to Cool after 60 days with no access, and to Cold after 150 days. It spends 90 days in Cool, which passes the 30-day minimum.
 
@@ -744,7 +758,9 @@ az storage container immutability-policy lock --account-name $ST -g $RG -c invoi
 
 The exact options for version-level WORM differ between CLI versions. This shows the shape only, so check the current docs before you write a script for the lock.
 
-There is one more trap in that state diagram. Say you rehydrate a blob by changing its tier back to Cool. The blob keeps its first creation date. The next lifecycle run sees a blob in Cool that is older than 90 days. It sends it straight back to Archive, often before the conversion job has read it. To avoid this, choose one:
+There is one more trap in that state diagram. Say you rehydrate a blob by changing its tier back to Cool. The blob keeps its first creation date.
+
+The next lifecycle run sees a blob in Cool that is older than 90 days. It sends it straight back to Archive, often before the conversion job has read it. To avoid this, choose one:
 
 - rehydrate by **copying** to a new blob with a different name prefix;
 - add a `daysAfterLastTierChangeGreaterThan` condition to the Archive action, so a recent tier change keeps the blob where it is (shape only — check the current API version).
@@ -753,7 +769,9 @@ There is one more trap in that state diagram. Say you rehydrate a blob by changi
 
 **War story.** In month 4 the lifecycle rules go live. Within six weeks, the Learn storage bill falls by more than half.
 
-In month 6, a Horizon Learn company customer asks for 300 courses to be converted again at a new video quality. The raw uploads for all 300 are in Archive. On a Friday afternoon, the team starts to rehydrate them all and promises the customer Monday. Standard-priority rehydration of thousands of large files takes most of the weekend. The rehydration and read charges for this one request are easy to see on the next bill.
+In month 6, a Horizon Learn company customer asks for 300 courses to be converted again at a new video quality. The raw uploads for all 300 are in Archive. On a Friday afternoon, the team starts to rehydrate them all and promises the customer Monday.
+
+Standard-priority rehydration of thousands of large files takes most of the weekend. The rehydration and read charges for this one request are easy to see on the next bill.
 
 Nothing broke. The design worked as written. The lesson is now in the runbook: **Archive is a locked vault, not a shelf.** Any business process that might need archived data quickly gets a stated waiting time. Jeevan must also approve the cost before anyone promises a date.
 
@@ -1231,7 +1249,11 @@ Do not use it when:
 
 Many teams start on Table Storage. They move to Cosmos DB for Table when they need more kinds of query or a delay SLA.
 
-HorizonCloud's use fits well. Horizon Learn gives completion certificates. Each PDF has a public check code. An employer types the code into a check page. They need a yes or no, plus the learner's name and course. That is a pure key lookup, a few hundred thousand rows a year. It must never make a database bill grow. The table design is:
+HorizonCloud's use fits well. Horizon Learn gives completion certificates. Each PDF has a public check code.
+
+An employer types the code into a check page. They need a yes or no, plus the learner's name and course. That is a pure key lookup, a few hundred thousand rows a year.
+
+It must never make a database bill grow. The table design is:
 
 | Property | Value |
 |---|---|
@@ -1347,7 +1369,9 @@ So far, apps have used all the storage over the network, by name. Virtual machin
 
 **In plain English:** a managed disk is a virtual hard drive for a VM. You choose how big and how fast it is. Azure keeps the copies, encrypts it and connects it.
 
-A **managed disk** is a virtual hard drive that Azure creates, places, copies and encrypts for you. You choose a type and a size (and, for some types, a performance level) and attach it to a VM. The VM sees a disk. Azure handles the storage underneath. You never see a storage account, and you never worry about how many disks fit in one.
+A **managed disk** is a virtual hard drive that Azure creates, places, copies and encrypts for you. You choose a type and a size (and, for some types, a performance level) and attach it to a VM.
+
+The VM sees a disk. Azure handles the storage underneath. You never see a storage account, and you never worry about how many disks fit in one.
 
 Every VM can have three kinds of disk:
 
@@ -1369,9 +1393,15 @@ The five disk types, from slowest and cheapest to fastest and most expensive:
 | **Premium SSD v2** | SSD. **Any size**, with **IOPS and throughput set separately** from size. | **No** | Production databases and data disks that need tuned speed, with delay of about under a millisecond |
 | **Ultra Disk** | The top SSD. Size, IOPS and throughput are set separately and can change while running. | No (data disks only) | SAP HANA, top-level databases, transaction logs with the strictest delay needs |
 
-The most important fact in that table, and a key fact for this track: **Premium SSD v2 cannot be an OS disk.** Also, you usually attach it to **zonal** VMs (VMs placed in one zone) in regions with availability zones. This is the problem Mangesh had. Premium SSD v2 is the right disk for the transcoder's **temporary data disk**. Premium SSD is still the right OS disk.
+The most important fact in that table, and a key fact for this track: **Premium SSD v2 cannot be an OS disk.** Also, you usually attach it to **zonal** VMs (VMs placed in one zone) in regions with availability zones.
 
-Why Premium SSD v2 matters: with Premium SSD, speed is tied to size. If you need more IOPS, you buy a bigger disk, even if you do not need the space. Premium SSD v2 separates the three settings (size, IOPS, throughput). A 200 GiB database disk can have high IOPS without paying for 2 TiB. For most new production data disks it is the default choice. Microsoft's own advice for SQL Server on Azure VMs says the same. Check the current docs for the basic IOPS and throughput that come with each size, and for the maximums.
+This is the problem Mangesh had. Premium SSD v2 is the right disk for the transcoder's **temporary data disk**. Premium SSD is still the right OS disk.
+
+Why Premium SSD v2 matters: with Premium SSD, speed is tied to size. If you need more IOPS, you buy a bigger disk, even if you do not need the space. Premium SSD v2 separates the three settings (size, IOPS, throughput).
+
+A 200 GiB database disk can have high IOPS without paying for 2 TiB. For most new production data disks it is the default choice. Microsoft's own advice for SQL Server on Azure VMs says the same.
+
+Check the current docs for the basic IOPS and throughput that come with each size, and for the maximums.
 
 Other things to know:
 
@@ -1541,7 +1571,9 @@ This shows the shape only. Check the current API version for `Microsoft.Compute/
 
 **War story.** In month 5 the Insights team moves a database they run themselves to a VM. It has a large Premium SSD v2 disk set to very high IOPS. Speed tests are disappointing. The disk shows that only a small part of its IOPS is used, and delay is high.
 
-The cause is the VM. The size they chose has an uncached disk IOPS limit far below what the disk can do. So the VM slows the reads and writes before they reach the disk. A VM size with a higher uncached limit fixes it. Then they lower the disk's IOPS setting to what the workload really uses.
+The cause is the VM. The size they chose has an uncached disk IOPS limit far below what the disk can do. So the VM slows the reads and writes before they reach the disk.
+
+A VM size with a higher uncached limit fixes it. Then they lower the disk's IOPS setting to what the workload really uses.
 
 The checklist now says: **always compare the disk's numbers with the VM's numbers before you buy either.**
 
@@ -1661,7 +1693,9 @@ Now imagine year three. Sixty VMs each have a Premium SSD v2 data disk sized for
 | Why they differ | Night data jobs peak at 02:00; the APIs peak at 12:00; the two never happen together |
 | SAN size: combined peak plus 20% spare | 84,000 IOPS |
 
-A shared pool would need less than half the speed. Is that cheaper? It depends on how much base space the SAN needs to give 84,000 IOPS, and on current prices. So Jeevan prices both options from the pricing pages before anyone decides. The rule in the standard worked. It turned "should we use a SAN?" into a measurement.
+A shared pool would need less than half the speed. Is that cheaper? It depends on how much base space the SAN needs to give 84,000 IOPS, and on current prices.
+
+So Jeevan prices both options from the pricing pages before anyone decides. The rule in the standard worked. It turned "should we use a SAN?" into a measurement.
 
 #### Configure it
 

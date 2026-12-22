@@ -27,7 +27,9 @@ This page has the full answers to Module 6 of the [Solution Architect Interview 
 - Apache Kafka on Azure.
 - Choosing a broker (message server), message order and what the broker itself guarantees.
 
-**All 50 answers are here: Q251–Q300.** [Index Part 2](#sa-index-2/h-module-6-asynchronous-messaging-event-streaming-q251-q300) also lists the titles. The next module is in [Module 7 answers](#sa-m07). Earlier modules are [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers) and [Module 3 answers](#sa-m03) (cloud networking and hybrid). Also [Module 4 answers](#sa-m04) (edge, load balancing and API gateways) and [Module 5 answers](#sa-m05) (microservices and distributed patterns).
+**All 50 answers are here: Q251–Q300.** [Index Part 2](#sa-index-2/h-module-6-asynchronous-messaging-event-streaming-q251-q300) also lists the titles. The next module is in [Module 7 answers](#sa-m07). Earlier modules are [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers) and [Module 3 answers](#sa-m03) (cloud networking and hybrid).
+
+Also [Module 4 answers](#sa-m04) (edge, load balancing and API gateways) and [Module 5 answers](#sa-m05) (microservices and distributed patterns).
 
 We checked product behaviour, settings and limits against Microsoft Learn in December 2026. The Sources section lists the pages we used. If we could not confirm something, we marked it "check the current docs" or "shape only". All companies and numbers in the questions are made up.
 
@@ -57,9 +59,13 @@ We checked product behaviour, settings and limits against Microsoft Learn in Dec
 
 **1. Root cause / core challenge**
 
-A session is the unit of **concurrency** (work done at the same time), not only of ordering. Learn says only one receiver can hold the lock on a session. The session processor's `MaxConcurrentCallsPerSession` defaults to 1. So all of the marketplace customer's traffic, 40% of the total, goes through one handler on one receiver. It processes one message at a time.
+A session is the unit of **concurrency** (work done at the same time), not only of ordering. Learn says only one receiver can hold the lock on a session. The session processor's `MaxConcurrentCallsPerSession` defaults to 1.
 
-The most that session can do is 1 ÷ handler latency (the time for one message). At 25 ms per update that is 40 messages a second (illustrative). If the customer sends more than that, the backlog (waiting messages) grows without limit. The 30 idle receivers cannot help. The broker only gives them sessions that nobody holds, and those are almost empty.
+So all of the marketplace customer's traffic, 40% of the total, goes through one handler on one receiver. It processes one message at a time.
+
+The most that session can do is 1 ÷ handler latency (the time for one message). At 25 ms per update that is 40 messages a second (illustrative). If the customer sends more than that, the backlog (waiting messages) grows without limit.
+
+The 30 idle receivers cannot help. The broker only gives them sessions that nobody holds, and those are almost empty.
 
 The real mistake is the **ordering scope** (how much must stay in order). The business needs updates in order for each parcel. Nobody needs parcel A's scan to wait for parcel B's scan. Using the account as the key puts far too much in one order.
 
@@ -130,7 +136,11 @@ A peek-lock lasts 1 minute by default and at most 5 minutes (Learn). Auto-renewa
 
 Thread-pool starvation (no free threads) from sync-over-async code can also delay the renewal timer.
 
-When the lock goes, the message becomes visible again. A second receiver picks it up and calls core banking a second time, while the first call is still running. That is the duplicate. The first handler's `Complete` then fails with `MessageLockLost`. Each lock expiry raises `DeliveryCount`. After `MaxDeliveryCount` (default 10) the broker dead-letters the message, even though a copy may still be running. That is why messages are dead-lettered in the middle of processing.
+When the lock goes, the message becomes visible again. A second receiver picks it up and calls core banking a second time, while the first call is still running. That is the duplicate.
+
+The first handler's `Complete` then fails with `MessageLockLost`. Each lock expiry raises `DeliveryCount`. After `MaxDeliveryCount` (default 10) the broker dead-letters the message, even though a copy may still be running.
+
+That is why messages are dead-lettered in the middle of processing.
 
 To prove it:
 
@@ -209,7 +219,9 @@ Learn describes what happens next:
 
 Each round raises `DeliveryCount` without any handler running.
 
-The idle receivers have the same cause. A prefetched message is locked to the receiver that fetched it. A receiver with an empty buffer finds nothing to take, while the others hold 500 each. For many receivers, Learn advises a **small** prefetch and gives 10 as the example. This is exactly so that receivers do not sit idle while others hold large stores of messages.
+The idle receivers have the same cause. A prefetched message is locked to the receiver that fetched it. A receiver with an empty buffer finds nothing to take, while the others hold 500 each.
+
+For many receivers, Learn advises a **small** prefetch and gives 10 as the example. This is exactly so that receivers do not sit idle while others hold large stores of messages.
 
 Some messages reach a handler with a lock that has almost expired. They are processed, fail on `Complete` and run again somewhere else. That sends duplicate picking calls.
 
@@ -356,7 +368,9 @@ There are two failures, and the second is worse.
 
 **The consumer retries a permanent error.** A badly formed amendment fails the same way every time. Yet it got `MaxDeliveryCount` deliveries (default 10), and each one waited out a lock or a retry delay. 10 × about 4 minutes is roughly 40 minutes (illustrative). Because the session is ordered, nothing behind it moved.
 
-**The team treats dead-lettering as solving the problem. In fact it leaves a gap.** Learn says it clearly. When the delivery count is exceeded, the message moves to the DLQ (dead-letter queue) "and the receiver continues receiving subsequent messages from the session." The broker did its job. The consumer did not know which amendment should come next. So it applied amendment n+1 to data that was missing n.
+**The team treats dead-lettering as solving the problem. In fact it leaves a gap.** Learn says it clearly. When the delivery count is exceeded, the message moves to the DLQ (dead-letter queue) "and the receiver continues receiving subsequent messages from the session." The broker did its job.
+
+The consumer did not know which amendment should come next. So it applied amendment n+1 to data that was missing n.
 
 The broker's own numbers cannot catch this. `SequenceNumber` has no gaps for each queue or partition, not for each session. So other portfolios' messages fill the gaps. Sending the message again from the DLQ does not restore the order either. Learn says a resubmitted message gets a new sequence number and loses its place.
 
@@ -728,7 +742,9 @@ flowchart LR
 
 Duplicate detection compares only one thing: the **`MessageId` that your application sets**. Learn says "no other parts of the message" are checked. The likely fault is that the producer gave each *attempt* a new ID. For example, it set `MessageId = Guid.NewGuid()`, or built a new `ServiceBusMessage` inside its own retry loop.
 
-During the blip, sends were saved, but the replies that confirmed them were lost. The producer did not know, so it retried with new IDs. The broker correctly saw new messages. Learn advises you to tie the ID to the business data, so that it can be "predictably reconstructed" after a failure. Its example is a purchase-order number plus the message subject. The .NET client will not do that for you. `MessageId` is whatever the application sets.
+During the blip, sends were saved, but the replies that confirmed them were lost. The producer did not know, so it retried with new IDs. The broker correctly saw new messages.
+
+Learn advises you to tie the ID to the business data, so that it can be "predictably reconstructed" after a failure. Its example is a purchase-order number plus the message subject. The .NET client will not do that for you. `MessageId` is whatever the application sets.
 
 "No rejected duplicates" proves nothing. Even when duplicate detection works, Learn says the send is reported as **accepted**, and the copy is dropped silently. There is no rejection to see. The only sign in the broker is that Incoming Messages is higher than Outgoing Messages. Learn lists duplicate detection among the reasons for that gap.
 
@@ -799,7 +815,9 @@ On a partitioned entity (split into parts), duplicate detection does not cover t
 
 Before the change, the producer set no key. With duplicate detection on and no `SessionId` or `PartitionKey`, Learn says the `MessageId` itself becomes the partition key. A resend of top-up `T-981` went to the same partition, was found in its history and was dropped.
 
-After the change, each send attempt got a new random key. A resend after a timeout, or a relay resend after a crash, went to a different partition. That partition had never seen `T-981`. A Standard partitioned entity always has 16 partitions. So a resend escapes detection about 15 times in 16. The 0.2% is simply your resend rate becoming visible.
+After the change, each send attempt got a new random key. A resend after a timeout, or a relay resend after a crash, went to a different partition. That partition had never seen `T-981`.
+
+A Standard partitioned entity always has 16 partitions. So a resend escapes detection about 15 times in 16. The 0.2% is simply your resend rate becoming visible.
 
 The change also gained nothing. Hashing a `MessageId` (turning it into a number) already spreads messages evenly. So the random key added no balance and removed the protection.
 
@@ -935,7 +953,11 @@ On a partitioned entity, a transaction lives on one partition. So every message 
 
 The handler uses send-via (sending through one queue first). In a transaction across entities, the first entity touched becomes the transfer entity. It routes every later send (the SDK's transactions sample). `TransactionPartitionKey` picks the partition of that transfer queue.
 
-Before the move, none of this applied. A non-partitioned entity has one broker, so any mix of keys worked. Now the two commands have their natural keys. For example, `ReserveSlot` uses the clinic as the key, and `NotifyPatient` uses the patient. These can differ from each other and from the incoming booking's key. The 30% are the flows where the keys differ or one is missing. The 70% work only because their keys happen to be the same. One example is a single-clinic booking where every message uses the booking ID as the key (illustrative).
+Before the move, none of this applied. A non-partitioned entity has one broker, so any mix of keys worked. Now the two commands have their natural keys.
+
+For example, `ReserveSlot` uses the clinic as the key, and `NotifyPatient` uses the patient. These can differ from each other and from the incoming booking's key. The 30% are the flows where the keys differ or one is missing.
+
+The 70% work only because their keys happen to be the same. One example is a single-clinic booking where every message uses the booking ID as the key (illustrative).
 
 To prove it:
 
@@ -1260,7 +1282,9 @@ return page.Select(m => new DlqRow(
 
 **1. Root cause / core challenge**
 
-DR (disaster recovery) worked as designed. The design did not meet the requirement. Geo-Disaster Recovery copies the namespace's **metadata** (entities, settings and properties). Learn says clearly that it "doesn't replicate the messages held in queues or topic subscriptions, or dead-letter queues". The failover points the alias (the shared name) at the secondary and breaks the pairing. Senders reconnect to entities that exist but are empty.
+DR (disaster recovery) worked as designed. The design did not meet the requirement. Geo-Disaster Recovery copies the namespace's **metadata** (entities, settings and properties).
+
+Learn says clearly that it "doesn't replicate the messages held in queues or topic subscriptions, or dead-letter queues". The failover points the alias (the shared name) at the secondary and breaks the pairing. Senders reconnect to entities that exist but are empty.
 
 The 400,000 messages are most likely **stuck in the old region, not destroyed**. Learn's step after failover is to "pull messages from the former primary namespace once it's available again". Failover only goes forward. You cannot switch back.
 
@@ -1325,7 +1349,9 @@ Learn charges for each copy at the primary's MU count. For pension instructions 
 
 **1. Root cause / core challenge**
 
-The webhook breaks Event Grid's expected behaviour, which is to reply quickly and do the work later. Learn says Event Grid "waits 30 seconds for a response". After that it puts the event aside to try again, after 10 s, 30 s, 1 min, 5 min and longer. A reply takes 40 seconds, so every delivery at the busy time times out:
+The webhook breaks Event Grid's expected behaviour, which is to reply quickly and do the work later. Learn says Event Grid "waits 30 seconds for a response". After that it puts the event aside to try again, after 10 s, 30 s, 1 min, 5 min and longer.
+
+A reply takes 40 seconds, so every delivery at the busy time times out:
 
 - **Duplicates and a retry storm.** The first call still finishes and returns 200, too late. If the endpoint replies within 3 minutes, Event Grid tries to cancel the retry. But there is no guarantee: "duplicates might still be received". Each retry runs the 40-second job again. That adds load, makes replies even slower and causes more timeouts.
 - **Wrong order.** Event Grid "doesn't guarantee order". A retry of version 1 arrives after version 2, and old images replace new ones.
@@ -1398,7 +1424,9 @@ az eventgrid event-subscription create \
 
 **1. Root cause / core challenge**
 
-The subscription takes every `Microsoft.Storage.BlobCreated` event. But on an account with a hierarchical namespace (real folders), that event means different things, depending on which API was used. Learn says that with the Data Lake Storage Gen2 APIs, BlobCreated is raised by **`CreateFile`** and by **`FlushWithClose`** (save the data and close the file). The field `data.api` tells you which one. A `CreateFile` event fires as soon as the file exists. Learn's example shows `contentLength: 0`, before any of the 4 GB has arrived.
+The subscription takes every `Microsoft.Storage.BlobCreated` event. But on an account with a hierarchical namespace (real folders), that event means different things, depending on which API was used. Learn says that with the Data Lake Storage Gen2 APIs, BlobCreated is raised by **`CreateFile`** and by **`FlushWithClose`** (save the data and close the file).
+
+The field `data.api` tells you which one. A `CreateFile` event fires as soon as the file exists. Learn's example shows `contentLength: 0`, before any of the 4 GB has arrived.
 
 The old Blob SDK upload sent the file in blocks and committed once with `PutBlockList`. Learn says that raises BlobCreated only when the block blob is fully committed: one event, one complete file. The Data Lake way is create, append, then flush. So each file now produces:
 
@@ -1682,14 +1710,20 @@ The broker is healthy and one group of devices is unstable. That points at the c
 
 The broker identifies a session by the `ClientId`, which must be unique in the namespace. Learn says that the same authentication name, reconnecting with the same session name, "can take over its existing session". The lifecycle event (a connect or disconnect notice) with reason `SessionTakenOver` means the "previous connection" was closed.
 
-Suppose the new firmware opens a second MQTT connection. For example, a new diagnostics or OTA (over-the-air update) program reuses the meter's certificate and `ClientId`. Then the two connections keep pushing each other out. Each one reconnects after a short wait, so the device goes on and off. Readings are held while it is disconnected and sent in bursts. QoS 0 (send once, no confirmation) readings that are on the way during a takeover can be lost.
+Suppose the new firmware opens a second MQTT connection. For example, a new diagnostics or OTA (over-the-air update) program reuses the meter's certificate and `ClientId`. Then the two connections keep pushing each other out.
+
+Each one reconnects after a short wait, so the device goes on and off. Readings are held while it is disconnected and sent in bursts. QoS 0 (send once, no confirmation) readings that are on the way during a takeover can be lost.
 
 Two other firmware causes look similar:
 
 - **Keep-alive changes.** A new power-saving sleep misses PINGREQs (the "still here" signals). The documented example in the disconnect log shows `ClientError` with "Timed out per negotiated Keep Alive". The broker's maximum keep-alive is 1,160 seconds.
 - **Throttling after a burst.** Sending a backlog can break the limits per session (1,000 inbound messages in flight, 1 MB/s). This shows as `QuotaExceeded`.
 
-There is also a knock-on risk. The broker's capacity is measured in TUs (throughput units). 80,000 sessions need at least 8 TUs (10,000 sessions per TU). The namespace then accepts 1,600 CONNECTs a second (200 per TU). Say 3,000 meters reconnect every 3 seconds (illustrative). That is 1,000 a second. With two connections pushing each other out, it doubles to 2,000. That is enough to cause `ConnectPacketsPerNamespace` throttling for healthy meters too.
+There is also a knock-on risk. The broker's capacity is measured in TUs (throughput units). 80,000 sessions need at least 8 TUs (10,000 sessions per TU). The namespace then accepts 1,600 CONNECTs a second (200 per TU).
+
+Say 3,000 meters reconnect every 3 seconds (illustrative). That is 1,000 a second. With two connections pushing each other out, it doubles to 2,000.
+
+That is enough to cause `ConnectPacketsPerNamespace` throttling for healthy meters too.
 
 ```mermaid
 sequenceDiagram
@@ -2057,7 +2091,11 @@ On Standard, throughput units (TUs, blocks of capacity) are **one shared pool**.
 
 All event hubs in the namespace share those TUs. So do all partitions and consumers.
 
-Outgoing capacity is not shared fairly between consumer groups. Here is an illustrative example. With 10 TUs, incoming data peaks at 3 MB/s, well under the 10 MB/s incoming limit. Five live consumer groups each read the whole stream. So outgoing data is 5 × 3 = 15 MB/s of the 20 MB/s limit. The new reader starts from the oldest event still kept, up to 7 days of backlog. It is not limited by the live rate. So it reads as fast as the broker allows, and takes the other 5 MB/s and more. Every live group then competes for what is left.
+Outgoing capacity is not shared fairly between consumer groups. Here is an illustrative example. With 10 TUs, incoming data peaks at 3 MB/s, well under the 10 MB/s incoming limit.
+
+Five live consumer groups each read the whole stream. So outgoing data is 5 × 3 = 15 MB/s of the 20 MB/s limit. The new reader starts from the oldest event still kept, up to 7 days of backlog.
+
+It is not limited by the live rate. So it reads as fast as the broker allows, and takes the other 5 MB/s and more. Every live group then competes for what is left.
 
 Learn notes that going over the outgoing limit does not raise the `ServerBusy` error, as going over the incoming limit does. Reading just cannot go faster. So the signs are:
 
@@ -2267,7 +2305,9 @@ That default is different for each client, and a good candidate says so:
 - **.NET and Java** `EventProcessorClient`: default to **Earliest**.
 - **Functions trigger:** `initialOffsetOptions/type` defaults to `fromStart`.
 
-Earliest would have replayed everything still kept, which causes duplicates, not loss. So a six-hour gap means that the billing consumer started from *latest*. Either it uses one of the first two clients, or someone set `Latest` on purpose to avoid replay storms. Every event between the last real checkpoint and the restart was skipped. That includes any backlog that built up while the consumers were stopped for the redeploy.
+Earliest would have replayed everything still kept, which causes duplicates, not loss. So a six-hour gap means that the billing consumer started from *latest*. Either it uses one of the first two clients, or someone set `Latest` on purpose to avoid replay storms.
+
+Every event between the last real checkpoint and the restart was skipped. That includes any backlog that built up while the consumers were stopped for the redeploy.
 
 **Zero lag** is the trap. Lag is the last sequence number that arrived minus the checkpointed one. Starting at the newest event writes new checkpoints at the newest event. So the dashboard shows perfect health.
 
@@ -2428,7 +2468,9 @@ Capture works per partition and by time windows. Learn says each partition "capt
 
 Learn also says Event Hubs writes **empty files** when no data arrives, unless you turn that off.
 
-Smart meters send small readings, so the time window is always reached first. The number of files is **partitions × windows per day × event hubs**. Take 4 hubs × 32 partitions with a 1-minute window (illustrative). That is 4 × 32 × 1,440 = 184,320 files a day. Many are only a few kilobytes, and some are empty.
+Smart meters send small readings, so the time window is always reached first. The number of files is **partitions × windows per day × event hubs**. Take 4 hubs × 32 partitions with a 1-minute window (illustrative).
+
+That is 4 × 32 × 1,440 = 184,320 files a day. Many are only a few kilobytes, and some are empty.
 
 Spark pays a cost for every file:
 
@@ -2558,7 +2600,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-In Event Hubs, replay (reading again) is something the **reader** does. Each consumer group keeps its own position. AMQP processors keep it in their own checkpoint container. Kafka clients keep it as offsets (positions) that Event Hubs stores per `group.id`. Moving one group's position cannot affect the other four, as long as the fraud scorer really has its own group ([Q280](#sa-m06/h-q280-two-teams-splitting-partitions-on-the-default-consumer-group)).
+In Event Hubs, replay (reading again) is something the **reader** does. Each consumer group keeps its own position. AMQP processors keep it in their own checkpoint container.
+
+Kafka clients keep it as offsets (positions) that Event Hubs stores per `group.id`. Moving one group's position cannot affect the other four, as long as the fraud scorer really has its own group ([Q280](#sa-m06/h-q280-two-teams-splitting-partitions-on-the-default-consumer-group)).
 
 The real limits are elsewhere:
 
@@ -2768,7 +2812,11 @@ Kafka Streams reads the timestamp stored in each record by default. The Kafka do
 
 The old cluster's topics almost certainly used Apache Kafka's default, `CreateTime`. Learn's Kafka Streams page says Event Hubs sets `messageTimestampType` to **`AppendTime` by default**. It says this **should be set to `CreateTime`** for Kafka Streams. That is an Azure (ARM) setting on each event hub, so moving the application did not change it.
 
-The result follows directly. Take a card payment and a login from another country, seconds apart in real life. They reach the hub at different times when one source sends in batches or retries. With arrival time on them, they fall into different 5-minute windows and the join misses them. Events minutes apart that arrive together are matched instead. There is no error, because every record has a valid timestamp. It is just the wrong one, so the number of alerts falls silently.
+The result follows directly. Take a card payment and a login from another country, seconds apart in real life. They reach the hub at different times when one source sends in batches or retries.
+
+With arrival time on them, they fall into different 5-minute windows and the join misses them. Events minutes apart that arrive together are matched instead. There is no error, because every record has a valid timestamp.
+
+It is just the wrong one, so the number of alerts falls silently.
 
 To prove it:
 
@@ -2831,7 +2879,9 @@ A fraud control built on a preview feature needs a decision about the risk.
 
 **1. Root cause / core challenge**
 
-A replication factor of 3 (three copies) protects against losing a **broker** (Kafka server), not losing a **zone** (a data centre area), unless Kafka knows where the brokers are. That information is `broker.rack`, which is empty by default. Without it, Kafka spreads replicas (copies) across brokers and ignores zones. With nine brokers, many partitions have two or three copies in one zone.
+A replication factor of 3 (three copies) protects against losing a **broker** (Kafka server), not losing a **zone** (a data centre area), unless Kafka knows where the brokers are. That information is `broker.rack`, which is empty by default.
+
+Without it, Kafka spreads replicas (copies) across brokers and ignores zones. With nine brokers, many partitions have two or three copies in one zone.
 
 When that zone failed:
 
@@ -2920,9 +2970,17 @@ spec:
 
 **1. Root cause / core challenge**
 
-Kafka Connect in distributed mode keeps all its state in three internal topics: `config.storage.topic` (connector settings), `offset.storage.topic` (each source's position) and `status.storage.topic`. Learn's Kafka Connect guide says these topics "must use compaction" (keep only the latest value for each key). Connect creates them with compaction through AdminClient, but only if they do not exist yet. The usual failure, and the one to check first, is this. The topics were created in advance as ordinary event hubs (by IaC or in the portal). An ordinary event hub uses the time-based *delete* clean-up policy. It keeps data at most 7 days on Standard and 90 days on Premium and Dedicated.
+Kafka Connect in distributed mode keeps all its state in three internal topics: `config.storage.topic` (connector settings), `offset.storage.topic` (each source's position) and `status.storage.topic`. Learn's Kafka Connect guide says these topics "must use compaction" (keep only the latest value for each key).
 
-Compaction keeps the latest record for each key for ever. Delete removes everything older than the retention time. Connect writes a new source offset (position) only when the connector sends records. So during a quiet period on the captured tables, with no heartbeat (regular signal), the last offset record expired. On restart, Connect found no offset for the connector. Debezium (a tool that captures database changes), with the default `snapshot.mode=initial`, treated it as a new connector. It read all 2 TB again as `op: r` (read) events.
+Connect creates them with compaction through AdminClient, but only if they do not exist yet. The usual failure, and the one to check first, is this. The topics were created in advance as ordinary event hubs (by IaC or in the portal).
+
+An ordinary event hub uses the time-based *delete* clean-up policy. It keeps data at most 7 days on Standard and 90 days on Premium and Dedicated.
+
+Compaction keeps the latest record for each key for ever. Delete removes everything older than the retention time. Connect writes a new source offset (position) only when the connector sends records.
+
+So during a quiet period on the captured tables, with no heartbeat (regular signal), the last offset record expired. On restart, Connect found no offset for the connector. Debezium (a tool that captures database changes), with the default `snapshot.mode=initial`, treated it as a new connector.
+
+It read all 2 TB again as `op: r` (read) events.
 
 A fourth topic is also at risk: Debezium's **schema history** topic (the history of table structure changes). Debezium's install guide wants it kept for ever and with a single partition. Event Hubs cannot keep data for ever on any tier.
 
@@ -2991,7 +3049,9 @@ curl -X PUT "$CONNECT/connectors/erp-cdc/resume"
 
 **1. Root cause / core challenge**
 
-Every client had an administrator's key. Learn defines **Manage** as the right to "manage the topology of the namespace, including creation and deletion of entities". (Topology means which hubs and groups exist.) It includes Send and Listen. A policy at namespace level also applies to every entity in the namespace, whatever the entity's own policies say. So any Kafka client that signed in with that connection string over SASL PLAIN (a username and password method) could delete any topic.
+Every client had an administrator's key. Learn defines **Manage** as the right to "manage the topology of the namespace, including creation and deletion of entities". (Topology means which hubs and groups exist.) It includes Send and Listen.
+
+A policy at namespace level also applies to every entity in the namespace, whatever the entity's own policies say. So any Kafka client that signed in with that connection string over SASL PLAIN (a username and password method) could delete any topic.
 
 Learn's client-configuration page lists topic management through AdminClient as unsupported. Yet its Kafka Connect guide shows AdminClient creating topics. And this incident proves that a Manage key can delete one. Read "unsupported" as "not designed for", not as "blocked".
 
@@ -3227,7 +3287,9 @@ These cases compare brokers, and show what a broker can and can't guarantee.
 
 The producer sends several batches without waiting. With `max.in.flight.requests.per.connection=5`, it sends batch N+1 for a partition before batch N is confirmed. Event Hubs slows Kafka clients down (throttles) by **delaying** replies (`throttle_time_ms`). If the delay on a send is longer than `request.timeout.ms`, Event Hubs returns a Policy Violation error.
 
-The client retries a request that times out, or that fails with an error that can be retried. So batch N, with BRENT at 08:00:01, fails and waits to be retried. Meanwhile batch N+1, with BRENT at 08:00:02, is already on its way and gets written. The retry then adds the older price after the newer one. A consumer that uses "latest position wins" replaces the new price with the old one.
+The client retries a request that times out, or that fails with an error that can be retried. So batch N, with BRENT at 08:00:01, fails and waits to be retried. Meanwhile batch N+1, with BRENT at 08:00:02, is already on its way and gets written.
+
+The retry then adds the older price after the newer one. A consumer that uses "latest position wins" replaces the new price with the old one.
 
 The Kafka documentation says this directly. With more than one request in flight and idempotence (safe retries) false, there is "a risk of message reordering after a failed send due to retries". Only batches that failed while a later batch worked are affected. That is why it is 0.1%, not all of them.
 
@@ -3310,11 +3372,17 @@ compression.type=gzip                     # or none, the only Event Hubs codecs
 
 **1. Root cause / core challenge**
 
-The team swapped a confirmation from the broker for a confirmation from its own memory. `EventHubProducerClient.SendAsync` returns after Event Hubs accepts the batch. That was the 40 ms. Learn says that when the buffered call returns, the event "has been accepted into the buffer, but it may not have been published yet". The class notes add: "If the application crashes, events in the buffer will not have been published."
+The team swapped a confirmation from the broker for a confirmation from its own memory. `EventHubProducerClient.SendAsync` returns after Event Hubs accepts the batch. That was the 40 ms.
 
-An OOM (out of memory) kill is a `SIGKILL` (forced stop). No `StopAsync` runs, so no `CloseAsync(flush: true)` runs either, and the buffer simply disappears. Nothing is logged because nothing *failed*. `SendEventBatchFailedAsync` only runs for a batch that failed "after all eligible retries are exhausted". A killed process never gets that far. The gateway may have confirmed each GPS position to the device when `EnqueueEventAsync` returned. Then the devices deleted their copies too.
+Learn says that when the buffered call returns, the event "has been accepted into the buffer, but it may not have been published yet". The class notes add: "If the application crashes, events in the buffer will not have been published."
 
-Also ask why memory ran out. The buffer has a limit. `MaximumEventBufferLengthPerPartition` defaults to 1,500, and a full buffer makes `EnqueueEventAsync` **wait**. With 32 partitions (illustrative), that limits it to 48,000 events, fewer than 70,000. So either someone raised the limit, or callers did not await `EnqueueEventAsync` and the waiting calls piled up in memory with no limit.
+An OOM (out of memory) kill is a `SIGKILL` (forced stop). No `StopAsync` runs, so no `CloseAsync(flush: true)` runs either, and the buffer simply disappears. Nothing is logged because nothing *failed*.
+
+`SendEventBatchFailedAsync` only runs for a batch that failed "after all eligible retries are exhausted". A killed process never gets that far. The gateway may have confirmed each GPS position to the device when `EnqueueEventAsync` returned. Then the devices deleted their copies too.
+
+Also ask why memory ran out. The buffer has a limit. `MaximumEventBufferLengthPerPartition` defaults to 1,500, and a full buffer makes `EnqueueEventAsync` **wait**.
+
+With 32 partitions (illustrative), that limits it to 48,000 events, fewer than 70,000. So either someone raised the limit, or callers did not await `EnqueueEventAsync` and the waiting calls piled up in memory with no limit.
 
 To prove it:
 
@@ -3386,7 +3454,9 @@ producer.SendEventBatchFailedAsync += async args => {
 
 **1. Root cause / core challenge**
 
-A broker cannot sell "exactly-once delivery". The result that matters, an entry in the ledger (account records), happens outside the broker. A consumer can write the entry and then crash before it confirms. Then the broker must deliver the message again. Every honest broker delivers at least once at that point. Learn's Kafka page for Event Hubs calls at-least-once delivery "one of the core tenets" (basic principles) of the service and tells consumers to be idempotent (safe to repeat).
+A broker cannot sell "exactly-once delivery". The result that matters, an entry in the ledger (account records), happens outside the broker. A consumer can write the entry and then crash before it confirms.
+
+Then the broker must deliver the message again. Every honest broker delivers at least once at that point. Learn's Kafka page for Event Hubs calls at-least-once delivery "one of the core tenets" (basic principles) of the service and tells consumers to be idempotent (safe to repeat).
 
 Each proposal quotes a real feature that covers only a small area:
 
@@ -3574,7 +3644,9 @@ For the two logs, the cost is that one slow player delays every player hashed to
 
 **1. Root cause / core challenge**
 
-Service Bus RBAC (access by role) answers one question: **may this identity send to this entity?** It does not tell the consumer who produced a given message. Every property on the message, `Source = "payments-app"` included, is whatever the sender chose to write. Learn documents no sender identity added by the broker on received messages. So treat any "only our apps" claim as a statement, not proof.
+Service Bus RBAC (access by role) answers one question: **may this identity send to this entity?** It does not tell the consumer who produced a given message. Every property on the message, `Source = "payments-app"` included, is whatever the sender chose to write.
+
+Learn documents no sender identity added by the broker on received messages. So treat any "only our apps" claim as a statement, not proof.
 
 The role made it worse. **Azure Service Bus Data Sender** given at namespace or resource-group level lets an identity send to every entity below it. Learn supports smaller scopes, down to one queue, topic or subscription, and says to grant "the narrowest possible scope".
 

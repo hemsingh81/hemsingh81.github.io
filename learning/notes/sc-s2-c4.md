@@ -374,7 +374,9 @@ comments-svc · cosmos client telemetry · 21:50-22:10
   busy worker slots                  2,530 of 2,560 (40 pods x 64)
 ```
 
-Use Little's law (busy slots = requests per second × seconds each one takes). Hot-key requests arrive at 5,400 a second. Each spends about 0.56 s in the service, mostly just waiting for `retry-after`. That is about 3,000 requests in progress, but there are only 2,560 slots. So requests for *healthy* partitions had to wait in a queue too. Retries did not give partition 3 more work. They made `comments-svc` keep its slots busy for longer.
+Use Little's law (busy slots = requests per second × seconds each one takes). Hot-key requests arrive at 5,400 a second. Each spends about 0.56 s in the service, mostly just waiting for `retry-after`.
+
+That is about 3,000 requests in progress, but there are only 2,560 slots. So requests for *healthy* partitions had to wait in a queue too. Retries did not give partition 3 more work. They made `comments-svc` keep its slots busy for longer.
 
 ### Red herring: the new ranking model
 
@@ -403,7 +405,11 @@ analytics-sink view-events  17         88,412,903      90,512,771      2,099,868
 analytics-sink view-events  (95 others)                                0-1,200
 ```
 
-This looks bad, but nothing in the comments path reads Kafka. All the lag is on partition 17. That is because `view-events` uses `videoId` as its key. The clip's 640,000 viewers send about 21,300 signals a second to one partition. Its reader can only handle about 19,000. It is the same kind of problem in a different system. **Ruled out** as the cause of the 429s. A ticket was opened to fix it in Phase B.
+This looks bad, but nothing in the comments path reads Kafka. All the lag is on partition 17. That is because `view-events` uses `videoId` as its key.
+
+The clip's 640,000 viewers send about 21,300 signals a second to one partition. Its reader can only handle about 19,000. It is the same kind of problem in a different system.
+
+**Ruled out** as the cause of the 429s. A ticket was opened to fix it in Phase B.
 
 ### The root cause
 
@@ -570,7 +576,9 @@ Each `comments-svc` pod (one running copy of the service) keeps pages in memory 
 
 Discord added the same kind of combining in front of its message database. The Redis page cache from Phase A is removed. A cache inside the pod needs no network call and has no hot key of its own. `comments-svc` grows from 40 to 60 pods.
 
-**4. Likes become counter deltas.** A delta is a change, such as "+1". A like is sent as a message to `engagement-events`. The counter service from Chapter 3 adds up the changes and updates a separate `comment_stats` item every 5 s. So 1,200 likes a second, on about 400 different comments, become about 80 updates a second.
+**4. Likes become counter deltas.** A delta is a change, such as "+1". A like is sent as a message to `engagement-events`.
+
+The counter service from Chapter 3 adds up the changes and updates a separate `comment_stats` item every 5 s. So 1,200 likes a second, on about 400 different comments, become about 80 updates a second.
 
 **5. The migration, with no downtime.** Migration means moving the data. Stripe's method has four steps:
 
@@ -758,7 +766,9 @@ So the work is split by cost:
 - Cheap sources, prepared in advance, find about 500 likely videos in 40 ms.
 - The ranker spends its effort only on those 500, in 60 ms.
 
-The trade-off: if no source finds a good video, it is never ranked. So each source needs its own measure ("what share of watched videos were in the candidate set?"). Having several different sources matters more than one very clever one. There are also two models to version. The store of facts must stay fresh, so you now depend on it.
+The trade-off: if no source finds a good video, it is never ranked. So each source needs its own measure ("what share of watched videos were in the candidate set?"). Having several different sources matters more than one very clever one.
+
+There are also two models to version. The store of facts must stay fresh, so you now depend on it.
 
 **When the alternative wins:** one stage is better for a small catalogue of a few thousand items, such as a cooking-only app. You can score everything in time, and one model is easier to debug.
 
@@ -967,7 +977,9 @@ With 16 shards: 28,500 ÷ 16 = **1,781 RU/s per shard**. That is about 18% of th
 
 With 8 shards: 28,500 ÷ 8 = 3,563 RU/s, still only 36%. So 8 would have been enough for this clip.
 
-Chitra uses 16 because the next clip may be busier. In theory, 16 shards raise one video's limit to 160,000 RU/s. In practice this container has 120,000 RU/s, about 12,600 writes a second. More shards make reads cost more: a hot hour needs 16 queries instead of 8. That is why only hot hours are split.
+Chitra uses 16 because the next clip may be busier. In theory, 16 shards raise one video's limit to 160,000 RU/s. In practice this container has 120,000 RU/s, about 12,600 writes a second.
+
+More shards make reads cost more: a hot hour needs 16 queries instead of 8. That is why only hot hours are split.
 
 </details>
 
@@ -1023,7 +1035,9 @@ The tile showed a one-hour average for the whole container. One physical partiti
 
 <details><summary>Answer</summary>
 
-For three minutes, all of a viral clip's writes go to shard 0 of its hour. Above about 1,050 comments a second (10,000 ÷ 9.5), writes start to be rejected. Other videos on the same physical partition suffer too. Marking planned uploads in advance, and automatic slow mode per video on a 429 alarm, limit the damage. A slow detector turns a design fix back into an incident.
+For three minutes, all of a viral clip's writes go to shard 0 of its hour. Above about 1,050 comments a second (10,000 ÷ 9.5), writes start to be rejected. Other videos on the same physical partition suffer too.
+
+Marking planned uploads in advance, and automatic slow mode per video on a 429 alarm, limit the damage. A slow detector turns a design fix back into an incident.
 
 </details>
 
@@ -1031,7 +1045,9 @@ For three minutes, all of a viral clip's writes go to shard 0 of its hour. Above
 
 <details><summary>Answer</summary>
 
-Load spreads evenly over all 96 partitions, so there is no hot partition. But events for one video end up in many partitions. So no reader sees them in order for that video. Counting likes does not care. Moderation replays need "what happened to this video, in order", so they would have to sort by time again. Choose the key based on what the readers need.
+Load spreads evenly over all 96 partitions, so there is no hot partition. But events for one video end up in many partitions. So no reader sees them in order for that video.
+
+Counting likes does not care. Moderation replays need "what happened to this video, in order", so they would have to sort by time again. Choose the key based on what the readers need.
 
 </details>
 
@@ -1039,7 +1055,9 @@ Load spreads evenly over all 96 partitions, so there is no hot partition. But ev
 
 <details><summary>Answer</summary>
 
-Add up the changes (aggregate deltas). Updating the item makes every like a write to the hottest partition. That was 30% of the hot key's RU need. Changes added in memory and saved every 5 s turn 1,200 writes a second into about 80. The price is that counts can be 5 s old. Update the item directly only when likes are rare and must be exact at once.
+Add up the changes (aggregate deltas). Updating the item makes every like a write to the hottest partition. That was 30% of the hot key's RU need.
+
+Changes added in memory and saved every 5 s turn 1,200 writes a second into about 80. The price is that counts can be 5 s old. Update the item directly only when likes are rare and must be exact at once.
 
 </details>
 
@@ -1047,7 +1065,9 @@ Add up the changes (aggregate deltas). Updating the item makes every like a writ
 
 <details><summary>Answer</summary>
 
-Kafka, using `engagement-events`. Moderation is one of several separate readers of the same events. It also needs to read old events again when a model changes. A work queue gives each message to one reader and then deletes it. The queue is still the right choice for transcode tasks, where one worker does one long job.
+Kafka, using `engagement-events`. Moderation is one of several separate readers of the same events. It also needs to read old events again when a model changes.
+
+A work queue gives each message to one reader and then deletes it. The queue is still the right choice for transcode tasks, where one worker does one long job.
 
 </details>
 

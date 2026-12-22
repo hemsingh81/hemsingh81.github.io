@@ -107,7 +107,9 @@ Adding a table becomes a reviewed `INSERT`, not a new pipeline. The same pattern
 
 **Full answer:**
 
-**OmniRetail's month-2 crisis:** over the years, every new source table got its own ADF pipeline, copied from the last one and changed by hand. By month 2 there were 500. A change to the bronze folder layout meant editing 500 pipelines. A security review found 37 different ways of connecting to the same Azure SQL database. Nobody could answer "which tables load every hour?" without opening every pipeline. The authors did nothing wrong. There had simply never been a framework to follow.
+**OmniRetail's month-2 crisis:** over the years, every new source table got its own ADF pipeline, copied from the last one and changed by hand. By month 2 there were 500. A change to the bronze folder layout meant editing 500 pipelines.
+
+A security review found 37 different ways of connecting to the same Azure SQL database. Nobody could answer "which tables load every hour?" without opening every pipeline. The authors did nothing wrong. There had simply never been a framework to follow.
 
 The comparison: instead of writing 500 letters by hand, you write one letter template and a list of addresses. Change the letter and all 500 change. Adding a new person is one new row on the list.
 
@@ -153,7 +155,9 @@ CREATE TABLE etl.ingestion_control (
   contract_version    varchar(20)   NULL);
 ```
 
-**Protecting the sources.** A ForEach with a batch count of 20 could send 20 copy jobs to Umesh's Azure SQL database at once. So the main pipeline runs one `batch_group` at a time and orders rows by priority. On ADF, the simplest way to enforce this is one trigger and ForEach per batch group, each with a batch count agreed with the DBA. Linked services take the source system as a **parameter** and sign in with the factory's managed identity. So 37 ways of connecting become one per system.
+**Protecting the sources.** A ForEach with a batch count of 20 could send 20 copy jobs to Umesh's Azure SQL database at once. So the main pipeline runs one `batch_group` at a time and orders rows by priority.
+
+On ADF, the simplest way to enforce this is one trigger and ForEach per batch group, each with a batch count agreed with the DBA. Linked services take the source system as a **parameter** and sign in with the factory's managed identity. So 37 ways of connecting become one per system.
 
 > 🔗 **Deep dive:** [Chapter 3 · Azure Data Factory deep dive and choosing an orchestrator](#de-adf-orchestration) builds the full framework, its CI/CD and its Fabric version.
 
@@ -195,7 +199,11 @@ No ADF JSON changes, no new pipeline, no new linked service.
 
 > **The idea:** A tumbling window trigger with an old start time creates a run for every past window. Backfills need their own limits, so they don't crowd out normal loads.
 
-**Short answer:** A tumbling window trigger with a **start time in the past** creates one window for each interval since then. It starts running them when published, up to **`maxConcurrency`** at a time. Six months of hourly windows is about 4,300 runs per trigger. With high concurrency on many triggers, thousands of copies hit production at once, and normal loads wait behind them. Run backfills **carefully**: a separate pipeline with low concurrency and an end time, **larger windows**, reading **from bronze or a copy, not production**, at quiet times. And alert on failed and missing runs, so a 2 a.m. failure is never first seen at 7 a.m.
+**Short answer:** A tumbling window trigger with a **start time in the past** creates one window for each interval since then. It starts running them when published, up to **`maxConcurrency`** at a time. Six months of hourly windows is about 4,300 runs per trigger.
+
+With high concurrency on many triggers, thousands of copies hit production at once, and normal loads wait behind them. Run backfills **carefully**: a separate pipeline with low concurrency and an end time, **larger windows**, reading **from bronze or a copy, not production**, at quiet times.
+
+And alert on failed and missing runs, so a 2 a.m. failure is never first seen at 7 a.m.
 
 **Full answer:**
 
@@ -251,7 +259,9 @@ gantt
 - Monitoring that needs someone to read email.
 **Interviewer follow-up:** *Half the backfill windows failed overnight. How do you re-run only those?*
 
-**Answer:** Tumbling window runs are tracked per window. So in the monitoring view (or through the REST API or PowerShell) you can re-run only the failed windows. Each run gets its own window parameters and the load replaces that day's slice, so re-running is safe. If many failed for one reason, I fix that first, then re-run in small groups at the same low concurrency. I would not delete and create the trigger again, because that loses the record of which windows succeeded.
+**Answer:** Tumbling window runs are tracked per window. So in the monitoring view (or through the REST API or PowerShell) you can re-run only the failed windows. Each run gets its own window parameters and the load replaces that day's slice, so re-running is safe.
+
+If many failed for one reason, I fix that first, then re-run in small groups at the same low concurrency. I would not delete and create the trigger again, because that loses the record of which windows succeeded.
 
 **Interviewer follow-up:** *Umesh says, "No backfills on my database, ever." Can you still backfill a year of orders?*
 
@@ -270,7 +280,9 @@ The rule: history comes from a copy, live changes come from CDC, and production 
 
 > **The idea:** A shuffle moves rows between machines so matching keys end up together. That movement uses disk and network, which is slow.
 
-**Short answer:** A **shuffle** moves rows around the cluster so that all rows with the same key are in the same partition. Joins (except broadcast joins), `groupBy`, `distinct`, windows and `repartition` need one. First, tasks sort rows by a hash of the key and **write shuffle files to local disk**. Then the next tasks **fetch their share over the network** from every first task. This costs converting data, disk, network and a **stage boundary**. It is where skew, spill and many OOMs start. In a plan, a shuffle is an **Exchange** step.
+**Short answer:** A **shuffle** moves rows around the cluster so that all rows with the same key are in the same partition. Joins (except broadcast joins), `groupBy`, `distinct`, windows and `repartition` need one. First, tasks sort rows by a hash of the key and **write shuffle files to local disk**.
+
+Then the next tasks **fetch their share over the network** from every first task. This costs converting data, disk, network and a **stage boundary**. It is where skew, spill and many OOMs start. In a plan, a shuffle is an **Exchange** step.
 
 **Full answer:**
 
@@ -314,7 +326,9 @@ daily.explain(mode="formatted")
 # "shuffle bytes written" and the stage page shows "Shuffle Read Size / Records" per task.
 ```
 
-`spark.sql.shuffle.partitions` sets the number of partitions after a shuffle (200 by default in open-source Spark). AQE (Adaptive Query Execution: Spark changes the plan while running) then **joins** small ones towards `spark.sql.adaptive.advisoryPartitionSizeInBytes` (64 MB by default). So too many partitions mostly fixes itself. **Too few** does not: 5 TB over 200 partitions is 25 GB per task, which spills to disk or fails. For very large shuffles, start with a higher number and let AQE join them.
+`spark.sql.shuffle.partitions` sets the number of partitions after a shuffle (200 by default in open-source Spark). AQE (Adaptive Query Execution: Spark changes the plan while running) then **joins** small ones towards `spark.sql.adaptive.advisoryPartitionSizeInBytes` (64 MB by default).
+
+So too many partitions mostly fixes itself. **Too few** does not: 5 TB over 200 partitions is 25 GB per task, which spills to disk or fails. For very large shuffles, start with a higher number and let AQE join them.
 
 > 🔗 **Deep dive:** [Chapter 4 · Azure Databricks and Apache Spark internals](#de-spark-internals) walks the job, stage and task model and the Spark UI screen by screen.
 
@@ -330,11 +344,15 @@ daily.explain(mode="formatted")
 
 **Interviewer follow-up:** *Your job has five Exchange nodes. How do you decide which one to attack first?*
 
-**Answer:** By data size and time, not by number. In the SQL tab, each Exchange shows shuffle bytes written. In the stages tab, each stage shows time and how shuffle reading is spread over tasks. I start with the Exchange with the most bytes, or the stage where the longest task is far above the middle one. Often the biggest gain is removing an Exchange completely: broadcast a small dimension, or total the data before a join.
+**Answer:** By data size and time, not by number. In the SQL tab, each Exchange shows shuffle bytes written. In the stages tab, each stage shows time and how shuffle reading is spread over tasks.
+
+I start with the Exchange with the most bytes, or the stage where the longest task is far above the middle one. Often the biggest gain is removing an Exchange completely: broadcast a small dimension, or total the data before a join.
 
 **Interviewer follow-up:** *Why might lowering `spark.sql.shuffle.partitions` from 2,000 to 200 make a job slower?*
 
-**Answer:** With a big shuffle, 200 partitions means each task handles ten times as much data. If that is more than the memory for the work, tasks spill to disk or fail. And only 200 tasks run at once, even on a cluster with 800 cores. AQE can join small partitions afterwards, but it cannot split large ones (except for skewed joins). So for large shuffles, choose a high number and let AQE join them.
+**Answer:** With a big shuffle, 200 partitions means each task handles ten times as much data. If that is more than the memory for the work, tasks spill to disk or fail. And only 200 tasks run at once, even on a cluster with 800 cores.
+
+AQE can join small partitions afterwards, but it cannot split large ones (except for skewed joins). So for large shuffles, choose a high number and let AQE join them.
 
 ---
 
@@ -346,7 +364,11 @@ This is the question as it is asked in interviews for staff-level data engineers
 
 > *"Your Databricks job processes 5TB of daily orders from Azure SQL into Delta Lake, and 99 out of 100 Spark tasks finish in 2 minutes while 1 single task hangs for 45 minutes and crashes with OutOfMemory. Diagnose the exact root cause and walk through two ways to fix it in PySpark."*
 
-**Short answer:** The exact root cause is **data skew on a shuffle key** (one key has far more rows than others). Hash partitioning sends **every row with the same key to the same partition**. At OmniRetail, one key, **`ONL-001`** (the virtual store that records every **online** order, the "mega-store"), has about 38% of order lines. One task gets 243 GB of shuffle data while the middle task gets 3.9 GB. It spills to disk for most of the 45 minutes. It dies when something that must stay in memory (a window partition, a distinct-count store, a join buffer for that key) grows bigger than the heap. More machines do not help, because **hashing cannot split one key**.
+**Short answer:** The exact root cause is **data skew on a shuffle key** (one key has far more rows than others). Hash partitioning sends **every row with the same key to the same partition**. At OmniRetail, one key, **`ONL-001`** (the virtual store that records every **online** order, the "mega-store"), has about 38% of order lines.
+
+One task gets 243 GB of shuffle data while the middle task gets 3.9 GB. It spills to disk for most of the 45 minutes. It dies when something that must stay in memory (a window partition, a distinct-count store, a join buffer for that key) grows bigger than the heap.
+
+More machines do not help, because **hashing cannot split one key**.
 
 Prove it with the Spark UI (largest vs middle shuffle read, spill on one task) and a count per key. Fix it with:
 
@@ -357,9 +379,13 @@ AQE's skew handling helps joins only, not totals or windows.
 
 **Full answer:**
 
-**OmniRetail's month-3 crisis.** The daily orders job, `daily_orders_enrichment`, read 5 TB of order lines from `omni.bronze.orders_raw` (loaded there from Azure SQL). It added fulfilment and store data, worked out running totals per store for the restocking model, and wrote `omni.silver.order_lines_enriched` and `omni.gold.fact_sales` to Delta. It worked for two years at one tenth of this size. Meanwhile online orders, all recorded against the one virtual store `ONL-001`, grew to 38% of all order lines.
+**OmniRetail's month-3 crisis.** The daily orders job, `daily_orders_enrichment`, read 5 TB of order lines from `omni.bronze.orders_raw` (loaded there from Azure SQL). It added fulfilment and store data, worked out running totals per store for the restocking model, and wrote `omni.silver.order_lines_enriched` and `omni.gold.fact_sales` to Delta.
 
-Then 99 tasks finished in about 2 minutes, but task 87 ran for 45 minutes and failed with `java.lang.OutOfMemoryError`. The retries failed too. After the fourth try, the job failed at 06:20, so the 7:00 AM dashboard showed yesterday's sales. Vrushali Dandekar first doubled the cluster. It changed nothing: the 99 tasks got faster, and the one task did not.
+It worked for two years at one tenth of this size. Meanwhile online orders, all recorded against the one virtual store `ONL-001`, grew to 38% of all order lines.
+
+Then 99 tasks finished in about 2 minutes, but task 87 ran for 45 minutes and failed with `java.lang.OutOfMemoryError`. The retries failed too. After the fourth try, the job failed at 06:20, so the 7:00 AM dashboard showed yesterday's sales.
+
+Vrushali Dandekar first doubled the cluster. It changed nothing: the 99 tasks got faster, and the one task did not.
 
 The comparison: a supermarket with 100 tills and a rule that customers queue by the first letter of their surname. 99 tills clear their queues in two minutes. Then a busload arrives, all with the same surname. Opening more tills does not help, because the rule sends them all to the same one.
 
@@ -396,7 +422,9 @@ lines = spark.table("omni.bronze.orders_raw").where("order_date = DATE'2026-12-0
 
 4. **Check it is not the read.** If the slow stage is the **JDBC scan** itself, the cause is uneven read partitions. `spark.read.jdbc` with `partitionColumn="store_id"` divides the *range* of IDs evenly, not the *rows*, so one range holds the mega-store. That needs a different fix. Partition on `order_id`, or better, do not pull 5 TB over JDBC every day (see the notes on great candidates).
 
-The **exact root cause**, said clearly: *a shuffle on `store_id` (the join to fulfilment data and the window per store) puts all rows of `ONL-001` into one partition. That task must sort and hold about 38% of the shuffle data on one executor. It spills for most of its run. It fails with OutOfMemory when the memory stores for the window partition and the distinct-customer count for that one key grow bigger than the executor heap. AQE can split a skewed join partition, but not a window or a total, which is where the task died.*
+The **exact root cause**, said clearly: *a shuffle on `store_id` (the join to fulfilment data and the window per store) puts all rows of `ONL-001` into one partition. That task must sort and hold about 38% of the shuffle data on one executor.
+
+It spills for most of its run. It fails with OutOfMemory when the memory stores for the window partition and the distinct-customer count for that one key grow bigger than the executor heap. AQE can split a skewed join partition, but not a window or a total, which is where the task died.*
 
 Here is a simple version of the job that fails:
 
@@ -445,9 +473,15 @@ In our job, the window on `store_id` would still put 38% of the data into one ta
 
 #### Fix 1: salting the hot key
 
-Salting adds a number (the **salt**) to the key on the big side. So one hot key becomes N keys that go to N different partitions. For a join, the salt can be random. The small side is **exploded** (copied) N times, one copy per salt value, so every salted row still finds its match. For totals, you first total on `(key, salt)`, then combine the part results on `key`. This is a **two-stage aggregation**.
+Salting adds a number (the **salt**) to the key on the big side. So one hot key becomes N keys that go to N different partitions. For a join, the salt can be random.
 
-One detail separates good answers from great ones. A simple `SUM` or `COUNT` already gets a **partial total on the map side** (before the shuffle). So the hot key reaches the shuffle as one part row per first-stage task and rarely hurts. Skew hurts totals that cannot shrink early: **distinct counts**, `collect_list`, percentiles and windows. For a distinct count, the salt must be **deterministic** (the same every time): a hash of the counted column. Then each customer is in exactly one salt group. A random salt would count the same customer in several groups.
+The small side is **exploded** (copied) N times, one copy per salt value, so every salted row still finds its match. For totals, you first total on `(key, salt)`, then combine the part results on `key`. This is a **two-stage aggregation**.
+
+One detail separates good answers from great ones. A simple `SUM` or `COUNT` already gets a **partial total on the map side** (before the shuffle). So the hot key reaches the shuffle as one part row per first-stage task and rarely hurts.
+
+Skew hurts totals that cannot shrink early: **distinct counts**, `collect_list`, percentiles and windows. For a distinct count, the salt must be **deterministic** (the same every time): a hash of the counted column. Then each customer is in exactly one salt group.
+
+A random salt would count the same customer in several groups.
 
 ```mermaid
 flowchart LR
@@ -492,7 +526,9 @@ daily_customers = (partial.groupBy("store_id", "order_date")
                    .agg(F.sum("distinct_part").alias("distinct_customers")))
 ```
 
-**The running total needs a different trick**, because a window must see a store's rows in order. Salting would break the order. So change how you calculate it. Work out running totals inside each `(store_id, order_hour)` group, then add the total of all earlier hours. The heavy window then runs over a few hundred rows per store, not billions.
+**The running total needs a different trick**, because a window must see a store's rows in order. Salting would break the order. So change how you calculate it.
+
+Work out running totals inside each `(store_id, order_hour)` group, then add the total of all earlier hours. The heavy window then runs over a few hundred rows per store, not billions.
 
 ```python
 # Per-hour totals: small table, about 600 stores x 24 hours
@@ -518,7 +554,9 @@ result = (enriched.withColumn("order_hour", F.date_trunc("hour", "order_ts"))
 
 #### Fix 2: isolate the hot key and broadcast it
 
-The second way treats the hot key as a special case. Split the data into **hot rows** and **the rest**. The rest uses the normal plan, which is now balanced. The hot rows use a **broadcast join**, which sends the small side to every executor and needs **no shuffle**. So the hot key's rows stay spread over the input partitions they came from. Then union (stack together) the two results.
+The second way treats the hot key as a special case. Split the data into **hot rows** and **the rest**. The rest uses the normal plan, which is now balanced.
+
+The hot rows use a **broadcast join**, which sends the small side to every executor and needs **no shuffle**. So the hot key's rows stay spread over the input partitions they came from. Then union (stack together) the two results.
 
 ```python
 from pyspark.sql import functions as F
@@ -536,7 +574,9 @@ hot_enriched = hot.join(F.broadcast(hot_stores), "store_id")
 enriched = rest_enriched.unionByName(hot_enriched)
 ```
 
-In this job, `dim_store` has only about 600 rows. But its store map shapes and opening-hours history make it about 40 MB, over the 10 MB `spark.sql.autoBroadcastJoinThreshold`. That is why Spark chose a sort-merge join. If you select only the columns the job uses (about 6 MB), the simplest version is to **broadcast it for everyone**: `lines.join(F.broadcast(stores), "store_id")`. With no shuffle on `store_id`, there is nothing to skew. The clear hint shows the decision, and keeps it working when statistics are missing or wrong after a long chain of steps.
+In this job, `dim_store` has only about 600 rows. But its store map shapes and opening-hours history make it about 40 MB, over the 10 MB `spark.sql.autoBroadcastJoinThreshold`. That is why Spark chose a sort-merge join.
+
+If you select only the columns the job uses (about 6 MB), the simplest version is to **broadcast it for everyone**: `lines.join(F.broadcast(stores), "store_id")`. With no shuffle on `store_id`, there is nothing to skew. The clear hint shows the decision, and keeps it working when statistics are missing or wrong after a long chain of steps.
 
 The split-and-union form matters when the other side is **too big to broadcast as a whole**, such as a stock snapshot per store with millions of rows, but the rows for the hot keys are small enough.
 
@@ -564,7 +604,13 @@ The stage went from failing after 45 minutes to about 6 minutes. The job now fin
 
 **Interviewer follow-up:** *How do you choose the number of salt buckets?*
 
-**Answer:** From the data, not by habit. Divide the hot key's size by the partition size you want. `ONL-001` had about 243 GB of shuffle data. At about 128 MB per task, that means about 2,000 salt groups, which is too many to copy the small side cheaply. So in practice you combine steps: select only the needed columns first (often 5x to 10x smaller), filter early, pick a modest number of groups, and accept bigger tasks. OmniRetail chose 32, about 8 GB per task. Its high-memory executors handle that without OOM once spill is under control. Then check the new task spread in the Spark UI and adjust. More groups mean more copies of the small side. Fewer mean bigger tasks.
+**Answer:** From the data, not by habit. Divide the hot key's size by the partition size you want. `ONL-001` had about 243 GB of shuffle data.
+
+At about 128 MB per task, that means about 2,000 salt groups, which is too many to copy the small side cheaply. So in practice you combine steps: select only the needed columns first (often 5x to 10x smaller), filter early, pick a modest number of groups, and accept bigger tasks.
+
+OmniRetail chose 32, about 8 GB per task. Its high-memory executors handle that without OOM once spill is under control. Then check the new task spread in the Spark UI and adjust.
+
+More groups mean more copies of the small side. Fewer mean bigger tasks.
 
 **Interviewer follow-up:** *AQE skew join is on by default. Why didn't it fix this job by itself?*
 
@@ -641,11 +687,15 @@ df.explain(mode="formatted")   # look for "AdaptiveSparkPlan isFinalPlan=true",
 
 **Interviewer follow-up:** *A job got slower after an upgrade, and the plan now shows a broadcast join where it used to show a sort-merge join. What happened, and what do you do?*
 
-**Answer:** AQE saw a small side during the run and changed to a broadcast. That usually helps. But if the "small" side is close to the limit, sending it to every executor can cost more than the shuffle it saved, or strain driver and executor memory. I would compare the stage times of both plans. Then I would lower the AQE broadcast limit, add a `MERGE` or `SHUFFLE_HASH` join hint on that join, or fix wrong statistics. I would not turn AQE off everywhere because of one join.
+**Answer:** AQE saw a small side during the run and changed to a broadcast. That usually helps. But if the "small" side is close to the limit, sending it to every executor can cost more than the shuffle it saved, or strain driver and executor memory.
+
+I would compare the stage times of both plans. Then I would lower the AQE broadcast limit, add a `MERGE` or `SHUFFLE_HASH` join hint on that join, or fix wrong statistics. I would not turn AQE off everywhere because of one join.
 
 **Interviewer follow-up:** *Can AQE reduce the number of tasks reading the source files?*
 
-**Answer:** No. The number of read tasks comes from how files are split (`spark.sql.files.maxPartitionBytes`, 128 MB by default) and from the files themselves. AQE works on shuffle output. If a scan has too many tiny tasks, compact the table (Q24). If it has too few huge tasks (for example a large gzip CSV that cannot be split), change the file format.
+**Answer:** No. The number of read tasks comes from how files are split (`spark.sql.files.maxPartitionBytes`, 128 MB by default) and from the files themselves. AQE works on shuffle output.
+
+If a scan has too many tiny tasks, compact the table (Q24). If it has too few huge tasks (for example a large gzip CSV that cannot be split), change the file format.
 
 ---
 
@@ -653,7 +703,9 @@ df.explain(mode="formatted")   # look for "AdaptiveSparkPlan isFinalPlan=true",
 
 > **The idea:** Spill means a task ran short of memory and used disk instead. The job may finish, but slowly.
 
-**Short answer:** **Spill** happens when a task's **execution memory** (for sorts, totals, joins and shuffle) cannot hold its data. So Spark writes part of it to local disk and reads it back. This avoids OOM but is slow. The Spark UI shows **Spill (Memory)** and **Spill (Disk)** per stage and per task. Causes: partitions that are **too large**, **skew**, **wide rows** (many columns) or `explode`, and too little memory per core. Fixes: more and smaller partitions, fix skew, select fewer columns, and use machines with more memory per core.
+**Short answer:** **Spill** happens when a task's **execution memory** (for sorts, totals, joins and shuffle) cannot hold its data. So Spark writes part of it to local disk and reads it back. This avoids OOM but is slow.
+
+The Spark UI shows **Spill (Memory)** and **Spill (Disk)** per stage and per task. Causes: partitions that are **too large**, **skew**, **wide rows** (many columns) or `explode`, and too little memory per core. Fixes: more and smaller partitions, fix skew, select fewer columns, and use machines with more memory per core.
 
 **Full answer:**
 
@@ -670,9 +722,13 @@ flowchart LR
   X -->|"too large"| OOM["OutOfMemory"]
 ```
 
-**Spark's memory model, in short.** Each executor's memory (heap), minus a reserved part, is split. `spark.memory.fraction` (0.6 by default) sets one shared area for **execution** (sorts, joins, totals) and **storage** (cached data). The rest is for user data and internal details. Execution can push out cached data to grow. When it cannot get enough, operations that support it spill. Each running task gets a share, so **more cores per executor means less memory per task**.
+**Spark's memory model, in short.** Each executor's memory (heap), minus a reserved part, is split. `spark.memory.fraction` (0.6 by default) sets one shared area for **execution** (sorts, joins, totals) and **storage** (cached data). The rest is for user data and internal details.
 
-**OmniRetail's month-3 numbers:** even the healthy tasks in stage 14 spilled, on average (median) 2.6 GB to memory and 1.1 GB to disk. The notebook had fixed shuffle partitions at 100. So about 630 GB of shuffle data meant about 4 GB per task even without the hot key, more than each task's share of execution memory. Starting with 4,000 shuffle partitions and letting AQE join them towards 128 MB brought tasks to about 150 MB, and spill to almost zero.
+Execution can push out cached data to grow. When it cannot get enough, operations that support it spill. Each running task gets a share, so **more cores per executor means less memory per task**.
+
+**OmniRetail's month-3 numbers:** even the healthy tasks in stage 14 spilled, on average (median) 2.6 GB to memory and 1.1 GB to disk. The notebook had fixed shuffle partitions at 100. So about 630 GB of shuffle data meant about 4 GB per task even without the hot key, more than each task's share of execution memory.
+
+Starting with 4,000 shuffle partitions and letting AQE join them towards 128 MB brought tasks to about 150 MB, and spill to almost zero.
 
 ```python
 # Per-job overrides for a large daily shuffle (classic compute; serverless manages much of this for you)
@@ -696,22 +752,32 @@ slim = (spark.table("omni.bronze.orders_raw")
 
 **Interviewer follow-up:** *Spill (Memory) shows 400 GB but Spill (Disk) only 60 GB. Why the difference?*
 
-**Answer:** Spill (Memory) is the size of the data as it was in memory when spilled. Spill (Disk) is the same data after it is converted and compressed on disk. Java objects in memory are much larger than their compressed bytes, so a ratio of 5x to 10x is normal. Both point to the same problem. The memory number shows how far over the limit the task was.
+**Answer:** Spill (Memory) is the size of the data as it was in memory when spilled. Spill (Disk) is the same data after it is converted and compressed on disk. Java objects in memory are much larger than their compressed bytes, so a ratio of 5x to 10x is normal.
+
+Both point to the same problem. The memory number shows how far over the limit the task was.
 
 **Interviewer follow-up:** *Would caching the input DataFrame reduce spill?*
 
-**Answer:** Usually the opposite. Cached data uses storage memory. Execution can push it out, but only up to a point. Caching a large DataFrame that is used once takes memory from sorts and joins and can increase spill. Cache only data that is used several times and is small enough to fit, and release it (unpersist) when done. For Delta tables on Databricks, the disk cache (which keeps remote files on the local SSD) is better than `df.cache()` for reading again and again.
+**Answer:** Usually the opposite. Cached data uses storage memory. Execution can push it out, but only up to a point.
+
+Caching a large DataFrame that is used once takes memory from sorts and joins and can increase spill. Cache only data that is used several times and is small enough to fit, and release it (unpersist) when done.
+
+For Delta tables on Databricks, the disk cache (which keeps remote files on the local SSD) is better than `df.cache()` for reading again and again.
 
 ---
 ### Q23. Driver OOM vs executor OOM: how do you tell them apart, and what causes each?
 
 > **The idea:** First ask who ran out of memory. The driver plans the work, and executors do it, so their failures have different causes.
 
-**Short answer:** A **driver OOM** kills the process that coordinates everything, usually the whole application. Causes: `collect()` or `toPandas()` on large results, **broadcasting a table that is too big** (the driver builds it), huge plans from loops, and listing millions of files. An **executor OOM** kills a worker, and its task is retried. Causes: **skew**, partitions too large, `explode` or `collect_list` on huge groups, and **Python or pandas UDF memory outside the Java heap**. The last one shows as a container killed for going over its limit, not as a Java OutOfMemoryError. Read where it failed before you change memory settings.
+**Short answer:** A **driver OOM** kills the process that coordinates everything, usually the whole application. Causes: `collect()` or `toPandas()` on large results, **broadcasting a table that is too big** (the driver builds it), huge plans from loops, and listing millions of files.
+
+An **executor OOM** kills a worker, and its task is retried. Causes: **skew**, partitions too large, `explode` or `collect_list` on huge groups, and **Python or pandas UDF memory outside the Java heap**. The last one shows as a container killed for going over its limit, not as a Java OutOfMemoryError. Read where it failed before you change memory settings.
 
 **Full answer:**
 
-The comparison: the driver is the head chef who reads orders and gives out tickets. Executors are the cooks. If the head chef tries to taste every dish (`collect()`), the chef collapses and the kitchen stops. If one cook gets an order for 200 portions at a one-portion station (skew), that cook collapses and the order goes to another cook, again and again.
+The comparison: the driver is the head chef who reads orders and gives out tickets. Executors are the cooks. If the head chef tries to taste every dish (`collect()`), the chef collapses and the kitchen stops.
+
+If one cook gets an order for 200 portions at a one-portion station (skew), that cook collapses and the order goes to another cook, again and again.
 
 ```mermaid
 flowchart TB
@@ -726,7 +792,9 @@ flowchart TB
   X --> X3["Python or pandas UDF memory<br/>outside the JVM heap"]
 ```
 
-**OmniRetail's month-3 near-miss:** a notebook for the daily store report called `toPandas()` on one day of `fact_sales` "to make a chart". On a normal day it held about 4 million rows. On Black Friday it held three times that. The driver died and took down an interactive cluster shared by eight analysts. The fix was as much about habits as code: total the data in Spark, use `toPandas()` only on small results, and use job clusters for scheduled work.
+**OmniRetail's month-3 near-miss:** a notebook for the daily store report called `toPandas()` on one day of `fact_sales` "to make a chart". On a normal day it held about 4 million rows. On Black Friday it held three times that.
+
+The driver died and took down an interactive cluster shared by eight analysts. The fix was as much about habits as code: total the data in Spark, use `toPandas()` only on small results, and use job clusters for scheduled work.
 
 ```python
 # Wrong: pulls 12 million rows to the driver
@@ -754,11 +822,15 @@ spark.conf.set("spark.sql.execution.arrow.maxRecordsPerBatch", "5000")
 
 **Interviewer follow-up:** *The driver OOMs during a simple join between a 2 TB fact and a 3 GB table. Why?*
 
-**Answer:** Something made Spark broadcast the 3 GB side: a `broadcast()` hint, a raised `autoBroadcastJoinThreshold`, or AQE seeing a small size after a filter that was wrong because statistics were old. To broadcast, the driver collects the table and builds the copy, so a few gigabytes can use up its memory. Remove the hint or lower the limit for that query, and update the table statistics. If the join must be fast, filter the 3 GB side first or cluster both tables on the join key.
+**Answer:** Something made Spark broadcast the 3 GB side: a `broadcast()` hint, a raised `autoBroadcastJoinThreshold`, or AQE seeing a small size after a filter that was wrong because statistics were old. To broadcast, the driver collects the table and builds the copy, so a few gigabytes can use up its memory.
+
+Remove the hint or lower the limit for that query, and update the table statistics. If the join must be fast, filter the 3 GB side first or cluster both tables on the join key.
 
 **Interviewer follow-up:** *An executor keeps dying with "container killed", but the heap usage in the metrics looks fine. What do you suspect?*
 
-**Answer:** Memory outside the Java heap: Python worker processes (pandas UDFs, `applyInPandas`), Arrow buffers, or native libraries. The heap looks fine because that memory is outside it. I would check if the stage runs Python code, make the Arrow batch size smaller, and replace the UDF with built-in functions where possible. If needed, raise the executor memory overhead setting (on classic compute), so the container has room for the Python side.
+**Answer:** Memory outside the Java heap: Python worker processes (pandas UDFs, `applyInPandas`), Arrow buffers, or native libraries. The heap looks fine because that memory is outside it. I would check if the stage runs Python code, make the Arrow batch size smaller, and replace the UDF with built-in functions where possible.
+
+If needed, raise the executor memory overhead setting (on classic compute), so the container has room for the Python side.
 
 ---
 
@@ -766,7 +838,9 @@ spark.conf.set("spark.sql.execution.arrow.maxRecordsPerBatch", "5000")
 
 > **The idea:** Every file has a fixed cost to list and open. Millions of tiny files make that cost bigger than the real work.
 
-**Short answer:** Every file costs a listing call, a log entry, an open and a footer read, and often a task. About 2.1 million files of a few megabytes mean slow listings, a huge Delta log, thousands of tiny tasks and poor compression. Causes: **too much partitioning**, **many writers times many partitions**, and **very frequent small streaming batches**. Fixes on Databricks:
+**Short answer:** Every file costs a listing call, a log entry, an open and a footer read, and often a task. About 2.1 million files of a few megabytes mean slow listings, a huge Delta log, thousands of tiny tasks and poor compression.
+
+Causes: **too much partitioning**, **many writers times many partitions**, and **very frequent small streaming batches**. Fixes on Databricks:
 
 - **optimized writes** and **auto compaction** (merging small files; always on for MERGE, UPDATE and DELETE),
 - **`OPTIMIZE`** or **predictive optimization** (on by default for Unity Catalog managed tables),
@@ -826,11 +900,15 @@ ORDER BY start_time DESC;
 
 **Interviewer follow-up:** *How do you find the tables with the worst small-file problems across the platform?*
 
-**Answer:** `DESCRIBE DETAIL` on a table returns `numFiles` and `sizeInBytes`, so the average file size is one division. A scheduled job can collect this for every table in `omni` and flag tables with an average under, say, 32 MB and more than 10,000 files. For UC managed tables, the predictive optimization history system table shows what was compacted and when. Then fix the programs that write the worst tables, not only their files.
+**Answer:** `DESCRIBE DETAIL` on a table returns `numFiles` and `sizeInBytes`, so the average file size is one division. A scheduled job can collect this for every table in `omni` and flag tables with an average under, say, 32 MB and more than 10,000 files.
+
+For UC managed tables, the predictive optimization history system table shows what was compacted and when. Then fix the programs that write the worst tables, not only their files.
 
 **Interviewer follow-up:** *Auto compaction is on, yet a streaming bronze table still has tiny files. Why?*
 
-**Answer:** Each micro-batch commits a small amount of data. Auto compaction runs after writes, but only compacts when enough small files have built up in the affected area. So a very frequent trigger can still leave many small files between compactions. Make the trigger interval longer if the delay allows. Let predictive optimization (or a scheduled `OPTIMIZE`) compact in the background. And make sure readers use Delta's statistics, not folder listings.
+**Answer:** Each micro-batch commits a small amount of data. Auto compaction runs after writes, but only compacts when enough small files have built up in the affected area. So a very frequent trigger can still leave many small files between compactions.
+
+Make the trigger interval longer if the delay allows. Let predictive optimization (or a scheduled `OPTIMIZE`) compact in the background. And make sure readers use Delta's statistics, not folder listings.
 
 ---
 
@@ -838,11 +916,17 @@ ORDER BY start_time DESC;
 
 > **The idea:** A broadcast join copies the small table to every worker, so the big table stays put. It's only safe when the small side is truly small.
 
-**Short answer:** In a **broadcast hash join**, Spark sends a full copy of the **small** side to every executor. So the **large side is never shuffled**, which removes the shuffle cost and any skew on the join key. Spark chooses it when a side's estimated size is under `spark.sql.autoBroadcastJoinThreshold` (**10 MB** by default), and AQE can change to it during the run. You can force it with `broadcast()`. It is dangerous when the small side is not small: the **driver** builds it and **every executor** holds a copy. In outer joins, you can only broadcast the side whose rows are not all kept.
+**Short answer:** In a **broadcast hash join**, Spark sends a full copy of the **small** side to every executor. So the **large side is never shuffled**, which removes the shuffle cost and any skew on the join key.
+
+Spark chooses it when a side's estimated size is under `spark.sql.autoBroadcastJoinThreshold` (**10 MB** by default), and AQE can change to it during the run. You can force it with `broadcast()`. It is dangerous when the small side is not small: the **driver** builds it and **every executor** holds a copy.
+
+In outer joins, you can only broadcast the side whose rows are not all kept.
 
 **Full answer:**
 
-The comparison: you could send every customer to one central desk to find their store's details (a shuffle). Or you can photocopy the store list and give one copy to every cashier. This works very well when the list is ten pages. It is a disaster when the list is a phone book and you have a thousand cashiers.
+The comparison: you could send every customer to one central desk to find their store's details (a shuffle). Or you can photocopy the store list and give one copy to every cashier. This works very well when the list is ten pages.
+
+It is a disaster when the list is a phone book and you have a thousand cashiers.
 
 ```mermaid
 flowchart LR
@@ -877,7 +961,9 @@ joined.explain()                                          # expect BroadcastHash
 
 **Interviewer follow-up:** *A broadcast join times out with "Could not execute broadcast in 300 secs". What do you check?*
 
-**Answer:** Whether the broadcast side is really small, and how long it takes to *calculate*, not only to send. Often the small side is the result of a costly query that takes minutes. The time limit (`spark.sql.broadcastTimeout`, 300 seconds by default) ends while the driver waits. Fixes: save the small side into a table first, so the broadcast is only a read; make it smaller with filters; or, if it is not really small, remove the hint and let Spark use a shuffle join.
+**Answer:** Whether the broadcast side is really small, and how long it takes to *calculate*, not only to send. Often the small side is the result of a costly query that takes minutes. The time limit (`spark.sql.broadcastTimeout`, 300 seconds by default) ends while the driver waits.
+
+Fixes: save the small side into a table first, so the broadcast is only a read; make it smaller with filters; or, if it is not really small, remove the hint and let Spark use a shuffle join.
 
 **Interviewer follow-up:** *Would you broadcast `silver.dim_customer`, with 40 million rows?*
 
@@ -906,7 +992,9 @@ During the run, AQE plans again at stage boundaries, and Photon can run the plan
 
 **Full answer:**
 
-The comparison: you tell a travel agent "I want to be in Edinburgh on Friday". The agent checks the places exist (analysis), removes useless side trips (logical optimisation), chooses train or plane with today's prices (physical planning), and books the tickets (code generation). AQE is the agent booking again at the change station when the first train is late.
+The comparison: you tell a travel agent "I want to be in Edinburgh on Friday". The agent checks the places exist (analysis), removes useless side trips (logical optimisation), chooses train or plane with today's prices (physical planning), and books the tickets (code generation).
+
+AQE is the agent booking again at the change station when the first train is late.
 
 ```mermaid
 flowchart LR
@@ -973,7 +1061,9 @@ Rewrite it with built-in functions on the raw column (`order_ts >= '2026-12-01' 
 
 **Interviewer follow-up:** *What is whole-stage code generation, in one sentence, and when does it switch off?*
 
-**Answer:** It joins a chain of steps in one stage (scan, filter, select, part total) into one generated Java function that processes rows in a fast loop without extra calls between steps. It is turned off for steps that do not support codegen, for very wide tables or generated methods that are too big for internal limits, and for parts of plans that call Python UDFs. The plan marks codegen stages with a star and a stage number.
+**Answer:** It joins a chain of steps in one stage (scan, filter, select, part total) into one generated Java function that processes rows in a fast loop without extra calls between steps. It is turned off for steps that do not support codegen, for very wide tables or generated methods that are too big for internal limits, and for parts of plans that call Python UDFs.
+
+The plan marks codegen stages with a star and a stage number.
 
 ---
 
@@ -995,7 +1085,9 @@ Row-level concurrency, turned on with liquid clustering, gives fewer conflicts.
 
 **Full answer:**
 
-The comparison: a shared account book with numbered pages. To make a change, you prepare your entries on scrap paper. Then you try to write them on the next empty page. If someone just filled that page, you read what they wrote. If it does not touch the accounts you worked on, you write on the following page. If it does, you start again.
+The comparison: a shared account book with numbered pages. To make a change, you prepare your entries on scrap paper. Then you try to write them on the next empty page.
+
+If someone just filled that page, you read what they wrote. If it does not touch the accounts you worked on, you write on the following page. If it does, you start again.
 
 ```mermaid
 sequenceDiagram
@@ -1016,7 +1108,9 @@ sequenceDiagram
   L-->>A: Committed as version 43
 ```
 
-**What counts as a conflict** depends on the operations and the isolation level. Under the default **WriteSerializable** level, simple appends that read nothing rarely conflict. MERGE, UPDATE and DELETE conflict when another commit **added or removed files they read**. Examples: two MERGEs on the same partition, or a compaction rewriting files that a MERGE read. The error names say which case it is (`ConcurrentAppendException`, `ConcurrentDeleteReadException`, `ConcurrentDeleteDeleteException` and others).
+**What counts as a conflict** depends on the operations and the isolation level. Under the default **WriteSerializable** level, simple appends that read nothing rarely conflict. MERGE, UPDATE and DELETE conflict when another commit **added or removed files they read**.
+
+Examples: two MERGEs on the same partition, or a compaction rewriting files that a MERGE read. The error names say which case it is (`ConcurrentAppendException`, `ConcurrentDeleteReadException`, `ConcurrentDeleteDeleteException` and others).
 
 ```sql
 DESCRIBE HISTORY omni.silver.orders LIMIT 5;
@@ -1049,7 +1143,9 @@ Then add retries to both.
 
 **Interviewer follow-up:** *Can a reader see a table "in the middle" of a MERGE?*
 
-**Answer:** No. Until the MERGE's commit file exists, readers see the previous version. After it exists, they see all of the MERGE's changes. There is no version in between. A long query keeps reading the version it started with, even if new commits arrive, as long as VACUUM has not removed the old files. This is one reason VACUUM keeps files for a set time.
+**Answer:** No. Until the MERGE's commit file exists, readers see the previous version. After it exists, they see all of the MERGE's changes.
+
+There is no version in between. A long query keeps reading the version it started with, even if new commits arrive, as long as VACUUM has not removed the old files. This is one reason VACUUM keeps files for a set time.
 
 ---
 
@@ -1068,7 +1164,9 @@ It is GA on DBR 15.4 LTS and recommended for all new tables. ZORDER is old. To m
 
 **Full answer:**
 
-The comparison: partitioning is a library with fixed rooms per subject, built when the library opened. If readers start searching by author, the rooms do not help. ZORDER is a weekend team that reorders all the shelves in a clever mixed order, every weekend, from the start. Liquid clustering is a librarian who tidies shelves as new books arrive. You can tell them "readers now search by author" without rebuilding the building.
+The comparison: partitioning is a library with fixed rooms per subject, built when the library opened. If readers start searching by author, the rooms do not help. ZORDER is a weekend team that reorders all the shelves in a clever mixed order, every weekend, from the start.
+
+Liquid clustering is a librarian who tidies shelves as new books arrive. You can tell them "readers now search by author" without rebuilding the building.
 
 | | Hive-style partitioning | Partitioning + ZORDER | Liquid clustering |
 |---|---|---|---|
@@ -1102,7 +1200,11 @@ OPTIMIZE omni.gold.fact_sales;          -- incremental clustering
 OPTIMIZE omni.gold.fact_sales FULL;     -- force a full recluster, for example after changing keys
 ```
 
-**OmniRetail's month-4 debate:** a nightly `OPTIMIZE … ZORDER BY (store_id, customer_id)` on the 140 TB `silver.orders` table ran for six hours. ZORDER rewrote every file in each partition it touched. So one late refund in an old partition rewrote that whole partition. And when analysts started filtering by `channel`, changing the columns meant rewriting the whole table. Vrushali said: "ZORDER is a sort we pay for again every night. Liquid clustering is a sort we pay for once, a little at a time." With `CLUSTER BY AUTO`, predictive optimization chose `store_id` and `order_date`. A month later it added `customer_id`, as the chatbot did more lookups.
+**OmniRetail's month-4 debate:** a nightly `OPTIMIZE … ZORDER BY (store_id, customer_id)` on the 140 TB `silver.orders` table ran for six hours. ZORDER rewrote every file in each partition it touched. So one late refund in an old partition rewrote that whole partition.
+
+And when analysts started filtering by `channel`, changing the columns meant rewriting the whole table. Vrushali said: "ZORDER is a sort we pay for again every night. Liquid clustering is a sort we pay for once, a little at a time." With `CLUSTER BY AUTO`, predictive optimization chose `store_id` and `order_date`.
+
+A month later it added `customer_id`, as the chatbot did more lookups.
 
 **What great candidates add:**
 - Clustering is about **files and data skipping**, not about shuffles. It makes `WHERE store_key = 9001` read few files. It does not stop a join on `store_key` from shuffling or skewing.
@@ -1115,11 +1217,17 @@ OPTIMIZE omni.gold.fact_sales FULL;     -- force a full recluster, for example a
 
 **Interviewer follow-up:** *You changed the clustering keys. Is the old data reorganised?*
 
-**Answer:** Not at once. Existing files keep their old layout. New writes and incremental `OPTIMIZE` runs cluster by the new keys. To reorganise everything at once, run `OPTIMIZE ... FULL`. It rewrites the whole table, so plan its time and budget. On very large tables, recluster in slices with `OPTIMIZE ... FULL WHERE` (DBR 18.1+) to spread the cost.
+**Answer:** Not at once. Existing files keep their old layout. New writes and incremental `OPTIMIZE` runs cluster by the new keys.
+
+To reorganise everything at once, run `OPTIMIZE ... FULL`. It rewrites the whole table, so plan its time and budget.
+
+On very large tables, recluster in slices with `OPTIMIZE ... FULL WHERE` (DBR 18.1+) to spread the cost.
 
 **Interviewer follow-up:** *When would you still partition a table?*
 
-**Answer:** Rarely. Databricks' guidance: do not partition under 1 TB, use liquid clustering from 1 TB to 100 TB, and try clustering first even above that. One case remains: a very large table where whole partitions are dropped or replaced as a unit, and every partition holds much more than 1 GB. An example is an event table of many hundreds of terabytes managed by day, or an external table read by an engine that only understands Hive-style partitions. I would want a measured reason before I chose it.
+**Answer:** Rarely. Databricks' guidance: do not partition under 1 TB, use liquid clustering from 1 TB to 100 TB, and try clustering first even above that. One case remains: a very large table where whole partitions are dropped or replaced as a unit, and every partition holds much more than 1 GB.
+
+An example is an event table of many hundreds of terabytes managed by day, or an external table read by an engine that only understands Hive-style partitions. I would want a measured reason before I chose it.
 
 ---
 
@@ -1127,11 +1235,17 @@ OPTIMIZE omni.gold.fact_sales FULL;     -- force a full recluster, for example a
 
 > **The idea:** Time travel needs old files. VACUUM deletes old files, so a short retention setting can erase history you still need.
 
-**Short answer:** Time travel reads an **older version** of the log and the **files it listed**. Updates and deletes mark old files "removed" but keep them in storage. **VACUUM** deletes files that are no longer listed and are older than `delta.deletedFileRetentionDuration` (**7 days** by default). The log is kept for `delta.logRetentionDuration` (**30 days** by default). Once VACUUM removes a version's files, you cannot read it. A VACUUM with a short time limit destroys history and can break readers that are running. **Time travel is not an archive**: for audits, create snapshot or history tables with their own keeping time.
+**Short answer:** Time travel reads an **older version** of the log and the **files it listed**. Updates and deletes mark old files "removed" but keep them in storage. **VACUUM** deletes files that are no longer listed and are older than `delta.deletedFileRetentionDuration` (**7 days** by default).
+
+The log is kept for `delta.logRetentionDuration` (**30 days** by default). Once VACUUM removes a version's files, you cannot read it. A VACUUM with a short time limit destroys history and can break readers that are running.
+
+**Time travel is not an archive**: for audits, create snapshot or history tables with their own keeping time.
 
 **Full answer:**
 
-**OmniRetail's month-4 crisis:** the ZORDER rewrites had doubled the storage of `silver.orders`. A well-meant clean-up script, written to reduce it, turned off Delta's retention safety check and ran `VACUUM … RETAIN 24 HOURS`. The next week, the external auditor asked for the orders table "exactly as it stood at quarter close", 24 days earlier. `DESCRIBE HISTORY` still listed that version, but `TIMESTAMP AS OF` failed. Every nightly MERGE had replaced the files it touched, and the first clean-up deleted the quarter-close files.
+**OmniRetail's month-4 crisis:** the ZORDER rewrites had doubled the storage of `silver.orders`. A well-meant clean-up script, written to reduce it, turned off Delta's retention safety check and ran `VACUUM … RETAIN 24 HOURS`. The next week, the external auditor asked for the orders table "exactly as it stood at quarter close", 24 days earlier.
+
+`DESCRIBE HISTORY` still listed that version, but `TIMESTAMP AS OF` failed. Every nightly MERGE had replaced the files it touched, and the first clean-up deleted the quarter-close files.
 
 Even with the default of 7 days, a 24-day-old version of a table rewritten every night would have been gone. Time travel was never a tool for audits; the script only made this clear. The team rebuilt the figure from bronze over three days, and the auditor accepted it with a written finding.
 
@@ -1193,20 +1307,30 @@ With 7 days of retention, the files are gone after about a week. With 30 days, t
 
 **Interviewer follow-up:** *Can you recover the auditor's quarter-end view after VACUUM has run?*
 
-**Answer:** Not from that table. You can rebuild it from an earlier source that still has history: bronze raw data with load times, CDC history, or the source system's own backups or temporal (history) tables. Then compare it with finance's records. This is slow and needs approval. That is exactly why audit history should be a table you design, not a side effect of time travel.
+**Answer:** Not from that table. You can rebuild it from an earlier source that still has history: bronze raw data with load times, CDC history, or the source system's own backups or temporal (history) tables.
+
+Then compare it with finance's records. This is slow and needs approval. That is exactly why audit history should be a table you design, not a side effect of time travel.
 
 ---
 ### Q30. What is a watermark in Structured Streaming, and how do you handle late-arriving events?
 
 > **The idea:** Events can arrive late. A watermark is the limit on how long Spark waits before it closes a time window.
 
-**Short answer:** A **watermark** says how late data may arrive, measured in **event time** (when it happened). `withWatermark("event_ts", "30 minutes")` sets it to the latest event time seen, minus 30 minutes. Records inside the limit are always processed. Later records **may or may not** be dropped. The watermark lets Spark **close** time window totals and **delete old state** (stored memory). In append mode, a window is written once the watermark passes its end. With several streams, the shared watermark uses the **minimum** by default. For very late events, still load them into bronze and fix the totals with a batch job.
+**Short answer:** A **watermark** says how late data may arrive, measured in **event time** (when it happened). `withWatermark("event_ts", "30 minutes")` sets it to the latest event time seen, minus 30 minutes. Records inside the limit are always processed.
+
+Later records **may or may not** be dropped. The watermark lets Spark **close** time window totals and **delete old state** (stored memory). In append mode, a window is written once the watermark passes its end.
+
+With several streams, the shared watermark uses the **minimum** by default. For very late events, still load them into bronze and fix the totals with a batch job.
 
 **Full answer:**
 
 The comparison: a post office counting letters by postmark date. It cannot close Monday's count at midnight, because Monday's letters keep arriving on Tuesday. So it says: "We wait 30 minutes after the latest postmark we have seen, then close the count for anything before that." A Monday letter that arrives on Thursday is either added silently or put aside. You cannot rely on which.
 
-**OmniRetail's month-4 problem:** shop tills send sales events through Azure Event Hubs to the "store pulse" dashboard, which shows sales per store per 15 minutes. One Saturday, 14 shops in the north of England lost their network for three hours. The tills kept selling and saved the events. At 14:10, three hours of events arrived at once. The total used a 30-minute watermark and had already closed the windows from 11:00 to 13:30. So Spark dropped the late events, and those shops showed almost no sales all morning. The events were not lost: the bronze stream saves everything with no watermark.
+**OmniRetail's month-4 problem:** shop tills send sales events through Azure Event Hubs to the "store pulse" dashboard, which shows sales per store per 15 minutes. One Saturday, 14 shops in the north of England lost their network for three hours.
+
+The tills kept selling and saved the events. At 14:10, three hours of events arrived at once. The total used a 30-minute watermark and had already closed the windows from 11:00 to 13:30.
+
+So Spark dropped the late events, and those shops showed almost no sales all morning. The events were not lost: the bronze stream saves everything with no watermark.
 
 ```mermaid
 sequenceDiagram
@@ -1250,7 +1374,9 @@ sales_15 = (events
 # Separately, every raw event goes to bronze with no watermark, so nothing is ever lost.
 ```
 
-OmniRetail measured how late events are, using bronze (event time against load time). On a normal day, 99.9% arrive within 22 minutes (p99.9). The team kept 30 minutes for the live dashboard, because an outage is not a normal day. It also added an hourly job that calculates the last 48 hours of windows again from bronze. So late sales from an outage appear within the hour, and the 7:00 AM numbers include every one.
+OmniRetail measured how late events are, using bronze (event time against load time). On a normal day, 99.9% arrive within 22 minutes (p99.9). The team kept 30 minutes for the live dashboard, because an outage is not a normal day.
+
+It also added an hourly job that calculates the last 48 hours of windows again from bronze. So late sales from an outage appear within the hour, and the 7:00 AM numbers include every one.
 
 > 🔗 **Deep dive:** [Chapter 5](#de-delta-streaming) covers output modes, state stores and `transformWithState`; the System Design track shows a first version in [Databricks structured streaming with a watermark](#sd-data-pipelines/h-databricks-structured-streaming-with-a-watermark).
 
@@ -1266,11 +1392,15 @@ OmniRetail measured how late events are, using bronze (event time against load t
 
 **Interviewer follow-up:** *What happens to a sale that arrives three hours late?*
 
-**Answer:** In the live stream with a 30-minute watermark, it is most likely dropped from the 15-minute total, because that window is closed and its state is deleted. But it is not lost. The raw event goes into bronze, which has no watermark. The hourly job calculates the last 48 hours of windows again from bronze and overwrites them with `replaceWhere`. The live dashboard is "fast and nearly right". The 7:00 AM dashboard is "complete".
+**Answer:** In the live stream with a 30-minute watermark, it is most likely dropped from the 15-minute total, because that window is closed and its state is deleted. But it is not lost. The raw event goes into bronze, which has no watermark.
+
+The hourly job calculates the last 48 hours of windows again from bronze and overwrites them with `replaceWhere`. The live dashboard is "fast and nearly right". The 7:00 AM dashboard is "complete".
 
 **Interviewer follow-up:** *Why does append mode delay output, and what would update mode change?*
 
-**Answer:** Append mode only writes rows that will never change. So a window is written once, after the watermark passes its end. Update mode writes a window's current value in every micro-batch while it can still change. This gives faster numbers that may still change. Delta targets prefer append (each row written once). With update mode you usually write through `foreachBatch` with a MERGE on the window key, so later values safely replace earlier ones.
+**Answer:** Append mode only writes rows that will never change. So a window is written once, after the watermark passes its end. Update mode writes a window's current value in every micro-batch while it can still change.
+
+This gives faster numbers that may still change. Delta targets prefer append (each row written once). With update mode you usually write through `foreachBatch` with a MERGE on the window key, so later values safely replace earlier ones.
 
 ---
 
@@ -1278,11 +1408,17 @@ OmniRetail measured how late events are, using bronze (event time against load t
 
 > **The idea:** Auto Loader remembers which files it has already processed. You don't have to track that yourself.
 
-**Short answer:** **Auto Loader** is Databricks' `cloudFiles` streaming source for files that arrive in cloud storage. It **finds new files as they come** and records each processed file in **RocksDB** (a small built-in database) **in the checkpoint**. This gives **exactly-once** processing into Delta. It finds files by **listing the folder** (the default) or by **file notifications**, and Databricks now recommends **file events** for most work. It works out the schema and **changes it over time**, keeping unexpected values in a **rescued data column**. It does not promise the order of files. Run it with `availableNow` on a schedule, or all the time.
+**Short answer:** **Auto Loader** is Databricks' `cloudFiles` streaming source for files that arrive in cloud storage. It **finds new files as they come** and records each processed file in **RocksDB** (a small built-in database) **in the checkpoint**.
+
+This gives **exactly-once** processing into Delta. It finds files by **listing the folder** (the default) or by **file notifications**, and Databricks now recommends **file events** for most work. It works out the schema and **changes it over time**, keeping unexpected values in a **rescued data column**.
+
+It does not promise the order of files. Run it with `availableNow` on a schedule, or all the time.
 
 **Full answer:**
 
-The comparison: a scheduled folder read is a clerk who empties the whole in-tray every hour and tries to remember which letters were already filed. Auto Loader is a clerk with a record book: each letter is marked in the book when filed. So nothing is filed twice and nothing is missed, however many letters arrive.
+The comparison: a scheduled folder read is a clerk who empties the whole in-tray every hour and tries to remember which letters were already filed. Auto Loader is a clerk with a record book: each letter is marked in the book when filed.
+
+So nothing is filed twice and nothing is missed, however many letters arrive.
 
 ```mermaid
 flowchart LR
@@ -1317,7 +1453,9 @@ returns = (spark.readStream.format("cloudFiles")
    .toTable("omni.bronze.partner_returns"))
 ```
 
-Compared with a scheduled batch read of the folder, you do not build file tracking yourself. Finding files does not get slower as the folder grows (with file events). Schema changes become events you can see, not silent nulls. `COPY INTO` is in between. It also remembers loaded files and suits occasional bulk loads in SQL, but it is built for thousands of files, not millions.
+Compared with a scheduled batch read of the folder, you do not build file tracking yourself. Finding files does not get slower as the folder grows (with file events). Schema changes become events you can see, not silent nulls.
+
+`COPY INTO` is in between. It also remembers loaded files and suits occasional bulk loads in SQL, but it is built for thousands of files, not millions.
 
 **What great candidates add:**
 - The **rescued data column** keeps values that do not fit the schema (wrong types, unexpected columns, different letter case) instead of silently turning them into nulls. So a schema surprise can be seen and fixed.
@@ -1331,11 +1469,15 @@ Compared with a scheduled batch read of the folder, you do not build file tracki
 
 **Interviewer follow-up:** *Directory listing or file notifications: which would you use for the partner's folder, and why?*
 
-**Answer:** For a folder that grows to hundreds of thousands of files, file notifications with file events. Listing the whole folder on each run gets slower as it grows, while notifications report only new files. Databricks now recommends file events for most work. For a small folder with a few files a day, folder listing is simpler and good enough. The checkpoint gives exactly-once in both cases.
+**Answer:** For a folder that grows to hundreds of thousands of files, file notifications with file events. Listing the whole folder on each run gets slower as it grows, while notifications report only new files.
+
+Databricks now recommends file events for most work. For a small folder with a few files a day, folder listing is simpler and good enough. The checkpoint gives exactly-once in both cases.
 
 **Interviewer follow-up:** *A partner adds a new column. What happens with `addNewColumns`?*
 
-**Answer:** When Auto Loader sees the new column, it updates the schema in the schema location and stops the stream with an error that says the schema changed. On restart (which a job's retry or a Lakeflow pipeline does automatically), the stream continues with the new column. Rows from before the change have nulls in it. This planned stop is a good feature: you can see the schema change, and the data contract decides if silver takes the new column.
+**Answer:** When Auto Loader sees the new column, it updates the schema in the schema location and stops the stream with an error that says the schema changed. On restart (which a job's retry or a Lakeflow pipeline does automatically), the stream continues with the new column.
+
+Rows from before the change have nulls in it. This planned stop is a good feature: you can see the schema change, and the data contract decides if silver takes the new column.
 
 ---
 
@@ -1343,7 +1485,11 @@ Compared with a scheduled batch read of the folder, you do not build file tracki
 
 > **The idea:** With declarative pipelines, you say which tables you want. The platform works out the order, retries and checkpoints.
 
-**Short answer:** **Lakeflow Spark Declarative Pipelines** (earlier called Delta Live Tables, also "Lakeflow pipelines") let you **declare** tables and their queries. The platform works out the order, processing of only new data, checkpoints, retries and compute. In Python, you write `from pyspark import pipelines as dp`, with `@dp.table` for **streaming tables** and `@dp.materialized_view`. **Expectations** are quality rules: `dp.expect` (keep and count), `dp.expect_or_drop` and `dp.expect_or_fail`, plus `expect_all` forms. Results go to the event log. Use pipelines for medallion flows. Use jobs with notebooks when you need step-by-step control.
+**Short answer:** **Lakeflow Spark Declarative Pipelines** (earlier called Delta Live Tables, also "Lakeflow pipelines") let you **declare** tables and their queries. The platform works out the order, processing of only new data, checkpoints, retries and compute.
+
+In Python, you write `from pyspark import pipelines as dp`, with `@dp.table` for **streaming tables** and `@dp.materialized_view`. **Expectations** are quality rules: `dp.expect` (keep and count), `dp.expect_or_drop` and `dp.expect_or_fail`, plus `expect_all` forms. Results go to the event log.
+
+Use pipelines for medallion flows. Use jobs with notebooks when you need step-by-step control.
 
 **Full answer:**
 
@@ -1393,7 +1539,9 @@ def gold_daily_sales():
             .agg(F.sum("net_amount").alias("net_sales")))
 ```
 
-For CDC sources, the AUTO CDC flow applies inserts, updates and deletes in order, and can keep SCD Type 1 or Type 2 targets (earlier called `apply_changes`). The Python names changed with the new product name. So treat any code example as the shape only, and check the current docs. Old `import dlt` code still runs.
+For CDC sources, the AUTO CDC flow applies inserts, updates and deletes in order, and can keep SCD Type 1 or Type 2 targets (earlier called `apply_changes`). The Python names changed with the new product name.
+
+So treat any code example as the shape only, and check the current docs. Old `import dlt` code still runs.
 
 **What great candidates add:**
 - Expectation **numbers** (rows passed, dropped, failed per rule) are in the pipeline **event log**, which you can query. Build the quality dashboard from it, not from text logs.
@@ -1415,7 +1563,9 @@ For CDC sources, the AUTO CDC flow applies inserts, updates and deletes in order
 
 **Interviewer follow-up:** *You changed the logic of a streaming table. Why don't old rows reflect the change?*
 
-**Answer:** A streaming table processes each input row once. Changing the query affects only rows processed from now on. To apply the new logic to history, run a **full refresh** of that table. This processes all input from the source again, so the source must still have it. Or backfill certain ranges with a one-time flow. Materialized views behave differently: they recalculate to match the current definition.
+**Answer:** A streaming table processes each input row once. Changing the query affects only rows processed from now on. To apply the new logic to history, run a **full refresh** of that table.
+
+This processes all input from the source again, so the source must still have it. Or backfill certain ranges with a one-time flow. Materialized views behave differently: they recalculate to match the current definition.
 
 ---
 
@@ -1438,7 +1588,9 @@ For CDC sources, the AUTO CDC flow applies inserts, updates and deletes in order
 
 **Full answer:**
 
-**OmniRetail's month-4 crisis:** the old Hive metastore held about 1,400 tables. Kalpana Bhonsle asked three questions for the privacy register: which tables hold customer email addresses, who can read them, and which dashboards and models use them? Nobody could answer within a week. The owner of each table was whatever service account had created it. Access was given on the storage account, so "who can read" meant 63 people and 11 service accounts. Lineage existed only in people's heads.
+**OmniRetail's month-4 crisis:** the old Hive metastore held about 1,400 tables. Kalpana Bhonsle asked three questions for the privacy register: which tables hold customer email addresses, who can read them, and which dashboards and models use them?
+
+Nobody could answer within a week. The owner of each table was whatever service account had created it. Access was given on the storage account, so "who can read" meant 63 people and 11 service accounts. Lineage existed only in people's heads.
 
 ```mermaid
 flowchart TB
@@ -1500,7 +1652,9 @@ So Kalpana Bhonsle's plan was:
 
 **Interviewer follow-up:** *An analyst can see `cost_price` through a view, even though the column is masked on the table. How?*
 
-**Answer:** Before ABAC became GA, access through a view could be checked as the view owner. So a view made by someone with access showed the data to all its readers. With ABAC GA (2026-04-28), policies on views over ABAC-protected tables run as the session user, which closes that gap. But column masks set on tables in older ways, or views built on unprotected copies, can still leak. I would check:
+**Answer:** Before ABAC became GA, access through a view could be checked as the view owner. So a view made by someone with access showed the data to all its readers. With ABAC GA (2026-04-28), policies on views over ABAC-protected tables run as the session user, which closes that gap.
+
+But column masks set on tables in older ways, or views built on unprotected copies, can still leak. I would check:
 
 1. Is the mask an ABAC policy or an old column mask?
 2. Does the view read the protected table or a copy?
@@ -1508,7 +1662,11 @@ So Kalpana Bhonsle's plan was:
 
 **Interviewer follow-up:** *How do you find out who owns a table and what breaks if you change it?*
 
-**Answer:** The owner is a property in Unity Catalog (and should be a group). Tags and comments hold the business owner and the contract. To see what would break, use lineage. The lineage screen, or `system.access.table_lineage` and `column_lineage`, lists the tables, notebooks, jobs and dashboards that read it in the stored time window. Impact analysis (Beta) summarises this. For readers outside Databricks (a Fabric report, a SaaS export), OpenLineage events or the external lineage API fill the gap. So a change review can list every user of the data before anyone changes a column.
+**Answer:** The owner is a property in Unity Catalog (and should be a group). Tags and comments hold the business owner and the contract. To see what would break, use lineage.
+
+The lineage screen, or `system.access.table_lineage` and `column_lineage`, lists the tables, notebooks, jobs and dashboards that read it in the stored time window. Impact analysis (Beta) summarises this. For readers outside Databricks (a Fabric report, a SaaS export), OpenLineage events or the external lineage API fill the gap.
+
+So a change review can list every user of the data before anyone changes a column.
 
 ---
 ## Warehouses and transformation
@@ -1517,13 +1675,19 @@ So Kalpana Bhonsle's plan was:
 
 > **The idea:** Both systems keep small statistics about each block or file. A query skips blocks that can't contain what it needs.
 
-**Short answer:** Snowflake stores tables as **micro-partitions**. These are small column-based blocks that never change, created **automatically** in the order data is loaded. The docs say each is roughly 50 MB to 500 MB before compression; check the current docs. For each block, Snowflake keeps the **min and max** of each column, plus counts of distinct values and nulls. The optimiser **prunes** (skips) blocks whose ranges cannot match the filter. This works well when data is **naturally ordered** by the filter column. It fails when values are spread everywhere. Then a **clustering key** helps, kept up by the **Automatic Clustering** service, which you pay for. The Delta equivalent is file statistics plus liquid clustering.
+**Short answer:** Snowflake stores tables as **micro-partitions**. These are small column-based blocks that never change, created **automatically** in the order data is loaded. The docs say each is roughly 50 MB to 500 MB before compression; check the current docs.
+
+For each block, Snowflake keeps the **min and max** of each column, plus counts of distinct values and nulls. The optimiser **prunes** (skips) blocks whose ranges cannot match the filter. This works well when data is **naturally ordered** by the filter column.
+
+It fails when values are spread everywhere. Then a **clustering key** helps, kept up by the **Automatic Clustering** service, which you pay for. The Delta equivalent is file statistics plus liquid clustering.
 
 **Full answer:**
 
 The comparison: a warehouse of numbered boxes. Each box has a label with the lowest and highest order date inside. To find December orders, you read the labels and open only boxes whose range includes December. If boxes were packed randomly, every label says "January to December", and you open them all.
 
-**OmniRetail's month-5 crisis, part one:** the UK finance team had a Snowflake account. It came two years earlier with a UK online retailer the company bought. It held a copy of `fact_sales`, loaded from a nightly export sorted by `order_id`. Its busiest report filtered with `TO_CHAR(order_date, 'YYYY-MM') = '2026-10'`. This hid the column from the micro-partition statistics. Queries filtering on `store_key` also scanned almost every micro-partition, because of the load order.
+**OmniRetail's month-5 crisis, part one:** the UK finance team had a Snowflake account. It came two years earlier with a UK online retailer the company bought. It held a copy of `fact_sales`, loaded from a nightly export sorted by `order_id`.
+
+Its busiest report filtered with `TO_CHAR(order_date, 'YYYY-MM') = '2026-10'`. This hid the column from the micro-partition statistics. Queries filtering on `store_key` also scanned almost every micro-partition, because of the load order.
 
 So thirty refreshes a day were thirty full scans. People answered the "slow dashboard" with a bigger warehouse, and that is how spending starts to climb.
 
@@ -1579,7 +1743,9 @@ Fix the filter first. If the layout is the problem, sort it once by date (an ord
 
 **Interviewer follow-up:** *What is the Delta equivalent of "Partitions scanned vs total"?*
 
-**Answer:** In the Databricks query profile, the scan step shows files and bytes read against files skipped. `EXPLAIN` shows the filters pushed down. For a whole table, `DESCRIBE DETAIL` gives the file count. Comparing bytes read with table size for each query shows how well skipping works. The fix is also similar: liquid clustering on the filter columns instead of a Snowflake clustering key.
+**Answer:** In the Databricks query profile, the scan step shows files and bytes read against files skipped. `EXPLAIN` shows the filters pushed down. For a whole table, `DESCRIBE DETAIL` gives the file count.
+
+Comparing bytes read with table size for each query shows how well skipping works. The fix is also similar: liquid clustering on the filter columns instead of a Snowflake clustering key.
 
 ---
 
@@ -1587,7 +1753,11 @@ Fix the filter first. If the layout is the problem, sort it once by date (an ord
 
 > **The idea:** These tools all move new data into tables. They differ in whether they load files or rows, and when they run.
 
-**Short answer:** **Snowpipe** is Snowflake's **serverless, continuous file loading**. A `PIPE` wraps a `COPY INTO`. An **event notification** (on Azure, Event Grid and a storage queue) tells it when files arrive, so they load within about a minute. It records each loaded file, which stops double loading within a certain history period. **Snowpipe Streaming** loads **rows** through an SDK or REST API. Its high-performance design became GA on Azure on 2025-11-05, with up to 10 GB/s per table and usually under 10 seconds before you can query. **`COPY INTO`** is the batch version. The Databricks equivalents are **Auto Loader** and Structured Streaming.
+**Short answer:** **Snowpipe** is Snowflake's **serverless, continuous file loading**. A `PIPE` wraps a `COPY INTO`. An **event notification** (on Azure, Event Grid and a storage queue) tells it when files arrive, so they load within about a minute.
+
+It records each loaded file, which stops double loading within a certain history period. **Snowpipe Streaming** loads **rows** through an SDK or REST API. Its high-performance design became GA on Azure on 2025-11-05, with up to 10 GB/s per table and usually under 10 seconds before you can query.
+
+**`COPY INTO`** is the batch version. The Databricks equivalents are **Auto Loader** and Structured Streaming.
 
 **Full answer:**
 
@@ -1725,11 +1895,15 @@ ALTER WAREHOUSE BI_WH SET RESOURCE_MONITOR = bi_monthly;
 
 **Interviewer follow-up:** *Shubhangi complains that the first dashboard load at 7:00 AM is slow after auto-stop. What do you do?*
 
-**Answer:** Use serverless SQL warehouses. They start in seconds, so auto-stop adds almost no delay. If serverless is not available, run a small warm-up query a few minutes before 7:00 AM. Or keep a minimum running only during the morning, on a schedule. Also check that the dashboard uses cached results or ready-made gold totals, so the first load is cheap. Keeping a warehouse running all night to save a few seconds is the most expensive fix possible.
+**Answer:** Use serverless SQL warehouses. They start in seconds, so auto-stop adds almost no delay. If serverless is not available, run a small warm-up query a few minutes before 7:00 AM.
+
+Or keep a minimum running only during the morning, on a schedule. Also check that the dashboard uses cached results or ready-made gold totals, so the first load is cheap. Keeping a warehouse running all night to save a few seconds is the most expensive fix possible.
 
 **Interviewer follow-up:** *How do you stop someone from creating another always-on XL warehouse?*
 
-**Answer:** Use automatic limits, not emails asking people to be careful. Limit who can create warehouses. Use policies that set a maximum size and a maximum auto-stop. Require cost tags. Send an alert for any warehouse that runs longer than N hours with no queries, using the billing and query history system tables (or Snowflake's resource monitors and account usage views). Then make the right way easy: a self-service request that creates a correctly set up warehouse in minutes.
+**Answer:** Use automatic limits, not emails asking people to be careful. Limit who can create warehouses. Use policies that set a maximum size and a maximum auto-stop.
+
+Require cost tags. Send an alert for any warehouse that runs longer than N hours with no queries, using the billing and query history system tables (or Snowflake's resource monitors and account usage views). Then make the right way easy: a self-service request that creates a correctly set up warehouse in minutes.
 
 ---
 
@@ -1755,9 +1929,13 @@ Jobs already running are never throttled.
 
 The comparison: a mobile phone plan with a data limit that is averaged over time. You can stream a film all at once (bursting). The use is spread over the next day (smoothing). If you use far more than the limit, the network first slows you down, then refuses new streams, until your limit recovers.
 
-**OmniRetail's month-5 review:** on the last working day of month 4, Shubhangi's 7:00 AM dashboard on the F64 capacity failed with `CapacityLimitExceeded`. The overnight Warehouse loads did not fail. Fabric counts them as background work and spreads them over 24 hours. But they used so much future capacity that new interactive Power BI requests were first delayed, then rejected.
+**OmniRetail's month-5 review:** on the last working day of month 4, Shubhangi's 7:00 AM dashboard on the F64 capacity failed with `CapacityLimitExceeded`. The overnight Warehouse loads did not fail. Fabric counts them as background work and spreads them over 24 hours.
 
-The quick fix was to scale up to F128, and nobody scaled it back: $8K of the $60K bill. Nothing was "broken". One type of work had simply used up the capacity at the cost of another. The Chapter 6 decision put BI back on F64 (`fcomnibiprod`) and moved background loads out of the dashboard time.
+But they used so much future capacity that new interactive Power BI requests were first delayed, then rejected.
+
+The quick fix was to scale up to F128, and nobody scaled it back: $8K of the $60K bill. Nothing was "broken". One type of work had simply used up the capacity at the cost of another.
+
+The Chapter 6 decision put BI back on F64 (`fcomnibiprod`) and moved background loads out of the dashboard time.
 
 ```mermaid
 stateDiagram-v2
@@ -1793,11 +1971,15 @@ stateDiagram-v2
 
 **Interviewer follow-up:** *Why were the overnight loads not throttled, while the reports were?*
 
-**Answer:** Two reasons. First, jobs already running are never throttled, so the loads kept going. Second, the early throttling stages affect **new interactive** requests (delays, then rejections). Background requests are only rejected in the last stage, after 24 hours of future capacity is used. Smoothing spread the loads' background use across the next 24 hours. This used up the spare capacity that the reports needed at 7:00 AM.
+**Answer:** Two reasons. First, jobs already running are never throttled, so the loads kept going. Second, the early throttling stages affect **new interactive** requests (delays, then rejections).
+
+Background requests are only rejected in the last stage, after 24 hours of future capacity is used. Smoothing spread the loads' background use across the next 24 hours. This used up the spare capacity that the reports needed at 7:00 AM.
 
 **Interviewer follow-up:** *Swati asks whether pausing the capacity overnight saves money. Does it?*
 
-**Answer:** Pausing stops billing for the capacity while it is paused. So for a capacity that is idle at night, it can save money. But pausing charges all carried-forward use at once. And while paused, nothing runs: no refreshes, no pipelines, and mirroring copying stops. It suits dev and test capacities on a schedule. For production, it is usually better to choose the right size and run background work in quiet hours.
+**Answer:** Pausing stops billing for the capacity while it is paused. So for a capacity that is idle at night, it can save money. But pausing charges all carried-forward use at once.
+
+And while paused, nothing runs: no refreshes, no pipelines, and mirroring copying stops. It suits dev and test capacities on a schedule. For production, it is usually better to choose the right size and run background work in quiet hours.
 
 ---
 
@@ -1884,7 +2066,11 @@ If all else fails, the matching check before gold publish (Tier 1, Q16) finds th
 
 **Interviewer follow-up:** *Would you move OmniRetail to dbt v2 now?*
 
-**Answer:** For the Databricks projects, it is a sensible plan. First upgrade to dbt Core 1.12. Then run the v2 parser in CI to find problems, use the autofix tool, and then switch. For anything on Fabric Data Warehouse, not yet: v2's adapter list does not include Fabric. So those projects stay on dbt Core 1.x with `dbt-fabric`. I would also choose carefully between "dbt" (proprietary, more features) and "dbt OSS" (Apache 2.0). They cannot share a Python environment, and the licence matters to the buying team.
+**Answer:** For the Databricks projects, it is a sensible plan. First upgrade to dbt Core 1.12. Then run the v2 parser in CI to find problems, use the autofix tool, and then switch.
+
+For anything on Fabric Data Warehouse, not yet: v2's adapter list does not include Fabric. So those projects stay on dbt Core 1.x with `dbt-fabric`. I would also choose carefully between "dbt" (proprietary, more features) and "dbt OSS" (Apache 2.0).
+
+They cannot share a Python environment, and the licence matters to the buying team.
 
 ---
 

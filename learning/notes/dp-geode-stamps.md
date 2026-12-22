@@ -54,7 +54,9 @@ This section shows a successful platform in one region. New customers in far-awa
 
 **Year 4.** NexusCommerce is a success, and the success has shown its limits.
 
-The platform runs as about a dozen healthy services on Container Apps, with sagas, CQRS read models and Service Bus messaging. It is all in **one Azure region in the UK**. A pilot-light copy (a small standby copy) is in the paired region. It serves **2,600 buyers** and **940 suppliers**. Every buyer shares the same Cosmos DB account, Service Bus namespace and Container Apps environment. This includes a two-store garden centre and Trisha's national hardware chain.
+The platform runs as about a dozen healthy services on Container Apps, with sagas, CQRS read models and Service Bus messaging. It is all in **one Azure region in the UK**. A pilot-light copy (a small standby copy) is in the paired region.
+
+It serves **2,600 buyers** and **940 suppliers**. Every buyer shares the same Cosmos DB account, Service Bus namespace and Container Apps environment. This includes a two-store garden centre and Trisha's national hardware chain.
 
 Then three things happen in three months.
 
@@ -203,13 +205,19 @@ stateDiagram-v2
 
 > 🔗 **Deep dive:** The bulkhead idea itself is explained in [System Design · Ch 8 · Rate limiting and fault tolerance — Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius), and in this track in [Chapter 9](#dp-resilience).
 
-**Blast radius, in numbers.** With one shared deployment, a bad release or a broken setting hits **100%** of tenants. Now take eight stamps and a wave plan of *canary stamp → 1 stamp → 3 stamps → the rest*. A bad release caught in the first wave reaches only the internal canary plus about **3%** of tenants. This one number often wins the budget.
+**Blast radius, in numbers.** With one shared deployment, a bad release or a broken setting hits **100%** of tenants. Now take eight stamps and a wave plan of *canary stamp → 1 stamp → 3 stamps → the rest*.
+
+A bad release caught in the first wave reaches only the internal canary plus about **3%** of tenants. This one number often wins the budget.
 
 > **Watch out!** Stamps do not make your releases safer *by themselves*. They are safer only if you really release in waves, watch the health of each wave, and stop when it is bad. A pipeline that releases to all eight stamps at once has eight stamps and a blast radius of 100%.
 
 > 🔗 **Deep dive:** Canary-style releases and automatic rollback (going back) are explained in [Services · Ch 9 · Zero-downtime deployments — Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). Stamps give you a natural *unit* for a canary.
 
-**A related idea to know: shuffle sharding.** With plain stamps, every tenant in `uk-1` suffers together. Shuffle sharding gives each tenant a *random set* of, say, 2 workers out of 8. Two tenants rarely share both workers. So one tenant that causes trouble rarely hurts others completely. It is an advanced isolation method, described publicly in the AWS Builders' Library. NexusCommerce does not need it yet. Dedicated stamps for its few very large tenants are simpler.
+**A related idea to know: shuffle sharding.** With plain stamps, every tenant in `uk-1` suffers together. Shuffle sharding gives each tenant a *random set* of, say, 2 workers out of 8. Two tenants rarely share both workers.
+
+So one tenant that causes trouble rarely hurts others completely. It is an advanced isolation method, described publicly in the AWS Builders' Library. NexusCommerce does not need it yet.
+
+Dedicated stamps for its few very large tenants are simpler.
 
 ### Pattern boundaries
 
@@ -687,7 +695,11 @@ resource stampRule 'Microsoft.Cdn/profiles/ruleSets/rules@2024-02-01' = [for (s,
 
 <details><summary>Answer</summary>
 
-210 + 30 = 240. This is still under 252, so the policy places the buyer in `apac-1`. But only 12 units of spare room are left. The buyer's first promotion will push the stamp over 70% of capacity. So Charu's team should mark `apac-1` as `Closed` right after this placement and start creating `apac-2` now. A new stamp needs a pipeline run plus checks. You want it `Open` *before* the next APAC buyer signs, not after.
+210 + 30 = 240. This is still under 252, so the policy places the buyer in `apac-1`. But only 12 units of spare room are left.
+
+The buyer's first promotion will push the stamp over 70% of capacity. So Charu's team should mark `apac-1` as `Closed` right after this placement and start creating `apac-2` now. A new stamp needs a pipeline run plus checks.
+
+You want it `Open` *before* the next APAC buyer signs, not after.
 
 </details>
 
@@ -972,7 +984,9 @@ app.Run();
 
 *(This shows only the outline: check the `CosmosClientOptions` names for the SDK version you install.)*
 
-**Seeing your own writes across geodes.** Prerna saves a product in the UK geode. A minute later the UK geode is marked unhealthy. Front Door sends her to West Europe, whose copy may be a moment behind. Without care, her edit seems to disappear. The fix: give the client the **session token** after the write, and have the client send it back on reads:
+**Seeing your own writes across geodes.** Prerna saves a product in the UK geode. A minute later the UK geode is marked unhealthy. Front Door sends her to West Europe, whose copy may be a moment behind.
+
+Without care, her edit seems to disappear. The fix: give the client the **session token** after the write, and have the client send it back on reads:
 
 `Catalogue.Api/CatalogueEndpoints.cs`
 
@@ -1072,7 +1086,9 @@ public sealed class LocalReplicaHealthCheck(CosmosClient client, IConfiguration 
 
 > **Watch out!** Region names have two spellings: the display name ("UK South") and the code name (`uksouth`). Compare the same kind with the same kind. If not, every geode will say it is "not local", and Front Door will mark all of them unhealthy at once.
 
-**Search in a geode.** If catalogue search uses Azure AI Search, each geode region needs its own search service, filled from its local Cosmos DB copy. Search services do not copy themselves between regions. So plan an indexer (or a change-feed pusher) for each region. Expect each region's index to be a little behind the write region. Check the current indexer support for your data source.
+**Search in a geode.** If catalogue search uses Azure AI Search, each geode region needs its own search service, filled from its local Cosmos DB copy. Search services do not copy themselves between regions. So plan an indexer (or a change-feed pusher) for each region.
+
+Expect each region's index to be a little behind the write region. Check the current indexer support for your data source.
 
 ## Pattern: Multi-region active-active
 
@@ -1087,7 +1103,9 @@ Also remember that active-active does not protect you from bad data. A mistake c
 
 **In plain English:** in an **active-active** design, every region serves real users all the time. No standby copy waits to be woken up. Stateless compute is the easy part. The hard part is data. If two regions both accept writes, they can change the same thing at the same moment. Something then has to decide what is true.
 
-The System Design track teaches the theory: RPO and RTO, the DR ladder, CRDTs, version vectors and failover runbooks. This chapter is about the **decision at pattern level**. How does active-active work with stamps and geodes? And how do you choose a write strategy for each data type, so you survive **without** the lost writes of month 4?
+The System Design track teaches the theory: RPO and RTO, the DR ladder, CRDTs, version vectors and failover runbooks. This chapter is about the **decision at pattern level**. How does active-active work with stamps and geodes?
+
+And how do you choose a write strategy for each data type, so you survive **without** the lost writes of month 4?
 
 > 🔗 **Deep dive:** Conflict strategies (last-writer-wins, merge by the application, CRDTs) are explained in [System Design · Ch 11 — Conflicts: when two regions disagree](#sd-multi-region/h-conflicts-when-two-regions-disagree). The three data shapes (single writer, home region, multi-writer) are in [Choosing a multi-region data shape](#sd-multi-region/h-choosing-a-multi-region-data-shape).
 
@@ -1120,7 +1138,9 @@ flowchart TB
   E2H -->|"Cosmos DB replication"| E2P
 ```
 
-Both regions are busy every day: West Europe is home for `eu-1`, and North Europe is home for `eu-2`. Each tenant's records have exactly **one writer**, so nothing can conflict. If West Europe fails, North Europe promotes (makes active) its copy of `eu-1` and runs both stamps. Both regions are inside the EU, so residency still holds during a failover.
+Both regions are busy every day: West Europe is home for `eu-1`, and North Europe is home for `eu-2`. Each tenant's records have exactly **one writer**, so nothing can conflict. If West Europe fails, North Europe promotes (makes active) its copy of `eu-1` and runs both stamps.
+
+Both regions are inside the EU, so residency still holds during a failover.
 
 > **Aha!** This is the "home region" shape from the System Design chapter, used at the **stamp** level. A stamp is a natural unit for this. You do not need a home for each of 2,600 tenants, only for a few stamps.
 
@@ -1302,7 +1322,9 @@ resource requisitionLists 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/co
 }
 ```
 
-The merge procedure takes **all lines from both sides** by `lineId`. For each line it keeps the version with the higher `rev` (revision number). A removed line is kept as a tombstone (a "deleted" marker), so an old copy on the other side cannot bring it back. *This shows only the outline: the resolver signature follows the Cosmos DB sample. Check it against the current docs and test it with real conflicts.*
+The merge procedure takes **all lines from both sides** by `lineId`. For each line it keeps the version with the higher `rev` (revision number). A removed line is kept as a tombstone (a "deleted" marker), so an old copy on the other side cannot bring it back.
+
+*This shows only the outline: the resolver signature follows the Cosmos DB sample. Check it against the current docs and test it with real conflicts.*
 
 `cosmos/sprocs/mergeRequisitionList.js`
 

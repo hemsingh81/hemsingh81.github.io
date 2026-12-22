@@ -929,7 +929,9 @@ Practise the sums yourself. Open each answer only after you've tried.
 - 41 pods use 1,968 connections.
 - The **42nd pod** (2,016) is the first that cannot get them all.
 
-The service looks fine every day it runs below 42 pods. It fails on the one day it grows: the busiest day. A transaction-mode pooler fixes this. 2,400 client connections can share, for example, 300 server connections if each transaction takes a few milliseconds. The CI budget check would also have failed the build on the day someone set the maximum to 50.
+The service looks fine every day it runs below 42 pods. It fails on the one day it grows: the busiest day. A transaction-mode pooler fixes this. 2,400 client connections can share, for example, 300 server connections if each transaction takes a few milliseconds.
+
+The CI budget check would also have failed the build on the day someone set the maximum to 50.
 
 </details>
 
@@ -954,7 +956,9 @@ That is 960 times fewer. Also, without coalescing, 960 rebuilds slow the databas
 - Eight buckets: 8 × 200 = **1,600 reserves a second**.
 - Time to sell 20,000: 20,000 ÷ 1,600 = **12.5 s**.
 
-Compare one row at 200 a second: 20,000 ÷ 200 = 100 s, with a queue that keeps growing. With 16 buckets you get 3,200 a second and 6.25 s. But this works only if requests arrive no faster than the limit, using a waiting room or an entry rate. If not, every bucket gets its own queue and connections fill up again. Buckets raise the limit. Entry control keeps you under it.
+Compare one row at 200 a second: 20,000 ÷ 200 = 100 s, with a queue that keeps growing. With 16 buckets you get 3,200 a second and 6.25 s. But this works only if requests arrive no faster than the limit, using a waiting room or an entry rate.
+
+If not, every bucket gets its own queue and connections fill up again. Buckets raise the limit. Entry control keeps you under it.
 
 </details>
 
@@ -976,7 +980,9 @@ Transaction mode breaks things that need a lasting session: `SET`/`RESET`, `LIST
 
 <details><summary>Answer</summary>
 
-Changes to one row happen one at a time. Each reserve must wait for the one before it to save and release the lock. The limit is 1 ÷ hold time, so 1 ÷ 0.004 = 250 reserves a second. More CPUs do not change this. Above that, a queue forms, and every waiting request holds a connection. That is how one busy row uses up all the connections.
+Changes to one row happen one at a time. Each reserve must wait for the one before it to save and release the lock. The limit is 1 ÷ hold time, so 1 ÷ 0.004 = 250 reserves a second.
+
+More CPUs do not change this. Above that, a queue forms, and every waiting request holds a connection. That is how one busy row uses up all the connections.
 
 </details>
 
@@ -984,7 +990,9 @@ Changes to one row happen one at a time. Each reserve must wait for the one befo
 
 <details><summary>Answer</summary>
 
-The gate now thinks more units are left than there are, so it lets more people try. Their reserves reach Postgres, where the `CHECK (available >= 0)` rule on the buckets refuses the extra ones. There is no oversell, only wasted tries, and some people hear "sorry, sold out" after the gate said "yes". A job resets the gate from Postgres. Postgres is the record. The gate only filters.
+The gate now thinks more units are left than there are, so it lets more people try. Their reserves reach Postgres, where the `CHECK (available >= 0)` rule on the buckets refuses the extra ones.
+
+There is no oversell, only wasted tries, and some people hear "sorry, sold out" after the gate said "yes". A job resets the gate from Postgres. Postgres is the record. The gate only filters.
 
 </details>
 
@@ -992,7 +1000,9 @@ The gate now thinks more units are left than there are, so it lets more people t
 
 <details><summary>Answer</summary>
 
-Every reader builds a `prod:v4:{id}:p{version}` key that does not exist. So every request misses, and the stampede comes back in a new way. Single-flight and the soft and hard TTLs limit it to one rebuild per key, but 2,400 empty keys at midnight still hurt. Before switching, the job should check that all keys (or at least the busy ones) were written. If not, it should not switch.
+Every reader builds a `prod:v4:{id}:p{version}` key that does not exist. So every request misses, and the stampede comes back in a new way. Single-flight and the soft and hard TTLs limit it to one rebuild per key, but 2,400 empty keys at midnight still hurt.
+
+Before switching, the job should check that all keys (or at least the busy ones) were written. If not, it should not switch.
 
 </details>
 
@@ -1000,7 +1010,9 @@ Every reader builds a `prod:v4:{id}:p{version}` key that does not exist. So ever
 
 <details><summary>Answer</summary>
 
-One row. At 30 tries a second, one row with a 4 ms hold uses 30 ÷ 250 = 12% of its limit. So there is no waiting problem to solve. Sixteen buckets would have 2–3 units each. They would empty unevenly, say "sold out" wrongly and need extra checks. Use buckets only for SKUs with more tries than one row can handle.
+One row. At 30 tries a second, one row with a 4 ms hold uses 30 ÷ 250 = 12% of its limit. So there is no waiting problem to solve.
+
+Sixteen buckets would have 2–3 units each. They would empty unevenly, say "sold out" wrongly and need extra checks. Use buckets only for SKUs with more tries than one row can handle.
 
 </details>
 
@@ -1008,7 +1020,9 @@ One row. At 30 tries a second, one row with a 4 ms hold uses 30 ÷ 250 = 12% of 
 
 <details><summary>Answer</summary>
 
-Keys with versions, prepared early, plus stale-while-revalidate. After a delete, stale-while-revalidate alone has no old copy to show, so the first wave still goes to the database. If the new keys are prepared at 23:50, the new prices are already cached when the pointer switches, so nothing misses. Stale-while-revalidate and single-flight then handle normal expiry. Use both. Versioned keys handle the planned change.
+Keys with versions, prepared early, plus stale-while-revalidate. After a delete, stale-while-revalidate alone has no old copy to show, so the first wave still goes to the database. If the new keys are prepared at 23:50, the new prices are already cached when the pointer switches, so nothing misses.
+
+Stale-while-revalidate and single-flight then handle normal expiry. Use both. Versioned keys handle the planned change.
 
 </details>
 
@@ -1016,7 +1030,9 @@ Keys with versions, prepared early, plus stale-while-revalidate. After a delete,
 
 <details><summary>Answer</summary>
 
-Little's law: L = λW = 30,000 × 0.006 = **180** busy server connections on average. A PgBouncer pool of 300 covers that, with about 67% spare for sudden peaks. If transactions slow to 12 ms under load, the same rate needs 360, which is more than the pool. So plan the pool size for the slow case too.
+Little's law: L = λW = 30,000 × 0.006 = **180** busy server connections on average. A PgBouncer pool of 300 covers that, with about 67% spare for sudden peaks. If transactions slow to 12 ms under load, the same rate needs 360, which is more than the pool.
+
+So plan the pool size for the slow case too.
 
 </details>
 

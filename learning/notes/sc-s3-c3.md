@@ -227,7 +227,9 @@ Fan-out treated every author the same, and nothing limited the work. Five choice
 - timeline writes for inactive followers who would never read them;
 - retries at once, with no waiting and no limit.
 
-**Why it seemed reasonable.** When `FanoutJob` was written, the biggest account had 48,000 followers. Autoscaling had "saved" the backlog in the festival semi-final. The comedian's followers came from a growth job that nobody linked to fan-out cost. In the growth dashboard she was a success story. The fan-out code did not notice her until she posted.
+**Why it seemed reasonable.** When `FanoutJob` was written, the biggest account had 48,000 followers. Autoscaling had "saved" the backlog in the festival semi-final. The comedian's followers came from a growth job that nobody linked to fan-out cost.
+
+In the growth dashboard she was a success story. The fan-out code did not notice her until she posted.
 
 **Who.** The autoscaling change was Kishore's ticket, and Ramesh approved it. No one is blamed. There was no separate pool for each kind of work, no limit on parallel work and no cost estimate per author. Nothing said no.
 
@@ -750,7 +752,9 @@ Here the team debates thresholds, pools and new tools.
 
 **Reasoning and trade-offs:** In push mode, a post costs one write for each timeline. From Phase B, only active followers get one. So active followers measure the cost.
 
-The comedian had 5.0M followers but only 2.6M were active. 2.4M writes went to people who would never read them. Total followers is a number for showing off. Active followers is a number for cost. An old account with 2M followers who are mostly inactive may be cheap to push. A limit on total followers is better only when you cannot work out activity cheaply, for example in a new product with no activity data yet.
+The comedian had 5.0M followers but only 2.6M were active. 2.4M writes went to people who would never read them. Total followers is a number for showing off. Active followers is a number for cost.
+
+An old account with 2M followers who are mostly inactive may be cheap to push. A limit on total followers is better only when you cannot work out activity cheaply, for example in a new product with no activity data yet.
 
 ### Q2. Why separate pools per workload, instead of one bigger pool?
 
@@ -758,7 +762,9 @@ The comedian had 5.0M followers but only 2.6M were active. 2.4M writes went to p
 
 **Reasoning and trade-offs:** With one bigger shared pool, the heavy work just takes more. With 800 connections, the workers would take 800. The real limit was the primary's 32 cores, not the number of connections. So more connections means more competition.
 
-Separate pools are bulkheads. Web, fan-out and notifications each get their own part, and a flood can only use up its own. The cost is tuning several pools and leaving some unused space in each. One pool is right when the kinds of work have the same priority and the same pattern, such as two similar web services.
+Separate pools are bulkheads. Web, fan-out and notifications each get their own part, and a flood can only use up its own. The cost is tuning several pools and leaving some unused space in each.
+
+One pool is right when the kinds of work have the same priority and the same pattern, such as two similar web services.
 
 ### Q3. Why does the 2-second L1 cache worry the Trust and Safety team?
 
@@ -766,7 +772,9 @@ Separate pools are bulkheads. Web, fan-out and notifications each get their own 
 
 **Reasoning and trade-offs:** When a post is removed, people expect it to be gone. A 2 s TTL means some pods could still show it for 2 s. Eight Redis copies mean a removal must clear eight keys.
 
-This is acceptable only because deletes also send a "remove this" message through Redis client-side tracking. So the TTL is only a backup. Gauravi asked for one more rule, and it was adopted that day: removals write a tombstone (a "this is deleted" marker). `feed-svc` checks it for every post, so no cached copy is shown after removal. Longer TTLs are right only for data that never changes, such as image files.
+This is acceptable only because deletes also send a "remove this" message through Redis client-side tracking. So the TTL is only a backup. Gauravi asked for one more rule, and it was adopted that day: removals write a tombstone (a "this is deleted" marker).
+
+`feed-svc` checks it for every post, so no cached copy is shown after removal. Longer TTLs are right only for data that never changes, such as image files.
 
 ### Q4. Why bring in Kafka now? Sidekiq worked for two years.
 
@@ -774,7 +782,9 @@ This is acceptable only because deletes also send a "remove this" message throug
 
 **Reasoning and trade-offs:** Sidekiq is a job queue: one job, one receiver. "A post was created" now has several receivers (fan-out, notifications, search, soon trending), each at its own speed. With jobs, the posting code queues one job per receiver, and grows with every new team.
 
-With a log like Kafka, each group of readers reads, and re-reads, on its own. Using `author_id` as the key keeps each author's events in order. The cost is a cluster to run, the outbox rule and readers that are safe to run twice. Sidekiq is still right for background jobs with one receiver, and `adda-core` keeps using it for those.
+With a log like Kafka, each group of readers reads, and re-reads, on its own. Using `author_id` as the key keeps each author's events in order. The cost is a cluster to run, the outbox rule and readers that are safe to run twice.
+
+Sidekiq is still right for background jobs with one receiver, and `adda-core` keeps using it for those.
 
 ## 7 · The cliffhanger
 
@@ -885,7 +895,9 @@ Money figures belong to the story and are illustrative.
 
 The same idea is told with a wedding caterer serving sweets.
 
-Think of a wedding caterer (the food company). For a party of 50, waiters carry a plate of sweets to every table. That is push: the work happens when serving, and every guest gets a plate without moving. Now a film star's family of 5,000 arrives. The caterer tries to carry 5,000 plates through one kitchen door. The waiters block the door, the normal guests' dinner cannot get out, and the whole wedding goes hungry.
+Think of a wedding caterer (the food company). For a party of 50, waiters carry a plate of sweets to every table. That is push: the work happens when serving, and every guest gets a plate without moving.
+
+Now a film star's family of 5,000 arrives. The caterer tries to carry 5,000 plates through one kitchen door. The waiters block the door, the normal guests' dinner cannot get out, and the whole wedding goes hungry.
 
 The fix is a sweet counter for the star's family: one tray, and guests walk up and take what they want. That is pull. Everyone else still gets table service. Each guest's dinner is their table plate plus what they collected at the counter. That is hybrid.
 
@@ -953,7 +965,11 @@ The ratio is 2,500 to 1. OFFSET makes each batch walk again over everything befo
 
 <details><summary>Answer</summary>
 
-PgBouncer serves waiting clients mostly in the order they arrive. There are far more fan-out threads than web requests: about 2,400 against 80. So almost every free connection goes to a fan-out thread, which keeps it for 1.25 s. Web requests wait behind about 1,870 clients. The oldest has waited 14 s. So nearly every web request that needs the database goes over its 1 s limit. Web got 7 connections but needed 80: about nine in ten failed.
+PgBouncer serves waiting clients mostly in the order they arrive. There are far more fan-out threads than web requests: about 2,400 against 80. So almost every free connection goes to a fan-out thread, which keeps it for 1.25 s.
+
+Web requests wait behind about 1,870 clients. The oldest has waited 14 s. So nearly every web request that needs the database goes over its 1 s limit.
+
+Web got 7 connections but needed 80: about nine in ten failed.
 
 With a separate pool, size web for its own peak plus some spare: about 80 normally, perhaps 100 for jumps. Fan-out then gets a small pool on a replica (40 in Phase A), so its floods can only hurt itself.
 
@@ -965,7 +981,9 @@ With a separate pool, size web for its own peak plus some spare: about 80 normal
 
 Per list: 0.3 ms to read plus 0.1 ms to combine = 0.4 ms. For 8 lists: 8 × 0.4 = **3.2 ms** of extra work per feed request. With a pipeline, the added delay is close to one network round trip, but Redis still does all 8 reads.
 
-At 28,000 feed requests per second, all from users with 8 Sitaras: 8 × 28,000 = **224,000** extra Redis reads per second. That is real, but it is spread across shards by author. It also replaces timeline writes that would be millions for each Sitara post. The average user follows 6, so the real figure is about 168,000.
+At 28,000 feed requests per second, all from users with 8 Sitaras: 8 × 28,000 = **224,000** extra Redis reads per second. That is real, but it is spread across shards by author. It also replaces timeline writes that would be millions for each Sitara post.
+
+The average user follows 6, so the real figure is about 168,000.
 
 </details>
 
@@ -975,7 +993,9 @@ At 28,000 feed requests per second, all from users with 8 Sitaras: 8 × 28,000 =
 
 <details><summary>Answer</summary>
 
-One pool for each pair of user and database. Web and fan-out both connected as `adda` to `sangam`, so they shared 300 server connections. The 2,400 worker threads filled the pool and the queue in front of it. Web requests, which normally need about 80, waited behind them past their 1 s limit. A separate user for each kind of work gives each one its own pool.
+One pool for each pair of user and database. Web and fan-out both connected as `adda` to `sangam`, so they shared 300 server connections. The 2,400 worker threads filled the pool and the queue in front of it.
+
+Web requests, which normally need about 80, waited behind them past their 1 s limit. A separate user for each kind of work gives each one its own pool.
 
 </details>
 
@@ -983,7 +1003,9 @@ One pool for each pair of user and database. Web and fan-out both connected as `
 
 <details><summary>Answer</summary>
 
-In Redis Cluster, if a key has a hash tag in braces, only the text inside the braces is used to pick one of 16,384 slots. Both keys use just `9182736455`, so they share a slot and a shard. `post:{9182736455}:r3` still has the same hash tag, so all eight copies went to the same slot. With the copy number inside the braces, `post:{9182736455:r3}`, the fingerprint changes and the copies spread out.
+In Redis Cluster, if a key has a hash tag in braces, only the text inside the braces is used to pick one of 16,384 slots. Both keys use just `9182736455`, so they share a slot and a shard.
+
+`post:{9182736455}:r3` still has the same hash tag, so all eight copies went to the same slot. With the copy number inside the braces, `post:{9182736455:r3}`, the fingerprint changes and the copies spread out.
 
 </details>
 
@@ -999,7 +1021,9 @@ The post goes only to `celeb:{author_id}`. A follower whose `sitara_following` s
 
 <details><summary>Answer</summary>
 
-Batches then cost about 0.5 ms, not up to 2.5 s, so timeouts and retries become rare. But instant retries are still a hidden risk. If the database slows for another reason, jobs retry at once, all together, and add load when it is weakest. A limit on retries, with backoff and jitter, removes that loop. So Phase A changed both.
+Batches then cost about 0.5 ms, not up to 2.5 s, so timeouts and retries become rare. But instant retries are still a hidden risk. If the database slows for another reason, jobs retry at once, all together, and add load when it is weakest.
+
+A limit on retries, with backoff and jitter, removes that loop. So Phase A changed both.
 
 </details>
 
@@ -1007,7 +1031,9 @@ Batches then cost about 0.5 ms, not up to 2.5 s, so timeouts and retries become 
 
 <details><summary>Answer</summary>
 
-Active followers. The cost of a push post is the number of timelines written. Phase B writes only to active followers, so they measure the real cost. The comedian had 5.0M followers but 2.6M active. 2.4M writes went to people who would not read them. Total followers is a number for showing off. Use it only when you have no activity data, or it costs too much to work out.
+Active followers. The cost of a push post is the number of timelines written. Phase B writes only to active followers, so they measure the real cost.
+
+The comedian had 5.0M followers but 2.6M active. 2.4M writes went to people who would not read them. Total followers is a number for showing off. Use it only when you have no activity data, or it costs too much to work out.
 
 </details>
 
@@ -1015,7 +1041,9 @@ Active followers. The cost of a push post is the number of timelines written. Ph
 
 <details><summary>Answer</summary>
 
-Separate pools. A bigger shared pool lets the heavy work take even more. The true limit was the primary's CPU, not the number of connections, so more connections would mean more competition. Separate pools are bulkheads: each kind of work can only use up its own share. One pool is fine only when the work has the same priority and a similar pattern.
+Separate pools. A bigger shared pool lets the heavy work take even more. The true limit was the primary's CPU, not the number of connections, so more connections would mean more competition.
+
+Separate pools are bulkheads: each kind of work can only use up its own share. One pool is fine only when the work has the same priority and a similar pattern.
 
 </details>
 

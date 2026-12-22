@@ -60,7 +60,9 @@ Meghna Joshi had worked at QuickCart for exactly eleven working days when the re
 
 "Customers who bought this 4K monitor also bought… a garden hose, a baby monitor and forty-seven HDMI cables?" Naina Oberoi read the support ticket aloud in the war room (the incident meeting room). Then she turned her laptop, so everyone could see the product page. "That is on the homepage. In the EU. Right now."
 
-The **Recommendations** service looked simple. It listened to `OrderPlaced`, `ProductViewed` and `InventoryChanged` events on Service Bus topics. A small projector (code that builds a view from events) turned them into a read model. This was a Cosmos DB container of "people who bought X also bought Y" scores. Four days earlier, a code cleanup had swapped two inputs of the score function. So quantity and price were multiplied in the wrong place. Every order since Monday had damaged the scores.
+The **Recommendations** service looked simple. It listened to `OrderPlaced`, `ProductViewed` and `InventoryChanged` events on Service Bus topics. A small projector (code that builds a view from events) turned them into a read model.
+
+This was a Cosmos DB container of "people who bought X also bought Y" scores. Four days earlier, a code cleanup had swapped two inputs of the score function. So quantity and price were multiplied in the wrong place. Every order since Monday had damaged the scores.
 
 Tarun Bhatia found the bug in nine minutes. The fix was one line.
 
@@ -86,7 +88,9 @@ At the retro (the review meeting), Meghna drew two pictures on the whiteboard. O
 
 Naina looked at the two pictures for a long moment. "Fine. We add a log. But I want to understand what we are buying. I also want to know what will wake Chetan at 3 AM because of it."
 
-Three weeks later, the new projector caused the first 3 AM alert. Under load, its batches of recommendation updates took longer than five minutes. The log then decided the worker was dead and took its partitions away in the middle of work. Then it gave them back, and took them away again. All night, the speed graph looked like the teeth of a saw. This problem has a name, **the rebalance loop**, and it is explained below.
+Three weeks later, the new projector caused the first 3 AM alert. Under load, its batches of recommendation updates took longer than five minutes. The log then decided the worker was dead and took its partitions away in the middle of work.
+
+Then it gave them back, and took them away again. All night, the speed graph looked like the teeth of a saw. This problem has a name, **the rebalance loop**, and it is explained below.
 
 Here is the whole incident and what came after it:
 
@@ -171,7 +175,9 @@ Three limits also follow, because **a log is a file**, and files do not work on 
 
 Nobody forgot these features. They do not fit with "a file that you add to". Remember both lists, and most Kafka design decisions become clear.
 
-**An everyday example:** a library has a reading-room copy and a lending copy of a book. The reading-room copy stays on the shelf, and anyone can read it as often as they like (a log). The lending copy goes home with one person, and the next person waits or gets nothing (a queue). Nobody expects the reading-room copy to remind them to return it.
+**An everyday example:** a library has a reading-room copy and a lending copy of a book. The reading-room copy stays on the shelf, and anyone can read it as often as they like (a log).
+
+The lending copy goes home with one person, and the next person waits or gets nothing (a queue). Nobody expects the reading-room copy to remind them to return it.
 
 > **Boundary check:** Fan-out is almost free for **storage**, but not for **network**. If ten consumer groups read the full clickstream, the data leaves the brokers ten times. On Event Hubs this counts as outgoing data against your throughput or processing units. On Kafka that you host, it is network load on the brokers.
 
@@ -197,7 +203,9 @@ Two rules hold everything up:
 1. **Inside one partition, order is strict.** Line 5 is always after line 4.
 2. **Between partitions, there is no order at all.** Line 10 of volume 3 and line 10 of volume 7 have no connection.
 
-So how do you keep all events for **order QC-20417** in order? You give each message a **key**, `QC-20417`. Kafka uses a hash (a number made from the key) to choose a partition. The same key always goes to the same partition. The same partition keeps strict order. So you get **order for each order ID for free**, and different orders still spread over all partitions, so they are processed in parallel.
+So how do you keep all events for **order QC-20417** in order? You give each message a **key**, `QC-20417`. Kafka uses a hash (a number made from the key) to choose a partition.
+
+The same key always goes to the same partition. The same partition keeps strict order. So you get **order for each order ID for free**, and different orders still spread over all partitions, so they are processed in parallel.
 
 > **Aha!** Order and parallel work do not fight in Kafka, if you choose the *smallest* thing that needs order. Use `orderId` as the key. Then a million orders spread over 120 partitions, and each order's events stay in sequence. If you use `"all"` as the key, everything goes through one single lane.
 
@@ -270,7 +278,9 @@ flowchart TB
 
 There are two groups, one copy of the data and two separate sets of bookmarks. Payments can read live while Recommendations replays last week.
 
-**An everyday example:** A wedding planner keeps the main guest list, and two helpers copy every change into their own notebooks. If the planner loses her phone, a helper whose notebook is **up to date** takes over. A helper who stopped copying an hour ago may not take over, or some guests would disappear. The up-to-date helpers are the ISR.
+**An everyday example:** A wedding planner keeps the main guest list, and two helpers copy every change into their own notebooks. If the planner loses her phone, a helper whose notebook is **up to date** takes over.
+
+A helper who stopped copying an hour ago may not take over, or some guests would disappear. The up-to-date helpers are the ISR.
 
 > **Boundary check:** Copies protect you from losing a **broker**, not from bad **data**. A producer bug that writes nonsense, or a poison record (one that always fails), is copied to all three replicas within milliseconds. Replication is not a backup. Use retention, Capture and the outbox to recover.
 
@@ -380,7 +390,9 @@ Then **wait for the delivery report**. A message that is still in the producer's
 
 **An everyday example:** one postman runs to the post box with each letter. Another waits five minutes to fill his bag. The second delivers many more letters in a day, and each letter is a few minutes later. `linger.ms` is those few minutes, but in milliseconds.
 
-**Example: clickstream at 8,000 events a second** (illustrative). With `linger.ms=0`, the producer sends as soon as it can. So each request has only a few records, and the brokers handle thousands of small requests a second. With `linger.ms=5`, each request has batches of many records per partition. Compression also works much better on a full batch of similar JSON. The events are the same, the requests are far fewer, and the delay is about 5 ms more on a stream that nobody reads live.
+**Example: clickstream at 8,000 events a second** (illustrative). With `linger.ms=0`, the producer sends as soon as it can. So each request has only a few records, and the brokers handle thousands of small requests a second.
+
+With `linger.ms=5`, each request has batches of many records per partition. Compression also works much better on a full batch of similar JSON. The events are the same, the requests are far fewer, and the delay is about 5 ms more on a stream that nobody reads live.
 
 > **Boundary check:** Idempotence works for one producer **session**. A restarted process gets a new producer ID, so the broker cannot know that it already accepted a record from the old one. Duplicates across restarts are your application's problem. That is why the outbox relay sends a `message-id` header.
 
@@ -488,7 +500,9 @@ sequenceDiagram
   G->>C: revoked again
 ```
 
-The fix is **`max.poll.interval.ms`** (set it above the realistic worst case) and **`max.poll.records`** (make each batch smaller). It is **not** `session.timeout.ms`, which almost everyone tries first. Heartbeats are fine; your processing is slow. If the work really is long (minutes per item), it is probably a **job-queue** load. It belongs on Service Bus or RabbitMQ, not on the log.
+The fix is **`max.poll.interval.ms`** (set it above the realistic worst case) and **`max.poll.records`** (make each batch smaller). It is **not** `session.timeout.ms`, which almost everyone tries first. Heartbeats are fine; your processing is slow.
+
+If the work really is long (minutes per item), it is probably a **job-queue** load. It belongs on Service Bus or RabbitMQ, not on the log.
 
 > **Boundary check:** Cooperative rebalancing makes the pause smaller but does not remove it: the partitions that move still stop for a short time. Static membership has the opposite problem. A pod that **crashes** keeps its partitions reserved until `session.timeout.ms` ends. So nobody reads those partitions for up to that long.
 
@@ -600,7 +614,9 @@ Two production rules make replay safe:
 
 ### Partition count — the number you can't take back
 
-You can **increase** the number of partitions of a topic. You can **never reduce** it. Increasing it has a bad side effect. The partition is chosen by `hash(key) % partitions`, so **changing the number of partitions moves keys**. Events of one order that were in partition 7 may now go to partition 93. Then two consumers can process them at the same time, in the wrong order.
+You can **increase** the number of partitions of a topic. You can **never reduce** it. Increasing it has a bad side effect.
+
+The partition is chosen by `hash(key) % partitions`, so **changing the number of partitions moves keys**. Events of one order that were in partition 7 may now go to partition 93. Then two consumers can process them at the same time, in the wrong order.
 
 Here is what changing the number does to one order:
 
@@ -633,7 +649,9 @@ partitions = ceil(peak_msgs_per_sec
 
 The ×2 gives spare room. QuickCart's clickstream is about 100,000 events/sec at the Black Friday peak, and one consumer handles \~2,000/sec. That is 50 consumers, so 100+ partitions. Choose a number that divides easily (**120**), so consumers get equal shares.
 
-Also watch for **skew** (uneven load). One key may be much bigger than the others: a huge business customer, a `null` key that always goes to the same place, or a fixed value like `"EU"`. Then one partition does all the work and the others do nothing. More consumers change nothing. To fix it, use the *real* unit of order as the key (usually the order, not the customer), or split the hot key into smaller parts.
+Also watch for **skew** (uneven load). One key may be much bigger than the others: a huge business customer, a `null` key that always goes to the same place, or a fixed value like `"EU"`.
+
+Then one partition does all the work and the others do nothing. More consumers change nothing. To fix it, use the *real* unit of order as the key (usually the order, not the customer), or split the hot key into smaller parts.
 
 > **Boundary check:** More partitions are not free. Each one means open files and copy work on the brokers, and more leader elections when a broker fails. On Event Hubs, your tier limits the number. "Size for peak × 2" is a limit for one stream, not a habit for every topic.
 
@@ -652,7 +670,9 @@ Also watch for **skew** (uneven load). One key may be much bigger than the other
 
 ### Share groups — "Queues for Kafka"
 
-In the past, only **one** consumer in a group owned a Kafka partition. This makes Kafka awkward for job queues. You cannot have 200 workers on a topic with 12 partitions, and one slow message blocks everything behind it in that partition. **Share groups** (KIP-932, called "Queues for Kafka") let many consumers read the **same** partition together. Each record is confirmed or delivered again on its own. This is much more like a queue.
+In the past, only **one** consumer in a group owned a Kafka partition. This makes Kafka awkward for job queues. You cannot have 200 workers on a topic with 12 partitions, and one slow message blocks everything behind it in that partition.
+
+**Share groups** (KIP-932, called "Queues for Kafka") let many consumers read the **same** partition together. Each record is confirmed or delivered again on its own. This is much more like a queue.
 
 It is new. It arrived as early access in Kafka 4.0 and has improved since then. Before you use it in production, **check how mature it is in your Kafka version, and if your managed provider (Event Hubs, Confluent) supports it.** For now, the honest default is still: queue work goes to a queue.
 
@@ -788,7 +808,9 @@ quadrantChart
 | All of the Kafka tools (Connect, Streams, Flink, ksqlDB) on Azure | **Confluent Cloud** or Strimzi on AKS | More than Event Hubs offers |
 | Azure-native, very little operations work, Kafka clients already written | **Event Hubs** | Change a connection string, not your code |
 
-**The decision rule:** *If the question is "who else needs to know that this happened, now and later?", use a log. If the question is "who will do this job, exactly once, with retries?", use a queue.* QuickCart uses both. **Event Hubs** holds clickstream, inventory and order **events**. **Service Bus** carries commands like `CapturePayment` and `GenerateInvoice`.
+**The decision rule:** *If the question is "who else needs to know that this happened, now and later?", use a log. If the question is "who will do this job, exactly once, with retries?", use a queue.* QuickCart uses both.
+
+**Event Hubs** holds clickstream, inventory and order **events**. **Service Bus** carries commands like `CapturePayment` and `GenerateInvoice`.
 
 > **Mini-challenge:** Place each job: (a) `GenerateInvoice`, a PDF job of 40 seconds for each order. (b) `PriceChanged`, which 12 services keep in cache and new services must load from the start. (c) Change data capture from the orders database.
 >
@@ -1372,7 +1394,9 @@ offsets.retention.minutes: 20160        # 14 days — K5
 group.initial.rebalance.delay.ms: 3000  # let a rolling deploy settle
 ```
 
-Also use three KRaft controllers, brokers spread over availability zones (rack awareness), a **PodDisruptionBudget** (a limit on pods stopped at once), and a JVM heap (Java memory) of only \~20–25% of the container memory. Kafka wants the **page cache** (file cache of the operating system), not a huge heap. A 6 GB heap in a 32 GB container is right; 24 GB will make it very slow.
+Also use three KRaft controllers, brokers spread over availability zones (rack awareness), a **PodDisruptionBudget** (a limit on pods stopped at once), and a JVM heap (Java memory) of only \~20–25% of the container memory. Kafka wants the **page cache** (file cache of the operating system), not a huge heap.
+
+A 6 GB heap in a 32 GB container is right; 24 GB will make it very slow.
 
 The layout that you host looks like this:
 

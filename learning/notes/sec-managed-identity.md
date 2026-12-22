@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A **secret** is a string that gives power to whoever holds it. It does not care who you are, where you are or why you want it. It can be copied, pasted, logged, committed, screenshotted and emailed. Every copy is as powerful as the first one. That is why secrets leak, and why "be more careful" never fixes the problem.
+A **secret** is a string that gives power to whoever holds it. It does not care who you are, where you are or why you want it. It can be copied, pasted, logged, committed, screenshotted and emailed.
+
+Every copy is as powerful as the first one. That is why secrets leak, and why "be more careful" never fixes the problem.
 
 The fix is a change of design. Try these in this order:
 
@@ -227,7 +229,9 @@ What a managed identity is **not**:
 
 <details><summary>Answer</summary>
 
-Less than you would like, but yes. The attacker can ask for tokens and use every role of `id-settlement-prod`, for as long as their code keeps running there. They cannot take a credential away and keep using it after you remove them. They cannot use it from their own machine. There is nothing to copy, and tokens are short-lived. Narrow roles and private networking limit what they can reach in the meantime.
+Less than you would like, but yes. The attacker can ask for tokens and use every role of `id-settlement-prod`, for as long as their code keeps running there. They cannot take a credential away and keep using it after you remove them.
+
+They cannot use it from their own machine. There is nothing to copy, and tokens are short-lived. Narrow roles and private networking limit what they can reach in the meantime.
 
 </details>
 
@@ -293,7 +297,9 @@ Suppose a platform rebuild deletes and recreates the settlement Function app fro
 
 **The everyday analogy:** a hotel room phone with a button marked "Reception". It works only from inside the room. Reception asks "which room is this?" before answering. Nobody outside the hotel can dial it. That is exactly why an attacker wants to trick a guest's phone into making the call.
 
-On a virtual machine (and VM scale sets), the token comes from the **Azure Instance Metadata Service (IMDS)**. It is a REST endpoint at the link-local address (reachable only from that machine) **`169.254.169.254`**. It cannot be routed, so only code running *on that VM* can reach it. The platform catches the request on the host and asks Entra for a token for the VM's identity.
+On a virtual machine (and VM scale sets), the token comes from the **Azure Instance Metadata Service (IMDS)**. It is a REST endpoint at the link-local address (reachable only from that machine) **`169.254.169.254`**. It cannot be routed, so only code running *on that VM* can reach it.
+
+The platform catches the request on the host and asks Entra for a token for the VM's identity.
 
 ```mermaid
 sequenceDiagram
@@ -361,7 +367,9 @@ Fix the fetcher instead:
 
 **In plain English:** on App Service, Functions and Container Apps the idea is the same as IMDS. Only the address is different. The platform gives your app a private local URL and a special header that works like a password. Your SDK uses both to fetch tokens.
 
-Platform-as-a-service hosts do not let your code reach IMDS. Instead, the platform puts two environment variables into the app: **`IDENTITY_ENDPOINT`** (a local URL) and **`IDENTITY_HEADER`** (a value for this instance that must be sent back as a header). The header does the same anti-SSRF job as `Metadata: true`. Shape only — the variable names, the header name and the supported API version are documented per service; check the current docs.
+Platform-as-a-service hosts do not let your code reach IMDS. Instead, the platform puts two environment variables into the app: **`IDENTITY_ENDPOINT`** (a local URL) and **`IDENTITY_HEADER`** (a value for this instance that must be sent back as a header).
+
+The header does the same anti-SSRF job as `Metadata: true`. Shape only — the variable names, the header name and the supported API version are documented per service; check the current docs.
 
 ```mermaid
 sequenceDiagram
@@ -452,7 +460,9 @@ It is very good for local development. The same code runs on your laptop (using 
 2. **Delay and noise.** Trying credentials that are not there slows start-up and fills logs with confusing lines, especially when the managed identity endpoint is slow on cold start.
 3. **Hard to audit.** "How does this service sign in?" should have one answer you can read in the code.
 
-VaultPay's rule: **production code uses an explicit `ManagedIdentityCredential` with the client ID of the user-assigned identity**. Local development uses `AzureCliCredential` or `VisualStudioCredential`. The choice is made once, at start-up, by environment. Newer versions of `Azure.Identity` also let you limit `DefaultAzureCredential` to some types with an environment variable (`AZURE_TOKEN_CREDENTIALS`); check the current docs if you prefer that way. The code is in the implementation section.
+VaultPay's rule: **production code uses an explicit `ManagedIdentityCredential` with the client ID of the user-assigned identity**. Local development uses `AzureCliCredential` or `VisualStudioCredential`. The choice is made once, at start-up, by environment.
+
+Newer versions of `Azure.Identity` also let you limit `DefaultAzureCredential` to some types with an environment variable (`AZURE_TOKEN_CREDENTIALS`); check the current docs if you prefer that way. The code is in the implementation section.
 
 #### Worked example: the leftover secret
 
@@ -473,7 +483,9 @@ With `ManagedIdentityCredential`, the app would have ignored the old variables. 
 
 <details><summary>Answer</summary>
 
-Find which credential actually won in each environment. Staging may have had an old environment variable or a different identity attached. So the chain picked a principal with Key Vault access. Production picked the managed identity, which lacks the role. `Azure.Identity` logs which credential worked when you turn on its logging. Then set the credential explicitly, so both environments behave the same way.
+Find which credential actually won in each environment. Staging may have had an old environment variable or a different identity attached. So the chain picked a principal with Key Vault access.
+
+Production picked the managed identity, which lacks the role. `Azure.Identity` logs which credential worked when you turn on its logging. Then set the credential explicitly, so both environments behave the same way.
 
 </details>
 
@@ -539,7 +551,9 @@ There are three separate controls, and each one is enough alone. "We changed the
 
 <details><summary>Answer</summary>
 
-No. The code no longer uses the key, but the key still works for anyone who has it. That includes whoever copied it from any of the five places it was kept. The finding closes when shared key access is off, and Azure Policy stops it being turned on again. It does not close when the code changes.
+No. The code no longer uses the key, but the key still works for anyone who has it. That includes whoever copied it from any of the five places it was kept.
+
+The finding closes when shared key access is off, and Azure Policy stops it being turned on again. It does not close when the code changes.
 
 </details>
 
@@ -547,7 +561,9 @@ No. The code no longer uses the key, but the key still works for anyone who has 
 
 ### Workload identity federation: trust a token from somewhere else
 
-Managed identities work only for code running *on Azure compute that supports them*. These cannot ask IMDS for a token: a GitHub Actions runner, an Azure Pipelines agent, a Kubernetes pod, or a job in another cloud. The old answer was a **service principal with a client secret** stored in the CI system. That is where 14 of VaultPay's 140 secrets came from.
+Managed identities work only for code running *on Azure compute that supports them*. These cannot ask IMDS for a token: a GitHub Actions runner, an Azure Pipelines agent, a Kubernetes pod, or a job in another cloud.
+
+The old answer was a **service principal with a client secret** stored in the CI system. That is where 14 of VaultPay's 140 secrets came from.
 
 **Workload identity federation** replaces the stored secret with **trust in another identity provider's short-lived token**. The outside platform (GitHub, Azure DevOps, the Kubernetes cluster) already issues signed OIDC tokens that say who the workload is.
 
@@ -557,7 +573,9 @@ The workload then gives its platform token to Entra as a **client assertion** (p
 
 An analogy: you do not give the courier a copy of your office key (a secret). Instead you tell your receptionist: "today, let in anyone wearing a badge from *this* courier company, with *this* name on it". The courier company gives out new badges each morning. You have nothing to store, rotate or leak.
 
-The courier picture has a limit. Your receptionist can look at a badge and see a fake. Entra can only compare text. If the rule says "any badge from this company", it lets in every badge from that company. That includes one given to a stranger's job in a fork (a copy of your repository). How exact the subject is decides all the security.
+The courier picture has a limit. Your receptionist can look at a badge and see a fake. Entra can only compare text.
+
+If the rule says "any badge from this company", it lets in every badge from that company. That includes one given to a stranger's job in a fork (a copy of your repository). How exact the subject is decides all the security.
 
 A federated credential has three matching fields:
 
@@ -623,9 +641,13 @@ The design rules for VaultPay's pipelines:
 
 #### Azure Pipelines
 
-Azure DevOps supports **workload identity federation for Azure Resource Manager service connections**. The service connection's identity is an app registration or a user-assigned managed identity. It gets a federated credential. The issuer is Azure DevOps's token issuer for your organisation, and the subject names the service connection. Shape only — the issuer and subject look like `https://vstoken.dev.azure.com/{organization-id}` and `sc://{organization}/{project}/{service-connection-name}`; check the current docs.
+Azure DevOps supports **workload identity federation for Azure Resource Manager service connections**. The service connection's identity is an app registration or a user-assigned managed identity. It gets a federated credential.
 
-Azure DevOps can **convert** existing secret-based service connections to federation in place. That is how VaultPay removed eight of its fourteen pipeline secrets in one afternoon. Conversion changes the credential, not the permissions. A service connection with Contributor on a subscription still has it afterwards. Aniket's team reviewed each connection's role assignments in the same change.
+The issuer is Azure DevOps's token issuer for your organisation, and the subject names the service connection. Shape only — the issuer and subject look like `https://vstoken.dev.azure.com/{organization-id}` and `sc://{organization}/{project}/{service-connection-name}`; check the current docs.
+
+Azure DevOps can **convert** existing secret-based service connections to federation in place. That is how VaultPay removed eight of its fourteen pipeline secrets in one afternoon. Conversion changes the credential, not the permissions.
+
+A service connection with Contributor on a subscription still has it afterwards. Aniket's team reviewed each connection's role assignments in the same change.
 
 Protect federated service connections as carefully as you protected secrets. Whoever can *use* the service connection can act as its identity. So:
 
@@ -678,7 +700,9 @@ On AKS, "who may create pods in the `settlement` namespace" is now an Azure secu
 
 #### Cross-tenant without secrets
 
-Managed identities can also be used as **federated credentials on an app registration** (GA since May 2025). This solves a common SaaS problem. VaultPay's reconciliation service runs with a managed identity in VaultPay's tenant. It needs to call an API in a large customer's tenant through a multi-tenant app. Before, that app needed a client secret or certificate. Now the managed identity's token is the proof, and there is no secret anywhere. Check the current docs for the exact setup steps.
+Managed identities can also be used as **federated credentials on an app registration** (GA since May 2025). This solves a common SaaS problem. VaultPay's reconciliation service runs with a managed identity in VaultPay's tenant.
+
+It needs to call an API in a large customer's tenant through a multi-tenant app. Before, that app needed a client secret or certificate. Now the managed identity's token is the proof, and there is no secret anywhere. Check the current docs for the exact setup steps.
 
 > **Boundary check:** federation across tenants removes VaultPay's secret, not the customer's control. The customer's admin still consents to the multi-tenant app in their tenant. They decide what it may reach there, and they can turn it off at any time. Design the reconciliation job to fail clearly when that happens.
 
@@ -784,11 +808,15 @@ The **two-credential pattern** matters here. Suppose the vendor allows two activ
 
 <details><summary>Answer</summary>
 
-Rotation becomes a short, planned outage. Create the new key (this cancels the old one), store it, and wait for every instance to refresh. Make the cache shorter before the window. Schedule it for low traffic, and have a rollback plan (a way back). Tell Mukund it is a vendor risk for the risk register. Also ask the processor to support two keys, because the one-key design is theirs, not VaultPay's.
+Rotation becomes a short, planned outage. Create the new key (this cancels the old one), store it, and wait for every instance to refresh. Make the cache shorter before the window.
+
+Schedule it for low traffic, and have a rollback plan (a way back). Tell Mukund it is a vendor risk for the risk register. Also ask the processor to support two keys, because the one-key design is theirs, not VaultPay's.
 
 </details>
 
-Apps should **read secrets by name without a version** (to get the latest), and **cache them for a short time** (minutes). Or use the Key Vault configuration provider with reload. Never copy a secret into an app setting at deploy time. That is a second copy with no rotation. App Service and Functions support **Key Vault references** in app settings. They are read at run time through the app's managed identity.
+Apps should **read secrets by name without a version** (to get the latest), and **cache them for a short time** (minutes). Or use the Key Vault configuration provider with reload. Never copy a secret into an app setting at deploy time.
+
+That is a second copy with no rotation. App Service and Functions support **Key Vault references** in app settings. They are read at run time through the app's managed identity.
 
 #### Network and monitoring
 

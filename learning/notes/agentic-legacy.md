@@ -307,7 +307,9 @@ The cheapest legacy bug is the one you never write, because you understood the c
 4. **A glossary of business terms.** "EOD", "ADB" (average daily balance), "waiver threshold", "day-count convention", "X9 product". This is the most valuable document of all. Every later prompt needs it, and no code file contains it.
 5. **Quirks and open questions.** Everything that looks odd, with its file and line, and the role of the person who may know.
 
-The work happens in **plan mode**. This is Claude Code's read-only mode. In plan mode, Claude can read, search and suggest. It cannot edit files or run commands that change anything. You turn it on with Shift+Tab in an interactive session, or with `--permission-mode plan` on the command line. For understanding old code, it is exactly right: only looking, no touching.
+The work happens in **plan mode**. This is Claude Code's read-only mode. In plan mode, Claude can read, search and suggest.
+
+It cannot edit files or run commands that change anything. You turn it on with Shift+Tab in an interactive session, or with `--permission-mode plan` on the command line. For understanding old code, it is exactly right: only looking, no touching.
 
 This is how Hemant ran the first "explain this module" session on `ApexCore.Fees`:
 
@@ -413,7 +415,9 @@ A very similar idea is the **golden master** (also called approval testing):
 2. Save all the outputs to an "approved" file.
 3. Fail any later run whose outputs are different.
 
-That may sound wrong. You are recording bugs on purpose! But during a migration, that is exactly what you want. A characterisation test turns "did anything change?" from an opinion into a clear pass or fail. And it gives the agent the one thing that old code did not have: **a check that can say no.**
+That may sound wrong. You are recording bugs on purpose! But during a migration, that is exactly what you want.
+
+A characterisation test turns "did anything change?" from an opinion into a clear pass or fail. And it gives the agent the one thing that old code did not have: **a check that can say no.**
 
 **The everyday analogy:** before a moving company packs your house, they photograph every room and note every scratch on the furniture. The scratches are not good. The point is that nobody can argue later about what changed during the move.
 
@@ -525,7 +529,9 @@ Agents make the strangler fig *faster*, but they do not change its most importan
 
 > 🔗 **Deep dive:** the pattern itself, its limits and other choices for code that you cannot intercept are in [Design Patterns · Strangler fig](#dp-strangler-acl/h-pattern-strangler-fig). There is also the comparison table [strangler fig vs branch by abstraction vs anti-corruption layer](#dp-cheatsheet/h-strangler-fig-vs-branch-by-abstraction-vs-anti-corruption-layer). Here we only cover what agents change about it.
 
-**Which version of .NET should you move to?** Choose the current long-term support (LTS) release. At the time of writing, that is .NET 10. .NET 8 was the LTS that many teams moved to first. Its support ended in November 2026. Always check Microsoft's .NET support policy page before you choose a version for a large programme.
+**Which version of .NET should you move to?** Choose the current long-term support (LTS) release. At the time of writing, that is .NET 10. .NET 8 was the LTS that many teams moved to first.
+
+Its support ended in November 2026. Always check Microsoft's .NET support policy page before you choose a version for a large programme.
 
 For each seam, Hemant's team does the same seven steps:
 
@@ -563,7 +569,9 @@ flowchart LR
 | Statement rendering (making statement documents) | No | Medium: templates, fonts, PDFs | Hard: you must compare how pages look | Later |
 | Interest accrual (adding up interest) | Yes | Very high: the COBOL batch owns it | Only through parallel runs | Not in this programme |
 
-**Microsoft's own tools help too.** For ASP.NET apps there are the System.Web adapters, for moving step by step. CoreWCF is a community-supported project for running WCF-style services on modern .NET. Microsoft's upgrade tools have been changing quickly (the .NET Upgrade Assistant and the tools that replace it). Check the current Microsoft Learn porting guidance before you choose. Agents work well with these tools: the tool does the automatic conversion, and the agent handles the remaining build errors and unusual cases.
+**Microsoft's own tools help too.** For ASP.NET apps there are the System.Web adapters, for moving step by step. CoreWCF is a community-supported project for running WCF-style services on modern .NET. Microsoft's upgrade tools have been changing quickly (the .NET Upgrade Assistant and the tools that replace it).
+
+Check the current Microsoft Learn porting guidance before you choose. Agents work well with these tools: the tool does the automatic conversion, and the agent handles the remaining build errors and unusual cases.
 
 > **Enterprise tip:** a difference between the `net48` and `net10.0` outputs is useful, not a failure. Each one is a change in behaviour that a test found before a customer did. Common causes are:
 >
@@ -603,7 +611,9 @@ Route by a fixed account key. Then any difference stays the same for that custom
 
 ### Step 4: COBOL batch, where agents explain and humans change
 
-ApexBank's mainframe never talks to an agent. The mainframe team already exports the COBOL source, copybooks and JCL into a read-only copy (a mirror repo) in Azure Repos. Claude reads that copy. Compiling, test jobs and production changes stay on the mainframe, with the team's existing tools and change process. This chapter makes no claims about mainframe tools, and your agents should not either.
+ApexBank's mainframe never talks to an agent. The mainframe team already exports the COBOL source, copybooks and JCL into a read-only copy (a mirror repo) in Azure Repos. Claude reads that copy.
+
+Compiling, test jobs and production changes stay on the mainframe, with the team's existing tools and change process. This chapter makes no claims about mainframe tools, and your agents should not either.
 
 **In plain English:** the agent reads a copy of the mainframe code and explains it to people. It never changes the real system. The mainframe has its own experts, tools and change process. Also, it is easy to get COBOL's maths slightly wrong.
 
@@ -1803,9 +1813,17 @@ This story shows why a claim of "nobody calls this code" needs a person to check
 > [!WARNING]
 > Don't delete code only because an agent found no callers. Ask someone who knows the system to confirm it.
 
-**The "dead" code that was not dead.** An explorer reported that `QuarterEndAdjustmentHandler` had "no callers" and was "safe to delete". The claim was labelled **Inferred**, so it went to Hemant before anyone acted. Application Insights also showed zero calls in the last 60 days, which looked like clear proof. But `TypeFactory` created the handler from a name in the `FeatureHandlers` table. And it ran only on the first business day after quarter-end. The 60-day window had missed it by a week. The rule changed that day. A dead-code claim now needs runtime evidence across a full business cycle. Anything near quarter-end or year-end also needs the knowledge holder's approval.
+**The "dead" code that was not dead.** An explorer reported that `QuarterEndAdjustmentHandler` had "no callers" and was "safe to delete". The claim was labelled **Inferred**, so it went to Hemant before anyone acted. Application Insights also showed zero calls in the last 60 days, which looked like clear proof.
 
-**The golden master nobody read.** At SwiftLaunch, Chirag approved the 40 email snapshots for `waitlist-notifier` with one click. One of them showed that users who had unsubscribed still got "a spot has opened" emails. That was a real bug, and the snapshot now recorded it as approved behaviour. The Node upgrade kept it exactly, and a customer complained a week later. Nupur's fix was a change in process, not in code. Approving a golden master is a review, not a click. Every approval PR now needs a second reader. Every surprise goes into a short quirks list with a "keep or fix" decision.
+But `TypeFactory` created the handler from a name in the `FeatureHandlers` table. And it ran only on the first business day after quarter-end. The 60-day window had missed it by a week.
+
+The rule changed that day. A dead-code claim now needs runtime evidence across a full business cycle. Anything near quarter-end or year-end also needs the knowledge holder's approval.
+
+**The golden master nobody read.** At SwiftLaunch, Chirag approved the 40 email snapshots for `waitlist-notifier` with one click. One of them showed that users who had unsubscribed still got "a spot has opened" emails. That was a real bug, and the snapshot now recorded it as approved behaviour.
+
+The Node upgrade kept it exactly, and a customer complained a week later. Nupur's fix was a change in process, not in code. Approving a golden master is a review, not a click.
+
+Every approval PR now needs a second reader. Every surprise goes into a short quirks list with a "keep or fix" decision.
 
 **The million-token session.** An engineer who was new to the batch scheduler loaded the whole `ApexCore.Batch` folder into one session "so it knows everything". Then they asked questions for an afternoon.
 

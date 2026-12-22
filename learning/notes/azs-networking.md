@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Networking is the part of Azure that is expensive to change later. Suppose you pick a wrong address range, forget a way out, or choose a load balancer at the wrong layer. When real traffic depends on it, fixing it costs a weekend. This chapter lists the thirteen networking services that HorizonCloud uses. Each one has the same six points.
+Networking is the part of Azure that is expensive to change later. Suppose you pick a wrong address range, forget a way out, or choose a load balancer at the wrong layer. When real traffic depends on it, fixing it costs a weekend.
+
+This chapter lists the thirteen networking services that HorizonCloud uses. Each one has the same six points.
 
 - **The private network:** Virtual Network and subnets, NSGs and ASGs, NAT Gateway and Azure Bastion. Since **31 March 2026** new subnets are **private by default**, so every subnet that needs the internet needs an explicit way out.
 - **Load balancing:** Load Balancer (layer 4, regional), Application Gateway (layer 7, regional, with WAF), Azure Front Door (layer 7, global edge, with WAF) and Traffic Manager (DNS, global).
@@ -56,7 +58,9 @@ It is month 2 at HorizonCloud. Horizon Shop has a launch date. Horizon Learn has
 
 **Mangesh Ingle** built the first network the way anyone would without a standard. He opened the portal and created a VNet for each product. Each one got the portal's default address range, `10.0.0.0/16`. The Shop VMs got public IPs, so the team could log in with SSH from home. Everything worked, so nobody questioned it.
 
-Tuesday, 11:30. Mangesh's screen shows `curl: (28) Failed to connect to api.paymentpartner.example port 443 after 30001 ms`. He runs the same command from a VM on the old subnet next to it: `200 OK` in 80 ms. He posts both in the team chat with one line: "Same image. Same NSG. Different subnet. What?" Nobody answers for twenty minutes, because nobody knows.
+Tuesday, 11:30. Mangesh's screen shows `curl: (28) Failed to connect to api.paymentpartner.example port 443 after 30001 ms`. He runs the same command from a VM on the old subnet next to it: `200 OK` in 80 ms.
+
+He posts both in the team chat with one line: "Same image. Same NSG. Different subnet. What?" Nobody answers for twenty minutes, because nobody knows.
 
 Then three things happened in one week.
 
@@ -98,7 +102,11 @@ flowchart LR
   MAN -->|"site-to-site VPN"| HUB
 ```
 
-The diagram shows the final state for UK South. West Europe is a copy of it. The **Milton Keynes fulfilment centre** is HorizonCloud's one on-premises *site*. It runs the warehouse management system that Horizon Shop sends orders to. The **Manchester office** is a branch, not a datacentre. It has staff and one file server. It joins the hub with its own small site-to-site VPN (see Hybrid connectivity below).
+The diagram shows the final state for UK South. West Europe is a copy of it. The **Milton Keynes fulfilment centre** is HorizonCloud's one on-premises *site*.
+
+It runs the warehouse management system that Horizon Shop sends orders to. The **Manchester office** is a branch, not a datacentre. It has staff and one file server.
+
+It joins the hub with its own small site-to-site VPN (see Hybrid connectivity below).
 
 Rasika approves an address plan that is short enough to remember:
 
@@ -147,7 +155,9 @@ This section covers the basic building blocks: the virtual network, its rules an
 
 A **Virtual Network (VNet)** is your own private address space inside an Azure region. Resources you put in it, such as VMs, AKS nodes, private endpoints and integrated App Service plans, get private IP addresses from it and can talk to each other without touching the internet.
 
-**An everyday comparison:** a VNet is an office building that you rent. The owner (Azure) owns the walls and wiring. You choose the room numbers (address ranges), how floors are divided (subnets) and which doors are locked (NSGs and routes). A **subnet** is one floor. Some floors are kept for special services. Azure Firewall must use a floor called `AzureFirewallSubnet`, Bastion uses `AzureBastionSubnet`, and so on.
+**An everyday comparison:** a VNet is an office building that you rent. The owner (Azure) owns the walls and wiring. You choose the room numbers (address ranges), how floors are divided (subnets) and which doors are locked (NSGs and routes).
+
+A **subnet** is one floor. Some floors are kept for special services. Azure Firewall must use a floor called `AzureFirewallSubnet`, Bastion uses `AzureBastionSubnet`, and so on.
 
 One difference: a building cannot grow after people move in, but a VNet can get more address ranges later. What is hard is changing the numbers on a floor that people already use. A subnet's range is almost permanent once resources use it.
 
@@ -155,7 +165,9 @@ A VNet is not a real cable. It is a set of rules that Azure's software network a
 
 **What changed on 31 March 2026.** For years, a VM with no public IP could still reach the internet through **default outbound access**. This was a shared IP owned by Microsoft that you could not control, allow-list or log.
 
-That was retired for new networks on **31 March 2026**. New VNets now create **private subnets** by default: the subnet setting `defaultOutboundAccess` is `false`. A VM there has no way to the internet until you give it one. Old VMs and VNets keep working. That is why Mangesh's old subnet still reached the payment partner and his new one did not.
+That was retired for new networks on **31 March 2026**. New VNets now create **private subnets** by default: the subnet setting `defaultOutboundAccess` is `false`. A VM there has no way to the internet until you give it one.
+
+Old VMs and VNets keep working. That is why Mangesh's old subnet still reached the payment partner and his new one did not.
 
 > **Watch out!** "Private subnet" does not mean "cut off". Traffic inside the VNet, across peerings and to private endpoints still flows. Only the automatic way to the internet is gone. The options you can set up are NAT Gateway, Load Balancer outbound rules, a public IP on the VM itself, or a UDR (your own route) to a firewall or NVA (a network appliance).
 
@@ -189,7 +201,11 @@ When not to:
 | AKS nodes | `/22` | 1,024 | 1,019 | Flat CNI gives every pod a VNet IP |
 | Private endpoints | `/24` | 256 | 251 | One IP per endpoint |
 
-That uses half the spoke and leaves half for growth. Check the AKS line. With a flat CNI (every pod gets a VNet address) and 30 pods per node, each node takes 31 addresses: one for itself and 30 for pods. So a `/22` limits the cluster to about 32 nodes. An upgrade also needs spare room for extra nodes (illustrative; check your CNI mode). An overlay CNI changes this maths completely. That is why the CNI choice belongs in the address plan.
+That uses half the spoke and leaves half for growth. Check the AKS line. With a flat CNI (every pod gets a VNet address) and 30 pods per node, each node takes 31 addresses: one for itself and 30 for pods.
+
+So a `/22` limits the cluster to about 32 nodes. An upgrade also needs spare room for extra nodes (illustrative; check your CNI mode). An overlay CNI changes this maths completely.
+
+That is why the CNI choice belongs in the address plan.
 
 > **Where this stops:** a VNet lives in one region. Peerings do not pass through: spoke A cannot reach spoke B through the hub unless something in the hub routes it. A VNet gives private addresses, not security. Without NSGs and routes, everything inside can reach everything else. And private by default only removes the automatic way to the internet. It does not stop a resource with its own public IP.
 
@@ -310,7 +326,9 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
 
 **In plain English:** an NSG is a list of who may talk to whom, and on which ports. It is checked for every connection at the edge of a subnet or a VM's network card.
 
-A **network security group (NSG)** is a list of allow and deny rules for a subnet or a network interface (network card). Each rule checks the source, destination, port and protocol. Rules are checked in priority order, from 100 (first) to 4096 (last), and the first match wins. Below your rules are default rules. They allow traffic inside the VNet, allow the Azure load balancer's health checks and block all other traffic coming from the internet.
+A **network security group (NSG)** is a list of allow and deny rules for a subnet or a network interface (network card). Each rule checks the source, destination, port and protocol. Rules are checked in priority order, from 100 (first) to 4096 (last), and the first match wins.
+
+Below your rules are default rules. They allow traffic inside the VNet, allow the Azure load balancer's health checks and block all other traffic coming from the internet.
 
 An NSG is **stateful**. If you allow an inbound request on 443, the reply goes back out without needing an outbound rule.
 
@@ -352,7 +370,9 @@ When not to:
 | SSH from the internet to an API VM on 22 | 1000 and 1010 don't match; the default deny for internet traffic matches | **Denied** |
 | A new batch VM in the same spoke, in no ASG, to the API on 8443 | 1000 and 1010 don't match; the default `AllowVnetInBound` rule at 65000 matches | **Allowed** |
 
-The third row surprises people. The default rules allow anything with the `VirtualNetwork` tag. That covers the VNet, peered VNets and on-premises ranges learned through the gateway. An ASG rule only *adds* a way in. To make it the *only* way in, add a deny rule for `VirtualNetwork` on that port. Give it a priority number lower than the default rules, such as 4090.
+The third row surprises people. The default rules allow anything with the `VirtualNetwork` tag. That covers the VNet, peered VNets and on-premises ranges learned through the gateway.
+
+An ASG rule only *adds* a way in. To make it the *only* way in, add a deny rule for `VirtualNetwork` on that port. Give it a priority number lower than the default rules, such as 4090.
 
 > **Where this stops:** NSGs filter by address, port and protocol, and nothing else: no names, no content, no users. They are stateful (they remember connections), so the reply to an allowed request always gets back. They also do not log their decisions on their own. Without VNet flow logs, a blocked packet leaves no record.
 
@@ -483,7 +503,9 @@ NAT Gateway solves three problems at once:
 
 It's **outbound only**. Nothing on the internet can start a connection to a VM through NAT Gateway.
 
-**SKUs.** **Standard** is zonal: you fix it to one zone, or leave it with no zone. **StandardV2** went **GA in January 2026**. It's **zone-redundant**, costs the same as Standard, and requires **StandardV2 public IPs**. There's **no in-place upgrade** from Standard; you create a new one and swap. StandardV2 **isn't supported on delegated subnets** for SQL Managed Instance, Azure Container Instances or PostgreSQL flexible server.
+**SKUs.** **Standard** is zonal: you fix it to one zone, or leave it with no zone. **StandardV2** went **GA in January 2026**. It's **zone-redundant**, costs the same as Standard, and requires **StandardV2 public IPs**.
+
+There's **no in-place upgrade** from Standard; you create a new one and swap. StandardV2 **isn't supported on delegated subnets** for SQL Managed Instance, Azure Container Instances or PostgreSQL flexible server.
 
 #### When to use it and when not
 
@@ -514,7 +536,9 @@ When not to:
 
 You may be asked to do this maths on a whiteboard, so learn the steps.
 
-**Rule 1: what a port is for.** Each outgoing connection is identified by five values (the 5-tuple): protocol, source IP, source port, destination IP and destination port. After SNAT, the source IP is your public IP. So **every connection open at the same time from one public IP to the same destination IP and port needs its own source port.**
+**Rule 1: what a port is for.** Each outgoing connection is identified by five values (the 5-tuple): protocol, source IP, source port, destination IP and destination port. After SNAT, the source IP is your public IP.
+
+So **every connection open at the same time from one public IP to the same destination IP and port needs its own source port.**
 
 **Rule 2: how many ports there are.** Each public IP gives NAT Gateway **64,512 SNAT ports** (ports 1024 to 65535). NAT Gateway accepts **up to 16 public IPs**, or a prefix, so the maximum is 16 × 64,512 = **1,032,192 ports**. Check the current limits page before you design close to this maximum.
 
@@ -644,7 +668,9 @@ The fix had three parts:
 
 **In plain English:** Bastion is the one controlled way for a person to open a remote session on a VM. The VM needs no public IP and no open management port.
 
-**Azure Bastion** is a managed jump host (a safe entry machine). Administrators open an RDP or SSH session to a VM through the Azure portal or their own client, over TLS on port 443. Bastion then connects to the VM on its **private** IP. The VM needs no public IP, and no NSG needs to open 22 or 3389 to the internet.
+**Azure Bastion** is a managed jump host (a safe entry machine). Administrators open an RDP or SSH session to a VM through the Azure portal or their own client, over TLS on port 443. Bastion then connects to the VM on its **private** IP.
+
+The VM needs no public IP, and no NSG needs to open 22 or 3389 to the internet.
 
 **An everyday comparison:** a reception desk with staff. Visitors get no key to the side door. They sign in, show their badge (their Microsoft Entra identity and RBAC role), and someone takes them to the room. Every visit is written in the reception log.
 
@@ -809,7 +835,9 @@ Traffic Manager is low on the layer side, because your traffic never goes throug
 
 **In plain English:** Load Balancer shares incoming connections between several identical servers, very fast, without reading the traffic.
 
-**Azure Load Balancer** spreads TCP and UDP connections over a group of VMs in one region. It works at layer 4: it sees IP addresses and ports, not web addresses or cookies. It does not end TLS. It passes packets through very fast, and picks a server using a hash (a calculation) of the connection's five values.
+**Azure Load Balancer** spreads TCP and UDP connections over a group of VMs in one region. It works at layer 4: it sees IP addresses and ports, not web addresses or cookies. It does not end TLS.
+
+It passes packets through very fast, and picks a server using a hash (a calculation) of the connection's five values.
 
 **An everyday comparison:** a toll gate on a motorway with many booths. Each car is sent to an open booth. Nobody looks in the boot to see what is inside.
 
@@ -1113,7 +1141,9 @@ resource agw 'Microsoft.Network/applicationGateways@2024-05-01' = {
 
 **In plain English:** Front Door puts the entrance to your website in dozens of cities at once. Users connect to the nearest one. It checks and saves what it can, and sends the rest to your servers over Microsoft's own network.
 
-**Azure Front Door** is Microsoft's worldwide layer 7 edge. Your domain name leads, through Front Door's DNS, to a nearby **point of presence (PoP, an edge site)**. Since May 2026, Front Door uses unicast routing. It picks the PoP from the client's IP address (or its DNS resolver's address, when the client's subnet is not passed on). So a user in Munich connects to a PoP near Munich.
+**Azure Front Door** is Microsoft's worldwide layer 7 edge. Your domain name leads, through Front Door's DNS, to a nearby **point of presence (PoP, an edge site)**. Since May 2026, Front Door uses unicast routing.
+
+It picks the PoP from the client's IP address (or its DNS resolver's address, when the client's subnet is not passed on). So a user in Munich connects to a PoP near Munich.
 
 At the PoP, Front Door:
 
@@ -1276,7 +1306,9 @@ resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-
 
 **Traffic Manager** is a worldwide load balancer that works **only through DNS**. When a client looks up `sftp.horizoncloud.example`, Traffic Manager replies with the address of one server. It chooses using a routing method and its health checks. The client then connects **straight to that server**. Traffic Manager never sees the traffic.
 
-**An everyday comparison:** a phone information service. You ask for the nearest open shop, you get a number, and you call it yourself. If that shop closes after you wrote the number down, you keep calling it until you ask again. "Until you ask again" is the DNS **TTL** (how long an answer is kept), plus any extra keeping by the client's resolver.
+**An everyday comparison:** a phone information service. You ask for the nearest open shop, you get a number, and you call it yourself. If that shop closes after you wrote the number down, you keep calling it until you ask again.
+
+"Until you ask again" is the DNS **TTL** (how long an answer is kept), plus any extra keeping by the client's resolver.
 
 One difference: the service only knows if the shop answered the last time it checked. Traffic Manager's checks test a server from the internet, not the path your user really takes. So "healthy" means "Microsoft's checkers can reach it".
 
@@ -1612,7 +1644,9 @@ resource fw 'Microsoft.Network/azureFirewalls@2024-05-01' = {
 
 **In plain English:** a private endpoint gives one Azure service, such as your SQL server, an address inside your own network. Then you can turn off its internet entrance completely.
 
-Azure services such as Azure SQL Database, Storage, Key Vault and App Service have public addresses by default. **Private Link** lets you reach them on a **private IP inside your VNet** instead. What you create is a **private endpoint**: a network card in your subnet, with a private IP, linked to **one exact resource** and one **sub-resource** (part of it, for example `sqlServer`, `blob` or `vault`). You can then **turn off public network access** on the service.
+Azure services such as Azure SQL Database, Storage, Key Vault and App Service have public addresses by default. **Private Link** lets you reach them on a **private IP inside your VNet** instead. What you create is a **private endpoint**: a network card in your subnet, with a private IP, linked to **one exact resource** and one **sub-resource** (part of it, for example `sqlServer`, `blob` or `vault`).
+
+You can then **turn off public network access** on the service.
 
 **An everyday comparison:** you do not visit the bank's branch in town (public address). The bank puts a private counter inside your office building. Only people already in your building can use it, and it serves only your account.
 
@@ -1631,7 +1665,9 @@ Two related parts:
 
 If the zone is not linked, or the client's DNS server cannot see it, the client gets the public IP. With public access off, the connection then fails. The next section covers this with DNS.
 
-**Network policies.** By default, NSGs and your own routes do not apply to private endpoints. The subnet setting `privateEndpointNetworkPolicies` can be `Disabled` (the default), `NetworkSecurityGroupEnabled`, `RouteTableEnabled` or `Enabled`. A private endpoint also adds a `/32` route. To send its traffic through the firewall, your route must be **at least as broad as the VNet range**. A `0.0.0.0/0` route does **not** beat the `/32`.
+**Network policies.** By default, NSGs and your own routes do not apply to private endpoints. The subnet setting `privateEndpointNetworkPolicies` can be `Disabled` (the default), `NetworkSecurityGroupEnabled`, `RouteTableEnabled` or `Enabled`. A private endpoint also adds a `/32` route.
+
+To send its traffic through the firewall, your route must be **at least as broad as the VNet range**. A `0.0.0.0/0` route does **not** beat the `/32`.
 
 #### When to use it and when not
 
@@ -1923,7 +1959,9 @@ resource sqlZone 'Microsoft.Network/privateDnsZones@2020-06-01' = {
 
 This section shows how to connect Azure to your own sites, such as a warehouse.
 
-Milton Keynes runs the warehouse management system. Every Horizon Shop order ends up there, and stock levels come back. In month 2, the link was a set of public HTTPS calls with an IP allow-list. By month 4, order numbers were growing, and Sanika asked why order data crossed the internet at all. HorizonCloud needed a private path. There are two services for this, and the right answer was to use both.
+Milton Keynes runs the warehouse management system. Every Horizon Shop order ends up there, and stock levels come back. In month 2, the link was a set of public HTTPS calls with an IP allow-list.
+
+By month 4, order numbers were growing, and Sanika asked why order data crossed the internet at all. HorizonCloud needed a private path. There are two services for this, and the right answer was to use both.
 
 ### VPN Gateway
 
@@ -1941,7 +1979,11 @@ Milton Keynes runs the warehouse management system. Every Horizon Shop order end
 
 One difference: the van crew agree the route once. A tunnel agrees its encryption keys again on a timer. If the two ends have different settings, the van stops at the same time every night, as the field notes show.
 
-It lives in a special subnet called `GatewaySubnet` in the hub. **Route-based** gateways with **BGP** (a way for networks to share routes) are the normal choice. Policy-based VPNs exist for old devices but are limited. Gateways have generation and size SKUs (the `VpnGw` family), and the **AZ** versions are zone-redundant. Microsoft is moving customers to the AZ SKUs. Check the current SKU page for which non-AZ SKUs are still sold, and for speed and tunnel limits. Creating or resizing a gateway can take almost an hour, so plan it into a change window.
+It lives in a special subnet called `GatewaySubnet` in the hub. **Route-based** gateways with **BGP** (a way for networks to share routes) are the normal choice. Policy-based VPNs exist for old devices but are limited.
+
+Gateways have generation and size SKUs (the `VpnGw` family), and the **AZ** versions are zone-redundant. Microsoft is moving customers to the AZ SKUs. Check the current SKU page for which non-AZ SKUs are still sold, and for speed and tunnel limits.
+
+Creating or resizing a gateway can take almost an hour, so plan it into a change window.
 
 #### When to use it and when not
 

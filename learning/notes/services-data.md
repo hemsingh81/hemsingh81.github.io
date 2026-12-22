@@ -71,7 +71,9 @@ At 16:09 a support agent posts the first customer screenshot in the incident cha
 
 **Thursday, 16:31.** Dev Sharma finds the view. The Promotions team did not know it existed. The Ordering team did not know that Promotions was renaming anything. Coupon checkouts failed for **25 minutes**.
 
-**Thursday, 19:20.** Maya sees a second, quieter problem. The database is at **94% CPU**. She opens Query Store (a tool that shows which queries use the database most). About **90% of the load is menu reads**, because millions of customers look at restaurants and menus every evening. The same database also saves checkouts. When menus are busy, checkout slows down, and a slow checkout loses orders.
+**Thursday, 19:20.** Maya sees a second, quieter problem. The database is at **94% CPU**. She opens Query Store (a tool that shows which queries use the database most).
+
+About **90% of the load is menu reads**, because millions of customers look at restaurants and menus every evening. The same database also saves checkouts. When menus are busy, checkout slows down, and a slow checkout loses orders.
 
 At the Friday review, Lakshmi says what everyone is thinking: "We split the **code**. We did not split the **data**. We built a distributed monolith."
 
@@ -183,7 +185,9 @@ No choice is free. The local copy keeps working but the data can be old. The oth
 
 <details><summary>Answer</summary>
 
-A local copy, updated by Catalog's `RestaurantMoved` (or `RestaurantUpdated`) events. Delivery reads it all the time and it rarely changes, so old data is almost no risk. A call that waits would add a network step and a dependency to every arrival time. Moving the behaviour into Catalog would make Catalog do delivery maths, which is not its job.
+A local copy, updated by Catalog's `RestaurantMoved` (or `RestaurantUpdated`) events. Delivery reads it all the time and it rarely changes, so old data is almost no risk. A call that waits would add a network step and a dependency to every arrival time.
+
+Moving the behaviour into Catalog would make Catalog do delivery maths, which is not its job.
 
 </details>
 
@@ -245,7 +249,9 @@ flowchart TB
 
 Events go out with the **transactional outbox** pattern (explained in [Chapter 5](#services-resilience)) or the **Cosmos DB change feed** (a list of changes). They travel through **Service Bus** ([Chapter 6](#services-messaging)). A small projection worker builds the read model.
 
-**API composition done in a simple way (illustrative):** Spice Route Kitchen has 40 orders today. The composer gets them from Ordering. Then it calls Delivery once per order for the rider name, and Accounts once per order for the rating. That is 81 calls for one screen, and the screen is as slow as the slowest call. Batch endpoints (`GET /riders?orderIds=...`), which take many IDs at once, reduce this to 3 calls. But the screen still fails when any one service is down.
+**API composition done in a simple way (illustrative):** Spice Route Kitchen has 40 orders today. The composer gets them from Ordering. Then it calls Delivery once per order for the rider name, and Accounts once per order for the rating.
+
+That is 81 calls for one screen, and the screen is as slow as the slowest call. Batch endpoints (`GET /riders?orderIds=...`), which take many IDs at once, reduce this to 3 calls. But the screen still fails when any one service is down.
 
 **Edge cases and exceptions:**
 
@@ -362,7 +368,9 @@ Plan for three problems:
 - **Cache stampede:** a popular key expires and 5,000 requests hit the database at once. Fix it with request coalescing (one request reloads and the others wait), TTLs with a small random extra time (jitter), or refresh-ahead.
 - **Invalidation:** when Catalog changes a menu, it publishes `MenuUpdated`. A listener deletes or reloads the cache key. Removing by event is better than a short TTL.
 
-**The stampede with numbers (illustrative):** the menu of the busiest restaurant expires at 19:30:00. With no protection, the 5,000 requests in that second all find nothing and all read Cosmos DB. With coalescing on each of 10 Catalog replicas (copies), there are at most 10 reads, one per replica. With jitter on the TTL, the popular keys do not all expire in the same second at all ([System Design · Caching — Stampede fixes](#sd-caching/h-stampede-fixes)).
+**The stampede with numbers (illustrative):** the menu of the busiest restaurant expires at 19:30:00. With no protection, the 5,000 requests in that second all find nothing and all read Cosmos DB. With coalescing on each of 10 Catalog replicas (copies), there are at most 10 reads, one per replica.
+
+With jitter on the TTL, the popular keys do not all expire in the same second at all ([System Design · Caching — Stampede fixes](#sd-caching/h-stampede-fixes)).
 
 **Edge cases and exceptions:**
 
@@ -455,7 +463,9 @@ Data is easy to join in one database and harder across many. This section compar
 
 <details><summary>Answer</summary>
 
-Not composition. It would mean hundreds of thousands of calls to live services, at night, when other batch jobs run too. Instead, fill an analytics store from Ordering and Payments, with mirroring (automatic copying) or events, and do the join there. The report is then a few minutes behind, not live. That is fine for a nightly report.
+Not composition. It would mean hundreds of thousands of calls to live services, at night, when other batch jobs run too. Instead, fill an analytics store from Ordering and Payments, with mirroring (automatic copying) or events, and do the join there.
+
+The report is then a few minutes behind, not live. That is fine for a nightly report.
 
 </details>
 
@@ -562,7 +572,9 @@ internal sealed class PlaceOrderHandler(OrderingDbContext db, IPricingClient pri
 }
 ```
 
-A background **outbox relay** reads unsent rows from `OutboxMessages` and publishes them to Service Bus. Why not publish directly in the handler? Because "save to SQL" and "publish to Service Bus" cannot be one transaction. If the app crashes between them, you either lose the event, or you publish an event for an order that was never saved. The outbox fixes this. [Chapter 5](#services-resilience) explains it fully.
+A background **outbox relay** reads unsent rows from `OutboxMessages` and publishes them to Service Bus. Why not publish directly in the handler? Because "save to SQL" and "publish to Service Bus" cannot be one transaction.
+
+If the app crashes between them, you either lose the event, or you publish an event for an order that was never saved. The outbox fixes this. [Chapter 5](#services-resilience) explains it fully.
 
 #### 2. The projection builds a Cosmos DB read model
 
@@ -612,7 +624,9 @@ Notice two things:
 
 <details><summary>Answer</summary>
 
-`PatchItemAsync` finds no document and throws "not found". The handler never reaches `CompleteMessageAsync`, so the message is given up and Service Bus sends it again. If `OrderPlaced` arrives before the delivery limit, a later try succeeds. If it is later than that, the message goes to the dead-letter queue (a place for failed messages) and the rider name never appears. That is why real projections create a placeholder on "not found", or keep a version on each document.
+`PatchItemAsync` finds no document and throws "not found". The handler never reaches `CompleteMessageAsync`, so the message is given up and Service Bus sends it again. If `OrderPlaced` arrives before the delivery limit, a later try succeeds.
+
+If it is later than that, the message goes to the dead-letter queue (a place for failed messages) and the rider name never appears. That is why real projections create a placeholder on "not found", or keep a version on each document.
 
 </details>
 
@@ -639,7 +653,9 @@ One partition, one query, and no calls to Ordering, Delivery or Accounts. If any
 
 #### The Cosmos DB change feed: an alternative event source
 
-Sometimes the **owner service stores its data in Cosmos DB** (like Catalog). Then you do not need an outbox. The **change feed** is a built-in list of every insert and update, in order within each partition. A change feed processor (or an Azure Function with a Cosmos DB trigger) can publish `MenuUpdated` events or update other views.
+Sometimes the **owner service stores its data in Cosmos DB** (like Catalog). Then you do not need an outbox. The **change feed** is a built-in list of every insert and update, in order within each partition.
+
+A change feed processor (or an Azure Function with a Cosmos DB trigger) can publish `MenuUpdated` events or update other views.
 
 ```csharp
 // Catalog · publish MenuUpdated from the Cosmos DB change feed (shape only)
@@ -745,7 +761,9 @@ Some data is needed everywhere: **cities, cuisines (food types), currencies, tax
 - **Changes are rare and only add things**: never give an old ID a new meaning.
 - Users **cache it for a long time** (hours), because it rarely changes.
 
-**A worked example: a tax rate changes.** The tax rate for delivered food changes on the first of next month (illustrative). The owner publishes the new rate a week early, with an **effective date** (the day it starts). Every service saves both rows. On the first, orders use the new rate automatically. Nobody deploys at midnight, and services do not switch at slightly different times.
+**A worked example: a tax rate changes.** The tax rate for delivered food changes on the first of next month (illustrative). The owner publishes the new rate a week early, with an **effective date** (the day it starts).
+
+Every service saves both rows. On the first, orders use the new rate automatically. Nobody deploys at midnight, and services do not switch at slightly different times.
 
 **Edge case:** a service was down for a week and missed the event. Publish reference data as a full versioned copy as well as change events. Then a late service can catch up with one read.
 
@@ -755,7 +773,9 @@ Moving the Catalog data from `swiftbite-prod` into Cosmos DB took SwiftBite six 
 
 > **Watch out!** The tempting way is **dual writes**: in one request, the app writes to the old SQL table **and** to the new Cosmos DB. It looks simple but fails without any sign. If the second write fails, or the app crashes between the two, the two stores differ forever. Nobody notices for weeks. Do not do dual writes from application code.
 
-**The everyday example:** moving house while you still live in it. First you set up mail forwarding (the change stream). Then you move the old boxes (the backfill) and check that nothing is missing (verify). Then you sleep in the new house (switch reads). Then you give your new address everywhere (switch writes). Only then do you give back the old keys.
+**The everyday example:** moving house while you still live in it. First you set up mail forwarding (the change stream). Then you move the old boxes (the backfill) and check that nothing is missing (verify).
+
+Then you sleep in the new house (switch reads). Then you give your new address everywhere (switch writes). Only then do you give back the old keys.
 
 ```mermaid
 flowchart TB

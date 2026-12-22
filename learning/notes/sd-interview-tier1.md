@@ -75,7 +75,11 @@ flowchart TB
 
 > **The idea:** A request passes through several stops: name lookup, a secure connection, the edge and your servers. Each stop can answer early from a cache. Tell the story in order, one stop at a time.
 
-**Short answer:** First, DNS turns the name into an IP address. Then the browser opens a connection (TCP plus TLS, or QUIC for HTTP/3). It sends an HTTP request, which usually reaches a nearby edge server. The edge answers from its cache, or forwards the request to the origin (your own servers). There a load balancer picks an app server. The app server may use a cache and a database. The response travels back, and the browser shows the page.
+**Short answer:** First, DNS turns the name into an IP address. Then the browser opens a connection (TCP plus TLS, or QUIC for HTTP/3). It sends an HTTP request, which usually reaches a nearby edge server.
+
+The edge answers from its cache, or forwards the request to the origin (your own servers). There a load balancer picks an app server. The app server may use a cache and a database.
+
+The response travels back, and the browser shows the page.
 
 **Full answer:**
 
@@ -143,7 +147,11 @@ See [Numbers every engineer should know](#sd-numbers) for the full table.
 
 **Follow-up:** *Where would you terminate TLS, and why?*
 
-**Answer:** End the user's TLS connection at the edge (Front Door). A handshake with a server 15 ms away is much cheaper than one 200 ms away. The edge can also reuse open connections to the origin. Then **encrypt again** from the edge to the origin. Ideally use Private Link, so the public internet cannot reach the origin at all. Inside the cluster, add mTLS (both sides prove who they are) between services if your security risks need it. The mistake to avoid is sending plain HTTP over the internet from the edge to the origin.
+**Answer:** End the user's TLS connection at the edge (Front Door). A handshake with a server 15 ms away is much cheaper than one 200 ms away. The edge can also reuse open connections to the origin.
+
+Then **encrypt again** from the edge to the origin. Ideally use Private Link, so the public internet cannot reach the origin at all. Inside the cluster, add mTLS (both sides prove who they are) between services if your security risks need it.
+
+The mistake to avoid is sending plain HTTP over the internet from the edge to the origin.
 
 **Follow-up:** *Why is the very first request after a deploy slow for some users, even with a CDN?*
 
@@ -172,7 +180,9 @@ It matters most on mobile networks that lose packets. Most of PulseStream's 100 
 
 > **The idea:** DNS is like a phone book for the internet. Answers are saved for a set time, called the **TTL**. So a change reaches users only after the old saved answer expires.
 
-**Short answer:** DNS turns names into addresses using levels of servers (root, TLD, authoritative). Resolvers and clients cache each answer for the record's **TTL** (time to live). A low TTL means changes apply quickly, but there are more lookups. A high TTL is cheap and fast, but changes are slow. Before a migration, lower the TTL **at least one old TTL in advance**.
+**Short answer:** DNS turns names into addresses using levels of servers (root, TLD, authoritative). Resolvers and clients cache each answer for the record's **TTL** (time to live). A low TTL means changes apply quickly, but there are more lookups.
+
+A high TTL is cheap and fast, but changes are slow. Before a migration, lower the TTL **at least one old TTL in advance**.
 
 **Full answer:**
 
@@ -193,7 +203,9 @@ It matters most on mobile networks that lose packets. Most of PulseStream's 100 
 - With a TTL of 24 hours, resolvers rarely ask you and lookups are fast. But a wrong setting stays for a day.
 - With a TTL of 60 seconds, changes spread within minutes. But there are more queries. They are cheap on Azure DNS, but each one adds delay for a user whose resolver had no cached answer.
 
-**The PulseStream migration story.** In launch year, Gauri moved PulseStream from one VM to a load-balanced setup. She changed the A record at 10:00. The TTL was 24 hours. Users still reached the old VM until the next day. A resolver that had cached the old answer at 09:59 was allowed to keep it for 24 hours.
+**The PulseStream migration story.** In launch year, Gauri moved PulseStream from one VM to a load-balanced setup. She changed the A record at 10:00. The TTL was 24 hours.
+
+Users still reached the old VM until the next day. A resolver that had cached the old answer at 09:59 was allowed to keep it for 24 hours.
 
 Here is that day, seen from one resolver:
 
@@ -253,7 +265,9 @@ Keep the old endpoint running, or make it redirect or forward to the new one.
 
 **Follow-up:** *Where does DNS fit in your failover plan for a regional outage?*
 
-**Answer:** Ideally, DNS should not be part of it. Users resolve to Front Door's edge addresses. Front Door manages those, so your records do not change. Front Door health probes notice the failed origin and send traffic to the healthy region within the probe interval. If you do depend on DNS (Traffic Manager), include TTL plus client cache time in your RTO (the time allowed to recover). Then test it.
+**Answer:** Ideally, DNS should not be part of it. Users resolve to Front Door's edge addresses. Front Door manages those, so your records do not change.
+
+Front Door health probes notice the failed origin and send traffic to the healthy region within the probe interval. If you do depend on DNS (Traffic Manager), include TTL plus client cache time in your RTO (the time allowed to recover). Then test it.
 
 ---
 
@@ -389,7 +403,9 @@ Fixes:
 
 **Follow-up:** *How does the app know the user's real IP address behind Front Door and Application Gateway?*
 
-**Answer:** Each L7 proxy adds the client address to headers. `X-Forwarded-For` holds a list of addresses, and Front Door also sets `X-Azure-ClientIP`. In ASP.NET Core, use the Forwarded Headers middleware and set the **known proxies or networks**. If you do not, anyone can fake the header. An L4 balancer that keeps the source IP lets the app see it directly.
+**Answer:** Each L7 proxy adds the client address to headers. `X-Forwarded-For` holds a list of addresses, and Front Door also sets `X-Azure-ClientIP`. In ASP.NET Core, use the Forwarded Headers middleware and set the **known proxies or networks**.
+
+If you do not, anyone can fake the header. An L4 balancer that keeps the source IP lets the app see it directly.
 
 **Follow-up:** *Do you need both Front Door and Application Gateway?*
 
@@ -447,7 +463,9 @@ That is all. It sounds too simple. But it avoids very busy servers almost as wel
 
 **Follow-up:** *One instance has a noisy neighbour and is twice as slow, but round robin keeps sending it a third of the traffic. What do you do?*
 
-**Answer:** Use a method that looks at load (fewest open requests, or power of two choices). Then the slow instance gets less work. Add outlier detection to remove it if it is much worse than the others. Let autoscaling or the platform replace it. Round robin assumes all servers are the same. That assumption is what failed.
+**Answer:** Use a method that looks at load (fewest open requests, or power of two choices). Then the slow instance gets less work. Add outlier detection to remove it if it is much worse than the others.
+
+Let autoscaling or the platform replace it. Round robin assumes all servers are the same. That assumption is what failed.
 
 **Follow-up:** *Why is IP hash a bad idea for a mobile app?*
 
@@ -524,7 +542,9 @@ flowchart TB
 
 **Follow-up:** *When would you use YARP instead of API Management?*
 
-**Answer:** Use YARP when you need a reverse proxy you can program inside your own app or cluster. Examples: a BFF that combines calls, a strangler-fig router (moves traffic from the old system bit by bit) during a migration, or custom routing in C#. APIM is better when you need API products, subscriptions, a developer portal, quotas for outside partners and ready-made policies without code. Many teams use both: APIM in front of all APIs, and YARP inside a BFF.
+**Answer:** Use YARP when you need a reverse proxy you can program inside your own app or cluster. Examples: a BFF that combines calls, a strangler-fig router (moves traffic from the old system bit by bit) during a migration, or custom routing in C#.
+
+APIM is better when you need API products, subscriptions, a developer portal, quotas for outside partners and ready-made policies without code. Many teams use both: APIM in front of all APIs, and YARP inside a BFF.
 
 ---
 
@@ -552,7 +572,9 @@ The protocol is not the hard part. The hard part is keeping millions of connecti
 
 **The PulseStream crisis (launch year):** live comments worked by asking the server every second (polling). With 2,000 viewers, that is 2,000 requests per second, and most answers were empty. The fix was to push: the server sends new comments to the viewers.
 
-**Scaling live connections.** Each open connection uses memory and a file handle. A message must reach every connection that wants it, across many servers. That needs a **backplane** (a shared message channel between servers). When a comment arrives on server 3, viewers on servers 1, 2 and 4 must also get it. On Azure, **Azure Web PubSub** or **Azure SignalR Service** hold the connections for you and send messages to groups. So your app servers stay stateless.
+**Scaling live connections.** Each open connection uses memory and a file handle. A message must reach every connection that wants it, across many servers. That needs a **backplane** (a shared message channel between servers).
+
+When a comment arrives on server 3, viewers on servers 1, 2 and 4 must also get it. On Azure, **Azure Web PubSub** or **Azure SignalR Service** hold the connections for you and send messages to groups. So your app servers stay stateless.
 
 ```mermaid
 flowchart TB
@@ -648,7 +670,9 @@ Put a queue in front of slow work, so the spike waits in line instead of being s
 
 **Follow-up:** *When is vertical scaling the right answer even at large scale?*
 
-**Answer:** When a part holds data and is hard to split. Examples: a relational database with heavy writes, a single-leader coordination service, or software licensed per machine. A bigger machine (or Azure SQL Hyperscale) is often cheaper than the engineering work of sharding. It is a fair answer, for a while or even for good, if you know its limit.
+**Answer:** When a part holds data and is hard to split. Examples: a relational database with heavy writes, a single-leader coordination service, or software licensed per machine. A bigger machine (or Azure SQL Hyperscale) is often cheaper than the engineering work of sharding.
+
+It is a fair answer, for a while or even for good, if you know its limit.
 
 ---
 
@@ -698,7 +722,9 @@ The quick fix was **sticky sessions** (App Service "ARR affinity": each user sta
 
 **Follow-up:** *WebSocket servers hold connections. Aren't they stateful?*
 
-**Answer:** The connection itself is state, and you cannot avoid it. But it should be **disposable** (safe to lose). If the server dies, the client reconnects to another server and continues from the last event ID. Nothing important lived only on that server. Even better, give the connections to a managed service such as Web PubSub. Then app servers stay fully stateless.
+**Answer:** The connection itself is state, and you cannot avoid it. But it should be **disposable** (safe to lose). If the server dies, the client reconnects to another server and continues from the last event ID.
+
+Nothing important lived only on that server. Even better, give the connections to a managed service such as Web PubSub. Then app servers stay fully stateless.
 
 ---
 
@@ -745,11 +771,15 @@ Each choice follows how the data is used.
 
 **Follow-up:** *Cosmos DB has no joins. How do you show a post with the author's name and avatar?*
 
-**Answer:** **Denormalise** (keep a copy of the data where you need it). Store the author's name and avatar URL inside each post document. When the author changes their name, update the old posts later, using the change feed. A short delay is fine for display names. Or fetch authors in a second batched call and cache them. The join work moves from reads to writes and background jobs.
+**Answer:** **Denormalise** (keep a copy of the data where you need it). Store the author's name and avatar URL inside each post document. When the author changes their name, update the old posts later, using the change feed.
+
+A short delay is fine for display names. Or fetch authors in a second batched call and cache them. The join work moves from reads to writes and background jobs.
 
 **Follow-up:** *Can a relational database handle 100 million users?*
 
-**Answer:** Yes, with the right design: read replicas for heavy reading, a cache in front, careful indexes, and sharding by user or tenant (customer) when writes need it. Hyperscale-style designs raise the limit of one database a lot. The real questions are how you use the data and how many writes you have, not the number of users.
+**Answer:** Yes, with the right design: read replicas for heavy reading, a cache in front, careful indexes, and sharding by user or tenant (customer) when writes need it. Hyperscale-style designs raise the limit of one database a lot.
+
+The real questions are how you use the data and how many writes you have, not the number of users.
 
 **Follow-up:** *What is the cost of polyglot persistence (using several kinds of database)?*
 
@@ -770,7 +800,11 @@ Add a new store only when the way you use the data really needs it.
 
 **Full answer:**
 
-**How it works, in plain words.** Think of a phone book sorted by surname. To find "Rathore", you do not read every page. You open the middle, decide left or right, and repeat. A B-tree does this with very wide nodes. So even a billion rows need only a few steps, and each step reads one page. The last level points to the rows. In a **clustered** index, the last level *is* the rows.
+**How it works, in plain words.** Think of a phone book sorted by surname. To find "Rathore", you do not read every page. You open the middle, decide left or right, and repeat.
+
+A B-tree does this with very wide nodes. So even a billion rows need only a few steps, and each step reads one page. The last level points to the rows.
+
+In a **clustered** index, the last level *is* the rows.
 
 Finding Rathore in a three-level B-tree needs three page reads:
 
@@ -1032,7 +1066,9 @@ Copies can be updated synchronously (safe but slower) or asynchronously (fast, b
 
 **Follow-up:** *The primary fails and an async replica is promoted. What's lost?*
 
-**Answer:** You lose the writes that the old primary confirmed but had not yet copied to the replica. That is as much as the replication lag at that moment. In practice, it is your **RPO** (how much data you can lose). If the old primary comes back, you must not let it keep taking writes (split brain). You may also need to merge the writes it never copied.
+**Answer:** You lose the writes that the old primary confirmed but had not yet copied to the replica. That is as much as the replication lag at that moment. In practice, it is your **RPO** (how much data you can lose).
+
+If the old primary comes back, you must not let it keep taking writes (split brain). You may also need to merge the writes it never copied.
 
 Here is the window where data is lost:
 
@@ -1062,7 +1098,9 @@ Send reads that need fresh data to the primary. If a replica is very far behind,
 
 **Follow-up:** *What is split brain?*
 
-**Answer:** Two servers both think they are the leader, and both accept writes. So the data becomes different on each. It happens when a network partition (a broken link) makes a healthy leader look dead. Prevent it with leader election based on consensus (agreement), fencing tokens and quorum checks. See [Q34 and Q35](#sd-interview-tier2) and [Chapter 9](#sd-coordination).
+**Answer:** Two servers both think they are the leader, and both accept writes. So the data becomes different on each. It happens when a network partition (a broken link) makes a healthy leader look dead.
+
+Prevent it with leader election based on consensus (agreement), fencing tokens and quorum checks. See [Q34 and Q35](#sd-interview-tier2) and [Chapter 9](#sd-coordination).
 
 ---
 
@@ -1113,7 +1151,9 @@ flowchart TB
 
 **Follow-up:** *How do you run a query that needs data from every shard?*
 
-**Answer:** Use scatter-gather: send the query to all shards at the same time and combine the results. It is slow, and it is only as reliable as the worst shard. So keep it away from the most used path. Better: keep a separate index or read model made for that query (for example, a global "trending" store filled by events).
+**Answer:** Use scatter-gather: send the query to all shards at the same time and combine the results. It is slow, and it is only as reliable as the worst shard. So keep it away from the most used path.
+
+Better: keep a separate index or read model made for that query (for example, a global "trending" store filled by events).
 
 **Follow-up:** *When should you NOT shard?*
 
@@ -1251,7 +1291,9 @@ builder.Services.AddRateLimiter(o =>
 
 **Follow-up:** *The rate limiter's Redis is down. Fail open (allow requests) or fail closed (block them)?*
 
-**Answer:** Usually **fail open**, with a simple backup limit inside each process. It is better to serve real users a little over the limit than to reject everyone. For endpoints where abuse is serious (Drop checkout, login), a stricter local limit or fail closed may be right. Decide for each endpoint in advance, and send an alert in both cases.
+**Answer:** Usually **fail open**, with a simple backup limit inside each process. It is better to serve real users a little over the limit than to reject everyone. For endpoints where abuse is serious (Drop checkout, login), a stricter local limit or fail closed may be right.
+
+Decide for each endpoint in advance, and send an alert in both cases.
 
 **Follow-up:** *A client keeps getting 429s and retries at once. What do you do?*
 
@@ -1324,7 +1366,9 @@ The full reference (delay numbers, powers of two, units) is on [Numbers every en
 
 **Follow-up:** *How much Redis memory for caching the home feed of every active user?*
 
-**Answer:** Say each cached feed holds 500 post IDs × 8 bytes ≈ 4 KB. We cache only users who are active today (100M). That is about 400 GB, plus extra overhead (often 1.5–2x). So it needs a cluster of cache servers, not one. Then improve it: cache full feeds only for the most active users, keep shorter lists, and build the rest when asked.
+**Answer:** Say each cached feed holds 500 post IDs × 8 bytes ≈ 4 KB. We cache only users who are active today (100M). That is about 400 GB, plus extra overhead (often 1.5–2x).
+
+So it needs a cluster of cache servers, not one. Then improve it: cache full feeds only for the most active users, keep shorter lists, and build the rest when asked.
 
 ---
 

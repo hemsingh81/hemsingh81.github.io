@@ -163,7 +163,9 @@ The team example fails in one way: these models share nothing. Your code carries
 
 <details><summary>Answer</summary>
 
-It depends on how much one call costs compared with the other. So do the multiplication. The spam check runs 1,400 times, the reasoning model 30 times. If a reasoning call costs less than about 47 times a spam check, the spam check is the bigger line on the bill (1,400 ÷ 30 is about 47).
+It depends on how much one call costs compared with the other. So do the multiplication. The spam check runs 1,400 times, the reasoning model 30 times.
+
+If a reasoning call costs less than about 47 times a spam check, the spam check is the bigger line on the bill (1,400 ÷ 30 is about 47).
 
 </details>
 
@@ -245,7 +247,9 @@ The Foundry portal has **model leaderboards** (ranking lists) **and side-by-side
 
 <details><summary>Answer</summary>
 
-Both meet the target. The gap of 2 points is only a couple of tickets on a key of 120 tickets. It gives the business nothing it asked for. The large model costs more and its p95 waiting time is more than twice as long. Keep the large model as the backup in a cascade, for tickets where the small one fails a check.
+Both meet the target. The gap of 2 points is only a couple of tickets on a key of 120 tickets. It gives the business nothing it asked for.
+
+The large model costs more and its p95 waiting time is more than twice as long. Keep the large model as the backup in a cascade, for tickets where the small one fails a check.
 
 </details>
 
@@ -267,7 +271,9 @@ A **deployment** is your own named, running copy of a model. This part shows the
 
 **In plain English:** you can buy the same model in different ways. You choose where it runs, whether you pay per use or reserve capacity, and whether answers come now or overnight.
 
-**The everyday example:** electricity. Standard is the meter where you pay for what you use. Provisioned throughput is a fixed contract for a promised supply, paid even when the lights are off. Batch is the cheap night price for the washing machine. The example fails in one way: the power company never says "try again in 20 seconds". A busy standard deployment does, with a 429.
+**The everyday example:** electricity. Standard is the meter where you pay for what you use. Provisioned throughput is a fixed contract for a promised supply, paid even when the lights are off.
+
+Batch is the cheap night price for the washing machine. The example fails in one way: the power company never says "try again in 20 seconds". A busy standard deployment does, with a 429.
 
 Choosing a model is half of the decision. **How you deploy it** decides where data is processed, how you pay, and how much traffic you can handle. (The setup steps are in [Chapter 2](#azure-workbench).)
 
@@ -375,7 +381,9 @@ flowchart TB
 
 **In plain English:** routing means you send each request to the cheapest model that can handle it. You can use Azure's router or your own code.
 
-**The everyday example:** a nurse who sorts patients at a hospital. Most patients see the nurse practitioner. The few who fail the checks go to the senior doctor. The example fails in one way: the nurse sees the signs before treatment. A cascade usually learns that a ticket was hard only **after** the small model has tried. So those tickets pay twice.
+**The everyday example:** a nurse who sorts patients at a hospital. Most patients see the nurse practitioner. The few who fail the checks go to the senior doctor.
+
+The example fails in one way: the nurse sees the signs before treatment. A cascade usually learns that a ticket was hard only **after** the small model has tried. So those tickets pay twice.
 
 Most tickets are easy. A few are hard. Why pay the price of a big model for all of them?
 

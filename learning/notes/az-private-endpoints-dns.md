@@ -64,7 +64,9 @@ This section follows a failure where everyone blames the private endpoint. The r
 
 At 09:00:07 on a Monday, the first red square appears on the warehouse operations dashboard: "RoutePlan API, 5xx" (server errors). By 09:10 there are three. Everyone is about to blame the private endpoint. It is healthy and approved. It has been there, unused, for forty-five minutes.
 
-This is month 3. The hub from [Chapter 3](#az-hub-spoke) is live in UK South: Azure Firewall Premium, Bastion, and an ExpressRoute circuit to Leeds with the VPN as backup. The first two spokes are live too: RoutePlan prod (`10.110.0.0/20`) and WareFlow prod (`10.111.0.0/20`). Madhuri Sule has also created central **Private DNS zones** in the Connectivity subscription, ready for private endpoints. She has linked them to the hub VNet.
+This is month 3. The hub from [Chapter 3](#az-hub-spoke) is live in UK South: Azure Firewall Premium, Bastion, and an ExpressRoute circuit to Leeds with the VPN as backup. The first two spokes are live too: RoutePlan prod (`10.110.0.0/20`) and WareFlow prod (`10.111.0.0/20`).
+
+Madhuri Sule has also created central **Private DNS zones** in the Connectivity subscription, ready for private endpoints. She has linked them to the hub VNet.
 
 Akhil Dhar's audit list still has a red line: *"Azure SQL reachable from the internet. Firewall rule 0.0.0.0 (allow Azure services) in place."* The auditor's first check is three months away.
 
@@ -85,7 +87,9 @@ Lalit Moorthy, the DBA, has prepared well. His change ticket says:
 
 ### Monday, 09:00: everything that talks to SQL stops
 
-At 09:00 the RoutePlan API starts to return errors. The App Service log is full of SQL login failures. The server rejects connections because public network access is disabled. At 09:04 the order-sync service on the WareFlow scale set fails in the same way. At 09:10 the Leeds ERP's morning matching job, which reads shipment totals from `aether-sql`, fails too. Payal Bakshi opens a major incident.
+At 09:00 the RoutePlan API starts to return errors. The App Service log is full of SQL login failures. The server rejects connections because public network access is disabled.
+
+At 09:04 the order-sync service on the WareFlow scale set fails in the same way. At 09:10 the Leeds ERP's morning matching job, which reads shipment totals from `aether-sql`, fails too. Payal Bakshi opens a major incident.
 
 Lalit is confused, and he has good reason to be. The private endpoint is healthy. The connection state says **Approved**. The A record is there. His own test passed.
 
@@ -276,7 +280,9 @@ stateDiagram-v2
 
 None of these four steps change DNS by default. DNS is the fifth step, and you have to ask for it.
 
-**Worked example:** the data team asks for "a private endpoint for the analytics lake". The account is a Data Lake Storage account. Their Spark jobs use the `dfs` endpoint, but their Power BI gateway reads through `blob`. With only a `dfs` endpoint, the Spark jobs work. The gateway still resolves `blob` to the public address, and fails as soon as public access is disabled. They need two endpoints, two zone groups and two records, in two different zones.
+**Worked example:** the data team asks for "a private endpoint for the analytics lake". The account is a Data Lake Storage account. Their Spark jobs use the `dfs` endpoint, but their Power BI gateway reads through `blob`.
+
+With only a `dfs` endpoint, the Spark jobs work. The gateway still resolves `blob` to the public address, and fails as soon as public access is disabled. They need two endpoints, two zone groups and two records, in two different zones.
 
 > **Boundary check:** an endpoint is tied to one resource and one sub-resource. It does not follow the resource if it moves. It does not cover a sub-resource that you did not ask for. It does not replace the resource's own access controls.
 
@@ -331,7 +337,9 @@ There are two fixes. One is the private DNS zone link's **fallback to internet**
 
 <details><summary>Answer</summary>
 
-A wildcard answers for **every** name that has no record of its own. That includes AetherCorp's own accounts whose endpoint records are not created yet, or were deleted by mistake. Those would silently resolve to a public IP and fail once public access is off. That hides the real fault (a missing zone group). The narrow, documented answer is the link's fallback-to-internet setting, or records for the few partner names you depend on.
+A wildcard answers for **every** name that has no record of its own. That includes AetherCorp's own accounts whose endpoint records are not created yet, or were deleted by mistake. Those would silently resolve to a public IP and fail once public access is off.
+
+That hides the real fault (a missing zone group). The narrow, documented answer is the link's fallback-to-internet setting, or records for the few partner names you depend on.
 
 </details>
 
@@ -463,7 +471,9 @@ This is how the two fixes compare:
 
 > **Watch out!** When you change a VNet's DNS servers, existing VMs do not notice until they renew their DHCP lease (automatic IP settings) or restart. App Service and other platform services pick up the change in their own time. Plan it as a change with a restart, not as a simple setting.
 
-**Worked example:** on Wednesday, Madhuri changes the WareFlow spoke's DNS servers from the Leeds DCs to the firewall's DNS proxy at `10.100.0.4` (illustrative). The 6 scale-set instances are restarted two at a time, so the DHCP change happens with no outage. On each one, `nslookup aether-sql.database.windows.net` now returns `10.110.4.5`. `dc01.corp.aethercorp.internal` still resolves too, through the forwarding rules to Leeds. One setting changed, and both kinds of name work.
+**Worked example:** on Wednesday, Madhuri changes the WareFlow spoke's DNS servers from the Leeds DCs to the firewall's DNS proxy at `10.100.0.4` (illustrative). The 6 scale-set instances are restarted two at a time, so the DHCP change happens with no outage.
+
+On each one, `nslookup aether-sql.database.windows.net` now returns `10.110.4.5`. `dc01.corp.aethercorp.internal` still resolves too, through the forwarding rules to Leeds. One setting changed, and both kinds of name work.
 
 > **Boundary check:** a central resolver puts all the risk in one place. If the firewall's DNS proxy or the resolver is unhealthy, every spoke loses **all** name lookups, not only private names. Watch for DNS query failures at the firewall and the resolver. Deploy them in more than one zone and region.
 
@@ -492,9 +502,13 @@ It was not Bhuvan's fault. The platform let him miss a step that it should have 
 
 You deploy DNS Private Resolver into a VNet, normally the hub. It has two kinds of endpoint, and they solve opposite problems. Think of an embassy with two doors. Foreigners come in one door to ask about the country (inbound). The embassy sends its own questions abroad through the other (outbound).
 
-**Inbound endpoints** receive DNS queries from outside the VNet's own Azure DNS view. That includes spokes pointed at it, Leeds through conditional forwarders, and anything else that can route to the endpoint's private IP. The inbound endpoint answers as if the query started in the resolver's VNet. First it uses linked Private DNS zones, then public DNS, and then the forwarding rulesets linked to that VNet.
+**Inbound endpoints** receive DNS queries from outside the VNet's own Azure DNS view. That includes spokes pointed at it, Leeds through conditional forwarders, and anything else that can route to the endpoint's private IP. The inbound endpoint answers as if the query started in the resolver's VNet.
 
-**Outbound endpoints** send queries *out* to DNS servers that you name. **DNS forwarding rulesets** control them. A ruleset is a list of rules. Each rule links a domain (with a dot at the end, such as `corp.aethercorp.internal.`) to up to six target DNS servers. You **link a ruleset to VNets**. For any linked VNet that uses Azure's built-in DNS, matching queries go out through the outbound endpoint to the targets.
+First it uses linked Private DNS zones, then public DNS, and then the forwarding rulesets linked to that VNet.
+
+**Outbound endpoints** send queries *out* to DNS servers that you name. **DNS forwarding rulesets** control them. A ruleset is a list of rules.
+
+Each rule links a domain (with a dot at the end, such as `corp.aethercorp.internal.`) to up to six target DNS servers. You **link a ruleset to VNets**. For any linked VNet that uses Azure's built-in DNS, matching queries go out through the outbound endpoint to the targets.
 
 These are the published limits, useful in design reviews (check the current limits page before you depend on them):
 
@@ -651,7 +665,9 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-Private endpoint resolution breaks everywhere. Every query from the hub view, including `aether-sql.database.windows.net`, now goes to Leeds. Leeds forwards `database.windows.net` back to the hub's inbound endpoint. That is a loop, and it times out. Even without the loop, Leeds would answer from the public internet and miss the private zones. Forward only the domains that Leeds owns, such as `corp.aethercorp.internal.`.
+Private endpoint resolution breaks everywhere. Every query from the hub view, including `aether-sql.database.windows.net`, now goes to Leeds. Leeds forwards `database.windows.net` back to the hub's inbound endpoint.
+
+That is a loop, and it times out. Even without the loop, Leeds would answer from the public internet and miss the private zones. Forward only the domains that Leeds owns, such as `corp.aethercorp.internal.`.
 
 </details>
 
@@ -735,7 +751,9 @@ The routing detail catches almost everyone. A private endpoint adds a **`/32` ro
 
 **The everyday analogy:** the `/32` route is like a car navigator that knows one exact house number. Your "everything goes through the checkpoint" rule (`0.0.0.0/0`) is a vague instruction like "go south". The exact address always wins. To beat it, your rule must be about the whole street (the VNet range). And the street must have agreed to obey local signs (route-table network policies).
 
-**Worked example:** RoutePlan's route table sends `0.0.0.0/0` to the firewall. Traffic to `10.110.4.5` in the same VNet still goes directly, because the `/32` wins. Madhuri turns on `RouteTableEnabled` (part of `Enabled`) on `snet-pe`. She adds `10.110.0.0/20 → firewall` to the client subnets' route table. Now the broader route overrides the endpoint's route. Traffic crosses the firewall, the firewall changes the source address, and the firewall log shows every connection to SQL by source.
+**Worked example:** RoutePlan's route table sends `0.0.0.0/0` to the firewall. Traffic to `10.110.4.5` in the same VNet still goes directly, because the `/32` wins. Madhuri turns on `RouteTableEnabled` (part of `Enabled`) on `snet-pe`.
+
+She adds `10.110.0.0/20 → firewall` to the client subnets' route table. Now the broader route overrides the endpoint's route. Traffic crosses the firewall, the firewall changes the source address, and the firewall log shows every connection to SQL by source.
 
 > **Boundary check:** sending endpoint traffic through the firewall adds delay, firewall cost and SNAT port use to every database call. Do it when you need inspection or central logs. When you only need to limit sources, an NSG on the endpoint subnet is enough.
 
@@ -1365,7 +1383,9 @@ az sql server update --resource-group rg-routeplan-prod --name aether-sql --enab
 
 <details><summary>Answer</summary>
 
-A VNet can have auto-registration on for only **one** private DNS zone. With `for_each` over several zones, one link succeeds and the others fail. Worse, the one that succeeds starts writing VM host names into a `privatelink` zone, where they do not belong. Keep registration off on every `privatelink` link. If you want VM names registered, link the hub to a separate zone of your own with registration on.
+A VNet can have auto-registration on for only **one** private DNS zone. With `for_each` over several zones, one link succeeds and the others fail. Worse, the one that succeeds starts writing VM host names into a `privatelink` zone, where they do not belong.
+
+Keep registration off on every `privatelink` link. If you want VM names registered, link the hub to a separate zone of your own with registration on.
 
 </details>
 

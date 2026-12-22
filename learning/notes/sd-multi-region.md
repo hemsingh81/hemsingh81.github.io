@@ -53,13 +53,17 @@ The answer is rarely "make everything active-active" (all regions serve users al
 
 This section tells the story of a region that stops answering during a sale. The backup region is far too small.
 
-**19:13 IST, a Saturday.** Nikhil's incident call has forty-six people on it, and nobody is talking. On the shared screen, a map of PulseStream's traffic glows red over India. On Ishaan's phone, Anushka's countdown has just reached zero. 40 million fans are pressing Buy. "Front Door is sending everything to South India," Gauri says. "South India just is not answering." Ira unmutes. "How much capacity do we have down there?" A long pause. "Ten per cent."
+**19:13 IST, a Saturday.** Nikhil's incident call has forty-six people on it, and nobody is talking. On the shared screen, a map of PulseStream's traffic glows red over India. On Ishaan's phone, Anushka's countdown has just reached zero. 40 million fans are pressing Buy.
+
+"Front Door is sending everything to South India," Gauri says. "South India just is not answering." Ira unmutes. "How much capacity do we have down there?" A long pause. "Ten per cent."
 
 Go back thirteen minutes.
 
 **Year 4. 80 million daily active users, growing fast towards 100 million.**
 
-PulseStream runs in **Central India** (Pune), with a warm standby (a small spare copy that is running) in **South India**. Europe and the Americas are served from India through Front Door, which keeps copies of videos close to users. Ira Deshpande, the CTO, approved this design eighteen months ago: "Active-passive is enough. A region going down happens once in ten years."
+PulseStream runs in **Central India** (Pune), with a warm standby (a small spare copy that is running) in **South India**. Europe and the Americas are served from India through Front Door, which keeps copies of videos close to users.
+
+Ira Deshpande, the CTO, approved this design eighteen months ago: "Active-passive is enough. A region going down happens once in ten years."
 
 It was a once-in-ten-years event. It happened on a Saturday.
 
@@ -73,7 +77,11 @@ It was a once-in-ten-years event. It happened on a Saturday.
 
 **19:13.** South India has been running at **10% capacity** to save money: the warm standby. The autoscaler sees the flood of traffic and starts adding instances (server copies). But new instances take minutes to start, download their images and fill their caches. Users get **503s** (the "service not available" error).
 
-**19:16.** The database is the real problem. PulseStream's main Azure SQL database uses a **failover group** (a setup that keeps a copy in another region). It has a Microsoft-managed failover policy and a **one-hour grace period** (waiting time). The primary database is not fully dead. Most of the app just cannot reach it. So nothing fails over automatically. Siddharth Nair ("Sid"), who leads Core Platform, asks the question nobody wants to answer:
+**19:16.** The database is the real problem. PulseStream's main Azure SQL database uses a **failover group** (a setup that keeps a copy in another region). It has a Microsoft-managed failover policy and a **one-hour grace period** (waiting time).
+
+The primary database is not fully dead. Most of the app just cannot reach it. So nothing fails over automatically.
+
+Siddharth Nair ("Sid"), who leads Core Platform, asks the question nobody wants to answer:
 
 "Do we force the failover? The last replication lag (copy delay) we saw was about four seconds. If we force it, we lose those four seconds of writes. That includes Drop orders."
 
@@ -81,7 +89,11 @@ It was a once-in-ten-years event. It happened on a Saturday.
 
 **19:41.** South India finally has enough instances. The Drop is still running, but with a 22-minute gap in the middle.
 
-**21:30.** Central India recovers. Now the second disaster starts. During the confusion, a wrongly configured worker in Central India kept accepting "like" and "comment" writes. It put them in a local queue held in a cache, and sent them all when the region came back. Tanvi Reddy, the database engineer, finds **31,000 comments** written against post versions that no longer match. She also finds like counts that went **backwards**, because two regions' totals replaced each other.
+**21:30.** Central India recovers. Now the second disaster starts. During the confusion, a wrongly configured worker in Central India kept accepting "like" and "comment" writes.
+
+It put them in a local queue held in a cache, and sent them all when the region came back. Tanvi Reddy, the database engineer, finds **31,000 comments** written against post versions that no longer match.
+
+She also finds like counts that went **backwards**, because two regions' totals replaced each other.
 
 **Sunday, 10:00. The review.** Ishaan is direct: "Every big Drop is global now. I cannot tell 40 million fans 'please wait while the backup wakes up'."
 
@@ -190,7 +202,9 @@ Here is Saturday's order flow, compared with what the business would have asked 
 | Detection (noticing) | Under 1 minute | 2 minutes (19:09) |
 | Decision to fail over data | A rule agreed in advance | 12 minutes of debate (19:07 to 19:19) |
 
-Say the Drop was taking 1,500 orders a second (illustrative). Then four seconds is about 6,000 orders. Their payments may have gone through, but their order rows did not survive. RTO is not only the time for machines to start. It is detection, plus decision, plus capacity, plus data. Drop night lost most of its time on the last three.
+Say the Drop was taking 1,500 orders a second (illustrative). Then four seconds is about 6,000 orders. Their payments may have gone through, but their order rows did not survive.
+
+RTO is not only the time for machines to start. It is detection, plus decision, plus capacity, plus data. Drop night lost most of its time on the last three.
 
 **Edge cases and exceptions:**
 
@@ -201,7 +215,9 @@ Say the Drop was taking 1,500 orders a second (illustrative). Then four seconds 
 
 <details><summary>Answer</summary>
 
-View counts: losing seconds to minutes is fine, RTO seconds. Payment captured: RPO zero (use an outbox, and check against the payment company's own records), RTO minutes. An outbox is a table where you save the message to send in the same step as the data. Trending: rebuild it. RPO "all of it", RTO a few minutes while a backup list is shown. DMs: RPO a few seconds at most (people notice lost messages), RTO under a minute. Trending is the one to rebuild rather than replicate.
+View counts: losing seconds to minutes is fine, RTO seconds. Payment captured: RPO zero (use an outbox, and check against the payment company's own records), RTO minutes. An outbox is a table where you save the message to send in the same step as the data.
+
+Trending: rebuild it. RPO "all of it", RTO a few minutes while a backup list is shown. DMs: RPO a few seconds at most (people notice lost messages), RTO under a minute. Trending is the one to rebuild rather than replicate.
 
 </details>
 
@@ -379,7 +395,9 @@ Light in optical fibre (glass cable) travels at about **200,000 km per second**.
 
 These are example ranges, not Azure promises. Azure publishes measured delay numbers between regions. Check the current ones.
 
-**Synchronous replication** means "do not confirm the write until the other region has it too". There is no data loss, but **every write pays the round trip**. A write from Pune that must also reach Virginia costs 200+ ms, every time. Put that inside a checkout with five writes, and the user waits a full second just because of physics.
+**Synchronous replication** means "do not confirm the write until the other region has it too". There is no data loss, but **every write pays the round trip**. A write from Pune that must also reach Virginia costs 200+ ms, every time.
+
+Put that inside a checkout with five writes, and the user waits a full second just because of physics.
 
 **Asynchronous replication** means "confirm here, and send to other regions in the background". Writes are fast. But if the region dies, anything not yet sent is lost. RPO = replication lag.
 
@@ -424,7 +442,9 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-Give the conversation its own home, fixed when it is created (for example, the region of the person who started it: India). Every message is written there once, in order, with no conflicts. The Berlin fan pays one trip to another region for each send, a few hundred milliseconds at worst. That is fine for chat. Reads can come from a local copy, so scrolling stays fast.
+Give the conversation its own home, fixed when it is created (for example, the region of the person who started it: India). Every message is written there once, in order, with no conflicts. The Berlin fan pays one trip to another region for each send, a few hundred milliseconds at worst.
+
+That is fine for chat. Reads can come from a local copy, so scrolling stays fast.
 
 </details>
 
@@ -498,7 +518,9 @@ flowchart TB
 
 **PN-Counter (positive-negative counter): likes *and* unlikes.** It uses two G-Counters, one for adds (P) and one for removes (N). Value = sum(P) − sum(N).
 
-**LWW-Register: a single value with a timestamp.** It is last-write-wins with a strict rule: merge keeps the value with the highest (timestamp, region-id) pair. The region id decides ties, always in the same way. It still loses data by design. So use it only for fields where "newest value wins", like a bio or a profile picture URL.
+**LWW-Register: a single value with a timestamp.** It is last-write-wins with a strict rule: merge keeps the value with the highest (timestamp, region-id) pair. The region id decides ties, always in the same way. It still loses data by design.
+
+So use it only for fields where "newest value wins", like a bio or a profile picture URL.
 
 **OR-Set (observed-remove set): followers, saved items, cart contents.** A plain set breaks when one region adds "item X" while another removes it at the same time. An OR-Set gives every **add** a unique id (a tag). A **remove** only removes the tags it has **seen**. So:
 - India adds sneaker X (tag `a1`).
@@ -560,9 +582,13 @@ Rule: if every number in X is ≥ the matching number in Y, then X **descends fr
 
 ### Data residency and sovereignty
 
-Some data **must not leave a geography** (a country or area). EU personal data under GDPR (the EU privacy law, with rules on transfers), Indian personal data under India's DPDP Act, and contracts with large customers can all limit where data is kept. Ask your legal team. The rules change, and they depend on the data and the contract.
+Some data **must not leave a geography** (a country or area). EU personal data under GDPR (the EU privacy law, with rules on transfers), Indian personal data under India's DPDP Act, and contracts with large customers can all limit where data is kept.
 
-What this means for the design: **"copy everything everywhere" may be illegal**. PulseStream keeps each user's personal data in a **home geography** (India, EU, US). Only data that is not personal, or has had identities properly removed (public video files, total counts), is copied worldwide. Geographic routing (Traffic Manager's geographic method, or Front Door rules) makes sure an EU user's writes are stored in the EU.
+Ask your legal team. The rules change, and they depend on the data and the contract.
+
+What this means for the design: **"copy everything everywhere" may be illegal**. PulseStream keeps each user's personal data in a **home geography** (India, EU, US). Only data that is not personal, or has had identities properly removed (public video files, total counts), is copied worldwide.
+
+Geographic routing (Traffic Manager's geographic method, or Front Door rules) makes sure an EU user's writes are stored in the EU.
 
 > **Boundary check:** residency rules cover **every** copy, not only the main database. That includes backups, logs, monitoring data, search indexes, caches, support tools and the data lake for analytics. The usual leak is not the database. It is a central log store in India quietly collecting EU users' email addresses, or an edge cache holding a personal page.
 
@@ -570,7 +596,9 @@ What this means for the design: **"copy everything everywhere" may be illegal**.
 
 **Failover** is moving traffic and the right to write away from a broken region. **Failback** is moving them back. Both need runbooks: step-by-step, practised, boring documents.
 
-**The split-brain trap.** In active-passive, the worst result is not "both regions are down". It is **"both regions think they are primary"**. Say India is only *partly* broken, and you promote (make primary) South India while India still accepts some writes. Now you have two writers for data that allows only one. That is how you get the 31,000 broken comments.
+**The split-brain trap.** In active-passive, the worst result is not "both regions are down". It is **"both regions think they are primary"**. Say India is only *partly* broken, and you promote (make primary) South India while India still accepts some writes.
+
+Now you have two writers for data that allows only one. That is how you get the 31,000 broken comments.
 
 How to avoid it:
 1. **One source of truth for "who is primary"**: one setting that both the routing layer and the database follow. Not two separate switches pressed by two people.
@@ -616,7 +644,11 @@ There are seven minutes of paused Drops instead of 22 minutes of errors, and nob
 
 <details><summary>Answer</summary>
 
-Reconcile first. The forced failover lost about 4 seconds of writes that may still be only in India's old copy. Europe has hours of new writes. Recover or rebuild the lost orders from the outbox and payment records. Let India join again as a secondary and catch up. Then do a **planned** failover (no data loss) in a quiet time slot. Do not do it before the evening peak: an extra 100 ms costs much less than a second incident.
+Reconcile first. The forced failover lost about 4 seconds of writes that may still be only in India's old copy. Europe has hours of new writes.
+
+Recover or rebuild the lost orders from the outbox and payment records. Let India join again as a secondary and catch up. Then do a **planned** failover (no data loss) in a quiet time slot.
+
+Do not do it before the evening peak: an extra 100 ms costs much less than a second incident.
 
 </details>
 
@@ -747,7 +779,9 @@ A JWT is a signed token that the app carries. A revocation list is the list of c
 | VMs | **Azure Site Recovery** | Replication policy, recovery plans, test failovers |
 | Practice | **Azure Chaos Studio** | Zone down, network delay, VM shutdown, failures in services you depend on |
 
-**Paired regions.** Many Azure regions have a **paired region** in the same geography (Central India pairs with South India). Pairs get platform updates one after the other, so both are not updated at once. They are also the default target for geo-redundant storage (copies in another region). But **newer regions may not have a pair**. And for active-active, you choose your own regions anyway. Check the current region list.
+**Paired regions.** Many Azure regions have a **paired region** in the same geography (Central India pairs with South India). Pairs get platform updates one after the other, so both are not updated at once. They are also the default target for geo-redundant storage (copies in another region).
+
+But **newer regions may not have a pair**. And for active-active, you choose your own regions anyway. Check the current region list.
 
 ### Front Door: origin group with health probes
 
@@ -1045,7 +1079,9 @@ sequenceDiagram
 
 Copying storage between regions is **asynchronous**. Microsoft documents a typical recovery point of minutes, with no SLA (guarantee) on that number, so check the current docs. **Customer-managed failover** lets you promote the secondary yourself when the primary region is down.
 
-Before you press it, read the account's **Last Sync Time**. Everything written before that time is safe in the secondary. Everything after it is lost by an unplanned failover. Also, after failover the account is only locally redundant in its new region, until you turn geo-redundancy on again (check the current docs). So add "turn geo-replication on again" to the runbook. More in [Azure Infrastructure · Ch 7 — Storage redundancy and what failover actually does](#az-bcdr/h-storage-redundancy-and-what-failover-actually-does).
+Before you press it, read the account's **Last Sync Time**. Everything written before that time is safe in the secondary. Everything after it is lost by an unplanned failover.
+
+Also, after failover the account is only locally redundant in its new region, until you turn geo-redundancy on again (check the current docs). So add "turn geo-replication on again" to the runbook. More in [Azure Infrastructure · Ch 7 — Storage redundancy and what failover actually does](#az-bcdr/h-storage-redundancy-and-what-failover-actually-does).
 
 ### A region-evacuation runbook (outline)
 
@@ -1149,7 +1185,9 @@ Normal share per region = 33%
 
 <details><summary>Answer</summary>
 
-With four regions, losing one leaves three. So each must handle a third of the global peak. Its normal share is a quarter. So each can run at up to 25/33, about 75% of its capacity. With more regions, each one needs less unused spare room. That is one real reason for the fourth, along with less delay for nearby users.
+With four regions, losing one leaves three. So each must handle a third of the global peak. Its normal share is a quarter.
+
+So each can run at up to 25/33, about 75% of its capacity. With more regions, each one needs less unused spare room. That is one real reason for the fourth, along with less delay for nearby users.
 
 </details>
 

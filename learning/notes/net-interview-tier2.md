@@ -197,7 +197,9 @@ app.MapGet("/parcels/{id}", async (string id, TrackingService svc, CancellationT
 
 **Interviewer follow-up:** *Why didn't raising `MinThreads` to 500 permanently solve it?*
 
-**Answer:** It hides the bug and moves the limit. Each thread costs stack memory, and GC time to scan its stack. Hundreds of threads ready to run on one or two vCPUs cause constant switching between threads, which makes everyone slower. With a bigger burst you starve again, only later. It is emergency help for the day of the incident. Remove it once the code is async.
+**Answer:** It hides the bug and moves the limit. Each thread costs stack memory, and GC time to scan its stack. Hundreds of threads ready to run on one or two vCPUs cause constant switching between threads, which makes everyone slower.
+
+With a bigger burst you starve again, only later. It is emergency help for the day of the incident. Remove it once the code is async.
 
 **Interviewer follow-up:** *A library you depend on only has a synchronous API. What do you do?*
 
@@ -378,7 +380,9 @@ flowchart LR
 
 **Interviewer follow-up:** *What's the large object heap, and why did the 64 KB buffer matter?*
 
-**Answer:** Objects of 85,000 bytes or more go on the LOH (large object heap). It is cleaned only during gen2 (the full, expensive cleanup), and is not compacted by default. Creating a big buffer for each request fills it quickly and forces costly gen2 collections. Borrowing from a pool, or streaming without a big buffer, removes this waste.
+**Answer:** Objects of 85,000 bytes or more go on the LOH (large object heap). It is cleaned only during gen2 (the full, expensive cleanup), and is not compacted by default. Creating a big buffer for each request fills it quickly and forces costly gen2 collections.
+
+Borrowing from a pool, or streaming without a big buffer, removes this waste.
 
 **Interviewer follow-up:** *When is a Span rewrite the wrong investment?*
 
@@ -746,7 +750,9 @@ for (var attempt = 1; ; attempt++)
 
 **Interviewer follow-up:** *Why not just use the scan timestamp as the concurrency token?*
 
-**Answer:** Two scans can have the same timestamp. Clocks on scanners are not exact. And a token must change on **every** update, also when the timestamp does not change. The database itself updates `rowversion` on every write, so nobody can forget it. Keep the event time for business logic ("newer wins"). Use the row version for the concurrency check.
+**Answer:** Two scans can have the same timestamp. Clocks on scanners are not exact. And a token must change on **every** update, also when the timestamp does not change.
+
+The database itself updates `rowversion` on every write, so nobody can forget it. Keep the event time for business logic ("newer wins"). Use the row version for the concurrency check.
 
 **Interviewer follow-up:** *Does `ExecuteUpdate` respect the concurrency token?*
 
@@ -797,7 +803,9 @@ Why this order:
 
 The retry and the breaker react to HTTP 5xx, 408 and 429, plus `HttpRequestException` and Polly's `TimeoutRejectedException`. By default, the handler **retries every HTTP method**, including `POST`.
 
-carrier-gateway calls an external carrier API. That API's own p99 is about 400 ms (illustrative). tracking-api calls carrier-gateway and must answer within 300 ms p99. If the carrier is slow, it uses a cached ETA. The defaults (10 s per try, 30 s total) would hold a request open for half a minute. Here is the new setup:
+carrier-gateway calls an external carrier API. That API's own p99 is about 400 ms (illustrative). tracking-api calls carrier-gateway and must answer within 300 ms p99. If the carrier is slow, it uses a cached ETA.
+
+The defaults (10 s per try, 30 s total) would hold a request open for half a minute. Here is the new setup:
 
 ```csharp
 builder.Services.AddHttpClient<CarrierEtaClient>(c =>
@@ -843,7 +851,9 @@ The tracking endpoint does not wait the full 2 s. It calls the carrier with its 
 
 **Interviewer follow-up:** *The carrier returns 429 with a `Retry-After` header. What should happen?*
 
-**Answer:** Obey it. (429 means "too many requests".) The HTTP retry options can use the `Retry-After` value as the delay (check the current docs for the option and its default). If `Retry-After` is longer than the time left in the total timeout, do not retry at all. Fail fast and use the cached ETA. Also tell the owner of the carrier integration. Repeated 429s mean ParcelPath needs a higher limit, or should make fewer calls by caching.
+**Answer:** Obey it. (429 means "too many requests".) The HTTP retry options can use the `Retry-After` value as the delay (check the current docs for the option and its default). If `Retry-After` is longer than the time left in the total timeout, do not retry at all.
+
+Fail fast and use the cached ETA. Also tell the owner of the carrier integration. Repeated 429s mean ParcelPath needs a higher limit, or should make fewer calls by caching.
 
 **Interviewer follow-up:** *Why put the rate limiter outermost?*
 
@@ -924,7 +934,9 @@ flowchart LR
 
 **Interviewer follow-up:** *How would you know, from telemetry, that retries were the problem?*
 
-**Answer:** Compare the number of calls from carrier-gateway to Carrier A with the number of booking requests that reach booking-api. In normal times the ratio is about 1. That evening it was many times higher. Distributed traces (the path of one request across services) showed several calls to the dependency per request for the same operation. Carrier A's 429s, the SNAT detector on App Service and the duplicate bookings confirmed it.
+**Answer:** Compare the number of calls from carrier-gateway to Carrier A with the number of booking requests that reach booking-api. In normal times the ratio is about 1. That evening it was many times higher.
+
+Distributed traces (the path of one request across services) showed several calls to the dependency per request for the same operation. Carrier A's 429s, the SNAT detector on App Service and the duplicate bookings confirmed it.
 
 **Interviewer follow-up:** *Carrier A recovers. Why might it fall over again straight away?*
 
@@ -947,11 +959,15 @@ flowchart LR
 
 `GetOrCreateAsync` checks L1, then L2, then calls your factory (your function that loads the data) and writes both.
 
-It guarantees that **only one caller per key runs the factory at a time, inside one instance**. The others wait for that result. This **does not work across instances**, even with the same L2. Tags let you mark groups of entries as old. A removal reaches this instance and L2, but **not the L1 of other instances**.
+It guarantees that **only one caller per key runs the factory at a time, inside one instance**. The others wait for that result. This **does not work across instances**, even with the same L2.
+
+Tags let you mark groups of entries as old. A removal reaches this instance and L2, but **not the L1 of other instances**.
 
 **Full answer:**
 
-ParcelPath caches the "service alerts" banner for each region (for example "Snow is delaying deliveries in the Highlands"). Every tracking page shows it. So at peak the key is read thousands of times a second. When the entry expired, every waiting request on every replica built it again from Azure SQL at the same time. This is a **stampede**.
+ParcelPath caches the "service alerts" banner for each region (for example "Snow is delaying deliveries in the Highlands"). Every tracking page shows it. So at peak the key is read thousands of times a second.
+
+When the entry expired, every waiting request on every replica built it again from Azure SQL at the same time. This is a **stampede**.
 
 ```csharp
 builder.Services.AddStackExchangeRedisCache(o =>
@@ -1030,7 +1046,9 @@ Never output-cache responses that differ by user without putting the difference 
 
 **Interviewer follow-up:** *A region's alert changes. How fast do all replicas see it?*
 
-**Answer:** The replica that calls `RemoveByTagAsync` or `RemoveAsync` sees it at once, and L2 is updated. Other replicas see it when their L1 entry expires: up to the L1 lifetime (30 s plus jitter here). If that is too slow, send removal messages to all replicas (for example with Redis pub/sub), or keep L1 shorter for that data.
+**Answer:** The replica that calls `RemoveByTagAsync` or `RemoveAsync` sees it at once, and L2 is updated. Other replicas see it when their L1 entry expires: up to the L1 lifetime (30 s plus jitter here).
+
+If that is too slow, send removal messages to all replicas (for example with Redis pub/sub), or keep L1 shorter for that data.
 
 ---
 
@@ -1448,7 +1466,9 @@ On Container Apps, check the current docs for the supported diagnostics options.
 
 **Interviewer follow-up:** *ReadyToRun or Native AOT for the tracking API?*
 
-**Answer:** ReadyToRun first. It is one publish setting, it works with everything the API uses, and it cuts JIT work at start-up. Native AOT is a bigger change with compatibility limits (Q33). ParcelPath measured both on a branch. ReadyToRun, a chiseled image and the credential fix brought cold start well inside the target. So the tracking API did not need AOT.
+**Answer:** ReadyToRun first. It is one publish setting, it works with everything the API uses, and it cuts JIT work at start-up. Native AOT is a bigger change with compatibility limits (Q33).
+
+ParcelPath measured both on a branch. ReadyToRun, a chiseled image and the credential fix brought cold start well inside the target. So the tracking API did not need AOT.
 
 ---
 
@@ -1632,7 +1652,9 @@ public sealed class PrintLabel(ILabelRenderer renderer, ILogger<PrintLabel> log)
 3. Run it locally with Core Tools v4, against the Service Bus emulator or a dev namespace.
 4. In Azure, set `FUNCTIONS_WORKER_RUNTIME` to `dotnet-isolated` on the **staging slot**, deploy there, test, then **swap**. If you change the setting and the code separately in production, there is a time when they do not match, and you get errors.
 
-**Where Functions fits at all.** Functions is right for short work that starts on events and comes in bursts, with many trigger types (like label printing). APIs that run a long time and are always busy belong on Container Apps. Container Apps can also host Functions. Check the current docs for the hosting options and plans (including Flex Consumption) before you choose.
+**Where Functions fits at all.** Functions is right for short work that starts on events and comes in bursts, with many trigger types (like label printing). APIs that run a long time and are always busy belong on Container Apps.
+
+Container Apps can also host Functions. Check the current docs for the hosting options and plans (including Flex Consumption) before you choose.
 
 > 🔗 **Deep dive:** where each workload belongs is in [Ch 7 · Containers, Native AOT and where .NET runs](#net-hosting-aot). The platform comparison is in [Kubernetes: AKS vs Azure Container Apps](#k8s-aks-vs-aca).
 
@@ -1652,7 +1674,9 @@ public sealed class PrintLabel(ILabelRenderer renderer, ILogger<PrintLabel> log)
 
 **Interviewer follow-up:** *Why not move label printing into the booking API as a background service?*
 
-**Answer:** You could, with a `BackgroundService` that reads Service Bus. But label creation comes in bursts and uses a lot of CPU. Scaling the whole booking API to create labels wastes money. It also means one failure can affect both. Functions (or a separate Container Apps job, or a worker that scales on queue length) scales the label creator alone. The decision is about scaling and how far damage spreads, not about technology.
+**Answer:** You could, with a `BackgroundService` that reads Service Bus. But label creation comes in bursts and uses a lot of CPU. Scaling the whole booking API to create labels wastes money.
+
+It also means one failure can affect both. Functions (or a separate Container Apps job, or a worker that scales on queue length) scales the label creator alone. The decision is about scaling and how far damage spreads, not about technology.
 
 ---
 
@@ -1683,7 +1707,9 @@ On Wednesday 2 December at 16:40, a hotfix (urgent fix) for retailer-config-api 
 
 Tushar's team had built approvals for the new YAML pipelines, but the old road was still open. Nobody did anything wrong on purpose. The system allowed it.
 
-The rule: **checks belong to the owner of the resource.** Approvals and checks are not written in YAML. So the pipeline author cannot remove them by editing the file. Every stage that uses a protected resource waits until all checks on it pass. Protected resources are: an environment, a service connection, an agent pool, a variable group, a secure file, a repository.
+The rule: **checks belong to the owner of the resource.** Approvals and checks are not written in YAML. So the pipeline author cannot remove them by editing the file. Every stage that uses a protected resource waits until all checks on it pass.
+
+Protected resources are: an environment, a service connection, an agent pool, a variable group, a secure file, a repository.
 
 ```mermaid
 flowchart LR
@@ -1784,7 +1810,9 @@ There is no separate classic pipeline "for emergencies".
 
 **Interviewer follow-up:** *How do you stop a developer editing the YAML to skip the production stage's checks?*
 
-**Answer:** They cannot skip the checks, because the checks live on the environment and service connection, not in YAML. They could write a new pipeline that uses the production service connection directly. The **Required template** check on that connection blocks it, because the new pipeline does not extend the approved template. Branch policies on the template repo mean the template itself is reviewed code.
+**Answer:** They cannot skip the checks, because the checks live on the environment and service connection, not in YAML. They could write a new pipeline that uses the production service connection directly. The **Required template** check on that connection blocks it, because the new pipeline does not extend the approved template.
+
+Branch policies on the template repo mean the template itself is reviewed code.
 
 **Interviewer follow-up:** *Peak week freeze: how do you enforce it without stopping critical fixes?*
 
@@ -1879,7 +1907,9 @@ They catch what mocks cannot: SQL translation, migrations, serialisation, middle
 
 **Full answer:**
 
-The regression: someone changed the EF Core query behind `GET /parcels/{id}`. It used a C# method that EF Core could not turn into SQL. In one branch, it processed rows in memory. Every unit test used a fake repository, so all 2,000 passed. Yatin Shirodkar's answer was not "more unit tests". It was a thin layer of **real** tests at the edge of the service.
+The regression: someone changed the EF Core query behind `GET /parcels/{id}`. It used a C# method that EF Core could not turn into SQL. In one branch, it processed rows in memory.
+
+Every unit test used a fake repository, so all 2,000 passed. Yatin Shirodkar's answer was not "more unit tests". It was a thin layer of **real** tests at the edge of the service.
 
 ```mermaid
 flowchart TB
@@ -1977,7 +2007,9 @@ public sealed class TimelineTests(TrackingApiFixture fx) : IClassFixture<Trackin
 
 **Interviewer follow-up:** *Why not EF Core's in-memory provider or SQLite?*
 
-**Answer:** The in-memory provider runs LINQ in memory, so queries that cannot become SQL still pass. SQLite does translate to SQL, but it speaks a different kind of SQL from SQL Server, with different types, collations (text sorting rules) and functions. ParcelPath's regression was exactly a translation problem. A SQL Server container tests the real translation, and costs only a few seconds per collection.
+**Answer:** The in-memory provider runs LINQ in memory, so queries that cannot become SQL still pass. SQLite does translate to SQL, but it speaks a different kind of SQL from SQL Server, with different types, collations (text sorting rules) and functions.
+
+ParcelPath's regression was exactly a translation problem. A SQL Server container tests the real translation, and costs only a few seconds per collection.
 
 **Interviewer follow-up:** *The integration stage takes 12 minutes. What do you do?*
 

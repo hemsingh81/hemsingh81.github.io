@@ -25,7 +25,9 @@ Tier 1 checked that you know what a clustered index is. Tier 2 checked that you 
 - the night a deadlock graph arrives at 03:00;
 - the night a 2-billion-row migration must finish before the shops open.
 
-These 18 questions (Q39 to Q56) are asked in the final round for a principal database architect, a staff data engineer or a database reliability lead. They are scenario questions. There is rarely one right answer, but some answers are clearly better. The difference is almost always **judgement**: what you measure first, what you refuse to do in a panic, and how you keep every step possible to undo.
+These 18 questions (Q39 to Q56) are asked in the final round for a principal database architect, a staff data engineer or a database reliability lead. They are scenario questions. There is rarely one right answer, but some answers are clearly better.
+
+The difference is almost always **judgement**: what you measure first, what you refuse to do in a panic, and how you keep every step possible to undo.
 
 Every answer uses **ShopScale**, the shopping and payments company in this track. It runs:
 
@@ -275,7 +277,11 @@ With 32 shards, an even shard holds about 3% of the load. Merchant 40017 alone w
 
 **Virtual shards.** Hash `MerchantId` into, for example, 4,096 **buckets**, and map buckets to real databases in a shard map. Then resharding means moving buckets, never re-hashing every row (Q41). The huge merchant gets its own bucket on its own database.
 
-**Self-routing IDs.** Refunds and support tools have only an order ID. There are two ways to route them: an index table from `OrderId` to bucket (see the [index table pattern](#dp-sharding-index-static/h-pattern-index-table)), or put the bucket inside the ID. ShopScale's order IDs became 64-bit values. The top 12 bits are the bucket number, followed by a time-ordered number. The bucket bits make routing free. The time order keeps new rows at the end of the clustered index, so pages do not split.
+**Self-routing IDs.** Refunds and support tools have only an order ID. There are two ways to route them: an index table from `OrderId` to bucket (see the [index table pattern](#dp-sharding-index-static/h-pattern-index-table)), or put the bucket inside the ID.
+
+ShopScale's order IDs became 64-bit values. The top 12 bits are the bucket number, followed by a time-ordered number. The bucket bits make routing free.
+
+The time order keeps new rows at the end of the clustered index, so pages do not split.
 
 ```mermaid
 flowchart TB
@@ -313,11 +319,15 @@ This is the same shape as a hierarchical key. That is why I would let the shard 
 
 **Interviewer follow-up:** *A developer suggests `CreatedAt` as the first key "because most queries are recent".*
 
-**Answer:** Queries for recent data are a matter of **partitioning** inside a shard, not sharding across shards. If time is first in the shard key, every new write goes to the newest shard. It becomes the only busy one while the others wait. Inside each merchant shard, partition by month, for cheap archiving and skipping of partitions. Across shards, spread by merchant.
+**Answer:** Queries for recent data are a matter of **partitioning** inside a shard, not sharding across shards. If time is first in the shard key, every new write goes to the newest shard. It becomes the only busy one while the others wait.
+
+Inside each merchant shard, partition by month, for cheap archiving and skipping of partitions. Across shards, spread by merchant.
 
 **Interviewer follow-up:** *Where does the bucket number come from for an order made before sharding existed?*
 
-**Answer:** From the merchant, through the same hash function, because old orders still have a `MerchantId`. The bucket inside the ID is a speed-up for new orders. For old IDs, the router uses a lookup table, filled once during the migration, keyed by old order ID. The router must handle both kinds for as long as old IDs appear in emails, receipts and partner systems, which in practice means years.
+**Answer:** From the merchant, through the same hash function, because old orders still have a `MerchantId`. The bucket inside the ID is a speed-up for new orders. For old IDs, the router uses a lookup table, filled once during the migration, keyed by old order ID.
+
+The router must handle both kinds for as long as old IDs appear in emails, receipts and partner systems, which in practice means years.
 
 ---
 
@@ -491,7 +501,9 @@ What each layer does for ShopScale:
 | **Cosmos DB** | A hierarchical key `/tenantId` then `/userId` spreads one tenant over many physical partitions. Priority-based execution makes background work low priority. Burst capacity absorbs short spikes | Logical partition limits still apply to each full key value |
 | **Shared dependencies** | Stock reservation, product cache, session store and reference data each get their own limits | The layer people forget |
 
-ShopScale's sharding practice broke on the last row. In a load test of a merchant 40017 sale, 40017's orders went to its own database and stayed fast. But the **shared stock reservation procedure** was still on the shared shard, and 40017's products were reserved there. So the separation did not reach the place where the problem was.
+ShopScale's sharding practice broke on the last row. In a load test of a merchant 40017 sale, 40017's orders went to its own database and stayed fast. But the **shared stock reservation procedure** was still on the shared shard, and 40017's products were reserved there.
+
+So the separation did not reach the place where the problem was.
 
 > **War story:** A marketplace (not ShopScale) moved its biggest seller to its own database and celebrated. The next sale broke search for everyone. The seller's product updates still went through one shared indexing queue with one reader. Isolation is about the whole path of a request, not one database.
 
@@ -509,7 +521,9 @@ ShopScale's sharding practice broke on the last row. In a load test of a merchan
 
 **Interviewer follow-up:** *Another merchant is almost as big as 40017 but will not pay for a dedicated stamp. What do you do?*
 
-**Answer:** Protect everyone else from it anyway, because isolation is for the neighbours, not a bonus. It gets a strict rate limit and low priority for its background work. Its bucket moves to the least busy shared shard. If its peak share passes the rule's limit, it moves to a shared "large merchants" stamp with fewer, bigger tenants. The business talk (pay for a dedicated stamp or accept limits) is for the account team, using the numbers I give them.
+**Answer:** Protect everyone else from it anyway, because isolation is for the neighbours, not a bonus. It gets a strict rate limit and low priority for its background work. Its bucket moves to the least busy shared shard.
+
+If its peak share passes the rule's limit, it moves to a shared "large merchants" stamp with fewer, bigger tenants. The business talk (pay for a dedicated stamp or accept limits) is for the account team, using the numbers I give them.
 
 **Interviewer follow-up:** *Can you separate a hot tenant inside one Cosmos DB container without a new one?*
 
@@ -540,11 +554,15 @@ These questions are live incidents. Practise finding the cause in order.
 3. **Resources** (which locks, who holds them, who waits).
 4. Then **draw the cycle** (the circle of waiting).
 
-Here, checkout and the stock reservation job update the same `dbo.Inventory` rows in **opposite order**. Fix the order (sort the keys before updating), make transactions shorter, and make the victim's retry safe with an idempotency key. With optimized locking in Azure SQL Database, the cycle appears on transaction ID (`XACT`) resources instead of key locks, but the root cause is the same.
+Here, checkout and the stock reservation job update the same `dbo.Inventory` rows in **opposite order**. Fix the order (sort the keys before updating), make transactions shorter, and make the victim's retry safe with an idempotency key.
+
+With optimized locking in Azure SQL Database, the cycle appears on transaction ID (`XACT`) resources instead of key locks, but the root cause is the same.
 
 **Full answer:**
 
-Gangadhar captured it from the checkout database's Extended Events session. The next morning he repeated it on a test copy with optimized locking and RCSI turned off, because the graph is easier to read that way. In Azure SQL Database, capture the database deadlock report event with your own Extended Events session, or send the Deadlocks diagnostic category to Log Analytics (check the current docs for the exact setup). The graph below is shortened but looks like a real one:
+Gangadhar captured it from the checkout database's Extended Events session. The next morning he repeated it on a test copy with optimized locking and RCSI turned off, because the graph is easier to read that way.
+
+In Azure SQL Database, capture the database deadlock report event with your own Extended Events session, or send the Deadlocks diagnostic category to Log Analytics (check the current docs for the exact setup). The graph below is shortened but looks like a real one:
 
 ```xml
 <deadlock>
@@ -584,7 +602,9 @@ Gangadhar captured it from the checkout database's Extended Events session. The 
 </deadlock>
 ```
 
-**Pass 1, the victim.** `process2a8`, spid (session number) 87, the checkout procedure. It had used 1,240 bytes of log; the rebalance job had used 48,612. SQL Server picks the victim by `DEADLOCK_PRIORITY` first, then by cheapest rollback. So the small checkout transaction lost. This is the worst result for the business: the customer's work was stopped to save a batch job.
+**Pass 1, the victim.** `process2a8`, spid (session number) 87, the checkout procedure. It had used 1,240 bytes of log; the rebalance job had used 48,612. SQL Server picks the victim by `DEADLOCK_PRIORITY` first, then by cheapest rollback.
+
+So the small checkout transaction lost. This is the worst result for the business: the customer's work was stopped to save a batch job.
 
 **Pass 2, the processes.** Both are user transactions (`trancount="1"`) in **read committed** with locking reads, on the test copy with RCSI off. Both wait for a `U` (update) lock on a key in `PK_Inventory`. The frame line numbers show which statement in each procedure.
 
@@ -634,7 +654,11 @@ Checkout updated products in **basket order** (118, then 552). The job went thro
 3. **Priority.** Put `SET DEADLOCK_PRIORITY LOW` in the job. If a circle still happens, the batch loses, not the customer.
 4. **Safe retry.** Checkout retries error 1205 (deadlock) up to three times with random delays. The retry is safe because the order has an idempotency key (see [how an idempotency key works](#services-resilience/h-how-an-idempotency-key-works)).
 
-**On Azure SQL Database**, optimized locking (TID locking plus lock after qualification) is always on, and RCSI is on by default. Row locks are released after each row is changed; only the transaction ID lock is held to the end. This removes many reader and writer deadlocks. But **two writers that update the same two rows in opposite order still deadlock**, because each waits for the other's transaction ID. The graph then shows `XACT` wait resources instead of `KEY` (shape only, check the current docs). You read it the same way and fix it the same way.
+**On Azure SQL Database**, optimized locking (TID locking plus lock after qualification) is always on, and RCSI is on by default. Row locks are released after each row is changed; only the transaction ID lock is held to the end.
+
+This removes many reader and writer deadlocks. But **two writers that update the same two rows in opposite order still deadlock**, because each waits for the other's transaction ID. The graph then shows `XACT` wait resources instead of `KEY` (shape only, check the current docs).
+
+You read it the same way and fix it the same way.
 
 **What great candidates add:**
 - They notice who was chosen as victim and fix it with `DEADLOCK_PRIORITY`, because the business cares which side loses.
@@ -648,7 +672,9 @@ Checkout updated products in **basket order** (118, then 552). The job went thro
 
 **Interviewer follow-up:** *Another graph has only one spid, shown as both owner and waiter, with resources called `exchangeEvent`. What is that?*
 
-**Answer:** It is an **intra-query parallelism deadlock** (inside one query). The threads of one parallel plan wait on each other through exchange operators (steps that pass rows between threads). SQL Server solves it by making one thread wait, or by failing the query. It is a plan problem, not a lock-order problem in the application. Look for a parallel merge join or an order-preserving exchange on skewed data. Fixes:
+**Answer:** It is an **intra-query parallelism deadlock** (inside one query). The threads of one parallel plan wait on each other through exchange operators (steps that pass rows between threads). SQL Server solves it by making one thread wait, or by failing the query.
+
+It is a plan problem, not a lock-order problem in the application. Look for a parallel merge join or an order-preserving exchange on skewed data. Fixes:
 
 - a better index, so the plan needs no parallel sort;
 - a `MAXDOP` hint for that query through a Query Store hint;
@@ -656,11 +682,17 @@ Checkout updated products in **basket order** (118, then 552). The job went thro
 
 **Interviewer follow-up:** *Why do reader-writer deadlocks happen every night on the on-premises warehouse, but almost never in Azure?*
 
-**Answer:** The default settings differ. On premises, read committed uses **locking** reads. So readers take shared locks and can deadlock with writers. The classic case is a key lookup. The reader holds `S` (shared) on the non-clustered index and wants the clustered row. The writer holds `X` on the clustered row and wants to update the non-clustered index. In Azure SQL Database, with RCSI, readers take no shared locks, and optimized locking makes writers hold less. The on-premises fix is to turn on RCSI after testing tempdb version store space (Q47), or to make the reader's index covering so it needs no lookup.
+**Answer:** The default settings differ. On premises, read committed uses **locking** reads. So readers take shared locks and can deadlock with writers.
+
+The classic case is a key lookup. The reader holds `S` (shared) on the non-clustered index and wants the clustered row. The writer holds `X` on the clustered row and wants to update the non-clustered index.
+
+In Azure SQL Database, with RCSI, readers take no shared locks, and optimized locking makes writers hold less. The on-premises fix is to turn on RCSI after testing tempdb version store space (Q47), or to make the reader's index covering so it needs no lookup.
 
 **Interviewer follow-up:** *The deadlock rate is low, 20 a day. Product says ignore it. Do you?*
 
-**Answer:** I check what each one costs. Twenty retried checkouts with idempotency do no harm. Twenty failed checkouts that the client does not retry are twenty lost orders and twenty angry customers a day. I also check the trend. Deadlocks grow roughly with the square of the number of users at once, so 20 on a normal day can be 2,000 on Black Friday. The fix here is cheap, so I would release it.
+**Answer:** I check what each one costs. Twenty retried checkouts with idempotency do no harm. Twenty failed checkouts that the client does not retry are twenty lost orders and twenty angry customers a day.
+
+I also check the trend. Deadlocks grow roughly with the square of the number of users at once, so 20 on a normal day can be 2,000 on Black Friday. The fix here is cheap, so I would release it.
 
 ---
 
@@ -728,7 +760,9 @@ sequenceDiagram
 
 The design treated an HTTP call as part of the database transaction. Under normal load, the payment provider answered in 300 ms and nobody noticed. On Black Friday it took 40 seconds, and the locks were held just as long.
 
-**The decision now.** Killing session 233 releases the locks but rolls back its work, and the client may then retry. **Accelerated Database Recovery** (always on in Azure SQL Database) makes rollback almost instant. It goes back using the persistent version store instead of undoing log records one by one. On a SQL Server without ADR, a long transaction can take as long to roll back as it took to run. `KILL 233 WITH STATUSONLY` shows the estimate. Here the transaction is small and new: kill it and watch the line clear.
+**The decision now.** Killing session 233 releases the locks but rolls back its work, and the client may then retry. **Accelerated Database Recovery** (always on in Azure SQL Database) makes rollback almost instant. It goes back using the persistent version store instead of undoing log records one by one.
+
+On a SQL Server without ADR, a long transaction can take as long to roll back as it took to run. `KILL 233 WITH STATUSONLY` shows the estimate. Here the transaction is small and new: kill it and watch the line clear.
 
 **Root-cause fixes:**
 
@@ -751,7 +785,11 @@ For the same problem on PostgreSQL, use `pg_stat_activity` (look for `state = 'i
 
 **Interviewer follow-up:** *You kill the head blocker on the on-premises warehouse. It stays in `KILLED/ROLLBACK` for 25 minutes, still blocking. What now?*
 
-**Answer:** You cannot make a classic rollback much faster. Restarting the server makes it worse, because recovery must finish the rollback before the database comes online. Then everything is down, not only blocked. Tell people the estimate from `KILL ... WITH STATUSONLY`, send what you can away from the blocked tables, and wait. The real fix is prevention. Turn on Accelerated Database Recovery on the SQL Server (2019 and later), after testing the size of its persistent version store, and stop long transactions from existing.
+**Answer:** You cannot make a classic rollback much faster. Restarting the server makes it worse, because recovery must finish the rollback before the database comes online. Then everything is down, not only blocked.
+
+Tell people the estimate from `KILL ... WITH STATUSONLY`, send what you can away from the blocked tables, and wait. The real fix is prevention.
+
+Turn on Accelerated Database Recovery on the SQL Server (2019 and later), after testing the size of its persistent version store, and stop long transactions from existing.
 
 **Interviewer follow-up:** *The load test at 500 requests a second showed no blocking. Production at 1,000 a second broke down. Why did the test miss it?*
 
@@ -765,7 +803,9 @@ A useful load test uses a realistic spread of products, adds provider delay, and
 
 **Interviewer follow-up:** *Should every connection set `LOCK_TIMEOUT`?*
 
-**Answer:** Not without thought. A lock timeout turns waiting into an error. If every client retries at once, you have swapped a queue for a retry storm. It is useful in two places: DDL and maintenance (so a schema change gives up instead of making everyone queue behind it, Q49), and reads where speed matters and there is a backup answer. For checkout, a short command timeout plus idempotent retry with growing delays is cleaner.
+**Answer:** Not without thought. A lock timeout turns waiting into an error. If every client retries at once, you have swapped a queue for a retry storm.
+
+It is useful in two places: DDL and maintenance (so a schema change gives up instead of making everyone queue behind it, Q49), and reads where speed matters and there is a backup answer. For checkout, a short command timeout plus idempotent retry with growing delays is cleaner.
 
 ---
 
@@ -795,7 +835,9 @@ timeline
   03.26 : Plan forced back to the seek plan, CPU drops within a minute
 ```
 
-This is Vasant Purohit's search query from the month-2 crisis, back again. The query did not change; the **moment it was compiled** did. A statistics update removes plans that depend on it. So the first parameter that arrives after an update decides the plan for everyone until the next recompile. It is not Vasant's fault. The ORM made a sensible parameterised query, and the defaults did the rest.
+This is Vasant Purohit's search query from the month-2 crisis, back again. The query did not change; the **moment it was compiled** did. A statistics update removes plans that depend on it.
+
+So the first parameter that arrives after an update decides the plan for everyone until the next recompile. It is not Vasant's fault. The ORM made a sensible parameterised query, and the defaults did the rest.
 
 Respond in this order:
 
@@ -869,7 +911,11 @@ When forcing fails, the optimizer builds a new plan, which may be the bad one ag
 
 **Interviewer follow-up:** *What is the PostgreSQL version of this incident, on the ledger?*
 
-**Answer:** The closest is the **generic plan switch**. A prepared statement uses custom plans for its first five runs. Then it may switch to a generic plan if that looks no worse on average, which can be very bad for uneven values. Find it with `pg_stat_statements` and `auto_explain`. Fix it with `plan_cache_mode = force_custom_plan` for that role or statement, better extended statistics, or the `pg_hint_plan` extension where available. PostgreSQL 19 adds `pg_plan_advice` and `pg_stash_advice` for stable plans. But on flexible server, 19 is still a preview in one region, so I would not plan production fixes around it yet. Also, since PostgreSQL 18, `pg_upgrade` keeps planner statistics, which removes a classic slowdown after upgrades.
+**Answer:** The closest is the **generic plan switch**. A prepared statement uses custom plans for its first five runs. Then it may switch to a generic plan if that looks no worse on average, which can be very bad for uneven values.
+
+Find it with `pg_stat_statements` and `auto_explain`. Fix it with `plan_cache_mode = force_custom_plan` for that role or statement, better extended statistics, or the `pg_hint_plan` extension where available. PostgreSQL 19 adds `pg_plan_advice` and `pg_stash_advice` for stable plans.
+
+But on flexible server, 19 is still a preview in one region, so I would not plan production fixes around it yet. Also, since PostgreSQL 18, `pg_upgrade` keeps planner statistics, which removes a classic slowdown after upgrades.
 
 ---
 
@@ -888,7 +934,9 @@ When forcing fails, the optimizer builds a new plan, which may be the bad one ag
 
 **Full answer:**
 
-Picture a round ticket counter with about 4 billion numbers. PostgreSQL can tell "older" from "newer" only within half a circle. **Freezing** marks old rows as "visible to everyone forever", so their number no longer matters. Vacuum does the freezing. If it cannot keep up, the counter goes all the way round and old rows would look like future rows. So PostgreSQL stops writes before that happens.
+Picture a round ticket counter with about 4 billion numbers. PostgreSQL can tell "older" from "newer" only within half a circle. **Freezing** marks old rows as "visible to everyone forever", so their number no longer matters.
+
+Vacuum does the freezing. If it cannot keep up, the counter goes all the way round and old rows would look like future rows. So PostgreSQL stops writes before that happens.
 
 First, measure:
 
@@ -947,7 +995,9 @@ SELECT relid::regclass, phase, heap_blks_scanned, heap_blks_total FROM pg_stat_p
 
 Since PostgreSQL 14, a table older than `vacuum_failsafe_age` (1.6 billion by default) puts vacuum into **failsafe** mode. It skips index cleanup and ignores cost delays, to freeze as fast as possible. That helps, but it does not remove whatever holds the horizon.
 
-If it passes the 3-million line, the database accepts only read-only transactions. Current PostgreSQL docs say to run `VACUUM` normally as a superuser or table owner. Single-user mode is no longer the advised way. On Azure flexible server you do not get superuser or single-user mode anyway. So: a member of `azure_pg_admin` or the table owner runs the vacuums, and you open a support case at the same time (check the current docs for details of the managed service).
+If it passes the 3-million line, the database accepts only read-only transactions. Current PostgreSQL docs say to run `VACUUM` normally as a superuser or table owner. Single-user mode is no longer the advised way.
+
+On Azure flexible server you do not get superuser or single-user mode anyway. So: a member of `azure_pg_admin` or the table owner runs the vacuums, and you open a support case at the same time (check the current docs for details of the managed service).
 
 ```mermaid
 gantt
@@ -997,7 +1047,9 @@ Run the per-table query again, sorted by age, including TOAST tables.
 
 **Interviewer follow-up:** *The CFO wants payments working again in 10 minutes. Can you promise that?*
 
-**Answer:** No, and I would say so. I would say what I can promise: reads work, and writes return when the oldest tables are frozen. From the speed so far, that is 60 to 90 minutes. Meanwhile, payments can queue at the API (accepted now, processed later) if the payments service supports it. A false 10-minute promise turns one incident into two.
+**Answer:** No, and I would say so. I would say what I can promise: reads work, and writes return when the oldest tables are frozen. From the speed so far, that is 60 to 90 minutes.
+
+Meanwhile, payments can queue at the API (accepted now, processed later) if the payments service supports it. A false 10-minute promise turns one incident into two.
 
 ---
 
@@ -1136,7 +1188,9 @@ CDBDataPlaneRequests
 | summarize Throttled = count() by OperationName, CollectionName
 ```
 
-The result: in Jyoti's first 12-container design, the `products` container was partitioned by `/merchantId`. So every read of 40017's sale page went to **one** logical partition. A point read of a 1 KB item costs about 1 RU. So 50,000 page views a second need about 50,000 RU/s from a partition that can serve about 10,000.
+The result: in Jyoti's first 12-container design, the `products` container was partitioned by `/merchantId`. So every read of 40017's sale page went to **one** logical partition. A point read of a 1 KB item costs about 1 RU.
+
+So 50,000 page views a second need about 50,000 RU/s from a partition that can serve about 10,000.
 
 ```mermaid
 pie showData
@@ -1197,7 +1251,9 @@ The .NET SDK already retries 429s by itself and obeys the server's `x-ms-retry-a
 
 **Interviewer follow-up:** *After the cache was added, 429s stopped. But carts now show old prices for a few seconds after a price change. Product is unhappy.*
 
-**Answer:** That is the delay we chose; now say it clearly. The cart must **calculate the price again at checkout** from the source of truth, so an old display never becomes a wrong charge. For the display, clear the cache from the change feed when a price changes. Then the delay is close to the change feed delay. Show "price updated" if the checkout price differs. Product agrees: "displayed prices can lag by up to 5 seconds; charged prices never do".
+**Answer:** That is the delay we chose; now say it clearly. The cart must **calculate the price again at checkout** from the source of truth, so an old display never becomes a wrong charge. For the display, clear the cache from the change feed when a price changes.
+
+Then the delay is close to the change feed delay. Show "price updated" if the checkout price differs. Product agrees: "displayed prices can lag by up to 5 seconds; charged prices never do".
 
 ---
 
@@ -1226,7 +1282,11 @@ Every DDL (schema change) statement runs with a short lock timeout, so it can ne
 
 **Full answer:**
 
-The month-8 crisis was one EF Core `AlterColumn` on `dbo.Orders.CustomerEmail`. It dropped an index, then ran an `UPDATE` on all 400 million rows before `ALTER COLUMN ... NOT NULL`. This work grows with data size and runs under a schema-change lock. So writes stopped for 12 minutes. Even a **fast** DDL waits for a schema lock behind any running query, and then every new query waits behind the DDL. It is this lock queue, not the DDL itself, that takes production down.
+The month-8 crisis was one EF Core `AlterColumn` on `dbo.Orders.CustomerEmail`. It dropped an index, then ran an `UPDATE` on all 400 million rows before `ALTER COLUMN ... NOT NULL`.
+
+This work grows with data size and runs under a schema-change lock. So writes stopped for 12 minutes. Even a **fast** DDL waits for a schema lock behind any running query, and then every new query waits behind the DDL.
+
+It is this lock queue, not the DDL itself, that takes production down.
 
 ```mermaid
 stateDiagram-v2
@@ -1277,7 +1337,9 @@ Rough maths: 2 billion rows in batches of 10,000 rows is 200,000 batches. At abo
 
 **Build the new index online:** `CREATE INDEX IX_OrderLines_OrderId_Sku ON dbo.OrderLines (OrderId, Sku) INCLUDE (Quantity, UnitPriceUsd) WITH (ONLINE = ON, RESUMABLE = ON);`. Resumable means a failover or a pause does not waste hours of work.
 
-**Check, switch, contract.** Compare counts and checksums for each key range. Switch reads with a feature flag, watch for two weeks, stop the old writes, then drop the old columns. In SQL Server, dropping a column changes only metadata. The space returns only when you rebuild the clustered index, which you can do online later, or never.
+**Check, switch, contract.** Compare counts and checksums for each key range. Switch reads with a feature flag, watch for two weeks, stop the old writes, then drop the old columns. In SQL Server, dropping a column changes only metadata.
+
+The space returns only when you rebuild the clustered index, which you can do online later, or never.
 
 ```mermaid
 gantt
@@ -1310,7 +1372,9 @@ PostgreSQL does the same with `ADD COLUMN` (metadata-only, even with a non-volat
 
 **Interviewer follow-up:** *At batch 41,212 the job fails at 03:00, and the scheduler restarts it from zero. What breaks?*
 
-**Answer:** With the design above, nothing. It reads the watermark, and `WHERE UnitPriceUsd IS NULL` means running a batch again does no harm. Without a watermark it would scan again from the start. Without the null check it would write over rows that dual-write had already set correctly. This matters if the two values can differ (for example after a price correction). For a 56-hour job, safe-to-repeat and resumable are not optional.
+**Answer:** With the design above, nothing. It reads the watermark, and `WHERE UnitPriceUsd IS NULL` means running a batch again does no harm. Without a watermark it would scan again from the start.
+
+Without the null check it would write over rows that dual-write had already set correctly. This matters if the two values can differ (for example after a price correction). For a 56-hour job, safe-to-repeat and resumable are not optional.
 
 **Interviewer follow-up:** *You are ready to drop `Price`. How do you know nobody still reads it?*
 
@@ -1338,7 +1402,9 @@ PostgreSQL does the same with `ADD COLUMN` (metadata-only, even with a non-volat
 7. **Cut over** in a short write freeze.
 8. Keep a **reverse sync** running, so rollback is just a connection string change.
 
-Tools have changed. The classic Azure DMS SQL Server scenarios retired on 2026-03-15. Azure Data Studio and its migration extension retired on 2026-02-28 (Microsoft points to the MSSQL extension for VS Code). Use what Microsoft supports now, or transactional replication with Azure SQL Database as subscriber, and check the current docs. Rollback is the hard part, because Azure SQL Database cannot be a transactional replication publisher.
+Tools have changed. The classic Azure DMS SQL Server scenarios retired on 2026-03-15. Azure Data Studio and its migration extension retired on 2026-02-28 (Microsoft points to the MSSQL extension for VS Code).
+
+Use what Microsoft supports now, or transactional replication with Azure SQL Database as subscriber, and check the current docs. Rollback is the hard part, because Azure SQL Database cannot be a transactional replication publisher.
 
 **Full answer:**
 
@@ -1393,7 +1459,9 @@ gantt
 
 **Go and no-go rules** are written before the night: sync lag under 5 seconds for an hour, clean checks, both rehearsals within the time limit, reverse sync tested in rehearsal 2, and a named person (Prakash) who can order a rollback.
 
-**Speed surprises.** Hyperscale compute keeps a local cache in front of the page servers. So the first reads after cutover can be slower until the cache fills. At cutover, keep the database **compatibility level** the same as on premises, so plans do not change at the same time as the platform. Raise it a few weeks later, with a Query Store baseline (record of normal speed).
+**Speed surprises.** Hyperscale compute keeps a local cache in front of the page servers. So the first reads after cutover can be slower until the cache fills. At cutover, keep the database **compatibility level** the same as on premises, so plans do not change at the same time as the platform.
+
+Raise it a few weeks later, with a Query Store baseline (record of normal speed).
 
 Network and sign-in details (private endpoints, DNS, Entra-only sign-in) are in [the privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain) and [Entra auth to data services](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings). [Chapter 10](#db-cloud-migrations) walks through the whole migration.
 
@@ -1419,7 +1487,9 @@ If it is an analytics report, move it to a named replica. I would roll back for 
 
 **Interviewer follow-up:** *Why Hyperscale and not Managed Instance?*
 
-**Answer:** Feature dependencies decide. Managed Instance keeps instance-level features (SQL Agent, cross-database queries, CLR, linked servers) and needs the fewest changes. Hyperscale gives storage that grows by adding servers, fast restores, named replicas for reports and no instance to manage, but the dependencies must be removed. With four kinds of fixable blocker and heavy reporting, Hyperscale wins. With forty kinds, I would go to MI first and modernise later.
+**Answer:** Feature dependencies decide. Managed Instance keeps instance-level features (SQL Agent, cross-database queries, CLR, linked servers) and needs the fewest changes. Hyperscale gives storage that grows by adding servers, fast restores, named replicas for reports and no instance to manage, but the dependencies must be removed.
+
+With four kinds of fixable blocker and heavy reporting, Hyperscale wins. With forty kinds, I would go to MI first and modernise later.
 
 ---
 
@@ -1510,7 +1580,9 @@ Compare transaction by transaction, not the daily total, to find which. For mone
 
 > **The idea:** You can't change these keys in place. So you move to a new container while the app stays live.
 
-**Short answer:** Hierarchical keys are set when a container is created. So this means a **move to a new container**. There are two ways: the **change partition key** feature (GA since 2026-06-02; it copies into a new container, and you still switch the application yourself, so check the current docs), or your own change feed migration. Both ways: backfill, catch up, dual-read, switch writes, check, remove the old one. Watch for **deletes** (the latest-version change feed does not deliver them) and **order** (promised only inside one logical partition).
+**Short answer:** Hierarchical keys are set when a container is created. So this means a **move to a new container**. There are two ways: the **change partition key** feature (GA since 2026-06-02; it copies into a new container, and you still switch the application yourself, so check the current docs), or your own change feed migration.
+
+Both ways: backfill, catch up, dual-read, switch writes, check, remove the old one. Watch for **deletes** (the latest-version change feed does not deliver them) and **order** (promised only inside one logical partition).
 
 **Full answer:**
 
@@ -1564,11 +1636,15 @@ stateDiagram-v2
 
 **Interviewer follow-up:** *The change feed processor is 6 hours behind during a sale. What do you do?*
 
-**Answer:** The number of leases limits parallel work, about one per physical partition of the source. So first check that enough processor instances run and none is stuck on one lease. Raise the target container's throughput if writes are being limited. If it is still behind, pause the migration during the sale. The fallback read path keeps everything correct; it just finishes later. Lag is a schedule problem, not a correctness problem, while writes have not switched.
+**Answer:** The number of leases limits parallel work, about one per physical partition of the source. So first check that enough processor instances run and none is stuck on one lease. Raise the target container's throughput if writes are being limited.
+
+If it is still behind, pause the migration during the sale. The fallback read path keeps everything correct; it just finishes later. Lag is a schedule problem, not a correctness problem, while writes have not switched.
 
 **Interviewer follow-up:** *A customer deletes an item from their cart, and it comes back after cutover.*
 
-**Answer:** The delete happened in the old container. The latest-version feed never delivered it, so the new container still had the item. That is why the migration needs all-versions-and-deletes mode or soft deletes. To repair: compare the two containers for carts changed in that period. Where an item is in the new container but not in the old one, apply the delete.
+**Answer:** The delete happened in the old container. The latest-version feed never delivered it, so the new container still had the item. That is why the migration needs all-versions-and-deletes mode or soft deletes.
+
+To repair: compare the two containers for carts changed in that period. Where an item is in the new container but not in the old one, apply the delete.
 
 ---
 
@@ -1639,7 +1715,11 @@ The pipeline details (release rings, canaries, automatic rollback) are in [CI/CD
 
 **Interviewer follow-up:** *02:00: a migration with three statements failed on the second one, in production. What state is the database in?*
 
-**Answer:** On SQL Server, EF Core runs each migration in a transaction by default. So a failure rolls that migration back, and `__EFMigrationsHistory` does not record it. In EF Core 10, earlier migrations in the same run stay applied. The danger is any statement that ran outside a transaction (turned off for an online or concurrent index). It may be half done, for example an invalid index left by a failed `CREATE INDEX CONCURRENTLY` in PostgreSQL. Check the history table and check for leftovers, drop or finish them, and run again. Running again is safe only if the migration was written to be safe to repeat.
+**Answer:** On SQL Server, EF Core runs each migration in a transaction by default. So a failure rolls that migration back, and `__EFMigrationsHistory` does not record it. In EF Core 10, earlier migrations in the same run stay applied.
+
+The danger is any statement that ran outside a transaction (turned off for an online or concurrent index). It may be half done, for example an invalid index left by a failed `CREATE INDEX CONCURRENTLY` in PostgreSQL.
+
+Check the history table and check for leftovers, drop or finish them, and run again. Running again is safe only if the migration was written to be safe to repeat.
 
 **Interviewer follow-up:** *A team upgrades to EF Core 10, and their next migration has an `AlterColumn` to `json` on a huge table. The pull request says "minor dependency bump".*
 
@@ -1749,7 +1829,9 @@ I would start with one writer, zone-redundant high availability and a replica in
 
 **Interviewer follow-up:** *A payout is sent twice to one merchant. Walk through how your design catches it.*
 
-**Answer:** The database should not allow it: the second try hits the unique idempotency key and returns the first result. If it still happens, it is at the edge: the outbox sender delivered twice and the provider ignored the idempotency key. The nightly reconciliation flags two provider transfers for one journal entry. Finance reverses one with a new journal entry (never by editing rows), and the incident review checks the provider connection.
+**Answer:** The database should not allow it: the second try hits the unique idempotency key and returns the first result. If it still happens, it is at the edge: the outbox sender delivered twice and the provider ignored the idempotency key.
+
+The nightly reconciliation flags two provider transfers for one journal entry. Finance reverses one with a new journal entry (never by editing rows), and the incident review checks the provider connection.
 
 ---
 
@@ -1831,11 +1913,17 @@ Fix: use one document **for each cart line** (adds never clash), or a custom con
 
 **Interviewer follow-up:** *The EU region fails mid-checkout. What happens to orders in flight?*
 
-**Answer:** EU merchants' orders move to the US geo-replica (copy in another region). Replication is async, so the last few seconds of commits may not have arrived: RPO is above zero. Clients retry with their idempotency keys. If the first commit was lost, the retry creates the order. If it survived, the retry returns it. When the region returns, a reconciliation compares the last writes on the old primary with the new primary. Support contacts any customer whose order exists only in those lost writes. That is why a named person makes the failover decision as a business choice, knowing the RPO in advance.
+**Answer:** EU merchants' orders move to the US geo-replica (copy in another region). Replication is async, so the last few seconds of commits may not have arrived: RPO is above zero. Clients retry with their idempotency keys.
+
+If the first commit was lost, the retry creates the order. If it survived, the retry returns it. When the region returns, a reconciliation compares the last writes on the old primary with the new primary.
+
+Support contacts any customer whose order exists only in those lost writes. That is why a named person makes the failover decision as a business choice, knowing the RPO in advance.
 
 **Interviewer follow-up:** *Why not Strong consistency for carts with a single write region instead?*
 
-**Answer:** You could: one write region, with Strong for reads. The cost: every US cart write travels to Europe and back, adding a trip across the Atlantic to the most-clicked button on the site. For carts, I prefer Session consistency (a shopper always sees their own writes) with multi-region writes and one document per line. For anything about money, the choice is the other way round.
+**Answer:** You could: one write region, with Strong for reads. The cost: every US cart write travels to Europe and back, adding a trip across the Atlantic to the most-clicked button on the site. For carts, I prefer Session consistency (a shopper always sees their own writes) with multi-region writes and one document per line.
+
+For anything about money, the choice is the other way round.
 
 ---
 
@@ -1931,7 +2019,9 @@ For the sale item, fill the cache before the sale starts.
 
 **Interviewer follow-up:** *A customer pays, opens "my orders" and the order isn't there. Support tickets pile up.*
 
-**Answer:** `orders-view` is updated from the outbox a second or two after commit. The fix is not a faster feed; it is read-your-writes. The checkout response already contains the order. So the client shows it at once and merges it with the view. Or the API reads the newest order from the primary for that user for 10 seconds after checkout. Then add a measure of view lag, with an alert if it passes the limit.
+**Answer:** `orders-view` is updated from the outbox a second or two after commit. The fix is not a faster feed; it is read-your-writes. The checkout response already contains the order.
+
+So the client shows it at once and merges it with the view. Or the API reads the newest order from the primary for that user for 10 seconds after checkout. Then add a measure of view lag, with an alert if it passes the limit.
 
 ---
 

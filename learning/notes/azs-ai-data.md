@@ -74,13 +74,17 @@ It is 08:40 on a Tuesday in month 11. Manasi Gore, the data and AI lead, puts he
 - an `o3-mini` deployment for "reasoning";
 - the Assistants API for threads (saved conversations).
 
-It was the fastest way the portal offered, and it worked. Since then, **On Your Data has retired, the Assistants API has retired, and the o-series has retired.** The assistant only still runs because a temporary bridge keeps it alive. Nobody blames Mangesh. There was no AI standard then, and every choice he made was the documented default at the time.
+It was the fastest way the portal offered, and it worked. Since then, **On Your Data has retired, the Assistants API has retired, and the o-series has retired.** The assistant only still runs because a temporary bridge keeps it alive.
+
+Nobody blames Mangesh. There was no AI standard then, and every choice he made was the documented default at the time.
 
 **The leak that nearly happened.** In a test, a Horizon Learn instructor asked about "pricing for enterprise customers". The assistant returned a paragraph from a finance spreadsheet that only the commercial team should see. The index had every document, but it did not know who may read which one.
 
 **The pile of invoices.** Horizon Shop's marketplace receives supplier invoices as PDFs and phone photos. Four people type them in by hand. Horizon Learn also wants chapter summaries and searchable transcripts (written text of speech) for 6,000 hours of video.
 
-**Two data platforms by accident.** The BI (business reporting) analysts started in Microsoft Fabric, because they work in Power BI. Horizon Learn's recommendations team started in Azure Databricks, because they write Spark and train models. Jeevan Pawaskar, the FinOps analyst, sees two bills. Sanika Barve, the security engineer, sees two permission systems and a governance tool, Purview Data Map, whose retirement was announced back in month 6 ([Chapter 6](#azs-security)).
+**Two data platforms by accident.** The BI (business reporting) analysts started in Microsoft Fabric, because they work in Power BI. Horizon Learn's recommendations team started in Azure Databricks, because they write Spark and train models.
+
+Jeevan Pawaskar, the FinOps analyst, sees two bills. Sanika Barve, the security engineer, sees two permission systems and a governance tool, Purview Data Map, whose retirement was announced back in month 6 ([Chapter 6](#azs-security)).
 
 Pushpa Hardikar, the CEO, gives you three months: "Make the assistant safe and current, automate the invoices, and tell me if we need both data platforms." Before you draw anything, you write the four problems on the whiteboard. Next to each, you write the part of this chapter that solves it:
 
@@ -398,7 +402,9 @@ print(resp.output_text)
 - replace Assistants threads with Responses and `previous_response_id`;
 - replace `o3-mini` with `gpt-5.6-terra`.
 
-The surprise came from the router. The team pointed a test at `model-router`, and some answers lost their sampling settings (settings like `temperature` that change how varied answers are). The router had chosen a reasoning model that does not support `temperature`, and it dropped the setting without warning. The team removed `temperature` from the prompts completely. It also added a test that fails if the `model` field in a routed response is not on an approved list.
+The surprise came from the router. The team pointed a test at `model-router`, and some answers lost their sampling settings (settings like `temperature` that change how varied answers are). The router had chosen a reasoning model that does not support `temperature`, and it dropped the setting without warning.
+
+The team removed `temperature` from the prompts completely. It also added a test that fails if the `model` field in a routed response is not on an approved list.
 
 > **Interview check:** Your team's code uses `AzureOpenAI()` with `api-version=2024-xx-preview` and the Assistants API. What should it be in 2026? **Answer:** The v1 address with the standard `OpenAI()` client and no `api-version`. The Responses API for calls and tools. Foundry Agent Service where you need a managed place to run agents.
 
@@ -467,7 +473,9 @@ Choose something else when:
 | What the merchant sees | A full paragraph | Half a sentence, then nothing |
 | Billed as output | All 800 or fewer | All 800, including the 700 hidden ones |
 
-Reasoning tokens count towards the limit and are billed as output. So if you raise effort without raising the limit, answers get *shorter* and the bill gets no smaller. The fix is to set a limit for each use case in the shared client wrapper. Also alert when responses come back incomplete (check the current docs for how your SDK reports this).
+Reasoning tokens count towards the limit and are billed as output. So if you raise effort without raising the limit, answers get *shorter* and the bill gets no smaller. The fix is to set a limit for each use case in the shared client wrapper.
+
+Also alert when responses come back incomplete (check the current docs for how your SDK reports this).
 
 > **Know the limit:** a deployment type decides where processing happens and how capacity is shared. It does not change what the model knows or how good it is. Provisioned throughput removes 429 errors only for the capacity you bought, not for traffic above it. So HorizonCloud keeps a Standard fallback behind APIM.
 
@@ -603,7 +611,11 @@ This section covers how to find the right passages and how to check for unsafe c
 
 **In plain English:** Foundry IQ quickly finds the right passages in your own documents, and only the ones that the user asking may read. The model then writes its answer from those passages. If retrieval returns the wrong passages, no model can save the answer.
 
-Most people still call **Foundry IQ (Azure AI Search)** by its old name, Azure AI Search. Before that it was Azure Cognitive Search. Microsoft Learn now calls it "Foundry IQ (Azure AI Search)". It is a managed **search engine and knowledge layer**. You load content into **indexes**. It answers queries with keyword, vector or combined results, ranked and filtered. It is the retrieval half of almost every RAG system on Azure. (RAG means: find the documents first, then let the model answer from them.)
+Most people still call **Foundry IQ (Azure AI Search)** by its old name, Azure AI Search. Before that it was Azure Cognitive Search. Microsoft Learn now calls it "Foundry IQ (Azure AI Search)".
+
+It is a managed **search engine and knowledge layer**. You load content into **indexes**. It answers queries with keyword, vector or combined results, ranked and filtered.
+
+It is the retrieval half of almost every RAG system on Azure. (RAG means: find the documents first, then let the model answer from them.)
 
 **An everyday comparison:** a library with a very good librarian.
 
@@ -632,7 +644,9 @@ This is what it does, at the level you need for design reviews:
   - At query time, the app sends the user's Entra token in `x-ms-query-source-authorization`. The service then removes results that user may not see.
   - **Purview sensitivity labels** and **OneLake permissions** are still in preview.
 
-**Pricing models** (no prices here): **Dedicated** services are billed in **search units** on tiers Free, Basic, S1, S2, S3, S3 HD, L1 and L2. **Serverless** is billed in **compute units plus storage**, and serverless billing started on 2026-09-13. Agentic retrieval also costs Foundry IQ retrieval tokens, plus the Azure OpenAI tokens used for planning and writing the answer.
+**Pricing models** (no prices here): **Dedicated** services are billed in **search units** on tiers Free, Basic, S1, S2, S3, S3 HD, L1 and L2. **Serverless** is billed in **compute units plus storage**, and serverless billing started on 2026-09-13.
+
+Agentic retrieval also costs Foundry IQ retrieval tokens, plus the Azure OpenAI tokens used for planning and writing the answer.
 
 > **Watch out!** Document permissions are **copies saved in the index**, not live checks. ADLS ACLs refresh about once a day, or when you force a resync. There is **no instant removal**. If someone loses access at 10:00, the index may still let them see that document until the next refresh. Where that gap is not acceptable, add a check in your app against the source. Or refresh more often and accept the cost.
 
@@ -666,7 +680,9 @@ Use something else when:
 | B: "How we price large customers" | 2 | 2 | 1/62 + 1/62 = 0.0323 |
 | C: "Premium plan FAQ" | not returned | 1 | 1/61 = 0.0164 |
 
-A and B finish almost equal (A is very slightly ahead). C was first on the vector list, but it falls far behind, because only one list found it. Hybrid rewards agreement. The semantic ranker then reads the top 50 again by meaning and may swap A and B. It cannot save anything that ended in 51st place.
+A and B finish almost equal (A is very slightly ahead). C was first on the vector list, but it falls far behind, because only one list found it. Hybrid rewards agreement.
+
+The semantic ranker then reads the top 50 again by meaning and may swap A and B. It cannot save anything that ended in 51st place.
 
 > **Know the limit:** Foundry IQ decides what the model *reads*, not whether the answer is right. Groundedness tests and source checks do that. Its permissions are saved copies. This is fine for most documents. It is wrong for anything where a removed user must lose access within minutes.
 
@@ -848,7 +864,9 @@ Then Sanika found a second gap. Chunks created by a custom skill did not carry t
 
 **In plain English:** Content Safety is a set of trained checkers. They look at text and images going into and out of an AI system. They flag harm, jailbreak attempts (tricks to get past the rules) and hidden instructions. They lower risk, but they do not promise anything.
 
-**Azure AI Content Safety** is a set of classifiers (models that sort content) that check text and images going in and out of AI systems, and user content in general. In Foundry you set up the same features as **guardrails** on model deployments and agents. These are the main features and their status in December 2026:
+**Azure AI Content Safety** is a set of classifiers (models that sort content) that check text and images going in and out of AI systems, and user content in general. In Foundry you set up the same features as **guardrails** on model deployments and agents.
+
+These are the main features and their status in December 2026:
 
 | Feature | What it catches | Status |
 |---|---|---|
@@ -865,7 +883,9 @@ Then Sanika found a second gap. Chunks created by a custom skill did not carry t
 - Prompt Shields are the officer trained to spot someone trying to talk their way past, or a parcel with something hidden inside (the indirect attack).
 - Protected material detection is customs, checking you are not carrying someone else's goods.
 
-None of them replace the locked doors behind them. These are: tools with the fewest rights, search filtered by permission, and human approval for risky actions. The comparison is not perfect. Airport scanners look for objects that do not change shape. Text attacks are worded differently every day. Expect misses, and design so a miss cannot do much.
+None of them replace the locked doors behind them. These are: tools with the fewest rights, search filtered by permission, and human approval for risky actions. The comparison is not perfect.
+
+Airport scanners look for objects that do not change shape. Text attacks are worded differently every day. Expect misses, and design so a miss cannot do much.
 
 > **Watch out!** Do not build anything new on **groundedness detection**. It is still in preview and retires on 2027-04-30. To check that answers are based on sources, use **Foundry evaluations** (the Groundedness evaluator, with Groundedness Pro in preview) in CI and continuous evaluation, plus your own source checks in code. These will not disappear in 2027.
 
@@ -1052,7 +1072,9 @@ Both services turn unstructured content (free text and images) into structured d
 - Limits to remember: up to **2,000 pages** for PDF and TIFF (2 on the free tier), and up to **500 MB** per file on S0 (4 MB on F0).
 - Old API versions are ending: **v2.1 ends on 2027-09-15** and **v3.0 on 2029-03-30**.
 
-**Azure AI Content Understanding** is the newer approach, built on **generative** AI (AI that writes). It went GA with API **`2025-11-01`** at Ignite 2025. Its SDKs went GA in March 2026, and a "CU 1.0" update followed in August 2026. A newer preview (`2026-06-01-preview`) adds agentic mode, sorting within a page, signature detection and document metadata. It works through **analyzers** (reading recipes):
+**Azure AI Content Understanding** is the newer approach, built on **generative** AI (AI that writes). It went GA with API **`2025-11-01`** at Ignite 2025. Its SDKs went GA in March 2026, and a "CU 1.0" update followed in August 2026.
+
+A newer preview (`2026-06-01-preview`) adds agentic mode, sorting within a page, signature detection and document metadata. It works through **analyzers** (reading recipes):
 
 - analyzers are **prebuilt** (for industries and RAG) or **custom**;
 - each field in your schema uses one method: **extract** (copy it from the content), **classify** (choose from a list) or **generate** (write it, for example a summary);
@@ -1063,7 +1085,9 @@ Both services turn unstructured content (free text and images) into structured d
 
 **An everyday comparison:** Document Intelligence is a trained data-entry clerk with a perfect eye for forms. Give them an invoice and they copy every box exactly, very fast and cheaply. Ask them "is this supplier's payment term unusual?" and they cannot answer.
 
-Content Understanding is an analyst. They read the invoice, the delivery note and the email with it. They fill in your template, write a one-line summary and flag the odd payment term. They tell you how sure they are and where they found each answer. The analyst costs more per page and is slower, but can handle messy input that the clerk cannot.
+Content Understanding is an analyst. They read the invoice, the delivery note and the email with it. They fill in your template, write a one-line summary and flag the odd payment term.
+
+They tell you how sure they are and where they found each answer. The analyst costs more per page and is slower, but can handle messy input that the clerk cannot.
 
 The comparison is not perfect. A human analyst who is not sure will say so. Content Understanding only tells you through a confidence score, and only if you turn it on.
 
@@ -1218,7 +1242,9 @@ Content-Type: application/json
 
 <details><summary>Answer</summary>
 
-Test whether audio transcripts plus the slide text are enough. When a person is just talking, the pictures add little. Full video analysis is the expensive choice (the checklist lists it as a cost trap). Run both on a sample of ten courses, and compare the summaries with the instructors. Use full video only for courses where the pictures carry meaning, such as software demos.
+Test whether audio transcripts plus the slide text are enough. When a person is just talking, the pictures add little. Full video analysis is the expensive choice (the checklist lists it as a cost trap).
+
+Run both on a sample of ten courses, and compare the summaries with the instructors. Use full video only for courses where the pictures carry meaning, such as software demos.
 
 </details>
 
@@ -1234,7 +1260,9 @@ Test whether audio transcripts plus the slide text are enough. When a person is 
 
 **In plain English:** Fabric is analytics as one product. You buy a block of computing power (capacity). Every tool in it, from data pipelines to Power BI, reads and writes the same data lake. You give up detailed control and get far fewer parts to put together.
 
-**Microsoft Fabric** is a **SaaS analytics platform** (ready-to-use online software). It is one product, bought as **capacity**, that covers data integration, data engineering, data warehousing, real-time analytics, data science and Power BI. Its base is **OneLake**: **one data lake per tenant**, built on ADLS Gen2. It is organised as tenant → workspaces → items, and every workload stores its tables in **Delta** format (an open table format).
+**Microsoft Fabric** is a **SaaS analytics platform** (ready-to-use online software). It is one product, bought as **capacity**, that covers data integration, data engineering, data warehousing, real-time analytics, data science and Power BI. Its base is **OneLake**: **one data lake per tenant**, built on ADLS Gen2.
+
+It is organised as tenant → workspaces → items, and every workload stores its tables in **Delta** format (an open table format).
 
 Learn lists these workloads: Power BI, Databases, Data Factory, Industry Solutions, Real-Time Intelligence, Data Engineering, Data Science, Data Warehouse and **Fabric IQ**. The IQ workload is still in preview, although some parts of it, such as Fabric data agents, are GA.
 
@@ -1352,7 +1380,9 @@ flowchart LR
 
 **The nightly ERP extract.** [Chapter 5](#azs-integration) gave this platform one job. The finance team's nightly ERP extract (a data copy from the business system) must be in the lake by 06:00. It used to be a script on a laptop.
 
-It is new work, so it is built in **Fabric Data Factory** as a **Copy job** in **incremental** mode. Each night it copies only the rows that changed since the last run's watermark (a saved point). The ERP runs on the company's own servers. So the Copy job reaches it through an **on-premises data gateway** installed on Windows servers next to the ERP. The gateway runs on Windows only, has no container option and can have up to 10 nodes. HorizonCloud runs two so one can fail.
+It is new work, so it is built in **Fabric Data Factory** as a **Copy job** in **incremental** mode. Each night it copies only the rows that changed since the last run's watermark (a saved point).
+
+The ERP runs on the company's own servers. So the Copy job reaches it through an **on-premises data gateway** installed on Windows servers next to the ERP. The gateway runs on Windows only, has no container option and can have up to 10 nodes. HorizonCloud runs two so one can fail.
 
 The rows arrive as Delta tables in the bronze layer (raw data) of the Insights lakehouse. A failed run alerts the data team well before the 06:00 deadline. Check the current docs for which sources support incremental copy in Copy job.
 
@@ -1433,9 +1463,15 @@ The fix was a second, smaller capacity for data science, and an alert on how ful
 
 **In plain English:** Databricks is a platform for teams that write code against large data. They run Spark jobs, streaming and machine learning, all managed by one catalogue. It gives you more control than Fabric, but you have more to run.
 
-**Azure Databricks** is the Databricks data and AI platform, run as an official Azure service. It is built on **Apache Spark** with the **Photon** engine (a faster way to run queries). It stores tables as **Delta Lake** (and now managed **Iceberg**, another table format) in your storage. **Unity Catalog** manages permissions and the list of data. It covers data engineering, SQL analytics, streaming, machine learning and, since March 2026, **Lakebase**, a managed Postgres database.
+**Azure Databricks** is the Databricks data and AI platform, run as an official Azure service. It is built on **Apache Spark** with the **Photon** engine (a faster way to run queries). It stores tables as **Delta Lake** (and now managed **Iceberg**, another table format) in your storage.
 
-**An everyday comparison:** a professional workshop you rent by the hour, with your own locks on the doors. Fabric is the shopping centre where everything is ready. Databricks gives you the work benches, the power tools and the control panel for every machine. You get more controls and more power, and you must set them yourself. The comparison is not perfect. A workshop's meter stops when you leave. A cluster left running keeps charging all night unless you set auto-termination (automatic shut down).
+**Unity Catalog** manages permissions and the list of data. It covers data engineering, SQL analytics, streaming, machine learning and, since March 2026, **Lakebase**, a managed Postgres database.
+
+**An everyday comparison:** a professional workshop you rent by the hour, with your own locks on the doors. Fabric is the shopping centre where everything is ready. Databricks gives you the work benches, the power tools and the control panel for every machine.
+
+You get more controls and more power, and you must set them yourself. The comparison is not perfect. A workshop's meter stops when you leave.
+
+A cluster left running keeps charging all night unless you set auto-termination (automatic shut down).
 
 Many things were renamed, so here are the current names and features:
 

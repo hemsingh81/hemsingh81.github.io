@@ -63,7 +63,9 @@ The unit of scale is the plan (the set of servers), not the app.
 - So when autoscale adds 8 instances for motor-quote, App Service also starts the other 13 apps on each one.
 - That is 8 × 14 = 112 cold starts (apps starting from nothing). Most are for apps nobody asked to scale.
 
-The reporting app uses more and more memory on every new server. Then the server passes the limit for proactive auto-heal (automatic restart). On Windows, the limit is more than 90% of memory for more than 30 seconds. The platform starts a new copy before it stops the old one. Then memory grows again. That is why it repeats every 20 minutes.
+The reporting app uses more and more memory on every new server. Then the server passes the limit for proactive auto-heal (automatic restart). On Windows, the limit is more than 90% of memory for more than 30 seconds.
+
+The platform starts a new copy before it stops the old one. Then memory grows again. That is why it repeats every 20 minutes.
 
 The plan probably also has too many apps. Microsoft advises at most about 16 apps on a P1v3 and about 32 on a P2v3. An active slot counts as an app. So 14 apps plus a few staging slots is already over the P1v3 limit.
 
@@ -1357,7 +1359,9 @@ curl -fsS "https://$host/api/health" > /dev/null
 
 **1. Root cause / core challenge**
 
-On Elastic Premium, the **scale controller** (the part that decides how many instances to run) reads the event source. Here that means the count of unprocessed events per partition. The scale controller runs outside your virtual network. So it cannot read an Event Hubs namespace or checkpoint store (saved reading position) that is reachable only through private endpoints.
+On Elastic Premium, the **scale controller** (the part that decides how many instances to run) reads the event source. Here that means the count of unprocessed events per partition. The scale controller runs outside your virtual network.
+
+So it cannot read an Event Hubs namespace or checkpoint store (saved reading position) that is reachable only through private endpoints.
 
 Microsoft says clearly what happens by default: virtual network triggers do not scale the app beyond its warm instance count. The flat 3 is the plan's always-ready minimum. To go higher, you need **runtime scale monitoring**. With it, the function host inside the VNet reports how many instances it needs.
 
@@ -1804,7 +1808,9 @@ Do the maths (illustrative; assume each search takes 0.8 s to call all 15 suppli
 - **Requests at the same time** (Little's Law: rate × time). Steady: 50 × 0.8 = 40. Sale: 900 × 0.8 = 720.
 - **Outbound connections.** At the sale peak: 720 × 15 = 10,800 supplier calls at once. Over HTTP/1.1 that is about one connection each.
 
-On **Flex Consumption**, with the default HTTP concurrency of 16 per instance, the sale needs about 45 instances. Each new instance starts with empty pools. So it must do a new TLS handshake with each supplier exactly when speed matters most. You also pay per run on more than 131 M requests. Microsoft's own guidance advises against consumption billing for apps that run all the time with many small runs.
+On **Flex Consumption**, with the default HTTP concurrency of 16 per instance, the sale needs about 45 instances. Each new instance starts with empty pools. So it must do a new TLS handshake with each supplier exactly when speed matters most.
+
+You also pay per run on more than 131 M requests. Microsoft's own guidance advises against consumption billing for apps that run all the time with many small runs.
 
 The hidden limit is **SNAT** (the ports used for outbound connections). Multi-tenant App Service gives each instance 128 SNAT ports in advance. 10,800 connections across a few instances use them all up, unless outbound traffic goes through a NAT Gateway (64,512 ports per public IP, up to 16 IPs).
 
@@ -2376,7 +2382,9 @@ Both tools can wait 30 days cheaply. The deciding point is who makes the changes
 - **Durable Functions** is written as code. Changing a step needs a developer, a build and a deployment. Each deployment must also work with every instance already running.
 - **Logic Apps Standard** is built in a visual designer. It has more than 1,400 ready-made connectors. Its stateful workflows save the state of every action to storage.
 
-The hidden problem is long running time combined with frequent change. Suppose the team deploys every week and approvals last up to 30 days. Then about 30 / 7 ≈ 4–5 versions of the process are running at the same time. In Durable Functions, every version is code that you must keep compatible with replay. In Logic Apps, it is a deployment rule that you must enforce.
+The hidden problem is long running time combined with frequent change. Suppose the team deploys every week and approvals last up to 30 days. Then about 30 / 7 ≈ 4–5 versions of the process are running at the same time.
+
+In Durable Functions, every version is code that you must keep compatible with replay. In Logic Apps, it is a deployment rule that you must enforce.
 
 Compare each requirement:
 
@@ -2527,7 +2535,9 @@ public class SeatBlock : TaskEntity<SeatBlockState>
 
 **1. Root cause / core challenge**
 
-A task hub is just a shared name start in storage: queues, the `Instances` and `History` tables, and lease blobs (lock files). To the runtime, two slots with the same `hubName` and connection are two apps on one hub. Microsoft says apps that share a task hub compete for messages. The result is unpredictable, including stuck orchestrations. Each staging slot needs its own hub name.
+A task hub is just a shared name start in storage: queues, the `Instances` and `History` tables, and lease blobs (lock files). To the runtime, two slots with the same `hubName` and connection are two apps on one hub.
+
+Microsoft says apps that share a task hub compete for messages. The result is unpredictable, including stuck orchestrations. Each staging slot needs its own hub name.
 
 The symptoms come from the **app lease** (a lock). Since extension 2.3.0, `useAppLease` is `true` by default. The first app to start takes an app-level lock on a blob. Only that app processes the hub's queues. The others wait until the lock expires.
 
@@ -2942,7 +2952,11 @@ The code piece above is shape only: check the current docs for the dimension val
 
 **1. Root cause / core challenge**
 
-The real question is not "which mode do we like?". It is "which mode can we never change?". You set the orchestration mode when you create the scale set. You cannot change it later, and there is no automatic tool to turn a Uniform set into a Flexible one. Choosing Uniform today because a module is old locks every new system into the mode that Microsoft no longer recommends. Microsoft Learn names Flexible as the recommended mode for new scale sets. The Azure CLI and PowerShell now create Flexible by default.
+The real question is not "which mode do we like?". It is "which mode can we never change?". You set the orchestration mode when you create the scale set.
+
+You cannot change it later, and there is no automatic tool to turn a Uniform set into a Flexible one. Choosing Uniform today because a module is old locks every new system into the mode that Microsoft no longer recommends.
+
+Microsoft Learn names Flexible as the recommended mode for new scale sets. The Azure CLI and PowerShell now create Flexible by default.
 
 The hidden link is the type of server:
 
@@ -3140,7 +3154,9 @@ The F, Fs and Fsv2 series are in the End of Life stage. Limits on their capacity
 
 Microsoft Learn says it plainly: quota is an approved limit, not a promise of capacity.
 
-A render farm (many servers that create video frames) is the worst case. It shrinks to almost nothing overnight and grows back to hundreds of VMs for a job. Every time it shrinks, it gives hardware back to a smaller and smaller pool. Every time it grows, it asks again and may now get `AllocationFailed`. Reserved Instances do not help. They are a billing discount, not a capacity promise.
+A render farm (many servers that create video frames) is the worst case. It shrinks to almost nothing overnight and grows back to hundreds of VMs for a job. Every time it shrinks, it gives hardware back to a smaller and smaller pool.
+
+Every time it grows, it asks again and may now get `AllocationFailed`. Reserved Instances do not help. They are a billing discount, not a capacity promise.
 
 To prove it:
 
@@ -3262,7 +3278,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-An SSH public key in the `authorized_keys` file is a permanent way in. It is stored on the VM, not in the central user directory. Disabling the contractor's Entra account removed portal and RBAC (role) access. But `sshd` (the SSH service) still trusts anyone who has the private key. With public IPs and port 22 open, that key works from anywhere on the internet.
+An SSH public key in the `authorized_keys` file is a permanent way in. It is stored on the VM, not in the central user directory. Disabling the contractor's Entra account removed portal and RBAC (role) access.
+
+But `sshd` (the SSH service) still trusts anyone who has the private key. With public IPs and port 22 open, that key works from anywhere on the internet.
 
 There are two hidden traps:
 
@@ -3351,7 +3369,9 @@ az vm list -g rg-fleet --query "[?storageProfile.osDisk.osType=='Linux'].name" -
 
 **1. Root cause / core challenge**
 
-The platform worked as designed. Microsoft says that one deployment that needs a restart is updated **one zone at a time**. A zone is the platform's unit for both failures and updates. So losing a whole zone together is expected, not bad luck. The real fault is that the data lived only in the app's memory.
+The platform worked as designed. Microsoft says that one deployment that needs a restart is updated **one zone at a time**. A zone is the platform's unit for both failures and updates.
+
+So losing a whole zone together is expected, not bad luck. The real fault is that the data lived only in the app's memory.
 
 Then two things made it worse:
 
@@ -3532,7 +3552,9 @@ If the team does not want to run a queue and a deadline check itself, Azure Batc
 
 **1. Root cause / core challenge**
 
-"Everything on Spot" counts the VM price but not the cost of running jobs again. The cost of an eviction is the time the job has run, multiplied by the chance of eviction during it. Spot eviction rates are published per hour. So long jobs suffer much more than short ones. Illustrative, at a 10% hourly rate:
+"Everything on Spot" counts the VM price but not the cost of running jobs again. The cost of an eviction is the time the job has run, multiplied by the chance of eviction during it.
+
+Spot eviction rates are published per hour. So long jobs suffer much more than short ones. Illustrative, at a 10% hourly rate:
 
 - A 20-minute PR (pull request) build has about 1 − 0.9^(1/3) ≈ 3.5% risk.
 - A 4-hour full asset cook (processing all game art and data) has about 1 − 0.9^4 ≈ 34% risk. About one in three cooks must run again, and the release date moves.

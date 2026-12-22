@@ -347,7 +347,9 @@ flowchart LR
 
 #### Request-reply over messaging
 
-Sometimes you need an answer, but not *right now*, or the work takes minutes. The sender puts a `ReplyTo` address and a `CorrelationId` on the request. The receiver sends the result back to that address later. It is like **posting a form and getting a reply letter** with your reference number on it. On HTTP, the matching pattern is *Asynchronous Request-Reply*: return `202 Accepted` with a status URL that the client can check.
+Sometimes you need an answer, but not *right now*, or the work takes minutes. The sender puts a `ReplyTo` address and a `CorrelationId` on the request. The receiver sends the result back to that address later.
+
+It is like **posting a form and getting a reply letter** with your reference number on it. On HTTP, the matching pattern is *Asynchronous Request-Reply*: return `202 Accepted` with a status URL that the client can check.
 
 The letter example has limits. If a reply letter never comes, you notice after two weeks. If a reply message never comes, nothing tells you. So set a timeout and decide what "no answer" means (retry, send it to a person, or fail the request).
 
@@ -361,7 +363,9 @@ Martin Fowler pointed out that "event-driven" means at least three different thi
 | **Event-carried state transfer** | The data that receivers need: items, address, totals | Keeps its own copy. No call back. | Receivers work alone, even if the sender is down | Bigger events. Copied data. The schema (data shape) must be managed well. |
 | **Event sourcing** | Every change as an event. The **log is the database** | Builds the state again by replaying the events | Full history, see past states, rebuild read models | Hard to learn. Queries and versions are hard. |
 
-SwiftBite uses **event-carried state transfer** for `OrderPlaced`. Delivery needs the address and items, and should not call Ordering in the middle of a lunch rush. It uses simple **notification** events for less important signals like `MenuImageUploaded`. It does **not** use full event sourcing, except in Payments' ledger. There an add-only history is exactly what auditors want.
+SwiftBite uses **event-carried state transfer** for `OrderPlaced`. Delivery needs the address and items, and should not call Ordering in the middle of a lunch rush. It uses simple **notification** events for less important signals like `MenuImageUploaded`.
+
+It does **not** use full event sourcing, except in Payments' ledger. There an add-only history is exactly what auditors want.
 
 **Special cases:**
 
@@ -436,7 +440,9 @@ It was fast and simple, and it failed the same way the whole app failed: all tog
 
 ### The broken way people "fix" it
 
-When teams first split a monolith, they often turn every method call into an HTTP call. The result is a **distributed monolith**: all the costs of many services, and none of the independence. SwiftBite's Sunday problem is a typical sign of this. More retries do not fix it. Retries to a dead service only make the line of waiting threads longer. The fix is to **change how the services talk**.
+When teams first split a monolith, they often turn every method call into an HTTP call. The result is a **distributed monolith**: all the costs of many services, and none of the independence. SwiftBite's Sunday problem is a typical sign of this.
+
+More retries do not fix it. Retries to a dead service only make the line of waiting threads longer. The fix is to **change how the services talk**.
 
 ## The Azure solution
 

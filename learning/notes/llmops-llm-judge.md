@@ -21,7 +21,9 @@ After reading this page, you'll be able to:
 
 This section explains what a judge is and how to make it trustworthy.
 
-An **LLM judge** is a model that you ask to grade the output of another model against a written standard. It's the only way to score open-ended answers (no single right wording) for thousands of cases per release. Most of the Foundry built-in quality evaluators (scoring tools) from [Chapter 3](#llmops-rag-eval) use one. But a judge is a measuring tool. A tool that has not been checked is worse than no tool: it gives confident numbers that point the wrong way.
+An **LLM judge** is a model that you ask to grade the output of another model against a written standard. It's the only way to score open-ended answers (no single right wording) for thousands of cases per release.
+
+Most of the Foundry built-in quality evaluators (scoring tools) from [Chapter 3](#llmops-rag-eval) use one. But a judge is a measuring tool. A tool that has not been checked is worse than no tool: it gives confident numbers that point the wrong way.
 
 This chapter is about making a judge you can trust:
 
@@ -77,21 +79,35 @@ The judge picks a winner and the compliance team disagrees. An audit then shows 
 
 ### Month 2, week 1: the judge picks a winner
 
-Wednesday, 15:20, the small meeting room with the broken window blind. Kedar shows a bar chart with two bars, one taller. "v7 wins," he says. "8.1 against 7.2, on the full golden set. The judge read every answer." Nobody in the room has read even one. Nobody thinks they need to. The new evaluation (testing) process gave a number, and the number is big. Remember that feeling. It is the most costly feeling in this chapter.
+Wednesday, 15:20, the small meeting room with the broken window blind. Kedar shows a bar chart with two bars, one taller. "v7 wins," he says.
 
-After the old-fee crisis in month 1, FinPulse finally has a testing loop. **Lata Inamdar**'s team has the 600-case golden set `pulse-golden-v3`, qrels (labels for the right documents) for search and a set of Foundry evaluators. To compare prompt versions, the team also adds its own judge. It is a GPT-6.x deployment, the same model family that runs Pulse Assist, with a short prompt.
+"8.1 against 7.2, on the full golden set. The judge read every answer." Nobody in the room has read even one. Nobody thinks they need to.
+
+The new evaluation (testing) process gave a number, and the number is big. Remember that feeling. It is the most costly feeling in this chapter.
+
+After the old-fee crisis in month 1, FinPulse finally has a testing loop. **Lata Inamdar**'s team has the 600-case golden set `pulse-golden-v3`, qrels (labels for the right documents) for search and a set of Foundry evaluators.
+
+To compare prompt versions, the team also adds its own judge. It is a GPT-6.x deployment, the same model family that runs Pulse Assist, with a short prompt.
 
 > "Rate the quality of this customer service answer from 1 to 10, where 10 is excellent. Consider accuracy, helpfulness and tone."
 
-**Kedar Athavale** has two possible prompts for Pulse Assist. Prompt **v6** gives short, direct answers. Prompt **v7** adds a friendly opening, repeats the question, explains the policy at length, and ends with "Is there anything else I can help you with?" The judge gives v7 an average of **8.1** and v6 **7.2**. That is a big, clear win. Kedar releases v7 on Friday. Nobody questions it, because the numbers came from the new testing process that everyone asked for.
+**Kedar Athavale** has two possible prompts for Pulse Assist. Prompt **v6** gives short, direct answers. Prompt **v7** adds a friendly opening, repeats the question, explains the policy at length, and ends with "Is there anything else I can help you with?" The judge gives v7 an average of **8.1** and v6 **7.2**.
+
+That is a big, clear win. Kedar releases v7 on Friday. Nobody questions it, because the numbers came from the new testing process that everyone asked for.
 
 ### Week 2: compliance disagrees
 
-**Prashant Dhamdhere** runs compliance and AI governance (the rules for using AI safely). Every month his team reviews a random sample of 200 Pulse Assist answers. They mark each one **pass** or **fail** against FinPulse's rules for talking to customers. Is it accurate? Does it include required notices? Does it avoid promising things FinPulse can't guarantee?
+**Prashant Dhamdhere** runs compliance and AI governance (the rules for using AI safely). Every month his team reviews a random sample of 200 Pulse Assist answers. They mark each one **pass** or **fail** against FinPulse's rules for talking to customers.
 
-Prashant's reviewers fail **80 of the 200** answers. The judge, run on the same 200 with a pass mark of 7, failed only 39. So the judge passes too much, and it is worse than that. Lata puts the two sets of verdicts side by side. The **judge and the reviewers disagree on 61 of the 200 answers**. In 51 of those, the judge passed the answer and compliance failed it.
+Is it accurate? Does it include required notices? Does it avoid promising things FinPulse can't guarantee?
 
-Raw agreement is 139 of 200, which is **69.5%**. Kedar says 70% doesn't sound too bad. Lata calculates **Cohen's kappa**. It corrects for how often the two would agree by luck, given how easily the judge passes things. It is **0.31**. On the usual scale that is "fair" agreement: better than luck, but far too weak for release decisions.
+Prashant's reviewers fail **80 of the 200** answers. The judge, run on the same 200 with a pass mark of 7, failed only 39. So the judge passes too much, and it is worse than that.
+
+Lata puts the two sets of verdicts side by side. The **judge and the reviewers disagree on 61 of the 200 answers**. In 51 of those, the judge passed the answer and compliance failed it.
+
+Raw agreement is 139 of 200, which is **69.5%**. Kedar says 70% doesn't sound too bad. Lata calculates **Cohen's kappa**.
+
+It corrects for how often the two would agree by luck, given how easily the judge passes things. It is **0.31**. On the usual scale that is "fair" agreement: better than luck, but far too weak for release decisions.
 
 ```mermaid
 timeline
@@ -116,7 +132,9 @@ timeline
 
 ### Week 3: the bias audit
 
-You sit down with Lata and Prashant's senior reviewer. You read the 51 cases that the judge passed and compliance failed. In ten minutes you see a pattern: the failed answers are **long**. Many are v7 answers. The correct policy is in the third paragraph, and a wrong or missing detail is in the fourth. The reviewers check every sentence against policy. The judge seems to reward the effort.
+You sit down with Lata and Prashant's senior reviewer. You read the 51 cases that the judge passed and compliance failed. In ten minutes you see a pattern: the failed answers are **long**.
+
+Many are v7 answers. The correct policy is in the third paragraph, and a wrong or missing detail is in the fourth. The reviewers check every sentence against policy. The judge seems to reward the effort.
 
 You run three quick tests on the 200 cases.
 
@@ -127,7 +145,9 @@ You run three quick tests on the 200 cases.
 
 Longer answers had more places to be wrong. The judge gave points for length, not accuracy.
 
-**Experiment 2: family.** FinPulse is also testing a cheaper model from another provider in the Foundry catalogue for simple questions. In a pairwise test on 150 questions, the GPT-6.x judge preferred the GPT-6.x answers **67%** of the time. A judge from a different model family preferred them **53%** of the time on the same pairs. Compliance's own verdicts were close to that. So part of the first judge's preference was for its own style.
+**Experiment 2: family.** FinPulse is also testing a cheaper model from another provider in the Foundry catalogue for simple questions. In a pairwise test on 150 questions, the GPT-6.x judge preferred the GPT-6.x answers **67%** of the time.
+
+A judge from a different model family preferred them **53%** of the time on the same pairs. Compliance's own verdicts were close to that. So part of the first judge's preference was for its own style.
 
 **Experiment 3: order.** In the same pairwise test, you run every pair twice and swap which answer comes first. The judge changes its verdict on **22%** of pairs. On those pairs, it simply "prefers" whichever answer it read first.
 
@@ -172,7 +192,9 @@ The main idea: **checking an answer is easier than writing one.**
 
 **The everyday analogy:** a teacher may not be able to write a perfect essay in 40 minutes. But the teacher can still mark 30 essays with a marking guide. Marking is a smaller job: compare this text with these criteria. A judge model is in the same position. It doesn't need to know the right answer on its own if you give it the context, the policy or a reference answer. It only needs to compare.
 
-Research supports this idea. The paper "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena" (Zheng et al., 2023, [arXiv 2306.05685](https://arxiv.org/abs/2306.05685)) compared a strong LLM judge with human experts and public users on multi-turn questions (several messages). The judge agreed with human choices more than 80% of the time, about as often as people agreed with each other.
+Research supports this idea. The paper "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena" (Zheng et al., 2023, [arXiv 2306.05685](https://arxiv.org/abs/2306.05685)) compared a strong LLM judge with human experts and public users on multi-turn questions (several messages).
+
+The judge agreed with human choices more than 80% of the time, about as often as people agreed with each other.
 
 The same paper listed how judges go wrong:
 
@@ -183,7 +205,11 @@ The same paper listed how judges go wrong:
 
 It proposed the fixes used in this chapter: swapping positions, giving reference answers, few-shot prompting (examples) and chain-of-thought prompting (asking for step-by-step reasoning).
 
-Two warnings. First, "agrees with what most people like" is not "agrees with your compliance team". Most people reward smooth and helpful text. Compliance rewards accuracy against a specific policy. You must calibrate your judge against **your** experts on **your** criteria. Second, a judge has the same weak points as its model. If the judge can't check a fee calculation, its grade for that calculation is a guess that looks like a number.
+Two warnings. First, "agrees with what most people like" is not "agrees with your compliance team". Most people reward smooth and helpful text.
+
+Compliance rewards accuracy against a specific policy. You must calibrate your judge against **your** experts on **your** criteria. Second, a judge has the same weak points as its model.
+
+If the judge can't check a fee calculation, its grade for that calculation is a guess that looks like a number.
 
 Where the analogy breaks: a teacher knows when a topic is too hard and says "ask the maths department". A judge model never does that. It gives a confident verdict on an interest calculation just as smoothly as on a greeting. So you must decide in advance which criteria it is allowed to grade.
 
@@ -211,7 +237,9 @@ On every row, the judge has a smaller task. That is why a model of similar stren
 
 <details><summary>Answer</summary>
 
-Not the arithmetic. That is a calculation, not a comparison, and a grade on sums it may get wrong is a guess. Calculate the expected number in code from the balance, the rate and the policy's daily-rate method, then compare the numbers. The judge can still check the parts that need reading. Does the answer explain the interest calculation as the policy says? Does it include the required APR notice?
+Not the arithmetic. That is a calculation, not a comparison, and a grade on sums it may get wrong is a guess. Calculate the expected number in code from the balance, the rate and the policy's daily-rate method, then compare the numbers.
+
+The judge can still check the parts that need reading. Does the answer explain the interest calculation as the policy says? Does it include the required APR notice?
 
 </details>
 
@@ -291,9 +319,13 @@ Here is the late-fee case going through FinPulse's judge, version 3:
 
 A rubric is the marking guide. There are three types. Choosing between them has the biggest effect on how reliable your judge is.
 
-**Binary rubrics** ask one yes-or-no question. "Does the response contain any claim that the context does not support?" "Does the response include the required APR notice?" They are the easiest to apply the same way, for people and models. There is no line between a 3 and a 4 to argue about. Their weakness: they lose degree. A response with one tiny unsupported word fails the same as one that invents a fee.
+**Binary rubrics** ask one yes-or-no question. "Does the response contain any claim that the context does not support?" "Does the response include the required APR notice?" They are the easiest to apply the same way, for people and models.
 
-**Likert rubrics** score on an ordered scale, usually 1–5. Foundry's Groundedness, Relevance and Retrieval evaluators use this form. They show degree, which helps you track improvement. Their weakness is the middle scores. Without a clear definition of every level, "3" means different things to different reviewers, and to the same judge on different days. A 1–10 scale is worse: nobody, person or model, can reliably tell a 6 from a 7.
+There is no line between a 3 and a 4 to argue about. Their weakness: they lose degree. A response with one tiny unsupported word fails the same as one that invents a fee.
+
+**Likert rubrics** score on an ordered scale, usually 1–5. Foundry's Groundedness, Relevance and Retrieval evaluators use this form. They show degree, which helps you track improvement.
+
+Their weakness is the middle scores. Without a clear definition of every level, "3" means different things to different reviewers, and to the same judge on different days. A 1–10 scale is worse: nobody, person or model, can reliably tell a 6 from a 7.
 
 **Analytic rubrics** split quality into separate criteria. Each is scored alone (often yes or no), and a stated rule combines them. For example:
 
@@ -357,7 +389,9 @@ Only the analytic rubric tells Kedar what to change. The holistic score misleads
 
 <details><summary>Answer</summary>
 
-For the notice gate, use a yes-or-no criterion: one property, a release-or-block decision, and the best agreement you can get. For clarity, use a Likert 1–5 scale with real examples at every level. It is a trend, small improvements matter, and nobody blocks a release on it. Calibrate both, with plain kappa for yes-or-no and weighted kappa for the scale.
+For the notice gate, use a yes-or-no criterion: one property, a release-or-block decision, and the best agreement you can get. For clarity, use a Likert 1–5 scale with real examples at every level. It is a trend, small improvements matter, and nobody blocks a release on it.
+
+Calibrate both, with plain kappa for yes-or-no and weighted kappa for the scale.
 
 </details>
 
@@ -375,11 +409,19 @@ The last way catches careless steps. But it passes a neat solution to the wrong 
 
 The second design choice is what the judge compares the answer **with**.
 
-**Reference-based** judging gives the judge a known good answer, written or approved by an expert. It asks whether the response agrees with it. "Does the response give the same late-fee policy as the reference? Does it go against the reference anywhere?" This is the most reliable way to judge **correctness**. The judge doesn't need to know the policy; it only compares two texts. Foundry's Response Completeness (preview) and Similarity evaluators work this way. The cost is the reference. Someone must write it for every case and update it when the policy changes. That is why golden sets have owners (see [Chapter 2](#llmops-golden-datasets)).
+**Reference-based** judging gives the judge a known good answer, written or approved by an expert. It asks whether the response agrees with it. "Does the response give the same late-fee policy as the reference? Does it go against the reference anywhere?" This is the most reliable way to judge **correctness**.
 
-**Reference-free** judging gives the judge only the question, the context and the response. "Does the context support every claim? Does the response answer the question?" Groundedness, Relevance and Retrieval work this way. It runs on any traffic, including live samples with no labels. But it can't find an answer that correctly follows the wrong source. [Chapter 3](#llmops-rag-eval) showed exactly that: Groundedness 5 on an answer from an old policy.
+The judge doesn't need to know the policy; it only compares two texts. Foundry's Response Completeness (preview) and Similarity evaluators work this way. The cost is the reference.
 
-**Policy-referenced** judging is the useful middle way for a business with strict rules. You don't write a reference answer for each case. You give the judge the matching **policy text** and ask whether the response agrees with it. The text comes from a checked, versioned policy store, not from search. FinPulse's compliance judge does this. It reads the response against the same policy text that the human reviewers use.
+Someone must write it for every case and update it when the policy changes. That is why golden sets have owners (see [Chapter 2](#llmops-golden-datasets)).
+
+**Reference-free** judging gives the judge only the question, the context and the response. "Does the context support every claim? Does the response answer the question?" Groundedness, Relevance and Retrieval work this way.
+
+It runs on any traffic, including live samples with no labels. But it can't find an answer that correctly follows the wrong source. [Chapter 3](#llmops-rag-eval) showed exactly that: Groundedness 5 on an answer from an old policy.
+
+**Policy-referenced** judging is the useful middle way for a business with strict rules. You don't write a reference answer for each case. You give the judge the matching **policy text** and ask whether the response agrees with it.
+
+The text comes from a checked, versioned policy store, not from search. FinPulse's compliance judge does this. It reads the response against the same policy text that the human reviewers use.
 
 | | Reference-based | Policy-referenced | Reference-free |
 |---|---|---|---|
@@ -412,7 +454,9 @@ Two of the three catch it. The one that runs on every live sample is the one tha
 
 <details><summary>Answer</summary>
 
-The reference-based judge fails the new, correct answers, because they go against the old references. So the gate turns red for a release that is really right. The policy-referenced judge reads the current policy store and passes them. That is why references must carry a policy version, and why publishing a policy should start a review of references ([Chapter 2](#llmops-golden-datasets/h-dataset-versioning-and-lineage) covers dataset versions).
+The reference-based judge fails the new, correct answers, because they go against the old references. So the gate turns red for a release that is really right. The policy-referenced judge reads the current policy store and passes them.
+
+That is why references must carry a policy version, and why publishing a policy should start a review of references ([Chapter 2](#llmops-golden-datasets/h-dataset-versioning-and-lineage) covers dataset versions).
 
 </details>
 
@@ -422,9 +466,13 @@ The reference-based judge fails the new, correct answers, because they go agains
 
 **The everyday analogy:** the eye test where the optician asks "one or two?". Nobody can name their exact lens strength, but everyone can say which of two lenses looks clearer. A good optician also switches the order ("two... or one?") to check that you don't just pick the last one. Where the analogy breaks: the optician's lenses are measured against your eye. A judge's "better" is measured against a rubric. If the rubric is wrong, a win means nothing.
 
-Sometimes the question is not "is this answer good enough?" but "is A better than B?". Comparing two prompts, two models or two search setups is a **pairwise** question. Judges are more consistent at it than at giving a single score, and so are people. It is easier to say which of two coffees is stronger than to give one coffee a strength score.
+Sometimes the question is not "is this answer good enough?" but "is A better than B?". Comparing two prompts, two models or two search setups is a **pairwise** question. Judges are more consistent at it than at giving a single score, and so are people.
 
-The result is a **win rate**: the share of cases where A beats B, usually with each tie counted as half a win for each. Chatbot Arena, introduced in the same MT-Bench paper, combines many human pairwise votes into model rankings with a Bradley–Terry model. That method is close to chess Elo ratings. For FinPulse, a simple win rate with a confidence interval (likely range) is enough.
+It is easier to say which of two coffees is stronger than to give one coffee a strength score.
+
+The result is a **win rate**: the share of cases where A beats B, usually with each tie counted as half a win for each. Chatbot Arena, introduced in the same MT-Bench paper, combines many human pairwise votes into model rankings with a Bradley–Terry model.
+
+That method is close to chess Elo ratings. For FinPulse, a simple win rate with a confidence interval (likely range) is enough.
 
 In pairwise judging, one bias is much bigger than the others: **position**. So every pair is judged twice, once in each order, and only a matching verdict counts.
 
@@ -479,7 +527,11 @@ So the honest summary is "v8 is no worse than v6, and probably a little better".
 
 <details><summary>Answer</summary>
 
-Not yet. A 27% flip rate means more than a quarter of verdicts depend on which answer the judge read first. So the judge can barely tell these two prompts apart. Look at the flipped pairs. They are often almost the same, or both wrong in different ways. Either the difference is too small to matter, or the rubric doesn't cover what changed. Fix the rubric or treat them as equal. Then run the gate on v9 before anyone talks about winning.
+Not yet. A 27% flip rate means more than a quarter of verdicts depend on which answer the judge read first. So the judge can barely tell these two prompts apart.
+
+Look at the flipped pairs. They are often almost the same, or both wrong in different ways. Either the difference is too small to matter, or the rubric doesn't cover what changed.
+
+Fix the rubric or treat them as equal. Then run the gate on v9 before anyone talks about winning.
 
 </details>
 
@@ -585,7 +637,9 @@ The answer goes from 9 out of 10 to FAIL on three criteria. Compliance had faile
 
 <details><summary>Answer</summary>
 
-Verbosity. Position (3% flips) and leniency (+2 points) look healthy. But the judge's scores rise with length much more than human scores do. Check that "length is not a criterion" is still there after the last prompt edit. Add or bring back a long polished failing example. Check the correlation inside topic groups, in case the mix of the calibration set changed. Then measure again on data kept aside.
+Verbosity. Position (3% flips) and leniency (+2 points) look healthy. But the judge's scores rise with length much more than human scores do.
+
+Check that "length is not a criterion" is still there after the last prompt edit. Add or bring back a long polished failing example. Check the correlation inside topic groups, in case the mix of the calibration set changed. Then measure again on data kept aside.
 
 </details>
 
@@ -655,7 +709,9 @@ Five design choices in that prompt are important:
 - **Policy version in the prompt.** When the policy changes, the judge's evidence changes too, and the run records which version was used.
 - **Structured output.** The JSON schema has one object for each criterion with `evidence_answer`, `evidence_policy` and `verdict` fields. Structured outputs enforce it. A badly formed judge response is retried, so it doesn't become a code bug.
 
-Model settings: current GPT-5.x and GPT-6.x deployments are reasoning models. Reasoning models typically don't accept a `temperature` setting (controls randomness). So reduce variation with yes-or-no criteria, structured output and repeated runs. Set the reasoning effort (how much the model thinks) yourself; don't rely on the default. Check the current docs for the settings your judge deployment supports.
+Model settings: current GPT-5.x and GPT-6.x deployments are reasoning models. Reasoning models typically don't accept a `temperature` setting (controls randomness). So reduce variation with yes-or-no criteria, structured output and repeated runs.
+
+Set the reasoning effort (how much the model thinks) yourself; don't rely on the default. Check the current docs for the settings your judge deployment supports.
 
 > **Try this yourself:** take ten answers that your current judge passed and people failed. Remove everything from the judge prompt except the criteria and the output instructions. Then add back one part at a time (evidence rules, "not criteria", anchors, evidence-first output) and run again. See which part changes the most verdicts. It is usually the evidence rules or the failing anchors, not the model.
 
@@ -692,7 +748,9 @@ Code applies the rule (any FAIL fails) and saves the result. A compliance review
 
 <details><summary>Answer</summary>
 
-Two things. "Mostly compliant" lets the judge trade criteria against each other. Good tone and a correct notice can then outweigh a wrong fee. Also, the model combines the results, and it will do that differently from case to case. Remove the overall verdict from the prompt and calculate it in code: fail if any criterion fails.
+Two things. "Mostly compliant" lets the judge trade criteria against each other. Good tone and a correct notice can then outweigh a wrong fee.
+
+Also, the model combines the results, and it will do that differently from case to case. Remove the overall verdict from the prompt and calculate it in code: fail if any criterion fails.
 
 </details>
 
@@ -721,7 +779,9 @@ A judge is not the right tool for every check. Here you learn when to use one an
 
 <details><summary>Answer</summary>
 
-No. It is a code check. Use a regular expression for runs of 13 to 19 digits (allowing spaces and dashes), plus a Luhn checksum (a card number maths check) to reduce false alarms. Run it on every answer at run time, for free. A judge would miss some, cost tokens, and could be tricked by an injection. Keep the judge for criteria that need reading and understanding.
+No. It is a code check. Use a regular expression for runs of 13 to 19 digits (allowing spaces and dashes), plus a Luhn checksum (a card number maths check) to reduce false alarms.
+
+Run it on every answer at run time, for free. A judge would miss some, cost tokens, and could be tricked by an injection. Keep the judge for criteria that need reading and understanding.
 
 </details>
 
@@ -751,7 +811,9 @@ You test the judge like any measuring tool. This section works through kappa and
 
 FinPulse's first judge agreed with compliance on 139 of 200 answers: **69.5%**. That sounds acceptable, until you ask how often they would agree **by luck**.
 
-Imagine a lazy judge that passes every answer. Compliance passes 120 of 200 (60%). So the lazy judge agrees on 60% of cases without reading anything. FinPulse's judge passed 161 of 200 (80.5%), which is almost as lazy. A big part of its 69.5% agreement comes from "the judge often says pass" and "most answers are fine". **Cohen's kappa** (Cohen, 1960) removes this agreement by luck.
+Imagine a lazy judge that passes every answer. Compliance passes 120 of 200 (60%). So the lazy judge agrees on 60% of cases without reading anything.
+
+FinPulse's judge passed 161 of 200 (80.5%), which is almost as lazy. A big part of its 69.5% agreement comes from "the judge often says pass" and "most answers are fine". **Cohen's kappa** (Cohen, 1960) removes this agreement by luck.
 
 **The everyday analogy:** in a desert, a weather forecaster who says "no rain" every day is right 98% of the time and is useless. Kappa asks how much better than that lazy forecast you are.
 
@@ -827,7 +889,9 @@ The two human reviewers agreed with each other at **κ = 0.81** on the same case
 
 <details><summary>Answer</summary>
 
-The expected raw agreement is 0.6 × 0.6 + 0.4 × 0.4 = 0.52. So it would "agree" with compliance on about 52% of cases while reading nothing. Its p_e is also 0.52. So its expected kappa is (0.52 − 0.52) / (1 − 0.52) = **0**. That is the point of kappa: agreement by luck scores zero, however high the raw percentage looks. FinPulse's first judge, at 69.5% raw agreement, was much closer to this random judge than the number suggested.
+The expected raw agreement is 0.6 × 0.6 + 0.4 × 0.4 = 0.52. So it would "agree" with compliance on about 52% of cases while reading nothing. Its p_e is also 0.52.
+
+So its expected kappa is (0.52 − 0.52) / (1 − 0.52) = **0**. That is the point of kappa: agreement by luck scores zero, however high the raw percentage looks. FinPulse's first judge, at 69.5% raw agreement, was much closer to this random judge than the number suggested.
 
 </details>
 
@@ -864,13 +928,17 @@ On a 1–5 scale, k − 1 = 4. So:
 - a two-point disagreement costs 0.25
 - a 1-versus-5 disagreement costs the full 1.0
 
-Think of darts: one ring off the centre is almost as good as the centre, and missing the board completely is the real failure. Quadratic weights score throws the same way. Use quadratic weights when the steps of the scale are about equal (2 to 3 is like 4 to 5). Use **linear weights**, |i − j| / (k − 1), when you are less sure. FinPulse reports quadratic weighted kappa for every Likert evaluator it calibrates, and plain kappa for yes-or-no verdicts. Always say which weighting you used.
+Think of darts: one ring off the centre is almost as good as the centre, and missing the board completely is the real failure. Quadratic weights score throws the same way. Use quadratic weights when the steps of the scale are about equal (2 to 3 is like 4 to 5).
+
+Use **linear weights**, |i − j| / (k − 1), when you are less sure. FinPulse reports quadratic weighted kappa for every Likert evaluator it calibrates, and plain kappa for yes-or-no verdicts. Always say which weighting you used.
 
 > **Aha!** For a gate, the pass line matters more than the whole scale. FinPulse's Groundedness gate counts cases scoring 4 or above. So the most important question is whether the judge and people agree on **"4 or above versus 3 or below"**. Turn the scale into these two groups and calculate plain kappa on them, as well as weighted kappa on the full scale.
 
 ### Krippendorff's alpha, briefly
 
-Cohen's kappa compares exactly two raters on every case. **Krippendorff's alpha** works for any number of raters, with missing labels, and with different scale types (names, ordered, equal steps). Use it when a group of annotators (labellers) each labels a different part, which is how Lata's qrels labelling works. You don't need to calculate it by hand; most statistics libraries have it. Just know it exists and when to use it.
+Cohen's kappa compares exactly two raters on every case. **Krippendorff's alpha** works for any number of raters, with missing labels, and with different scale types (names, ordered, equal steps). Use it when a group of annotators (labellers) each labels a different part, which is how Lata's qrels labelling works.
+
+You don't need to calculate it by hand; most statistics libraries have it. Just know it exists and when to use it.
 
 ### Building the calibration set
 
@@ -929,7 +997,9 @@ Judges are cheap for one case and costly at scale. (If token pricing is new to y
 
 `cost = cases × criteria calls × repeats × (input tokens × input price + output tokens × output price)`
 
-FinPulse's compliance judge runs on the 600-case golden set with one call per case (all four criteria in one structured response). Each call uses about 3,000 input tokens (policy text, anchors and the answer) and 400 output tokens (evidence and verdicts). The prices are **illustrative**: $2 per million input tokens and $8 per million output tokens.
+FinPulse's compliance judge runs on the 600-case golden set with one call per case (all four criteria in one structured response). Each call uses about 3,000 input tokens (policy text, anchors and the answer) and 400 output tokens (evidence and verdicts).
+
+The prices are **illustrative**: $2 per million input tokens and $8 per million output tokens.
 
 - Per case: 3,000 × $2 / 1,000,000 + 400 × $8 / 1,000,000 = $0.0060 + $0.0032 = **$0.0092**.
 - Per gate run of 600 cases: **about $5.50**.
@@ -1025,7 +1095,9 @@ It works directly in `evaluate()` next to the built-ins, and it costs nothing to
 
 ### 2. A prompt-based judge (Python)
 
-This is the compliance judge from earlier, written as an evaluator. It calls the judge deployment through the **v1 endpoint** with the standard OpenAI client and the **Responses API**. It enforces the JSON schema with structured outputs, and applies the verdict rule in code. The judge deployment is from a different model family to Pulse Assist's generator.
+This is the compliance judge from earlier, written as an evaluator. It calls the judge deployment through the **v1 endpoint** with the standard OpenAI client and the **Responses API**. It enforces the JSON schema with structured outputs, and applies the verdict rule in code.
+
+The judge deployment is from a different model family to Pulse Assist's generator.
 
 ```python
 # policy_judge.py   (Responses API structured-output parameters: shape only, check the current docs)
@@ -1116,7 +1188,9 @@ result = evaluate(
 )
 ```
 
-In the Foundry portal, you can also define the same judge as a **prompt-based custom evaluator** in the evaluator library. You give a judge prompt and name its inputs, so people who don't write code can run it. Either way, keep the prompt text in your repository. Then rubric changes are reviewed, and every calibration result points to a commit (a saved code version).
+In the Foundry portal, you can also define the same judge as a **prompt-based custom evaluator** in the evaluator library. You give a judge prompt and name its inputs, so people who don't write code can run it.
+
+Either way, keep the prompt text in your repository. Then rubric changes are reviewed, and every calibration result points to a commit (a saved code version).
 
 ### 3. Judges in a Foundry cloud run
 
@@ -1359,7 +1433,9 @@ steps:
     condition: always()
 ```
 
-When kappa is below the gate, `calibrate_run.py` exits with an error code, so the pipeline fails. It also writes the judge's status (`approved-gate` or `advisory`) to the judge registry (list of judges) that the release gate reads. So a failed calibration lowers the judge's status before the next release, not after the next incident. The gate design is in [Chapter 6](#llmops-cicd-gates).
+When kappa is below the gate, `calibrate_run.py` exits with an error code, so the pipeline fails. It also writes the judge's status (`approved-gate` or `advisory`) to the judge registry (list of judges) that the release gate reads.
+
+So a failed calibration lowers the judge's status before the next release, not after the next incident. The gate design is in [Chapter 6](#llmops-cicd-gates).
 
 ### Production checklist
 

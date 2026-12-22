@@ -154,7 +154,9 @@ Put the cost of isolation into the customer contract. A "large tenant" price lev
 
 **1. Root cause / core challenge**
 
-A blocked request (one waiting for a lock) still holds a worker thread while it waits. It uses no CPU. So CPU stays at 35% while the workers run out. Learn names this exact case. Workers "pile up due to longer running queries, large blocking chains, or excessive query parallelism". A blocking chain is a queue of requests, each waiting for the one before.
+A blocked request (one waiting for a lock) still holds a worker thread while it waits. It uses no CPU. So CPU stays at 35% while the workers run out.
+
+Learn names this exact case. Workers "pile up due to longer running queries, large blocking chains, or excessive query parallelism". A blocking chain is a queue of requests, each waiting for the one before.
 
 Workers are limited at two levels:
 
@@ -169,7 +171,11 @@ Suppose the per-database max is equal to the pool size (8 vCores). Then one scho
 
 Learn says the words "request limit" in the message are old. The limit really counts workers. A parallel plan (one query on many threads) uses several workers.
 
-Why did RCSI not help? RCSI (read committed snapshot isolation: readers see the last saved version) is on by default in Azure SQL Database. Optimized locking is always on. But both only stop readers from blocking writers. Two writers on the same rows still block each other. Learn also lists cases where "lock after qualification" (lock a row only after it matches) is not used. These include hints such as `UPDLOCK` and `HOLDLOCK`, and stricter isolation levels (rules for what transactions see). `TransactionScope` uses Serializable by default, so check for it.
+Why did RCSI not help? RCSI (read committed snapshot isolation: readers see the last saved version) is on by default in Azure SQL Database. Optimized locking is always on.
+
+But both only stop readers from blocking writers. Two writers on the same rows still block each other. Learn also lists cases where "lock after qualification" (lock a row only after it matches) is not used.
+
+These include hints such as `UPDLOCK` and `HOLDLOCK`, and stricter isolation levels (rules for what transactions see). `TransactionScope` uses Serializable by default, so check for it.
 
 ```mermaid
 flowchart LR
@@ -237,11 +243,17 @@ try { return await handler(ct); } finally { gate.Release(); }
 
 Both problems come from the same feature.
 
-**Why the bill did not fall.** Serverless can auto-pause (stop compute when idle). It needs zero sessions and zero user CPU for the whole auto-pause delay. In General Purpose, the shortest delay is 15 minutes and the default is 60. A login every five minutes restarts that timer. So the database never paused. You paid all night for its minimum compute. That is the larger of two values: min vCores, or min memory divided by 3 GB.
+**Why the bill did not fall.** Serverless can auto-pause (stop compute when idle). It needs zero sessions and zero user CPU for the whole auto-pause delay. In General Purpose, the shortest delay is 15 minutes and the default is 60.
+
+A login every five minutes restarts that timer. So the database never paused. You paid all night for its minimum compute.
+
+That is the larger of two values: min vCores, or min memory divided by 3 GB.
 
 Logins are not the only thing that wakes the database. Viewing audit records, Query Store settings, vulnerability assessment scans (security checks) and changing tags also wake it.
 
-**Why mornings fail.** When the database is paused, the first login starts the resume (wake-up). That login gets error **40613**, database unavailable. Learn says a resume takes "generally about one minute". The app does not retry, or it stops retrying in less than a minute. So the first residents see errors until the database is online. After that, the buffer pool (data held in memory) is empty. So the first pages are also slower.
+**Why mornings fail.** When the database is paused, the first login starts the resume (wake-up). That login gets error **40613**, database unavailable. Learn says a resume takes "generally about one minute".
+
+The app does not retry, or it stops retrying in less than a minute. So the first residents see errors until the database is online. After that, the buffer pool (data held in memory) is empty. So the first pages are also slower.
 
 ```mermaid
 sequenceDiagram
@@ -397,7 +409,9 @@ Choose General Purpose only if you can change the approval path to make far fewe
 
 **1. Root cause / core challenge**
 
-A pool saves money when the busy times are different for each database. Here they are not. In payroll week, most of the 1,500 databases are busy in the same few days. So the pools are sized for the payroll week peak. They are almost idle for about three weeks a month. That is where the £38,000 goes.
+A pool saves money when the busy times are different for each database. Here they are not. In payroll week, most of the 1,500 databases are busy in the same few days.
+
+So the pools are sized for the payroll week peak. They are almost idle for about three weeks a month. That is where the £38,000 goes.
 
 Each option has a different catch:
 
@@ -728,7 +742,9 @@ flowchart TD
 
 **1. Root cause / core challenge**
 
-The honest answer today is "anyone who ever opened the wiki". The shared server admin login can read every database on its server. It has no MFA (second sign-in check) and it never expires. Every audit row shows the same `server_principal_name` (login name). You cannot link an action to a person. So you cannot prove anything to the customer.
+The honest answer today is "anyone who ever opened the wiki". The shared server admin login can read every database on its server. It has no MFA (second sign-in check) and it never expires.
+
+Every audit row shows the same `server_principal_name` (login name). You cannot link an action to a person. So you cannot prove anything to the customer.
 
 Changing the password fixes nothing basic. The fix has four parts:
 
@@ -1008,7 +1024,9 @@ sequenceDiagram
     Note over R: Redo drains the backlog, dashboards catch up
 ```
 
-The blocked replica is also a failover target (the copy that takes over). So a failover would take longer. The report's snapshot reads can also delay the clean-up of old row versions on the primary. Learn says the platform may end such a query (error 1219 or 3947). So expect the report to fail sometimes too.
+The blocked replica is also a failover target (the copy that takes over). So a failover would take longer. The report's snapshot reads can also delay the clean-up of old row versions on the primary.
+
+Learn says the platform may end such a query (error 1219 or 3947). So expect the report to fail sometimes too.
 
 How to prove it:
 
@@ -1307,11 +1325,17 @@ ALTER DATABASE [FinLedger2026] PERFORM_CUTOVER;
 
 **1. Root cause / core challenge**
 
-Dynamic Data Masking (DDM: hiding values in results) changes what a query *returns*. It does not change what a query can *test*. The mask is added to the result. WHERE, JOIN, GROUP BY and ORDER BY still use the real values. So a salary range filter tests the true salary, and returns rows that show 0.
+Dynamic Data Masking (DDM: hiding values in results) changes what a query *returns*. It does not change what a query can *test*. The mask is added to the result.
 
-Each query answer gives away one yes or no. So by halving the range each time (binary search) over 0–200,000, you find a salary in about 18 queries (2^18 ≈ 262,000). Learn says this plainly: DDM "doesn't protect against malicious intent to infer the underlying data". It is fine for an app's fixed queries. It is not fine for people who can write their own queries.
+WHERE, JOIN, GROUP BY and ORDER BY still use the real values. So a salary range filter tests the true salary, and returns rows that show 0.
 
-The named replica gave a second false sense of safety. It separates compute and logins: the contractor's login exists only on the replica's server. But users, GRANTs, DENYs and masks live inside the database. They are created on the primary and copied to every replica. With SELECT on the payroll tables, the contractor could do everything SELECT allows, only on separate CPU.
+Each query answer gives away one yes or no. So by halving the range each time (binary search) over 0–200,000, you find a salary in about 18 queries (2^18 ≈ 262,000). Learn says this plainly: DDM "doesn't protect against malicious intent to infer the underlying data".
+
+It is fine for an app's fixed queries. It is not fine for people who can write their own queries.
+
+The named replica gave a second false sense of safety. It separates compute and logins: the contractor's login exists only on the replica's server. But users, GRANTs, DENYs and masks live inside the database.
+
+They are created on the primary and copied to every replica. With SELECT on the payroll tables, the contractor could do everything SELECT allows, only on separate CPU.
 
 How to prove it:
 
@@ -1403,7 +1427,11 @@ A **query plan** is the set of steps the engine chooses to run a query. These ca
 
 **1. Root cause / core challenge**
 
-This is classic parameter sniffing. SQL builds a query plan (the steps to run a query) using the first values it receives. It then reuses that plan. The plan built for a small shipper does seeks and lookups (finding rows one by one). That is fine for 200 rows and very bad for millions. PSP optimization (parameter sensitive plan) can fix this. It keeps several plans for one statement, one for each size range of an uneven (skewed) filter.
+This is classic parameter sniffing. SQL builds a query plan (the steps to run a query) using the first values it receives. It then reuses that plan.
+
+The plan built for a small shipper does seeks and lookups (finding rows one by one). That is fine for 200 rows and very bad for millions. PSP optimization (parameter sensitive plan) can fix this.
+
+It keeps several plans for one statement, one for each size range of an uneven (skewed) filter.
 
 Three things usually stop it from working.
 
@@ -1482,7 +1510,11 @@ EXEC sys.sp_query_store_clear_hints @query_id = 812;
 
 **1. Root cause / core challenge**
 
-Twelve optional filters give 2^12 = 4,096 possible combinations. A cached plan must give correct results for all of them. When `@p` is NULL, the filter is always true. So the optimiser cannot put an index seek (a direct jump to matching rows) on that column into a plan it will reuse. It falls back to a scan that reads and filters everything. Learn describes exactly this. It says `OPTIMIZE FOR` cannot help, because the plan must work both with and without the value.
+Twelve optional filters give 2^12 = 4,096 possible combinations. A cached plan must give correct results for all of them. When `@p` is NULL, the filter is always true.
+
+So the optimiser cannot put an index seek (a direct jump to matching rows) on that column into a plan it will reuse. It falls back to a scan that reads and filters everything. Learn describes exactly this.
+
+It says `OPTIMIZE FOR` cannot help, because the plan must work both with and without the value.
 
 Optional parameter plan optimization (OPPO) is made for this pattern. It uses the same system as PSP (called Multiplan). There is a dispatcher plan, plus query variants for the NULL and non-NULL cases. Inside each variant, `@p IS NULL` is treated as a fixed value. Its limits matter here:
 
@@ -1566,7 +1598,9 @@ cmd.CommandText = sql.ToString();
 
 **1. Root cause / core challenge**
 
-A forced plan is a plan you tell SQL to use. `is_forced_plan = 1` records what you asked for. It does not prove the plan is in use. Learn says forcing does not promise the exact same plan. Each time the query is compiled again (recompile), SQL tries to rebuild the forced plan. If that fails:
+A forced plan is a plan you tell SQL to use. `is_forced_plan = 1` records what you asked for. It does not prove the plan is in use.
+
+Learn says forcing does not promise the exact same plan. Each time the query is compiled again (recompile), SQL tries to rebuild the forced plan. If that fails:
 
 - the optimiser builds a plan normally, so the slow level-160 plan comes back;
 - `force_failure_count` goes up, but only on recompiles;
@@ -1658,7 +1692,9 @@ Each step makes sense, but the comparison is not fair:
 - **Plan A** was built in quiet hours: small venues and few users. Its history looks excellent.
 - **Plan B** is built at peak, perhaps when tickets for a 60,000-seat event go on sale. Its runs are the heavy ones. So its averages look like a slowdown.
 
-APC forces A. At peak, A was built to loop and look up rows one by one, and now it meets stadium-sized seat maps. The p95 time (95% of calls are faster) goes up to 2 s. The check finds A is no better and undoes it. A statistics update causes a new plan build, APC detects a problem again, and the loop repeats every few hours.
+APC forces A. At peak, A was built to loop and look up rows one by one, and now it meets stadium-sized seat maps. The p95 time (95% of calls are faster) goes up to 2 s.
+
+The check finds A is no better and undoes it. A statistics update causes a new plan build, APC detects a problem again, and the loop repeats every few hours.
 
 How to prove it:
 
@@ -1748,7 +1784,9 @@ This is the usual way it happens on a busy transaction (OLTP) database:
 - **Size-based clean-up is off, or cannot keep up.** With `SIZE_BASED_CLEANUP_MODE = AUTO`, clean-up starts at about 90% of the limit and stops near 80%. Learn warns that under heavy load it can fall behind.
 - **Size is checked only when data is written to disk (flush).** The default `DATA_FLUSH_INTERVAL_SECONDS` is 900, so the store can pass the limit between checks.
 
-What it cost: for nine days there were no run statistics, plans or wait statistics. You cannot see which plan changed, when, or what it replaced. To force a plan, you need both the good and the bad plan recorded. Automatic plan correction and saved memory grant feedback both need Query Store to be writable. So those safety nets were also off, without any warning.
+What it cost: for nine days there were no run statistics, plans or wait statistics. You cannot see which plan changed, when, or what it replaced. To force a plan, you need both the good and the bad plan recorded.
+
+Automatic plan correction and saved memory grant feedback both need Query Store to be writable. So those safety nets were also off, without any warning.
 
 How to prove it:
 
@@ -1821,7 +1859,9 @@ ALTER DATABASE CURRENT SET QUERY_STORE = ON (
 
 **1. Root cause / core challenge**
 
-This is classic parameter sniffing on uneven (skewed) data. The first run after a recompile reads ("sniffs") `@PlantId` for the smallest plant. The optimiser then builds a plan for a few thousand rows: nested loops, key lookups and a small memory grant (memory set aside for the query). SQL saves the plan and reuses it for the largest plant. That plant has many, many times more rows. The number of lookups explodes, and one run uses up 40 minutes of the batch window.
+This is classic parameter sniffing on uneven (skewed) data. The first run after a recompile reads ("sniffs") `@PlantId` for the smallest plant. The optimiser then builds a plan for a few thousand rows: nested loops, key lookups and a small memory grant (memory set aside for the query).
+
+SQL saves the plan and reuses it for the largest plant. That plant has many, many times more rows. The number of lookups explodes, and one run uses up 40 minutes of the batch window.
 
 How to prove it:
 
@@ -1894,7 +1934,9 @@ FROM sys.query_store_query_hints;
 
 **1. Root cause / core challenge**
 
-The BI (reporting) tool writes a query with no filter that narrows it down, often a wide join plus totals. It runs every hour on the primary transaction database. For 20 minutes in each hour it takes parallel threads and CPU away from policy transactions. The real problem is that workloads are not separated. Reporting and transactions share one engine with no wall (bulkhead) between them.
+The BI (reporting) tool writes a query with no filter that narrows it down, often a wide join plus totals. It runs every hour on the primary transaction database. For 20 minutes in each hour it takes parallel threads and CPU away from policy transactions.
+
+The real problem is that workloads are not separated. Reporting and transactions share one engine with no wall (bulkhead) between them.
 
 How the hint works:
 
@@ -1971,7 +2013,9 @@ Learn says it plainly. Table variables (temporary tables held in a variable) hav
 - **Below 150:** the optimiser guesses one row. A 4-million-row input gets a tiny memory grant, and every hash join above it spills (writes to disk because memory ran out).
 - **150 and above:** table variable deferred compilation waits until the first run to build the plan, and uses the *real* row count. But Learn says it adds no column statistics. So the row count is right. But SQL still guesses how many rows match in each join. It also guesses how many different values the join keys have. Also, the saved plan keeps the first row count until it is removed or recompiled.
 
-Either way, the jump in volume breaks the memory grant. Each hash join needs memory sized to the input it builds its lookup table from. If the plan was built for the old volume, or with guessed join sizes, the memory is too small. The build spills to tempdb, sometimes in several passes. Later joins take the wrong estimates too, so the error grows across three joins.
+Either way, the jump in volume breaks the memory grant. Each hash join needs memory sized to the input it builds its lookup table from. If the plan was built for the old volume, or with guessed join sizes, the memory is too small.
+
+The build spills to tempdb, sometimes in several passes. Later joins take the wrong estimates too, so the error grows across three joins.
 
 Also, queries that change table variables do not get parallel plans. So the 4-million-row load uses one thread.
 
@@ -2136,7 +2180,11 @@ Indexes and statistics help the engine find rows cheaply. **tempdb** is the shar
 
 **1. Root cause / core challenge**
 
-The 30% rule comes from the days of spinning disks. Fragmentation means pages are out of order. On those disks it turned big in-order reads into many small scattered reads. On Business Critical, data and log files are on the replica's local SSD. Learn's index maintenance advice says that on most Azure SQL storage, in-order and random reads perform the same. So fragmentation matters less. Learn says you should not decide from fixed fragmentation limits alone.
+The 30% rule comes from the days of spinning disks. Fragmentation means pages are out of order. On those disks it turned big in-order reads into many small scattered reads.
+
+On Business Critical, data and log files are on the replica's local SSD. Learn's index maintenance advice says that on most Azure SQL storage, in-order and random reads perform the same. So fragmentation matters less.
+
+Learn says you should not decide from fixed fragmentation limits alone.
 
 What does matter is **page density** (how full each page is). Half-empty pages waste memory and IO on every read. Learn says raising density often helps more than removing fragmentation.
 
@@ -2214,11 +2262,15 @@ You may need a lower fill factor (empty space left on each page) to reduce page 
 
 **1. Root cause / core challenge**
 
-This is called **last-page insert contention** (many threads fighting for the same last page). An identity value always goes up. So every new row belongs on the last leaf page of the clustered index. To add a row, a thread takes an exclusive latch (a short lock on a page in memory) on that page. Every other insert waits on `PAGELATCH_EX`. This is a memory latch, not disk IO, which would show as `PAGEIOLATCH`.
+This is called **last-page insert contention** (many threads fighting for the same last page). An identity value always goes up. So every new row belongs on the last leaf page of the clustered index.
+
+To add a row, a thread takes an exclusive latch (a short lock on a page in memory) on that page. Every other insert waits on `PAGELATCH_EX`. This is a memory latch, not disk IO, which would show as `PAGEIOLATCH`.
 
 All the work goes one at a time through one 8 KB page. That is why CPU stops at 60%: cores sit idle while threads queue.
 
-It gets worse when the page is full. Take rows of about 100 bytes, so about 80 fit on a page (illustrative). At 25,000 rows a second, that is about 310 new pages a second (25,000 ÷ 80). The thread holding the latch may be delayed, for example by a page allocation or by losing its CPU turn. Then the queue behind it becomes a **convoy** (a long line that does not clear), and speed can fall sharply instead of staying flat.
+It gets worse when the page is full. Take rows of about 100 bytes, so about 80 fit on a page (illustrative). At 25,000 rows a second, that is about 310 new pages a second (25,000 ÷ 80).
+
+The thread holding the latch may be delayed, for example by a page allocation or by losing its CPU turn. Then the queue behind it becomes a **convoy** (a long line that does not clear), and speed can fall sharply instead of staying flat.
 
 How to prove it:
 
@@ -2293,7 +2345,9 @@ WITH (ONLINE = ON, RESUMABLE = ON);
 
 **1. Root cause / core challenge**
 
-A random `NEWID()`-style key (GUID: a long random ID) sends each insert to a random leaf page. When that page is full, it splits in two. Each half is then about 50% full (Learn's own example). Pages fill again slowly and split again. So page density (how full pages are) stays well below 100%. This has three costs:
+A random `NEWID()`-style key (GUID: a long random ID) sends each insert to a random leaf page. When that page is full, it splits in two. Each half is then about 50% full (Learn's own example).
+
+Pages fill again slowly and split again. So page density (how full pages are) stays well below 100%. This has three costs:
 
 - **Memory.** Inserts touch every page, so the whole index is busy. You cannot keep only the newest end in memory. As the table grows, each cached page holds fewer useful rows. So the buffer pool covers less of the data you actually use.
 - **Width.** Every non-clustered index row also holds the clustering key. That is 16 bytes here, against 8 for a `bigint`.
@@ -2373,7 +2427,9 @@ Accept the cost only for tables where all the data in use already fits in memory
 
 **1. Root cause / core challenge**
 
-This is the **ascending key problem** (new values are always higher than any SQL has seen). The histogram (value chart in the statistics) on `CreatedAt` ends at the highest value when the night job ran. Every order since then is beyond its last step. Learn says that for rising columns, such as identities or time stamps, the new rows may be too few to start an automatic update. So queries on the newest rows get bad estimates.
+This is the **ascending key problem** (new values are always higher than any SQL has seen). The histogram (value chart in the statistics) on `CreatedAt` ends at the highest value when the night job ran.
+
+Every order since then is beyond its last step. Learn says that for rising columns, such as identities or time stamps, the new rows may be too few to start an automatic update. So queries on the newest rows get bad estimates.
 
 Why does auto-update not help? At compatibility level 130 and above, an update starts after `MIN(500 + 0.20n, SQRT(1000n))` changes. Take an orders table with 300 million rows (illustrative). That is √(3 × 10¹¹), about 548,000 changes. A morning's orders do not reach it.
 
@@ -2383,7 +2439,9 @@ The day then goes like this:
 - **Lunchtime.** The last hour holds tens of thousands of rows, still estimated as one. The cached plan does tens of thousands of lookups with a tiny memory grant, and sorts spill to disk.
 - **Night.** The statistics job rebuilds the histogram and forces a new plan. So the morning looks fine again.
 
-A guess of one row for values beyond the histogram is typical of the old (legacy) estimator. Learn says the CE 120+ model assumes that rising data can go past the recorded maximum. CE means cardinality estimator, the part that guesses row counts. Check `CardinalityEstimationModelVersion` in the plan. A value of 70 means one of these is in use: compatibility level 110 or lower, `LEGACY_CARDINALITY_ESTIMATION`, or a hint.
+A guess of one row for values beyond the histogram is typical of the old (legacy) estimator. Learn says the CE 120+ model assumes that rising data can go past the recorded maximum. CE means cardinality estimator, the part that guesses row counts.
+
+Check `CardinalityEstimationModelVersion` in the plan. A value of 70 means one of these is in use: compatibility level 110 or lower, `LEGACY_CARDINALITY_ESTIMATION`, or a hint.
 
 How to prove it:
 
@@ -2442,9 +2500,13 @@ The dashboard may only need counts and totals. Then let the ordering service kee
 
 **1. Root cause / core challenge**
 
-Automatic statistics updates are **synchronous by default** (the query waits for them). A query compiles (gets its plan built). It may find that a statistic it needs has had too many changes. Then the optimiser updates that statistic first, and only then builds the plan and runs. Learn says it clearly: with synchronous updates, the optimiser waits for new statistics before compiling and running the query.
+Automatic statistics updates are **synchronous by default** (the query waits for them). A query compiles (gets its plan built). It may find that a statistic it needs has had too many changes.
 
-The limit explains the "random peak moments". At compatibility level 130 and above, an update starts after `MIN(500 + 0.20n, SQRT(1000n))` changes. For n = 4 billion, that is √(4 × 10¹²), exactly 2,000,000 changes. Say 1,000 segment updates happen each second at peak (illustrative). Then the limit is passed about every 33 minutes. Whichever check-in request compiles next is the unlucky one.
+Then the optimiser updates that statistic first, and only then builds the plan and runs. Learn says it clearly: with synchronous updates, the optimiser waits for new statistics before compiling and running the query.
+
+The limit explains the "random peak moments". At compatibility level 130 and above, an update starts after `MIN(500 + 0.20n, SQRT(1000n))` changes. For n = 4 billion, that is √(4 × 10¹²), exactly 2,000,000 changes.
+
+Say 1,000 segment updates happen each second at peak (illustrative). Then the limit is passed about every 33 minutes. Whichever check-in request compiles next is the unlucky one.
 
 Sampling a 4-billion-row table takes tens of seconds. It is worse if someone set `PERSIST_SAMPLE_PERCENT` with a high sample, because auto-update reuses that saved sample rate.
 
@@ -2527,7 +2589,9 @@ Keep synchronous updates for tables where the spread of data changes a lot betwe
 
 **1. Root cause / core challenge**
 
-The concern is correct. Learn gives the Azure defaults: FORCE_LAST_GOOD_PLAN on, CREATE_INDEX off, DROP_INDEX off. Automatic tuning itself is careful. It applies changes when the database is quiet, checks them for 30 minutes to 72 hours, and undoes any change that does not help. The problem is that each database tunes itself alone, but a SaaS product needs one schema.
+The concern is correct. Learn gives the Azure defaults: FORCE_LAST_GOOD_PLAN on, CREATE_INDEX off, DROP_INDEX off. Automatic tuning itself is careful.
+
+It applies changes when the database is quiet, checks them for 30 minutes to 72 hours, and undoes any change that does not help. The problem is that each database tunes itself alone, but a SaaS product needs one schema.
 
 - **Schema drift** (databases slowly becoming different). The 300 databases end up with 300 different sets of indexes that are in no migration script. The next migration that changes an indexed column, or adds a similar index, behaves differently for each tenant.
 - **The biggest tenants get nothing.** Learn says no index is recommended where the clustered index or heap (table with no clustered index) is over 10 GB. The same is true where the index would push space use past 90% of the maximum data size.
@@ -2671,9 +2735,13 @@ CREATE TABLE #basket (LineId int NOT NULL PRIMARY KEY, Sku int NOT NULL,
 
 **1. Root cause / core challenge**
 
-tempdb is one database shared by the whole server instance. The cross join (every row matched with every row) sorted and hashed far too much data. This work spilled into internal work tables until the data files reached the disk limit. After that, every session that needed tempdb failed. This included the apps' sorts, temp tables and the RCSI version store (old row copies).
+tempdb is one database shared by the whole server instance. The cross join (every row matched with every row) sorted and hashed far too much data. This work spilled into internal work tables until the data files reached the disk limit.
 
-Before SQL Server 2025 you could not limit tempdb space for one group of users. You could only limit CPU, memory grants and the number of requests. Killing the query probably did not end the outage at once, because undoing (rolling back) a huge transaction takes time. Treat this last point as a theory and confirm it from the times in the error log.
+After that, every session that needed tempdb failed. This included the apps' sorts, temp tables and the RCSI version store (old row copies).
+
+Before SQL Server 2025 you could not limit tempdb space for one group of users. You could only limit CPU, memory grants and the number of requests. Killing the query probably did not end the outage at once, because undoing (rolling back) a huge transaction takes time.
+
+Treat this last point as a theory and confirm it from the times in the error log.
 
 How to prove it:
 
@@ -2757,7 +2825,9 @@ A deadlock is two transactions each waiting for the other. The new index changed
 - **Now:** the SELECT seeks (jumps into) the new non-clustered index. Then it does a key lookup into the clustered index for the columns the index does not have. So it locks the NCI (non-clustered index) first, then the CI (clustered index).
 - **The UPDATE:** it changes `QtyOnHand`, which the new index includes. So it takes an X (exclusive) lock on the clustered row, then X on the matching index row: CI first, then NCI.
 
-Under READ COMMITTED with locking, the reader can hold its shared lock on the index row while it fetches the main row. Two resources locked in opposite order make a cycle. The deadlock monitor then kills one side with error 1205. Faster reads also meant more reads at once, so the two met 300 times an hour.
+Under READ COMMITTED with locking, the reader can hold its shared lock on the index row while it fetches the main row. Two resources locked in opposite order make a cycle. The deadlock monitor then kills one side with error 1205.
+
+Faster reads also meant more reads at once, so the two met 300 times an hour.
 
 ```mermaid
 sequenceDiagram
@@ -2828,7 +2898,9 @@ An upsert means "update the row, or insert it if it is missing". SERIALIZABLE (t
 3. A tries to INSERT and needs **RangeI-N** on that gap. This cannot exist with B's RangeS-S, so A waits.
 4. B tries to INSERT and waits on A's RangeS-S. That is a cycle, and one session dies with error 1205.
 
-Why 8%, and not only true duplicates? The range lock covers the whole gap up to the next existing key, not one value. During a promotion, new entitlements (access rights) for different subscribers with nearby keys share gaps. Client retries and double taps add to it. Learn's own example: looking for a missing "Bill" locks the range from "Ben" to "Bing".
+Why 8%, and not only true duplicates? The range lock covers the whole gap up to the next existing key, not one value. During a promotion, new entitlements (access rights) for different subscribers with nearby keys share gaps.
+
+Client retries and double taps add to it. Learn's own example: looking for a missing "Bill" locks the range from "Ben" to "Bing".
 
 ```mermaid
 sequenceDiagram
@@ -2900,7 +2972,11 @@ Think of `SELECT MAX(PolicyNo) + 1`, followed by an INSERT. Session B's SELECT r
 
 RCSI removes the wait. Learn says reads then take only schema stability locks, and read the last committed version. Both sessions read the same old maximum and get the same number. You get a duplicate policy number, or a key error if there is a constraint.
 
-Optimized locking adds a second change. In SQL Server 2025 it is off by default and needs accelerated database recovery (ADR). Its "lock after qualification" (LAQ) part works only under RCSI. With LAQ, an `UPDATE ... WHERE` tests its filter against the latest committed version, without waiting. Learn's own example shows a different final result from the same two transactions. Learn also warns this: apps under RCSI that depend on a strict order should use stricter isolation or hints.
+Optimized locking adds a second change. In SQL Server 2025 it is off by default and needs accelerated database recovery (ADR). Its "lock after qualification" (LAQ) part works only under RCSI.
+
+With LAQ, an `UPDATE ... WHERE` tests its filter against the latest committed version, without waiting. Learn's own example shows a different final result from the same two transactions.
+
+Learn also warns this: apps under RCSI that depend on a strict order should use stricter isolation or hints.
 
 So the switch is right. But the risk is in the code, not in the setting. How to find where it will hurt:
 
@@ -2981,7 +3057,9 @@ The queue works as "read, then claim". First `SELECT TOP 1 ... ORDER BY Priority
 - **No index that helps.** If no index matches `ORDER BY Priority` with the "ready" filter, every poll (check for work) scans and sorts the table. It touches and locks far more than one row.
 - **Two statements, one transaction.** Locks are held between the read and the claim. This also invites deadlocks.
 
-Learn's description of the `READPAST` hint covers this case. It says READPAST exists "primarily" for work queues, so a reader skips rows that others have locked. One trap: under RCSI, a plain SELECT takes no row locks, so READPAST skips nothing. It works together with a locking hint such as `UPDLOCK`, or on the target table of an UPDATE or DELETE.
+Learn's description of the `READPAST` hint covers this case. It says READPAST exists "primarily" for work queues, so a reader skips rows that others have locked. One trap: under RCSI, a plain SELECT takes no row locks, so READPAST skips nothing.
+
+It works together with a locking hint such as `UPDLOCK`, or on the target table of an UPDATE or DELETE.
 
 How to prove it:
 
@@ -3127,7 +3205,9 @@ How to prove it:
 
 **1. Root cause / core challenge**
 
-The growth is the **persistent version store (PVS)**, not your data. The PVS keeps old row versions inside the database. Accelerated database recovery (ADR) is always on in Azure SQL Database, and RCSI is on by default. Learn says that with ADR, the version store is in your database, not in tempdb. So every UPDATE and DELETE writes an old copy of the row into the database's own data space.
+The growth is the **persistent version store (PVS)**, not your data. The PVS keeps old row versions inside the database. Accelerated database recovery (ADR) is always on in Azure SQL Database, and RCSI is on by default.
+
+Learn says that with ADR, the version store is in your database, not in tempdb. So every UPDATE and DELETE writes an old copy of the row into the database's own data space.
 
 Listing prices, availability flags and view counters change all day. So the row counts stay the same while old versions pile up.
 
@@ -3140,7 +3220,9 @@ A background cleaner removes versions that no running transaction could still ne
 
 Learn calls the PVS large when it is far above its normal level, or near 50% of the database size.
 
-Learn's locking guide also says that Azure SQL Database ends transactions that have not written to the log for six hours. Do not assume this will save you. Something kept this one alive. It may be a tool that writes inside its own transaction, or a snapshot scan. The system view will tell you. Check the current docs for the exact rule.
+Learn's locking guide also says that Azure SQL Database ends transactions that have not written to the log for six hours. Do not assume this will save you. Something kept this one alive.
+
+It may be a tool that writes inside its own transaction, or a snapshot scan. The system view will tell you. Check the current docs for the exact rule.
 
 Further effects of the growth:
 
@@ -3211,7 +3293,9 @@ WHERE pvss.database_id = DB_ID();
 
 **1. Root cause / core challenge**
 
-`ALTER TABLE ... SWITCH` moves a partition from one table to another. It changes only metadata (data about the tables), so it works only when source and target have the same shape. Learn says the engine can switch quickly "when a table and its nonclustered indexes are in alignment". Aligned means the index is split the same way as its table. Older SWITCH requirements on Learn (written in the SQL Server 2008 R2 era; check the current docs) add more:
+`ALTER TABLE ... SWITCH` moves a partition from one table to another. It changes only metadata (data about the tables), so it works only when source and target have the same shape.
+
+Learn says the engine can switch quickly "when a table and its nonclustered indexes are in alignment". Aligned means the index is split the same way as its table. Older SWITCH requirements on Learn (written in the SQL Server 2008 R2 era; check the current docs) add more:
 
 - The same columns and clustered index on both sides, on the same filegroup.
 - Every non-clustered index on the target is defined the same way on the source, and every index is aligned with its table.
@@ -3222,7 +3306,9 @@ The sprint's new index most likely broke one of these in one of two ways:
 1. **Not aligned.** A unique index on, say, `AuthorisationRef` cannot be partitioned without adding the partition column. Learn says a unique partitioned index must contain it. So the developer built it on PRIMARY. That leaves the table with a non-aligned index, and every SWITCH fails. `TRUNCATE ... WITH PARTITIONS` also needs aligned indexes, so that backup option is closed too.
 2. **Schema drift** (the two tables became different). The index was aligned, but it reached the archive table with different keys, or not at all.
 
-The backup step did the real damage. A `DELETE` of a whole month of rows, with no limit, escalates to an exclusive lock on the whole table. That is because `TABLE` is the default escalation. Card approval inserts then wait behind it, while the log grows very large. The developer did nothing wrong. The pipeline never checked what the monthly job needs.
+The backup step did the real damage. A `DELETE` of a whole month of rows, with no limit, escalates to an exclusive lock on the whole table. That is because `TABLE` is the default escalation.
+
+Card approval inserts then wait behind it, while the log grows very large. The developer did nothing wrong. The pipeline never checked what the monthly job needs.
 
 How to prove it: the job's error names the index. Also, `sys.indexes` joined to `sys.data_spaces` shows any index that is on a filegroup instead of the partition scheme (the rule that places partitions).
 
@@ -3282,11 +3368,17 @@ WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 5 MINUTES, ABORT_AFTER_WAIT = SELF));
 
 **1. Root cause / core challenge**
 
-Yes, for the goal you gave, it was the wrong tool. Learn says partitioning mostly helps you manage data. You can switch parts in and out. You can rebuild, compress and empty one partition at a time. Lock escalation can work at partition level. It says partitioning only *might* make queries faster, and only for queries that let SQL skip partitions. This is called **partition elimination**, and it needs a filter on the partitioning column.
+Yes, for the goal you gave, it was the wrong tool. Learn says partitioning mostly helps you manage data. You can switch parts in and out.
+
+You can rebuild, compress and empty one partition at a time. Lock escalation can work at partition level. It says partitioning only *might* make queries faster, and only for queries that let SQL skip partitions.
+
+This is called **partition elimination**, and it needs a filter on the partitioning column.
 
 The customer history API filters on `CustomerId`, not `OrderDate`. Non-clustered indexes on a partitioned table are aligned by default, so there is one index tree (B-tree) per partition. So one seek on `CustomerId = @c` becomes one seek in every partition, then a merge.
 
-Learn says it clearly. A single-row seek or small range scan without the partitioning column "will need to perform as many seeks or scans as there are partitions". So partitioning "rarely improves performance in OLTP systems" (live transaction systems). `TOP`, `MIN` and `MAX` on other columns must also check every partition. With, say, 36 monthly partitions (illustrative), a 3x slowdown is about what you would expect.
+Learn says it clearly. A single-row seek or small range scan without the partitioning column "will need to perform as many seeks or scans as there are partitions". So partitioning "rarely improves performance in OLTP systems" (live transaction systems).
+
+`TOP`, `MIN` and `MAX` on other columns must also check every partition. With, say, 36 monthly partitions (illustrative), a 3x slowdown is about what you would expect.
 
 The wider key is the second cost. A unique clustered index must include the partitioning column. So `(OrderId)` became `(OrderId, OrderDate)`. Now nothing enforces that `OrderId` alone is unique. Foreign keys must carry the date, and every non-clustered index row got wider.
 
@@ -3364,13 +3456,17 @@ These cases are about staying up after a failure and keeping data safe. They cov
 
 **1. Root cause / core challenge**
 
-A cluster decides by vote. Quorum means enough votes are present, more than half. This cluster has three votes: node A, node B and the file share witness (a third voter). Two of them, node A and the witness, are in the primary data centre. When that site loses power, node B has one vote out of three, which is not more than half.
+A cluster decides by vote. Quorum means enough votes are present, more than half. This cluster has three votes: node A, node B and the file share witness (a third voter).
+
+Two of them, node A and the witness, are in the primary data centre. When that site loses power, node B has one vote out of three, which is not more than half.
 
 Learn is clear. If the quorum vote fails, the WSFC (Windows Server Failover Clustering) cluster is taken offline as a safety step. Every SQL Server instance registered with it stops, and a person must bring it back.
 
 Dynamic quorum does not help. It changes the votes as nodes leave one at a time. But Learn says it cannot survive losing most voting members *at the same moment*. A power cut at a site does exactly that.
 
-There is a second problem. A DR (disaster recovery) replica in another data centre almost always uses asynchronous commit (the primary does not wait for it). So even with quorum, it would never fail over automatically. And Learn says the only time you cannot force failover is when the cluster has no quorum. Recovery takes two manual steps, in order:
+There is a second problem. A DR (disaster recovery) replica in another data centre almost always uses asynchronous commit (the primary does not wait for it). So even with quorum, it would never fail over automatically.
+
+And Learn says the only time you cannot force failover is when the cluster has no quorum. Recovery takes two manual steps, in order:
 
 1. force quorum;
 2. force the availability group over to node B, with possible data loss.
@@ -3450,7 +3546,9 @@ Start-ClusterNode -Name "SQLDR01" -FixQuorum
 
 **1. Root cause / core challenge**
 
-An availability group (AG) copies your databases and nothing else. Logins, server-level permissions, linked servers and credentials are kept in `master`. SQL Agent jobs, schedules and proxies are kept in `msdb`. Learn says you must create logins and jobs again on every server that hosts a replica. It also links to a longer list of server settings that do not travel.
+An availability group (AG) copies your databases and nothing else. Logins, server-level permissions, linked servers and credentials are kept in `master`. SQL Agent jobs, schedules and proxies are kept in `msdb`.
+
+Learn says you must create logins and jobs again on every server that hosts a replica. It also links to a longer list of server settings that do not travel.
 
 - **Login failures.** The app uses SQL authentication. On the new primary, its login either did not exist, or existed with a different SID (the login's internal ID). The database user still has the old SID, so it is *orphaned* (not linked to any login). Domain accounts do not have this problem, because their SID is the same on every machine.
 - **Jobs stopped.** They existed only in the old primary's `msdb`, or they ran without checking whether this replica was the primary.
@@ -3524,13 +3622,19 @@ IF sys.fn_hadr_is_primary_replica(N'Quotes') <> 1 RETURN;
 
 **1. Root cause / core challenge**
 
-Failover groups are built on active geo-replication (a live copy in another region). It sends the primary's transaction log to the geo-secondary asynchronously (without waiting). The geo-secondary must replay (redo) every record. Redo is real work: CPU, data IO and log writes on the secondary. Index rebuilds are fully logged, online or offline. So the nightly maintenance is the biggest burst of log in the day. A secondary with half the compute cannot replay it as fast as the primary makes it.
+Failover groups are built on active geo-replication (a live copy in another region). It sends the primary's transaction log to the geo-secondary asynchronously (without waiting). The geo-secondary must replay (redo) every record.
+
+Redo is real work: CPU, data IO and log writes on the secondary. Index rebuilds are fully logged, online or offline. So the nightly maintenance is the biggest burst of log in the day.
+
+A secondary with half the compute cannot replay it as fast as the primary makes it.
 
 Learn describes what happens next. A geo-secondary with a smaller compute size "might not be able to keep up". To protect it, geo-replication **slows (throttles) the primary's log rate**. The wait type is `HADR_THROTTLE_LOG_RATE_MISMATCHED_SLO`. Learn calls it geo-replication feedback control. So the cheaper secondary makes the primary's writes slow.
 
 Whatever the slowing does not absorb shows up as lag (the copy being behind). With 20 minutes of lag, a forced failover at that moment loses up to 20 minutes of rides and payments.
 
-The bigger risk comes after a failover. The new primary has half the capacity. Learn warns that making it bigger then takes time, and ends with another short failover. Learn also lists this as a known limit: after an unplanned failover, you may not be able to resize a geo-secondary while the old primary is down.
+The bigger risk comes after a failover. The new primary has half the capacity. Learn warns that making it bigger then takes time, and ends with another short failover.
+
+Learn also lists this as a known limit: after an unplanned failover, you may not be able to resize a geo-secondary while the old primary is down.
 
 How to prove it:
 
@@ -3604,7 +3708,9 @@ Yes, switch. RTO (recovery time objective) is how fast you must be back. The cur
 
 With customer managed (`Manual` in the CLI, and the CLI default), you start the failover yourself. Learn gives a database RTO that is typically under 60 seconds. The rest of the application is your job: DNS, compute, secrets and other services it depends on.
 
-"Near-zero data loss" is the harder half. Geo-replication is asynchronous (the primary does not wait). So a forced failover loses whatever had not been saved on the secondary. Learn gives the RPO (how much data can be lost) as "equal to or greater than 0". You cannot promise zero for every write. You can measure the risk all the time, and protect the transactions that matter.
+"Near-zero data loss" is the harder half. Geo-replication is asynchronous (the primary does not wait). So a forced failover loses whatever had not been saved on the secondary.
+
+Learn gives the RPO (how much data can be lost) as "equal to or greater than 0". You cannot promise zero for every write. You can measure the risk all the time, and protect the transactions that matter.
 
 ```mermaid
 flowchart TB
@@ -4001,7 +4107,9 @@ For an operator under audit, these costs are worth it. For tables that change a 
 
 **1. Root cause / core challenge**
 
-With plain Always Encrypted, the engine only ever sees encrypted text (ciphertext). Learn says clearly that the only test it can do is **equals**, and only on deterministic columns. Deterministic means the same plain value always gives the same ciphertext. `BETWEEN` on a date, or `LIKE` on a passport number, needs the plain value. So the query cannot run.
+With plain Always Encrypted, the engine only ever sees encrypted text (ciphertext). Learn says clearly that the only test it can do is **equals**, and only on deterministic columns. Deterministic means the same plain value always gives the same ciphertext.
+
+`BETWEEN` on a date, or `LIKE` on a passport number, needs the plain value. So the query cannot run.
 
 Deterministic encryption also leaks information. Dates of birth have few different values. So equal ciphertexts show who shares a birthday, and counting how often values appear helps to identify people. Learn advises randomised encryption (different ciphertext each time) "where possible".
 

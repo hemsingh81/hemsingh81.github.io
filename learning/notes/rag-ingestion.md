@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Search can only find what ingestion (loading documents) put into the index. The parser (the tool that reads files) may turn a pricing table into numbers with no row labels. Then no reranker, prompt or model can work out which price belongs to which year. Many "the model made it up" incidents in document-heavy RAG start here, one step before anyone looks.
+Search can only find what ingestion (loading documents) put into the index. The parser (the tool that reads files) may turn a pricing table into numbers with no row labels. Then no reranker, prompt or model can work out which price belongs to which year.
+
+Many "the model made it up" incidents in document-heavy RAG start here, one step before anyone looks.
 
 The main ideas of this chapter:
 
@@ -58,7 +60,9 @@ This story shows an answer with a real citation and a wrong price. The mistake h
 
 ### Month 3, Monday 09:40: the price that belonged to another year
 
-The fixes from month 2 are working. Answers now cite chunk IDs, and the checker catches invented ones. Mrunal has not seen an invented clause in three weeks. So a test customer's buying lead complains: DocuMind quoted the wrong price for Tier 2 support in year 3 of a supplier contract. **Sushma Karve** assumes search picked the wrong chunk.
+The fixes from month 2 are working. Answers now cite chunk IDs, and the checker catches invented ones. Mrunal has not seen an invented clause in three weeks.
+
+So a test customer's buying lead complains: DocuMind quoted the wrong price for Tier 2 support in year 3 of a supplier contract. **Sushma Karve** assumes search picked the wrong chunk.
 
 The email on her screen at 09:40 is short. "Your tool told our finance team that Tier 2 support in year 3 costs £22,050. Your own copy of the contract says £13,230. We nearly budgeted £8,820 too much. Which of your numbers should we trust?" Sushma sends it to you with one line of her own: "Retrieval again?"
 
@@ -88,9 +92,13 @@ of unused leave into the next holiday year    days of the expense being incurred
 with their manager's written approval.        with receipts attached.
 ```
 
-This became "Employees may carry over up to five days Claims must be submitted within 30 of unused leave into the next holiday year days of the expense being incurred". For two months, **Satish Limaye**'s agents got answers that mixed the leave policy with the expenses policy. They learned to distrust the bot on "anything from the HR policies", but never reported why.
+This became "Employees may carry over up to five days Claims must be submitted within 30 of unused leave into the next holiday year days of the expense being incurred". For two months, **Satish Limaye**'s agents got answers that mixed the leave policy with the expenses policy.
 
-**Scanned invoices return nothing.** 6,800 of the 50,000 PDFs (illustrative) are scans: pictures of paper inside a PDF. The extractor returned empty text for most pages, and a few odd characters from stamps for the rest. The chunker made zero chunks from empty text. The pipeline logged "success" and marked them as indexed. Search could not see them, and nothing said so.
+They learned to distrust the bot on "anything from the HR policies", but never reported why.
+
+**Scanned invoices return nothing.** 6,800 of the 50,000 PDFs (illustrative) are scans: pictures of paper inside a PDF. The extractor returned empty text for most pages, and a few odd characters from stamps for the rest.
+
+The chunker made zero chunks from empty text. The pipeline logged "success" and marked them as indexed. Search could not see them, and nothing said so.
 
 **Charts are lost.** Product manuals have performance curves, temperature ranges and SLA uptime charts. The extractor kept the axis labels ("0", "20", "40", "°C") and the caption, and lost the chart itself. For "what's the maximum operating temperature at full load?", search found the caption, and the model correctly said it did not know. Before month 2's fixes, it guessed.
 
@@ -140,13 +148,17 @@ The deeper findings:
 
 <details><summary>Answer</summary>
 
-It catches only the **scans**, and only those that produced nothing at all. A few stray characters from a stamp would still make a chunk. Mixed-up tables, mixed columns and lost charts all produce many normal-looking chunks. The month-3 lesson: the dangerous failures are not empty, they are **wrong**. So checks must look at structure and sense, not only whether something exists.
+It catches only the **scans**, and only those that produced nothing at all. A few stray characters from a stamp would still make a chunk. Mixed-up tables, mixed columns and lost charts all produce many normal-looking chunks.
+
+The month-3 lesson: the dangerous failures are not empty, they are **wrong**. So checks must look at structure and sense, not only whether something exists.
 
 </details>
 
 ### Why "use a better PDF library" is the wrong fix
 
-The first idea is to try a different PDF library with a better table mode. It would help with some tables. It would not read a scan or describe a chart. It would not tell you which documents it failed on. **Jayashree Mokashi**, in the review, asks: "Why can't we just read the PDFs properly?" The honest answer: "properly" means four different things for four kinds of page. The system must know which kind each page is.
+The first idea is to try a different PDF library with a better table mode. It would help with some tables. It would not read a scan or describe a chart.
+
+It would not tell you which documents it failed on. **Jayashree Mokashi**, in the review, asks: "Why can't we just read the PDFs properly?" The honest answer: "properly" means four different things for four kinds of page. The system must know which kind each page is.
 
 The goal for month 3:
 
@@ -184,7 +196,9 @@ Here you see what is really inside a PDF, and the tools that rebuild its structu
 
 ### Why a PDF isn't a document: the content stream
 
-A Word file knows it has a heading, three paragraphs and a table. A PDF does not. A PDF page is more like instructions for a drawing machine with a pen: pick this font and size, move to this point, draw these letters, move again, draw a line. The page *looks* like paragraphs, columns and tables because the ink is in the right places. The structure exists only in the reader's eye.
+A Word file knows it has a heading, three paragraphs and a table. A PDF does not. A PDF page is more like instructions for a drawing machine with a pen: pick this font and size, move to this point, draw these letters, move again, draw a line.
+
+The page *looks* like paragraphs, columns and tables because the ink is in the right places. The structure exists only in the reader's eye.
 
 **In plain English:** a PDF records where to put ink, not what the ink means. **You** see columns, tables and paragraphs. The file only knows "these letters, at these points". Any tool that takes text out must guess the structure.
 
@@ -206,7 +220,9 @@ ET
 0.5 w 72 520 m 540 520 l S % draw a horizontal rule: a table border, maybe
 ```
 
-Look at what is missing. Nothing says "this is column 1". Nothing says the line at y=520 is a table border, or which text is in which cell. Nothing promises that the drawing order matches the reading order. Some PDF tools write the footer first, write table cells column by column, or draw each word separately.
+Look at what is missing. Nothing says "this is column 1". Nothing says the line at y=520 is a table border, or which text is in which cell.
+
+Nothing promises that the drawing order matches the reading order. Some PDF tools write the footer first, write table cells column by column, or draw each word separately.
 
 Text extraction tools rebuild the order with simple rules, such as "sort by y, then by x, and join text that is close". That rule mixes two columns (both start at y=700). It also flattens tables, because cells are only text placed at points.
 
@@ -274,7 +290,11 @@ flowchart LR
 3. **Read the characters** in each line. A language model helps with unclear ones ("0" vs "O", "1" vs "l").
 4. **Return words with positions and confidence:** each word gets an outline and a confidence score between 0 and 1.
 
-**An everyday example:** a pharmacist reading a handwritten prescription. Most words are clear, but one is not. A good pharmacist knows **which one** and phones the doctor instead of guessing. OCR's confidence per word is that "I'm not sure about this word" signal. The example is not perfect. The pharmacist knows medicine and can spot a silly dose. OCR only knows which letters usually follow which. So "£13,230" misread as "£18,230" looks perfectly normal to it.
+**An everyday example:** a pharmacist reading a handwritten prescription. Most words are clear, but one is not. A good pharmacist knows **which one** and phones the doctor instead of guessing.
+
+OCR's confidence per word is that "I'm not sure about this word" signal. The example is not perfect. The pharmacist knows medicine and can spot a silly dose.
+
+OCR only knows which letters usually follow which. So "£13,230" misread as "£18,230" looks perfectly normal to it.
 
 In Azure, OCR is in Document Intelligence's **Read** model. The **Layout** model uses it inside, so you do not call OCR separately for a scanned PDF. Two points matter for RAG:
 
@@ -303,7 +323,9 @@ Page 2 passes on its average, but its weakest word is an amount. So DocuMind als
 
 <details><summary>Answer</summary>
 
-Something else: index it, but find **which** word scored 0.30. If it is a number, date or company name, mark the chunk as holding a low-confidence value. Show the image with any answer that quotes it. If it is a mark in a footer, ignore it. An average alone would hide the one word that matters.
+Something else: index it, but find **which** word scored 0.30. If it is a number, date or company name, mark the chunk as holding a low-confidence value. Show the image with any answer that quotes it.
+
+If it is a mark in a footer, ignore it. An average alone would hide the one word that matters.
 
 </details>
 
@@ -357,7 +379,9 @@ sequenceDiagram
 
 > **Watch out!** Do not delete the analysis JSON after chunking. DocuMind stores every result under `parsed/{docId}/{versionHash}/layout.json` in Blob Storage. In month 4, the chunker from Chapter 5 changed. Making 50,000 documents into chunks again took an hour and cost almost nothing, because nothing had to be parsed again.
 
-**An everyday example:** a newspaper editor with a red pen marking a page before printing: "headline", "column one", "column two", "caption", "table, three rows". The example is not perfect. The editor knows the story. Layout only sees shapes and looks. So a bold sentence inside a paragraph may be tagged as a heading, and a table with no borders may look like three paragraphs.
+**An everyday example:** a newspaper editor with a red pen marking a page before printing: "headline", "column one", "column two", "caption", "table, three rows". The example is not perfect. The editor knows the story.
+
+Layout only sees shapes and looks. So a bold sentence inside a paragraph may be tagged as a heading, and a table with no borders may look like three paragraphs.
 
 **A real example.** Schedule 2 through Layout. Instead of a stream of prices, the table comes back as cells (shortened):
 
@@ -387,7 +411,9 @@ Not here. Removing it loses the only sign that this is a **draft**, not the sign
 
 ### Content Understanding vs Document Intelligence
 
-**Azure AI Content Understanding** is the newer service. Document Intelligence is a set of trained models that find layout and pull out fields the same way every time. Content Understanding instead uses generative models that you deploy in Foundry. Its API `2025-11-01` is GA for production. The `2026-06-01-preview` API adds an agentic mode (the service plans its own steps), in-page classification, signature detection and document metadata.
+**Azure AI Content Understanding** is the newer service. Document Intelligence is a set of trained models that find layout and pull out fields the same way every time. Content Understanding instead uses generative models that you deploy in Foundry.
+
+Its API `2025-11-01` is GA for production. The `2026-06-01-preview` API adds an agentic mode (the service plans its own steps), in-page classification, signature detection and document metadata.
 
 Its main parts:
 
@@ -397,7 +423,9 @@ Its main parts:
 - **Output** as Markdown, or JSON that matches your field schema.
 - **Your own models**: it uses your Foundry LLM and embedding deployments, so your quota, region and data rules apply.
 
-The difference is "read" versus "read and understand". In plain English: Document Intelligence copies the page faithfully. Content Understanding also tells you what the page **says**, but needs a language model. Layout tells you *where* the table is and what is in each cell. Content Understanding can also tell you *what it means* ("this is a pricing schedule; the yearly rise is 5%") and fill a schema from it.
+The difference is "read" versus "read and understand". In plain English: Document Intelligence copies the page faithfully. Content Understanding also tells you what the page **says**, but needs a language model.
+
+Layout tells you *where* the table is and what is in each cell. Content Understanding can also tell you *what it means* ("this is a pricing schedule; the yearly rise is 5%") and fill a schema from it.
 
 | Dimension | Document Intelligence Layout | Content Understanding |
 |---|---|---|
@@ -435,7 +463,9 @@ DocuMind's decision has three parts:
 - **Content Understanding for contract details** used by Sushma's product (parties, start dates, renewal terms). Its confidence and grounding scores replace a hand-written extraction prompt.
 - A **vision model for figures**, described next.
 
-**An everyday example:** a typist and a legal assistant. The typist copies every page exactly, quickly, the same way every time. The assistant reads the contract and fills in a summary sheet: parties, start date, renewal terms, with a note on anything unclear. The example is not perfect. A person who is unsure says so in words. Content Understanding gives a number from 0 to 1, and you decide which number means "ask a person".
+**An everyday example:** a typist and a legal assistant. The typist copies every page exactly, quickly, the same way every time. The assistant reads the contract and fills in a summary sheet: parties, start date, renewal terms, with a note on anything unclear.
+
+The example is not perfect. A person who is unsure says so in words. Content Understanding gives a number from 0 to 1, and you decide which number means "ask a person".
 
 **A real example.** Contract details for Sushma's product, from one supplier agreement (fields and scores illustrative):
 
@@ -459,13 +489,17 @@ The renewal term was **generated** from a clause with an exception. So its confi
 
 <details><summary>Answer</summary>
 
-Cost and predictability. Layout gives reading order and tables at a known price per page. Adding LLM tokens to every page adds nothing for documents that only need layout. Also, bulk loading needs **same input, same output**. A rerun that slightly changes chunk text would change chunks and embeddings for no benefit. Use Content Understanding where its fields are worth the cost.
+Cost and predictability. Layout gives reading order and tables at a known price per page. Adding LLM tokens to every page adds nothing for documents that only need layout.
+
+Also, bulk loading needs **same input, same output**. A rerun that slightly changes chunk text would change chunks and embeddings for no benefit. Use Content Understanding where its fields are worth the cost.
 
 </details>
 
 ### Charts and figures: describing them with a vision model
 
-Layout finds figures and returns their images. It does not tell you that a line chart shows the maximum operating temperature falling from 55 °C to 40 °C as load rises. In plain English: a chart's meaning is in the picture, so to search it you must turn it into words. DocuMind sends each figure to a **vision-capable chat deployment** with a fixed prompt:
+Layout finds figures and returns their images. It does not tell you that a line chart shows the maximum operating temperature falling from 55 °C to 40 °C as load rises. In plain English: a chart's meaning is in the picture, so to search it you must turn it into words.
+
+DocuMind sends each figure to a **vision-capable chat deployment** with a fixed prompt:
 
 1. **Filter first.** Do not describe logos, signatures or decoration. Skip very small images. Use a cheap classification call (or Content Understanding's classify method) to keep only charts, diagrams and tables saved as images.
 2. **Give context.** Send the image, its caption, and the paragraphs before and after it. A chart titled "Figure 4" means nothing without the text that mentions it.
@@ -477,7 +511,11 @@ The cost is image tokens. Each image is cut into tiles and billed as input, as e
 
 > **Watch out!** Vision models read charts only roughly. They misread values between grid lines, mix up similar colours, and sometimes invent a data point. Never let a description be the only source for an important business number. The answer should say "approximately, read from Figure 4 on page 12" and link the image. Another choice is to search the page images directly (ColPali-style visual search), covered in [Chapter 11](#rag-multimodal-latency).
 
-**An everyday example:** describing a chart to a colleague on the phone. You do not read every point. You say "temperature up the side, load along the bottom, a line falling from about 55 to about 40". The example is not perfect. Your colleague can ask "where does it cross 45?". The description is written once, during loading, so it must expect the questions. That is why the prompt asks for axes, series and key points.
+**An everyday example:** describing a chart to a colleague on the phone. You do not read every point. You say "temperature up the side, load along the bottom, a line falling from about 55 to about 40".
+
+The example is not perfect. Your colleague can ask "where does it cross 45?". The description is written once, during loading, so it must expect the questions.
+
+That is why the prompt asks for axes, series and key points.
 
 **A real example.** Figure 4 on page 12 of a device manual becomes this chunk:
 
@@ -518,9 +556,13 @@ Not everything is a PDF, and other formats are easier, because the structure is 
 - **HTML** has structure but also extra page material: menus, cookie banners, footers and "related articles". Remove it, keep headings, lists and tables, and record the main URL. Parse with BeautifulSoup or a cleaning library in Python, or AngleSharp in .NET.
 - **Markdown** is the easy case: headings are clear and front matter (details at the top) carries metadata. Use a Markdown library (Markdig in .NET), not regular expressions, so code blocks and tables are handled correctly.
 
-Every parser produces the same **normalised document** (standard form): Markdown text plus a list of items. Each item has a type (heading, paragraph, table, figure description), and a section path. It also has a page number and position where known, and a character range. This standard form is the agreement between parsing and chunking. The chunker never needs to know whether a heading came from a Word style, an HTML `h2` or a Layout `sectionHeading` role.
+Every parser produces the same **normalised document** (standard form): Markdown text plus a list of items. Each item has a type (heading, paragraph, table, figure description), and a section path. It also has a page number and position where known, and a character range.
 
-**An everyday example:** getting a recipe as a typed card instead of a photo of handwriting. Everything is readable; you only need to ignore the advert printed on the back. The example is not perfect. A Word file can carry **invisible** extras (deleted text, comments, hidden text) that a reader never sees but a parser reads by default.
+This standard form is the agreement between parsing and chunking. The chunker never needs to know whether a heading came from a Word style, an HTML `h2` or a Layout `sectionHeading` role.
+
+**An everyday example:** getting a recipe as a typed card instead of a photo of handwriting. Everything is readable; you only need to ignore the advert printed on the back. The example is not perfect.
+
+A Word file can carry **invisible** extras (deleted text, comments, hidden text) that a reader never sees but a parser reads by default.
 
 > **Boundary check:** "structure in the file" is only as good as the author's habits. If every heading in a Word file is just bold text, there are no `Heading1` styles, and it becomes one flat section. Look for documents with no headings at all and send them to Layout, which finds headings by how they look.
 
@@ -541,7 +583,9 @@ Not by default: comments often hold negotiation positions and personal remarks n
 
 **In plain English:** a table is a grid, but models read a line of text. You must decide how to "read the grid aloud" so every number keeps its row and column labels.
 
-**An everyday example:** reading a train timetable to someone on the phone. "08:12, 08:42, 09:12" is useless. "The 08:12 from Leeds arrives in York at 08:37" works, because each time has its labels. The example is not perfect. On the phone you choose which train to read. During loading you do not know the question yet, so every row must explain itself.
+**An everyday example:** reading a train timetable to someone on the phone. "08:12, 08:42, 09:12" is useless. "The 08:12 from Leeds arrives in York at 08:37" works, because each time has its labels.
+
+The example is not perfect. On the phone you choose which train to read. During loading you do not know the question yet, so every row must explain itself.
 
 A table has two dimensions, but an embedding model and a language model read one. **Serialisation** is how you turn the grid into text. Decide it per table type, not once for all. Take Schedule 2's price table:
 
@@ -563,7 +607,11 @@ Schedule 2, Support Charges. Support tier: Tier 2. Year 1: £12,000. Year 2: £1
 
 Every row has its own labels, so one row can be a chunk. "Tier 2 year 3" then finds exactly the right row with the right labels. The cost: questions about the whole table ("which tier has the biggest increase?") need all rows retrieved together.
 
-**4. Summary plus raw.** A short summary of the table is generated ("Annual support charges for three tiers over three years, with a 5% annual uplift, exclusive of VAT"). The summary is **embedded** for search. The **raw** HTML or Markdown table is stored with it and **sent to the model** when answering. The summary matches normal questions well. The raw table gives the model exact values to quote. This is DocuMind's default for tables under about 60 rows.
+**4. Summary plus raw.** A short summary of the table is generated ("Annual support charges for three tiers over three years, with a 5% annual uplift, exclusive of VAT"). The summary is **embedded** for search.
+
+The **raw** HTML or Markdown table is stored with it and **sent to the model** when answering. The summary matches normal questions well. The raw table gives the model exact values to quote.
+
+This is DocuMind's default for tables under about 60 rows.
 
 ```mermaid
 flowchart TB
@@ -600,17 +648,25 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-Use row-by-row text in groups of about 10 rows, with headers repeated. The table is far over 60 rows and questions ask about single rows. Also pull each row's SKU (product code) into an identifier field, so BM25 can match `DM-PRO-4410` exactly ([Ch 7 · Extract identifiers at ingestion](#rag-hybrid-rerank/h-2-extract-identifiers-at-ingestion)). Even better, if the price list exists as a spreadsheet, query it with a tool instead.
+Use row-by-row text in groups of about 10 rows, with headers repeated. The table is far over 60 rows and questions ask about single rows. Also pull each row's SKU (product code) into an identifier field, so BM25 can match `DM-PRO-4410` exactly ([Ch 7 · Extract identifiers at ingestion](#rag-hybrid-rerank/h-2-extract-identifiers-at-ingestion)).
+
+Even better, if the price list exists as a spreadsheet, query it with a tool instead.
 
 </details>
 
 ### The ingestion pipeline: event-driven, idempotent, replayable
 
-The first version parsed a file inside the upload request. That works for ten files and fails badly for 50,000. Uploads time out, a parser failure loses the document, and you cannot reprocess. The production design is an event-driven pipeline (each step starts when an event arrives). Every step expects **at-least-once delivery** (a message may arrive more than once), because that is what Azure's events give you.
+The first version parsed a file inside the upload request. That works for ten files and fails badly for 50,000. Uploads time out, a parser failure loses the document, and you cannot reprocess.
+
+The production design is an event-driven pipeline (each step starts when an event arrives). Every step expects **at-least-once delivery** (a message may arrive more than once), because that is what Azure's events give you.
 
 **In plain English:** the upload only puts the file in storage. Everything else happens later, in small steps that can be retried. Each step is recorded in a log book (the manifest). So any document can be processed again, and any failure is visible.
 
-**An everyday example:** a parcel sorting office. Parcels arrive at the door (the landing container). Each gets a tracking number (document and version IDs). Belts carry them between stations (the queue). Damaged parcels go to a separate cage with a note saying why (quarantine and dead letters). The example is not perfect. A parcel exists once. An event can arrive **twice**, so every station must recognise a parcel it already handled.
+**An everyday example:** a parcel sorting office. Parcels arrive at the door (the landing container). Each gets a tracking number (document and version IDs).
+
+Belts carry them between stations (the queue). Damaged parcels go to a separate cage with a note saying why (quarantine and dead letters). The example is not perfect.
+
+A parcel exists once. An event can arrive **twice**, so every station must recognise a parcel it already handled.
 
 ```mermaid
 flowchart LR
@@ -641,18 +697,24 @@ Each part has a job:
 
 #### Idempotency: the same event twice must do nothing new
 
-Event Grid and Service Bus deliver **at least once**. A worker may crash after indexing but before finishing the message, so the message comes back. A customer may upload the same file twice. The pipeline must make repeats harmless. This is idempotency. The general pattern is in [Idempotent consumers: the inbox](#services-resilience/h-idempotent-consumers-the-inbox). For documents it looks like this:
+Event Grid and Service Bus deliver **at least once**. A worker may crash after indexing but before finishing the message, so the message comes back. A customer may upload the same file twice.
+
+The pipeline must make repeats harmless. This is idempotency. The general pattern is in [Idempotent consumers: the inbox](#services-resilience/h-idempotent-consumers-the-inbox). For documents it looks like this:
 
 - **Document ID** = a fixed hash of tenant plus source path. It means "this contract", across all versions.
 - **Version ID** = the SHA-256 (a fingerprint) of the file's bytes. Uploading identical bytes gives the same version ID. An edited file gets a new one.
 - **Parse key** = version ID plus parser name, parser version and a hash of the options. It means "this version, parsed this way."
 - **Chunk ID** = a hash of version ID, item path and position number, shortened to a meaningless string like `C-7f3a91`. The same input always gives the same chunk IDs. This keeps [Chapter 3](#rag-context-engineering)'s citations stable after reprocessing, and makes repeated index writes harmless.
 
-Before any work, the worker claims the parse key in the manifest with a conditional write (write only if nobody else did). If the key says `completed`, it confirms the message and stops. It may say `processing` with an expired lease (a time-limited claim from a crashed worker). Then the worker takes over using an ETag (version tag) check, so two workers cannot both take it.
+Before any work, the worker claims the parse key in the manifest with a conditional write (write only if nobody else did). If the key says `completed`, it confirms the message and stops. It may say `processing` with an expired lease (a time-limited claim from a crashed worker).
+
+Then the worker takes over using an ETag (version tag) check, so two workers cannot both take it.
 
 #### Versioning and deletion
 
-When a new version arrives, the worker first indexes the new chunks. Then it removes or retires the old chunks, filtering on `doc_id` and `version_id`. Indexing first means the document never disappears from search. Whether to delete old versions or keep them with `is_current: false` and start dates is a search design choice. Contracts and policies often need "what did the policy say in March?", which is [Chapter 5](#rag-chunking)'s month-4 problem.
+When a new version arrives, the worker first indexes the new chunks. Then it removes or retires the old chunks, filtering on `doc_id` and `version_id`. Indexing first means the document never disappears from search.
+
+Whether to delete old versions or keep them with `is_current: false` and start dates is a search design choice. Contracts and policies often need "what did the policy say in March?", which is [Chapter 5](#rag-chunking)'s month-4 problem.
 
 `BlobDeleted` events delete the document's chunks, parsed files and figure images, and mark the manifest record as deleted. **Ketaki Bhave** insisted that this path was tested end to end before going live. Under GDPR, an erasure request must remove personal data from the index and every copy, not only the landing container.
 
@@ -679,7 +741,9 @@ There are two kinds of failure, and they need different handling. The grouping i
 | Quality checks failed | Permanent until reviewed | Quarantine for a person to review |
 | Bug in the worker | Repeats on every retry | Dead-letter after the maximum deliveries; fix, then send again |
 
-Permanent failures go straight to quarantine with a reason in the manifest, and waste no retries. Transient failures retry up to the queue's maximum delivery count, then go to dead letters. A small replay tool moves them back to the main queue after a fix. A dashboard shows counts by tenant and reason. Then "6,800 scanned PDFs with zero chunks" is a number someone sees in hours, not months.
+Permanent failures go straight to quarantine with a reason in the manifest, and waste no retries. Transient failures retry up to the queue's maximum delivery count, then go to dead letters. A small replay tool moves them back to the main queue after a fix.
+
+A dashboard shows counts by tenant and reason. Then "6,800 scanned PDFs with zero chunks" is a number someone sees in hours, not months.
 
 ```mermaid
 stateDiagram-v2
@@ -772,11 +836,15 @@ erDiagram
 
 ### Integrated vectorization with the Document Layout skill
 
-Azure AI Search, now called "Foundry IQ (Azure AI Search)", can do much of this pipeline for you, in the **pull** model. An **indexer** (a scheduled job) reads from a data source (Blob Storage, ADLS Gen2, SharePoint and others). It runs a **skillset** (a list of processing steps) and writes into the index. With **integrated vectorization**, the skillset chunks and embeds. **Index projections** then write one search document for each chunk.
+Azure AI Search, now called "Foundry IQ (Azure AI Search)", can do much of this pipeline for you, in the **pull** model. An **indexer** (a scheduled job) reads from a data source (Blob Storage, ADLS Gen2, SharePoint and others).
+
+It runs a **skillset** (a list of processing steps) and writes into the index. With **integrated vectorization**, the skillset chunks and embeds. **Index projections** then write one search document for each chunk.
 
 **In plain English:** you do not write your own workers. You describe the pipeline as settings, and the search service runs it on a schedule: read files, parse, chunk, embed, index.
 
-**An everyday example:** a set meal versus cooking to order. The set meal is quick, the same every time and needs no cook of your own. But you cannot ask for changes. The example is not perfect. A restaurant tells you when something has run out. A skill that times out at 5 minutes still charges you, and the document just does not arrive.
+**An everyday example:** a set meal versus cooking to order. The set meal is quick, the same every time and needs no cook of your own. But you cannot ask for changes.
+
+The example is not perfect. A restaurant tells you when something has run out. A skill that times out at 5 minutes still charges you, and the document just does not arrive.
 
 The skill you need is the **Document Layout skill** (`Microsoft.Skills.Util.DocumentIntelligenceLayoutSkill`). It calls Document Intelligence v4.0 (`2024-11-30`) and returns either Markdown sections or chunked text:
 
@@ -826,7 +894,9 @@ On the indexer's next scheduled run after the edit, when change detection sees t
 
 **In plain English:** before a parsed document goes into the index, measure a few cheap things: how much text, how sure the OCR was, how broken it looks. Stop the ones that look broken.
 
-**An everyday example:** the quality check at the end of a bottle factory line. Nobody tastes every bottle, but every bottle is weighed and its cap checked. Underfilled ones are removed. The example is not perfect. A bottle is full or not. A parsed document can be completely "full" of smooth text in the wrong order. That is why there is a reading-order score.
+**An everyday example:** the quality check at the end of a bottle factory line. Nobody tastes every bottle, but every bottle is weighed and its cap checked. Underfilled ones are removed.
+
+The example is not perfect. A bottle is full or not. A parsed document can be completely "full" of smooth text in the wrong order. That is why there is a reading-order score.
 
 The month-3 failures were silent. Quality checks make them visible. They run after parsing and before chunking, cost almost nothing, and catch most of what Gitanjali found:
 
@@ -1108,7 +1178,9 @@ def serialise(table: dict, table_id: str, section_path: str) -> TableOut:
     return TableOut(table_id, region.get("pageNumber", 0), caption, md, html, rows)
 ```
 
-For tables under 60 rows, one cheap model call with strict structured output writes a short summary, which is embedded. The `markdown` or `html` is stored with it in a field that can be returned but not searched, and sent to the model when answering. For larger tables, `row_texts` are grouped into chunks of about 10 rows, each starting with the section path and headers.
+For tables under 60 rows, one cheap model call with strict structured output writes a short summary, which is embedded. The `markdown` or `html` is stored with it in a field that can be returned but not searched, and sent to the model when answering.
+
+For larger tables, `row_texts` are grouped into chunks of about 10 rows, each starting with the section path and headers.
 
 ### 4. Describing a figure with a vision-capable model
 
@@ -1289,7 +1361,9 @@ public sealed class IngestWorker(ServiceBusClient bus, IIngestPipeline pipeline,
 }
 ```
 
-Permanent failures go to dead letters at once, with a reason, so they waste no retries. The quarantine record in the manifest holds the details. Waiting inside the handler is a rough method. For long `Retry-After` values, it is cleaner to schedule a copy of the message for later and complete the original. See [Service Bus: settle deliberately, with real delayed retry](#messaging-failures/h-2-service-bus-settle-deliberately-with-real-delayed-retry).
+Permanent failures go to dead letters at once, with a reason, so they waste no retries. The quarantine record in the manifest holds the details. Waiting inside the handler is a rough method.
+
+For long `Retry-After` values, it is cleaner to schedule a copy of the message for later and complete the original. See [Service Bus: settle deliberately, with real delayed retry](#messaging-failures/h-2-service-bus-settle-deliberately-with-real-delayed-retry).
 
 ### 7. Quality checks in Python
 
@@ -1397,7 +1471,9 @@ Repeated lines alone are not a failure, because the chunker removes them. They a
 }
 ```
 
-The indexer that runs this skillset signs in to Blob Storage and Azure OpenAI with the search service's managed identity. It needs `allowSkillsetToReadFileData` so the skill receives `file_data`. It uses the storage account's soft delete for delete detection. Check the current docs for the exact output names of the layout skill in Markdown mode. They have changed between preview API versions.
+The indexer that runs this skillset signs in to Blob Storage and Azure OpenAI with the search service's managed identity. It needs `allowSkillsetToReadFileData` so the skill receives `file_data`. It uses the storage account's soft delete for delete detection.
+
+Check the current docs for the exact output names of the layout skill in Markdown mode. They have changed between preview API versions.
 
 ### Production checklist
 
@@ -1435,7 +1511,11 @@ These questions test if you know why loading documents is hard. Give an example 
 
 **Q1. Why does naive PDF text extraction fail on tables and multi-column layouts?**
 
-A PDF stores drawing instructions, not document structure. The content stream places letter shapes at points and draws lines. It knows nothing of paragraphs, columns or table cells, and its drawing order need not match reading order. Extractors rebuild the order with rules such as "sort by y, then x". That reads straight across two columns and turns table cells into a list. Scans have no text commands at all. The fix is layout analysis with OCR, which detects areas, reading order and cells from the page as shown. Add quality checks for what still goes wrong. This is a common [Tier 1](#rag-interview-tier1) question.
+A PDF stores drawing instructions, not document structure. The content stream places letter shapes at points and draws lines. It knows nothing of paragraphs, columns or table cells, and its drawing order need not match reading order.
+
+Extractors rebuild the order with rules such as "sort by y, then x". That reads straight across two columns and turns table cells into a list. Scans have no text commands at all.
+
+The fix is layout analysis with OCR, which detects areas, reading order and cells from the page as shown. Add quality checks for what still goes wrong. This is a common [Tier 1](#rag-interview-tier1) question.
 
 **Q2. How would you ingest tables so that RAG answers about specific cells are reliable?**
 
@@ -1449,15 +1529,25 @@ Keep table ID, page and section path as metadata, and test on a golden set of ha
 
 **Q3. Document Intelligence or Content Understanding: how do you choose?**
 
-Document Intelligence Layout is predictable layout analysis and OCR: reading order, tables, figures, sections and positions, priced per page, GA on v4.0. Content Understanding is GA from API `2025-11-01`. It adds field extraction, classification and generation by a language model, with confidence and grounding, using your own Foundry model deployments. I use Layout for bulk RAG loading. I use Content Understanding where generated or classified fields with confidence scores replace a hand-written extraction prompt. I use a vision model for chart descriptions. Both services are still supported.
+Document Intelligence Layout is predictable layout analysis and OCR: reading order, tables, figures, sections and positions, priced per page, GA on v4.0. Content Understanding is GA from API `2025-11-01`. It adds field extraction, classification and generation by a language model, with confidence and grounding, using your own Foundry model deployments.
+
+I use Layout for bulk RAG loading. I use Content Understanding where generated or classified fields with confidence scores replace a hand-written extraction prompt. I use a vision model for chart descriptions. Both services are still supported.
 
 **Q4. Design an ingestion pipeline for 50,000 PDFs that change over time.**
 
-Uploads land in Blob Storage. Event Grid sends `BlobCreated` and `BlobDeleted` events to a Service Bus queue. Workers on Container Apps, scaled by queue length, parse with Layout, describe figures, standardise, check quality, chunk, embed and write to AI Search. A Cosmos DB manifest records document, version (content hash), parse key and chunk IDs. This makes repeated events harmless and makes reprocessing a backfill job. New versions are indexed before old ones retire. Deletions remove chunks and files for GDPR. Transient errors wait and retry; permanent ones are quarantined; dead letters have a replay tool. Raw results are saved, so new chunks never need new parsing. Size and cost choices at 40 million chunks are [Tier 3](#rag-interview-tier3) material.
+Uploads land in Blob Storage. Event Grid sends `BlobCreated` and `BlobDeleted` events to a Service Bus queue. Workers on Container Apps, scaled by queue length, parse with Layout, describe figures, standardise, check quality, chunk, embed and write to AI Search.
+
+A Cosmos DB manifest records document, version (content hash), parse key and chunk IDs. This makes repeated events harmless and makes reprocessing a backfill job. New versions are indexed before old ones retire.
+
+Deletions remove chunks and files for GDPR. Transient errors wait and retry; permanent ones are quarantined; dead letters have a replay tool. Raw results are saved, so new chunks never need new parsing.
+
+Size and cost choices at 40 million chunks are [Tier 3](#rag-interview-tier3) material.
 
 **Q5. How do you know your parser is working, without reading 50,000 documents?**
 
-Use measures for each document: characters per page, OCR confidence, garbage ratio, a reading-order score, repeated lines, table counts, chunk yield and page-count match. Set limits that quarantine failures. Keep a golden set of hard documents with expected output, and run it on every parser change. Also check search: recall@5 on a golden question set before and after. Parsing that looks better but searches worse is not better.
+Use measures for each document: characters per page, OCR confidence, garbage ratio, a reading-order score, repeated lines, table counts, chunk yield and page-count match. Set limits that quarantine failures. Keep a golden set of hard documents with expected output, and run it on every parser change.
+
+Also check search: recall@5 on a golden question set before and after. Parsing that looks better but searches worse is not better.
 
 ## Check your understanding
 

@@ -310,7 +310,9 @@ The fastest way to understand the platform is to follow money through it. Here i
 | 4 | NPKIND splits 10-for-1 inside the fund: 6,000 shares at $482.00 become 60,000 at $48.20 | No money moves. Quantity and price change together. Value stays $2,892,000.00 |
 | 5 | Buys 2.5 LUMORA at market, and the offer (selling price) is $50.00. 0.5 matches inside the company, 2 go to a broker, all at $50.00 | A 5% collar turns it into a limit of $52.50. At order time, $136.25 is held: 2.5 × $52.50 + a $5.00 fee buffer (spare amount). At execution, $125.00 becomes a payable and $11.25 is freed. The payable is paid to the clearing broker at T+1 |
 
-The Indian path uses different rails. A customer adds ₹10,000 by UPI, which settles in seconds. Her ₹5,000 SIP reaches the fund scheme before the 3:00 p.m. cut-off. So she gets that day's NAV of, say, ₹42.1873, and 118.518 units. In year 3, she buys 3 shares of a made-up NSE stock (NSE is an Indian stock exchange) at ₹1,240.50. It settles T+1.
+The Indian path uses different rails. A customer adds ₹10,000 by UPI, which settles in seconds. Her ₹5,000 SIP reaches the fund scheme before the 3:00 p.m. cut-off.
+
+So she gets that day's NAV of, say, ₹42.1873, and 118.518 units. In year 3, she buys 3 shares of a made-up NSE stock (NSE is an Indian stock exchange) at ₹1,240.50. It settles T+1.
 
 ```mermaid
 sequenceDiagram

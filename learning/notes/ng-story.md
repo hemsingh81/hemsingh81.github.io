@@ -559,7 +559,9 @@ Angular changed its release schedule with v22. Before, it released a major versi
 | **v20** | **Out of support** | Left LTS on 28 November 2026 |
 | **v23** | Planned | Expected around June 2027 |
 
-From v22, every major version gets 12 months of active support and then 12 months of LTS. (v20 and v21 came from the older six-month cycle.) The lowest allowed Node.js and TypeScript versions change between releases. So **check the version compatibility table on angular.dev**. Do not trust a number from a blog post. (v22 works with TypeScript 6.)
+From v22, every major version gets 12 months of active support and then 12 months of LTS. (v20 and v21 came from the older six-month cycle.) The lowest allowed Node.js and TypeScript versions change between releases.
+
+So **check the version compatibility table on angular.dev**. Do not trust a number from a blog post. (v22 works with TypeScript 6.)
 
 > **Mini-challenge:** Tarun's prototype never sets `changeDetection` on any component. It loads Zone.js in its polyfills (extra startup scripts). Riya runs `ng update` to move it to v22. Does the app suddenly behave differently?
 

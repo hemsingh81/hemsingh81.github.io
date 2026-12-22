@@ -79,11 +79,19 @@ ParcelPath's rule after this chapter: **every outgoing dependency has a written 
 
 This story shows a slow carrier causing trouble in the booking service. It counts how one tap became many calls.
 
-At 19:20 on the first evening of peak week, Devika's laptop made a sound. It was an email from a retailer's operations desk. The subject was in capital letters: TWO DRIVERS BOOKED FOR ONE PARCEL. Three desks away, Tushar was looking at a box on App Service's diagnostics page that he had never seen red before. Carrier A had been slow for forty minutes. Nobody at ParcelPath had changed any code that week. To see how a slow partner led to double bookings and dead sockets, start with what was running.
+At 19:20 on the first evening of peak week, Devika's laptop made a sound. It was an email from a retailer's operations desk. The subject was in capital letters: TWO DRIVERS BOOKED FOR ONE PARCEL.
+
+Three desks away, Tushar was looking at a box on App Service's diagnostics page that he had never seen red before. Carrier A had been slow for forty minutes. Nobody at ParcelPath had changed any code that week.
+
+To see how a slow partner led to double bookings and dead sockets, start with what was running.
 
 ### What ParcelPath was running
 
-On Thursday 4 December, two lines on Shirish's list were about outgoing HTTP: "retries without a budget" and "`new HttpClient()` in two services". The tracking path was fixed before the change freeze (no changes allowed) for peak began on Monday 8 December. Sumedha's team changed `tracking-api`'s call for the carrier ETA (estimated arrival time). It got an 800 ms timeout per attempt, a 250 ms deadline of its own and a cached ETA as a fallback. This was part of the [Ch 2](#net-async-memory) clean-up. The booking path was not finished before the freeze. It was on the January list.
+On Thursday 4 December, two lines on Shirish's list were about outgoing HTTP: "retries without a budget" and "`new HttpClient()` in two services". The tracking path was fixed before the change freeze (no changes allowed) for peak began on Monday 8 December.
+
+Sumedha's team changed `tracking-api`'s call for the carrier ETA (estimated arrival time). It got an 800 ms timeout per attempt, a 250 ms deadline of its own and a cached ETA as a fallback. This was part of the [Ch 2](#net-async-memory) clean-up.
+
+The booking path was not finished before the freeze. It was on the January list.
 
 This is the booking path on the first evening of peak week. It had three retry layers, and nobody had ever drawn them on one page:
 
@@ -121,7 +129,9 @@ The parts:
 
 ### Tuesday 15 December, 18:40: Carrier A slows down
 
-Peak week began on Tuesday 15 December. That evening, retailers sent their "choose your delivery slot" emails for the last deliveries before Christmas. Hundreds of thousands of shoppers tapped the link. At 18:40, **Carrier A** started answering its estimates and booking API in 6 to 9 seconds, not about 400 ms (illustrative). Carrier A is a national carrier and one of ParcelPath's largest. Its own incident report later blamed its own peak load.
+Peak week began on Tuesday 15 December. That evening, retailers sent their "choose your delivery slot" emails for the last deliveries before Christmas. Hundreds of thousands of shoppers tapped the link.
+
+At 18:40, **Carrier A** started answering its estimates and booking API in 6 to 9 seconds, not about 400 ms (illustrative). Carrier A is a national carrier and one of ParcelPath's largest. Its own incident report later blamed its own peak load.
 
 ```mermaid
 timeline
@@ -142,9 +152,13 @@ timeline
 
 *The carrier was slow for 90 minutes. ParcelPath made those minutes worse for everyone, including the carrier.*
 
-By 18:47, `carrier-gateway` had 14 times its normal number of calls waiting on Carrier A (illustrative). Nothing was wrong with `carrier-gateway` itself. It was following **Little's law**: work in progress equals arrival rate times time spent in the system. If requests arrive at the same rate and each takes 20 times longer, you hold 20 times as many open requests and connections. Then the retries raised the arrival rate too.
+By 18:47, `carrier-gateway` had 14 times its normal number of calls waiting on Carrier A (illustrative). Nothing was wrong with `carrier-gateway` itself. It was following **Little's law**: work in progress equals arrival rate times time spent in the system.
 
-At 18:49, Carrier A protected itself. It started returning **429 Too Many Requests** with `Retry-After: 20`. `carrier-gateway`'s standard handler obeyed the header and waited. But `booking-api`'s handwritten loop had no idea a carrier was involved. It saw a slow gateway and did not give up (its client waited 100 seconds). Each time an error response did come back, it tried again 200 ms later. The mobile app showed a spinner and retried too.
+If requests arrive at the same rate and each takes 20 times longer, you hold 20 times as many open requests and connections. Then the retries raised the arrival rate too.
+
+At 18:49, Carrier A protected itself. It started returning **429 Too Many Requests** with `Retry-After: 20`. `carrier-gateway`'s standard handler obeyed the header and waited.
+
+But `booking-api`'s handwritten loop had no idea a carrier was involved. It saw a slow gateway and did not give up (its client waited 100 seconds). Each time an error response did come back, it tried again 200 ms later. The mobile app showed a spinner and retried too.
 
 The tracking page stayed up. `tracking-api`'s p99 stayed under 300 ms all evening. The week-one fix showed the cached ETA with "updated 6 minutes ago" and did not wait. It was the first sign that the week-one work had paid off. **Devika Menon** got only two retailer questions about old delivery windows.
 
@@ -162,7 +176,11 @@ Here is what happened, in simple steps:
 
 Inside `carrier-gateway`, the older Carrier A booking path did the same on a smaller scale. By 19:10, its replicas had thousands of sockets in `TIME_WAIT`.
 
-The worse problem appeared at 19:20. Devika passed on an email from a retailer: two delivery slots booked for one parcel, and a driver due twice. Some bookings had succeeded at Carrier A after `booking-api` had already stopped waiting. The retry loop sent the `POST` again. So did the gateway's standard handler, which retries every method by default. By the end of the evening there were **41 duplicate slot bookings** (illustrative). Devika spent Wednesday morning cancelling them with Carrier A's account team.
+The worse problem appeared at 19:20. Devika passed on an email from a retailer: two delivery slots booked for one parcel, and a driver due twice. Some bookings had succeeded at Carrier A after `booking-api` had already stopped waiting.
+
+The retry loop sent the `POST` again. So did the gateway's standard handler, which retries every method by default. By the end of the evening there were **41 duplicate slot bookings** (illustrative).
+
+Devika spent Wednesday morning cancelling them with Carrier A's account team.
 
 The fixes that night were rough:
 
@@ -239,9 +257,13 @@ You start with connections, then timeouts and retries, then caching.
 
 **In plain English:** `HttpClient` is the cheap part. The costly part sits under it: open, ready connections to each server. Share those, and almost everything else in this section follows.
 
-Think of a taxi stand outside a station. Each taxi is a **TCP connection** that is already set up, with its TLS handshake (security setup) done. The **stand** is the connection pool. The **dispatcher** who sends people to taxis is the handler, `SocketsHttpHandler`. An `HttpClient` is only a booking form that hands passengers to a dispatcher.
+Think of a taxi stand outside a station. Each taxi is a **TCP connection** that is already set up, with its TLS handshake (security setup) done. The **stand** is the connection pool.
 
-Creating a client for each call is like building a new stand, hiring a dispatcher and ordering new taxis for every passenger. Then you scrap them all when the passenger arrives. Where this comparison fails: a taxi carries one passenger at a time, and so does an HTTP/1.1 connection. An HTTP/2 connection carries many requests at once, so one "taxi" can serve a whole queue.
+The **dispatcher** who sends people to taxis is the handler, `SocketsHttpHandler`. An `HttpClient` is only a booking form that hands passengers to a dispatcher.
+
+Creating a client for each call is like building a new stand, hiring a dispatcher and ordering new taxis for every passenger. Then you scrap them all when the passenger arrives. Where this comparison fails: a taxi carries one passenger at a time, and so does an HTTP/1.1 connection.
+
+An HTTP/2 connection carries many requests at once, so one "taxi" can serve a whole queue.
 
 In .NET words:
 
@@ -275,7 +297,11 @@ An example from `carrier-gateway` (illustrative): about 240 requests a second to
 
 **In plain English:** every new connection uses a numbered slot for a while after it closes. Open and close connections fast enough, and you run out of slots, even though the machine is almost idle.
 
-**The everyday comparison:** an office phone system with a fixed number of outside lines per desk. Each call takes a line. After you hang up, the line stays busy for a minute before anyone can use it again. One long call uses one line. Hundreds of short calls a minute keep every line busy, so the next call cannot get out. Where this comparison fails: a phone system has one shared limit. Here there are two: the operating system's temporary ports (`TIME_WAIT`) and, on App Service, Azure's SNAT allowance per destination.
+**The everyday comparison:** an office phone system with a fixed number of outside lines per desk. Each call takes a line. After you hang up, the line stays busy for a minute before anyone can use it again.
+
+One long call uses one line. Hundreds of short calls a minute keep every line busy, so the next call cannot get out. Where this comparison fails: a phone system has one shared limit.
+
+Here there are two: the operating system's temporary ports (`TIME_WAIT`) and, on App Service, Azure's SNAT allowance per destination.
 
 If each `new HttpClient()` has its own handler, each call does a DNS lookup, a TCP handshake and a TLS handshake, sends one request and closes. Two things then go wrong at high volume:
 
@@ -305,9 +331,13 @@ The 15 December numbers, roughly (illustrative):
 
 ### The DNS problem with one client forever
 
-The opposite mistake is one `static HttpClient` that lives for the whole process, on a default handler. `HttpClient` looks up DNS only when it opens a connection, and it ignores the DNS record's TTL. On a default `SocketsHttpHandler`, `PooledConnectionLifetime` is infinite. So a pooled connection lives for ever if it is used often enough. The idle timeout is 1 minute since .NET 6. So when a carrier moves its API to a new IP during a failover, a busy static client keeps talking to the old address.
+The opposite mistake is one `static HttpClient` that lives for the whole process, on a default handler. `HttpClient` looks up DNS only when it opens a connection, and it ignores the DNS record's TTL. On a default `SocketsHttpHandler`, `PooledConnectionLifetime` is infinite.
 
-**The everyday comparison:** a map app that looked up the restaurant's address once, years ago. The restaurant moved last week, and you keep driving to the old place, because you never asked again. Where this comparison fails: a driver will notice boarded-up windows. A pooled connection to a server that is being removed may keep "working" for a while, so nothing tells you it is the wrong place.
+So a pooled connection lives for ever if it is used often enough. The idle timeout is 1 minute since .NET 6. So when a carrier moves its API to a new IP during a failover, a busy static client keeps talking to the old address.
+
+**The everyday comparison:** a map app that looked up the restaurant's address once, years ago. The restaurant moved last week, and you keep driving to the old place, because you never asked again. Where this comparison fails: a driver will notice boarded-up windows.
+
+A pooled connection to a server that is being removed may keep "working" for a while, so nothing tells you it is the wrong place.
 
 The fix is one line: set `PooledConnectionLifetime`. Learn suggests a value "such as 2 minutes, depending on expected DNS changes". After that time, each connection is closed once its current request finishes. The next one looks up DNS again.
 
@@ -338,7 +368,9 @@ flowchart TD
 
 *Learn's guidance comes down to two choices: short-lived clients from the factory, or long-lived clients with `PooledConnectionLifetime`.*
 
-**The everyday comparison:** a company car pool against a car you own. The factory is the car pool: you get a car for each trip, and the fleet manager quietly swaps old cars for serviced ones every two minutes. The static client is your own car: always there, but you must arrange its service yourself (`PooledConnectionLifetime`). Where this comparison fails: pool cars cost money per trip. Factory clients are almost free. Only the handler underneath is shared and replaced.
+**The everyday comparison:** a company car pool against a car you own. The factory is the car pool: you get a car for each trip, and the fleet manager quietly swaps old cars for serviced ones every two minutes.
+
+The static client is your own car: always there, but you must arrange its service yourself (`PooledConnectionLifetime`). Where this comparison fails: pool cars cost money per trip. Factory clients are almost free. Only the handler underneath is shared and replaced.
 
 1. **`IHttpClientFactory` with typed clients.** This is the default for ASP.NET Core services. The factory stores **handlers**, not clients. Each `CreateClient` or typed-client request gives you a new, cheap `HttpClient` around a pooled handler. Handlers are replaced after `HandlerLifetime`, which is **two minutes** by default, so DNS changes are noticed. You also get DI, logging, named settings and a place to plug in resilience.
 2. **A static or singleton client on `SocketsHttpHandler` with `PooledConnectionLifetime`.** Learn recommends this when you do not need the factory's settings: libraries, console tools, or a busy path where you want full control. You add resilience by wrapping the handler in a `ResilienceHandler` yourself.
@@ -375,7 +407,9 @@ flowchart TD
 
 **In plain English:** a timeout is how long you are willing to wait. Every layer of a call has one. They only work if each inner one is shorter than the one around it.
 
-**The everyday comparison:** the timetable at a wedding. The venue has the room until 17:00, so the speeches must end by 16:00, and each speaker gets ten minutes. Give one speaker a 30-minute slot inside a 20-minute speech block, and someone gets cut off mid-sentence, probably not the one you would choose. Where this comparison fails: a cut-off speaker sits down. A cancelled HTTP call only stops *your* waiting. The carrier may carry on and finish the work.
+**The everyday comparison:** the timetable at a wedding. The venue has the room until 17:00, so the speeches must end by 16:00, and each speaker gets ten minutes. Give one speaker a 30-minute slot inside a 20-minute speech block, and someone gets cut off mid-sentence, probably not the one you would choose.
+
+Where this comparison fails: a cut-off speaker sits down. A cancelled HTTP call only stops *your* waiting. The carrier may carry on and finish the work.
 
 There are four separate clocks on an outgoing call. On 15 December, `booking-api` had only one of them, set to 100 seconds:
 
@@ -409,7 +443,11 @@ The 15 December version, in numbers. A shopper waited a few seconds and gave up.
 
 **In plain English:** the standard resilience handler is five safety rules around every call, in a fixed order, with sensible general numbers. Your job is to replace those numbers with ones that fit your dependency.
 
-**The everyday comparison:** airport security. A barrier limits how many people enter the hall (rate limiter). The gate closes at a fixed time, however many times you queued (total timeout). A bag that fails the scanner goes through again (retry). If one lane's scanner keeps failing, staff close the lane for a few minutes (circuit breaker). Each bag gets only so long on the belt (attempt timeout). Where this comparison fails: airport staff can see why a bag failed. The pipeline sees only status codes and exceptions. So a 429 "slow down" and a 500 "I broke" look the same unless you set it up.
+**The everyday comparison:** airport security. A barrier limits how many people enter the hall (rate limiter). The gate closes at a fixed time, however many times you queued (total timeout).
+
+A bag that fails the scanner goes through again (retry). If one lane's scanner keeps failing, staff close the lane for a few minutes (circuit breaker). Each bag gets only so long on the belt (attempt timeout).
+
+Where this comparison fails: airport staff can see why a bag failed. The pipeline sees only status codes and exceptions. So a 429 "slow down" and a 500 "I broke" look the same unless you set it up.
 
 `Microsoft.Extensions.Http.Resilience` puts a **Polly v8 resilience pipeline** inside a `DelegatingHandler`. `AddStandardResilienceHandler()` gives you five strategies with default values. These come from Learn's *Build resilient HTTP apps* page, checked on 12 December 2026:
 
@@ -469,7 +507,9 @@ stateDiagram-v2
 
 **In plain English:** a circuit breaker stops calling something that is clearly failing, for a short time. So you fail fast, not slowly, and give the other side room to recover.
 
-**The everyday comparison:** a shop that puts a "back in five minutes" sign on the door. Customers stop trying the handle, and the shopkeeper fixes the problem in peace. After five minutes, one customer tries the door. If it opens, the sign comes down. Where this comparison fails: the sign is per shop door, and each ParcelPath replica has its own breaker. Eight replicas are eight doors with eight signs, which open and close on their own.
+**The everyday comparison:** a shop that puts a "back in five minutes" sign on the door. Customers stop trying the handle, and the shopkeeper fixes the problem in peace. After five minutes, one customer tries the door.
+
+If it opens, the sign comes down. Where this comparison fails: the sign is per shop door, and each ParcelPath replica has its own breaker. Eight replicas are eight doors with eight signs, which open and close on their own.
 
 Three practical points:
 
@@ -488,7 +528,9 @@ A worked example for Carrier A reads (illustrative). At 240 requests a second pe
 
 ### Retry-After and 429s: listening when the other side says slow down
 
-**The everyday comparison:** a receptionist who says "come back at three". A polite visitor comes back at three. A rude one knocks every five minutes and gets the door shut for the afternoon. Where this comparison fails: a receptionist can see who is knocking. A carrier only sees your API key. So one rude layer at ParcelPath gets every layer treated as rude.
+**The everyday comparison:** a receptionist who says "come back at three". A polite visitor comes back at three. A rude one knocks every five minutes and gets the door shut for the afternoon.
+
+Where this comparison fails: a receptionist can see who is knocking. A carrier only sees your API key. So one rude layer at ParcelPath gets every layer treated as rude.
 
 A **429** means "you, in particular, are sending too much". A **503 with `Retry-After`** means "I am overloaded or in maintenance, come back later". Both mean a dependency is asking for less load. A retry that ignores them adds load at the worst moment.
 
@@ -568,7 +610,9 @@ With a 10% budget, during a full outage:
 
 **In plain English:** an operation is idempotent if doing it twice has the same result as doing it once. That property, not the HTTP library, decides if a retry is safe.
 
-**The everyday comparison:** pressing a lift button twice does not call two lifts. Phoning a pizza order twice might bring two pizzas, unless you give an order number the shop knows. The idempotency key is that order number. Where this comparison fails: the pizza shop remembers your number all evening. A carrier keeps keys only for a limited time. A retry after that time is a new booking.
+**The everyday comparison:** pressing a lift button twice does not call two lifts. Phoning a pizza order twice might bring two pizzas, unless you give an order number the shop knows. The idempotency key is that order number.
+
+Where this comparison fails: the pizza shop remembers your number all evening. A carrier keeps keys only for a limited time. A retry after that time is a new booking.
 
 The most important resilience decision is not in the handler. It is knowing, for each operation, **what happens if it runs twice**.
 
@@ -603,7 +647,9 @@ The hard case is a **timeout on a call that is not safe to repeat**. A timeout d
 
 **Retry** waits for a failure, then tries again. **Hedging** does not wait for failure. If the first attempt has not answered within a set delay, it starts a second attempt **at the same time**. It takes whichever answers first and cancels the other.
 
-**The everyday comparison:** you phone one taxi firm. If no car is confirmed within a couple of minutes, you phone a second firm, take whichever arrives first and cancel the other. Where this comparison fails: a cancelled taxi never leaves the stand. A cancelled HTTP request may already be running on the carrier's server, so the losing request still costs them work.
+**The everyday comparison:** you phone one taxi firm. If no car is confirmed within a couple of minutes, you phone a second firm, take whichever arrives first and cancel the other. Where this comparison fails: a cancelled taxi never leaves the stand.
+
+A cancelled HTTP request may already be running on the carrier's server, so the losing request still costs them work.
 
 It helps with **tail latency** (the few very slow requests) on a dependency that is otherwise healthy. One example is a GC (memory clean-up) pause on one carrier server or one slow replica.
 
@@ -615,7 +661,9 @@ It helps with **tail latency** (the few very slow requests) on a dependency that
 
 You can send hedges to different endpoints with ordered or weighted groups.
 
-Where ParcelPath uses it: Carrier B has two regional read endpoints for tracking status. `carrier-gateway` sends a hedge for Carrier B status reads to the second endpoint after 800 ms, about Carrier B's p95 (illustrative). In the load test, that cut Carrier B's p99 from 3.1 s to 1.2 s (illustrative), for about 5% extra read calls.
+Where ParcelPath uses it: Carrier B has two regional read endpoints for tracking status. `carrier-gateway` sends a hedge for Carrier B status reads to the second endpoint after 800 ms, about Carrier B's p95 (illustrative).
+
+In the load test, that cut Carrier B's p99 from 3.1 s to 1.2 s (illustrative), for about 5% extra read calls.
 
 Where you must not use it:
 
@@ -638,7 +686,9 @@ A parcel's tracking status changes perhaps five to ten times in its life. Parcel
 
 **In plain English:** HybridCache keeps a copy of an answer in this process's memory and in Redis. When many requests want the same missing answer at once, only one of them goes to fetch it.
 
-**The everyday comparison:** your desk drawer and the office records room. You check your drawer first (L1), then the records room (L2). If neither has the file, one clerk goes to the archive, and everyone else who asked for the same file waits for that clerk. Where this comparison fails: there is one clerk per office floor, not per building. Each replica only coordinates its own callers. The next section is about that.
+**The everyday comparison:** your desk drawer and the office records room. You check your drawer first (L1), then the records room (L2). If neither has the file, one clerk goes to the archive, and everyone else who asked for the same file waits for that clerk.
+
+Where this comparison fails: there is one clerk per office floor, not per building. Each replica only coordinates its own callers. The next section is about that.
 
 **HybridCache** is .NET's answer to "cache-aside (check the cache, else load and save), done properly":
 
@@ -649,7 +699,9 @@ A parcel's tracking status changes perhaps five to ten times in its life. Parcel
 - **Limits.** `MaximumPayloadBytes` defaults to **1 MB** and `MaximumKeyLength` to **1,024 characters**. Entries that are too big are logged and not cached. That is a quiet way for a cache to stop working.
 - **Tags.** You can tag entries and call `RemoveByTagAsync`. Tag removal is **logical**: HybridCache notes "ignore anything with this tag created before now", and old values stay until they expire. `RemoveByTagAsync("*")` marks everything as old.
 
-**Status, as of December 2026:** HybridCache became **GA on 12 March 2025** with `Microsoft.Extensions.Caching.Hybrid` 9.3.0. The base type is part of .NET 9's caching libraries. The package also supports older versions, including .NET 8 and .NET Framework 4.7.2. So all 40 ParcelPath services can use it, not only those on .NET 10. Other libraries implement the same abstract `HybridCache` type. Learn names FusionCache.
+**Status, as of December 2026:** HybridCache became **GA on 12 March 2025** with `Microsoft.Extensions.Caching.Hybrid` 9.3.0. The base type is part of .NET 9's caching libraries. The package also supports older versions, including .NET 8 and .NET Framework 4.7.2.
+
+So all 40 ParcelPath services can use it, not only those on .NET 10. Other libraries implement the same abstract `HybridCache` type. Learn names FusionCache.
 
 > **Watch out!** Removing an item reaches the current server and L2, but **not the L1 on other servers**. Learn says this clearly. Say `carrier-gateway` runs 8 replicas and you remove a key on one. The other 7 keep serving their L1 copy until its `LocalCacheExpiration` passes. Keep L1 lifetimes short, seconds not minutes, for anything that changes. As of .NET 10, the Microsoft version has no backplane (a channel to tell other servers to drop items).
 
@@ -682,7 +734,9 @@ flowchart LR
 
 *HybridCache joins identical calls within each replica. Across replicas you still get one call per replica. That is usually fine, and sometimes it is not.*
 
-**The everyday comparison:** one queue per shop, not one for the whole street. Each shop sends one assistant to the storeroom for the sold-out item. Eight shops send eight assistants. Where this comparison fails: shops do not share a storeroom. Replicas do share L2. So most of the time, a replica's miss is answered by Redis and never reaches the carrier.
+**The everyday comparison:** one queue per shop, not one for the whole street. Each shop sends one assistant to the storeroom for the sold-out item. Eight shops send eight assistants.
+
+Where this comparison fails: shops do not share a storeroom. Replicas do share L2. So most of the time, a replica's miss is answered by Redis and never reaches the carrier.
 
 For ParcelPath, 8 calls instead of 4,000 is a good result. It is no longer enough when:
 
@@ -706,13 +760,17 @@ These are taught in [6. Failure mode 1: the cache stampede (thundering herd)](#s
 >
 > </details>
 
-**Serve old data on failure.** HybridCache has no built-in "return the expired value if the factory throws". ParcelPath keeps a second, longer-lived "last known good" entry per parcel (24 hours, in Redis only). When the carrier call fails, or the breaker is open, `carrier-gateway` returns that entry with its age. It is the same idea that kept `tracking-api` calm on 15 December, now used for every carrier read.
+**Serve old data on failure.** HybridCache has no built-in "return the expired value if the factory throws". ParcelPath keeps a second, longer-lived "last known good" entry per parcel (24 hours, in Redis only). When the carrier call fails, or the breaker is open, `carrier-gateway` returns that entry with its age.
+
+It is the same idea that kept `tracking-api` calm on 15 December, now used for every carrier read.
 
 ### Output caching for the public tracking endpoint
 
 **In plain English:** output caching remembers a whole response. It gives it straight back to the next caller who asks the same question, without running your code.
 
-**The everyday comparison:** a station that prints the next hour's departures and hands out copies at the door, so travellers do not queue to ask the clerk. Where this comparison fails: everyone at a station wants the same timetable. ParcelPath's responses differ by retailer. So each printed copy must be labelled per retailer, or retailer Y walks away with retailer X's sheet.
+**The everyday comparison:** a station that prints the next hour's departures and hands out copies at the door, so travellers do not queue to ask the clerk. Where this comparison fails: everyone at a station wants the same timetable.
+
+ParcelPath's responses differ by retailer. So each printed copy must be labelled per retailer, or retailer Y walks away with retailer X's sheet.
 
 HybridCache caches **data** inside your code. **Output caching** caches whole **HTTP responses** at the endpoint, so a hit never runs your handler at all. ASP.NET Core's output caching middleware (`AddOutputCache`, `UseOutputCache`, then `.CacheOutput(...)` on each endpoint) has these defaults:
 
@@ -902,7 +960,9 @@ Cache load on the carrier
                 + replicas x keys_expiring / s
 ```
 
-A worked example for peak. 9 million lookups an hour is 2,500 a second (illustrative). With an 85% hit ratio across L1, L2 and output cache, the dozen carriers together get about 375 calls a second. Each replica adds a few as keys expire. That is well inside the contracts. Without the cache, 2,500 a second would have broken Carrier A's contract on a normal evening.
+A worked example for peak. 9 million lookups an hour is 2,500 a second (illustrative). With an 85% hit ratio across L1, L2 and output cache, the dozen carriers together get about 375 calls a second.
+
+Each replica adds a few as keys expire. That is well inside the contracts. Without the cache, 2,500 a second would have broken Carrier A's contract on a normal evening.
 
 > **Mini-challenge:** check the timeout steps for the booking client in section 1: 8-second attempts, the default 3 retries with a 2-second exponential base delay, and a 20-second total. If Carrier A is so slow that every attempt times out, how many booking attempts really happen?
 >
@@ -962,7 +1022,9 @@ Here you see typed clients, rate limits, safe booking, hedging, caching and faul
 > [!CAUTION]
 > By default, retry applies to every HTTP method, including `POST`. A retried booking can happen twice.
 
-All code targets **.NET 10 and C# 14**. ParcelPath standardises on the LTS release, not .NET 11 (an STS release, out since 10 November 2026). [Ch 1](#net-modern-dotnet) explains why. The packages are `Microsoft.Extensions.Http.Resilience` and `Microsoft.Extensions.Caching.Hybrid` from the .NET 10 set. Option names below match Learn as of December 2026. Where a name is newer or experimental, it is marked "shape only — check the current docs".
+All code targets **.NET 10 and C# 14**. ParcelPath standardises on the LTS release, not .NET 11 (an STS release, out since 10 November 2026). [Ch 1](#net-modern-dotnet) explains why.
+
+The packages are `Microsoft.Extensions.Http.Resilience` and `Microsoft.Extensions.Caching.Hybrid` from the .NET 10 set. Option names below match Learn as of December 2026. Where a name is newer or experimental, it is marked "shape only — check the current docs".
 
 ### 1. The carrier client: typed, factory-managed, one resilience owner
 
@@ -1341,7 +1403,9 @@ app.MapPost("/internal/carrier-events", async (
     });
 ```
 
-*Shape only — check the current docs: tags that change per entry need a small custom `IOutputCachePolicy`. It adds `parcel:{trackingNumber}` to `context.Tags` from the route value. `AllowRetailerKeyCachingPolicy` is ParcelPath's own policy, based on Learn's "override the default policy" example. It sets `AllowCacheLookup` and `AllowCacheStorage` for API key identities only. It still refuses responses that set cookies or are not 200.*
+*Shape only — check the current docs: tags that change per entry need a small custom `IOutputCachePolicy`. It adds `parcel:{trackingNumber}` to `context.Tags` from the route value. `AllowRetailerKeyCachingPolicy` is ParcelPath's own policy, based on Learn's "override the default policy" example.
+
+It sets `AllowCacheLookup` and `AllowCacheStorage` for API key identities only. It still refuses responses that set cookies or are not 200.*
 
 The test Harshad asked for runs with the integration tests. It calls the endpoint as retailer X, then as retailer Y with the same tracking number. It checks that the two bodies differ in branding, and that the second response did not come from X's cache entry.
 
@@ -1431,7 +1495,9 @@ Use this section to practise. Each question comes with a model answer, so try yo
 
 **Q1. Why is creating an `HttpClient` per request a problem, and what are the correct lifetimes?**
 
-Each `new HttpClient()` has its own new handler and connection pool. So every call pays for DNS, TCP and TLS setup, and every close leaves a socket in `TIME_WAIT`. At high volume you run out of temporary ports. On App Service you also use up the SNAT allowance per instance. It shows up as `SocketException` while CPU is low. There are two correct lifetimes:
+Each `new HttpClient()` has its own new handler and connection pool. So every call pays for DNS, TCP and TLS setup, and every close leaves a socket in `TIME_WAIT`. At high volume you run out of temporary ports.
+
+On App Service you also use up the SNAT allowance per instance. It shows up as `SocketException` while CPU is low. There are two correct lifetimes:
 
 - short-lived clients from `IHttpClientFactory`, which pools handlers and replaces them every two minutes by default;
 - a long-lived static or singleton client on `SocketsHttpHandler` with `PooledConnectionLifetime` set, so DNS changes are noticed.
@@ -1476,7 +1542,9 @@ Then prove it with a test that makes the partner slow and rate-limited, and aler
 
 When the operation is safe to repeat by design. The request carries an idempotency key, created once per intention and sent on every attempt. The receiver's docs say it returns the first result for a repeated key.
 
-Without that, a timeout means "unknown", not "failed". The booking may exist. So I would either search by our own client reference before trying again, or record the intention in an outbox. Then I return "pending" and let a background worker finish it. The standard handler's `DisableForUnsafeHttpMethods()` is a safety net. The real design is a table per operation that marks each write as keyed, check-then-retry or never-retry. Hedging a `POST` is never acceptable.
+Without that, a timeout means "unknown", not "failed". The booking may exist. So I would either search by our own client reference before trying again, or record the intention in an outbox.
+
+Then I return "pending" and let a background worker finish it. The standard handler's `DisableForUnsafeHttpMethods()` is a safety net. The real design is a table per operation that marks each write as keyed, check-then-retry or never-retry. Hedging a `POST` is never acceptable.
 
 **Q5. HybridCache: what does it give you, and what doesn't it do?**
 

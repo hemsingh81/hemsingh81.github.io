@@ -242,7 +242,9 @@ flowchart TB
 - Each region keeps working if the link between regions breaks.
 - It also fits **offline clients**. A phone that edits a draft without signal is a "leader" of its own data.
 
-**The price is conflicts.** Kunal edits his bio in India. At the same time, the same account edits it in Europe. Both writes succeed locally. When the copies sync, which one wins? You need a rule: last-write-wins (keep the newest time), merge, or ask the user. [Chapter 11](#sd-multi-region) explains conflict resolution and CRDTs (data types that merge by themselves) in detail.
+**The price is conflicts.** Kunal edits his bio in India. At the same time, the same account edits it in Europe. Both writes succeed locally.
+
+When the copies sync, which one wins? You need a rule: last-write-wins (keep the newest time), merge, or ask the user. [Chapter 11](#sd-multi-region) explains conflict resolution and CRDTs (data types that merge by themselves) in detail.
 
 **Worked example: last-write-wins loses a bio.**
 

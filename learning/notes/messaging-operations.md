@@ -64,27 +64,43 @@ A normal Tuesday has about 8,000 events a second. The forecast for tonight is **
 
 Chetan is incident commander (the person in charge during an incident). Meghna watches the streams. Pallavi watches payments. You watch everything else.
 
-**Thursday 23:58.** Chetan says to the room, "Two minutes. We scaled up the messaging units (Service Bus capacity blocks) this afternoon. Kafka has 2× spare partitions. Consumers are on KEDA (adds consumers when queues grow). Anyone nervous?" Silence. Everyone is nervous. Someone has taped a printed sign to the main screen: *If it's red, say it out loud.*
+**Thursday 23:58.** Chetan says to the room, "Two minutes. We scaled up the messaging units (Service Bus capacity blocks) this afternoon. Kafka has 2× spare partitions. Consumers are on KEDA (adds consumers when queues grow). Anyone nervous?" Silence.
+
+Everyone is nervous. Someone has taped a printed sign to the main screen: *If it's red, say it out loud.*
 
 **00:00.** The sale opens. The order rate graph goes almost straight up.
 
 **00:41. The first scare.** Meghna says, "Inventory lag is at 2.1 million." Somebody swears. Meghna holds up a hand. "Wait. It's **falling**. Time to drain is four minutes."
 
-Two screens away, the payments subscription has only 6,000 messages waiting, and nobody is looking at it. You are, because its time-to-drain line is going **up**: 9 minutes, 11 minutes, 14 minutes. The payment worker's KEDA scaler has reached its `maxReplicaCount` (maximum copies). Someone set it months ago from the number of PayGate connections. Pallavi calls PayGate's account team, and they raise QuickCart's connection limit. Chetan raises the maximum. By 01:20 the line goes down.
+Two screens away, the payments subscription has only 6,000 messages waiting, and nobody is looking at it. You are, because its time-to-drain line is going **up**: 9 minutes, 11 minutes, 14 minutes. The payment worker's KEDA scaler has reached its `maxReplicaCount` (maximum copies).
+
+Someone set it months ago from the number of PayGate connections. Pallavi calls PayGate's account team, and they raise QuickCart's connection limit. Chetan raises the maximum. By 01:20 the line goes down.
 
 > **Aha!** 2.1 million messages that are falling is **fine**. 6,000 messages that are rising is an **incident**. That is the first lesson of this chapter.
 
 **02:13. The second problem comes from outside.** A customer-support lead writes in the incident channel: *"Customer says her order from three weeks ago never shipped. Ishita, QC-20417... wait, no, that's an old one. This is QC-61904. Is this related?"*
 
-It is not related to tonight. It is worse. You open the `shipping-label-requests` subscription, created during the NorthStar migration. **Its dead-letter queue holds 12,000 messages.** Three weeks ago, the carrier (delivery company) changed a response field. The consumer threw an error, abandoned five times, and Service Bus dead-lettered each message, exactly as designed. Every other subscription has a DLQ alert. It was added by hand for each one, and nobody added it to the new ones.
+It is not related to tonight. It is worse. You open the `shipping-label-requests` subscription, created during the NorthStar migration.
+
+**Its dead-letter queue holds 12,000 messages.** Three weeks ago, the carrier (delivery company) changed a response field. The consumer threw an error, abandoned five times, and Service Bus dead-lettered each message, exactly as designed. Every other subscription has a DLQ alert.
+
+It was added by hand for each one, and nobody added it to the new ones.
 
 **03:02. The third.** Meghna goes pale. "Broker 4's disk is at 88%. At this rate it's full in **under ten hours**."
 
-After the recommendations replay in [Chapter 5](#messaging-kafka), she raised retention on `recommendations.events` from 3 days to 14 "just for the replay". Nobody changed it back. Tonight that topic gets 10× normal traffic. A full broker would crash. Then its partitions' leadership would move to the other brokers and fill *them* faster. She sets retention back to 3 days. The log cleaner starts to delete old files, and by 03:40 the disk is at 61%.
+After the recommendations replay in [Chapter 5](#messaging-kafka), she raised retention on `recommendations.events` from 3 days to 14 "just for the replay". Nobody changed it back. Tonight that topic gets 10× normal traffic.
 
-**04:30. The fourth.** Azure Service Health posts a warning: network problems in QuickCart's primary region. Payment sends start to time out. Pallavi asks, "Do we fail over?" The payments namespace uses **Geo-Disaster Recovery** with an alias (one fixed address that can point to another region). Chetan decides at 04:52 and runs the failover. Sends work again in about a minute.
+A full broker would crash. Then its partitions' leadership would move to the other brokers and fill *them* faster. She sets retention back to 3 days.
 
-At 05:30, Pallavi's reconciliation job (a job that checks records match) reports **2,950 payment commands that the old primary accepted but never processed**. They did not fail. They **disappeared**. Geo-DR copies **metadata** (queues, topics, subscriptions, rules) but **not the messages inside them**. This is written in the documentation. Nobody in the room had read that line.
+The log cleaner starts to delete old files, and by 03:40 the disk is at 61%.
+
+**04:30. The fourth.** Azure Service Health posts a warning: network problems in QuickCart's primary region. Payment sends start to time out.
+
+Pallavi asks, "Do we fail over?" The payments namespace uses **Geo-Disaster Recovery** with an alias (one fixed address that can point to another region). Chetan decides at 04:52 and runs the failover. Sends work again in about a minute.
+
+At 05:30, Pallavi's reconciliation job (a job that checks records match) reports **2,950 payment commands that the old primary accepted but never processed**. They did not fail. They **disappeared**.
+
+Geo-DR copies **metadata** (queues, topics, subscriptions, rules) but **not the messages inside them**. This is written in the documentation. Nobody in the room had read that line.
 
 [Chapter 3](#messaging-outbox) saves them. Every one of those commands was first written to an **outbox table**. Pallavi sends the unprocessed rows again from the outbox. Idempotent consumers ignore the few that had in fact been processed. Every order is charged exactly once.
 
@@ -119,7 +135,9 @@ This chapter shows how QuickCart stopped needing luck.
 
 ### Operating is a different job from building
 
-Building a messaging system is like building a plane. Running it is **flying it at night, in a storm, using only instruments**. You cannot see the engines. You only see gauges (meters). So everything depends on three things: having the **right gauges**, reading them **correctly**, and having a **checklist** for each kind of emergency, written while you were calm.
+Building a messaging system is like building a plane. Running it is **flying it at night, in a storm, using only instruments**. You cannot see the engines.
+
+You only see gauges (meters). So everything depends on three things: having the **right gauges**, reading them **correctly**, and having a **checklist** for each kind of emergency, written while you were calm.
 
 **In plain English:** once a messaging system is live, you cannot watch messages move. You watch numbers about them. You decide early which numbers mean "act now".
 
@@ -138,7 +156,9 @@ The example has one limit. A plane's gauges are designed with the plane, and eve
 
 ### Four principles that make 3 AM boring
 
-**1. Alert on the trend, not the level.** Think of a bathtub with the tap fully on and the plug out. It can hold a lot of water and still be emptying fast. Raw depth ("400,000 messages") pages someone at every traffic peak. A team that gets paged for nothing learns to ignore pages. Alert on **"we will not catch up"** instead:
+**1. Alert on the trend, not the level.** Think of a bathtub with the tap fully on and the plug out. It can hold a lot of water and still be emptying fast.
+
+Raw depth ("400,000 messages") pages someone at every traffic peak. A team that gets paged for nothing learns to ignore pages. Alert on **"we will not catch up"** instead:
 
 > **time to drain = backlog ÷ drain rate**
 
@@ -254,7 +274,9 @@ flowchart LR
   end
 ```
 
-**The everyday example:** three ways a road system copes with traffic. Kafka is a car park that accepts cars until the last space is gone. Service Bus is a traffic light on the entry road that holds you for a moment when the motorway is busy. RabbitMQ at its watermark is a police officer who closes **every** entry road because one junction is blocked.
+**The everyday example:** three ways a road system copes with traffic. Kafka is a car park that accepts cars until the last space is gone. Service Bus is a traffic light on the entry road that holds you for a moment when the motorway is busy.
+
+RabbitMQ at its watermark is a police officer who closes **every** entry road because one junction is blocked.
 
 > **Boundary check:** limiting RabbitMQ queues with `reject-publish` moves the problem to the publisher. It does not remove it. The publisher must use **publisher confirms** (the broker says "saved") and handle a rejection (retry later, or write to an outbox). If not, a rejected message is just lost. Backpressure only works if someone upstream listens.
 
@@ -320,7 +342,9 @@ The two zero-budget SLOs are **business promises**, not engineering targets. Any
 
 **The everyday example:** a train company promises "95% of trains within five minutes of the timetable". The promise tells passengers what to expect. It also tells the company how many late trains it can have before it must stop and fix things. The error budget is the number of late trains allowed.
 
-**Worked example: payments on Black Friday** (illustrative). The SLO is p99 under 1 second. From 00:41 to 01:20, the payments backlog made most orders wait minutes. So nearly all of those 39 minutes broke the SLO. If the SLO is measured monthly, one bad 39-minute period can use a big part of the month's budget for "1% over". That is the sign to fix the KEDA maximum **before** the next sale, not after.
+**Worked example: payments on Black Friday** (illustrative). The SLO is p99 under 1 second. From 00:41 to 01:20, the payments backlog made most orders wait minutes.
+
+So nearly all of those 39 minutes broke the SLO. If the SLO is measured monthly, one bad 39-minute period can use a big part of the month's budget for "1% over". That is the sign to fix the KEDA maximum **before** the next sale, not after.
 
 > **Boundary check:** an SLO measured from traces depends on trace **sampling** (keeping only some). If you keep 5% of traces, and slow requests are the most likely to time out before their trace is sent, your p99 looks better than the truth. Measure delay SLOs from metrics recorded on every message. Use traces to explain them.
 
@@ -460,7 +484,9 @@ Each product shows you different things. This section lists what you can see and
 | Replay processed messages? | **No.** Completed means deleted | Yes, within retention | No (except streams) |
 | Details per consumer? | No. **Measure in the client** | Yes, per group, per partition | Yes, per consumer and channel |
 
-**Event Hubs** is between Service Bus and Kafka. It is managed (no disks to fill, no brokers to restart), with metrics through Azure Monitor (`IncomingMessages`, `OutgoingMessages`, `ThrottledRequests`, capture metrics). But **consumer lag is not a built-in metric per consumer group**. You calculate it in your client from the last sequence number added and your position (shown below).
+**Event Hubs** is between Service Bus and Kafka. It is managed (no disks to fill, no brokers to restart), with metrics through Azure Monitor (`IncomingMessages`, `OutgoingMessages`, `ThrottledRequests`, capture metrics). But **consumer lag is not a built-in metric per consumer group**.
+
+You calculate it in your client from the last sequence number added and your position (shown below).
 
 **Worked example: "the consumer is stuck", checked on each broker:**
 
@@ -566,7 +592,9 @@ rabbitmq_queue_consumers == 0 and rabbitmq_queue_messages_ready > 0             
 deriv(rabbitmq_queue_messages_ready[10m])                                           # growing = not catching up
 ```
 
-**Service Bus (KQL)**, the Azure log query language. It needs diagnostic settings (metrics to Log Analytics) and Application Insights turned on **before** the incident. Service Bus's own logs record management actions, not each dead-lettered message. So the dead-letter **count** comes from metrics. The **reasons** come from your own code: a small DLQ inspector peeks at each dead letter and logs its `DeadLetterReason` as a custom event.
+**Service Bus (KQL)**, the Azure log query language. It needs diagnostic settings (metrics to Log Analytics) and Application Insights turned on **before** the incident. Service Bus's own logs record management actions, not each dead-lettered message.
+
+So the dead-letter **count** comes from metrics. The **reasons** come from your own code: a small DLQ inspector peeks at each dead letter and logs its `DeadLetterReason` as a custom event.
 
 ```kusto
 // How many dead letters, where? (platform metric, shape only: check the metric name for your namespace)
@@ -1332,7 +1360,9 @@ This is your chance to try the ideas yourself. Run the steps and watch what happ
 4. Add a second consumer. The drain rate should roughly double. Add six more. **See:** the two extra consumers get no partitions and do nothing.
 5. Send 50,000 messages with the **same key**. **See:** one partition has the lag, and no number of consumers helps. That is skew.
 
-**Lab 2: prove your DLQ alert works (20 minutes).** In a dev Service Bus namespace, create a queue with `MaxDeliveryCount = 1`. Deploy the Bicep alert from section 5. Then receive a message and abandon it. It goes to the DLQ on the next delivery attempt. **See:** how long until the alert reaches you. If it never does, you have found the most valuable bug of the week.
+**Lab 2: prove your DLQ alert works (20 minutes).** In a dev Service Bus namespace, create a queue with `MaxDeliveryCount = 1`. Deploy the Bicep alert from section 5. Then receive a message and abandon it.
+
+It goes to the DLQ on the next delivery attempt. **See:** how long until the alert reaches you. If it never does, you have found the most valuable bug of the week.
 
 **Lab 3: block RabbitMQ on purpose (15 minutes).**
 
@@ -1565,7 +1595,9 @@ Naina walks in at 07:00 with pastries again.
 > **Chetan:** "Zero. Everything that went wrong, an alert told us first."
 > **Naina:** "Good. That's the whole point."
 
-That is the end of QuickCart's journey, from a lunchtime crash in [Chapter 1](#messaging-why) to a boring Black Friday. You have seen every idea in this section fail in production and get fixed. The last step is to show you can explain it under pressure. Go to the interview bank. Start with the [foundational questions](#messaging-interview-foundational), then [intermediate and production](#messaging-interview-production), and last the [principal and system design](#messaging-interview-principal) cases.
+That is the end of QuickCart's journey, from a lunchtime crash in [Chapter 1](#messaging-why) to a boring Black Friday. You have seen every idea in this section fail in production and get fixed. The last step is to show you can explain it under pressure.
+
+Go to the interview bank. Start with the [foundational questions](#messaging-interview-foundational), then [intermediate and production](#messaging-interview-production), and last the [principal and system design](#messaging-interview-principal) cases.
 
 ## Next steps
 

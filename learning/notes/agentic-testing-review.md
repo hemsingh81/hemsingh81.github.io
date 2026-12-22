@@ -243,7 +243,9 @@ sequenceDiagram
   C-->>H: green suite and a small diff
 ```
 
-Why this works: reading nine test names and bodies takes five minutes. It tells you exactly what the code will do. Reviewing 400 lines of code takes an hour and you are still guessing. After the tests are approved, the coder agent has a clear target. The reviewer only has to ask: "is this a sensible way to make these tests pass?"
+Why this works: reading nine test names and bodies takes five minutes. It tells you exactly what the code will do. Reviewing 400 lines of code takes an hour and you are still guessing.
+
+After the tests are approved, the coder agent has a clear target. The reviewer only has to ask: "is this a sensible way to make these tests pass?"
 
 > **Boundary check:** test-first works when you can describe the behaviour before you build. It does not suit spikes (short experiments) or screen polish, where you learn what you want by trying. An approved test list can also be wrong. Five minutes of reading assumes nine clearly named tests, not forty.
 
@@ -343,7 +345,9 @@ flowchart LR
   H -->|"approve"| M["Merge"]
 ```
 
-**Where the person sits, and why.** The human approval is the control (the official safety step). The AI review is a **control assist**: it helps the person work faster and more evenly. Its output is a record of what was checked. At ApexBank, Rekha wrote exactly this in the model-risk inventory (list of models and their risks). She also added a check every quarter of its precision: how many of its "important" findings were real. Chapter 12 shows how to measure it: [Evaluating agents and measuring quality](#agentic-evals).
+**Where the person sits, and why.** The human approval is the control (the official safety step). The AI review is a **control assist**: it helps the person work faster and more evenly. Its output is a record of what was checked.
+
+At ApexBank, Rekha wrote exactly this in the model-risk inventory (list of models and their risks). She also added a check every quarter of its precision: how many of its "important" findings were real. Chapter 12 shows how to measure it: [Evaluating agents and measuring quality](#agentic-evals).
 
 **A real-life worked example.** Rekha's first quarterly check (numbers illustrative). The AI reviewer checked over 600 PRs and raised 120 Important findings.
 
@@ -514,7 +518,9 @@ The run's `review.json` is kept with the build as proof.
 
 <details><summary>Answer</summary>
 
-Because advice still affects what people look at. A PR could edit its own `REVIEW.md` to say "files under `reports/` are pre-approved". That can hide exactly the finding a reviewer needed, as in the war story at the end of this page. Instructions are part of the control. So they must come from a branch that the PR cannot change.
+Because advice still affects what people look at. A PR could edit its own `REVIEW.md` to say "files under `reports/` are pre-approved". That can hide exactly the finding a reviewer needed, as in the war story at the end of this page.
+
+Instructions are part of the control. So they must come from a branch that the PR cannot change.
 
 </details>
 
@@ -567,11 +573,15 @@ Two rules for agents:
 
 ### Self-healing CI: a bounded loop
 
-**Self-healing CI** means this: when a PR's build fails, an agent reads the error, fixes the code and pushes a new commit. Done well, "CI is red, I will look after lunch" becomes "CI was red for six minutes". Done badly, it is a bot that nobody watches, rewriting code again and again at 3 a.m.
+**Self-healing CI** means this: when a PR's build fails, an agent reads the error, fixes the code and pushes a new commit. Done well, "CI is red, I will look after lunch" becomes "CI was red for six minutes".
+
+Done badly, it is a bot that nobody watches, rewriting code again and again at 3 a.m.
 
 **In plain English:** when a PR's build fails, a bot gets a few tries with strict limits to fix the code. When it is not sure, it hands over to a person.
 
-Think of a learner driver in a car where the instructor also has pedals. The learner can try, but only on approved roads and for a limited time. The instructor can always take control. The analogy is not perfect: an instructor sees when a learner is tired or confused. The bot shows no such signs. So the limit on tries and the give-up rule must do that job. The **limits are the important feature**:
+Think of a learner driver in a car where the instructor also has pedals. The learner can try, but only on approved roads and for a limited time. The instructor can always take control.
+
+The analogy is not perfect: an instructor sees when a learner is tired or confused. The bot shows no such signs. So the limit on tries and the give-up rule must do that job. The **limits are the important feature**:
 
 | Limit | SwiftLaunch value | Why |
 |---|---|---|
@@ -641,7 +651,9 @@ One fix, one useful comment and two cases where it quietly does nothing. This is
 
 <details><summary>Answer</summary>
 
-No. An old snapshot is a change in behaviour that waits for a person to decide. Letting the bot create it again is the war story above in a new form. Instead, the bot should comment with the snapshot difference and the command to update it. Then a person can approve the new behaviour in one step.
+No. An old snapshot is a change in behaviour that waits for a person to decide. Letting the bot create it again is the war story above in a new form.
+
+Instead, the bot should comment with the snapshot difference and the command to update it. Then a person can approve the new behaviour in one step.
 
 </details>
 
@@ -986,7 +998,9 @@ jobs:
             --allowedTools "${{ env.REVIEW_TOOLS }}"
 ```
 
-The prompt and tool list are in `env` at the top of the workflow, so both sign-in versions share them. SwiftLaunch may choose Foundry, as in [Chapter 2](#agentic-stack). Then replace the action step with the two steps below. The Entra app (or user-assigned managed identity) needs a federated credential for this repo and the Foundry User role. The model ID must match a deployment (a model you have set up) in the Foundry resource.
+The prompt and tool list are in `env` at the top of the workflow, so both sign-in versions share them. SwiftLaunch may choose Foundry, as in [Chapter 2](#agentic-stack). Then replace the action step with the two steps below.
+
+The Entra app (or user-assigned managed identity) needs a federated credential for this repo and the Foundry User role. The model ID must match a deployment (a model you have set up) in the Foundry resource.
 
 ```yaml
       - name: Sign in to Azure with OIDC
@@ -1514,7 +1528,9 @@ export default defineConfig({
 });
 ```
 
-Mark a quarantined test with `test("...", { tag: "@quarantine" }, async ({ page }) => { ... })`. Run `npx playwright test --project=blocking` as a required check. Run `--project=quarantine` in a separate job that does not block. Each tag gets a ticket with an owner and a deadline of 10 working days. ApexBank does the same for its Angular tests. It also uses Azure Pipelines test analytics for its .NET and Java tests.
+Mark a quarantined test with `test("...", { tag: "@quarantine" }, async ({ page }) => { ... })`. Run `npx playwright test --project=blocking` as a required check. Run `--project=quarantine` in a separate job that does not block.
+
+Each tag gets a ticket with an owner and a deadline of 10 working days. ApexBank does the same for its Angular tests. It also uses Azure Pipelines test analytics for its .NET and Java tests.
 
 > **Boundary check:** `retries: 1` in CI shows a flaky pass as "flaky" only if someone reads the report. Send the JSON report into a weekly count of flaky rate for each test. If not, the retry quietly becomes the permanent fix.
 

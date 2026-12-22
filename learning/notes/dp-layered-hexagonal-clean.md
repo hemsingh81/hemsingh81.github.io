@@ -53,7 +53,9 @@ It is **month 2**. NexusCommerce has eleven paying buyers, about 300 suppliers, 
 
 **Monday, 09:05.** Lavanya Kamath, head of product, walks over with a printed page. She is the only person in the company who can explain wholesale pricing without notes.
 
-"Trisha's chain wants a volume tier (a lower price for buying a lot)," she says. Trisha is the buying manager at the national hardware-store chain. It is already NexusCommerce's biggest buyer. "If they buy **500 or more units** from one supplier in a calendar month, they get **4% off**. This comes on top of their contract price. But the price can **never** go below the supplier's floor price (lowest allowed price). Prerna would kill us."
+"Trisha's chain wants a volume tier (a lower price for buying a lot)," she says. Trisha is the buying manager at the national hardware-store chain. It is already NexusCommerce's biggest buyer.
+
+"If they buy **500 or more units** from one supplier in a calendar month, they get **4% off**. This comes on top of their contract price. But the price can **never** go below the supplier's floor price (lowest allowed price). Prerna would kill us."
 
 Prerna runs a small paint supplier on the platform. Her floor price is the lowest she'll sell a tin for, and it's in her contract.
 
@@ -73,7 +75,9 @@ In **two** rare cases, the three places give different answers.
 
 Darshan searches the code. PayRail types appear in **40 files**: controllers, a background job, an email template helper, and even the `OrderEntity` class. That class has a property of type `PayRail.Sdk.ChargeStatus`. This is not a simple upgrade. It is a big operation.
 
-**Thursday, 10:00.** Darshan writes his first test for the volume tier. To test a 4% discount, he needs SQL Server running, because the discount is in a stored procedure. The test needs a supplier row, a price list, a contract, a buyer and last month's orders. It takes **11 minutes** in CI (the automatic build server). It fails one time in five, because two test classes add the same supplier.
+**Thursday, 10:00.** Darshan writes his first test for the volume tier. To test a 4% discount, he needs SQL Server running, because the discount is in a stored procedure. The test needs a supplier row, a price list, a contract, a buyer and last month's orders.
+
+It takes **11 minutes** in CI (the automatic build server). It fails one time in five, because two test classes add the same supplier.
 
 **Week 3, Friday, 16:40.** Prerna calls. Her weekly payment report shows **3,400 tins** of trade emulsion (paint) sold to Trisha's chain at **£23.52**. Her floor is **£23.80**. The stored procedure applied the new tier **after** the floor check, not before it. She lost money on every tin for two days.
 
@@ -260,7 +264,9 @@ The **N-tier** style of the 2000s put the same layers on their own servers:
 
 This "physical layering" let each part scale on its own. It also put a security wall between web and data. But it added a network step for every layer you crossed.
 
-The **N-tier** style of the 2000s took the same layers and put each one on its own servers: a web farm, an application server farm behind WCF or REST, and a database cluster. That "physical layering" bought independent scaling and a security boundary between web and data. It also added a network hop for every layer crossing.
+The **N-tier** style of the 2000s took the same layers and put each one on its own servers: a web farm, an application server farm behind WCF or REST, and a database cluster. That "physical layering" bought independent scaling and a security boundary between web and data.
+
+It also added a network hop for every layer crossing.
 
 ```mermaid
 flowchart LR
@@ -572,7 +578,9 @@ But be honest about what changes when the adapter goes over a network:
 | Consistency | Can share a transaction | Cannot. Needs sagas or an outbox. |
 | Port contract | Can return rich objects | Should return results that can be serialised, with an "unknown" outcome |
 
-This is why NexusCommerce's `IPaymentGateway` returns three results from the first day: **Approved**, **Declined** and **Unknown**. PayRail is already across a network. A timeout does not mean "declined". It means "we do not know yet", and the use case must not guess. This third result in the port is what lets it work over a network. Ports designed only for the good case inside one process break on the day they become remote.
+This is why NexusCommerce's `IPaymentGateway` returns three results from the first day: **Approved**, **Declined** and **Unknown**. PayRail is already across a network. A timeout does not mean "declined".
+
+It means "we do not know yet", and the use case must not guess. This third result in the port is what lets it work over a network. Ports designed only for the good case inside one process break on the day they become remote.
 
 > 🔗 **Deep dive:** [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) explains why a retried payment needs an idempotency key, and how it works from start to finish. The retries, timeouts and circuit breakers around network adapters are in [Chapter 9](#dp-resilience).
 
@@ -882,7 +890,11 @@ quadrantChart
 
 <details><summary>Answer</summary>
 
-Partly. Product descriptions and images stay plain CRUD. But price-change approval is a real business rule with a state (pending, approved, rejected). It belongs to **pricing**, not to the catalogue. The right step is to add "propose a price change" to the Pricing module's use cases. There the 15% rule lives in a tested entity. The catalogue screen stays layered. Structure follows the rules, not the screen.
+Partly. Product descriptions and images stay plain CRUD. But price-change approval is a real business rule with a state (pending, approved, rejected).
+
+It belongs to **pricing**, not to the catalogue. The right step is to add "propose a price change" to the Pricing module's use cases. There the 15% rule lives in a tested entity.
+
+The catalogue screen stays layered. Structure follows the rules, not the screen.
 
 </details>
 
@@ -958,7 +970,9 @@ There are four production projects, not nine. The compiler enforces most of the 
 
 #### Entities and value objects
 
-A **value object** is known by its values, not by an ID. Two `Money(24.50, "GBP")` objects can replace each other. A value object never changes, and it checks itself, so a negative percentage cannot exist. An **entity** has an ID that stays while its values change. A `PriceQuote` is the same quote whether it is issued or accepted.
+A **value object** is known by its values, not by an ID. Two `Money(24.50, "GBP")` objects can replace each other. A value object never changes, and it checks itself, so a negative percentage cannot exist.
+
+An **entity** has an ID that stays while its values change. A `PriceQuote` is the same quote whether it is issued or accepted.
 
 ```csharp
 // src/Pricing.Domain/Money.cs
@@ -1749,7 +1763,9 @@ On **App Service**, the same idea is an app setting whose value is a Key Vault r
 
 > 🔗 **Deep dive:** [Services · Ch 8 · Where do services live? — 3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) helps you choose between App Service and Container Apps. Managed identities are in [Services · Ch 10 · Security, secrets and governance — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
-**What changed, in numbers.** Lavanya's next rule was "the first order from a new supplier gets free delivery". It took **two days**, including review. The PayRail v7 upgrade in year 1 changed **three files** in one folder. And Himani got her answer: "The 4% discount cost three weeks because it lived in the database. Now it is nine lines of C# with tests."
+**What changed, in numbers.** Lavanya's next rule was "the first order from a new supplier gets free delivery". It took **two days**, including review. The PayRail v7 upgrade in year 1 changed **three files** in one folder.
+
+And Himani got her answer: "The 4% discount cost three weeks because it lived in the database. Now it is nine lines of C# with tests."
 
 ## How these patterns combine
 

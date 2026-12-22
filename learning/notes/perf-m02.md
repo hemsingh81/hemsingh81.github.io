@@ -100,7 +100,11 @@ Little's law says: items in the system = arrival rate × time each one stays.
 
 Fees and notification should never be in this waiting chain. They do not change whether money moves.
 
-Sanctions screening on every payment is also an old practice. This applies to instant euro credit transfers. The amended SEPA Regulation (the Instant Payments Regulation) has Article 5d. It requires payment providers (PSPs) to check their own users against EU targeted financial sanctions, at least daily. That is a check on each customer, not on each payment. Your policy may still need a payment check against other lists. If so, keep it, but match against a list held in memory.
+Sanctions screening on every payment is also an old practice. This applies to instant euro credit transfers. The amended SEPA Regulation (the Instant Payments Regulation) has Article 5d.
+
+It requires payment providers (PSPs) to check their own users against EU targeted financial sanctions, at least daily. That is a check on each customer, not on each payment. Your policy may still need a payment check against other lists.
+
+If so, keep it, but match against a list held in memory.
 
 The outer limit comes from the euro instant payment scheme (SCT Inst). It allows at most 10 seconds from start to end. Your 5 s deadline leaves the rest to the clearing service (CSM) and the receiver's bank.
 
@@ -658,7 +662,11 @@ Where the analogy is not true: a printed list can be months old. Push invalidati
 
 **1. Root cause / core challenge**
 
-70% of 2.1 million is 1.47 million internal requests a second. Almost all ask for the same few fields, which change slowly. Profile data is mostly read. A display name or avatar (profile picture) changes rarely. But it is read on every feed item, comment and notification. Each team fetches it with a waiting call. So one shared fact becomes a busy path for 60 teams.
+70% of 2.1 million is 1.47 million internal requests a second. Almost all ask for the same few fields, which change slowly. Profile data is mostly read.
+
+A display name or avatar (profile picture) changes rarely. But it is read on every feed item, comment and notification. Each team fetches it with a waiting call.
+
+So one shared fact becomes a busy path for 60 teams.
 
 That has three costs:
 
@@ -1122,7 +1130,9 @@ Where the analogy is not true: radio callers wait on the line. Here, comments th
 
 **1. Root cause / core challenge**
 
-The system tries to deliver 40,000 × 3,000,000 = 120 billion messages a second. A viewer can read about 10 a second. So the useful amount is about 30 million a second, which is 4,000 times less. Everything above that waits in gateway memory until it is worthless. With 90 seconds of delay, every viewer reads comments about a moment that is already over.
+The system tries to deliver 40,000 × 3,000,000 = 120 billion messages a second. A viewer can read about 10 a second. So the useful amount is about 30 million a second, which is 4,000 times less.
+
+Everything above that waits in gateway memory until it is worthless. With 90 seconds of delay, every viewer reads comments about a moment that is already over.
 
 So the question is not how to deliver faster. You must choose, once, which few comments a second are worth showing. Drop the rest before they use memory.
 
@@ -1309,7 +1319,9 @@ Where the analogy is not true: a hospital never sends the ankle patient home wit
 
 **1. Root cause / core challenge**
 
-The system knew each request's priority at the edge (the front door) and forgot it one step later. The shop front knew a checkout from a recommendation. But pricing and inventory only saw "a request". Random shedding (refusing work) at a shared service treats a checkout and an analytics message as equal. It also adds up along the path.
+The system knew each request's priority at the edge (the front door) and forgot it one step later. The shop front knew a checkout from a recommendation. But pricing and inventory only saw "a request".
+
+Random shedding (refusing work) at a shared service treats a checkout and an analytics message as equal. It also adds up along the path.
 
 The maths (illustrative):
 
@@ -1492,7 +1504,9 @@ Where the analogy is not true: hungry guests give up in the end. Jobs in a queue
 
 **1. Root cause / core challenge**
 
-A farm (a group of GPU machines that convert video) with a fixed size has a fixed speed. By Little's law, 4,000 jobs at once, at an average of 60 s each (illustrative), completes about 67 jobs a second. Say a normal evening uses 40% of that. Then nine times more work asks for 360%. So in every minute of peak, the queue grows by 260% of capacity. Nothing in the system pushes back.
+A farm (a group of GPU machines that convert video) with a fixed size has a fixed speed. By Little's law, 4,000 jobs at once, at an average of 60 s each (illustrative), completes about 67 jobs a second.
+
+Say a normal evening uses 40% of that. Then nine times more work asks for 360%. So in every minute of peak, the queue grows by 260% of capacity. Nothing in the system pushes back.
 
 Two side effects make it worse:
 
@@ -2095,11 +2109,17 @@ Where the analogy is not true: a bank clerk taking one extra minute harms nobody
 
 **1. Root cause / core challenge**
 
-The number of slots (places for orders in progress) is not the limit. By Little's law, 2,000 slots at 3 ms can handle about 667,000 confirmations a second. The real limit is the speed of the matching engine (the program that matches buyers and sellers). One member pushes the engine past its speed. Then slots fill with orders waiting for it. One shared FIFO queue (first in, first out) makes every member wait behind the flood. A p99 of 1.9 s is waiting time, not work time.
+The number of slots (places for orders in progress) is not the limit. By Little's law, 2,000 slots at 3 ms can handle about 667,000 confirmations a second. The real limit is the speed of the matching engine (the program that matches buyers and sellers).
+
+One member pushes the engine past its speed. Then slots fill with orders waiting for it. One shared FIFO queue (first in, first out) makes every member wait behind the flood.
+
+A p99 of 1.9 s is waiting time, not work time.
 
 So the shared pool gives the flooding member a share of the exchange **in proportion to how fast it sends**. That is the opposite of fair access.
 
-The law matters here. Under MiFID II (EU market rules), RTS 7 Article 18 says trading venues must have order throttling (limiting) in place. This includes limits on orders per second over set time periods. It also covers equal treatment of members where a throttle does not target one member. (Check the current text. Changes to RTS 7 are in progress.)
+The law matters here. Under MiFID II (EU market rules), RTS 7 Article 18 says trading venues must have order throttling (limiting) in place. This includes limits on orders per second over set time periods.
+
+It also covers equal treatment of members where a throttle does not target one member. (Check the current text. Changes to RTS 7 are in progress.)
 
 **How to prove it:** for each member, chart orders sent, orders let in and confirmation time, by millisecond around the opening. One member's sending chart will have the same shape as everyone's delay chart.
 
@@ -2178,7 +2198,9 @@ Where the analogy is not true: a building contract can be agreed again. But a mi
 
 **1. Root cause / core challenge**
 
-Timeouts belong to the **whole chain of calls**, but each team set them for one link only. The review found they are the wrong way round (an inversion). Caller A gives up after 2 s. But the service it calls, B, may correctly run for 1 + 3 attempts × 10 s. The work continues and uses capacity. Then A's own retry sends more.
+Timeouts belong to the **whole chain of calls**, but each team set them for one link only. The review found they are the wrong way round (an inversion). Caller A gives up after 2 s.
+
+But the service it calls, B, may correctly run for 1 + 3 attempts × 10 s. The work continues and uses capacity. Then A's own retry sends more.
 
 Hidden layers make it worse:
 
@@ -2272,7 +2294,9 @@ Where the analogy is not true: Cosmos DB capacity is split by partition (part of
 
 **1. Root cause / core challenge**
 
-The default in the scenario is correct. `MaxRetryAttemptsOnRateLimitedRequests` is **9** by default. So a throttled (refused for going too fast) request is sent up to 10 times. `MaxRetryWaitTimeOnRateLimitedRequests` is **30 s** of total waiting by default. With the team's own three attempts around it, one call may wait up to about 90 s before an error appears.
+The default in the scenario is correct. `MaxRetryAttemptsOnRateLimitedRequests` is **9** by default. So a throttled (refused for going too fast) request is sent up to 10 times.
+
+`MaxRetryWaitTimeOnRateLimitedRequests` is **30 s** of total waiting by default. With the team's own three attempts around it, one call may wait up to about 90 s before an error appears.
 
 The effect is worse than slowness:
 
@@ -2461,7 +2485,9 @@ Where the analogy is not true: the worker can see a bus full of visitors arrivin
 
 **1. Root cause / core challenge**
 
-Fixed limits record last quarter's capacity. A limit in requests per second is wrong as soon as the mix of requests, their size or the number of instances changes. Concurrency (requests in progress) is a better measure. By Little's law, the right limit is throughput at the knee (where latency starts to rise sharply) times latency at that point. It moves whenever the service changes.
+Fixed limits record last quarter's capacity. A limit in requests per second is wrong as soon as the mix of requests, their size or the number of instances changes. Concurrency (requests in progress) is a better measure.
+
+By Little's law, the right limit is throughput at the knee (where latency starts to rise sharply) times latency at that point. It moves whenever the service changes.
 
 Adaptive concurrency measures this instead of guessing. Envoy (the proxy used in service meshes) has an adaptive concurrency filter, with a gradient controller. It works like this:
 
@@ -2757,7 +2783,9 @@ Where the analogy is not true: an unread paper costs money once and is recycled.
 
 **1. Root cause / core challenge**
 
-Divide first: 38 TB over 400 million accounts is about **95 KB per timeline** (a user's feed list). A timeline should be a list of pointers. 95 KB means each entry holds the whole post: text, author details and counts. The same popular post is copied into millions of timelines. There are two kinds of waste on top of each other:
+Divide first: 38 TB over 400 million accounts is about **95 KB per timeline** (a user's feed list). A timeline should be a list of pointers. 95 KB means each entry holds the whole post: text, author details and counts.
+
+The same popular post is copied into millions of timelines. There are two kinds of waste on top of each other:
 
 - **Copies.** The post body is stored once for every follower, not once for every post.
 - **Unused memory.** 78% of timelines are not read on a given day. Yet each is kept full and updated on every new post.
@@ -2866,7 +2894,9 @@ The caches measured freshness by **time since saved**, not by **age of the rate*
 
 The difference between regions has another cause. Rate versions did not have one global order. Each region may have read the feed on its own. Or a version counter started again after failover. Then "version 17" in one region could be older than "version 1023" in the other.
 
-Look at what the promise really says. Keeping a quote for 30 s is a promise about **the price you are bound to**. It is not a promise that every region sees the same rate at the same moment. Rates move within a minute anyway. The fault is quoting from a rate that was already 45 s old.
+Look at what the promise really says. Keeping a quote for 30 s is a promise about **the price you are bound to**. It is not a promise that every region sees the same rate at the same moment.
+
+Rates move within a minute anyway. The fault is quoting from a rate that was already 45 s old.
 
 **How to prove it:**
 
@@ -3078,7 +3108,11 @@ Misses queued during a 100 ms fetch   = about 5 extra
 Same, with a 500 ms fetch             = about 230,000 req/s
 ```
 
-The last two lines show the real problem. Request collapsing means many requests for the same file share one fetch. Without it, every request that arrives while a fetch is running also misses the cache. So origin load grows with **viewers × origin delay**. When the packager (the server that makes the pieces) slows down, more requests miss, and it slows more. It is a loop that feeds itself, not just too little capacity. The origin should get tens of requests a second. It gets hundreds of thousands.
+The last two lines show the real problem. Request collapsing means many requests for the same file share one fetch. Without it, every request that arrives while a fetch is running also misses the cache.
+
+So origin load grows with **viewers × origin delay**. When the packager (the server that makes the pieces) slows down, more requests miss, and it slows more. It is a loop that feeds itself, not just too little capacity.
+
+The origin should get tens of requests a second. It gets hundreds of thousands.
 
 **How to prove it:** in origin logs, count manifest requests for each rendition per second, and the number of different edge server addresses. Chart that count against origin response time. A rising curve confirms the loop.
 
@@ -3273,7 +3307,9 @@ A cache works when many requests share one key (one saved copy). Personal banner
 
 The deeper problem: a small part that changes often (one banner) now decides whether the large, stable part (product details, images, reviews) can be cached.
 
-**How to prove it:** in the edge access log, split the hit ratio by path and by whether the A/B and personalisation cookies are present. Compare the number of different cache keys per product before and after the release. Trace the origin time for one product page to show that building it, not the network, takes most of the time.
+**How to prove it:** in the edge access log, split the hit ratio by path and by whether the A/B and personalisation cookies are present. Compare the number of different cache keys per product before and after the release.
+
+Trace the origin time for one product page to show that building it, not the network, takes most of the time.
 
 **2. Production architectural fix**
 
@@ -3408,7 +3444,9 @@ Keep if cost per useful hit < c0
 - why this TTL, linked to the time between reads
 - owner and cost centre
 
-The platform creates caches only from this registration. The shared client library sends key group metrics by default. Every quarter, FinOps (cloud cost team) reports cost per useful hit for each cluster and charges it to the owning team. If a cluster's cost per useful hit is above `c0` for two quarters in a row, it gets a plan to remove or join it. When data is popular within one pod, use a cache inside the process (for example `HybridCache`) before a shared cluster.
+The platform creates caches only from this registration. The shared client library sends key group metrics by default. Every quarter, FinOps (cloud cost team) reports cost per useful hit for each cluster and charges it to the owning team.
+
+If a cluster's cost per useful hit is above `c0` for two quarters in a row, it gets a plan to remove or join it. When data is popular within one pod, use a cache inside the process (for example `HybridCache`) before a shared cluster.
 
 **Who decides and how success is measured:** the platform architecture board owns the rule, FinOps owns the numbers, and team leads own their clusters. Measures:
 
@@ -3514,7 +3552,9 @@ Present it to the CRO (chief risk officer) and CIO (chief information officer) t
 | Choose the source by delay | Safe decisions; saving kept on normal days | Mainframe must take decision reads at peaks |
 | Faster capture | Delay stays limited at peaks | Engineering work; capture's own MIPS |
 
-**Where this stops working:** decision reads may grow to be most of the reads (for example, instant payments checking the balance on every transaction). Then sending them to the mainframe during delays removes the saving. The balance must then be owned in the cloud, with the mainframe receiving updates. That is a core banking move, not a cache.
+**Where this stops working:** decision reads may grow to be most of the reads (for example, instant payments checking the balance on every transaction). Then sending them to the mainframe during delays removes the saving.
+
+The balance must then be owned in the cloud, with the mainframe receiving updates. That is a core banking move, not a cache.
 
 **Edge cases and exceptions:**
 
@@ -3573,7 +3613,9 @@ Where the analogy is not true: a board reaches every pupil for free. But each ne
 
 **1. Root cause / core challenge**
 
-A tick is one price update. The gateway serialises (turns into bytes) the **same tick once for each subscriber**. 400,000 deliveries a second is a fan-out number. Say the market produces 20,000 different instrument updates a second, with 20 subscribers each on average (illustrative). Then the gateway serialises 400,000 times, where 20,000 would do. That is why encoding, not the network, is at the top of the CPU profile.
+A tick is one price update. The gateway serialises (turns into bytes) the **same tick once for each subscriber**. 400,000 deliveries a second is a fan-out number. Say the market produces 20,000 different instrument updates a second, with 20 subscribers each on average (illustrative).
+
+Then the gateway serialises 400,000 times, where 20,000 would do. That is why encoding, not the network, is at the top of the CPU profile.
 
 Bandwidth is the second cost: 400,000 × 380 bytes is about 152 MB/s. That is roughly 1.2 Gbit/s of outgoing data, before WebSocket framing and TLS (encryption).
 
@@ -3620,7 +3662,9 @@ Do all three. Start with the one that needs the fewest client changes.
 | Combined streams by level | Limited client work and bandwidth | Terminals no longer see every tick; you must tell users |
 | Binary deltas | Smaller messages, cheaper to read | Client release; snapshot and gap handling |
 
-**Where this stops working:** some clients must see every tick in order, such as trading programs using the API. You may not combine for them, and each instrument has few of them. There the cost is encryption and writing per socket. The fix is more gateway capacity, or a market data product that broadcasts to many at once (multicast).
+**Where this stops working:** some clients must see every tick in order, such as trading programs using the API. You may not combine for them, and each instrument has few of them. There the cost is encryption and writing per socket.
+
+The fix is more gateway capacity, or a market data product that broadcasts to many at once (multicast).
 
 **Edge cases and exceptions:**
 
@@ -3668,7 +3712,9 @@ Six calls in sequence: 6 x 720 ms = about 4.3 s
 Plus server time                  = about 4.8 s p95
 ```
 
-Setting up the network, not the servers, is most of the checkout time. The 5-second idle timeout causes it. A shopper pauses more than 5 s between steps, the proxy (go-between server) drops the connection, and the next call starts from nothing. Distance makes it worse, because every round trip is 180 ms to a far origin.
+Setting up the network, not the servers, is most of the checkout time. The 5-second idle timeout causes it. A shopper pauses more than 5 s between steps, the proxy (go-between server) drops the connection, and the next call starts from nothing.
+
+Distance makes it worse, because every round trip is 180 ms to a far origin.
 
 **How to prove it:** record network data on the client for each request (new or reused connection; DNS, connect, TLS and first-byte times). Check the proxy's idle timeout setting and its counts of closed connections.
 
@@ -4490,7 +4536,9 @@ Above 100%:
 
 The remaining region did not just slow down. It collapsed.
 
-Eight minutes of autoscaling could never save it. For eight minutes the region ran at 130%. The cluster autoscaler adds machines only after pods are waiting. Microsoft Learn also says a node pool can wait up to 30 minutes after failed attempts to scale up. When a whole region fails, every other customer is also moving to the remaining region. So its capacity is in high demand exactly then.
+Eight minutes of autoscaling could never save it. For eight minutes the region ran at 130%. The cluster autoscaler adds machines only after pods are waiting.
+
+Microsoft Learn also says a node pool can wait up to 30 minutes after failed attempts to scale up. When a whole region fails, every other customer is also moving to the remaining region. So its capacity is in high demand exactly then.
 
 The design fault: **active-active (both regions serving) was sized to be efficient, not to survive losing a region.** Two regions at 65% are not resilient. They are two single points of failure.
 
@@ -4745,7 +4793,11 @@ Where the analogy is not true: a turned-away shopper remembers and goes to anoth
 - A healthy pod taking 80 ms, with 1 request in progress, serves about 12 requests a second.
 - The broken pod taking 2 ms, with 1 request in progress, can take about **500 a second**. That is 40 times more before it looks just as busy.
 
-So the balancer keeps choosing it. Envoy, for equal weights, picks two pods at random and chooses the less busy one (power of two choices). The broken pod wins almost every comparison it is in. Its share settles where its 2 ms speed meets the chance of being picked. Here that is 40%. Then 40% of traffic × roughly 95% failure ≈ **38%** errors for the whole site. One pod of many caused it, and every healthy pod was under-used.
+So the balancer keeps choosing it. Envoy, for equal weights, picks two pods at random and chooses the less busy one (power of two choices). The broken pod wins almost every comparison it is in.
+
+Its share settles where its 2 ms speed meets the chance of being picked. Here that is 40%. Then 40% of traffic × roughly 95% failure ≈ **38%** errors for the whole site.
+
+One pod of many caused it, and every healthy pod was under-used.
 
 This is the **fast-failure black hole**: a failing server is faster than a working one. So any balancer that rewards speed or idleness rewards failure.
 
@@ -4838,7 +4890,9 @@ The scenario's maths is right:
 - Each service at 99.95% may fail about 22 minutes a month.
 - The journey's 3.15% failure equals about **23 hours a month** of failure. That is because each service fails at a different time, and any one of them breaks the post.
 
-Latency (delay) adds up the same way. Say each service meets its p99 99% of the time. Then the chance that a post meets **at least one** service at its p99 is 1 − 0.99⁶⁴, about **47%**. So about every other post is slowed by some service's slow tail. The journey's normal (median) time is shaped by the services' p99s.
+Latency (delay) adds up the same way. Say each service meets its p99 99% of the time. Then the chance that a post meets **at least one** service at its p99 is 1 − 0.99⁶⁴, about **47%**.
+
+So about every other post is slowed by some service's slow tail. The journey's normal (median) time is shaped by the services' p99s.
 
 The cause is the design, not the operations. Creating a post needs about six things **before** the user sees "posted":
 

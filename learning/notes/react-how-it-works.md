@@ -57,7 +57,9 @@ This section tells what went wrong on launch night and in the days after. It giv
 
 Ira has a laptop on each knee. One shows the server's CPU graph. The other shows the Drop page just as viewers see it. "Just for fun," she said when she invited you. Nobody told the comments panel that it was only for fun.
 
-This is PulseStream's first live Drop. Anushka Rathore paints a pair of sneakers on camera while about **2,000 viewers** comment. Ira Deshpande (co-founder and CTO) built the whole web app herself. It is one Vite + React single-page app, one `App.tsx`, **1,800 lines**. You and Tejas Iyengar, frontend hire #1, are watching as guests. You both start on Monday.
+This is PulseStream's first live Drop. Anushka Rathore paints a pair of sneakers on camera while about **2,000 viewers** comment. Ira Deshpande (co-founder and CTO) built the whole web app herself.
+
+It is one Vite + React single-page app, one `App.tsx`, **1,800 lines**. You and Tejas Iyengar, frontend hire #1, are watching as guests. You both start on Monday.
 
 The live comments panel is the one part of `App.tsx` that is not really React. Every second, an effect (code that runs after render) asks the API for new comments. It adds them to the list with `innerHTML +=` and adds their number to a counter.
 
@@ -183,7 +185,9 @@ The "Thinking in React" page on react.dev gives five steps. Here they are for th
 
 **In plain English:** before you write code, split the screen into boxes. Find the smallest set of facts that can change. Put each fact in the lowest box that all its readers share.
 
-**An everyday example:** a restaurant kitchen. Each station (component) keeps its own prepared food (state) close by. The shared soup pot sits where every station that needs it can reach it. The example is not perfect. A cook can walk to another station. In React, data only flows down, and changes go back up through callbacks (functions passed down).
+**An everyday example:** a restaurant kitchen. Each station (component) keeps its own prepared food (state) close by. The shared soup pot sits where every station that needs it can reach it.
+
+The example is not perfect. A cook can walk to another station. In React, data only flows down, and changes go back up through callbacks (functions passed down).
 
 **Step 1: split the UI into a tree of components.** Draw a box around each part of the design that has one job.
 
@@ -326,13 +330,17 @@ An element is not a DOM node and not a component instance. It is only a descript
 
 ### 4. The virtual DOM, and why "the VDOM is fast" is a myth
 
-On every render, your components return a new tree of elements. People often call it the **virtual DOM** (VDOM): a light copy of the UI made of plain objects. React's plan is simple. Make a new description of the part that may have changed. Compare it with the last one. Apply only the differences to the real DOM.
+On every render, your components return a new tree of elements. People often call it the **virtual DOM** (VDOM): a light copy of the UI made of plain objects. React's plan is simple.
+
+Make a new description of the part that may have changed. Compare it with the last one. Apply only the differences to the real DOM.
 
 **In plain English:** the virtual DOM is React's quick drawing of the screen. React compares the new drawing with its memory of the old one. It changes only what is different on the real page.
 
 **An everyday example:** "track changes" in a document. Comparing two versions takes effort. An editor who knows exactly which word changed is faster. But comparing is much safer than guessing which pages to print again. The example is not perfect. React does not compare two whole documents. It compares new elements with its fiber memory.
 
-Many people believe this: **"React is fast because the virtual DOM is fast."** This is wrong. The comparison is *extra work* on top of the DOM update that you would write by hand. A perfect, hand-written `textContent = '1,205'` is always faster than "rebuild, compare, then set `textContent`". Rich Harris, who created Svelte, said this in his 2018 post "Virtual DOM is pure overhead".
+Many people believe this: **"React is fast because the virtual DOM is fast."** This is wrong. The comparison is *extra work* on top of the DOM update that you would write by hand. A perfect, hand-written `textContent = '1,205'` is always faster than "rebuild, compare, then set `textContent`".
+
+Rich Harris, who created Svelte, said this in his 2018 post "Virtual DOM is pure overhead".
 
 | What the myth says | What's actually true |
 |---|---|
@@ -359,7 +367,9 @@ react.dev describes every update as three steps.
 
 **1. Trigger.** The first `root.render(...)`, or a state setter such as `setComments(...)`.
 
-**2. Render.** React **calls your components** and works out what is different. By default, it calls the changed component and everything below it. "Render" means calling your functions, not drawing pixels. Rendering must be **pure**: no DOM changes, no network calls, no changing outside variables. This is because React may call a component twice, pause halfway or throw the result away.
+**2. Render.** React **calls your components** and works out what is different. By default, it calls the changed component and everything below it.
+
+"Render" means calling your functions, not drawing pixels. Rendering must be **pure**: no DOM changes, no network calls, no changing outside variables. This is because React may call a component twice, pause halfway or throw the result away.
 
 **3. Commit.** React adds, updates and removes DOM items, sets refs and runs layout effects (`useLayoutEffect`). The browser draws the screen. Then React runs passive effects (`useEffect`).
 
@@ -415,7 +425,11 @@ No. If the state lives in the parent of the list, React **runs** all 3,000 `Comm
 
 ### 6. Fiber: React's unit of work
 
-Before React 16 (2017), React walked the tree with plain recursion (a function that calls itself). This was called the **stack reconciler**. Once it started, it could not stop until the end. So a 3,000-row update was one long task that nothing could interrupt. **Fiber** was React 16's rewrite of the core. It splits rendering into **small units of work**. React does them one at a time and can pause between them.
+Before React 16 (2017), React walked the tree with plain recursion (a function that calls itself). This was called the **stack reconciler**. Once it started, it could not stop until the end.
+
+So a 3,000-row update was one long task that nothing could interrupt. **Fiber** was React 16's rewrite of the core. It splits rendering into **small units of work**.
+
+React does them one at a time and can pause between them.
 
 **In plain English:** Fiber is how React breaks one big render into many small steps. Between steps, it can stop and handle something more urgent.
 
@@ -492,7 +506,9 @@ React keeps **two** fiber trees:
 - The **current** tree is what is on screen.
 - The **work-in-progress** tree is the draft for the next screen.
 
-Each fiber's `alternate` points to its twin in the other tree. React builds the new version fully in the draft. The commit applies its changes to the DOM and **switches one pointer**. The draft becomes current, and the old tree is reused for the next draft. Video games call this double buffering: draw the next picture off screen, then show it all at once.
+Each fiber's `alternate` points to its twin in the other tree. React builds the new version fully in the draft. The commit applies its changes to the DOM and **switches one pointer**.
+
+The draft becomes current, and the old tree is reused for the next draft. Video games call this double buffering: draw the next picture off screen, then show it all at once.
 
 ```mermaid
 flowchart LR
@@ -554,9 +570,13 @@ No. `CommentMood` is one fiber, and React cannot pause inside it. So a key press
 
 **In plain English:** after each render, React compares the new description with what is on screen. For each item, it decides whether to keep, update, create or destroy it.
 
-**An everyday example:** a teacher checks attendance by desk and name. Same desk, same student: continue. If the chemistry bench becomes an art table (a new type), everything on it is removed. The example is not perfect. React never looks for the same student at another desk. So if you move a component under a different parent, React creates it again.
+**An everyday example:** a teacher checks attendance by desk and name. Same desk, same student: continue. If the chemistry bench becomes an art table (a new type), everything on it is removed.
 
-**Reconciliation** is how React matches new elements to existing fibers. It decides what to keep, update, create or destroy. Finding the smallest possible change between two trees costs about n³ operations. For 3,000 rows that is 27 billion. So React uses two cheap **heuristics** (simple rules of thumb), which make the cost grow roughly in line with the number of items:
+The example is not perfect. React never looks for the same student at another desk. So if you move a component under a different parent, React creates it again.
+
+**Reconciliation** is how React matches new elements to existing fibers. It decides what to keep, update, create or destroy. Finding the smallest possible change between two trees costs about n³ operations.
+
+For 3,000 rows that is 27 billion. So React uses two cheap **heuristics** (simple rules of thumb), which make the cost grow roughly in line with the number of items:
 
 1. **Different types give different trees.** If the type changes (`div` → `section`, or `CommentRow` → `PinnedCommentRow`), React destroys the old part of the tree, **including its state**.
 2. **Keys tell React which child is which** in a list.
@@ -664,7 +684,9 @@ This replaces an effect that watches `dropId`, clears five pieces of state by ha
 
 <details><summary>Answer</summary>
 
-Every new comment moves every index by one. So *every* new comment moves all row state down one row: drafts, open menus, hearts. With several comments a second, the moderator's draft would jump between rows all the time. Adding at the end (Wednesday's case) hid the bug until someone deleted a row. Adding at the start shows it at once. Fixed ids solve both.
+Every new comment moves every index by one. So *every* new comment moves all row state down one row: drafts, open menus, hearts. With several comments a second, the moderator's draft would jump between rows all the time.
+
+Adding at the end (Wednesday's case) hid the bug until someone deleted a row. Adding at the start shows it at once. Fixed ids solve both.
 
 </details>
 
@@ -759,7 +781,9 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-Typing gets worse, not better. The input's value is now an update that can be interrupted. So the letter on screen can appear after the key press with a delay. react.dev says not to use a transition for a controlled input (an input whose value comes from state). Keep the draft urgent and close to the input. Instead, delay the slow *reader* of the value with `useDeferredValue`.
+Typing gets worse, not better. The input's value is now an update that can be interrupted. So the letter on screen can appear after the key press with a delay. react.dev says not to use a transition for a controlled input (an input whose value comes from state).
+
+Keep the draft urgent and close to the input. Instead, delay the slow *reader* of the value with `useDeferredValue`.
 
 </details>
 

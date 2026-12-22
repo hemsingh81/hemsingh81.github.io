@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-An incident (an urgent problem that harms customers) needs a small team that exists only for a short time, to stop the harm. Like any team, it fails without clear roles, one person who decides, and a regular rhythm of updates. Most long outages are not long because the problem was hard. They are long because nobody was in charge, everyone debugged at once, and people who needed news did not get it.
+An incident (an urgent problem that harms customers) needs a small team that exists only for a short time, to stop the harm. Like any team, it fails without clear roles, one person who decides, and a regular rhythm of updates.
+
+Most long outages are not long because the problem was hard. They are long because nobody was in charge, everyone debugged at once, and people who needed news did not get it.
 
 **Incident command** is the fix. It copies the Incident Command System (ICS) of the emergency services, as adapted by Google's SRE practice and most experienced on-call teams:
 
@@ -37,7 +39,11 @@ Around these roles there are some tools:
 - clear **escalation** (asking for more help) paths;
 - **handovers** that do not lose information.
 
-The second half of this chapter is about the people on call (the people who get the alerts). **On-call health** means a reasonable amount of work, an **alert budget** (a limit on alerts), fair (and legal) pay, and a schedule that does not depend on heroes. **Toil** is manual, repeated work that a machine could do and that grows with the business. PulsePay measures it and then automates it with Azure Automation, Logic Apps or Azure Functions. A person always approves anything risky. **Azure SRE Agent**, generally available since March 2026, can help with investigation, but it is an assistant to the IC, not a replacement.
+The second half of this chapter is about the people on call (the people who get the alerts). **On-call health** means a reasonable amount of work, an **alert budget** (a limit on alerts), fair (and legal) pay, and a schedule that does not depend on heroes.
+
+**Toil** is manual, repeated work that a machine could do and that grows with the business. PulsePay measures it and then automates it with Azure Automation, Logic Apps or Azure Functions. A person always approves anything risky.
+
+**Azure SRE Agent**, generally available since March 2026, can help with investigation, but it is an assistant to the IC, not a replacement.
 
 > 🔗 **Deep dive:** security incidents follow a similar but different process, with forensics and duties to inform authorities. See [Security incident response: the lifecycle](#sec-devsecops/h-security-incident-response-the-lifecycle) and [Template 4: Incident severity and response matrix](#sec-devsecops/h-template-4-incident-severity-and-response-matrix). Messaging playbooks for 3 AM are in [The 3 AM playbook](#messaging-operations/h-7-the-3-am-playbook). Every SEV1 and SEV2 is followed by a blameless postmortem (a review that blames no person), covered in [Chapter 9](#sre-postmortems-chaos).
 
@@ -67,15 +73,23 @@ This story is a confused 76-minute slowdown with a card network. It shows what g
 
 Not every 3 AM outage happens at 3 AM. This one started at 17:48 on payday Friday (the day people get their salary). At this hour, PulsePay's merchants take more card payments than at any other hour of the month.
 
-At 17:52 Anjali Wagh is standing on a crowded train on the way home. Her phone buzzes twice: "Checkout SLO, fast burn, Sev1 alert". She gets off at the next stop, opens her laptop on a bench on the platform and connects it to her phone's internet. Around her, half of London is buying dinner with a card. Within 15 minutes, about one in six of those payments, if it goes through PulsePay, will fail.
+At 17:52 Anjali Wagh is standing on a crowded train on the way home. Her phone buzzes twice: "Checkout SLO, fast burn, Sev1 alert". She gets off at the next stop, opens her laptop on a bench on the platform and connects it to her phone's internet.
 
-At the worst moment, checkout's technical success rate was 84%. Against the 99.9% SLO from [Chapter 4](#sre-slos), a 16% error rate is a burn rate of 160. That means errors use the error budget 160 times too fast. At that speed, a whole 30-day error budget lasts 30 × 24 ÷ 160 = **4.5 hours**. Every minute of confusion that evening cost real money.
+Around her, half of London is buying dinner with a card. Within 15 minutes, about one in six of those payments, if it goes through PulsePay, will fail.
+
+At the worst moment, checkout's technical success rate was 84%. Against the 99.9% SLO from [Chapter 4](#sre-slos), a 16% error rate is a burn rate of 160. That means errors use the error budget 160 times too fast.
+
+At that speed, a whole 30-day error budget lasts 30 × 24 ÷ 160 = **4.5 hours**. Every minute of confusion that evening cost real money.
 
 ### Month 6, Friday 17:48: one card scheme slows down
 
-PulsePay sends card authorisations (requests to approve a payment) through two acquirers. These are the banks that connect merchants to the card networks; the [Finance track explains the four-party card model](#fin-payments/h-the-four-party-card-model). Each card scheme (card network) has a primary acquirer and a secondary (backup) one. For one of the two large schemes, call it **scheme B**, the primary is acquirer 1.
+PulsePay sends card authorisations (requests to approve a payment) through two acquirers. These are the banks that connect merchants to the card networks; the [Finance track explains the four-party card model](#fin-payments/h-the-four-party-card-model). Each card scheme (card network) has a primary acquirer and a secondary (backup) one.
 
-At 17:48, acquirer 1's connection to scheme B became bad. Authorisations did not simply fail. They became slow: p99 went from 600 ms to 9 seconds, and about 39% reached the timeout of `payments-svc`. Retries added more load. The technical success rate of card payments on scheme B fell from 99.6% to **61%**. Across all of checkout, it fell to **84%**.
+For one of the two large schemes, call it **scheme B**, the primary is acquirer 1.
+
+At 17:48, acquirer 1's connection to scheme B became bad. Authorisations did not simply fail. They became slow: p99 went from 600 ms to 9 seconds, and about 39% reached the timeout of `payments-svc`.
+
+Retries added more load. The technical success rate of card payments on scheme B fell from 99.6% to **61%**. Across all of checkout, it fell to **84%**.
 
 Where does 84% come from?
 
@@ -128,7 +142,9 @@ The review listed what went wrong:
 
 Sharad started the review with the line above. Then he said the more important thing: "That includes me. I made it worse by joining the bridge and asking questions. Tell me where I should be next time."
 
-Mandar's hand edit was the riskiest moment of the evening. The review said clearly that Mandar did the right thing with the only tool he had. Changing the route to a secondary acquirer is a known task that happens again and again. PulsePay had left it as a manual JSON edit with no checking, no approval and no record. The system let a typing mistake reach production under pressure. That is a toil problem and an automation problem, not a Mandar problem.
+Mandar's hand edit was the riskiest moment of the evening. The review said clearly that Mandar did the right thing with the only tool he had. Changing the route to a secondary acquirer is a known task that happens again and again.
+
+PulsePay had left it as a manual JSON edit with no checking, no approval and no record. The system let a typing mistake reach production under pressure. That is a toil problem and an automation problem, not a Mandar problem.
 
 Month 5's ticket-sale outage ([Chapter 7](#sre-kql)) went well because three people at 3 AM organised themselves around Sayali. At 17:48 on payday, with the whole company awake and watching, this did not work. The findings became the plan for this chapter:
 
@@ -160,9 +176,13 @@ This section builds the incident practice: severity, roles, the first 15 minutes
 
 ### The analogy: a fire scene, not a debate
 
-Think of a house fire. The first fire engine does not hold a meeting. The senior officer says "I'm in command", looks at the size of the fire, asks for more engines if needed, and gives out jobs. One crew uses the hose, another searches the rooms, and someone keeps people back and talks to the press. The officer in command does not pick up a hose. If a more senior officer arrives, command is passed on clearly, out loud, with a short summary.
+Think of a house fire. The first fire engine does not hold a meeting. The senior officer says "I'm in command", looks at the size of the fire, asks for more engines if needed, and gives out jobs.
 
-That is the Incident Command System, and it fits software incidents almost exactly. The fire is the outage. The hose crews are the engineers. The person who talks to the press is the Communications Lead. The officer in command is the IC. The most important rule is the same: **the person in command does not fight the fire.**
+One crew uses the hose, another searches the rooms, and someone keeps people back and talks to the press. The officer in command does not pick up a hose. If a more senior officer arrives, command is passed on clearly, out loud, with a short summary.
+
+That is the Incident Command System, and it fits software incidents almost exactly. The fire is the outage. The hose crews are the engineers.
+
+The person who talks to the press is the Communications Lead. The officer in command is the IC. The most important rule is the same: **the person in command does not fight the fire.**
 
 **In plain English:** an incident needs one person whose only job is to keep the whole response going in the same direction. Everyone else gets a smaller job. So nobody has to think about both "fix this" and "run this".
 
@@ -263,21 +283,35 @@ flowchart TD
 - hand over command clearly if they need to leave or the incident is longer than they can work;
 - say when it is over and make sure the postmortem has a date.
 
-The IC must **not** debug, type commands or read logs in detail. When the IC starts to debug, nobody watches the whole incident. At PulsePay, the IC schedule is separate from the engineering on-call schedule. It has Sayali Jog, you, two senior engineers and, after training, Chandrakant. Chandrakant's habit (stop changes, make things stable) is useful in the IC role, once it has to pass through the Tech Lead's proof.
+The IC must **not** debug, type commands or read logs in detail. When the IC starts to debug, nobody watches the whole incident. At PulsePay, the IC schedule is separate from the engineering on-call schedule.
 
-**Tech Lead (ops lead).** The most experienced engineer for the failing area. They lead the investigation: who looks at what, which theories to follow, and when to stop following one. They suggest mitigations to the IC, with the risks. **All changes to production go through them.** This stops two engineers from doing a rollback and a failover at the same time. On payday, this would have been Mandar from 17:55.
+It has Sayali Jog, you, two senior engineers and, after training, Chandrakant. Chandrakant's habit (stop changes, make things stable) is useful in the IC role, once it has to pass through the Tech Lead's proof.
 
-**Communications Lead.** Owns every message that leaves the war room: the status page, contacts with large merchants, the leaders' channel, and the support team's ready-made replies. They get facts from the IC at fixed times and put them into words that customers understand. This is Ashwini's role, with a trained deputy from the merchant success team.
+**Tech Lead (ops lead).** The most experienced engineer for the failing area. They lead the investigation: who looks at what, which theories to follow, and when to stop following one. They suggest mitigations to the IC, with the risks.
 
-**Scribe.** Writes a record with times of observations, decisions, actions and owners in the incident document. The timeline is used in the postmortem, but its first job is during the incident: a person who joins late reads the notes instead of interrupting. At PulsePay, the on-call engineer who opened the incident often becomes the Scribe after giving the IC role to someone on the IC schedule, because they already know the first ten minutes.
+**All changes to production go through them.** This stops two engineers from doing a rollback and a failover at the same time. On payday, this would have been Mandar from 17:55.
 
-**Subject-matter experts** (specialists, such as Ninad for AKS or someone from the fraud team) join when the Tech Lead asks, and leave when they are done. **Leaders** do not join the call by default. They join the leaders' channel, where the Communications Lead posts updates every 15 minutes during a SEV1. If a leader has information or authority that the incident needs (approving a costly mitigation, calling the acquirer's CEO), they talk to the IC. For long SEV1s, PulsePay also names a **leaders' contact person**, usually Chandrakant. This person keeps leaders' questions away from the room and brings decisions that need authority.
+**Communications Lead.** Owns every message that leaves the war room: the status page, contacts with large merchants, the leaders' channel, and the support team's ready-made replies. They get facts from the IC at fixed times and put them into words that customers understand.
+
+This is Ashwini's role, with a trained deputy from the merchant success team.
+
+**Scribe.** Writes a record with times of observations, decisions, actions and owners in the incident document. The timeline is used in the postmortem, but its first job is during the incident: a person who joins late reads the notes instead of interrupting.
+
+At PulsePay, the on-call engineer who opened the incident often becomes the Scribe after giving the IC role to someone on the IC schedule, because they already know the first ten minutes.
+
+**Subject-matter experts** (specialists, such as Ninad for AKS or someone from the fraud team) join when the Tech Lead asks, and leave when they are done. **Leaders** do not join the call by default. They join the leaders' channel, where the Communications Lead posts updates every 15 minutes during a SEV1.
+
+If a leader has information or authority that the incident needs (approving a costly mitigation, calling the acquirer's CEO), they talk to the IC. For long SEV1s, PulsePay also names a **leaders' contact person**, usually Chandrakant.
+
+This person keeps leaders' questions away from the room and brings decisions that need authority.
 
 > **Aha!** The roles are about *attention*, not seniority. The IC can be junior to everyone on the call. What makes them the IC is that all their attention is on the whole incident, while everyone else looks at one part. Google's SRE book calls this "clear lines of command". The result is that an incident with fifteen people goes faster than one with thirty.
 
 **In plain English:** four people, four jobs. One decides, one fixes, one talks, one writes things down. Nobody does two at once.
 
-**The everyday comparison:** a restaurant kitchen at 20:00. The head chef calls out orders and checks plates but never cooks. The floor manager talks to the guests, so no guest walks into the kitchen to ask about their food. Where the comparison fails: a kitchen knows its menu before the evening starts. An incident creates its menu as it goes, so the IC must keep giving each theory a time limit.
+**The everyday comparison:** a restaurant kitchen at 20:00. The head chef calls out orders and checks plates but never cooks. The floor manager talks to the guests, so no guest walks into the kitchen to ask about their food.
+
+Where the comparison fails: a kitchen knows its menu before the evening starts. An incident creates its menu as it goes, so the IC must keep giving each theory a time limit.
 
 **Worked example: the same three moments, with and without roles.**
 
@@ -347,7 +381,9 @@ Minute by minute:
 
 **In plain English:** the first 15 minutes follow a script. So nobody has to think about *how to work* while they think about the problem.
 
-**The everyday comparison:** pilots practise "aviate, navigate, communicate" (fly, find your way, talk) for an engine failure, so they keep the order even when afraid. Where the comparison fails: pilots talk to the outside world last. Merchants are like passengers who cannot look out of the window. So the first status post goes out by minute 10, before anyone knows the cause.
+**The everyday comparison:** pilots practise "aviate, navigate, communicate" (fly, find your way, talk) for an engine failure, so they keep the order even when afraid. Where the comparison fails: pilots talk to the outside world last.
+
+Merchants are like passengers who cannot look out of the window. So the first status post goes out by minute 10, before anyone knows the cause.
 
 **Worked example: payday, what happened compared with a replay** (minute 0 is the 17:52 page):
 
@@ -438,7 +474,11 @@ These are the important rules, each with an example from payday:
 
 ### The status page rhythm
 
-Customers forgive outages much more easily than silence. On payday, merchants heard nothing for 50 minutes. The account managers of large merchants heard about it from their merchants first. The fix is a **cadence** (a regular rhythm). The Comms Lead posts by the clock, whether or not there is news. "We're still working on it, next update at 18:30" is a real update. It tells merchants that someone is working on it and when to check again.
+Customers forgive outages much more easily than silence. On payday, merchants heard nothing for 50 minutes. The account managers of large merchants heard about it from their merchants first.
+
+The fix is a **cadence** (a regular rhythm). The Comms Lead posts by the clock, whether or not there is news. "We're still working on it, next update at 18:30" is a real update.
+
+It tells merchants that someone is working on it and when to check again.
 
 ```mermaid
 gantt
@@ -644,7 +684,9 @@ journey
 
 The four parts of on-call health:
 
-**1. Load.** Measure it; do not guess it. The Google SRE book says operational work should take at most about half of an SRE's time, and on-call at most about a quarter. It also says that more than a couple of incidents in a 12-hour shift leaves no time to handle them well or follow up. PulsePay's targets, set by Sayali and Chandrakant:
+**1. Load.** Measure it; do not guess it. The Google SRE book says operational work should take at most about half of an SRE's time, and on-call at most about a quarter.
+
+It also says that more than a couple of incidents in a 12-hour shift leaves no time to handle them well or follow up. PulsePay's targets, set by Sayali and Chandrakant:
 
 | Measure | Target | Month 6 | Month 8 |
 |---|---|---|---|
@@ -662,7 +704,11 @@ The four parts of on-call health:
 
 The alert budget stops the 400 alerts of month 3 from coming back, one "just in case" rule at a time.
 
-**3. Schedule design and follow-the-sun.** A **follow-the-sun** schedule passes on-call between offices that are about 8 to 12 hours apart in time. So everyone is on call during their own working day, and nobody is woken at night. It is the best option if you can have it. It needs two or three real engineering offices that own the same services, share tools and runbooks, and hand over well every day. An "office" that is one contractor in a far time zone is not follow-the-sun. It is paying outside people for night shifts, with a handover problem.
+**3. Schedule design and follow-the-sun.** A **follow-the-sun** schedule passes on-call between offices that are about 8 to 12 hours apart in time. So everyone is on call during their own working day, and nobody is woken at night.
+
+It is the best option if you can have it. It needs two or three real engineering offices that own the same services, share tools and runbooks, and hand over well every day. An "office" that is one contractor in a far time zone is not follow-the-sun.
+
+It is paying outside people for night shifts, with a handover problem.
 
 PulsePay is only in the UK and EU. Its engineering offices are one hour apart, so follow-the-sun is not possible. Its answer is:
 
@@ -673,7 +719,9 @@ PulsePay is only in the UK and EU. Its engineering offices are one hour apart, s
 
 If PulsePay opens an office far enough away to own services by day, the design will change. Until then, pretending would be worse than an honest schedule with one location.
 
-PulsePay is UK and EU only. Its engineering sites are an hour apart, so follow-the-sun isn't available. Its answer is to make nights rare (the alert budget), make night pages short (runbooks and automation), share the load widely (a rota of seven, with a secondary), and compensate fairly. If PulsePay opens an engineering site far enough away to own services by day, the rota design changes; until then, pretending otherwise would be worse than the honest single-site rota.
+PulsePay is UK and EU only. Its engineering sites are an hour apart, so follow-the-sun isn't available. Its answer is to make nights rare (the alert budget), make night pages short (runbooks and automation), share the load widely (a rota of seven, with a secondary), and compensate fairly.
+
+If PulsePay opens an engineering site far enough away to own services by day, the rota design changes; until then, pretending otherwise would be worse than the honest single-site rota.
 
 **4. Pay and recovery (general).** Being on call is work, even when no alert arrives. Common fair patterns are:
 
@@ -780,7 +828,9 @@ Three principles:
 
 **In plain English:** toil is the boring operations work that grows with the business. With double the merchants, you have double the work. If you ignore it, it uses up all the team's time.
 
-**The everyday comparison:** washing dishes by hand in a restaurant that gets busier. A dishwashing machine is automation. But first ask why every pan comes back burnt: fixing the recipe removes the work. Where the comparison fails: a dishwasher cannot burn down the restaurant. Automation with access to production can, so risky tasks are automated in steps.
+**The everyday comparison:** washing dishes by hand in a restaurant that gets busier. A dishwashing machine is automation. But first ask why every pan comes back burnt: fixing the recipe removes the work.
+
+Where the comparison fails: a dishwasher cannot burn down the restaurant. Automation with access to production can, so risky tasks are automated in steps.
 
 **Worked example: checking the 42%.**
 
@@ -808,7 +858,9 @@ Three principles:
 
 A **runbook** is a written procedure for a known situation: symptoms, checks, actions, how to check it worked, and how to undo it. Automation turns the reliable parts into code. Then the person at 3 AM makes decisions instead of typing commands.
 
-Azure gives you three main building blocks. An Azure Monitor alert can start all three through an **action group** (a list of things to do when an alert fires). An action group can call an Automation runbook, a Logic App, an Azure Function or a webhook. With the **common alert schema** option, every receiver gets the same JSON format.
+Azure gives you three main building blocks. An Azure Monitor alert can start all three through an **action group** (a list of things to do when an alert fires). An action group can call an Automation runbook, a Logic App, an Azure Function or a webhook.
+
+With the **common alert schema** option, every receiver gets the same JSON format.
 
 | | Azure Automation runbooks | Logic Apps | Azure Functions |
 |---|---|---|---|
@@ -847,7 +899,9 @@ Safety limits (guardrails) that make automation safe to use under pressure:
 
 **In plain English:** runbook automation turns the reliable steps of a known procedure into code. So the person at 3 AM decides and clicks, instead of typing JSON from memory.
 
-**The everyday comparison:** a bank's printed transfer form with tick boxes, and a second signature for large amounts. Nobody can tick "acquirer-l" with a letter L. Where the comparison fails: a form cannot act by itself. Automation can, so it also needs a limit on how often it runs and a record of what it did.
+**The everyday comparison:** a bank's printed transfer form with tick boxes, and a second signature for large amounts. Nobody can tick "acquirer-l" with a letter L. Where the comparison fails: a form cannot act by itself.
+
+Automation can, so it also needs a limit on how often it runs and a record of what it did.
 
 **Worked example: payday with the automation (illustrative replay).**
 
@@ -869,7 +923,11 @@ The harm lasts about 20 minutes instead of 76, with no typing mistake and a reco
 
 ### Azure SRE Agent: an assistant for the IC, not an IC
 
-**Azure SRE Agent** became generally available in March 2026 (announced on 10 and 11 March 2026). It is billed in Azure Agent Units, and got a 30-day trial in August 2026. Some FAQ pages on Microsoft Learn may still say "preview". Trust the general availability announcement, and check the current docs for exact features, supported resources, regions and price. In short, it is an operations service that uses AI. It can investigate alerts and incidents across Azure resources. It reads metrics, logs and resource settings, summarises what it finds, and suggests (or, with permission, takes) mitigation steps.
+**Azure SRE Agent** became generally available in March 2026 (announced on 10 and 11 March 2026). It is billed in Azure Agent Units, and got a 30-day trial in August 2026. Some FAQ pages on Microsoft Learn may still say "preview".
+
+Trust the general availability announcement, and check the current docs for exact features, supported resources, regions and price. In short, it is an operations service that uses AI. It can investigate alerts and incidents across Azure resources.
+
+It reads metrics, logs and resource settings, summarises what it finds, and suggests (or, with permission, takes) mitigation steps.
 
 Used well, it is a fast junior responder that never gets tired. Used badly, it is a very sure voice on the call with access to production.
 
@@ -905,7 +963,9 @@ PulsePay's rules for the agent:
 
 **In plain English:** an AI assistant reads your Azure telemetry and settings much faster than a person and suggests what is wrong. It is good at collecting proof. It is never the person in charge.
 
-**The everyday comparison:** a fast, well-read junior doctor who can order every test and summarise the results, but needs a senior doctor's signature before surgery. Where the comparison fails: the agent knows only what it can read. So it can be very sure and still wrong about things it cannot see, such as the inside of an acquirer's systems.
+**The everyday comparison:** a fast, well-read junior doctor who can order every test and summarise the results, but needs a senior doctor's signature before surgery. Where the comparison fails: the agent knows only what it can read.
+
+So it can be very sure and still wrong about things it cannot see, such as the inside of an acquirer's systems.
 
 **Worked example: the six-week trial (illustrative).**
 
@@ -1175,7 +1235,9 @@ By score, the DLQ task goes first. The routing switch was moved ahead anyway, be
 
 The survey matters as much as the numbers. A schedule can meet every target and still make people unhappy if pages are confusing or runbooks are wrong.
 
-**Worked example: month 8 (illustrative).** Four weeks, 16 pages, 4 at night. That is 4 pages a week and 1 night page a week, and all needed action. p90 time to acknowledge was 3 minutes, toil about 28%, survey 3.9. Every row is green. So the review spends its time on the comments in the survey, where the next problem usually appears first.
+**Worked example: month 8 (illustrative).** Four weeks, 16 pages, 4 at night. That is 4 pages a week and 1 night page a week, and all needed action. p90 time to acknowledge was 3 minutes, toil about 28%, survey 3.9.
+
+Every row is green. So the review spends its time on the comments in the survey, where the next problem usually appears first.
 
 ## Azure and code implementation
 
@@ -1438,7 +1500,9 @@ PulsePay uses **Logic Apps Standard** for this. It keeps the workflow single-ten
 
 ### 5. Measuring the alert budget (KQL)
 
-Azure Resource Graph keeps a history of recent alerts. So the Monday handover can count pages per rule without another tool. Resource Graph supports only part of KQL and keeps alerts for a limited time (check the current docs for both). If a function is not supported, send alert events to the workspace and run the same logic there.
+Azure Resource Graph keeps a history of recent alerts. So the Monday handover can count pages per rule without another tool. Resource Graph supports only part of KQL and keeps alerts for a limited time (check the current docs for both).
+
+If a function is not supported, send alert events to the workspace and run the same logic there.
 
 ```kusto
 alertsmanagementresources
@@ -1487,7 +1551,9 @@ The exact setup steps, permissions and price of Azure SRE Agent change faster th
 
 These short stories show how incident handling and automation can go wrong. Read the lesson after each one.
 
-Supplier problems like the payday one are not unusual. In June 2018, a hardware failure in one of Visa's European data centres made card payments fail across Europe for hours. Visa later explained this in a letter to the Treasury Committee of the UK House of Commons. Every payments company one day finds that another company's outage becomes its own. The difference is how calmly they respond.
+Supplier problems like the payday one are not unusual. In June 2018, a hardware failure in one of Visa's European data centres made card payments fail across Europe for hours. Visa later explained this in a letter to the Treasury Committee of the UK House of Commons.
+
+Every payments company one day finds that another company's outage becomes its own. The difference is how calmly they respond.
 
 > **War story:** *The IC who took the keyboard.* At an earlier company, an experienced IC saw a query that she knew was wrong. She took over the investigation "just for a minute". For the next 25 minutes nobody watched the time, nobody updated the status page, and two engineers made changes that conflicted. **Lesson:** if the IC must do hands-on work, they first hand over command out loud. Otherwise the IC's job is to ask "who's checking that?", not to check it.
 
@@ -1501,7 +1567,9 @@ Practise describing what you would do, in order. Then compare with the model ans
 
 **Q1. You're paged for a SEV1 and you're the most experienced engineer on the bridge. Do you debug or take command?**
 
-Whichever role is not covered, but never both. If nobody has taken command, I take it and say so. I name a Tech Lead, Comms Lead and Scribe, and set the goal and the update rhythm. Then my value is coordination: putting time limits on theories, protecting the people working, approving mitigations and keeping updates on time.
+Whichever role is not covered, but never both. If nobody has taken command, I take it and say so. I name a Tech Lead, Comms Lead and Scribe, and set the goal and the update rhythm.
+
+Then my value is coordination: putting time limits on theories, protecting the people working, approving mitigations and keeping updates on time.
 
 If my technical knowledge is essential, it is better to give the IC role to someone else from the IC schedule and act as Tech Lead. The failure to avoid is an IC who debugs: nobody watches the whole incident, updates stop and changes conflict.
 
@@ -1520,13 +1588,17 @@ For each level, give the roles, who is paged, when and how often the status page
 
 Toil is operations work that is manual, repetitive, automatable, reactive, without lasting value, and that grows in line with the service. I would keep a two-week toil log, sort it into categories and calculate toil as a share of team hours. I would aim well below the 50% maximum that Google's SRE book suggests.
 
-To choose priorities, I score how often × how long × risk of mistakes, against the effort to automate safely. Then I remove work before I automate it (fix the leak, do not automate the restart). I automate read-only and frequent tasks first. I take risky operations through steps: runbook, script, approved automation, then fully automatic with safety limits.
+To choose priorities, I score how often × how long × risk of mistakes, against the effort to automate safely. Then I remove work before I automate it (fix the leak, do not automate the restart).
+
+I automate read-only and frequent tasks first. I take risky operations through steps: runbook, script, approved automation, then fully automatic with safety limits.
 
 **Q4. How would you introduce an AI operations agent such as Azure SRE Agent without adding risk?**
 
 As a helper in the incident process, not a member with authority. It starts with a small area and read-only permissions. It gives its findings to the Scribe with links to the proof. Any change to production goes through the same approved and recorded runbooks that people use, and the IC approves it.
 
-I would try it on less serious incidents and GameDays first. I would measure how often its first theory was right, how often it was very sure but wrong, and how much time it saved. I would also track its cost. And I would check the current documentation, because the features and price of these services change quickly.
+I would try it on less serious incidents and GameDays first. I would measure how often its first theory was right, how often it was very sure but wrong, and how much time it saved.
+
+I would also track its cost. And I would check the current documentation, because the features and price of these services change quickly.
 
 ## Check your understanding
 

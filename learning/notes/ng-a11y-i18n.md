@@ -48,7 +48,9 @@ Three problems arrive before launch: an accessibility check, new languages and t
 
 ### Monday, six weeks before the EU launch
 
-Monday, 09:38. Riya has the video call open on the big screen. The coffee is still too hot to drink. Naina is telling the room that this call is "just a formality before Europe". Nobody in the room has ever watched a blind person try to buy something from QuickCart. In forty minutes, everyone will have.
+Monday, 09:38. Riya has the video call open on the big screen. The coffee is still too hot to drink.
+
+Naina is telling the room that this call is "just a formality before Europe". Nobody in the room has ever watched a blind person try to buy something from QuickCart. In forty minutes, everyone will have.
 
 It is year 3. QuickCart's shop launches in Germany and France in six weeks, and in Japan two months later. The European Accessibility Act has applied to online shops in the EU since 28 June 2025. So Naina Oberoi books an outside accessibility audit (check) before a single euro changes hands.
 
@@ -230,7 +232,9 @@ The `<div>` *looks* like a button. To the accessibility tree it is just text tha
 
 **ARIA** (Accessible Rich Internet Applications) is a set of attributes such as `role`, `aria-expanded` and `aria-label`. They change the accessibility tree by hand. It is a promise: if you write `role="button"`, you must add focus, Enter, Space and a name yourself. ARIA changes what the tree *says*. It never adds behaviour.
 
-The W3C's *Using ARIA* note starts with **the first rule of ARIA**. If a plain HTML element already has the meaning and behaviour you need, use it. Do not change another element with ARIA. The Authoring Practices say it directly: no ARIA is better than bad ARIA, because wrong ARIA lies to the user. The other rules, in plain words:
+The W3C's *Using ARIA* note starts with **the first rule of ARIA**. If a plain HTML element already has the meaning and behaviour you need, use it. Do not change another element with ARIA.
+
+The Authoring Practices say it directly: no ARIA is better than bad ARIA, because wrong ARIA lies to the user. The other rules, in plain words:
 
 - do not change the meaning of plain elements without need;
 - every interactive ARIA control must work with a keyboard;
@@ -746,7 +750,9 @@ QuickCart uses `@angular/localize` for the shop, where search matters. It is tes
 
 **Text gets longer.** Roughly, German and French screen text is often a fifth to a third longer than English. Short labels can double ("Cart" becomes "Warenkorb"). Use `min-inline-size` and not fixed widths. Let text wrap, and use `hyphens: auto`, which only works when the `lang` attribute is right.
 
-**A worked example: pseudo-localisation** (a fake test language). Before any German arrived, Riya added a fake locale. It puts brackets around every message, uses accented look-alike letters and makes it a third longer: "Add to cart" becomes "[Àđđ ţö çåŕţ ·····]". One afternoon with it found 31 cut-off buttons and 9 unmarked strings, which stayed in plain English.
+**A worked example: pseudo-localisation** (a fake test language). Before any German arrived, Riya added a fake locale. It puts brackets around every message, uses accented look-alike letters and makes it a third longer: "Add to cart" becomes "[Àđđ ţö çåŕţ ·····]".
+
+One afternoon with it found 31 cut-off buttons and 9 unmarked strings, which stayed in plain English.
 
 **Writing systems differ.** Japanese needs its own font list (switch it with `:lang(ja)`) and looks wrong in fake italics. It is typed through an **input method editor** (IME). While the IME is building characters, Enter means "confirm these characters", not "submit". Any code that acts on Enter must check `event.isComposing` first.
 
@@ -1061,7 +1067,9 @@ No `changeDetection` line is needed. OnPush is the default in v22, and all state
 </ul>
 ```
 
-The `(mousedown)` handler stops the text box losing focus when a mouse user clicks an option. So `(blur)` does not close the list before the click arrives. Option IDs come from each option's value. So "France" keeps the same ID however the list is filtered. The screen reader sees `aria-activedescendant` change whenever the active country changes.
+The `(mousedown)` handler stops the text box losing focus when a mouse user clicks an option. So `(blur)` does not close the list before the click arrives. Option IDs come from each option's value.
+
+So "France" keeps the same ID however the list is filtered. The screen reader sees `aria-activedescendant` change whenever the active country changes.
 
 **src/app/ui/combobox/combobox.scss**
 
@@ -1441,7 +1449,9 @@ html { scroll-padding-block-end: 4rem; }
 }
 ```
 
-QuickCart Admin uses Angular Material. Its theme creates system tokens as CSS variables. Admin's theme points the main ones (primary, on-primary, error) at QuickCart's semantic tokens. So Material and the shared library always agree. Material's mixin and token names differ by version, so follow the Angular Material theming guide for the exact syntax. A stylelint rule such as `color-no-hex` on component styles (token files excepted) stops an eighteenth blue from ever being merged.
+QuickCart Admin uses Angular Material. Its theme creates system tokens as CSS variables. Admin's theme points the main ones (primary, on-primary, error) at QuickCart's semantic tokens.
+
+So Material and the shared library always agree. Material's mixin and token names differ by version, so follow the Angular Material theming guide for the exact syntax. A stylelint rule such as `color-no-hex` on component styles (token files excepted) stops an eighteenth blue from ever being merged.
 
 ### 7. Marking text for translation
 
@@ -1475,7 +1485,9 @@ QuickCart Admin uses Angular Material. Its theme creates system tokens as CSS va
 </article>
 ```
 
-An `i18n` value has three optional parts: a **meaning** before `|`, a **description** after it, and a **custom ID** after `@@`. Descriptions give translators context. Custom IDs keep translations linked when someone fixes a typing mistake in the English. Without them, the ID is a code made from the text, and every edit loses the translation.
+An `i18n` value has three optional parts: a **meaning** before `|`, a **description** after it, and a **custom ID** after `@@`. Descriptions give translators context. Custom IDs keep translations linked when someone fixes a typing mistake in the English.
+
+Without them, the ID is a code made from the text, and every edit loses the translation.
 
 **src/app/core/zoned-date-pipe.ts**
 

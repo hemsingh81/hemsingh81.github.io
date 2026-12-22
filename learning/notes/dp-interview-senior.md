@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the Design Patterns interview bank: **Q19–Q40, the senior level**. Junior questions ask "what is it?". Senior questions ask "where does it break, what does it cost, and what do you combine it with?" Every question uses a real NexusCommerce crisis from [the story](#dp-story). Every follow-up pushes on a **pattern boundary** (limit): the exact point where a pattern stops helping and starts hurting.
+This is part 2 of the Design Patterns interview bank: **Q19–Q40, the senior level**. Junior questions ask "what is it?". Senior questions ask "where does it break, what does it cost, and what do you combine it with?" Every question uses a real NexusCommerce crisis from [the story](#dp-story).
+
+Every follow-up pushes on a **pattern boundary** (limit): the exact point where a pattern stops helping and starts hurting.
 
 > **Aha!** Senior interviewers do not reward the most patterns. They reward the person who says "that's the wrong pattern here, because…" and is right.
 
@@ -117,7 +119,9 @@ NexusCommerce ended with a **mix**. Checkout *inside* the Orders area is orchest
 
 **Interviewer follow-up:** *In a choreographed saga, who owns the timeout when Inventory never answers?*
 
-**Answer:** Nobody, unless you design it. There are two options. Each participant protects its own resources with a lease (Credit's hold expires after 30 minutes through a scheduled Service Bus message). Or you add a "saga monitor" that looks for unfinished flows, and then you have half-built an orchestrator. Leases are good defensive design even with an orchestrator.
+**Answer:** Nobody, unless you design it. There are two options. Each participant protects its own resources with a lease (Credit's hold expires after 30 minutes through a scheduled Service Bus message).
+
+Or you add a "saga monitor" that looks for unfinished flows, and then you have half-built an orchestrator. Leases are good defensive design even with an orchestrator.
 
 **Interviewer follow-up:** *You deploy a new checkout orchestration while 3,000 instances are in flight. What breaks?*
 
@@ -191,7 +195,9 @@ The key move is splitting PayRail into **authorise** (can be undone by voiding i
 
 **Interviewer follow-up:** *What if a "retriable" step fails permanently anyway?*
 
-**Answer:** Then it was put in the wrong group, but this happens in production. Put the saga in a "needs attention" state and raise an alert. Let a person, or a separate business process, decide: another carrier, or a cancel-and-refund flow run as a *new* saga. Do not let the orchestrator invent a refund it was never designed to make.
+**Answer:** Then it was put in the wrong group, but this happens in production. Put the saga in a "needs attention" state and raise an alert. Let a person, or a separate business process, decide: another carrier, or a cancel-and-refund flow run as a *new* saga.
+
+Do not let the orchestrator invent a refund it was never designed to make.
 
 **Interviewer follow-up:** *Card authorisations expire. How does that affect step order?*
 
@@ -262,7 +268,9 @@ The fixes, matched to each problem:
 
 **Interviewer follow-up:** *Can semantic locks deadlock or leak?*
 
-**Answer:** They do not block inside the database, but they can **leak**: a saga crashes and order 1042 stays Pending for ever. Every Pending state needs a timeout and a cleanup job. A logical deadlock is possible if two sagas wait for each other's pending records. Take the locks in the same order, or fail fast and do not wait.
+**Answer:** They do not block inside the database, but they can **leak**: a saga crashes and order 1042 stays Pending for ever. Every Pending state needs a timeout and a cleanup job. A logical deadlock is possible if two sagas wait for each other's pending records.
+
+Take the locks in the same order, or fail fast and do not wait.
 
 **Interviewer follow-up:** *When would you abandon the saga and use a real transaction?*
 
@@ -274,7 +282,9 @@ The fixes, matched to each problem:
 
 > **The idea:** A service often has to save data and send a message. These are two separate writes, and one can fail. The outbox saves the message together with the data, then sends it later.
 
-**Short answer:** Every saga participant that updates its database **and** sends a message (an event, a reply or the next command) has two writes. The outbox turns this into one local transaction. An inbox makes the receiver safe to repeat. An orchestrator like Durable Functions saves *its own* state, but an activity's effect is not saved together with the orchestrator's history. So activities must be safe to repeat too. Compensations and replies need the outbox just as much as forward steps.
+**Short answer:** Every saga participant that updates its database **and** sends a message (an event, a reply or the next command) has two writes. The outbox turns this into one local transaction. An inbox makes the receiver safe to repeat.
+
+An orchestrator like Durable Functions saves *its own* state, but an activity's effect is not saved together with the orchestrator's history. So activities must be safe to repeat too. Compensations and replies need the outbox just as much as forward steps.
 
 **Full answer:**
 
@@ -334,7 +344,9 @@ These things can still go wrong, even with an outbox:
 
 > **The idea:** A read model is a copy shaped for one kind of question. It is updated after the write, so it can be behind for a moment. The screen should be honest about that.
 
-**Short answer:** Design one read model for each query need, shaped and keyed exactly as it is read. Build it with projectors (the code that fills it) that are safe to repeat and track the source version. Make it rebuildable from zero. Measure the delay of the projection as a main metric. On the screen, never pretend there is no delay:
+**Short answer:** Design one read model for each query need, shaped and keyed exactly as it is read. Build it with projectors (the code that fills it) that are safe to repeat and track the source version.
+
+Make it rebuildable from zero. Measure the delay of the projection as a main metric. On the screen, never pretend there is no delay:
 
 - return the result of the command;
 - let users see their own writes with a version token;
@@ -382,7 +394,9 @@ If the projection does not catch up while the request waits, the read API return
 
 **Interviewer follow-up:** *During a promotion the projection falls 10 minutes behind. What breaks, and what do you do?*
 
-**Answer:** Lists look wrong, support tickets arrive, and users act on old data (cancelling an order that already shipped). The write side must reject this cleanly. Short term: add more projectors (more partitions and consumers, KEDA on queue length), write in batches, and pause less important projections. Long term: load-test projectors at promotion volume, because capacity plans usually forget them.
+**Answer:** Lists look wrong, support tickets arrive, and users act on old data (cancelling an order that already shipped). The write side must reject this cleanly. Short term: add more projectors (more partitions and consumers, KEDA on queue length), write in batches, and pause less important projections.
+
+Long term: load-test projectors at promotion volume, because capacity plans usually forget them.
 
 **Interviewer follow-up:** *How do you change a read model's schema without downtime?*
 
@@ -467,7 +481,9 @@ private static CreditLimitChanged ToV2(CreditLimitChangedV1 v1) =>
 
 > **The idea:** All four keep data close to hand in another form. Compare them by asking what each holds, what it is for and whether you can rebuild it.
 
-**Short answer:** A **materialized view** is a copy of data from one or more sources, calculated in advance and shaped for a query. It is updated when the sources change, and can be fully rebuilt from them. A CQRS read model is often built as a materialized view, but you can use materialized views without CQRS. An **index table** is a small materialized view for looking up by another key. A **cache** is a copy in the *same* shape, filled only when needed and removable. It is not a designed projection.
+**Short answer:** A **materialized view** is a copy of data from one or more sources, calculated in advance and shaped for a query. It is updated when the sources change, and can be fully rebuilt from them.
+
+A CQRS read model is often built as a materialized view, but you can use materialized views without CQRS. An **index table** is a small materialized view for looking up by another key. A **cache** is a copy in the *same* shape, filled only when needed and removable. It is not a designed projection.
 
 **Full answer:**
 
@@ -502,11 +518,15 @@ Totals are where materialized views cause trouble: "add 12 to Tuesday's total" c
 
 **Interviewer follow-up:** *A product is renamed. The view stored the old name in 2 million rows. Now what?*
 
-**Answer:** First, ask Lavanya a business question: should old rows show the name *at the time of sale* (invoices usually do) or the *current* name (dashboards usually do)? For current names, do not copy the name at all. Store the product ID and find the name at query time from a small reference cache. Updating 2 million rows on every rename is the trap.
+**Answer:** First, ask Lavanya a business question: should old rows show the name *at the time of sale* (invoices usually do) or the *current* name (dashboards usually do)? For current names, do not copy the name at all.
+
+Store the product ID and find the name at query time from a small reference cache. Updating 2 million rows on every rename is the trap.
 
 **Interviewer follow-up:** *When would you use Azure SQL indexed views instead of a projector?*
 
-**Answer:** When the source and view are in the same SQL database and the view must be **transactionally consistent** (always matches). SQL Server updates indexed views on every write. The price is slower writes and strict rules about what the view may contain. Across stores or business areas, a projector that runs in the background is the only choice.
+**Answer:** When the source and view are in the same SQL database and the view must be **transactionally consistent** (always matches). SQL Server updates indexed views on every write. The price is slower writes and strict rules about what the view may contain.
+
+Across stores or business areas, a projector that runs in the background is the only choice.
 
 ---
 
@@ -516,11 +536,15 @@ Totals are where materialized views cause trouble: "add 12 to Tuesday's total" c
 
 > **The idea:** A shard key decides which partition holds each item. A good key spreads the load and keeps common queries in one place. A **hot partition** is one that gets much more traffic than the others.
 
-**Short answer:** Choose a key with **many different values** (high cardinality) that spreads storage and load evenly, **and** keeps your most common queries and transactions inside one partition. No key serves every way of reading. For the other ways, keep copies of the data partitioned differently (index tables, materialized views). For hot partitions (one partition with too much load): find them per partition. Then use hierarchical keys (keys in levels), spread writes with added suffixes, or give the very large tenant its own space.
+**Short answer:** Choose a key with **many different values** (high cardinality) that spreads storage and load evenly, **and** keeps your most common queries and transactions inside one partition. No key serves every way of reading.
+
+For the other ways, keep copies of the data partitioned differently (index tables, materialized views). For hot partitions (one partition with too much load): find them per partition. Then use hierarchical keys (keys in levels), spread writes with added suffixes, or give the very large tenant its own space.
 
 **Full answer:**
 
-Year 2: NexusCommerce's Cosmos DB `orders` container was partitioned by `buyerId`. "My orders" for a buyer was a cheap query on one partition. But "all orders for supplier Prerna" had to ask **every** partition, and the RU bill jumped. Meanwhile Trisha's chain, the biggest buyer, made one logical partition hot during promotions. It was getting close to the storage limit for one logical partition (check the current limit).
+Year 2: NexusCommerce's Cosmos DB `orders` container was partitioned by `buyerId`. "My orders" for a buyer was a cheap query on one partition. But "all orders for supplier Prerna" had to ask **every** partition, and the RU bill jumped.
+
+Meanwhile Trisha's chain, the biggest buyer, made one logical partition hot during promotions. It was getting close to the storage limit for one logical partition (check the current limit).
 
 ```mermaid
 quadrantChart
@@ -560,7 +584,9 @@ What NexusCommerce did:
 
 **Interviewer follow-up:** *You added a synthetic suffix, `buyerId-0` to `buyerId-9`. What did you break?*
 
-**Answer:** Point reads (reading one item by its ID) need to know the suffix. So calculate it the same way every time (a hash of the order ID), not at random. "All orders for a buyer" now asks 10 partitions. And transactional batches shrink to one suffix. Keep N small, and add suffixes only to the keys that are really hot.
+**Answer:** Point reads (reading one item by its ID) need to know the suffix. So calculate it the same way every time (a hash of the order ID), not at random. "All orders for a buyer" now asks 10 partitions.
+
+And transactional batches shrink to one suffix. Keep N small, and add suffixes only to the keys that are really hot.
 
 ---
 
@@ -616,11 +642,15 @@ sequenceDiagram
 
 **Interviewer follow-up:** *Why not write the index entry synchronously in the same request?*
 
-**Answer:** Because it is in a different partition, so it is a second write that cannot share a transaction with the first. A crash between the two still leaves them different. Writing both at once gives less delay, but not all-or-nothing. The change feed gives "main record first, and the index is guaranteed later". Both need reconciliation.
+**Answer:** Because it is in a different partition, so it is a second write that cannot share a transaction with the first. A crash between the two still leaves them different. Writing both at once gives less delay, but not all-or-nothing.
+
+The change feed gives "main record first, and the index is guaranteed later". Both need reconciliation.
 
 **Interviewer follow-up:** *Cosmos DB indexes every property by default. Why build an index table at all?*
 
-**Answer:** Cosmos DB indexes properties *inside* each physical partition. A query on a property that is not the partition key still asks every physical partition. The value of the index table is a *different partition key*, which turns the lookup into one point read. On a small container with few physical partitions, asking all of them may be cheap enough. Measure the RU cost before you build one.
+**Answer:** Cosmos DB indexes properties *inside* each physical partition. A query on a property that is not the partition key still asks every physical partition. The value of the index table is a *different partition key*, which turns the lookup into one point read.
+
+On a small container with few physical partitions, asking all of them may be cheap enough. Measure the RU cost before you build one.
 
 ---
 
@@ -684,7 +714,9 @@ az storage blob upload --account-name nexusstatic --container-name '$web' --file
 
 **Interviewer follow-up:** *Contract price lists are per buyer. Can they use static hosting?*
 
-**Answer:** No, that is the limit of the pattern. They are confidential. So they live in a private container and are sent with a short-lived user delegation SAS (the valet key) or through a signed-in endpoint. If that route is ever cached at the edge, the cache key must never let one buyer's document go to another. The safest choice is no edge caching at all.
+**Answer:** No, that is the limit of the pattern. They are confidential. So they live in a private container and are sent with a short-lived user delegation SAS (the valet key) or through a signed-in endpoint.
+
+If that route is ever cached at the edge, the cache key must never let one buyer's document go to another. The safest choice is no edge caching at all.
 
 
 ---
@@ -878,7 +910,9 @@ internal static class StatusTranslator
 }
 ```
 
-**Where it lives:** inside the Invoicing service when that is the only consumer. It becomes its own service when several areas need LedgerPro, the protocol needs a special runtime, or it needs its own scaling and caching. Microsoft's catalogue says honestly that a separate ACL adds delay and is one more thing to scale and run.
+**Where it lives:** inside the Invoicing service when that is the only consumer. It becomes its own service when several areas need LedgerPro, the protocol needs a special runtime, or it needs its own scaling and caching.
+
+Microsoft's catalogue says honestly that a separate ACL adds delay and is one more thing to scale and run.
 
 > 🔗 **Deep dive:** The full design is in [Chapter 6 · Strangler fig, branch by abstraction and anti-corruption layer](#dp-strangler-acl).
 
@@ -906,7 +940,9 @@ internal static class StatusTranslator
 
 > **The idea:** One screen may need data from several services, and any of them can fail. Decide first which parts the screen can't live without.
 
-**Short answer:** Mark each downstream call as **required** or **optional**. Run them in parallel under one overall deadline, with a timeout for each call. If a required part fails, fail the response. If an optional part fails, return a well-formed response that clearly marks what is missing (and maybe a cached fallback). Never combine *writes*. Never cache a partial response as if it were complete.
+**Short answer:** Mark each downstream call as **required** or **optional**. Run them in parallel under one overall deadline, with a timeout for each call. If a required part fails, fail the response.
+
+If an optional part fails, return a well-formed response that clearly marks what is missing (and maybe a cached fallback). Never combine *writes*. Never cache a partial response as if it were complete.
 
 **Full answer:**
 
@@ -980,7 +1016,9 @@ static async Task<T?> Optional<T>(Func<Task<T>> call) where T : class
 
 **Interviewer follow-up:** *Five calls each have a p99 of 300 ms. What's the screen's p99?*
 
-**Answer:** Worse than 300 ms. The chance that at least one of five calls lands in its slowest 1% is about 1 − 0.99⁵, about 5%. So the screen's p95 is about the p99 of each call. Reduce it with tight timeouts on optional parts, caching, and hedged requests (send a second copy if the first is slow) for safe-to-repeat reads ([System Design · Ch 8 · Rate limiting and fault tolerance — Hedged requests: taming tail latency](#sd-resilience/h-hedged-requests-taming-tail-latency)).
+**Answer:** Worse than 300 ms. The chance that at least one of five calls lands in its slowest 1% is about 1 − 0.99⁵, about 5%. So the screen's p95 is about the p99 of each call.
+
+Reduce it with tight timeouts on optional parts, caching, and hedged requests (send a second copy if the first is slow) for safe-to-repeat reads ([System Design · Ch 8 · Rate limiting and fault tolerance — Hedged requests: taming tail latency](#sd-resilience/h-hedged-requests-taming-tail-latency)).
 
 ---
 
@@ -1044,7 +1082,9 @@ Check the APIM policy reference for the exact expression syntax and for which ti
 
 **Interviewer follow-up:** *If APIM validates the JWT, why validate it again in the service?*
 
-**Answer:** Defence in depth (several layers). A wrong route setting, an internal caller that goes around the gateway, or a later policy change should not open the data. The check is cheap with cached signing keys. Whatever you decide about checking again, the service *must* check permission on the data itself, because the gateway cannot know who owns order 1042.
+**Answer:** Defence in depth (several layers). A wrong route setting, an internal caller that goes around the gateway, or a later policy change should not open the data. The check is cheap with cached signing keys.
+
+Whatever you decide about checking again, the service *must* check permission on the data itself, because the gateway cannot know who owns order 1042.
 
 **Interviewer follow-up:** *Rate limiting in APIM or in the service?*
 
@@ -1058,7 +1098,9 @@ Check the APIM policy reference for the exact expression syntax and for which ti
 
 > **The idea:** Both are helpers that run beside your app. One word describes where the helper is deployed. The other describes what job it does: handling outgoing calls.
 
-**Short answer:** A **sidecar** is a deployment pattern: a helper process placed next to the app. It lives and dies with the app on the same host, and adds abilities (monitoring, settings, mTLS, Dapr). An **ambassador** is a role: a separate proxy (go-between) that handles the app's **outgoing** calls to a remote service (retries, circuit breaking, TLS, routing, protocol translation). An ambassador is often deployed as a sidecar, but most sidecars are not ambassadors.
+**Short answer:** A **sidecar** is a deployment pattern: a helper process placed next to the app. It lives and dies with the app on the same host, and adds abilities (monitoring, settings, mTLS, Dapr). An **ambassador** is a role: a separate proxy (go-between) that handles the app's **outgoing** calls to a remote service (retries, circuit breaking, TLS, routing, protocol translation).
+
+An ambassador is often deployed as a sidecar, but most sidecars are not ambassadors.
 
 **Full answer:**
 
@@ -1099,7 +1141,9 @@ flowchart LR
 
 **Interviewer follow-up:** *When is a shared ambassador service better than one per replica?*
 
-**Answer:** When the remote side has a global limit. LedgerPro allows only a few sessions at the same time. An ambassador per replica multiplies the sessions every time you scale out. A small shared group of ambassadors enforces one total limit (a bulkhead) and reuses sessions. The cost is a network step and one more service to run.
+**Answer:** When the remote side has a global limit. LedgerPro allows only a few sessions at the same time. An ambassador per replica multiplies the sessions every time you scale out.
+
+A small shared group of ambassadors enforces one total limit (a bulkhead) and reuses sessions. The cost is a network step and one more service to run.
 
 ---
 
@@ -1107,7 +1151,9 @@ flowchart LR
 
 > **The idea:** Dapr gives your services ready-made building blocks through a local helper. On Container Apps, Azure runs it for you. That saves work but limits your control.
 
-**Short answer:** Dapr gives services in many languages the same building blocks through local HTTP or gRPC: service calls with mTLS, pub/sub, state, bindings and secrets. Resiliency rules are settings, and you can swap components without changing code. On Container Apps it is **managed**: Azure upgrades the Dapr version and you cannot fix (pin) it. Only **GA (fully released) Tier 1 and Tier 2 components** are supported. You also accept abstractions that offer only what all products share, an extra network step and one more runtime to learn.
+**Short answer:** Dapr gives services in many languages the same building blocks through local HTTP or gRPC: service calls with mTLS, pub/sub, state, bindings and secrets. Resiliency rules are settings, and you can swap components without changing code.
+
+On Container Apps it is **managed**: Azure upgrades the Dapr version and you cannot fix (pin) it. Only **GA (fully released) Tier 1 and Tier 2 components** are supported. You also accept abstractions that offer only what all products share, an extra network step and one more runtime to learn.
 
 **Full answer:**
 
@@ -1154,7 +1200,9 @@ scopes:
 
 **Interviewer follow-up:** *Azure upgraded Dapr overnight and a component behaves differently. How do you defend against that?*
 
-**Answer:** You cannot fix the runtime version on Container Apps, so detect problems instead: contract tests that run all the time on every building block you use, alerts on Dapr error metrics, and reading the release notes. If fixing the version is a must, run Dapr yourself on AKS. See [Messaging · Ch 9 — The upgrade that touched everything](#messaging-dapr-keda/h-the-upgrade-that-touched-everything).
+**Answer:** You cannot fix the runtime version on Container Apps, so detect problems instead: contract tests that run all the time on every building block you use, alerts on Dapr error metrics, and reading the release notes.
+
+If fixing the version is a must, run Dapr yourself on AKS. See [Messaging · Ch 9 — The upgrade that touched everything](#messaging-dapr-keda/h-the-upgrade-that-touched-everything).
 
 
 ---
@@ -1165,7 +1213,9 @@ scopes:
 
 > **The idea:** Resilience steps wrap around each other, so their order changes the behaviour. A **retry budget** limits how much extra traffic retries can add.
 
-**Short answer:** Polly v8 runs strategies in the order you add them, and the first one added is the **outermost**. A good order is: concurrency or rate limiter → **total timeout** → **retry** → **circuit breaker** → **attempt timeout**. This is also the order of the standard resilience handler. A **retry budget** limits retries to a small share of normal traffic (say 10% extra). So during an outage, retries cannot multiply the load on a dependency that is already struggling.
+**Short answer:** Polly v8 runs strategies in the order you add them, and the first one added is the **outermost**. A good order is: concurrency or rate limiter → **total timeout** → **retry** → **circuit breaker** → **attempt timeout**.
+
+This is also the order of the standard resilience handler. A **retry budget** limits retries to a small share of normal traffic (say 10% extra). So during an outage, retries cannot multiply the load on a dependency that is already struggling.
 
 **Full answer:**
 
@@ -1288,7 +1338,9 @@ The same idea works at larger sizes. Supplier reports run in their own Container
 
 > **The idea:** A long job should not keep the caller waiting. The API accepts it, gives back a status address, and the caller checks that address later.
 
-**Short answer:** The client sends a POST for a job. The API starts an orchestration and returns **202 Accepted**, with a `Location` header that points to a status endpoint, and a `Retry-After` hint. The client keeps asking (polls). When the job is done, the status endpoint returns the result, or a **303 See Other** that points to it. Durable Functions has this HTTP API built in. The tricky cases are:
+**Short answer:** The client sends a POST for a job. The API starts an orchestration and returns **202 Accepted**, with a `Location` header that points to a status endpoint, and a `Retry-After` hint. The client keeps asking (polls).
+
+When the job is done, the status endpoint returns the result, or a **303 See Other** that points to it. Durable Functions has this HTTP API built in. The tricky cases are:
 
 - submitting the same job twice;
 - never showing the management URLs;
@@ -1356,7 +1408,9 @@ The status endpoint is your own function. It checks that the caller owns the job
 
 **Interviewer follow-up:** *Two identical POSTs arrive at the same moment. What happens?*
 
-**Answer:** Both may see "no instance" and try to create the same deterministic ID (an ID built from the request, so it is always the same). What happens next depends on how the backend treats an instance ID that exists (check the reuse and dedupe options in the docs). Either way, the fixed ID means both callers get the same `Location`, and the orchestration's activities are safe to repeat.
+**Answer:** Both may see "no instance" and try to create the same deterministic ID (an ID built from the request, so it is always the same). What happens next depends on how the backend treats an instance ID that exists (check the reuse and dedupe options in the docs).
+
+Either way, the fixed ID means both callers get the same `Location`, and the orchestration's activities are safe to repeat.
 
 ---
 
@@ -1482,7 +1536,9 @@ app.UseAzureAppConfiguration();
 
 **Interviewer follow-up:** *A flag flips while 500 checkout sagas are in flight. What happens?*
 
-**Answer:** Steps that check the flag at different times disagree: step 2 uses the old payment flow and step 4 the new one. Check the flag once at the start and store the decision in the saga's state. In Durable Functions you must do this anyway: reading a flag inside an orchestrator gives results that can change on replay. So read it in an activity or pass it in as input.
+**Answer:** Steps that check the flag at different times disagree: step 2 uses the old payment flow and step 4 the new one. Check the flag once at the start and store the decision in the saga's state.
+
+In Durable Functions you must do this anyway: reading a flag inside an orchestrator gives results that can change on replay. So read it in an activity or pass it in as input.
 
 **Interviewer follow-up:** *Should a flag ever switch off a security control?*
 

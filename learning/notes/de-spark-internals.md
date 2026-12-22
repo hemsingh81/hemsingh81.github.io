@@ -85,9 +85,15 @@ This story follows one task that ran far longer than all the others. It shows ho
 
 ### Month 3, Wednesday 03:10: task 87 of 100
 
-It is 07:04 on a Wednesday. Your phone lights up on the kitchen table. Shubhangi Nerurkar has sent a screenshot of the dashboard for senior managers. The date in its corner says **yesterday**. Under it are four words: "Is this real? Board's at nine." You open the job page on your phone while eating toast. There is a red run that started before three and failed at 06:20. This is what happened while you slept.
+It is 07:04 on a Wednesday. Your phone lights up on the kitchen table. Shubhangi Nerurkar has sent a screenshot of the dashboard for senior managers.
 
-By month 3, loading is calm. The metadata-driven framework from Chapter 3 loads every table on time. The order history in `omni.bronze.orders_raw` has grown to **5 TB** of Delta. The job that turns it into `gold.fact_sales` is `daily_orders_enrichment`, a PySpark notebook. **Dinesh Lokhande** moved it from the old reporting scripts. It worked well for two years, when the data was a tenth of the size.
+The date in its corner says **yesterday**. Under it are four words: "Is this real? Board's at nine." You open the job page on your phone while eating toast.
+
+There is a red run that started before three and failed at 06:20. This is what happened while you slept.
+
+By month 3, loading is calm. The metadata-driven framework from Chapter 3 loads every table on time. The order history in `omni.bronze.orders_raw` has grown to **5 TB** of Delta.
+
+The job that turns it into `gold.fact_sales` is `daily_orders_enrichment`, a PySpark notebook. **Dinesh Lokhande** moved it from the old reporting scripts. It worked well for two years, when the data was a tenth of the size.
 
 At 03:10 on Wednesday, the job's main stage starts 100 tasks. **Ninety-nine finish in about two minutes.** One, task 87, keeps running. At 03:40 it is still running. At 03:55 the executor running it dies:
 
@@ -155,7 +161,9 @@ Spark 3.2 and later turn on **Adaptive Query Execution** by default. AQE has a s
 1. **AQE was off.** The notebook began with `spark.conf.set("spark.sql.adaptive.enabled", "false")`. Someone copied this years ago from a forum answer about an old Spark 2 problem. Nobody remembered why it was there.
 2. **The number of shuffle partitions was fixed at 100.** This also came from the old notebook. It was chosen for a table a tenth of today's size.
 
-`silver.dim_store` is the store table that keeps history (SCD2). It is about 40 MB because it holds map shapes of the stores and the history of opening hours. That is over the 10 MB broadcast limit. So Spark chose a **sort-merge join** (sort both sides, then match them). It shuffled 5 TB of orders by `store_id` and sent 38% of them to task 87.
+`silver.dim_store` is the store table that keeps history (SCD2). It is about 40 MB because it holds map shapes of the stores and the history of opening hours. That is over the 10 MB broadcast limit.
+
+So Spark chose a **sort-merge join** (sort both sides, then match them). It shuffled 5 TB of orders by `store_id` and sent 38% of them to task 87.
 
 ### Thursday: the other two killers
 
@@ -190,7 +198,9 @@ timeline
 
 <details><summary>Answer</summary>
 
-Almost certainly not. Task 87 is **one task on one core**. With 80 workers, the other 99 tasks get more room. But task 87 still has to sort 243 GB with the same memory per task, and dies the same way. You would pay for a double-size cluster and get the same failure. The fast, safe fix that morning is the one the review found: cut columns from `dim_store` so it can be broadcast, or turn AQE back on. Then rerun.
+Almost certainly not. Task 87 is **one task on one core**. With 80 workers, the other 99 tasks get more room.
+
+But task 87 still has to sort 243 GB with the same memory per task, and dies the same way. You would pay for a double-size cluster and get the same failure. The fast, safe fix that morning is the one the review found: cut columns from `dim_store` so it can be broadcast, or turn AQE back on. Then rerun.
 
 </details>
 
@@ -275,7 +285,9 @@ The last row shows a second problem, one nobody noticed. With 100 shuffle partit
 
 **In plain English:** Spark breaks your work into a tree. Each request for a result is a job. Each job splits where data must be shuffled. Each piece is cut into one small task for each chunk of data.
 
-**The everyday example:** a wedding dinner. The booking is the job. Each course is a stage: all the starters must leave the kitchen before the main dishes are plated, because they need the same counters. Each plate is a task, and every plate in a course goes through the same steps. Where the example is wrong: a kitchen can start the main dishes while the last starter is served. A Spark stage normally waits for every task of the stage before it.
+**The everyday example:** a wedding dinner. The booking is the job. Each course is a stage: all the starters must leave the kitchen before the main dishes are plated, because they need the same counters.
+
+Each plate is a task, and every plate in a course goes through the same steps. Where the example is wrong: a kitchen can start the main dishes while the last starter is served. A Spark stage normally waits for every task of the stage before it.
 
 Spark breaks work into three levels. The Spark UI is organised the same way.
 
@@ -318,7 +330,9 @@ The last row is a second way to get "one task runs for ever". A JDBC (database c
 
 <details><summary>Answer</summary>
 
-At least two jobs, one for each action. Spark may add small extra jobs, for example to build a broadcast or sample data. The join runs **twice**, once for `count()` and once for the write, because nothing was cached or saved in between. On 5 TB that is a very expensive print line. Write once, then count the table.
+At least two jobs, one for each action. Spark may add small extra jobs, for example to build a broadcast or sample data. The join runs **twice**, once for `count()` and once for the write, because nothing was cached or saved in between.
+
+On 5 TB that is a very expensive print line. Write once, then count the table.
 
 </details>
 
@@ -326,9 +340,13 @@ At least two jobs, one for each action. Spark may add small extra jobs, for exam
 
 **In plain English:** writing a transformation is like writing a recipe, not cooking it. Spark cooks only when you ask for a result. Then it can reorganise the whole recipe first.
 
-Transformations (`filter`, `select`, `join`, `groupBy`, `withColumn`) do nothing when you call them. They add a step to a **plan**. Only an **action** makes Spark run the plan. This is **lazy evaluation**. It lets Catalyst improve the whole chain of steps at once. For example, it can move a filter written at the end of your code down to the file reading at the start.
+Transformations (`filter`, `select`, `join`, `groupBy`, `withColumn`) do nothing when you call them. They add a step to a **plan**. Only an **action** makes Spark run the plan.
 
-Think of a restaurant order. A waiter who ran to the kitchen after every word ("steak", "medium", "no, chips instead") would waste everyone's time. Spark waits until you say "that's all" (the action), then plans the whole meal. Where the example is wrong: a waiter writes the order down once. Spark reads the whole recipe again from the top for every action. So a DataFrame used twice is computed twice.
+This is **lazy evaluation**. It lets Catalyst improve the whole chain of steps at once. For example, it can move a filter written at the end of your code down to the file reading at the start.
+
+Think of a restaurant order. A waiter who ran to the kitchen after every word ("steak", "medium", "no, chips instead") would waste everyone's time. Spark waits until you say "that's all" (the action), then plans the whole meal.
+
+Where the example is wrong: a waiter writes the order down once. Spark reads the whole recipe again from the top for every action. So a DataFrame used twice is computed twice.
 
 ```mermaid
 sequenceDiagram
@@ -381,9 +399,13 @@ The filter "moved" because laziness let the optimiser see it. It moves only when
 
 A **narrow** transformation builds each output partition from **one** input partition: `filter`, `select`, `withColumn`, `map`. No data moves between executors. Spark chains these steps inside one stage.
 
-A **wide** transformation needs rows from **many** input partitions to build one output partition: `groupBy`, `join` (unless broadcast), `distinct`, `orderBy`, `repartition`, window functions with `partitionBy`. Spark must **shuffle**. Every task writes its rows into buckets (groups) by the hash of the key, on local disk. Then every task in the next stage collects its bucket from every executor.
+A **wide** transformation needs rows from **many** input partitions to build one output partition: `groupBy`, `join` (unless broadcast), `distinct`, `orderBy`, `repartition`, window functions with `partitionBy`. Spark must **shuffle**. Every task writes its rows into buckets (groups) by the hash of the key, on local disk.
 
-The shuffle is like the post room of a large office. Every desk sorts its letters into boxes by department. Then every department collects its letters from every desk. It works, but it is the slowest thing in the building. It writes to disk, crosses the network and starts a new stage. And if one department gets 38% of all the post, one person spends all night opening letters.
+Then every task in the next stage collects its bucket from every executor.
+
+The shuffle is like the post room of a large office. Every desk sorts its letters into boxes by department. Then every department collects its letters from every desk.
+
+It works, but it is the slowest thing in the building. It writes to disk, crosses the network and starts a new stage. And if one department gets 38% of all the post, one person spends all night opening letters.
 
 ```mermaid
 flowchart LR
@@ -435,7 +457,9 @@ Broadcasting `dim_store` removes this shuffle completely: no order data crosses 
 
 **In plain English:** Catalyst reads what you asked for, rewrites it into the cheapest equal version it can find, and chooses how each step will run.
 
-**The everyday example:** a car navigation system. You say where you want to go. It checks that the road names exist (analysis), removes useless detours (logical improvement), then picks the motorway or small roads using what it knows about traffic (physical planning). Where the example is wrong: a navigator with last year's traffic data picks last year's best route. Catalyst with old table statistics does the same.
+**The everyday example:** a car navigation system. You say where you want to go. It checks that the road names exist (analysis), removes useless detours (logical improvement), then picks the motorway or small roads using what it knows about traffic (physical planning).
+
+Where the example is wrong: a navigator with last year's traffic data picks last year's best route. Catalyst with old table statistics does the same.
 
 Every DataFrame or SQL query goes through **Catalyst**, Spark's optimiser (the part that finds a fast way to run it), in four steps:
 
@@ -505,7 +529,9 @@ Catalyst decides *what* to run. **Tungsten** is the set of changes that make it 
 - **Its own memory management.** Spark takes and frees its own memory blocks for sorts, hash tables (fast lookup tables) and totals, partly outside the Java heap.
 - **Algorithms that use the CPU cache well.** Sorts and hash tables are arranged to suit the processor's fast memory.
 
-**Whole-stage code generation** joins the steps of one stage (scan, filter, project, aggregate) into one generated Java function with a tight loop. Without it, each step would be called separately for every row. In `explain()` output, steps inside a joined stage are marked with `*(n)`. It is like a cook who prepares a dish in one smooth movement at one place, instead of passing the plate between five cooks.
+**Whole-stage code generation** joins the steps of one stage (scan, filter, project, aggregate) into one generated Java function with a tight loop. Without it, each step would be called separately for every row. In `explain()` output, steps inside a joined stage are marked with `*(n)`.
+
+It is like a cook who prepares a dish in one smooth movement at one place, instead of passing the plate between five cooks.
 
 Two things break code generation and send rows back to slower paths:
 
@@ -552,7 +578,9 @@ Fabric has a similar idea, the **Native Execution Engine** (Apache Gluten with V
 
 **In plain English:** Catalyst plans before it has seen the data. AQE lets Spark change its mind in the middle, once it knows how big each piece really is.
 
-**The everyday example:** a car navigator that changes the route. You start on the planned motorway. At the first exit it sees the traffic jam ahead and sends you around it. Where the example is wrong: AQE only gets an exit at each shuffle boundary. Between them, it must stay on the road it is on. This is why it cannot save a broadcast that was too big from the start.
+**The everyday example:** a car navigator that changes the route. You start on the planned motorway. At the first exit it sees the traffic jam ahead and sends you around it.
+
+Where the example is wrong: AQE only gets an exit at each shuffle boundary. Between them, it must stay on the road it is on. This is why it cannot save a broadcast that was too big from the start.
 
 AQE has been **on by default since Spark 3.2** (`spark.sql.adaptive.enabled = true`). At every shuffle boundary it plans again, using the real size of each shuffle partition. Three of its features matter here.
 
@@ -620,7 +648,9 @@ Each of those 62 tasks gets a copy of the `dim_store` rows for `ONL-001`, which 
 
 <details><summary>Answer</summary>
 
-No. Skew handling applies only to joins. A window needs every row of one partition key in one place, in order. So the 38% for `ONL-001` lands in one task again. Change the window key (partition by `order_line_id` to remove duplicates), or first total the rows to one per store per day, as the code section shows.
+No. Skew handling applies only to joins. A window needs every row of one partition key in one place, in order.
+
+So the 38% for `ONL-001` lands in one task again. Change the window key (partition by `order_line_id` to remove duplicates), or first total the rows to one per store per day, as the code section shows.
 
 </details>
 
@@ -636,7 +666,9 @@ No. Skew handling applies only to joins. A window needs every row of one partiti
 
 **In plain English:** each task gets a share of its executor's memory for sorting and joining. When its piece of data does not fit, the extra goes to disk (spill). When even that cannot work, it crashes (OOM).
 
-**The everyday example:** sixteen cooks sharing one long counter. Each has a small space to chop on. Give one cook half a cow, and they put it on the floor and fetch pieces back (spill). Give them one piece too big to lift, and their work stops (OOM). Where the example is wrong: on a counter, a cook can borrow a neighbour's space. In Spark the share is set by how many tasks run at once, and an idle neighbour does not help much.
+**The everyday example:** sixteen cooks sharing one long counter. Each has a small space to chop on. Give one cook half a cow, and they put it on the floor and fetch pieces back (spill).
+
+Give them one piece too big to lift, and their work stops (OOM). Where the example is wrong: on a counter, a cook can borrow a neighbour's space. In Spark the share is set by how many tasks run at once, and an idle neighbour does not help much.
 
 Every executor's JVM heap (main memory area) is divided into parts:
 
@@ -699,7 +731,9 @@ Apache Spark is at **4.3.0** (released 2026-10-30). The project now releases new
 | `x / 0` | `NULL` | Error: division by zero |
 | Invalid date string to `DATE` | `NULL` | Error |
 
-OmniRetail moved the job to DBR (Databricks Runtime) 18. On day one it failed with a type change error. 0.2% of SKU codes in the ERP feed had letters in them. For years they had been silently turned into nulls and left out of the margin (profit) report. ANSI mode found a data quality bug that had been costing real money.
+OmniRetail moved the job to DBR (Databricks Runtime) 18. On day one it failed with a type change error. 0.2% of SKU codes in the ERP feed had letters in them. For years they had been silently turned into nulls and left out of the margin (profit) report.
+
+ANSI mode found a data quality bug that had been costing real money.
 
 The right answer is not to turn ANSI off. Instead:
 
@@ -727,7 +761,9 @@ The ERP feed sends `sku_code` as text, and the margin job changes it to a number
 
 <details><summary>Answer</summary>
 
-Only if "no margin per unit" is the right business answer for zero units. It usually is: a product with no units sold has no margin per unit. Then `try_divide` returning `NULL` is a decision, and you write it down. If zero units should never happen (for example, on a sales line), the error shows a data quality problem. Put the row in quarantine and find out why.
+Only if "no margin per unit" is the right business answer for zero units. It usually is: a product with no units sold has no margin per unit. Then `try_divide` returning `NULL` is a decision, and you write it down.
+
+If zero units should never happen (for example, on a sales line), the error shows a data quality problem. Put the row in quarantine and find out why.
 
 </details>
 
@@ -897,7 +933,9 @@ The limits, as documented:
 
 > 🔗 **Deep dive:** one database engine uses the same three join methods. There the trade-off is memory grants (memory given to a query), not shuffles. See [Joins: nested loops, hash match and merge](#db-execution-plans/h-joins-nested-loops-hash-match-and-merge) in the Databases in Depth track.
 
-OmniRetail's simple rule: **broadcast on purpose up to about 100 to 200 MB of size in memory, measured, on workers with enough memory. Above that, do not broadcast. Fix skew another way.** The 40 MB `dim_store` was over the 10 MB default only because it carried two columns the job never used. Selecting six columns made it 6 MB, and Spark broadcast it without being told.
+OmniRetail's simple rule: **broadcast on purpose up to about 100 to 200 MB of size in memory, measured, on workers with enough memory. Above that, do not broadcast. Fix skew another way.** The 40 MB `dim_store` was over the 10 MB default only because it carried two columns the job never used.
+
+Selecting six columns made it 6 MB, and Spark broadcast it without being told.
 
 > **Limit check:** a broadcast saves a shuffle but uses driver and executor memory. It is the best join while the small side stays small. It is very dangerous once it grows. Every executor holds a full copy. So a 2 GB table on 40 executors is 80 GB of cluster memory before any work starts.
 
@@ -957,7 +995,9 @@ OmniRetail's rules after month 3:
 
 <details><summary>Answer</summary>
 
-Jobs compute with a cluster policy, the documented exception. Serverless limits Spark settings. So a job that depends on a setting that serverless ignores would behave differently there, or not work. This is why the chart puts it at the top right. Write down why it is an exception, and check again when serverless supports what it needs.
+Jobs compute with a cluster policy, the documented exception. Serverless limits Spark settings. So a job that depends on a setting that serverless ignores would behave differently there, or not work.
+
+This is why the chart puts it at the top right. Write down why it is an exception, and check again when serverless supports what it needs.
 
 </details>
 
@@ -1093,7 +1133,9 @@ spark.conf.set("spark.sql.adaptive.coalescePartitions.initialPartitionNum", "400
 
 Check the plan after a run. The SQL tab should show `AQEShuffleRead` with more than zero **skewed partitions** split. If it shows none, then the partition was not over both limits, the step is not a join, or AQE is off.
 
-**Fix C: salt the hot key.** Use this when the other side is too big to broadcast and AQE cannot help (a skewed window or total, or a key so hot that AQE's pieces are still too big). You split the hot key on purpose. Add a **salt** column (a small extra number) to the big side, for hot keys only. Then copy the matching rows on the small side once for each salt value.
+**Fix C: salt the hot key.** Use this when the other side is too big to broadcast and AQE cannot help (a skewed window or total, or a key so hot that AQE's pieces are still too big).
+
+You split the hot key on purpose. Add a **salt** column (a small extra number) to the big side, for hot keys only. Then copy the matching rows on the small side once for each salt value.
 
 ```mermaid
 flowchart LR
@@ -1147,7 +1189,9 @@ enriched = (orders_salted.alias("o")
             .drop("salt"))
 ```
 
-Choosing `SALT_BUCKETS`: divide the hot key's shuffle size by the partition size you want. 243 GB at about 8 GB per task suggests 32. At 128 MB per task it would suggest about 2,000, and then copying the small side would make no sense. Salting gives even task sizes, but the small side gets bigger and there are more tasks. You adjust the number; it is not just on or off.
+Choosing `SALT_BUCKETS`: divide the hot key's shuffle size by the partition size you want. 243 GB at about 8 GB per task suggests 32. At 128 MB per task it would suggest about 2,000, and then copying the small side would make no sense.
+
+Salting gives even task sizes, but the small side gets bigger and there are more tasks. You adjust the number; it is not just on or off.
 
 **Edge cases and exceptions for salting:**
 
@@ -1184,7 +1228,9 @@ distinct_customers = (deduped.select("store_id", "customer_id").distinct()
                              .groupBy("store_id").count())
 ```
 
-Most totals do not need any of this. `sum`, `count`, `min` and `max` are partly combined before the shuffle. So a hot key sends one part row for each input partition, not millions of rows. Skew hurts totals only when they cannot be combined like this: `collect_list`, exact counts of different values, percentiles. Often the cheapest fix is `approx_count_distinct`, if the business accepts an answer that is close but not exact.
+Most totals do not need any of this. `sum`, `count`, `min` and `max` are partly combined before the shuffle. So a hot key sends one part row for each input partition, not millions of rows.
+
+Skew hurts totals only when they cannot be combined like this: `collect_list`, exact counts of different values, percentiles. Often the cheapest fix is `approx_count_distinct`, if the business accepts an answer that is close but not exact.
 
 > **Mini-challenge:** after you broadcast `dim_store`, task 87 is gone from stage 14. Two days later a different stage, the one that writes `gold.fact_sales`, has one task running for 20 minutes. The write uses `.repartition("store_id")` "so each store's rows are together". What is happening, and what is the fix?
 >
@@ -1269,7 +1315,9 @@ Worker counts and VM sizes above are illustrative. On serverless, you do not cho
 
 ### 4. Killer four: small files
 
-**Finding it.** `DESCRIBE DETAIL` shows `numFiles` and `sizeInBytes`. A healthy table has files from a few hundred megabytes to a gigabyte. `omni.bronze.orders_raw` had about 2.1 million files of a few megabytes each. The reason: it was split by `store_id` and `order_date` and got many small writes. In the Spark UI, three signs show this: the "number of files read" and "metadata time" on the scan step, and a long wait before the first task starts.
+**Finding it.** `DESCRIBE DETAIL` shows `numFiles` and `sizeInBytes`. A healthy table has files from a few hundred megabytes to a gigabyte. `omni.bronze.orders_raw` had about 2.1 million files of a few megabytes each.
+
+The reason: it was split by `store_id` and `order_date` and got many small writes. In the Spark UI, three signs show this: the "number of files read" and "metadata time" on the scan step, and a long wait before the first task starts.
 
 Databricks' advice on partitioning is very direct:
 
@@ -1320,7 +1368,9 @@ Unity Catalog managed tables set file sizes automatically, and predictive optimi
 
 > **Limit check:** compaction (joining files) treats the problem after it happens. Optimised writes and a sensible trigger prevent it. `OPTIMIZE` also rewrites data. So it costs compute and leaves old files that `VACUUM` later removes. Old versions can be read only until then ([Chapter 5](#de-delta-streaming) covers how long they are kept).
 
-Sometimes you control the writer directly, for example a Structured Streaming job that adds data every few seconds. Use a sensible trigger interval (how often it runs) and let optimised writes and auto compaction do the rest. Do not call `coalesce(1)` on every micro-batch (small group of new data). That turns a parallel write into a one-task write.
+Sometimes you control the writer directly, for example a Structured Streaming job that adds data every few seconds. Use a sensible trigger interval (how often it runs) and let optimised writes and auto compaction do the rest.
+
+Do not call `coalesce(1)` on every micro-batch (small group of new data). That turns a parallel write into a one-task write.
 
 > 🔗 **Deep dive:** how the Delta transaction log records these files, why `VACUUM` deletes the ones that `OPTIMIZE` replaced, and how liquid clustering lays out data are all in [Chapter 5](#de-delta-streaming).
 

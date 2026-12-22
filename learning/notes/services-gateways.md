@@ -52,7 +52,11 @@ Too many public doors cause several problems in a short time.
 
 **SwiftBite now has 5 million users. On paper, the move to microservices is a success. Then four bad things happen in two weeks.**
 
-It starts small. At 08:20 on a Monday, Lakshmi is on a full train leaving Lakeview. She opens the SwiftBite app to order breakfast for a team meeting. The loading circle spins and spins. A woman next to her has the same app open. She sighs and changes to a rival app. Lakshmi takes a screenshot of the loading circle and sends it to the architecture chat channel with one word: "Why?"
+It starts small. At 08:20 on a Monday, Lakshmi is on a full train leaving Lakeview. She opens the SwiftBite app to order breakfast for a team meeting.
+
+The loading circle spins and spins. A woman next to her has the same app open. She sighs and changes to a rival app.
+
+Lakshmi takes a screenshot of the loading circle and sends it to the architecture chat channel with one word: "Why?"
 
 **Monday: the slow home screen.** The product team releases a new mobile home screen. To draw it, the app makes **nine separate calls**:
 
@@ -66,7 +70,9 @@ It starts small. At 08:20 on a Monday, Lakshmi is on a full train leaving Lakevi
 
 On fast Wi-Fi nobody notices. On 4G in the outer areas of Lakeview, the screen takes **6.4 seconds** to load. Every call needs its own TLS setup and its own trip across the network. The app-store rating falls from 4.6 to 4.1 in a week. Reviews say "slow" 300 times.
 
-**Thursday 21:10: the scraper (a program that copies web data).** A rival price-comparison site starts copying SwiftBite's menus. It calls `GET /menus` **3,000 times a second** from hundreds of changing cloud IP addresses. The Catalog service has been open to the internet since [Chapter 2](#services-breaking-monolith). It does its job and autoscales to 40 instances. Real customers get slow menus, and the next month's server bill has one more digit.
+**Thursday 21:10: the scraper (a program that copies web data).** A rival price-comparison site starts copying SwiftBite's menus. It calls `GET /menus` **3,000 times a second** from hundreds of changing cloud IP addresses. The Catalog service has been open to the internet since [Chapter 2](#services-breaking-monolith).
+
+It does its job and autoscales to 40 instances. Real customers get slow menus, and the next month's server bill has one more digit.
 
 **The security review.** SwiftBite will soon launch a **Partner API**, so restaurant chains can update their menus automatically. A review before launch finds:
 - **Eight services** each check login tokens with their own copied code, written in three slightly different ways.
@@ -112,7 +118,9 @@ These ideas explain what belongs at the front door and what does not.
 
 > **Aha!** An API gateway is a **hotel reception desk**.
 
-Think of a hotel with no reception. Guests walk around the building. They knock on the kitchen door for breakfast, the laundry door for towels and the manager's door to complain. Every department checks your room key in its own way, and some do not check at all. Staff cannot move the laundry without telling every guest. That is SwiftBite's mobile app calling nine services directly.
+Think of a hotel with no reception. Guests walk around the building. They knock on the kitchen door for breakfast, the laundry door for towels and the manager's door to complain.
+
+Every department checks your room key in its own way, and some do not check at all. Staff cannot move the laundry without telling every guest. That is SwiftBite's mobile app calling nine services directly.
 
 Now add a reception desk:
 - **Guests talk to one place.** Reception sends each request to the right department.
@@ -220,7 +228,9 @@ Rules that keep BFFs healthy:
 
 The concierge example has limits. A concierge works for the guest. A BFF works for the **frontend team**, so it changes at their speed. If it starts to make decisions about orders or money, it has become a second Ordering service without anyone deciding this.
 
-**Worked example: why 9 calls hurt and 1 does not.** On 4G, one trip from a phone and back might take 150 ms. A new TLS connection takes several more trips (illustrative). Some of the nine calls must happen one after another, because the app needs the city before it can ask for restaurants. Together they make Monday's 6.4 seconds. From the BFF, inside Azure, the same calls take a few milliseconds each and run at the same time. The phone pays for **one** slow trip instead of nine.
+**Worked example: why 9 calls hurt and 1 does not.** On 4G, one trip from a phone and back might take 150 ms. A new TLS connection takes several more trips (illustrative). Some of the nine calls must happen one after another, because the app needs the city before it can ask for restaurants.
+
+Together they make Monday's 6.4 seconds. From the BFF, inside Azure, the same calls take a few milliseconds each and run at the same time. The phone pays for **one** slow trip instead of nine.
 
 > **Boundary check:** a BFF does not remove versioning. Old mobile apps call the BFF for months. So the Mobile BFF must now keep **its** contract stable. You moved the promise. You did not remove it.
 
@@ -275,7 +285,9 @@ flowchart LR
 
 The door guard example has limits. A guard sees each face. Your limiter only sees a **key** (an IP, a user ID in a token, a subscription). Thousands of people may share one key, or an attacker may change keys every second.
 
-**Worked example: the edge of a fixed window.** A partner may make "100 calls per minute" on a fixed window. Their sync job sends 100 calls at 12:00:59 and 100 more at 12:01:00. Both groups are allowed. So Catalog gets 200 calls in two seconds. A token bucket with 100 tokens, refilling at about 1.7 a second, would let the first 100 through and then only about 2 more. The average is the same, but the peak is very different.
+**Worked example: the edge of a fixed window.** A partner may make "100 calls per minute" on a fixed window. Their sync job sends 100 calls at 12:00:59 and 100 more at 12:01:00. Both groups are allowed.
+
+So Catalog gets 200 calls in two seconds. A token bucket with 100 tokens, refilling at about 1.7 a second, would let the first 100 through and then only about 2 more. The average is the same, but the peak is very different.
 
 > **Boundary check:** a rate limit protects **capacity**, not **correctness** or **security**. A scraper that stays under the limit still copies your data. A stolen token used slowly still works. Use limits together with bot protection and real authorisation. The algorithms in depth: [Part A: Rate limiting](#sd-resilience/h-part-a-rate-limiting).
 
@@ -817,7 +829,9 @@ With versions, the `priceMinor` change would have been **v2**. The 12% of custom
 
 ### The Mobile BFF in code: YARP plus aggregation
 
-**YARP** (Yet Another Reverse Proxy) is Microsoft's open-source library for building a reverse proxy (a server that passes calls on) with ASP.NET Core. The Mobile BFF uses it to **pass through** simple routes. It uses normal minimal-API endpoints to **combine** data for the home screen. All code shows **the shape only. Check names against the package version you install**.
+**YARP** (Yet Another Reverse Proxy) is Microsoft's open-source library for building a reverse proxy (a server that passes calls on) with ASP.NET Core. The Mobile BFF uses it to **pass through** simple routes. It uses normal minimal-API endpoints to **combine** data for the home screen.
+
+All code shows **the shape only. Check names against the package version you install**.
 
 ```jsonc
 // appsettings.json (Mobile BFF)

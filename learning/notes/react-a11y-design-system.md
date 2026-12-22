@@ -214,7 +214,9 @@ A real `button` or `select` gives you all of this for free:
 
 A `div` gives you only a box.
 
-**ARIA** (Accessible Rich Internet Applications) is a set of attributes that change what the accessibility tree *says*. The W3C note *Using ARIA* gives the **first rule of ARIA**: if a built-in element already has the meaning and behaviour you need, use it. Do not add a role to something else. The ARIA Authoring Practices Guide says it more strongly: "No ARIA is better than bad ARIA."
+**ARIA** (Accessible Rich Internet Applications) is a set of attributes that change what the accessibility tree *says*. The W3C note *Using ARIA* gives the **first rule of ARIA**: if a built-in element already has the meaning and behaviour you need, use it.
+
+Do not add a role to something else. The ARIA Authoring Practices Guide says it more strongly: "No ARIA is better than bad ARIA."
 
 **ARIA changes meaning, never behaviour.** With `role="button"`, a screen reader says "button". But the element still cannot take focus, does not react to Enter or Space and does not submit forms.
 
@@ -277,7 +279,9 @@ The page scrolls and nothing is bought. The `onClick` of a `div` runs only for m
 
 The built-in `dialog` opened with `showModal()` uses the top layer, makes the rest of the page inert (switched off) and closes on Escape. Modern browsers also give focus back on close (check this on all browsers you support). Headless libraries do all four everywhere.
 
-**Page changes in single-page apps** are silent. A change in the browser swaps the DOM, and focus may stay on a link that is gone. After a page change, update the document title and move focus to the new page's `h1` (with `tabIndex={-1}`). PulseBoard's small `RouteFocusManager` does this in an effect that runs when `useLocation().pathname` changes. It skips the first render. Next.js App Router has a built-in route announcer (it speaks page changes). Check its docs for what it covers.
+**Page changes in single-page apps** are silent. A change in the browser swaps the DOM, and focus may stay on a link that is gone. After a page change, update the document title and move focus to the new page's `h1` (with `tabIndex={-1}`).
+
+PulseBoard's small `RouteFocusManager` does this in an effect that runs when `useLocation().pathname` changes. It skips the first render. Next.js App Router has a built-in route announcer (it speaks page changes). Check its docs for what it covers.
 
 **Roving tabindex** gives a group of controls (toolbars, tab lists, grids) only one Tab stop. One item has `tabIndex={0}` and the others have `-1`. Arrow keys move both the focus and the `0`. PulseBoard's chart toolbar keeps the active number in state and the button refs in a list.
 

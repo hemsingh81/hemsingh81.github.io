@@ -75,7 +75,9 @@ This section tells the story of what went wrong at ApexWealth. Each incident sho
 
 ### Year 1, week 2, Monday 08:10: "you charged me twice"
 
-It is 08:10, and the operations lead is still wearing his coat. The support screen on the wall was green all weekend. Now it shows one red bar that keeps growing. A support agent turns her chair, still wearing her headset. "They're all the same ticket," she says. "Every one of them." The newest ticket is in capital letters: *"YOU TOOK MY RENT MONEY TWICE."*
+It is 08:10, and the operations lead is still wearing his coat. The support screen on the wall was green all weekend. Now it shows one red bar that keeps growing.
+
+A support agent turns her chair, still wearing her headset. "They're all the same ticket," she says. "Every one of them." The newest ticket is in capital letters: *"YOU TOOK MY RENT MONEY TWICE."*
 
 ApexWealth & Trade launched its wallet on a Thursday. US customers add money by card or by ACH bank pull (ApexWealth takes it from their bank). Indian customers add money by UPI. By Monday morning, the support queue has 1,240 tickets with the same subject: *"Charged twice for one top-up."*
 
@@ -96,7 +98,9 @@ The developer who wrote the capture job copied the gateway's quick-start sample.
 
 Tuesday brings a different ticket: *"My top-up says Processing. It's been four days."*
 
-The wallet design said: add the money to the wallet as **available** only after the card money has **settled**. This limits losses from chargebacks. That is a sensible rule. The problem was this: "settled" was a flag set by a reconciliation job, and that job was planned for month 2. Nobody was reading the acquirer's daily settlement file. The money was in ApexWealth's bank account, but the wallets did not know.
+The wallet design said: add the money to the wallet as **available** only after the card money has **settled**. This limits losses from chargebacks. That is a sensible rule.
+
+The problem was this: "settled" was a flag set by a reconciliation job, and that job was planned for month 2. Nobody was reading the acquirer's daily settlement file. The money was in ApexWealth's bank account, but the wallets did not know.
 
 **Padmini Chitnis**, the CFO, asks a simple question: "How much customer money is in our bank account that isn't in any customer's wallet?" Nobody can answer it. When Venkatesh adds up the settlement files by hand, the answer is **4,300 top-ups worth $412,000**, stuck in "Processing" since Thursday.
 
@@ -203,7 +207,9 @@ That evening, the hotel's bank sends all of the day's captures to the card netwo
 
 The next day, the banks actually move the money through the network's settlement banks. They move only net amounts (the difference). The hotel's bank pays the hotel, minus fees. That is **settlement**: moving the money.
 
-The hotel example is not perfect. The hotel captures less than it authorised, because the bill goes down from $300 to $240. A wallet top-up is almost always captured in full. Also, a hotel cannot capture a hold that has expired after you left. ApexWealth cannot either, so the capture job runs within minutes, not days.
+The hotel example is not perfect. The hotel captures less than it authorised, because the bill goes down from $300 to $240. A wallet top-up is almost always captured in full.
+
+Also, a hotel cannot capture a hold that has expired after you left. ApexWealth cannot either, so the capture job runs within minutes, not days.
 
 | Stage | Plain English | Money moves? | Who does it | Typical timing |
 |---|---|---|---|---|
@@ -247,7 +253,9 @@ Look at the columns: they do not agree until Wednesday. The customer's bank thin
 
 <details><summary>Answer</summary>
 
-Without a void, the $100.00 hold stays on the customer's card until the card bank lets it expire. This can take days. To the customer, it looks like a charge for nothing, and some will dispute it. The system should send a **void** (cancel the authorisation) as soon as it decides not to capture. Then the card bank frees the money, usually within minutes or hours.
+Without a void, the $100.00 hold stays on the customer's card until the card bank lets it expire. This can take days. To the customer, it looks like a charge for nothing, and some will dispute it.
+
+The system should send a **void** (cancel the authorisation) as soon as it decides not to capture. Then the card bank frees the money, usually within minutes or hours.
 
 </details>
 
@@ -255,7 +263,9 @@ Without a void, the $100.00 hold stays on the customer's card until the card ban
 
 **In plain English:** how you undo a card payment depends on how far it has gone. If you stop it before it is claimed, you simply cancel it. After it is claimed and cleared, you can only send a new payment back.
 
-**The everyday example:** in a restaurant, you see a mistake on the bill before you pay. The waiter cancels it and prints a new one. After you have paid and left, the restaurant cannot cancel your payment. It gives you cash back, which is a new transaction. If you do not go to the restaurant, and complain to your bank, that is a chargeback.
+**The everyday example:** in a restaurant, you see a mistake on the bill before you pay. The waiter cancels it and prints a new one. After you have paid and left, the restaurant cannot cancel your payment.
+
+It gives you cash back, which is a new transaction. If you do not go to the restaurant, and complain to your bank, that is a chargeback.
 
 The way to undo a card payment depends on how far it has gone:
 
@@ -279,7 +289,9 @@ A **refund** does not delete anything. It is a new transaction in the opposite d
 
 <details><summary>Answer</summary>
 
-The chargeback has already taken $100.00 back from ApexWealth. The refund sends another $100.00. So the customer is paid twice, and ApexWealth also pays the dispute fee. In the [state machine](#fin-payments/h-the-card-payment-state-machine), `Disputed` has no `RefundConfirmed` move. So the refund is rejected as not allowed. The support tool should check the payment's state before it even shows the button.
+The chargeback has already taken $100.00 back from ApexWealth. The refund sends another $100.00. So the customer is paid twice, and ApexWealth also pays the dispute fee.
+
+In the [state machine](#fin-payments/h-the-card-payment-state-machine), `Disputed` has no `RefundConfirmed` move. So the refund is rejected as not allowed. The support tool should check the payment's state before it even shows the button.
 
 </details>
 
@@ -287,7 +299,11 @@ The chargeback has already taken $100.00 back from ApexWealth. The refund sends 
 
 **In plain English:** when a customer pays by card, their bank and your bank never talk directly. A card network is between them and passes the messages. A gateway is between you and your bank. If you know who is who, you know who can say no, who takes the fee and whom to call when something breaks.
 
-**The everyday example:** an international letter. You give it to your local post office (the acquirer). It passes it to the international sorting centre (the network). The centre delivers it to the other person's post office (the issuer). That post office decides whether to accept it. The example is not perfect: the message (authorisation) takes one second, but the money does not travel with it. The money comes days later, in large groups, by a different route.
+**The everyday example:** an international letter. You give it to your local post office (the acquirer). It passes it to the international sorting centre (the network).
+
+The centre delivers it to the other person's post office (the issuer). That post office decides whether to accept it. The example is not perfect: the message (authorisation) takes one second, but the money does not travel with it.
+
+The money comes days later, in large groups, by a different route.
 
 A card payment has four main parties. Every merchant also meets two more in the middle:
 
@@ -326,7 +342,9 @@ flowchart LR
 
 <details><summary>Answer</summary>
 
-Almost always the **issuer**, or the network acting for it. The gateway and acquirer only pass on the decline code. Only the cardholder can ask the card bank for the real reason. So the app should show a helpful message ("your bank declined this; try another method or contact them"). It should not retry the same card.
+Almost always the **issuer**, or the network acting for it. The gateway and acquirer only pass on the decline code. Only the cardholder can ask the card bank for the real reason.
+
+So the app should show a helpful message ("your bank declined this; try another method or contact them"). It should not retry the same card.
 
 </details>
 
@@ -462,9 +480,13 @@ On $100, the total was 2.7%. So many wallets set a minimum card top-up. For smal
 
 **In plain English:** online, a shop cannot see your face or your card. 3-D Secure lets **your own bank** check that it is really you. Usually you do not notice it. Sometimes the bank sends you a code or asks you to approve in your banking app.
 
-**The everyday example:** a hotel receptionist does not recognise a visitor. She calls the guest in room 412 to ask if they expect someone. Most of the time she knows the face and lets the visitor in without calling (frictionless, meaning no extra step). The example is not perfect: here the "receptionist" is the card bank, not ApexWealth. So ApexWealth cannot decide who gets the extra check. It can only send good data, which makes approval without a check more likely.
+**The everyday example:** a hotel receptionist does not recognise a visitor. She calls the guest in room 412 to ask if they expect someone. Most of the time she knows the face and lets the visitor in without calling (frictionless, meaning no extra step).
 
-In online card payments, the merchant cannot see the card or the person. **EMV 3-D Secure (3DS)** lets the **card bank** check the cardholder's identity during checkout, before authorisation. The latest **published** version is **EMV 3DS v2.3.1** (August 2022). **v2.4.0** is a draft (Draft 1 dated June 2026). Before you name a version in a contract, check the current status on EMVCo's specifications page.
+The example is not perfect: here the "receptionist" is the card bank, not ApexWealth. So ApexWealth cannot decide who gets the extra check. It can only send good data, which makes approval without a check more likely.
+
+In online card payments, the merchant cannot see the card or the person. **EMV 3-D Secure (3DS)** lets the **card bank** check the cardholder's identity during checkout, before authorisation. The latest **published** version is **EMV 3DS v2.3.1** (August 2022).
+
+**v2.4.0** is a draft (Draft 1 dated June 2026). Before you name a version in a contract, check the current status on EMVCo's specifications page.
 
 The steps:
 
@@ -535,7 +557,9 @@ No. The customer is not saying it was fraud. They say they were charged twice, a
 
 **In plain English:** you do not keep the customer's real card number. You keep a replacement number that works only for your business, and only with a new one-time code. If someone steals it, it is almost useless elsewhere.
 
-**The everyday example:** a hotel key card. It opens one room, for one stay. Reception can cancel it and make a new one in seconds. The card number is like a master key that opens every door. The example is not perfect: a thief who controls a customer's account can still use the token at **your** checkout. So tokenisation protects card numbers, not accounts.
+**The everyday example:** a hotel key card. It opens one room, for one stay. Reception can cancel it and make a new one in seconds.
+
+The card number is like a master key that opens every door. The example is not perfect: a thief who controls a customer's account can still use the token at **your** checkout. So tokenisation protects card numbers, not accounts.
 
 If you store the card number (the **PAN**), your systems must follow **PCI DSS** (they are "in scope"). **Network tokenisation** replaces the PAN with a **payment token** from a **Token Service Provider** (TSP), run by the network or card bank. The token:
 
@@ -658,7 +682,9 @@ gantt
 
 #### FedNow and instant credit transfers
 
-The Federal Reserve Banks run the **FedNow Service**. It started on **20 July 2023**. It is an **instant credit transfer** rail that works 24x7x365. The payer's bank pushes money, the receiver's bank confirms, and the money is ready in seconds. Settlement is **final and cannot be cancelled**. It uses central bank money, one payment at a time.
+The Federal Reserve Banks run the **FedNow Service**. It started on **20 July 2023**. It is an **instant credit transfer** rail that works 24x7x365.
+
+The payer's bank pushes money, the receiver's bank confirms, and the money is ready in seconds. Settlement is **final and cannot be cancelled**. It uses central bank money, one payment at a time.
 
 **The everyday example:** giving someone cash. It is instant and finished. If you gave it to the wrong person, you must ask for it back, and they can say no.
 
@@ -696,13 +722,17 @@ In the euro area, **SEPA Instant Credit Transfer** sends euros between accounts 
 | Instant must not cost more than standard | 9 Jan 2025 | 9 Jan 2027 | — |
 | **Verification of Payee** | **9 Oct 2025** | 9 Jul 2027 | — |
 
-**Verification of Payee (VoP)** checks the receiver's name against the IBAN (account number) before the payer confirms: match, close match or no match. It applies to instant and normal transfers. Push payments are final, so warning people about a wrong name is the cheapest fraud protection. The regulation also sets a target of ten seconds to complete; check the current text.
+**Verification of Payee (VoP)** checks the receiver's name against the IBAN (account number) before the payer confirms: match, close match or no match. It applies to instant and normal transfers. Push payments are final, so warning people about a wrong name is the cheapest fraud protection.
+
+The regulation also sets a target of ten seconds to complete; check the current text.
 
 #### UK Faster Payments
 
 **Pay.UK** runs **Faster Payments** 24/7/365. The system's limit per transaction is **£1 million** (since February 2022), and banks set lower limits. The UK's name check before payment is **Confirmation of Payee**. Check the current Pay.UK and PSR rules to see who must offer it.
 
-In an **authorised push payment (APP) scam**, a criminal tricks the victim into sending money. Since **7 October 2024**, victims of APP scams over Faster Payments must be paid back, up to **£85,000 per claim** (PSR policy statement PS24/7; the same limit applies to CHAPS). For a wallet, this is a direct cost in profit and loss. So checks on outgoing payments save more money than they cost.
+In an **authorised push payment (APP) scam**, a criminal tricks the victim into sending money. Since **7 October 2024**, victims of APP scams over Faster Payments must be paid back, up to **£85,000 per claim** (PSR policy statement PS24/7; the same limit applies to CHAPS).
+
+For a wallet, this is a direct cost in profit and loss. So checks on outgoing payments save more money than they cost.
 
 #### UPI: India's real-time rail
 
@@ -935,7 +965,9 @@ Look at the amount: `2500.00` is a **decimal text with the currency's number of 
 
 ### Chargebacks: the customer's bank takes the money back
 
-A **chargeback** is the card network's dispute process. The cardholder tells the card bank "I didn't make this payment" or "I didn't get what I paid for". The card bank can **take the money back from the acquirer**, who takes it from the merchant. This happens before anyone has proved anything. Then the merchant can argue against it.
+A **chargeback** is the card network's dispute process. The cardholder tells the card bank "I didn't make this payment" or "I didn't get what I paid for". The card bank can **take the money back from the acquirer**, who takes it from the merchant.
+
+This happens before anyone has proved anything. Then the merchant can argue against it.
 
 **The everyday example:** a refund is the shop's returns desk. A chargeback is the customer going to their bank instead of the shop. The bank gives them the money back first and asks the shop for its side later. The shop is treated as wrong until it proves it is right.
 
@@ -1340,7 +1372,9 @@ stateDiagram-v2
 
 <details><summary>Answer</summary>
 
-**Early.** `IsStale` returns false, and the move is not allowed yet. So the processor throws an error, and Service Bus delivers the message again. Usually the authorisation arrives first and the retry works. Allow enough delivery attempts (or delay the message). Then an early event does not go to the dead-letter queue while the payment is still catching up.
+**Early.** `IsStale` returns false, and the move is not allowed yet. So the processor throws an error, and Service Bus delivers the message again. Usually the authorisation arrives first and the retry works.
+
+Allow enough delivery attempts (or delay the message). Then an early event does not go to the dead-letter queue while the payment is still catching up.
 
 </details>
 
@@ -1586,7 +1620,9 @@ If the version check fails, someone else changed the payment first. Read it agai
 
 <details><summary>Answer</summary>
 
-It is stuck in `Capturing`. No status check was scheduled, because only the timeout branch schedules one. Add a sweeper (cleanup job) that finds payments left in `Capturing` for more than about a minute and calls `CaptureAsync` again. The same `cap-` key makes the gateway return the first result, and the payment moves to `Captured` once.
+It is stuck in `Capturing`. No status check was scheduled, because only the timeout branch schedules one. Add a sweeper (cleanup job) that finds payments left in `Capturing` for more than about a minute and calls `CaptureAsync` again.
+
+The same `cap-` key makes the gateway return the first result, and the payment moves to `Captured` once.
 
 </details>
 
@@ -1877,15 +1913,25 @@ These are short answers. The full answers, with diagrams and Chief Risk Officer 
 
 **Q1. What's the difference between authorisation, capture, clearing and settlement?**
 
-Authorisation approves and holds the money. Capture claims some or all of the hold. Neither one moves money. Clearing agrees the day's net amounts between acquirers and issuers. Settlement moves the net money, and the acquirer pays the merchant minus fees. A void cancels before clearing. A refund is a new transaction after it. I model these as states, with "unknown" states for timeouts. I mark a payment settled only when recon matches it to the settlement file.
+Authorisation approves and holds the money. Capture claims some or all of the hold. Neither one moves money.
+
+Clearing agrees the day's net amounts between acquirers and issuers. Settlement moves the net money, and the acquirer pays the merchant minus fees. A void cancels before clearing.
+
+A refund is a new transaction after it. I model these as states, with "unknown" states for timeouts. I mark a payment settled only when recon matches it to the settlement file.
 
 **Q2. A capture call to the gateway times out. What does your system do?**
 
-It treats the result as unknown, not failed. The payment moves to `CaptureUnknown`. A resolver retries the capture with the **same** idempotency key (`cap-{paymentId}`). So the gateway does it only once, or returns the first result. The client gets a 202 with the payment ID. If the resolver gets no answer before a deadline, it passes the case to a person, and the next settlement file decides. ApexWealth charged 1,180 customers twice because it retried with a new request.
+It treats the result as unknown, not failed. The payment moves to `CaptureUnknown`. A resolver retries the capture with the **same** idempotency key (`cap-{paymentId}`).
+
+So the gateway does it only once, or returns the first result. The client gets a 202 with the payment ID. If the resolver gets no answer before a deadline, it passes the case to a person, and the next settlement file decides.
+
+ApexWealth charged 1,180 customers twice because it retried with a new request.
 
 **Q3. Where does the fee on a $100 card payment go?**
 
-With illustrative numbers: about $1.90 interchange to the issuer, $0.14 network fees, and $0.66 to the acquirer and gateway. So the merchant receives $97.30. Interchange is the biggest part and depends on card type, region and channel. So negotiating with your gateway changes only the smallest part. For a wallet, this is why card top-ups are limited and bank rails are encouraged.
+With illustrative numbers: about $1.90 interchange to the issuer, $0.14 network fees, and $0.66 to the acquirer and gateway. So the merchant receives $97.30. Interchange is the biggest part and depends on card type, region and channel.
+
+So negotiating with your gateway changes only the smallest part. For a wallet, this is why card top-ups are limited and bank rails are encouraged.
 
 **Q4. How do you reconcile card payments?**
 

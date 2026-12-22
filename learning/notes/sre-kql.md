@@ -21,7 +21,9 @@ After reading this page, you'll be able to:
 
 **KQL** (Kusto Query Language) is the language you use to ask questions about your data in Log Analytics. All of PulsePay's telemetry (logs and traces) is stored there. In a live outage, KQL makes a big difference. Without it, fifteen people guess. With it, three people read the answer on a screen.
 
-This chapter teaches KQL the way you will use it at 3 AM: as a **forensics funnel** (a search that starts wide and gets narrower). First ask "is it us, and how bad?". Then narrow to a service, then to a dependency (a system the service calls), then to a change. Stop as soon as you know what to roll back. Every query here runs on the **workspace-based Application Insights tables** in `law-pulsepay-prod`:
+This chapter teaches KQL the way you will use it at 3 AM: as a **forensics funnel** (a search that starts wide and gets narrower). First ask "is it us, and how bad?". Then narrow to a service, then to a dependency (a system the service calls), then to a change.
+
+Stop as soon as you know what to roll back. Every query here runs on the **workspace-based Application Insights tables** in `law-pulsepay-prod`:
 
 | Workspace table (Log Analytics) | Classic name (Application Insights "Logs" blade) | One row is… |
 |---|---|---|
@@ -67,21 +69,33 @@ This story is a live outage that you solve with queries. Notice how each answer 
 
 ### Month 5, Saturday 02:58: the ticket sale
 
-One of PulsePay's largest merchants sells festival tickets. Its biggest sale of the year opens at 03:00 UK time. This time suits customers in Asia, where it is mid-morning. The merchant told PulsePay two weeks before. Ninad Sapre added more capacity to the `checkout-api` and `payments-svc` node pools (groups of servers) in advance. Sayali Jog put the sale on the on-call calendar.
+One of PulsePay's largest merchants sells festival tickets. Its biggest sale of the year opens at 03:00 UK time. This time suits customers in Asia, where it is mid-morning.
 
-Nobody connected this with a quiet change from the evening before. At 23:30 on Friday, the fraud team released **`fraud-svc` 2.14.0**. One change was in how it loads fraud rules for each merchant. Before, it read a saved rule set from Azure Managed Redis (a cache). Now, when the cache did not have the rules, it asked the Cosmos DB container `merchant-rules` directly, so rule changes would work immediately.
+The merchant told PulsePay two weeks before. Ninad Sapre added more capacity to the `checkout-api` and `payments-svc` node pools (groups of servers) in advance. Sayali Jog put the sale on the on-call calendar.
 
-The query filtered on a property that was not the partition key (the field Cosmos DB uses to split the data). So it had to search many partitions. With Friday-night traffic, the canary (the new version on a small part of the traffic) looked perfect: p99 of 190 ms, zero errors. A fraud-team engineer watched it for the full 30 minutes that the runbook (written steps) asked for, then released it to everyone.
+Nobody connected this with a quiet change from the evening before. At 23:30 on Friday, the fraud team released **`fraud-svc` 2.14.0**. One change was in how it loads fraud rules for each merchant.
+
+Before, it read a saved rule set from Azure Managed Redis (a cache). Now, when the cache did not have the rules, it asked the Cosmos DB container `merchant-rules` directly, so rule changes would work immediately.
+
+The query filtered on a property that was not the partition key (the field Cosmos DB uses to split the data). So it had to search many partitions. With Friday-night traffic, the canary (the new version on a small part of the traffic) looked perfect: p99 of 190 ms, zero errors.
+
+A fraud-team engineer watched it for the full 30 minutes that the runbook (written steps) asked for, then released it to everyone.
 
 At 02:58 the sale traffic arrived. It was about **six times** the normal Saturday-night rate. Almost all of it was from one large merchant whose rule set has more than 400 rules.
 
-Sayali is awake anyway. She has the merchant's countdown page open on one screen and the on-call board on the other. A mug of tea is getting cold beside the keyboard. At 02:59:30 the countdown reaches zero and the merchant's queue page fills. On her second screen, the `fraud-svc` p99 line goes up very steeply. No alert has fired yet. She says, to nobody, "That's not right."
+Sayali is awake anyway. She has the merchant's countdown page open on one screen and the on-call board on the other. A mug of tea is getting cold beside the keyboard.
+
+At 02:59:30 the countdown reaches zero and the merchant's queue page fills. On her second screen, the `fraud-svc` p99 line goes up very steeply. No alert has fired yet. She says, to nobody, "That's not right."
 
 ### 03:02: the page
 
-At 03:02 the fast-burn alert from [Chapter 5](#sre-burn-rate) fired. The checkout availability SLO (99.9% over 30 days) was using its error budget at more than **14.4 times** the safe rate, over both the 1-hour and 5-minute windows. **Anjali Wagh**, who was on call, got one page (urgent alert). In month 3 she got 400 Slack alerts a night. Now she gets one or two a week, so she answers this one in 40 seconds.
+At 03:02 the fast-burn alert from [Chapter 5](#sre-burn-rate) fired. The checkout availability SLO (99.9% over 30 days) was using its error budget at more than **14.4 times** the safe rate, over both the 1-hour and 5-minute windows.
 
-Five months earlier, PulsePay had a 45-minute blackout. Fifteen engineers on a call argued about which service was broken. This time the setup is different, and the difference is mostly KQL. Anjali opens the on-call board in Grafana. She sees checkout success at 81% and falling, and pages Sayali as the second responder. Sayali opens the saved queries in `law-pulsepay-prod`. You join at 03:07, mostly to watch.
+**Anjali Wagh**, who was on call, got one page (urgent alert). In month 3 she got 400 Slack alerts a night. Now she gets one or two a week, so she answers this one in 40 seconds.
+
+Five months earlier, PulsePay had a 45-minute blackout. Fifteen engineers on a call argued about which service was broken. This time the setup is different, and the difference is mostly KQL.
+
+Anjali opens the on-call board in Grafana. She sees checkout success at 81% and falling, and pages Sayali as the second responder. Sayali opens the saved queries in `law-pulsepay-prod`. You join at 03:07, mostly to watch.
 
 ### 03:05 to 03:16: the funnel
 
@@ -117,7 +131,9 @@ timeline
 
 The outage used about a fifth of the month's checkout error budget (illustrative). This was mostly because the traffic spike made every failing minute count six times more. The festival merchant noticed, but its sale recovered within half an hour. Its account manager had an answer before the merchant asked.
 
-The Monday review is short and blameless (it does not blame any person). The fraud-team engineer did exactly what the canary runbook asked. The problem was the canary itself. Its traffic level and mix of merchants could not cause throttling (refusing requests) across partitions. The fixes go into the task list of [Chapter 9](#sre-postmortems-chaos): canary checks that include load, a review of the Cosmos DB partition key (the [Databases track covers hot partitions](#db-cosmos-partitioning/h-8-kql-name-the-hot-key)), and a rule loader that uses the cache first, with a short TTL (time to live).
+The Monday review is short and blameless (it does not blame any person). The fraud-team engineer did exactly what the canary runbook asked. The problem was the canary itself.
+
+Its traffic level and mix of merchants could not cause throttling (refusing requests) across partitions. The fixes go into the task list of [Chapter 9](#sre-postmortems-chaos): canary checks that include load, a review of the Cosmos DB partition key (the [Databases track covers hot partitions](#db-cosmos-partitioning/h-8-kql-name-the-hot-key)), and a rule loader that uses the cache first, with a short TTL (time to live).
 
 The review also raises two complaints. They shape the second half of this chapter.
 
@@ -193,7 +209,9 @@ flowchart LR
 
 **In plain English:** KQL is a series of small steps. Each step takes a table and gives a smaller or richer table to the next. The engine is fast because it can skip most of the data, but only if you tell it which data to skip.
 
-Where the comparison fails: on a real assembly line, the factory fixes the order of stations. In KQL you choose it, and the engine only partly changes it for you. The optimiser (the part that plans the query) often moves a simple filter earlier for you. But it cannot do this past every operator: a `join`, a `union` or a function call can stop it. Write the cheap filters first, so you never have to worry.
+Where the comparison fails: on a real assembly line, the factory fixes the order of stations. In KQL you choose it, and the engine only partly changes it for you. The optimiser (the part that plans the query) often moves a simple filter earlier for you.
+
+But it cannot do this past every operator: a `join`, a `union` or a function call can stop it. Write the cheap filters first, so you never have to worry.
 
 **Worked example: why the time filter matters (illustrative).**
 
@@ -222,7 +240,9 @@ Query 33 at the end of the library shows the effect. The version without a time 
 
 ### The four tables and how one checkout fills them
 
-When a customer presses "Pay" on a merchant's checkout page, one **trace** starts. Its 32-character trace ID becomes the **`OperationId`** on every row that any service writes for that payment. Each span gets its own **`Id`**. Each child span records its parent's `Id` as its **`ParentId`**. That is the whole model for connecting data. It comes from OpenTelemetry and W3C Trace Context, covered in [Chapter 2](#sre-otel).
+When a customer presses "Pay" on a merchant's checkout page, one **trace** starts. Its 32-character trace ID becomes the **`OperationId`** on every row that any service writes for that payment. Each span gets its own **`Id`**.
+
+Each child span records its parent's `Id` as its **`ParentId`**. That is the whole model for connecting data. It comes from OpenTelemetry and W3C Trace Context, covered in [Chapter 2](#sre-otel).
 
 ```mermaid
 sequenceDiagram
@@ -298,7 +318,9 @@ erDiagram
 
 *The link from `AppDependencies` to `AppRequests` is how a trace crosses from one service to another. The caller's dependency `Id` is the `ParentId` of the request in the called service.*
 
-**The mapping from classic to workspace names.** Classic (non-workspace) Application Insights resources were retired on 29 February 2024. So `appi-pulsepay` is workspace-based, and its data is stored in `law-pulsepay-prod`. You can still open the **Logs** blade (page) of the Application Insights resource and query with the classic names; the service translates them. Queries in the workspace, alert rules on the workspace, and Grafana's Azure Monitor data source use the workspace names. Choose one naming style for your query library and keep it. PulsePay uses workspace names everywhere.
+**The mapping from classic to workspace names.** Classic (non-workspace) Application Insights resources were retired on 29 February 2024. So `appi-pulsepay` is workspace-based, and its data is stored in `law-pulsepay-prod`. You can still open the **Logs** blade (page) of the Application Insights resource and query with the classic names; the service translates them.
+
+Queries in the workspace, alert rules on the workspace, and Grafana's Azure Monitor data source use the workspace names. Choose one naming style for your query library and keep it. PulsePay uses workspace names everywhere.
 
 | Classic column | Workspace column | Notes |
 |---|---|---|
@@ -328,7 +350,9 @@ This mapping shows only the common columns. Check the current docs for the full 
 
 **In plain English:** every row PulsePay stores belongs to one checkout. All rows of a checkout share one ID. Two more IDs on each row say who called whom. With these three, you can rebuild the path of any payment from four separate tables.
 
-**The everyday comparison:** the tracking number of a parcel. Every depot that handles the parcel scans it, and each depot keeps its scans in its own system. The tracking number (`OperationId`) lets you bring them together. "Received from depot X" (`ParentId`) tells you the order. Where the comparison fails: a parcel goes through depots one after another. A checkout calls `fraud-svc` and `payments-svc` from the same parent, so the path is a tree, not a line.
+**The everyday comparison:** the tracking number of a parcel. Every depot that handles the parcel scans it, and each depot keeps its scans in its own system. The tracking number (`OperationId`) lets you bring them together.
+
+"Received from depot X" (`ParentId`) tells you the order. Where the comparison fails: a parcel goes through depots one after another. A checkout calls `fraud-svc` and `payments-svc` from the same parent, so the path is a tree, not a line.
 
 **Worked example: the rows that one slow checkout wrote** (IDs shortened, illustrative):
 
@@ -367,7 +391,11 @@ Percentiles do not use `ItemCount` by default; `percentilew(DurationMs, ItemCoun
 
 **In plain English:** PulsePay does not keep every request. Each kept row has a number that says how many real requests it represents. If you count rows, you count what was kept. If you add up `ItemCount`, you count what happened.
 
-**The everyday comparison:** an opinion poll. The pollsters do not ask every voter. Each person who answers represents thousands, and the results are weighted. It would be silly to read the raw count of answers as the election result. Where the comparison fails: pollsters weight evenly on purpose. Tail sampling keeps more failures on purpose. So numbers without weights are not only rough; they look worse than the truth.
+**The everyday comparison:** an opinion poll. The pollsters do not ask every voter. Each person who answers represents thousands, and the results are weighted.
+
+It would be silly to read the raw count of answers as the election result. Where the comparison fails: pollsters weight evenly on purpose. Tail sampling keeps more failures on purpose.
+
+So numbers without weights are not only rough; they look worse than the truth.
 
 **Worked example: how wrong `count()` can be with tail sampling (illustrative).**
 
@@ -406,7 +434,9 @@ Use `percentile(DurationMs, 99)` for one percentile, or `percentiles(DurationMs,
 
 **In plain English:** an average mixes the fast and the slow into one number that describes nobody. A percentile says "99% of requests were faster than this". That shows what the slowest customers really felt.
 
-**The everyday comparison:** a river is 1 metre deep on average, so you try to walk across it. Then you drown in the 3-metre channel in the middle. Where the comparison fails: a river's depth does not change every minute. Latency does, so you must calculate percentiles for each time bin, not once for the whole day.
+**The everyday comparison:** a river is 1 metre deep on average, so you try to walk across it. Then you drown in the 3-metre channel in the middle. Where the comparison fails: a river's depth does not change every minute.
+
+Latency does, so you must calculate percentiles for each time bin, not once for the whole day.
 
 **Worked example (illustrative).**
 
@@ -477,7 +507,9 @@ Some joins are between two big tables on a key with very many different values, 
 
 **In plain English:** a join pairs rows from two tables that share a key. The kind of join decides what happens to rows without a partner, and to keys with many partners. With the wrong kind, KQL gives you a wrong number that looks right.
 
-**The everyday comparison:** placing wedding guests from a reply list onto a seating plan. An inner join seats only guests who are on both lists. A left anti join lists the guests who replied but have no seat. `innerunique` is like a helper who finds three guests with the same family name, seats one, and sends the other two home without telling anyone. Where the comparison fails: KQL drops the rows with no sign at all.
+**The everyday comparison:** placing wedding guests from a reply list onto a seating plan. An inner join seats only guests who are on both lists. A left anti join lists the guests who replied but have no seat.
+
+`innerunique` is like a helper who finds three guests with the same family name, seats one, and sends the other two home without telling anyone. Where the comparison fails: KQL drops the rows with no sign at all.
 
 > **Boundary check:** a join can only match what both sides contain. Suppose the right side's time filter is narrower than the left's. Operations at the edge of the time window then lose their partners. A `leftanti` query reports "broken context passing" when it is really only the time limit. Give the right side a slightly wider window, such as five minutes on each side.
 
@@ -557,7 +589,9 @@ Two warnings:
 
 **In plain English:** `summarize by bin()` gives rows only for the moments when something happened. `make-series` gives a full timeline with every slot filled, which maths over time needs. Anomaly detection then asks "is this slot unusual compared with the usual shape?"
 
-**The everyday comparison:** a train board that just removes cancelled trains looks clean but misleads you. A board that shows "Cancelled" in the slot tells the truth. `make-series` shows the slot. Where the comparison fails: a cancelled train is a fact. An empty bin may mean "no failures" or "no data arrived", and `default = 0` cannot tell these apart. For counts this is usually fine; for latency (delay) it is not.
+**The everyday comparison:** a train board that just removes cancelled trains looks clean but misleads you. A board that shows "Cancelled" in the slot tells the truth. `make-series` shows the slot.
+
+Where the comparison fails: a cancelled train is a fact. An empty bin may mean "no failures" or "no data arrived", and `default = 0` cannot tell these apart. For counts this is usually fine; for latency (delay) it is not.
 
 **Worked example: the bin that is not complete (illustrative).**
 
@@ -593,7 +627,9 @@ let slowMs = 800;
 let checkout = AppRequests | where TimeGenerated > ago(window) | where AppRoleName == "checkout-api";
 ```
 
-A `let` that names a **table expression is not saved**. If you use `checkout` three times, the engine may run it three times. **`materialize()`** runs it once and uses the result again inside the same query. Use it when you refer to a filtered base set more than once. Keep that set small, because it is held in memory (the docs give the limit).
+A `let` that names a **table expression is not saved**. If you use `checkout` three times, the engine may run it three times. **`materialize()`** runs it once and uses the result again inside the same query.
+
+Use it when you refer to a filtered base set more than once. Keep that set small, because it is held in memory (the docs give the limit).
 
 **In plain English:** `let` gives a name to something you will use again. `materialize()` makes sure a named table is calculated once, not each time you mention it.
 
@@ -629,7 +665,11 @@ The funnel finds the **mitigation**, not the root cause. At 03:12, Sayali did no
 
 **In plain English:** the funnel is a fixed order of questions. It goes from "something is wrong" to "roll back this". Each question has a saved query, so nobody has to think up the next step under pressure.
 
-**The everyday comparison:** a family doctor finding the cause of an illness. Is it serious? Which body system? Which organ? What changed recently? Then one test to confirm. Good doctors do not order every test at once. Where the comparison fails: a doctor can wait for results. At 3 AM you stop at the first safe treatment (a rollback, or a switch to a backup) and leave the full diagnosis for the day.
+**The everyday comparison:** a family doctor finding the cause of an illness. Is it serious? Which body system?
+
+Which organ? What changed recently? Then one test to confirm.
+
+Good doctors do not order every test at once. Where the comparison fails: a doctor can wait for results. At 3 AM you stop at the first safe treatment (a rollback, or a switch to a backup) and leave the full diagnosis for the day.
 
 > **Boundary check:** the funnel sees only what PulsePay's telemetry sees. In month 6 the cause was inside acquirer 1 (an outside card company). So the "which leaf" step pointed at the acquirer call and stopped there. That was enough to fail over (switch to another acquirer), but no query could say *why* the acquirer was slow.
 
@@ -716,7 +756,9 @@ AppRequests
 | order by AppRoleName asc, TimeGenerated asc
 ```
 
-**What it does.** It counts real requests (not stored rows) and failures for the three services on the payment path, in five-minute groups. `bin(TimeGenerated, 5m)` rounds each time down to the start of its five minutes, so `summarize ... by bin(...)` groups them. `100.0` (not `100`) makes the division use decimals. Whole-number division would give 0 for anything under 100%.
+**What it does.** It counts real requests (not stored rows) and failures for the three services on the payment path, in five-minute groups. `bin(TimeGenerated, 5m)` rounds each time down to the start of its five minutes, so `summarize ... by bin(...)` groups them.
+
+`100.0` (not `100`) makes the division use decimals. Whole-number division would give 0 for anything under 100%.
 
 **What it showed at 03:05.** `checkout-api` had 19% failures, and rising. `payments-svc` and `fraud-svc` were at 0%. This is the first clue that `fraud-svc` is slow, not failing. Its requests succeed in the end, but the caller has already stopped waiting.
 
@@ -753,7 +795,9 @@ AppRequests
 
 **What it does.** `percentiles()` calculates several percentiles in one pass. It makes one column per percentile with automatic names. `project-rename` gives them names that people can read. `render timechart` draws them over time in the portal.
 
-**What it showed.** `fraud-svc`'s p50 rose only a little, from 40 ms to 300 ms. Its p99 went from 190 ms to over 2,000 ms at 02:59. When the slow end grows much more than the middle, usually only *some* requests take a slow path. Here, these were large merchants with big rule sets that were not in the cache. The whole service was not slow.
+**What it showed.** `fraud-svc`'s p50 rose only a little, from 40 ms to 300 ms. Its p99 went from 190 ms to over 2,000 ms at 02:59. When the slow end grows much more than the middle, usually only *some* requests take a slow path.
+
+Here, these were large merchants with big rule sets that were not in the cache. The whole service was not slow.
 
 #### Query 4 · percentile versus percentilew
 
@@ -769,7 +813,9 @@ AppRequests
 
 **What it does.** `percentile()` counts each stored row as one event. `percentilew()` gives each row a weight of `ItemCount`, so a row that represents ten requests counts ten times. Comparing `StoredRows` with `RealRequests` shows the real sampling ratio.
 
-**Why it matters.** PulsePay's Collector uses tail sampling. It keeps all errors and slow traces and 10% of the rest ([Chapter 2](#sre-otel)). So the p99 without weights looks worse than reality. In the replay it was 2,004 ms without weights and 1,620 ms with weights. Both broke the SLO. On a quieter day, the difference can decide whether you page someone.
+**Why it matters.** PulsePay's Collector uses tail sampling. It keeps all errors and slow traces and 10% of the rest ([Chapter 2](#sre-otel)). So the p99 without weights looks worse than reality.
+
+In the replay it was 2,004 ms without weights and 1,620 ms with weights. Both broke the SLO. On a quieter day, the difference can decide whether you page someone.
 
 #### Query 5 · The SLI: good events against 800 ms
 
@@ -880,7 +926,9 @@ AppTraces
 | top 5 by Lines desc
 ```
 
-**What it does.** `extract(regex, captureGroup, text)` returns one captured part of a regular expression (a text pattern). It is useful when you need one field and the line format changes. `@"..."` is a verbatim string (taken exactly as written), so backslashes need no escaping. `has "merchant="` uses the word index to remove most rows before the regex runs.
+**What it does.** `extract(regex, captureGroup, text)` returns one captured part of a regular expression (a text pattern). It is useful when you need one field and the line format changes. `@"..."` is a verbatim string (taken exactly as written), so backslashes need no escaping.
+
+`has "merchant="` uses the word index to remove most rows before the regex runs.
 
 **What it showed.** One merchant ID had 88% of the lines: the festival merchant.
 
@@ -918,7 +966,9 @@ AppRequests
   top-nested 3 of ResultCode  by sum(ItemCount)
 ```
 
-**What it does.** `top-nested` builds a tree: the top 3 services by failures, the top 3 operations inside each, and the top 3 result codes inside those. `with others` adds a row for everything outside the top N. This shows whether the top items explain most of the problem. The number columns are named `aggregated_AppRoleName` and so on.
+**What it does.** `top-nested` builds a tree: the top 3 services by failures, the top 3 operations inside each, and the top 3 result codes inside those. `with others` adds a row for everything outside the top N.
+
+This shows whether the top items explain most of the problem. The number columns are named `aggregated_AppRoleName` and so on.
 
 **What it showed.** `checkout-api` → `POST /checkout/pay` → `504` and `502`, together 97% of all failures. "Other services" was almost zero. One branch of the tree explains the outage.
 
@@ -958,7 +1008,9 @@ AppExceptions
 | top 5 by Count desc
 ```
 
-**What it does.** `Details` holds the chain of exceptions, each with a parsed stack (the list of code calls). Two `mv-expand` steps open the chain, then the frames (entries). Filtering on a low `level` keeps the frames closest to the point where the error was thrown. The inner property names (`parsedStack`, `method`, `level`) are **shape only — check the current docs** and one real row before you depend on them, because they depend on the SDK and language.
+**What it does.** `Details` holds the chain of exceptions, each with a parsed stack (the list of code calls). Two `mv-expand` steps open the chain, then the frames (entries). Filtering on a low `level` keeps the frames closest to the point where the error was thrown.
+
+The inner property names (`parsedStack`, `method`, `level`) are **shape only — check the current docs** and one real row before you depend on them, because they depend on the SDK and language.
 
 **What it showed.** `merchant_rules.load_rules`, the new function in 2.14.0.
 
@@ -979,7 +1031,9 @@ AppDependencies
 | summarize DependencyCalls = count()
 ```
 
-**What it does.** Nothing useful, and that is the point. With no `kind=`, the join is `innerunique`: it keeps **one** random dependency per `OperationId`. In the replay it reported 2,940 dependency calls for slow checkouts. The true number (Query 16) was 41,200, and nothing warned anyone. PulsePay's library now requires every `join` to state its kind.
+**What it does.** Nothing useful, and that is the point. With no `kind=`, the join is `innerunique`: it keeps **one** random dependency per `OperationId`. In the replay it reported 2,940 dependency calls for slow checkouts.
+
+The true number (Query 16) was 41,200, and nothing warned anyone. PulsePay's library now requires every `join` to state its kind.
 
 #### Query 16 · inner join: dependencies of slow requests
 
@@ -1002,7 +1056,9 @@ AppRequests
 | order by p95DepMs desc
 ```
 
-**What it does.** The small set (slow checkouts) is on the left. The large set (all dependencies in the time window) is on the right, with **its own time filter**. Both sides `project` only what is needed and rename columns, so no names clash. `OperationId` is the trace ID. So the right side includes dependencies made by *every* service in the trace, not only `checkout-api`.
+**What it does.** The small set (slow checkouts) is on the left. The large set (all dependencies in the time window) is on the right, with **its own time filter**. Both sides `project` only what is needed and rename columns, so no names clash.
+
+`OperationId` is the trace ID. So the right side includes dependencies made by *every* service in the trace, not only `checkout-api`.
 
 #### Query 17 · leftanti: requests with no dependency telemetry
 
@@ -1115,7 +1171,9 @@ AppDependencies
 | project AppRoleName, Target
 ```
 
-**What it does.** It builds a p95 latency series for every pair of caller and target. It fills gaps with values on a straight line (zero latency has no meaning). It marks pairs that had at least one unusually high point in the last 24 hours. `array_slice(Flag, -24, -1)` takes the last 24 items. `array_index_of(..., 1)` finds the first `1`.
+**What it does.** It builds a p95 latency series for every pair of caller and target. It fills gaps with values on a straight line (zero latency has no meaning). It marks pairs that had at least one unusually high point in the last 24 hours.
+
+`array_slice(Flag, -24, -1)` takes the last 24 items. `array_index_of(..., 1)` finds the first `1`.
 
 **Why it is useful.** Run it every day. It finds a dependency that is slowly getting slower *before* it breaks an SLO.
 
@@ -1233,7 +1291,9 @@ deps
 | order by p95Ms desc
 ```
 
-**What it does.** A dependency span is a **leaf** if no other span names it as its parent. The call from `checkout-api` to `fraud-svc` has a child (the `fraud-svc` request), so it is removed. The calls from `fraud-svc` to Cosmos DB have no children, so they stay. What is left shows where time is really spent, not where it only passes through.
+**What it does.** A dependency span is a **leaf** if no other span names it as its parent. The call from `checkout-api` to `fraud-svc` has a child (the `fraud-svc` request), so it is removed. The calls from `fraud-svc` to Cosmos DB have no children, so they stay.
+
+What is left shows where time is really spent, not where it only passes through.
 
 **What it showed at 03:10.** `fraud-svc` → `cosmos-pulsepay-fraud.documents.azure.com`: p95 1,700 ms, with thousands of `429` results. Each rule load was retrying while being throttled. That is the cause.
 
@@ -1255,7 +1315,9 @@ union withsource = Source AppRequests, AppDependencies, AppTraces, AppExceptions
 | order by TimeGenerated asc
 ```
 
-**What it does.** `union` puts the four tables one after another. `withsource = Source` adds a column that says which table each row came from. Columns that a table does not have come back empty (log lines have no `DurationMs`). `case()` builds one readable line per row. Sorted by time, it is the story of one checkout across every service, with logs and exceptions in the right places.
+**What it does.** `union` puts the four tables one after another. `withsource = Source` adds a column that says which table each row came from. Columns that a table does not have come back empty (log lines have no `DurationMs`).
+
+`case()` builds one readable line per row. Sorted by time, it is the story of one checkout across every service, with logs and exceptions in the right places.
 
 **When to use it.** Use it last, to *confirm* what the summaries told you with one real example. The end-to-end transaction view in Application Insights shows the same as a picture. You can paste the KQL version into the incident channel.
 
@@ -1281,7 +1343,9 @@ AppRequests
 | evaluate diffpatterns(Period, "after", "before")
 ```
 
-**What it does.** The `diffpatterns` plugin (add-on) takes rows split into two groups. Here they are bad requests after the pivot and bad requests before it. It finds **combinations of column values** that are much more common in one group than in the other. It returns each pattern with the percentage of each group that it covers. Give it only category columns: numbers and IDs make useless patterns.
+**What it does.** The `diffpatterns` plugin (add-on) takes rows split into two groups. Here they are bad requests after the pivot and bad requests before it. It finds **combinations of column values** that are much more common in one group than in the other.
+
+It returns each pattern with the percentage of each group that it covers. Give it only category columns: numbers and IDs make useless patterns.
 
 **What it showed at 03:12.** Top pattern: `AppRoleName = fraud-svc`, `AppVersion = 2.14.0`, `MerchantTier = enterprise`. This was 71% of bad requests after the pivot and 2% before. Second pattern: `checkout-api`, `ResultCode = 504`. One query showed both the change and the blast radius (how much was affected).
 
@@ -1317,7 +1381,9 @@ Deployments_CL
 | order by TimeGenerated desc
 ```
 
-**What it does.** PulsePay's release pipeline writes one row for each production deployment to a custom table, `Deployments_CL`. It uses the Logs Ingestion API and a data collection rule (DCR). Custom tables based on a DCR use the column names you define; the `_s` and `_d` endings belong to the old HTTP Data Collector API. On the on-call board, this table is drawn as vertical lines on every time chart.
+**What it does.** PulsePay's release pipeline writes one row for each production deployment to a custom table, `Deployments_CL`. It uses the Logs Ingestion API and a data collection rule (DCR). Custom tables based on a DCR use the column names you define; the `_s` and `_d` endings belong to the old HTTP Data Collector API.
+
+On the on-call board, this table is drawn as vertical lines on every time chart.
 
 **What it showed.** `fraud-svc`, `2.13.4` → `2.14.0`, Friday 23:30, the evening release.
 
@@ -1407,7 +1473,9 @@ AppRequests
 | extend PageNow = Burn1h > 14.4 and Burn5m > 14.4
 ```
 
-**What it does.** It calculates again the fast-burn page condition from [Chapter 5](#sre-burn-rate): burn rate = measured bad ratio ÷ allowed bad ratio. A burn rate of 14.4 over 1 hour, confirmed over 5 minutes, uses 2% of a 30-day budget in an hour. On the board, Anjali sees the same number that paged her, and watches it fall after the fix. (The alert itself runs on metrics where it can; this query is for the person.)
+**What it does.** It calculates again the fast-burn page condition from [Chapter 5](#sre-burn-rate): burn rate = measured bad ratio ÷ allowed bad ratio. A burn rate of 14.4 over 1 hour, confirmed over 5 minutes, uses 2% of a 30-day budget in an hour.
+
+On the board, Anjali sees the same number that paged her, and watches it fall after the fix. (The alert itself runs on metrics where it can; this query is for the person.)
 
 #### Query 33 · Performance: the slow query and the fast one
 
@@ -1428,7 +1496,9 @@ AppTraces
 | summarize Lines = sum(ItemCount) by Tier
 ```
 
-**What it does.** It asks the same question in two ways. The first reads all the data you keep and reads every message letter by letter. The second reads only one hour of extents, uses the word index for `timeout`, and passes only two columns to the summary. With PulsePay's data size, the first timed out. The second took under two seconds.
+**What it does.** It asks the same question in two ways. The first reads all the data you keep and reads every message letter by letter. The second reads only one hour of extents, uses the word index for `timeout`, and passes only two columns to the summary.
+
+With PulsePay's data size, the first timed out. The second took under two seconds.
 
 > **Try this yourself:** in the Log Analytics query editor, open **Query details** (or the query statistics pane) after running each version. Compare the data scanned and the CPU time. The difference is the best reason for the speed rules that you can show a team.
 
@@ -1470,7 +1540,9 @@ PulsePay runs **Azure Managed Grafana on the Standard tier**, on **Grafana 12**.
 
 **In plain English:** two groups ask two different questions. Leaders ask "are we OK?". On-call engineers ask "what do I do next?". One board cannot answer both well. But both boards can read the same saved queries, so they never disagree.
 
-**The everyday comparison:** a car's dashboard and the garage's test computer. The driver needs speed, fuel and a warning light. The mechanic needs fault codes and sensor values. Both read the same engine. Where the comparison fails: the car maker builds the car's warning light. Yours is a query that someone wrote, so it can be wrong, and it needs review like code.
+**The everyday comparison:** a car's dashboard and the garage's test computer. The driver needs speed, fuel and a warning light. The mechanic needs fault codes and sensor values.
+
+Both read the same engine. Where the comparison fails: the car maker builds the car's warning light. Yours is a query that someone wrote, so it can be wrong, and it needs review like code.
 
 > **Boundary check:** two tools means two sets of permissions, two places to fix a broken panel and two bills for query load. It is worth it only because the two groups really are different. Do not add a third board for every new interested person; add a parameter to an existing one.
 

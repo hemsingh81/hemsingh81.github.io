@@ -487,7 +487,11 @@ Then try the experiment that makes Kafka clear:
 
 ### Azure Service Bus, two ways
 
-**Option 1: the local emulator.** Microsoft publishes a **Service Bus emulator** (a local copy that acts like the service) for development. It runs in Docker next to a small SQL container. It reads a JSON file that lists your queues and topics. It is very good for unit and integration tests. But it does not behave exactly like the cloud service. Check its current status and limits on Microsoft Learn before you depend on it. Its connection string uses a development setting, something like this:
+**Option 1: the local emulator.** Microsoft publishes a **Service Bus emulator** (a local copy that acts like the service) for development. It runs in Docker next to a small SQL container. It reads a JSON file that lists your queues and topics.
+
+It is very good for unit and integration tests. But it does not behave exactly like the cloud service. Check its current status and limits on Microsoft Learn before you depend on it.
+
+Its connection string uses a development setting, something like this:
 
 ```text
 Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;

@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Almost every service writes these two steps on day one: save the order, then publish `OrderPlaced`. The two steps touch **two different systems**, and no transaction covers both. So sometimes the first works and the second does not. The order exists, and no later service ever hears about it. If you swap the two steps, later services hear about an order that does not exist.
+Almost every service writes these two steps on day one: save the order, then publish `OrderPlaced`. The two steps touch **two different systems**, and no transaction covers both. So sometimes the first works and the second does not.
+
+The order exists, and no later service ever hears about it. If you swap the two steps, later services hear about an order that does not exist.
 
 This chapter shows:
 
@@ -51,7 +53,9 @@ You will build it with EF Core and Service Bus, then with Cosmos DB's change fee
 
 This incident shows orders that were saved but never passed on.
 
-**Year 2. The Spring Sale Saturday.** At 09:58 Tarun is watching the live order counter and eating a bacon roll. The counter passes 400 a minute and he smiles. QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tarun's checkout code has not changed since the move to async (not waiting) in Chapter 1. It looks perfectly reasonable:
+**Year 2. The Spring Sale Saturday.** At 09:58 Tarun is watching the live order counter and eating a bacon roll. The counter passes 400 a minute and he smiles.
+
+QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tarun's checkout code has not changed since the move to async (not waiting) in Chapter 1. It looks perfectly reasonable:
 
 ```csharp
 db.Orders.Add(order);
@@ -67,7 +71,9 @@ catch (Exception ex)
 return Results.Accepted($"/orders/{order.Id}");
 ```
 
-**10:05.** The Service Bus **Standard** namespace starts returning throttling errors (it refuses requests because there are too many). Standard uses shared capacity. QuickCart's rush, plus another busy customer on the same hardware, push it over its limits. The SDK retries until the retries run out. The `catch` block writes a warning to the log, and checkout returns **202 Accepted**. The customer sees "Order confirmed!" and a party animation.
+**10:05.** The Service Bus **Standard** namespace starts returning throttling errors (it refuses requests because there are too many). Standard uses shared capacity. QuickCart's rush, plus another busy customer on the same hardware, push it over its limits.
+
+The SDK retries until the retries run out. The `catch` block writes a warning to the log, and checkout returns **202 Accepted**. The customer sees "Order confirmed!" and a party animation.
 
 **10:40.** To "help", someone releases an urgent fix to the checkout API. The servers restart one by one. A few hundred requests are stopped **between line 1 and line 2**. Those orders are saved, but their messages were never even tried. There is no warning log, because the process died before the `catch` could run.
 
@@ -81,7 +87,9 @@ Tarun has an idea. "Publish first, then save. If the publish fails, we return an
 
 He releases it on Thursday.
 
-**Friday, 15:12.** A deadlock (two database tasks block each other) in the `Orders` table rolls back the save for order **QC-21993**. But `OrderPlaced` has already been published. The payments worker takes **€89.00** from the customer's card. The warehouse packs and ships a kettle. The order **does not exist** in QuickCart's database. Support cannot find it and cannot refund it from the admin screen, and the customer is very angry. The team calls it the **ghost shipment**.
+**Friday, 15:12.** A deadlock (two database tasks block each other) in the `Orders` table rolls back the save for order **QC-21993**. But `OrderPlaced` has already been published. The payments worker takes **€89.00** from the customer's card.
+
+The warehouse packs and ships a kettle. The order **does not exist** in QuickCart's database. Support cannot find it and cannot refund it from the admin screen, and the customer is very angry. The team calls it the **ghost shipment**.
 
 "So save-then-publish loses orders, and publish-then-save creates false ones," you say in the review after the incident. "Neither version has a simple bug. This is the dual-write problem. You cannot fix it by trying harder on the second line. You fix it by having only **one** write."
 
@@ -98,7 +106,9 @@ An **outbox** is a database table that holds messages waiting to be sent. You wr
 
 **In plain English:** a dual write is code that changes two separate systems and hopes both changes work. Nothing makes two separate systems agree at the same moment. So the honest question is not "how do I make both succeed?" It is "what does the world look like when only one did?"
 
-Imagine you must do two things at once: write "sent the invoice to Ishita" in your diary, **and** post the invoice. You cannot do both at the same moment. If you write in the diary first and have an accident before you reach the post box, your diary is wrong. If you post first and have an accident before you write, the invoice is sent and you have no record of it.
+Imagine you must do two things at once: write "sent the invoice to Ishita" in your diary, **and** post the invoice. You cannot do both at the same moment. If you write in the diary first and have an accident before you reach the post box, your diary is wrong.
+
+If you post first and have an accident before you write, the invoice is sent and you have no record of it.
 
 Your database is the diary. The broker is the post box. No single action does both.
 
@@ -204,7 +214,11 @@ sequenceDiagram
     C->>MB: commit
 ```
 
-**The everyday example:** a wedding. The official asks each partner "do you?", and only after two "I do"s says they are married. If the official faints in between, both stand at the front. They cannot leave or marry anyone else until someone wakes the official. They are the locked rows. Where the example does not fit: wedding guests wait patiently. A busy checkout makes every new order wait behind those locks.
+**The everyday example:** a wedding. The official asks each partner "do you?", and only after two "I do"s says they are married. If the official faints in between, both stand at the front.
+
+They cannot leave or marry anyone else until someone wakes the official. They are the locked rows. Where the example does not fit: wedding guests wait patiently.
+
+A busy checkout makes every new order wait behind those locks.
 
 It fails in the cloud for four reasons:
 
@@ -221,7 +235,9 @@ It fails in the cloud for four reasons:
 
 Your database *can* run a transaction with itself. So **write the message into the database too**, in the same transaction as the order, and let something else deliver it later.
 
-Think of an office with an **out-tray** (a box for letters to be posted). You do not walk each letter to the post office. You finish your work, put the letter in the tray, and the post room collects the tray every few minutes. If the post room is closed today, the letters wait in the tray. Nothing is lost, and you never stop working because the post office is slow.
+Think of an office with an **out-tray** (a box for letters to be posted). You do not walk each letter to the post office. You finish your work, put the letter in the tray, and the post room collects the tray every few minutes.
+
+If the post room is closed today, the letters wait in the tray. Nothing is lost, and you never stop working because the post office is slow.
 
 ```mermaid
 flowchart TB
@@ -276,7 +292,9 @@ Case C is now impossible: if the order exists, the message row exists too, and t
 
 A common follow-up question in interviews: *"What happens if your outbox relay crashes just after publishing to Service Bus, before marking the row as sent?"*
 
-The relay restarts, sees that the row is still unsent, and **publishes it again**. Now the topic has two copies of `OrderPlaced` for QC-20417. You cannot avoid this, for the same reason as in Chapter 2. The relay also cannot "publish" and "mark sent" in one step across two systems. The outbox turns **lost messages** into **possible duplicates**. And you already know how to handle duplicates.
+The relay restarts, sees that the row is still unsent, and **publishes it again**. Now the topic has two copies of `OrderPlaced` for QC-20417. You cannot avoid this, for the same reason as in Chapter 2.
+
+The relay also cannot "publish" and "mark sent" in one step across two systems. The outbox turns **lost messages** into **possible duplicates**. And you already know how to handle duplicates.
 
 **The everyday example:** registered post. You lose the post office receipt on the way home. You cannot prove the letter was sent, so you post a copy. The receiver's assistant keeps a list of reference numbers already opened and throws away the second. Your reference number is the `MessageId`. The assistant's list is the inbox.
 
@@ -333,7 +351,11 @@ Later services may need `OrderPlaced` before `OrderCancelled` for the same order
 
 > **Watch out!** An increasing ID column is not exactly the same as commit order when many writes happen together. A transaction that got ID 101 can commit after the one that got ID 102. For order **per aggregate** this rarely matters, because writes to one order happen one at a time on the order row. If you need a strict order across everything, use change data capture (below), which reads the transaction log in commit order.
 
-**An example race.** T1 gets `Sequence` 101 for QC-20417. T2 gets 102 for QC-20450 a millisecond later and commits first. The relay publishes 102, then 101 on its next pass. Across all orders they are swapped. Inside each order, nothing is out of order. That is why order per aggregate is enough for checkout. Analytics wants the commit order across everything, so it reads the log instead.
+**An example race.** T1 gets `Sequence` 101 for QC-20417. T2 gets 102 for QC-20450 a millisecond later and commits first. The relay publishes 102, then 101 on its next pass.
+
+Across all orders they are swapped. Inside each order, nothing is out of order. That is why order per aggregate is enough for checkout.
+
+Analytics wants the commit order across everything, so it reads the log instead.
 
 > **Boundary check:** the outbox keeps order up to the broker. After that, sessions or partition keys and one consumer per key must keep it. An ordered outbox that feeds an unordered subscription gains you nothing.
 
@@ -746,7 +768,9 @@ Some notes for production about this relay:
 - **Other ways to choose a leader:** `sp_getapplock` in Azure SQL (an application lock held by one session) or a Kubernetes lease. You can also run the relay as a Container App with a single copy. A **lease** works in the most places.
 - **Scaling out:** split by `hash(AggregateId) % N` with one leader per part, and a `PartitionNumber` column filled at write time.
 
-**How fast does it empty the outbox?** Say each send takes about 10 ms, one at a time (illustrative). That is about 6,000 messages a minute. This easily keeps up with the Spring Sale's 400 to 600 orders a minute. But 35 minutes of throttling at 600 a minute leaves about 21,000 unsent rows. They take about four minutes to clear while new orders keep arriving. Batch sends and split relays raise the limit. Measure your own send time.
+**How fast does it empty the outbox?** Say each send takes about 10 ms, one at a time (illustrative). That is about 6,000 messages a minute. This easily keeps up with the Spring Sale's 400 to 600 orders a minute.
+
+But 35 minutes of throttling at 600 a minute leaves about 21,000 unsent rows. They take about four minutes to clear while new orders keep arriving. Batch sends and split relays raise the limit. Measure your own send time.
 
 **Edge cases and exceptions:**
 
@@ -915,7 +939,9 @@ EXEC sys.sp_cdc_enable_table
 }
 ```
 
-This is shape only. Debezium property names change between versions. To keep it easy to read, the sign-in settings for Azure SQL and Event Hubs are left out. These are SASL settings for the Kafka endpoint, the schema history topic and secrets from Key Vault. **Check** that your Event Hubs tier supports Kafka Connect and the features your connector uses. Also look at **Azure SQL change event streaming** as a managed option once its status meets your needs.
+This is shape only. Debezium property names change between versions. To keep it easy to read, the sign-in settings for Azure SQL and Event Hubs are left out.
+
+These are SASL settings for the Kafka endpoint, the schema history topic and secrets from Key Vault. **Check** that your Event Hubs tier supports Kafka Connect and the features your connector uses. Also look at **Azure SQL change event streaming** as a managed option once its status meets your needs.
 
 **Edge cases and exceptions:**
 

@@ -144,7 +144,9 @@ The language and runtime are the same, but the homes are very different. One goe
 
 <details><summary>Answer</summary>
 
-Not behind a synchronous web endpoint on App Service. Requests that last minutes hold connections and time out. Put the upload on a queue. Then use a Container Apps job started by the queue (or a Durable Functions activity on Flex Consumption, after you check its time limits). The work starts from events, comes in bursts and is idle most of the day, so pay per use fits.
+Not behind a synchronous web endpoint on App Service. Requests that last minutes hold connections and time out. Put the upload on a queue.
+
+Then use a Container Apps job started by the queue (or a Durable Functions activity on Flex Consumption, after you check its time limits). The work starts from events, comes in bursts and is idle most of the day, so pay per use fits.
 
 </details>
 
@@ -152,7 +154,9 @@ Not behind a synchronous web endpoint on App Service. Requests that last minutes
 
 Before we compare the four platforms, you need to understand containers, because three of the four can run them.
 
-A **container image** is a sealed box with your app **and everything it needs to run**: the .NET runtime, libraries, default settings and a very small part of an operating system. Like a real shipping container, it does not care which ship (server) carries it. It runs the same on your laptop, in test and in production.
+A **container image** is a sealed box with your app **and everything it needs to run**: the .NET runtime, libraries, default settings and a very small part of an operating system. Like a real shipping container, it does not care which ship (server) carries it.
+
+It runs the same on your laptop, in test and in production.
 
 This solves the oldest excuse in software: *"but it works on my machine!"*
 
@@ -272,7 +276,9 @@ We go through the four platforms one by one, always in the same order:
 
 **What it is.** A fully managed platform for **web apps and APIs**. You give it code (or a container). It gives you a running website with HTTPS, a domain, scaling, deployment slots (spare copies for safe releases) and built-in sign-in. It has existed since the early days of Azure and is very mature.
 
-**How it works inside.** You create an **App Service plan**, which is a set of virtual machines that Azure manages for you. Each **app** you create runs on *all* the instances of its plan. Several apps can share one plan (and one bill). A front layer handles TLS and shares requests across instances. Azure patches the OS and runtime for you.
+**How it works inside.** You create an **App Service plan**, which is a set of virtual machines that Azure manages for you. Each **app** you create runs on *all* the instances of its plan. Several apps can share one plan (and one bill).
+
+A front layer handles TLS and shares requests across instances. Azure patches the OS and runtime for you.
 
 ```mermaid
 flowchart TB
@@ -308,7 +314,9 @@ flowchart TB
 
 App Service **does not scale to zero**. At least one instance per plan always runs, and you always pay for it.
 
-**A worked example (illustrative):** the Partner Portal runs two instances all day. Restaurants check their earnings at about 17:30, before dinner service. So a timed rule adds two instances at 17:00 and removes them at 19:00. Rule-based scaling stays on as a backup for surprises. The result: known capacity for a known peak, and you never pay for four instances at 3 a.m.
+**A worked example (illustrative):** the Partner Portal runs two instances all day. Restaurants check their earnings at about 17:30, before dinner service. So a timed rule adds two instances at 17:00 and removes them at 19:00.
+
+Rule-based scaling stays on as a backup for surprises. The result: known capacity for a known peak, and you never pay for four instances at 3 a.m.
 
 **Networking.** Public by default. Add **VNet integration** so the app can call private resources. Add a **private endpoint** so the app itself can be reached only privately. Access restrictions work as a simple IP firewall.
 
@@ -376,7 +384,9 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
 
 You write small functions. Each one runs when a **trigger** fires: an HTTP request, a Service Bus message, a new file (blob), an Event Grid event, a timer, or a Cosmos DB change. Azure runs the servers and scales them with the number of events.
 
-**How it works inside.** A **Functions host** (a runtime process) watches the trigger sources. A **scale controller** looks at things like queue length or event rate and adds or removes instances. **Bindings** let you read and write other services by declaring them. For .NET, the recommended model today is the **isolated worker model**, where your code runs in its own process, apart from the host.
+**How it works inside.** A **Functions host** (a runtime process) watches the trigger sources. A **scale controller** looks at things like queue length or event rate and adds or removes instances. **Bindings** let you read and write other services by declaring them.
+
+For .NET, the recommended model today is the **isolated worker model**, where your code runs in its own process, apart from the host.
 
 ```mermaid
 flowchart TB
@@ -795,19 +805,25 @@ spec:
 
 <details><summary>Answer</summary>
 
-All three checks fail at the same time. So Kubernetes marks every pod as not ready and removes them from the Service. Callers get connection errors, not slow answers. A 30-second database problem becomes a full outage. A readiness check should test only what the pod itself controls (started, warmed up, not overloaded). The health of other systems belongs in measures and alerts, not in the check.
+All three checks fail at the same time. So Kubernetes marks every pod as not ready and removes them from the Service. Callers get connection errors, not slow answers.
+
+A 30-second database problem becomes a full outage. A readiness check should test only what the pod itself controls (started, warmed up, not overloaded). The health of other systems belongs in measures and alerts, not in the check.
 
 </details>
 
 ### The supporting cast
 
-**Azure Container Instances (ACI).** Runs **one container (or a small group) when you need it**, billed per second, with no system to manage many containers. Good for a one-time data fix, a quick test, or extra capacity for a short time. For work that repeats, **Container Apps jobs** are usually the better home. They live next to your other services and share their network and logs.
+**Azure Container Instances (ACI).** Runs **one container (or a small group) when you need it**, billed per second, with no system to manage many containers. Good for a one-time data fix, a quick test, or extra capacity for a short time.
+
+For work that repeats, **Container Apps jobs** are usually the better home. They live next to your other services and share their network and logs.
 
 **Virtual machines.** Still useful for software that cannot go in a container, needs control of the operating system, or comes from a supplier as a VM image. Not a home for new microservices.
 
 **Azure Spring Apps.** It is being **retired** (closed down). Do not start new work there. Spring Boot apps today usually move to Container Apps, App Service or AKS.
 
-**Aspire (before called ".NET Aspire").** It does not host your app, but it is good to know. It describes your services and what they depend on in C#, for **local development**. It gives you a dashboard with traces and logs, and can help publish to Azure (often to Container Apps). Think of it as the "practice stage" for your distributed app.
+**Aspire (before called ".NET Aspire").** It does not host your app, but it is good to know. It describes your services and what they depend on in C#, for **local development**. It gives you a dashboard with traces and logs, and can help publish to Azure (often to Container Apps).
+
+Think of it as the "practice stage" for your distributed app.
 
 > **Boundary check:** ACI has no autoscaling, revisions or built-in service discovery. A "temporary" ACI container that stays for good becomes something nobody manages. If it runs more than once, move it to a Container Apps job.
 
@@ -987,7 +1003,9 @@ Karthik reads it twice. "Fair," he says. "But I am putting the GPU condition in 
 
 <details><summary>Answer</summary>
 
-Promotions probably has zero or one replica, and a very large number of requests arrives within seconds. The first requests wait for cold starts, and scaling out is slower than the peak. Raise `min-replicas` before the campaign (a change at deploy time, or a timed rule such as a KEDA cron scaler; check the current docs). Also ask marketing to send the message over a few minutes.
+Promotions probably has zero or one replica, and a very large number of requests arrives within seconds. The first requests wait for cold starts, and scaling out is slower than the peak. Raise `min-replicas` before the campaign (a change at deploy time, or a timed rule such as a KEDA cron scaler; check the current docs).
+
+Also ask marketing to send the message over a few minutes.
 
 </details>
 

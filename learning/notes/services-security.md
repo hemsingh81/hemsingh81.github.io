@@ -61,7 +61,9 @@ Two serious security mistakes appear in one week.
 
 ### Tuesday, 09:14: "Is this our password?"
 
-It is a quiet Tuesday. SwiftBite has just passed 8 million users. Varun, a summer intern (a student doing short-term work) on the Delivery team, wants to share a load-testing script with a friend at university. He creates a new repository (a project folder on GitHub) on his personal GitHub account, `swiftbite-load-scripts`. He pushes (uploads) his working folder and makes it public. Inside the folder is `appsettings.Development.json`. Inside that file is this:
+It is a quiet Tuesday. SwiftBite has just passed 8 million users. Varun, a summer intern (a student doing short-term work) on the Delivery team, wants to share a load-testing script with a friend at university.
+
+He creates a new repository (a project folder on GitHub) on his personal GitHub account, `swiftbite-load-scripts`. He pushes (uploads) his working folder and makes it public. Inside the folder is `appsettings.Development.json`. Inside that file is this:
 
 ```json
 "OrderingDb": "Server=tcp:swiftbite-sql-prod.database.windows.net;Database=ordering;User ID=sbadmin;Password=Sw1ftB!te2024;Encrypt=True;"
@@ -175,7 +177,11 @@ For years, network security worked like a **castle**. It had thick outer walls, 
 
 SwiftBite's monolith (one big app) on launch day was a small castle. One app, one database, one connection string. The walls were the App Service and SQL firewall rules.
 
-Now picture a **modern hotel**. Anyone can walk into the lobby (the entrance hall). But your keycard opens only **your** room, only for **your** stay. The lift checks it. The gym checks it. If someone steals it, it stops working when you check out. And the front desk can cancel it in one second, without changing the locks on every door.
+Now picture a **modern hotel**. Anyone can walk into the lobby (the entrance hall). But your keycard opens only **your** room, only for **your** stay.
+
+The lift checks it. The gym checks it. If someone steals it, it stops working when you check out.
+
+And the front desk can cancel it in one second, without changing the locks on every door.
 
 That hotel is **zero trust**.
 
@@ -236,7 +242,9 @@ Microservices (many small services) make it worse. A monolith has one database c
 
 Here is the big idea of this chapter: **give an app an identity, not a secret.** The "perimeter" means the outer line of defence.
 
-An identity is like a **staff badge made by the building itself**. You do not carry a copy of a key. You do not choose the badge. The front desk (Microsoft Entra ID) knows who you are, and every door asks the desk "is this person allowed in?" There is nothing to leak, because the badge only works when *you* wear it.
+An identity is like a **staff badge made by the building itself**. You do not carry a copy of a key. You do not choose the badge.
+
+The front desk (Microsoft Entra ID) knows who you are, and every door asks the desk "is this person allowed in?" There is nothing to leak, because the badge only works when *you* wear it.
 
 In Azure, this badge is called a **managed identity**. Azure creates an identity in Entra ID for your App Service, Function, Container App or AKS workload. Your code asks the platform for a **short-lived token**. Azure services such as SQL, Service Bus, Storage, Cosmos DB and Key Vault accept that token.
 
@@ -493,7 +501,9 @@ builder.Services.AddSingleton(_ =>
     new CosmosClient("https://swiftbite-catalog.documents.azure.com:443/", credential));
 ```
 
-**Why not `DefaultAzureCredential` in production?** It is a chain. It tries several ways to sign in, one after another: environment variables, workload identity, managed identity, Visual Studio, Azure CLI and more. That is perfect on a laptop. In production it can make start-up slower while it tries them. It can also silently choose a different identity from the one you wanted. In production, say exactly which one. On laptops, choose what is easy.
+**Why not `DefaultAzureCredential` in production?** It is a chain. It tries several ways to sign in, one after another: environment variables, workload identity, managed identity, Visual Studio, Azure CLI and more. That is perfect on a laptop.
+
+In production it can make start-up slower while it tries them. It can also silently choose a different identity from the one you wanted. In production, say exactly which one. On laptops, choose what is easy.
 
 > **Watch out!** Older code used `ManagedIdentityCredential("<client-id>")`. Newer `Azure.Identity` versions prefer the `ManagedIdentityId` helper shown above. The idea is the same. Check which one your version supports.
 
@@ -612,7 +622,9 @@ Three details that save hours:
 
 ### Step 2: no secrets in pipelines or Kubernetes either
 
-The app no longer has a password. But the **deployment pipeline** (the automatic release steps) had one. It was a service principal (an account for a program) secret stored in GitHub, with Owner rights on the whole subscription. That is the most powerful secret SwiftBite has. It sits in a CI system that runs other people's code on every build.
+The app no longer has a password. But the **deployment pipeline** (the automatic release steps) had one. It was a service principal (an account for a program) secret stored in GitHub, with Owner rights on the whole subscription.
+
+That is the most powerful secret SwiftBite has. It sits in a CI system that runs other people's code on every build.
 
 The fix is **workload identity federation**. Entra ID trusts a token that GitHub (or Kubernetes) creates. So no long-lived secret is needed.
 
@@ -1282,7 +1294,9 @@ SwiftBite's first set of policies:
 
 **The everyday analogy:** building rules. Nobody asks each builder to remember the fire-door rules. The inspector simply does not approve a building without fire doors.
 
-**A worked example.** Play the storage mistake again with the deny policy in place. A year ago, someone tries to allow public blob access so the old Partner Portal can show rider photos. The request fails with `RequestDisallowedByPolicy`, and the message names the policy. They ask in the platform team's chat. The feature is released with short-lived SAS links instead. Cost: one conversation.
+**A worked example.** Play the storage mistake again with the deny policy in place. A year ago, someone tries to allow public blob access so the old Partner Portal can show rider photos. The request fails with `RequestDisallowedByPolicy`, and the message names the policy.
+
+They ask in the platform team's chat. The feature is released with short-lived SAS links instead. Cost: one conversation.
 
 > **Boundary check:** Azure Policy checks requests to Azure Resource Manager (the part that creates and changes resources). It cannot see data-plane actions (who reads which blob) or your app code. Also, `deny` blocks only new creates and updates. Resources that already broke the rule are marked, not fixed, until someone fixes them.
 

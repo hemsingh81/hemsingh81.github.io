@@ -54,7 +54,9 @@ This story shows a screen that freezes when the user moves the mouse. A recordin
 
 ### Year 2, fulfilment centre, 06:40
 
-QuickCart Admin has been live for six weeks. The screen the team is proudest of is the **live order dashboard**. Its most regular user is **Gopal**, the operations manager at QuickCart's biggest fulfilment centre (the warehouse that packs orders). He opens it at 06:40 on the shared warehouse PC next to the packing tables. He keeps it open for ten hours.
+QuickCart Admin has been live for six weeks. The screen the team is proudest of is the **live order dashboard**. Its most regular user is **Gopal**, the operations manager at QuickCart's biggest fulfilment centre (the warehouse that packs orders).
+
+He opens it at 06:40 on the shared warehouse PC next to the packing tables. He keeps it open for ten hours.
 
 The dashboard has **300 widgets**:
 
@@ -74,7 +76,9 @@ During the busy morning period there are about **4,200 open orders**. The live f
 
 **09:05.** Radhika Pandey, the product manager for Admin, records it as P1 (highest priority): *Dashboard unusable during the morning wave.*
 
-**09:40.** Chetan Mehta, the SRE lead, opens the monitoring of real users. The team collects Core Web Vitals (Google's page speed measures) from the browser with the `web-vitals` library. For `/admin/dashboard`, **INP at the 75th percentile is 610 ms**. This means 1 in 4 interactions is at least that slow. web.dev calls up to 200 ms "good" and over 500 ms "poor".
+**09:40.** Chetan Mehta, the SRE lead, opens the monitoring of real users. The team collects Core Web Vitals (Google's page speed measures) from the browser with the `web-vitals` library. For `/admin/dashboard`, **INP at the 75th percentile is 610 ms**.
+
+This means 1 in 4 interactions is at least that slow. web.dev calls up to 200 ms "good" and over 500 ms "poor".
 
 > **Key idea:** INP (Interaction to Next Paint) measures clicks, taps and key presses, not mouse moves. So why did *moving the mouse* hurt? Because every mouse move kept the main thread (the browser's one main worker) busy. When Gopal finally clicked, his click had to wait behind that work. Then it started a large amount of work of its own.
 
@@ -92,7 +96,9 @@ mousemove (chart library listener)       0.2 ms
       `- each getter filters 4,200 orders
 ```
 
-Mouse moves arrive much faster than one every 38 ms. So the checks run almost one after another. About 24 of them fit into each second (24 × 38 ms is about 910 ms). So the main thread is busy about 90% of the time while Gopal moves the mouse. Yash adds one line to a getter, just to see:
+Mouse moves arrive much faster than one every 38 ms. So the checks run almost one after another. About 24 of them fit into each second (24 × 38 ms is about 910 ms).
+
+So the main thread is busy about 90% of the time while Gopal moves the mouse. Yash adds one line to a getter, just to see:
 
 ```ts
 get lateCount(): number {
@@ -163,7 +169,9 @@ Naina Oberoi, the CTO, asks her two usual questions. "What does it cost to fix? 
 
 <details><summary>Answer</summary>
 
-No. It replaces a slow screen with a wrong one. `ngOnInit` runs once, but the feed changes `orders` in place several times a second. So the saved count is old within a second. And Zone.js still checks all 300 components on every mouse move. The fix needs Angular to know **when** the inputs of the count change. A `computed` knows exactly that.
+No. It replaces a slow screen with a wrong one. `ngOnInit` runs once, but the feed changes `orders` in place several times a second.
+
+So the saved count is old within a second. And Zone.js still checks all 300 components on every mouse move. The fix needs Angular to know **when** the inputs of the count change. A `computed` knows exactly that.
 
 </details>
 
@@ -209,7 +217,9 @@ You cannot write to `latePercent`. A computed is a `Signal<number>`, with no `se
 
 The example is not perfect in one way. A spreadsheet recalculates `C1` as soon as you type into `A1`. A `computed` waits until somebody reads it. The next sections show this.
 
-**In the warehouse:** at 07:20, order QC-20417 passes its promised dispatch time. The late count of zone A3 goes from 12 to 13. Two things read that value: the A3 tile and the KPI header (the summary numbers at the top). So Angular updates those two. It does not even look at the other 299 widgets.
+**In the warehouse:** at 07:20, order QC-20417 passes its promised dispatch time. The late count of zone A3 goes from 12 to 13. Two things read that value: the A3 tile and the KPI header (the summary numbers at the top).
+
+So Angular updates those two. It does not even look at the other 299 widgets.
 
 > **Limits:** a signal always has a **current value**, which you can read at once. "A scanner beeped" or "a key was pressed" has no useful current value, and the timing matters. Those are streams (events over time), and they belong in RxJS ([Chapter 6](#ng-rxjs)).
 
@@ -275,7 +285,9 @@ flowchart LR
 
 **In plain English:** a change only puts an "out of date" note on everything that depends on it. The real recalculating happens later, and only for what somebody actually reads.
 
-**The everyday example:** a hospital ward. When the lab has a new result, it does not rewrite every patient file in the building. It puts a flag on one patient's file, and the doctor reads the result on the morning visit. The example is not perfect: a `computed` whose reader has left the screen is never read again, even with a flag.
+**The everyday example:** a hospital ward. When the lab has a new result, it does not rewrite every patient file in the building. It puts a flag on one patient's file, and the doctor reads the result on the morning visit.
+
+The example is not perfect: a `computed` whose reader has left the screen is never read again, even with a flag.
 
 This is why signals are fast. When a signal changes, Angular does **not** recalculate everything that depends on it. It splits the work into two parts.
 
@@ -359,7 +371,9 @@ Look at the checkout total:
 
 `total` depends on `subtotal` twice: directly, and through `tax`. This shape is called a **diamond**.
 
-Imagine a simple system that pushes each new value immediately. Changing `qty` updates `subtotal`, which goes straight to `total` while `tax` is still the *old* tax. For a moment, `total` is the new subtotal plus the old tax. Then `tax` updates and `total` calculates again. That short wrong value is a **glitch**. An analytics event sent at that moment would record a total that never existed.
+Imagine a simple system that pushes each new value immediately. Changing `qty` updates `subtotal`, which goes straight to `total` while `tax` is still the *old* tax. For a moment, `total` is the new subtotal plus the old tax.
+
+Then `tax` updates and `total` calculates again. That short wrong value is a **glitch**. An analytics event sent at that moment would record a total that never existed.
 
 With signals, changing `qty` only *marks* things as dirty. When something reads `total`, it pulls `subtotal` and `tax`, and both are updated first. `total` runs **once**, with inputs that agree. No glitch.
 
@@ -653,7 +667,9 @@ afterRenderEffect(() => {
 });
 ```
 
-It also has a form with phases: `afterRenderEffect({ earlyRead, write, mixedReadWrite, read })`. Each phase receives the result of the phase before it. This lets you group DOM reads and writes, so the browser does not recalculate the layout again and again (**layout thrashing**). Treat the phased form as "shape only" and check the API reference for your version. For DOM work that happens only once after the first draw, `afterNextRender` is still the right tool ([Chapter 3](#ng-directives-pipes)).
+It also has a form with phases: `afterRenderEffect({ earlyRead, write, mixedReadWrite, read })`. Each phase receives the result of the phase before it. This lets you group DOM reads and writes, so the browser does not recalculate the layout again and again (**layout thrashing**).
+
+Treat the phased form as "shape only" and check the API reference for your version. For DOM work that happens only once after the first draw, `afterNextRender` is still the right tool ([Chapter 3](#ng-directives-pipes)).
 
 > **Limits:** `afterRenderEffect` never runs on the server. So HTML drawn on the server has an **empty** canvas. Anything that a screen reader or a slow connection must see needs another way, such as the `aria-label` of the sparkline (small line chart).
 
@@ -721,7 +737,11 @@ NL  options:  standard, locker
 
 <details><summary>Answer</summary>
 
-**Standard**, not Express. When the country became `NL`, the computation reset the value to Standard, because `NL` does not offer Express. Changing back to `DE` runs the computation again, with `previous.value` equal to **Standard**. `DE` offers Standard, so it is kept. A `linkedSignal` remembers only its current value, not its history. The business may want "remember the last choice for each country". That is a separate piece of state (for example, a `signal` holding a map from country to choice) that the computation reads.
+**Standard**, not Express. When the country became `NL`, the computation reset the value to Standard, because `NL` does not offer Express. Changing back to `DE` runs the computation again, with `previous.value` equal to **Standard**.
+
+`DE` offers Standard, so it is kept. A `linkedSignal` remembers only its current value, not its history. The business may want "remember the last choice for each country".
+
+That is a separate piece of state (for example, a `signal` holding a map from country to choice) that the computation reads.
 
 </details>
 
@@ -850,7 +870,9 @@ This section helps you pick the right tool. Try `computed` before anything more 
 | Objects and arrays | Shallow; replace to notify | Shallow; replace to re-render | Deeply reactive by default | Shallow signals; stores for deep | `$state` objects are deeply reactive |
 | What re-runs on change | The views that read it | The component function and its subtree | The component's render | Just the affected DOM bindings | Just the affected DOM bindings |
 
-Solid is the most similar: it has the same style of getter functions and the same push-pull graph. React's page "You Might Not Need an Effect" makes the same point as Angular's "last API you reach for". There is an early TC39 proposal (TC39 is the group that designs JavaScript) to add signals to the language. Do not plan around it yet.
+Solid is the most similar: it has the same style of getter functions and the same push-pull graph. React's page "You Might Not Need an Effect" makes the same point as Angular's "last API you reach for".
+
+There is an early TC39 proposal (TC39 is the group that designs JavaScript) to add signals to the language. Do not plan around it yet.
 
 ### How to choose
 
@@ -1440,7 +1462,11 @@ export class OrderDashboard {
 
 <details><summary>Answer</summary>
 
-Gopal's saved filters no longer come back. Fields are filled from top to bottom. So `#filters` calls `#restoreFilters()` while `#storage` is still `undefined`. The optional chain (`?.`) quietly returns `undefined`, and the store uses `DEFAULT_FILTERS` every morning. No error is thrown. That is why the code has the comment "first: #filters reads it on init". A test that puts data in storage first would find the bug.
+Gopal's saved filters no longer come back. Fields are filled from top to bottom. So `#filters` calls `#restoreFilters()` while `#storage` is still `undefined`.
+
+The optional chain (`?.`) quietly returns `undefined`, and the store uses `DEFAULT_FILTERS` every morning. No error is thrown. That is why the code has the comment "first: #filters reads it on init".
+
+A test that puts data in storage first would find the bug.
 
 </details>
 

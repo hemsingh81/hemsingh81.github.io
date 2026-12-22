@@ -112,7 +112,9 @@ What *is* true:
 
 <details><summary>Answer</summary>
 
-There is no error. Both make vectors with 1,536 dimensions, so the index accepts the query. But the query is a position on a **different map**. So the nearest neighbours are almost random. Quality becomes very bad, and the logs show nothing. Only a retrieval test or angry users will tell you. Embed the index again and change both sides together.
+There is no error. Both make vectors with 1,536 dimensions, so the index accepts the query. But the query is a position on a **different map**.
+
+So the nearest neighbours are almost random. Quality becomes very bad, and the logs show nothing. Only a retrieval test or angry users will tell you. Embed the index again and change both sides together.
 
 </details>
 
@@ -622,7 +624,9 @@ flowchart LR
   sharp --> top["The true top 5"]
 ```
 
-Azure AI Search supports **scalar and binary quantization** in its vector compression settings. It has options for **oversampling and rescoring** with the original vectors, and smaller field types that use less storage. For models trained for shortening, it can also **cut dimensions** as part of compression (check that your REST API version supports it). [Semantic search and vector stores](#azure-semantic-search) shows how to set it up. It also covers the graph settings in [HNSW knobs](#azure-semantic-search/h-hnsw-knobs-as-named-in-azure-ai-search).
+Azure AI Search supports **scalar and binary quantization** in its vector compression settings. It has options for **oversampling and rescoring** with the original vectors, and smaller field types that use less storage. For models trained for shortening, it can also **cut dimensions** as part of compression (check that your REST API version supports it).
+
+[Semantic search and vector stores](#azure-semantic-search) shows how to set it up. It also covers the graph settings in [HNSW knobs](#azure-semantic-search/h-hnsw-knobs-as-named-in-azure-ai-search).
 
 ```python
 # Shape only: Azure AI Search vector compression (check class names against your SDK version).
@@ -873,11 +877,15 @@ flowchart TB
 
 ### kNN classification
 
-Say you have a few thousand tickets with issue types already labelled. To guess a new ticket's type, look at its 10 nearest labelled neighbours and take the majority vote. It is fast, cheap and easy to explain ("these 10 similar tickets were all *Damaged / defective*"). It needs no chat model call. It is a great **first, cheap step** before more costly steps, as [Chapter 4](#azure-agents) describes.
+Say you have a few thousand tickets with issue types already labelled. To guess a new ticket's type, look at its 10 nearest labelled neighbours and take the majority vote. It is fast, cheap and easy to explain ("these 10 similar tickets were all *Damaged / defective*").
+
+It needs no chat model call. It is a great **first, cheap step** before more costly steps, as [Chapter 4](#azure-agents) describes.
 
 ### Semantic cache keys
 
-Embed each new question. It may be very close to a question answered recently, within a strict threshold. If so, and the answer does not depend on the user's own data, use the old answer again. Azure API Management has a **semantic caching** policy for Azure OpenAI that does this for you, using Redis. There is more in [Chapter 6](#azure-production) and [Tokens and cost engineering](#azure-tokens-cost).
+Embed each new question. It may be very close to a question answered recently, within a strict threshold. If so, and the answer does not depend on the user's own data, use the old answer again.
+
+Azure API Management has a **semantic caching** policy for Azure OpenAI that does this for you, using Redis. There is more in [Chapter 6](#azure-production) and [Tokens and cost engineering](#azure-tokens-cost).
 
 > **Watch out!** Never use a semantic cache for answers that depend on **who** is asking ("where is **my** order?"). Two customers who use the same words need different answers.
 

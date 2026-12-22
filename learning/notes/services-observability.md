@@ -73,7 +73,9 @@ By 21:10, **twelve services have logged errors**. Each team has screenshots. Eac
 
 > **"Which of these errors belong to Ananya's checkout?"**
 
-Every service records its own time, its own request ID and its own idea of what "the request" is. The clocks differ by a few hundred milliseconds. Ordering calls the order `ORD-7781`. Payments calls it `pay_8f3c…`. Promotions sees only a customer ID. To connect these by hand, you must match times across twelve dashboards while the problem continues.
+Every service records its own time, its own request ID and its own idea of what "the request" is. The clocks differ by a few hundred milliseconds. Ordering calls the order `ORD-7781`.
+
+Payments calls it `pay_8f3c…`. Promotions sees only a customer ID. To connect these by hand, you must match times across twelve dashboards while the problem continues.
 
 At 21:31, someone notices that a Promotions release went out at 20:44. They roll it back (return to the old version). Checkout recovers. **Root cause (the real reason): unknown.** Was it Promotions? Was it only chance? Nobody can prove it.
 
@@ -615,7 +617,11 @@ Turn on scopes for the exporter (the part that sends data), so they become custo
 
 ### Step 4: propagate context through Service Bus
 
-When Ordering publishes `order-placed`, the Azure SDK for Service Bus adds the current trace context to the message's **application properties** (extra fields on the message) when tracing is on. The property is `Diagnostic-Id`, and newer versions also add W3C-style properties. On the reading side, the SDK's processor starts a consumer span that **links** to the producer span. The Azure Monitor distro collects Azure SDK activity for you. If you set up OpenTelemetry yourself, add the Azure SDK sources (`AddSource("Azure.*")`). Also check if your SDK version still needs the experimental switch for its activity sources.
+When Ordering publishes `order-placed`, the Azure SDK for Service Bus adds the current trace context to the message's **application properties** (extra fields on the message) when tracing is on. The property is `Diagnostic-Id`, and newer versions also add W3C-style properties.
+
+On the reading side, the SDK's processor starts a consumer span that **links** to the producer span. The Azure Monitor distro collects Azure SDK activity for you. If you set up OpenTelemetry yourself, add the Azure SDK sources (`AddSource("Azure.*")`).
+
+Also check if your SDK version still needs the experimental switch for its activity sources.
 
 Here is how the trace passes through the queue, and how it breaks:
 
@@ -652,7 +658,9 @@ activity?.SetTag("messaging.message_id", message.MessageId);
 activity?.SetTag("swiftbite.order_id", message.ApplicationProperties["OrderId"]);
 ```
 
-**Background workers** take work from a table (like the outbox in [Chapter 5](#services-resilience)). Save the `traceparent` text *with the work item* when you create it. Restore it in the same way when the worker handles it. For **start-and-forget** tasks, the honest fix is: do not use them. Put the work on a queue, where the context travels with the message.
+**Background workers** take work from a table (like the outbox in [Chapter 5](#services-resilience)). Save the `traceparent` text *with the work item* when you create it. Restore it in the same way when the worker handles it.
+
+For **start-and-forget** tasks, the honest fix is: do not use them. Put the work on a queue, where the context travels with the message.
 
 > **Boundary check:** a consumer span is **linked** to the producer. It is not always its child, because a message may be handled minutes later, or many times. Tools show linked spans differently from children. When a trace "stops" at the queue, check the links before you decide that propagation is broken.
 
@@ -820,7 +828,9 @@ Even better, alert on the **SLO burn rate** (how fast you use the error budget).
 - **Fast burn**: errors use the budget 14× faster than the safe speed for 5 minutes → **alert call now**.
 - **Slow burn**: 2× faster for 6 hours → **a ticket for tomorrow**.
 
-**A worked example: what a burn rate means in days.** The budget is 0.5% of a month's checkouts. At a burn rate of 1×, it is used up in exactly 30 days. At 14×, it is gone in about 2 days (30 ÷ 14), so someone must act tonight. At 2×, it lasts 15 days, so a ticket is fine.
+**A worked example: what a burn rate means in days.** The budget is 0.5% of a month's checkouts. At a burn rate of 1×, it is used up in exactly 30 days. At 14×, it is gone in about 2 days (30 ÷ 14), so someone must act tonight.
+
+At 2×, it lasts 15 days, so a ticket is fine.
 
 > **Boundary check:** one short time window reacts too easily. Five bad minutes can wake someone for a small problem that is already over. The normal pattern uses a long window together with a short one, and alerts only when both burn fast. See [The multi-window, multi-burn-rate table](#sre-cheatsheet/h-the-multi-window-multi-burn-rate-table-99-9-slo-30-days).
 
@@ -881,7 +891,11 @@ Container Apps and AKS support liveness, readiness and startup probes directly. 
 
 ### Step 10: Aspire dashboard for local development
 
-You should not need Azure to see a trace. **Aspire** (earlier called ".NET Aspire") gives you an app host that starts all your services on your laptop. It sets up OpenTelemetry through a shared "service defaults" project. It opens a **dashboard** that shows logs, traces and metrics across services. A developer can run checkout on a laptop and see the same span tree as in Application Insights. Names and packages change between Aspire releases, so check the current docs. The idea stays the same: **observability starts on the first day, in development, not after the first outage.**
+You should not need Azure to see a trace. **Aspire** (earlier called ".NET Aspire") gives you an app host that starts all your services on your laptop. It sets up OpenTelemetry through a shared "service defaults" project.
+
+It opens a **dashboard** that shows logs, traces and metrics across services. A developer can run checkout on a laptop and see the same span tree as in Application Insights. Names and packages change between Aspire releases, so check the current docs.
+
+The idea stays the same: **observability starts on the first day, in development, not after the first outage.**
 
 ### Step 11: keeping the telemetry bill boring
 

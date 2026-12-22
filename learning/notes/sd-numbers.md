@@ -309,7 +309,9 @@ This section explains how much downtime each target allows, and what happens whe
 
 **In plain English:** availability is the share of time (or of requests) that work. The "nines" are a short way to say how much failure you are allowed. Each extra nine is ten times stricter.
 
-**An everyday example:** a small shop that is "open 99% of the time" is closed 3.65 days a year. That is fine if it is one long holiday in August. It is very annoying if it is fifteen minutes every afternoon when school ends. But users do not plan around your downtime. The same downtime hurts much more in the evening peak or during a Drop than at 4 a.m.
+**An everyday example:** a small shop that is "open 99% of the time" is closed 3.65 days a year. That is fine if it is one long holiday in August. It is very annoying if it is fifteen minutes every afternoon when school ends.
+
+But users do not plan around your downtime. The same downtime hurts much more in the evening peak or during a Drop than at 4 a.m.
 
 | Availability | Downtime per year | Per month (\~30.4 days) | Per week |
 |---|---|---|---|

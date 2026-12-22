@@ -27,7 +27,9 @@ This chapter is SwiftLaunch's 30-day plan, week by week:
 - safety rules before growth;
 - a keep, change or stop decision on day 30, based on numbers.
 
-Each week also says **how it really went**. SwiftLaunch followed half the plan. The half it skipped is the half that caused pain in later chapters. Then Uday joins, and the kit must work for someone who is still learning. At the end you get a complete starter kit to copy, and an honest list of what ApexBank can borrow.
+Each week also says **how it really went**. SwiftLaunch followed half the plan. The half it skipped is the half that caused pain in later chapters.
+
+Then Uday joins, and the kit must work for someone who is still learning. At the end you get a complete starter kit to copy, and an honest list of what ApexBank can borrow.
 
 ## Words you need
 
@@ -54,7 +56,9 @@ This section shows a small team with no shared setup and no numbers. It also sho
 
 ### SwiftLaunch: six engineers, six setups, zero numbers
 
-It is **week 1, Friday, 16:00.** PR #412 ([Chapter 1](#agentic-what-is)), the 41-file sign-in code rewrite that nobody could review, has been closed. A new try, "the redo", has started. The floor shakes from the print shop's machines downstairs. Pranav connects each laptop to the meeting room TV, one after another. "Show me how you really use AI. Not how you would like to. How you did it this week." It takes 40 minutes, and it is worse than he thought:
+It is **week 1, Friday, 16:00.** PR #412 ([Chapter 1](#agentic-what-is)), the 41-file sign-in code rewrite that nobody could review, has been closed. A new try, "the redo", has started. The floor shakes from the print shop's machines downstairs.
+
+Pranav connects each laptop to the meeting room TV, one after another. "Show me how you really use AI. Not how you would like to. How you did it this week." It takes 40 minutes, and it is worse than he thought:
 - **Chirag** clicked "don't ask again" on so many questions that his agent now runs almost everything without a check. "The questions slow me down."
 - **Nupur** tried an agent once. It imported the old payments client in three places, and she has not opened it since. "It does not know our code, and I do not have time to teach it."
 - **Ojas** never installed anything. He owns payments, and he does not want a tool he does not understand anywhere near them.
@@ -140,7 +144,9 @@ $63. His workflow (automated job) ran on every push with no limit. It spent abou
 
 **In plain English:** a baseline is a photo of how the team delivers today, taken before anything changes. Next month you then compare with a fact, not a feeling.
 
-**Day 1: take the baseline before anyone changes anything.** Tara runs the metrics script from the blueprint (ready-made files) on the last 90 days of GitHub data. She keeps the final four weeks as the "before agents" period to compare with. It takes about two hours. Most of that time is spent agreeing what the words mean, not running code.
+**Day 1: take the baseline before anyone changes anything.** Tara runs the metrics script from the blueprint (ready-made files) on the last 90 days of GitHub data. She keeps the final four weeks as the "before agents" period to compare with.
+
+It takes about two hours. Most of that time is spent agreeing what the words mean, not running code.
 
 **The four DORA metrics.** DORA is a long-running research programme on how well teams deliver software:
 
@@ -238,7 +244,11 @@ Bypass mode (no permission questions) is turned off in the shared file. Personal
 
 > **Small team tip:** pair the **doubter** with the **keen person** and make them review each other. The keen one pushes the tool to do real work. The doubter writes down exactly where it failed. Those notes are your `CLAUDE.md`.
 
-**How it really went.** The redo was a success: six small PRs, a median review time of 22 minutes and one real bug found in review. Nupur said: "I still don't trust it. I trust the process." Tara committed the settings, and the baseline was taken. One thing was missed: the **CLAUDE.md owner**. Nobody took the job. The file grew without checks and pointed agents to the old payments client. By month 3 this helped cause nine double refunds ([Chapter 4](#agentic-context)). Nupur owns it now.
+**How it really went.** The redo was a success: six small PRs, a median review time of 22 minutes and one real bug found in review. Nupur said: "I still don't trust it. I trust the process." Tara committed the settings, and the baseline was taken.
+
+One thing was missed: the **CLAUDE.md owner**. Nobody took the job. The file grew without checks and pointed agents to the old payments client.
+
+By month 3 this helped cause nine double refunds ([Chapter 4](#agentic-context)). Nupur owns it now.
 
 > **Mini-challenge:** the first baseline run showed a change failure rate of 0% (see War stories). Before anyone fixes the labels, which of the four DORA numbers can you still trust, and which is not real?
 
@@ -295,11 +305,15 @@ The skill cut a 20-minute review to 6 minutes, because the PR had the shape ever
 
 <details><summary>Answer</summary>
 
-The "Do NOT apply" rule in `db-migration`. Applying a migration cannot be undone and affects shared data. So it cannot depend on the model reading one line of text. The settings put `Bash(pnpm db:migrate *)` on `ask`. That makes a person the gate, even if a session ignores the skill. The skill's job is the *how*. The settings' job is *never without a person*.
+The "Do NOT apply" rule in `db-migration`. Applying a migration cannot be undone and affects shared data. So it cannot depend on the model reading one line of text.
+
+The settings put `Bash(pnpm db:migrate *)` on `ask`. That makes a person the gate, even if a session ignores the skill. The skill's job is the *how*. The settings' job is *never without a person*.
 
 </details>
 
-**GitHub MCP.** A shared `.mcp.json` file adds GitHub's remote MCP server. Claude can then read issues, PRs and review comments without anyone pasting them in. Each engineer's token is a **fine-grained personal access token with read access only**. Writing to GitHub stays with `gh` commands that ask first. The rule: **a new MCP server is a PR to `.mcp.json`, reviewed by two people.**
+**GitHub MCP.** A shared `.mcp.json` file adds GitHub's remote MCP server. Claude can then read issues, PRs and review comments without anyone pasting them in. Each engineer's token is a **fine-grained personal access token with read access only**.
+
+Writing to GitHub stays with `gh` commands that ask first. The rule: **a new MCP server is a PR to `.mcp.json`, reviewed by two people.**
 
 **The PR template.** Every PR says how much AI helped:
 - **none**;
@@ -312,7 +326,11 @@ Saying how AI helped is not about blame. It **sets how to review**. Reviewers re
 
 > **Watch out!** This only works if there is **no blame**. The first time someone is laughed at for "agent-authored", everyone starts choosing "AI-assisted". The person who leads the team should choose "agent-authored" on their own PRs first, on purpose.
 
-**How it really went.** The stack choice and the budget limits were done. They are why the month stayed within budget. Chirag's test of running on every push (41 runs, $63 in a day) became the warning story behind the "clear start only" rule. GitHub MCP was done. The **skills and the PR template were late**. The stack choice took the whole week, and both felt optional. The PR template finally arrived in month 6, as part of the new review design in [Chapter 10](#agentic-change-roi), after review queues had doubled.
+**How it really went.** The stack choice and the budget limits were done. They are why the month stayed within budget. Chirag's test of running on every push (41 runs, $63 in a day) became the warning story behind the "clear start only" rule.
+
+GitHub MCP was done. The **skills and the PR template were late**. The stack choice took the whole week, and both felt optional.
+
+The PR template finally arrived in month 6, as part of the new review design in [Chapter 10](#agentic-change-roi), after review queues had doubled.
 
 ### Week 3: CI review and test generation
 
@@ -327,7 +345,9 @@ It runs through `anthropics/claude-code-action@v1` with strict rules:
 - it never approves or asks for changes;
 - branch protection still needs one **human** approval.
 
-**Tests are written when asked, not automatically.** A team member comments `@claude add tests for the referral edge cases` on a PR. The workflow from ADR-007 that reacts to mentions writes them to the PR branch. Writing tests automatically on every PR sounds good. But it makes tests that check inner details, repeats tests that exist and doubles review time. [Chapter 6](#agentic-testing-review) explains test writing and self-healing builds in detail.
+**Tests are written when asked, not automatically.** A team member comments `@claude add tests for the referral edge cases` on a PR. The workflow from ADR-007 that reacts to mentions writes them to the PR branch.
+
+Writing tests automatically on every PR sounds good. But it makes tests that check inner details, repeats tests that exist and doubles review time. [Chapter 6](#agentic-testing-review) explains test writing and self-healing builds in detail.
 
 **Every CI job has four limits and an off switch:**
 - `--max-turns` stops endless loops;
@@ -355,7 +375,9 @@ sequenceDiagram
   GH->>Dev: Merge allowed
 ```
 
-**How it really went.** Tests on request through `@claude` mentions worked from week 3. **Automatic review on every PR was put off**. After Chirag's $63 day, Pranav wanted a month of cost data before adding anything that ran by itself. By week 9 the queue of human reviews had reached two days, and invented APIs were breaking the build. The review job arrived then, under pressure ([Chapter 6](#agentic-testing-review)). Pranav said later: "The limits in week 2 had already solved the cost risk. Waiting was the expensive choice."
+**How it really went.** Tests on request through `@claude` mentions worked from week 3. **Automatic review on every PR was put off**. After Chirag's $63 day, Pranav wanted a month of cost data before adding anything that ran by itself.
+
+By week 9 the queue of human reviews had reached two days, and invented APIs were breaking the build. The review job arrived then, under pressure ([Chapter 6](#agentic-testing-review)). Pranav said later: "The limits in week 2 had already solved the cost risk. Waiting was the expensive choice."
 
 **A real-life worked example: what one review run can cost.**
 
@@ -464,7 +486,11 @@ Uday is bright and keen, and used AI tools all through his degree. That is both 
 
 **The everyday analogy:** a learner driver in a car with two sets of pedals. The instructor's pedal is for safety. But if the instructor drives every lesson from the passenger seat, the learner cannot pass anything. The analogy is not perfect: a learner knows when the instructor braked. Uday could not say which lines in his PR came from his own judgement and which from the agent, until Ojas asked.
 
-**What happened first.** The plan for Uday was very light: a laptop, a seat, the `CLAUDE.md` and some easy starter tickets. Within a week he was shipping agent-written PRs that passed review. In his third week, Ojas asked him a question. Why did a webhook handler (code that receives messages from another service) check the signature before reading the message body? Uday did not know. The agent had written it. That was when the team wrote its rules for new people:
+**What happened first.** The plan for Uday was very light: a laptop, a seat, the `CLAUDE.md` and some easy starter tickets. Within a week he was shipping agent-written PRs that passed review. In his third week, Ojas asked him a question.
+
+Why did a webhook handler (code that receives messages from another service) check the signature before reading the message body? Uday did not know. The agent had written it.
+
+That was when the team wrote its rules for new people:
 
 1. **Explain before merge.** Every PR from Uday includes his own explanation of the change. Any reviewer can ask him to explain any line.
 2. **Plan mode, and a local file that says explain first.** His `CLAUDE.local.md`, which git ignores (blueprint, section 11), tells Claude to explain the plan before writing code. For core logic it gives hints and a failing test, not the answer. After each change it asks him one question to check he understands.
@@ -476,7 +502,9 @@ Uday is bright and keen, and used AI tools all through his degree. That is both 
 
 **How it really went.** The rules were right, but they were not enforced when the team got busy. In his first month Uday merged 19 PRs, more than anyone. In month 6, a bug in the retry code in one of them made a customer's webhooks arrive twice ([Chapter 10](#agentic-change-roi)).
 
-Ojas then made rule 1 a strict gate: **before you open a PR, explain the change without the agent open. If you can't, it isn't ready.** Uday hated it for two weeks. By month 8 he was the one who found a missing idempotency key (ID that stops double actions) in a PR by Chirag's agent. That is the real test that he has grown up.
+Ojas then made rule 1 a strict gate: **before you open a PR, explain the change without the agent open. If you can't, it isn't ready.** Uday hated it for two weeks. By month 8 he was the one who found a missing idempotency key (ID that stops double actions) in a PR by Chirag's agent.
+
+That is the real test that he has grown up.
 
 Uday's first eight months, scored by how each moment felt at the time:
 
@@ -510,7 +538,9 @@ journey
 
 <details><summary>Answer</summary>
 
-Not yet. The code may well be right. But the gate is "explain it without the agent open", and he cannot. Send it back with the question, not the answer: "What happens to a customer's card if the second try uses a new key?" When he can answer that, he will never forget it. That is why the gate exists. Approve it the same day.
+Not yet. The code may well be right. But the gate is "explain it without the agent open", and he cannot.
+
+Send it back with the question, not the answer: "What happens to a customer's card if the second try uses a new key?" When he can answer that, he will never forget it. That is why the gate exists. Approve it the same day.
 
 </details>
 
@@ -563,7 +593,9 @@ flowchart TB
 - output: 0.004 × $10 = **$0.04**;
 - total: about **$0.18 per review**.
 
-There are about 80 PRs a month (the day 30 rate of 18 a week). They are reviewed again after new pushes, which gives about 130 runs, or **about $23**. Tests written on request add about 35 runs at about $0.90 each, **about $32**. That is well within the $250 CI workspace. Prompt caching (re-using text already sent) makes repeated context cheaper still. The seats are most of the monthly bill.
+There are about 80 PRs a month (the day 30 rate of 18 a week). They are reviewed again after new pushes, which gives about 130 runs, or **about $23**. Tests written on request add about 35 runs at about $0.90 each, **about $32**.
+
+That is well within the $250 CI workspace. Prompt caching (re-using text already sent) makes repeated context cheaper still. The seats are most of the monthly bill.
 
 The lesson: **for a small team, CI is cheap, and loops that run out of control are expensive.** Pranav's nine-hour Saturday cost more than two months of CI reviews.
 

@@ -59,7 +59,11 @@ This Black Friday incident shows several failures in one evening.
 
 ### 18:42, Black Friday, year 3: the warehouse consumer that would not die
 
-It is QuickCart's first Black Friday at full size, and it is going very well. Orders arrive at nine times the rate of a normal Friday. Naina has a cake in the war room (the incident room). Chetan Mehta started as SRE lead (leads the people who keep the site running) three weeks ago. He is quietly pleased, because every dashboard is green. Someone has written "100K events/s or bust" on the whiteboard in green marker. The orders-per-second line on the big screen rises smoothly. Nobody is looking at the disk graphs, because the night seems to be going so well.
+It is QuickCart's first Black Friday at full size, and it is going very well. Orders arrive at nine times the rate of a normal Friday. Naina has a cake in the war room (the incident room).
+
+Chetan Mehta started as SRE lead (leads the people who keep the site running) three weeks ago. He is quietly pleased, because every dashboard is green. Someone has written "100K events/s or bust" on the whiteboard in green marker.
+
+The orders-per-second line on the big screen rises smoothly. Nobody is looking at the disk graphs, because the night seems to be going so well.
 
 Then one dashboard turns red. It shows **disk usage on the NorthStar warehouse cluster**. This is the RabbitMQ setup that QuickCart got when it bought NorthStar Logistics.
 
@@ -70,7 +74,9 @@ fail: PickListWorker[0] Failed to process message 7f3c... System.Text.Json.JsonE
       The JSON value could not be converted to System.Int32. Path: $.quantity
 ```
 
-A warehouse scanner in Rotterdam sent `"quantity": "two"`. The worker caught the error and called `BasicNack(requeue: true)`. Someone wrote that line years ago to "make sure we never lose a pick". RabbitMQ did what it was told. It put the message **back at the head of the queue** and delivered it again. This happened at once, thousands of times a second, with no end.
+A warehouse scanner in Rotterdam sent `"quantity": "two"`. The worker caught the error and called `BasicNack(requeue: true)`. Someone wrote that line years ago to "make sure we never lose a pick".
+
+RabbitMQ did what it was told. It put the message **back at the head of the queue** and delivered it again. This happened at once, thousands of times a second, with no end.
 
 Nineteen other pick lists waited behind it. In Rotterdam, the forklifts stopped.
 
@@ -82,7 +88,11 @@ The log is already four gigabytes. Chetan scrolls it and says, mostly to himself
 
 Meghna Joshi, the streaming engineer, is watching the Kafka inventory pipeline. Total consumer lag (messages waiting to be read) looks fine. Then she looks at each partition separately, and gets a shock. **The lag on partition 17 is rising in a straight line**. The other 119 partitions are near zero.
 
-The consumer log shows one error every 200 milliseconds: a `NullReferenceException` on `evt.Warehouse.RegionCode`. Another team had deployed a change. It began to publish `StockAdjusted` events with no `Warehouse` block for drop-shipped items (sent straight from the supplier). The consumer retried in a loop. It never gave up, never moved past the record, and never committed. All other products on partition 17 stopped getting stock updates. That is about one product in 120. The site kept selling those items.
+The consumer log shows one error every 200 milliseconds: a `NullReferenceException` on `evt.Warehouse.RegionCode`. Another team had deployed a change. It began to publish `StockAdjusted` events with no `Warehouse` block for drop-shipped items (sent straight from the supplier).
+
+The consumer retried in a loop. It never gave up, never moved past the record, and never committed. All other products on partition 17 stopped getting stock updates.
+
+That is about one product in 120. The site kept selling those items.
 
 ### 20:03: Harish pays for a laptop that does not exist
 
@@ -136,7 +146,11 @@ A **poison message** is one that fails every time you try it. A **saga** is a pl
 
 ### What makes a message "poison"
 
-Think of the baggage belt at an airport. Most bags go round once and someone takes them. Now think of a suitcase with a broken label, with no flight and no name. It keeps going round. The belt rule is "keep going until someone takes it". So that suitcase goes round forever. If the belt is narrow, it blocks the bags behind it.
+Think of the baggage belt at an airport. Most bags go round once and someone takes them. Now think of a suitcase with a broken label, with no flight and no name.
+
+It keeps going round. The belt rule is "keep going until someone takes it". So that suitcase goes round forever.
+
+If the belt is narrow, it blocks the bags behind it.
 
 A **poison message** is like that suitcase. It fails **every time**, however often you retry. Nobody made it to do harm. Your consumer just cannot process it.
 
@@ -388,7 +402,9 @@ The cost: requests that the budget refuses go to tier 2 and succeed a minute lat
 
 A circuit breaker is like the fuse box at home. A short circuit makes the current jump. The fuse cuts the power **before** the wires catch fire. You fix the fault and switch it on again.
 
-For an HTTP API, an open breaker makes calls fail at once. For a **message consumer**, that is not enough, because each failed delivery still counts. Say PayGate is down for ten minutes. Your consumer keeps receiving, failing and abandoning (giving back) messages. Every message uses up its `MaxDeliveryCount` and goes to the dead-letter queue. A ten-minute outage becomes **40,000 dead-lettered payments**.
+For an HTTP API, an open breaker makes calls fail at once. For a **message consumer**, that is not enough, because each failed delivery still counts. Say PayGate is down for ten minutes.
+
+Your consumer keeps receiving, failing and abandoning (giving back) messages. Every message uses up its `MaxDeliveryCount` and goes to the dead-letter queue. A ten-minute outage becomes **40,000 dead-lettered payments**.
 
 > **Aha!** When a dependency is down, a consumer should **stop receiving**. The messages are safe in the broker. That is what the broker is for.
 
@@ -458,7 +474,9 @@ Teams often forget that last part. A DLQ only works if:
 
 **In plain English:** a dead-letter queue is a side shelf for messages you cannot process now. The main line keeps moving, and nothing is thrown away.
 
-The lost-property example has one limit. Lost property is cleared out after some months. On Service Bus, dead-lettered messages are not cleaned up automatically. They stay until something receives them (check the current docs for how they count against the entity's size). If you never empty the DLQ, it slowly fills the space your live messages need.
+The lost-property example has one limit. Lost property is cleared out after some months. On Service Bus, dead-lettered messages are not cleaned up automatically.
+
+They stay until something receives them (check the current docs for how they count against the entity's size). If you never empty the DLQ, it slowly fills the space your live messages need.
 
 **Worked example: reading one dead letter properly.** At 21:14 the on-call engineer opens the triage (sorting problems) page. They look at one message from `payment-commands/$DeadLetterQueue`:
 
@@ -480,7 +498,9 @@ The decision: when PayGate is confirmed healthy, replay the whole `RetriesExhaus
 
 ### The wedged partition: skip, park or stop the line?
 
-Kafka adds a problem. A partition is a **log in strict order**. A consumer moves through it with one bookmark (the offset). Unlike a queue consumer, it cannot "put one record aside" and go on. Say record 4,812 fails forever and you never commit past it. Then **every record after it in that partition waits**. This is what happened to partition 17.
+Kafka adds a problem. A partition is a **log in strict order**. A consumer moves through it with one bookmark (the offset).
+
+Unlike a queue consumer, it cannot "put one record aside" and go on. Say record 4,812 fails forever and you never commit past it. Then **every record after it in that partition waits**. This is what happened to partition 17.
 
 You have three choices. The right one depends on whether order matters for that data:
 
@@ -563,7 +583,9 @@ QuickCart's first flow captured payment **first**, which is the hardest step to 
 
 A failure before the pivot costs only a stock release and a cancelled hold. The customer never even sees it.
 
-**2. Semantic locks (a "busy" flag in your own data).** There is no shared transaction, so others can see a saga's half-finished state. What if Harish presses "Cancel order" while the saga runs? The answer is a semantic lock. The order is marked `Pending`, and other actions respect that. A cancel request waits, or goes in a queue, until the saga finishes.
+**2. Semantic locks (a "busy" flag in your own data).** There is no shared transaction, so others can see a saga's half-finished state. What if Harish presses "Cancel order" while the saga runs?
+
+The answer is a semantic lock. The order is marked `Pending`, and other actions respect that. A cancel request waits, or goes in a queue, until the saga finishes.
 
 **3. Timeouts.** Some steps wait for something outside, such as the warehouse confirming a pick. A saga must never wait forever. Every wait needs a deadline and a plan for when it passes.
 
@@ -1646,11 +1668,15 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 A Service Bus subscription for EU inventory used a SQL filter on `[customer-tier]`. A producer team "cleaned up" the property name to `[customerTier]`. The filter then failed on every message. `deadLetteringOnFilterEvaluationExceptions` was on, so every message went to the subscription's DLQ with reason `FilterEvaluationExceptionOccurred`.
 
-The DLQ-depth alert, added after an earlier incident, fired within minutes. The fix was one line in the filter and a replay. **The lesson:** property names used in filters are a **contract** (an agreement others depend on). QuickCart now keeps them in a shared constants package. It also keeps `deadLetteringOnFilterEvaluationExceptions` on, because a failure you can see is better than wrong routing you cannot see.
+The DLQ-depth alert, added after an earlier incident, fired within minutes. The fix was one line in the filter and a replay. **The lesson:** property names used in filters are a **contract** (an agreement others depend on).
+
+QuickCart now keeps them in a shared constants package. It also keeps `deadLetteringOnFilterEvaluationExceptions` on, because a failure you can see is better than wrong routing you cannot see.
 
 ### The compensation that failed
 
-During a PayGate incident, the checkout saga correctly decided to void 340 authorisations. PayGate's void endpoint was **also** down. The compensation activity retried four times and failed. In the first version of the code, the error was not caught, and the orchestration just ended as Failed. 340 customers had money on hold and nobody was watching.
+During a PayGate incident, the checkout saga correctly decided to void 340 authorisations. PayGate's void endpoint was **also** down. The compensation activity retried four times and failed.
+
+In the first version of the code, the error was not caught, and the orchestration just ended as Failed. 340 customers had money on hold and nobody was watching.
 
 **The lesson:** compensations are just more steps that can fail. They need their own retries, their own idempotency and their own parking place. So the team added the `ParkFailedCompensation` activity, its queue, and an alert on its depth.
 

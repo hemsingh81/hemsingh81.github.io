@@ -310,7 +310,9 @@ SELECT SUM(balance) AS kosh_books FROM accounts;
 -- Sun 08:30 (Sat close):  1,45,12,410.00   pool statement 1,44,94,010.00   diff   +18,400.00
 ```
 
-Friday destroyed money. Saturday's script then created more than Friday destroyed. And neither number tells us anything about the 23 people who complained about money moving twice. A duplicate moves money between two Kosh wallets twice, so **the sum of balances does not change.** Totals can see money appearing or disappearing. They cannot see money going to the wrong place.
+Friday destroyed money. Saturday's script then created more than Friday destroyed. And neither number tells us anything about the 23 people who complained about money moving twice.
+
+A duplicate moves money between two Kosh wallets twice, so **the sum of balances does not change.** Totals can see money appearing or disappearing. They cannot see money going to the wrong place.
 
 ### Step 2 · The gunicorn log
 
@@ -351,7 +353,9 @@ That last line explains why Jaya's numbers did not match. The script refunded al
 
 The other 6 died in `sms(b)`, **after both halves had committed**. They were complete transfers. They only missed their "done" line and their `transfers` row.
 
-Also, for all 45, the rider's app had already given up at 20 seconds and retried. The retry went to a new worker and finished normally. So for the 6, the sender paid twice and the receiver was paid twice. Saturday's refund fixed the sender. The receiver still had the money twice. That is the ₹18,400.
+Also, for all 45, the rider's app had already given up at 20 seconds and retried. The retry went to a new worker and finished normally. So for the 6, the sender paid twice and the receiver was paid twice.
+
+Saturday's refund fixed the sender. The receiver still had the money twice. That is the ₹18,400.
 
 > **Wait, why this?** *"Why not just put the two UPDATEs in one transaction and keep the balance column? That fixes the half-done transfers, doesn't it?"* — Subhash Mishra
 >
@@ -394,7 +398,9 @@ HAVING COUNT(*) > 1
 (19 rows)        sum of one copy each: 61,750.00
 ```
 
-There are nineteen pairs. In each pair, the first attempt took between 20 and 30 seconds. That was slow enough for the app to give up and retry, but fast enough that gunicorn did not kill it. Both attempts finished. Both wrote a `transfers` row. So each pair moved the money twice: ₹61,750 in total, ₹3,250 on average.
+There are nineteen pairs. In each pair, the first attempt took between 20 and 30 seconds. That was slow enough for the app to give up and retry, but fast enough that gunicorn did not kill it.
+
+Both attempts finished. Both wrote a `transfers` row. So each pair moved the money twice: ₹61,750 in total, ₹3,250 on average.
 
 This query *cannot* find the 6 transfers that were complete but killed. Their first attempt died before writing its `transfers` row. "The log you write at the end," Vimala says, "is the log that's missing when it matters."
 
@@ -465,7 +471,11 @@ Here are all 405 requests:
 
 **Check:** 318 + 38 + 39 + 6 + 4 = 405. −₹1,89,200 destroyed + ₹2,07,600 refunded = +₹18,400, which is what Jaya saw on Sunday.
 
-Vimala's Sunday rebuild confirmed the 6 accounts credited too much. It also found older errors. The `validate` step checked first and acted later: it read the balance in Python, then ran `UPDATE` with no lower limit. So when two phones tapped at once, some accounts went below zero. Some receivers had also already taken out money that is now being reversed. In total, **212 accounts** would start on the new ledger below zero. That becomes ticket `KOSH-212`, and the ticket becomes Chapter 2.
+Vimala's Sunday rebuild confirmed the 6 accounts credited too much. It also found older errors. The `validate` step checked first and acted later: it read the balance in Python, then ran `UPDATE` with no lower limit.
+
+So when two phones tapped at once, some accounts went below zero. Some receivers had also already taken out money that is now being reversed. In total, **212 accounts** would start on the new ledger below zero.
+
+That becomes ticket `KOSH-212`, and the ticket becomes Chapter 2.
 
 ## 5 · The two-phase fix
 
@@ -662,7 +672,9 @@ A transfer of ₹4,500 from rider A to rider B is now one call: `post_journal(A,
 
 **5. Corrections are reversals.** Each correction is a `reversal` journal that points to the original. While money is still being recovered, it goes through `900003 H-SUSPENSE`. It needs two signatures (maker-checker). [The Finance Domain track explains why](#fin-ledger/h-append-only-reversals-not-edits): the auditor wants to see the mistake *and* the fix.
 
-**6. One rule is left out on purpose: no balance CHECK constraint yet.** Vimala wants `CHECK (posted_paise >= 0)`. But 212 rebuilt accounts are still below zero while their money is being recovered, so adding the rule would fail. The check for enough money lives only in `post_journal()`. Arvind opens **KOSH-212**: "Add balance floor constraint once legacy negatives are cleared." Remember this ticket.
+**6. One rule is left out on purpose: no balance CHECK constraint yet.** Vimala wants `CHECK (posted_paise >= 0)`. But 212 rebuilt accounts are still below zero while their money is being recovered, so adding the rule would fail.
+
+The check for enough money lives only in `post_journal()`. Arvind opens **KOSH-212**: "Add balance floor constraint once legacy negatives are cleared." Remember this ticket.
 
 ### The architecture after the fix
 
@@ -936,7 +948,9 @@ So only 39 of the 64 errors were visible on Saturday. That is why Kosh added an 
 
 <details><summary>Answer</summary>
 
-A request either finishes or is killed within 30 seconds. Add a little waiting in nginx (a few seconds at most at 23% load). So with an app timeout of about 35 seconds, the app only retries requests the server has already finished with. The 19 duplicates (first attempts that finished in 20–30 s) would have replied in time: **0 duplicates**.
+A request either finishes or is killed within 30 seconds. Add a little waiting in nginx (a few seconds at most at 23% load). So with an app timeout of about 35 seconds, the app only retries requests the server has already finished with.
+
+The 19 duplicates (first attempts that finished in 20–30 s) would have replied in time: **0 duplicates**.
 
 It would not help the kills at all. Those 45 died at 30 s anyway. The app would just wait longer to see an error and then retry. The retry would still complete a second transfer for the 6 cases killed after the credit.
 
@@ -954,7 +968,9 @@ Little's law: busy workers L = arrival rate × time held.
 - Reads: 11.4 × 0.06 = 0.68 workers.
 - Total about 2.1 of 9, or 23%.
 
-To use up 9 workers with transfers alone, you need 0.05 × W = 9, so W = 180 seconds. But gunicorn kills any worker after 30 s. So W can never be more than about 30 s, and transfers can hold at most 0.05 × 30 = 1.5 workers. **At this arrival rate, no SMS delay could use up the workers.**
+To use up 9 workers with transfers alone, you need 0.05 × W = 9, so W = 180 seconds. But gunicorn kills any worker after 30 s. So W can never be more than about 30 s, and transfers can hold at most 0.05 × 30 = 1.5 workers.
+
+**At this arrival rate, no SMS delay could use up the workers.**
 
 The lesson: the 30-second kill protected capacity perfectly. Because the site stayed healthy, nobody noticed the money errors. Capacity (can we handle the load?) and correctness (are the results right?) are different things. You need separate alarms for each.
 
@@ -982,7 +998,9 @@ The `client_id`, the `idem_key` created by the client (unique together), and a `
 
 <details><summary>Answer</summary>
 
-The journal is saved and ₹4,050 is destroyed, just like Friday's half-done transfers. The balance table still agrees with the postings, so nothing looks wrong there. The nightly recon catches it, because the sum of balances no longer matches the pool account. This is why the trigger must be in the migrations (database change scripts), with a test that tries to commit an unbalanced journal.
+The journal is saved and ₹4,050 is destroyed, just like Friday's half-done transfers. The balance table still agrees with the postings, so nothing looks wrong there. The nightly recon catches it, because the sum of balances no longer matches the pool account.
+
+This is why the trigger must be in the migrations (database change scripts), with a test that tries to commit an unbalanced journal.
 
 </details>
 
@@ -998,7 +1016,9 @@ The key stops working. Each retry has a new key, so the server sees a new reques
 
 <details><summary>Answer</summary>
 
-Post a reversal journal. Debit the rider ₹3,100 and credit `900003 H-SUSPENSE` (or the account the money should have come from). Point it to the original entry, and have a maker and a checker sign it. This keeps the error and the fix visible, balanced and checkable. An `UPDATE` erases the old value. Saturday's UPDATE is how Kosh created ₹18,400.
+Post a reversal journal. Debit the rider ₹3,100 and credit `900003 H-SUSPENSE` (or the account the money should have come from). Point it to the original entry, and have a maker and a checker sign it.
+
+This keeps the error and the fix visible, balanced and checkable. An `UPDATE` erases the old value. Saturday's UPDATE is how Kosh created ₹18,400.
 
 </details>
 
@@ -1006,7 +1026,9 @@ Post a reversal journal. Debit the rider ₹3,100 and credit `900003 H-SUSPENSE`
 
 <details><summary>Answer</summary>
 
-A queue after commit. A timeout inside the request still holds a worker, and maybe row locks, for up to 3 s per call. It also still fails many messages during a slow period. A queue separates the exactly-once promise (money) from the try-your-best one (messages). Send inside the request only when the message is the product, like a login OTP.
+A queue after commit. A timeout inside the request still holds a worker, and maybe row locks, for up to 3 s per call. It also still fails many messages during a slow period.
+
+A queue separates the exactly-once promise (money) from the try-your-best one (messages). Send inside the request only when the message is the product, like a login OTP.
 
 </details>
 

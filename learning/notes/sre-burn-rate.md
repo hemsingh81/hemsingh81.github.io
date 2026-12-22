@@ -85,7 +85,9 @@ She falls asleep.
 
 ### 03:12: alert number 287
 
-At 03:12 an alert fires that matters. After a planned maintenance event, the connection pool (saved open connections) of `payments-svc` is full of dead connections. So `payments-svc` cannot open connections to its Azure SQL database. Card authorisations (approvals) start to fail for about one in five checkouts. The alert is called `payments-svc-sql-errors`. It has the same severity, channel, emoji and layout as the 286 CPU and memory alerts before it.
+At 03:12 an alert fires that matters. After a planned maintenance event, the connection pool (saved open connections) of `payments-svc` is full of dead connections. So `payments-svc` cannot open connections to its Azure SQL database.
+
+Card authorisations (approvals) start to fail for about one in five checkouts. The alert is called `payments-svc-sql-errors`. It has the same severity, channel, emoji and layout as the 286 CPU and memory alerts before it.
 
 It is message 287 of the night. Nobody sees it.
 
@@ -98,7 +100,9 @@ Payments were damaged for 57 minutes. For 46 of those minutes, nobody had notice
 
 ### Thursday 10:30: the merchant email
 
-On Thursday morning **Ashwini Kher** forwards an email to the SRE channel. She runs customer messages and the status page. A medium-sized fashion shop writes, politely, that "about one in fifty" of their checkouts has been failing with a general error "since sometime on Monday". Most shoppers try again and succeed, so sales are only a little lower. But the shop's support inbox is filling up.
+On Thursday morning **Ashwini Kher** forwards an email to the SRE channel. She runs customer messages and the status page. A medium-sized fashion shop writes, politely, that "about one in fifty" of their checkouts has been failing with a general error "since sometime on Monday".
+
+Most shoppers try again and succeed, so sales are only a little lower. But the shop's support inbox is filling up.
 
 **Sayali Jog**, the new SRE lead, runs a query on `AppRequests` for `checkout-api`. The merchant is right, and it is not only them. Since 09:20 on Monday, about **2% of all checkout requests** have failed with a 502.
 
@@ -215,7 +219,9 @@ This section builds the method step by step. You start with symptoms and the err
 
 ### Symptoms vs causes
 
-Think of a smoke alarm. It does not know about wiring, toasters or candles. It knows one thing that matters to people in the house: there is smoke. It detects a **symptom**. You do not put a separate alarm on every socket that might get too hot, because most hot sockets never cause a fire. A house with forty alarms that ring every time the kettle boils is a house where people remove the batteries.
+Think of a smoke alarm. It does not know about wiring, toasters or candles. It knows one thing that matters to people in the house: there is smoke.
+
+It detects a **symptom**. You do not put a separate alarm on every socket that might get too hot, because most hot sockets never cause a fire. A house with forty alarms that ring every time the kettle boils is a house where people remove the batteries.
 
 PulsePay's old alerts were forty socket alarms. Each watched a possible cause: CPU, memory, restarts, queue depth, disk. Most causes never hurt users, because the system handles them. When one does, it shows as a **symptom** where users meet the system: failed requests, slow requests, payouts that do not finish.
 
@@ -311,7 +317,9 @@ It is the same incident, with very different numbers. The event view matches wha
 
 ### Burn rate: the speedometer for your budget
 
-A car has a fuel gauge, and many also show how fast fuel is being used right now. The gauge tells you how much fuel is left. The other display tells you how fast it is going down. On a long trip, a half-empty tank does not worry you. You worry if the display says you will run out 50 miles before the next fuel station.
+A car has a fuel gauge, and many also show how fast fuel is being used right now. The gauge tells you how much fuel is left. The other display tells you how fast it is going down.
+
+On a long trip, a half-empty tank does not worry you. You worry if the display says you will run out 50 miles before the next fuel station.
 
 The error budget is the fuel tank. **Burn rate** is the speed-of-use display.
 
@@ -603,7 +611,9 @@ That is why the fast page for request SLIs runs in Prometheus.
 
 ### Latency SLOs burn too
 
-The checkout latency SLO is "p99 under 800 ms". You cannot set a burn-rate alert on a percentile directly, because you cannot add percentiles across windows. The usual method is to write it as a ratio: **99% of checkout requests finish in under 800 ms over 30 days**. Now every request is either **good** (fast) or **bad** (slow). The budget is 1% slow requests, and the same table works:
+The checkout latency SLO is "p99 under 800 ms". You cannot set a burn-rate alert on a percentile directly, because you cannot add percentiles across windows. The usual method is to write it as a ratio: **99% of checkout requests finish in under 800 ms over 30 days**.
+
+Now every request is either **good** (fast) or **bad** (slow). The budget is 1% slow requests, and the same table works:
 
 - Fast page: more than 14.4% of requests slower than 800 ms over 1 hour and 5 minutes.
 - Slow page: more than 6% over 6 hours and 30 minutes.
@@ -799,7 +809,9 @@ flowchart LR
 
 *The one strict rule: an alert that fires twice with no action needed is fixed or deleted that week. No exceptions for "it might be useful one day".*
 
-The number Sayali shows on the wall is **pages per on-call week**. The target is fewer than ten and the hope is fewer than five (PulsePay's own numbers). The Google SRE book says the same in general terms: on-call can only last when there are few incidents per shift, so each one gets a proper investigation and follow-up. The second number is **percentage of pages that needed action**, with a target of over 90%.
+The number Sayali shows on the wall is **pages per on-call week**. The target is fewer than ten and the hope is fewer than five (PulsePay's own numbers). The Google SRE book says the same in general terms: on-call can only last when there are few incidents per shift, so each one gets a proper investigation and follow-up.
+
+The second number is **percentage of pages that needed action**, with a target of over 90%.
 
 **In plain English:** once a week, look at every page and ticket, decide which rules were worth it, and fix or delete the others.
 
@@ -1362,7 +1374,9 @@ The `delay` shift matters, because the newest minutes of log data are often not 
 >
 > </details>
 
-The same pattern gives the 6-hour/30-minute rule. For the 3-day ticket rule, check the longest lookback that a log search alert allows now. If it is shorter than 3 days, do one of two things. Run the ticket level in Prometheus (PulsePay sends a `payouts_finished_total` counter with an `outcome` label for exactly this reason). Or read from a table that was summed in advance.
+The same pattern gives the 6-hour/30-minute rule. For the 3-day ticket rule, check the longest lookback that a log search alert allows now. If it is shorter than 3 days, do one of two things.
+
+Run the ticket level in Prometheus (PulsePay sends a `payouts_finished_total` counter with an `outcome` label for exactly this reason). Or read from a table that was summed in advance.
 
 ### 5. Bicep: action groups and the log search alert
 
@@ -1540,11 +1554,15 @@ az monitor alert-processing-rule create \
 
 Alert processing rules stop **notifications**, not the alerts themselves, so the history still shows what fired. Suppress only a small area (one resource group, one hour), and never as a permanent rule.
 
-**Prove that the alert fires.** An alert that you have never seen fire is only an idea. In staging, PulsePay uses Azure Chaos Studio to add delay and HTTP errors into `fraud-svc`. It checks that the slow-burn and fast-burn pages arrive at the right phone, with the right runbook link. The GameDay (planned practice outage) method is in [Chapter 9](#sre-postmortems-chaos).
+**Prove that the alert fires.** An alert that you have never seen fire is only an idea. In staging, PulsePay uses Azure Chaos Studio to add delay and HTTP errors into `fraud-svc`. It checks that the slow-burn and fast-burn pages arrive at the right phone, with the right runbook link.
+
+The GameDay (planned practice outage) method is in [Chapter 9](#sre-postmortems-chaos).
 
 ### 8. AI-assisted triage, carefully
 
-The **Azure SRE Agent** became generally available in March 2026. You can attach it to alerts to collect information, query logs and suggest fixes. (The Learn FAQ may still say "preview". Check the current docs for its status and its Azure Agent Unit billing.) PulsePay tries it on the slow-burn page only. There it posts a first summary (recent deployments, most failing routes, dependency health) into the incident channel. A person still owns the page and the decision.
+The **Azure SRE Agent** became generally available in March 2026. You can attach it to alerts to collect information, query logs and suggest fixes. (The Learn FAQ may still say "preview". Check the current docs for its status and its Azure Agent Unit billing.) PulsePay tries it on the slow-burn page only.
+
+There it posts a first summary (recent deployments, most failing routes, dependency health) into the incident channel. A person still owns the page and the decision.
 
 ### 9. The results: before and after
 

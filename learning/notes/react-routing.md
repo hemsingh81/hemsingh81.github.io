@@ -64,7 +64,11 @@ On Aarav's screen there is a sticky note that says "filters gone", with 31 marks
 
 By Friday, the creator support channel holds **212 screenshots** of PulseBoard tables. A screenshot is the only way to share what you see.
 
-**Wednesday, 18:05. A creator meeting in Mumbai.** At PulseStream's stand, creators take turns signing in to PulseBoard on a demo laptop. One types `/pay` and the browser completes it to `/payouts`. For about **700 milliseconds** the screen shows the *previous* creator's payout total, ₹18,42,300. Then it jumps to the sign-in page. The next creator in line films it. By 19:00 the video is in three creator group chats: "PulseBoard shows other people's earnings??"
+**Wednesday, 18:05. A creator meeting in Mumbai.** At PulseStream's stand, creators take turns signing in to PulseBoard on a demo laptop. One types `/pay` and the browser completes it to `/payouts`.
+
+For about **700 milliseconds** the screen shows the *previous* creator's payout total, ₹18,42,300. Then it jumps to the sign-in page. The next creator in line films it.
+
+By 19:00 the video is in three creator group chats: "PulseBoard shows other people's earnings??"
 
 **18:40.** Sid (Siddharth Nair, backend engineer #1) checks the API logs.
 
@@ -332,7 +336,9 @@ export async function pinAction({ request, params }: ActionFunctionArgs) {
 
 <details><summary>Answer</summary>
 
-Because loaders run **in parallel**, not parent first. When the layout's loader decides "signed out", the child's loader has already started. A parent's check does not protect a child's loader, so every protected loader checks for itself. It is cheap: the session is in the Query cache, and checks at the same time share one `/api/me` request.
+Because loaders run **in parallel**, not parent first. When the layout's loader decides "signed out", the child's loader has already started. A parent's check does not protect a child's loader, so every protected loader checks for itself.
+
+It is cheap: the session is in the Query cache, and checks at the same time share one `/api/me` request.
 
 Newer React Router versions add route middleware for this; check your version's docs. TanStack Router's `beforeLoad` runs parent first, so there a parent's check *does* protect its children.
 
@@ -355,7 +361,9 @@ throw data("Video not found", { status: 404 }); // older code threw json(...) or
 throw redirect("/login?next=%2Fpayouts");        // redirects are thrown too
 ```
 
-**Lazy routes.** A route's `lazy` function downloads its code the first time it matches. The trap is putting the **loader** in the lazy chunk. Then the router must download the chunk before it can start fetching, and the waterfall is back. PulseBoard loads loaders at the start (they are tiny) and components lazily. Recent versions also accept an object form of `lazy` that loads each property on its own; check the docs.
+**Lazy routes.** A route's `lazy` function downloads its code the first time it matches. The trap is putting the **loader** in the lazy chunk. Then the router must download the chunk before it can start fetching, and the waterfall is back.
+
+PulseBoard loads loaders at the start (they are tiny) and components lazily. Recent versions also accept an object form of `lazy` that loads each property on its own; check the docs.
 
 **A real-life worked example (illustrative timings).** On slow 4G, Anushka changes the period to 90 days.
 
@@ -682,7 +690,9 @@ This section builds PulseBoard's router with sign-in checks. It also shows the s
 > [!WARNING]
 > Never redirect to an address from the URL without checking it. Attackers can use it to send users to a fake site.
 
-PulseBoard's router in React Router v8 **data mode**, with TanStack Query and Zod 4. Components are plain typed functions with named exports. There is no `React.FC`: it adds nothing now that React 18 removed its hidden `children`, and plain functions work better with generics. Router code is **shape only — check the React Router v8 docs** for exact names.
+PulseBoard's router in React Router v8 **data mode**, with TanStack Query and Zod 4. Components are plain typed functions with named exports. There is no `React.FC`: it adds nothing now that React 18 removed its hidden `children`, and plain functions work better with generics.
+
+Router code is **shape only — check the React Router v8 docs** for exact names.
 
 **`src/api/http.ts`**
 

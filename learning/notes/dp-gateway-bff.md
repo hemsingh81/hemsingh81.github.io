@@ -53,7 +53,9 @@ Each pattern has a limit. The most expensive mistake on this page is letting the
 
 This section shows a phone app that needs many calls to draw one screen. That hurts users, and it is the problem this chapter solves.
 
-**Year 2. NexusCommerce has finished the hard part.** Orders, Credit and Payments run as a saga (a chain of steps with undo steps) ([Chapter 3](#dp-saga)). Supplier reports read from their own read models ([Chapter 4](#dp-cqrs-event-sourcing)). Product images come straight from Blob Storage ([Chapter 5](#dp-sharding-index-static)). Invoicing talks to LedgerPro only through an anti-corruption layer (a translation layer) ([Chapter 6](#dp-strangler-acl)). There are nine services, each with a clear owner.
+**Year 2. NexusCommerce has finished the hard part.** Orders, Credit and Payments run as a saga (a chain of steps with undo steps) ([Chapter 3](#dp-saga)). Supplier reports read from their own read models ([Chapter 4](#dp-cqrs-event-sourcing)).
+
+Product images come straight from Blob Storage ([Chapter 5](#dp-sharding-index-static)). Invoicing talks to LedgerPro only through an anti-corruption layer (a translation layer) ([Chapter 6](#dp-strangler-acl)). There are nine services, each with a clear owner.
 
 Then the clients arrive.
 
@@ -75,7 +77,9 @@ To draw that one screen, the app makes **11 calls**:
 | 10 | `GET /credit/headroom` | Credit | Will this order fit the credit limit? |
 | 11 | `GET /delivery-slots` | Fulfilment | When could it arrive? |
 
-Calls 1–3 must finish before calls 4–11 can start, because the app first needs the organisation and the SKU (product code) list. So the phone pays for **three waves** of round trips. Each uses a new connection with its own TLS handshake. On a radio link, one round trip can take hundreds of milliseconds. The p95 load time in stockrooms is **7.4 seconds**. On office Wi-Fi it is 1.3 seconds, so nobody in head office noticed.
+Calls 1–3 must finish before calls 4–11 can start, because the app first needs the organisation and the SKU (product code) list. So the phone pays for **three waves** of round trips. Each uses a new connection with its own TLS handshake.
+
+On a radio link, one round trip can take hundreds of milliseconds. The p95 load time in stockrooms is **7.4 seconds**. On office Wi-Fi it is 1.3 seconds, so nobody in head office noticed.
 
 Worse, the app downloads **410 KB of JSON** to draw a screen that uses **38 KB**. The Catalog API returns full product descriptions, all twelve image sizes and the supplier's compliance documents, because the web catalogue needs them.
 
@@ -83,9 +87,13 @@ Worse, the app downloads **410 KB of JSON** to draw a screen that uses **38 KB**
 
 > "My managers have stopped using the app. They phone our sales rep instead, and the rep types the order in by hand. That is not why we signed."
 
-**Tuesday, 02:13.** Charu's phone rings. Every call from the mobile app fails with a general network error. It takes 25 minutes to find the cause: the TLS certificate for `api.nexuscommerce.example` has expired. A year ago, someone uploaded it by hand as a PFX file to the Orders service's custom domain. At that time, nobody kept a list of certificates. Charu renews it, uploads it, and goes back to bed at 02:51.
+**Tuesday, 02:13.** Charu's phone rings. Every call from the mobile app fails with a general network error. It takes 25 minutes to find the cause: the TLS certificate for `api.nexuscommerce.example` has expired.
 
-**Nine days later, 06:05.** The *same* certificate expires again. This time it is on the Application Gateway in front of the supplier portal. Someone had uploaded a second copy there. Prerna opens the portal to check this week's paint orders and sees a browser security warning. There were two copies and two expiry dates, and the on-call engineer did not know about the second.
+A year ago, someone uploaded it by hand as a PFX file to the Orders service's custom domain. At that time, nobody kept a list of certificates. Charu renews it, uploads it, and goes back to bed at 02:51.
+
+**Nine days later, 06:05.** The *same* certificate expires again. This time it is on the Application Gateway in front of the supplier portal. Someone had uploaded a second copy there.
+
+Prerna opens the portal to check this week's paint orders and sees a browser security warning. There were two copies and two expiry dates, and the on-call engineer did not know about the second.
 
 **Wednesday.** A security review for Trisha's contract renewal asks a simple question: "How do your APIs check access tokens?" Ritesh spends two days collecting the honest answer. It is a table that nobody wants to show:
 
@@ -100,7 +108,9 @@ Worse, the app downloads **410 KB of JSON** to draw a screen that uses **38 KB**
 | Invoicing | C# | Behind the ACL. Checks properly | Fine |
 | Payments | C# | Checks properly | Fine |
 
-**Thursday, 16:40.** A supplier in Lyon opens the browser developer tools on the supplier portal and emails Lavanya a screenshot. The portal calls the same `GET /orders/{id}` endpoint as the buyer web app. The portal screen shows only that supplier's lines. But the **JSON** holds every line on the order. This includes a competitor's products and **Trisha's agreed contract prices for them**. The screen hid the data, but the API still sent it.
+**Thursday, 16:40.** A supplier in Lyon opens the browser developer tools on the supplier portal and emails Lavanya a screenshot. The portal calls the same `GET /orders/{id}` endpoint as the buyer web app. The portal screen shows only that supplier's lines.
+
+But the **JSON** holds every line on the order. This includes a competitor's products and **Trisha's agreed contract prices for them**. The screen hid the data, but the API still sent it.
 
 **Friday, 10:00. The architecture review.** Vaibhav, Lavanya, Darshan, Charu, Ritesh and Himani are in the room, and you are at the whiteboard.
 
@@ -181,7 +191,9 @@ The client calls one address, and the gateway sends each request to the right se
 
 ### The core mechanics
 
-**Gateway Routing** puts one reverse proxy (a server in front) before many services. It sends each request to the right one, using information in the HTTP request (layer 7): the host name, the path, a header or a query value. Clients learn **one address**. Behind it, services can move, split, join and change version without any client noticing.
+**Gateway Routing** puts one reverse proxy (a server in front) before many services. It sends each request to the right one, using information in the HTTP request (layer 7): the host name, the path, a header or a query value.
+
+Clients learn **one address**. Behind it, services can move, split, join and change version without any client noticing.
 
 > **Aha!** Think of the **mailroom** of an office building. Letters arrive at one street address: "NexusCommerce, Floor ?, Department ?". The mailroom reads the department name and sends each letter to the right floor. When Pricing moves from floor 3 to floor 7, nobody outside changes their address book. The mailroom changes one line in its list.
 
@@ -482,11 +494,15 @@ The data size matters as much as the waves. A weak signal may move only a few hu
 
 ### Partial responses and the fan-out failure problem
 
-Aggregation has a bad side, and it is simple arithmetic. If a response needs **all** its parts, its availability (share of time it works) is the availabilities of the parts **multiplied together**. Five parts at 99.9% each give about 99.5%. Eleven parts give about 98.9%. You have built a screen that is **less** reliable than any service behind it.
+Aggregation has a bad side, and it is simple arithmetic. If a response needs **all** its parts, its availability (share of time it works) is the availabilities of the parts **multiplied together**. Five parts at 99.9% each give about 99.5%.
+
+Eleven parts give about 98.9%. You have built a screen that is **less** reliable than any service behind it.
 
 > 🔗 **Deep dive:** The availability maths of a chain of dependencies is worked through in [Services · Ch 6 · The availability maths of a call chain](#services-messaging/h-the-availability-maths-of-a-call-chain).
 
-The same happens with time. The combined response is as slow as its **slowest** part. So the aggregator's p99 is about the worst p99 of all the parts. This is called **tail-latency amplification** (the rare slow cases add up). If you call 11 services, one of them will almost surely be slow on any given request.
+The same happens with time. The combined response is as slow as its **slowest** part. So the aggregator's p99 is about the worst p99 of all the parts.
+
+This is called **tail-latency amplification** (the rare slow cases add up). If you call 11 services, one of them will almost surely be slow on any given request.
 
 The fix is to stop treating every part as equal. For each part, decide at the start:
 
@@ -583,7 +599,9 @@ How do you tell the client which parts are missing? Return **200 OK** with a cle
 
 <details><summary>Answer</summary>
 
-No. That is a query over a long history, not a combination of a few small reads. Calculating it per request means pulling thousands of order lines through the aggregator on every screen load. Build it ahead of time as a **read model** fed by order events ([Chapter 4](#dp-cqrs-event-sourcing)), owned by Orders or a reporting service. Then the aggregator gets it as one more optional part with its own small budget.
+No. That is a query over a long history, not a combination of a few small reads. Calculating it per request means pulling thousands of order lines through the aggregator on every screen load.
+
+Build it ahead of time as a **read model** fed by order events ([Chapter 4](#dp-cqrs-event-sourcing)), owned by Orders or a reporting service. Then the aggregator gets it as one more optional part with its own small budget.
 
 </details>
 
@@ -651,7 +669,9 @@ API Management can call other services from a rule with `send-request`, and run 
 </policies>
 ```
 
-It works, but it becomes a trap if it grows. Look at what is already there: URLs built from text, status-code checks, JSON built in rule expressions. Add a second wave, a cache, a budget per part and a fallback. Now you have 300 lines of C# inside XML that nobody can unit-test or debug on their own machine.
+It works, but it becomes a trap if it grows. Look at what is already there: URLs built from text, status-code checks, JSON built in rule expressions. Add a second wave, a cache, a budget per part and a fallback.
+
+Now you have 300 lines of C# inside XML that nobody can unit-test or debug on their own machine.
 
 | Aggregate in an APIM policy when… | Move it to code when… |
 |---|---|
@@ -979,7 +999,9 @@ After the change:
 
 ### The JWT problem, fixed at the root
 
-Look closely at Pricing's bug, because it is the most common mistake in home-made JWT checks. Identity providers **change their signing keys** from time to time. A correct checker reads the provider's **OpenID Connect metadata** document, which lists the current keys. It reads it again regularly, and whenever it sees an unknown key ID. Pricing got the keys once at start-up and kept them for ever.
+Look closely at Pricing's bug, because it is the most common mistake in home-made JWT checks. Identity providers **change their signing keys** from time to time. A correct checker reads the provider's **OpenID Connect metadata** document, which lists the current keys.
+
+It reads it again regularly, and whenever it sees an unknown key ID. Pricing got the keys once at start-up and kept them for ever.
 
 ```mermaid
 sequenceDiagram
@@ -1235,7 +1257,9 @@ public static class AuthExtensions
 }
 ```
 
-The Node and Python services cannot use that package. This problem of many languages is what [Chapter 8](#dp-sidecar-ambassador) is about. Until then, they pass the **same test set** over HTTP, which does not care what language the service is written in. On its first run, the test set caught both Inventory's 10-minute clock difference and Fulfilment's staff-tenant tokens.
+The Node and Python services cannot use that package. This problem of many languages is what [Chapter 8](#dp-sidecar-ambassador) is about. Until then, they pass the **same test set** over HTTP, which does not care what language the service is written in.
+
+On its first run, the test set caught both Inventory's 10-minute clock difference and Fulfilment's staff-tenant tokens.
 
 > **Production war story:** *(Illustrative.)* A team added a new API in APIM by copying the rule file of an old one. The old file came from before the global rules existed, so it had no `<base />`. For three weeks that API skipped the JWT check. Only the service's own check protected it. That is exactly why "check at every step" exists. **Lesson:** check rule files in CI, and keep the check in the service even when the gateway "covers it".
 
@@ -1381,7 +1405,9 @@ mindmap
 
 ### Who owns the BFF?
 
-This question decides whether the pattern works. Sam Newman's original description is clear: the **team that builds the screens** should own its BFF. This uses Conway's law (software takes the shape of the teams) on purpose. The software boundary follows the team boundary. So the mobile team can release a new screen from start to end without sending requests to five service teams.
+This question decides whether the pattern works. Sam Newman's original description is clear: the **team that builds the screens** should own its BFF. This uses Conway's law (software takes the shape of the teams) on purpose.
+
+The software boundary follows the team boundary. So the mobile team can release a new screen from start to end without sending requests to five service teams.
 
 What this means at NexusCommerce:
 
@@ -1487,7 +1513,9 @@ classDiagram
   ReorderEndpoint --> CatalogClient : calls
 ```
 
-The diagram reads the same in both cases. Inside a monolith, the clients are module interfaces in the same process ([Chapter 2](#dp-modular-monolith-ddd)). In a distributed system, they are generated HTTP clients. The **endpoint, composer and shaper** do not change. So starting with a mobile area inside the modular monolith, and moving it into a BFF later, is a perfectly good path.
+The diagram reads the same in both cases. Inside a monolith, the clients are module interfaces in the same process ([Chapter 2](#dp-modular-monolith-ddd)). In a distributed system, they are generated HTTP clients.
+
+The **endpoint, composer and shaper** do not change. So starting with a mobile area inside the modular monolith, and moving it into a BFF later, is a perfectly good path.
 
 ### Azure and C# implementation
 
@@ -1652,7 +1680,9 @@ app.MapGet("/api/suppliers/{supplierId}/order-lines", async (
 
 > **Aha!** Look at the selected fields: `SupplierOrderLine` has no price field at all. The Lyon leak cannot happen again. This is not because every client remembers to hide prices. It is because **the data never leaves the service** on a supplier call.
 
-For the **Buyer Web BFF**, the security model is the interesting part. The browser holds only a session cookie that means nothing by itself, marked `HttpOnly`, `Secure` and `SameSite`. The BFF does the OpenID Connect sign-in, keeps the tokens on the server, and adds them when it calls services. The page and the BFF share one origin, so no CORS is needed. Anti-forgery tokens protect calls that change data.
+For the **Buyer Web BFF**, the security model is the interesting part. The browser holds only a session cookie that means nothing by itself, marked `HttpOnly`, `Secure` and `SameSite`. The BFF does the OpenID Connect sign-in, keeps the tokens on the server, and adds them when it calls services.
+
+The page and the BFF share one origin, so no CORS is needed. Anti-forgery tokens protect calls that change data.
 
 Microsoft publishes guidance and samples for this with ASP.NET Core and YARP. There are also paid libraries (Duende's BFF package, for example. **Check licence terms**).
 

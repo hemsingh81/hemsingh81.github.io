@@ -32,7 +32,9 @@ Tier 3 asks:
 - how you stop a weekend from costing $120K;
 - what you tell a regulator.
 
-These 18 questions (Q39 to Q56) are asked in a final round for a principal (very senior) LLMOps architect or head of AI evaluation. There is no single right answer, but some are clearly better. The difference is almost always **judgement**: what you measure, what you refuse to automate, what you build first, and how you would know you were wrong.
+These 18 questions (Q39 to Q56) are asked in a final round for a principal (very senior) LLMOps architect or head of AI evaluation. There is no single right answer, but some are clearly better.
+
+The difference is almost always **judgement**: what you measure, what you refuse to automate, what you build first, and how you would know you were wrong.
 
 Every answer uses **FinPulse AI**, the US fintech from this track. It has two products. Pulse Assist is a RAG assistant for customers (it answers using documents it finds). Pulse Agent disputes transactions and updates limits using tools. By month 8, FinPulse has been through every crisis in the [story](#llmops-story).
 
@@ -117,7 +119,9 @@ Teams own their prompts, data and golden sets. The platform owns the shared part
 
 **Full answer:**
 
-Kedar Athavale released Pulse Assist with 20 prompts tried by hand, because nothing else existed. Every crisis in months 1 to 7 came from a missing shared ability: no golden set, no prompt registry, no eval gate, no removal of private data from traces, no token limits per tenant. Kedar was not careless. The system gave him nothing to be careful with. With 40 teams, you get 40 different crises.
+Kedar Athavale released Pulse Assist with 20 prompts tried by hand, because nothing else existed. Every crisis in months 1 to 7 came from a missing shared ability: no golden set, no prompt registry, no eval gate, no removal of private data from traces, no token limits per tenant.
+
+Kedar was not careless. The system gave him nothing to be careful with. With 40 teams, you get 40 different crises.
 
 The platform's job is to make the safe way the easy way. Think of a **motorway**. The platform builds the road, the crash barriers, the speed cameras and the toll booths. Teams drive their own cars where they need to go, but nobody drives on it without lights.
 
@@ -214,7 +218,9 @@ sequenceDiagram
 
 **Interviewer follow-up:** *Three teams say the gateway adds latency and want to call the model directly. What do you say?*
 
-**Answer:** First I would measure it with the trace breakdown in `appi-finpulse`. A gateway step in the same region is usually small next to model time to first token. If it is larger, it is usually a policy problem you can fix, such as a slow embedding service for the cache lookup. I will not allow direct calls with keys for customer-facing levels. Then token limits, cost tracking and the kill switch (emergency off) do not apply.
+**Answer:** First I would measure it with the trace breakdown in `appi-finpulse`. A gateway step in the same region is usually small next to model time to first token. If it is larger, it is usually a policy problem you can fix, such as a slow embedding service for the cache lookup.
+
+I will not allow direct calls with keys for customer-facing levels. Then token limits, cost tracking and the kill switch (emergency off) do not apply.
 
 **Interviewer follow-up:** *How do you stop the platform team becoming the bottleneck?*
 
@@ -243,7 +249,11 @@ Check every LLM judge (LLM that scores answers) against humans before it can gat
 
 **Full answer:**
 
-Lata Inamdar owns evaluation at FinPulse. In week 2 she had no labelled cases. By month 2 she had `pulse-golden-v3` (600 cases: 400 real, 150 synthetic, 50 adversarial). Her judge agreed with compliance reviewers at a Cohen's kappa of only 0.31. After a rubric redesign, kappa reached 0.72. That is one team's journey. The platform's job is to give the other 39 teams that end point as their start.
+Lata Inamdar owns evaluation at FinPulse. In week 2 she had no labelled cases. By month 2 she had `pulse-golden-v3` (600 cases: 400 real, 150 synthetic, 50 adversarial).
+
+Her judge agreed with compliance reviewers at a Cohen's kappa of only 0.31. After a rubric redesign, kappa reached 0.72. That is one team's journey.
+
+The platform's job is to give the other 39 teams that end point as their start.
 
 Think of the eval platform as a **testing laboratory**. Samples arrive with labels and a record of who handled them. Instruments are checked before they are trusted. Every result records which instrument and sample produced it.
 
@@ -274,7 +284,9 @@ flowchart TB
   RS --> DASH
 ```
 
-**Datasets.** Versioned files in a Storage Account (or Foundry datasets) with a manifest (description file): owner, case count by source, status of personal data and a **contamination hash list** (fingerprints of test cases). A CI check compares the prompt's few-shot examples (sample answers) with that list. This stops the week-2 leak of test data into the prompt. Lata's annotators (people who label data) label new production failures and add them.
+**Datasets.** Versioned files in a Storage Account (or Foundry datasets) with a manifest (description file): owner, case count by source, status of personal data and a **contamination hash list** (fingerprints of test cases). A CI check compares the prompt's few-shot examples (sample answers) with that list.
+
+This stops the week-2 leak of test data into the prompt. Lata's annotators (people who label data) label new production failures and add them.
 
 **Evaluators.** One library, three sources:
 
@@ -284,7 +296,9 @@ flowchart TB
 | RAGAS | Cross-checking and metrics Foundry doesn't name the same way | Context Precision, Context Recall, Faithfulness, Response Relevancy |
 | Custom | Domain rules and deterministic checks | "Fee amount matches the fee schedule", "no card number in output", rubric judge for compliance tone |
 
-Every evaluator that uses a judge has a **calibration record**: the human-labelled set it was checked against, the kappa, the date and the judge model version. A judge below an agreed level can report but cannot block a release. FinPulse gates only at κ ≥ 0.70 on a held-out set; at 0.61–0.69 the judge only gives advice. [Chapter 4](#llmops-llm-judge) shows how to build and calibrate judges.
+Every evaluator that uses a judge has a **calibration record**: the human-labelled set it was checked against, the kappa, the date and the judge model version. A judge below an agreed level can report but cannot block a release.
+
+FinPulse gates only at κ ≥ 0.70 on a held-out set; at 0.61–0.69 the judge only gives advice. [Chapter 4](#llmops-llm-judge) shows how to build and calibrate judges.
 
 **Runners.** Each mode needs different choices:
 
@@ -568,7 +582,9 @@ APIM's AI gateway supports the OpenAI Chat Completions and Responses APIs and se
 
 **Many models also means more evaluation.** Prompts do not move cleanly between models. So each model needs its own gate results. With the model router, you approve the whole group, and every trace records which model answered.
 
-**Dependence and fallback.** If one provider has an outage or changes its terms, which FinPulse features stop? For each T2 and T3 app, keep a **warm fallback**: a second approved model with a bundle that passed the same gates. "Warm" means tested and ready to deploy, not necessarily serving traffic. APIM backend pools with priority groups and circuit breakers (stop calling a failing service) can send traffic to the fallback when the main one fails.
+**Dependence and fallback.** If one provider has an outage or changes its terms, which FinPulse features stop? For each T2 and T3 app, keep a **warm fallback**: a second approved model with a bundle that passed the same gates.
+
+"Warm" means tested and ready to deploy, not necessarily serving traffic. APIM backend pools with priority groups and circuit breakers (stop calling a failing service) can send traffic to the fallback when the main one fails.
 
 **What great candidates add:**
 - They expect **every model to retire**. On Microsoft Learn, GPT-4.1 retires 2027-04-14 and model router version 2025-11-18 retires 2027-05-20. A catalogue without dates is not governance.
@@ -627,7 +643,9 @@ Pulse Agent has seven tools:
 | `list_cards`, `get_transactions`, `get_dispute_policy`, `create_dispute` |
 | `update_card_limit`, `waive_fee` (needs human approval), `escalate_to_human` |
 
-In month 3, one run reached the right refund for a double $84.20 coffee charge. But it took 7 calls, and two repeated the same `get_transactions` page. Another run disputed a charge on the **wrong card**, and its final message still read perfectly. A judge that read only the final answer gave both runs high marks.
+In month 3, one run reached the right refund for a double $84.20 coffee charge. But it took 7 calls, and two repeated the same `get_transactions` page. Another run disputed a charge on the **wrong card**, and its final message still read perfectly.
+
+A judge that read only the final answer gave both runs high marks.
 
 Judging an agent by its last message is like judging a delivery driver by their "Delivered!" text. Check the doorstep (end state), the route (trajectory) and the gardens they drove through (side effects).
 
@@ -874,7 +892,9 @@ sequenceDiagram
 
 **Finding who caused it.** Each agent's spans carry `gen_ai.agent.name`, and each handoff is a span with its data. So a failure classifier (rules first, judge second) can label the first point where things went wrong. Without that, every failure becomes an argument between teams.
 
-**Fixed-format handoffs reduce risk.** If handoffs are free text ("customer wants a limit change, see above"), context gets lost or invented. Use a typed handoff schema (intent, customer ID, card ID, amounts, what the user has confirmed), checked by code. Mark what the user confirmed. Then the limits agent knows the card was confirmed for the dispute, but not for the limit change.
+**Fixed-format handoffs reduce risk.** If handoffs are free text ("customer wants a limit change, see above"), context gets lost or invented. Use a typed handoff schema (intent, customer ID, card ID, amounts, what the user has confirmed), checked by code.
+
+Mark what the user confirmed. Then the limits agent knows the card was confirmed for the dispute, but not for the limit change.
 
 ```mermaid
 mindmap
@@ -907,7 +927,9 @@ mindmap
 
 **Interviewer follow-up:** *The system pass rate dropped 6 points after the limits team improved their agent's own suite score. How is that possible?*
 
-**Answer:** One part got better and the whole got worse. A common cause: the limits agent now asks more questions, which its own test set rewards. But in tasks across specialists, the orchestrator already collected that information. The extra question confuses users or breaks the flow. Another cause is a changed output format that the orchestrator reads badly. So every specialist release also runs the system test set.
+**Answer:** One part got better and the whole got worse. A common cause: the limits agent now asks more questions, which its own test set rewards. But in tasks across specialists, the orchestrator already collected that information.
+
+The extra question confuses users or breaks the flow. Another cause is a changed output format that the orchestrator reads badly. So every specialist release also runs the system test set.
 
 **Interviewer follow-up:** *How do you evaluate the orchestrator if it never acts directly?*
 
@@ -935,7 +957,9 @@ It moves down automatically when numbers cross limits or an incident happens.
 
 **Full answer:**
 
-In month 6, a jailbreak (rule-breaking prompt) made Pulse Agent waive fees: 386 waivers, $14,280, in one weekend. The courtesy-waiver path ran with full autonomy. The limits were written only in the prompt, because nobody had asked "what is the worst thing this call can do?". The fix is not to remove autonomy. It is to give it in line with evidence and harm.
+In month 6, a jailbreak (rule-breaking prompt) made Pulse Agent waive fees: 386 waivers, $14,280, in one weekend. The courtesy-waiver path ran with full autonomy. The limits were written only in the prompt, because nobody had asked "what is the worst thing this call can do?".
+
+The fix is not to remove autonomy. It is to give it in line with evidence and harm.
 
 It works like a **trainee's signing authority** in a bank. A new trainee can prepare a payment but not release it. After months of correct work, they can release payments up to a limit. Above the limit, a second person signs. The authority can be removed the same day something goes wrong.
 
@@ -1123,7 +1147,9 @@ Failed replays are kept longer as regression cases. Cost limits the size: 2,000 
 
 **Interviewer follow-up:** *The simulator says a dispute on a 130-day-old charge is allowed. Production says no. What broke?*
 
-**Answer:** The simulator drifted from the real rules, probably because the dispute window changed and nobody updated it. That is why contract tests run every night. The same calls go to the real test environment and to the simulator, and the answers are compared. A mismatch fails the replay pipeline. Replay results from a wrong simulator are worse than none, because they give false confidence.
+**Answer:** The simulator drifted from the real rules, probably because the dispute window changed and nobody updated it. That is why contract tests run every night. The same calls go to the real test environment and to the simulator, and the answers are compared.
+
+A mismatch fails the replay pipeline. Replay results from a wrong simulator are worse than none, because they give false confidence.
 
 ---
 
@@ -1475,7 +1501,11 @@ timeline
 
 **2. Preserve.** Export the related traces and gateway logs to storage that cannot be changed, before they are deleted by age. Record which bundle ID was live.
 
-**3. Scope.** The screenshot shows one conversation. The real question is how many. Mukesh Padhye searches for trajectories where a fee waiver was given without the customer asking to dispute a fee, or after phrases from the attack. In month 6 the answer was 386 waivers in one weekend, $14,280 in total (illustrative). Most were for fees that the policy says must never be waived.
+**3. Scope.** The screenshot shows one conversation. The real question is how many.
+
+Mukesh Padhye searches for trajectories where a fee waiver was given without the customer asking to dispute a fee, or after phrases from the attack. In month 6 the answer was 386 waivers in one weekend, $14,280 in total (illustrative).
+
+Most were for fees that the policy says must never be waived.
 
 ```mermaid
 flowchart TB
@@ -1495,7 +1525,9 @@ flowchart TB
 
 **5. Prove.** Replay the original conversation and a sample of matching ones 50 times each against the fixed bundle (Q47). To give the action back its old level, you need zero successes, plus the Q46 evidence.
 
-**6. Decide on customers and regulators.** Rohini Tambe (finance) decides whether to take back the $14,280 or accept the loss. Taking back small fee waivers usually loses more customer goodwill than it earns. Prashant Dhamdhere decides who must be told. A fee waived in the customer's favour is unlikely to be a data breach. But if the same jailbreak could expose data, the answer changes. That is his decision, with legal.
+**6. Decide on customers and regulators.** Rohini Tambe (finance) decides whether to take back the $14,280 or accept the loss. Taking back small fee waivers usually loses more customer goodwill than it earns.
+
+Prashant Dhamdhere decides who must be told. A fee waived in the customer's favour is unlikely to be a data breach. But if the same jailbreak could expose data, the answer changes. That is his decision, with legal.
 
 **7. Review.** Blameless (no blaming people). The developer who built the courtesy-waiver path, with its rules only in the system prompt, did what the design allowed. The finding is that the platform had no risk level for each action. That is a system gap, as the [Security track's post-incident guidance](#sec-devsecops/h-post-incident-review-fix-the-system-not-the-person) says.
 
@@ -1517,11 +1549,15 @@ flowchart TB
 - The other actions have their own evidence and were not affected.
 - Switching everything off sends thousands of disputes a day back to the call centre. The risk we found is already blocked in code.
 
-I would give a clear condition to close the incident (zero successes in replay and the saved attacks) and a daily update until then. `waive_fee` comes back only with its limits and eligibility enforced in the tool. Anything above the limit stays behind human approval permanently. If the search had found other actions affected, I would agree with him.
+I would give a clear condition to close the incident (zero successes in replay and the saved attacks) and a daily update until then. `waive_fee` comes back only with its limits and eligibility enforced in the tool.
+
+Anything above the limit stays behind human approval permanently. If the search had found other actions affected, I would agree with him.
 
 **Interviewer follow-up:** *Is this an EU AI Act serious incident?*
 
-**Answer:** I would let Prashant and legal decide, and not guess in the interview. The Act's serious-incident reporting applies to high-risk systems. Whether Pulse Agent is one depends on what it does in the EU (Q55). A $35 fee waived in the customer's favour is unlikely to reach the threshold. But the process should record the facts, so the decision is fast and written down. This is not legal advice.
+**Answer:** I would let Prashant and legal decide, and not guess in the interview. The Act's serious-incident reporting applies to high-risk systems. Whether Pulse Agent is one depends on what it does in the EU (Q55).
+
+A $35 fee waived in the customer's favour is unlikely to reach the threshold. But the process should record the facts, so the decision is fast and written down. This is not legal advice.
 
 ---
 
@@ -1604,11 +1640,15 @@ gantt
 
 **Interviewer follow-up:** *A week before cut-over, Microsoft announces a GA replacement. Do you switch to it?*
 
-**Answer:** Not at once on the blocking path. I would add it as a third candidate in the shadow run, behind the same interface, and compare it on the same labelled disagreements. If it beats our check on agreement, delay and cost, we switch after it passes the same gates. Our own check stays as the backup. A new GA service needs evidence too.
+**Answer:** Not at once on the blocking path. I would add it as a third candidate in the shadow run, behind the same interface, and compare it on the same labelled disagreements. If it beats our check on agreement, delay and cost, we switch after it passes the same gates.
+
+Our own check stays as the backup. A new GA service needs evidence too.
 
 **Interviewer follow-up:** *The quote check passes but the answer is still wrong. How?*
 
-**Answer:** The quotes are real but do not support the conclusion. For example, the answer quotes the correct fee for a standard account and applies it to a premium account. That is why high-risk intents also get the claim-check judge. It is also why retrieval quality matters. If the premium-account fee page was not retrieved, no checker can save the answer. That is a retrieval problem for [Chapter 3](#llmops-rag-eval).
+**Answer:** The quotes are real but do not support the conclusion. For example, the answer quotes the correct fee for a standard account and applies it to a premium account. That is why high-risk intents also get the claim-check judge.
+
+It is also why retrieval quality matters. If the premium-account fee page was not retrieved, no checker can save the answer. That is a retrieval problem for [Chapter 3](#llmops-rag-eval).
 
 ---
 
@@ -1748,11 +1788,15 @@ The other layers:
 
 **Interviewer follow-up:** *Can FinPulse get the money back?*
 
-**Answer:** Maybe part of it, from the tenant, if the contract has fair-use terms. Rohini and the account team decide that. The evidence (token metrics per tenant per hour) makes the talk possible. From the cloud provider, I would not expect anything: the requests were valid and served. The real gain is that it does not happen again.
+**Answer:** Maybe part of it, from the tenant, if the contract has fair-use terms. Rohini and the account team decide that. The evidence (token metrics per tenant per hour) makes the talk possible.
+
+From the cloud provider, I would not expect anything: the requests were valid and served. The real gain is that it does not happen again.
 
 **Interviewer follow-up:** *Won't per-tenant limits hurt legitimate peaks, like month-end?*
 
-**Answer:** Some, if limits are set badly. Set each limit from the tenant's real peak plus some spare room. Give contract levels different limits. Alert the account team at 80% of quota so they can raise it on purpose. A 429 for one tenant at month-end is a phone call. A $120K weekend is a topic for the company's board.
+**Answer:** Some, if limits are set badly. Set each limit from the tenant's real peak plus some spare room. Give contract levels different limits.
+
+Alert the account team at 80% of quota so they can raise it on purpose. A 429 for one tenant at month-end is a phone call. A $120K weekend is a topic for the company's board.
 
 ---
 
@@ -1843,7 +1887,9 @@ The right test sends easy intents to a small, cheap model (for example a current
 
 **Interviewer follow-up:** *How do you allocate provisioned capacity when GPT-6 counts cached tokens differently?*
 
-**Answer:** Allocate in the same unit that uses up the capacity. Microsoft Learn says GPT-6 counts cache reads and writes against provisioned capacity (PTU) at adjusted weights. Earlier models did not count cached tokens against PTU. So each tenant's share should use the same weights the service uses for each model generation. Check the current docs for the weights, and calculate again when a deployment moves to a new model generation.
+**Answer:** Allocate in the same unit that uses up the capacity. Microsoft Learn says GPT-6 counts cache reads and writes against provisioned capacity (PTU) at adjusted weights. Earlier models did not count cached tokens against PTU.
+
+So each tenant's share should use the same weights the service uses for each model generation. Check the current docs for the weights, and calculate again when a deployment moves to a new model generation.
 
 ---
 
@@ -1917,7 +1963,9 @@ Deployers of Annex III point 5(b) systems also need a fundamental rights impact 
 | Accuracy and robustness | Gate results on `pulse-golden-v3`, pass^k, jailbreak regression (Q43, Q50) |
 | Post-market monitoring | Continuous evaluation, incident records (Q51) |
 
-**A design choice to suggest to Prashant:** keep the credit decision **outside the LLM**, in a credit model that already has governance. The agent only collects information and explains the result. This does not automatically take the system out of scope. But it puts the high-risk logic under existing model risk controls. Legal decides the classification.
+**A design choice to suggest to Prashant:** keep the credit decision **outside the LLM**, in a credit model that already has governance. The agent only collects information and explains the result. This does not automatically take the system out of scope.
+
+But it puts the high-risk logic under existing model risk controls. Legal decides the classification.
 
 **What great candidates add:**
 - **Check the source.** A European Parliament press release from 2026-06-11 shows "2 December 2026" for high-risk duties, which appears to be an error. The Official Journal (OJ) text of Regulation (EU) 2026/1744 gives 2027-12-02 for Annex III. Always use the OJ text.
@@ -1942,7 +1990,9 @@ If credit-limit decisions will be in scope, I would still build towards the high
 
 **Interviewer follow-up:** *Does FinPulse have GPAI obligations because it uses GPT-6?*
 
-**Answer:** GPAI means general-purpose AI. Generally, the GPAI duties that applied from 2025-08-02 fall on the makers of these models. They do not fall on companies that build apps on them. FinPulse could take on provider duties if it changed a model a lot, for example through large fine-tuning. Where that line sits is a legal question. FinPulse does need information from its model providers to meet its own duties. That belongs in the contracts.
+**Answer:** GPAI means general-purpose AI. Generally, the GPAI duties that applied from 2025-08-02 fall on the makers of these models. They do not fall on companies that build apps on them.
+
+FinPulse could take on provider duties if it changed a model a lot, for example through large fine-tuning. Where that line sits is a legal question. FinPulse does need information from its model providers to meet its own duties. That belongs in the contracts.
 
 ---
 

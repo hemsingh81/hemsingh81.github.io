@@ -57,7 +57,9 @@ A countdown timer makes a shop page work far too hard. A carousel also freezes a
 
 Monday, 11:28. Yash's laptop is on the big screen in the third-floor meeting room. Forty-eight countdowns tick down together. Someone from marketing even claps. On the screen, everything looks calm. But underneath, the browser checks the whole shop page more than seventy times a second.
 
-The big new page this year is the **Doorbuster Wall** (a wall of special deals): 48 deal tiles on one screen. Each tile has a photo, a price, a countdown ("Ends in 2h 14m 09s") and a live stock counter ("Only 7 left"). Above the tiles is the home page hero (the large top banner). It is a CarouselKit slider that marketing bought in year 2. Around them are the header, big menu, mini-cart, rows of suggestions and footer.
+The big new page this year is the **Doorbuster Wall** (a wall of special deals): 48 deal tiles on one screen. Each tile has a photo, a price, a countdown ("Ends in 2h 14m 09s") and a live stock counter ("Only 7 left").
+
+Above the tiles is the home page hero (the large top banner). It is a CarouselKit slider that marketing bought in year 2. Around them are the header, big menu, mini-cart, rows of suggestions and footer.
 
 **Monday 11:30.** Yash Saxena shows the wall. He built it in two days and it looks great. Riya Malhotra, who leads the Storefront team, asks her usual question: "How does each tile know when to update?"
 
@@ -67,7 +69,9 @@ The code is neat. By Friday it will be a small disaster.
 
 **Tuesday 10:40.** The wall is released to a 5% canary (a small group of users first).
 
-**Tuesday 11:15.** Chetan Mehta leads SRE (keeping the site running). He posts a screenshot from the real-user monitoring screen. On mobile, **INP** for `/deals` at the 75th percentile has gone up from **170 ms to 610 ms**. INP (Interaction to Next Paint) measures how long a page takes to visibly react to a tap. Over 500 ms counts as "poor". Long tasks per minute are up about **9×**.
+**Tuesday 11:15.** Chetan Mehta leads SRE (keeping the site running). He posts a screenshot from the real-user monitoring screen. On mobile, **INP** for `/deals` at the 75th percentile has gone up from **170 ms to 610 ms**.
+
+INP (Interaction to Next Paint) measures how long a page takes to visibly react to a tap. Over 500 ms counts as "poor". Long tasks per minute are up about **9×**.
 
 **Tuesday 11:20.** Vivek Chauhan owns the APIs. He says, "The stock API is getting **24 requests a second for each open tab**. Marketing expects 40,000 people on that page at midnight. That is nearly a million requests a second."
 
@@ -93,7 +97,9 @@ Riya's plan has four steps:
 3. **Do the Angular 22 upgrade now.** `ng update` marks every old component `Eager`. So nothing changes until the team chooses to change it.
 4. **Try zoneless** on a branch.
 
-**Thursday 16:20.** v22 reaches staging (the test copy of production), and every test passes. Then a marketing manager walks over. "The Black Friday top area has five banners. Customers can see only one." The CarouselKit slider is frozen on slide 1. A slide published from the CMS (content system) an hour ago does not appear at all.
+**Thursday 16:20.** v22 reaches staging (the test copy of production), and every test passes. Then a marketing manager walks over. "The Black Friday top area has five banners. Customers can see only one." The CarouselKit slider is frozen on slide 1.
+
+A slide published from the CMS (content system) an hour ago does not appear at all.
 
 Yash says, "But `ng update` added `Eager` everywhere!"
 
@@ -178,7 +184,9 @@ Three comparisons and one DOM write. Multiply by 312 components and you get the 
 
 ### The view tree, and what Angular keeps for each view
 
-Each component instance gets a **view**: its own piece of rendered template. Each `@if` branch and each `@for` row gets an **embedded view** (a view inside a view). Views are nested like your templates, so together they form a tree. It is like a company chart. Every manager passes news down to their own team, and nobody skips a level:
+Each component instance gets a **view**: its own piece of rendered template. Each `@if` branch and each `@for` row gets an **embedded view** (a view inside a view). Views are nested like your templates, so together they form a tree.
+
+It is like a company chart. Every manager passes news down to their own team, and nobody skips a level:
 
 ```text
 App (root view)
@@ -201,7 +209,9 @@ For each view, Angular keeps a short list of records. Inside Angular it is calle
 
 > **Watch out!** `LView` and its flags are internal and change between versions. You will never touch them. Know them only because they explain what you see. Views are checked one at a time, and flags decide which ones are skipped.
 
-A **pass** starts at the root (top) view. Angular runs the root's update function. Then it visits each child view in order and asks, "should I refresh this one?" Data flows **down**, parent before child, in one direction. So a child that changes its parent's state in the middle of a pass causes trouble (NG0100, later in this chapter).
+A **pass** starts at the root (top) view. Angular runs the root's update function. Then it visits each child view in order and asks, "should I refresh this one?" Data flows **down**, parent before child, in one direction.
+
+So a child that changes its parent's state in the middle of a pass causes trouble (NG0100, later in this chapter).
 
 **Edge cases and exceptions:**
 
@@ -261,7 +271,11 @@ Notice "whole subtree" (all the views below). If an OnPush parent is skipped, th
 
 <details><summary>Answer</summary>
 
-Mostly frozen. Every timer still rings the bell, and every pass starts at the root. But the pass skips the clean OnPush wall **and everything below it**. So the Eager tiles inside are never reached. The countdowns jump forward only when something marks the wall. A click on an **Add to cart** button inside it does that, because it marks the tile and all its parents. Making a parent OnPush is only safe after its children tell Angular about changes correctly.
+Mostly frozen. Every timer still rings the bell, and every pass starts at the root. But the pass skips the clean OnPush wall **and everything below it**.
+
+So the Eager tiles inside are never reached. The countdowns jump forward only when something marks the wall. A click on an **Add to cart** button inside it does that, because it marks the tile and all its parents.
+
+Making a parent OnPush is only safe after its children tell Angular about changes correctly.
 
 </details>
 
@@ -443,7 +457,9 @@ That is three passes in the second. Each one touches only marked views. Before, 
 
 <details><summary>Answer</summary>
 
-Sometimes, which is worse than never. Its timer no longer asks for a pass. So the label only moves when some *other* message happens to cause a pass that reaches it, such as a click or a signal elsewhere on the page. In testing it looks "a bit slow". In production it is wrong. Make `remaining` a signal (or read the shared clock) and the bug is gone.
+Sometimes, which is worse than never. Its timer no longer asks for a pass. So the label only moves when some *other* message happens to cause a pass that reaches it, such as a click or a signal elsewhere on the page.
+
+In testing it looks "a bit slow". In production it is wrong. Make `remaining` a signal (or read the shared clock) and the bug is gone.
 
 </details>
 
@@ -598,7 +614,9 @@ The usual cause is different, though. A child pushes state into its parent from 
 
 <details><summary>Answer</summary>
 
-Under Zone.js, the timer rings the bell for a second full pass. The header visibly jumps from "Showing 0" to "Showing 48". On the zoneless branch, setting a plain field from a `setTimeout` asks for nothing. So the header can stay at "Showing 0" until some unrelated pass happens. The real fix is a `computed` count that both the header and the grid read.
+Under Zone.js, the timer rings the bell for a second full pass. The header visibly jumps from "Showing 0" to "Showing 48". On the zoneless branch, setting a plain field from a `setTimeout` asks for nothing.
+
+So the header can stay at "Showing 0" until some unrelated pass happens. The real fix is a `computed` count that both the header and the grid read.
 
 </details>
 
@@ -631,7 +649,9 @@ flowchart TB
   end
 ```
 
-Gopal keeps a live "orders per minute" counter open in QuickCart Admin all day. Its feed updates about 50 times a second, and nobody can read 50 numbers a second. The old answer was `detach()` plus a `setInterval` calling `detectChanges()` four times a second. The modern answer says what you want, not how to do it:
+Gopal keeps a live "orders per minute" counter open in QuickCart Admin all day. Its feed updates about 50 times a second, and nobody can read 50 numbers a second. The old answer was `detach()` plus a `setInterval` calling `detectChanges()` four times a second.
+
+The modern answer says what you want, not how to do it:
 
 ```ts
 // order-ticker.ts
@@ -671,7 +691,9 @@ Recent Angular versions can also add an Angular track to this panel. You turn it
 
 > **Try this yourself:** Record ten idle seconds of your busiest page in the Angular DevTools profiler. In a healthy zoneless app, an idle page shows almost no bars. Every bar is something waking Angular up, so find out what.
 
-**A worked example: ten idle seconds on `/deals`.** Before the fix, the Angular profiler recorded about 710 bars in ten seconds without any touch, each as tall as the whole tree. After the fix, it recorded 10: one for each clock tick, each very thin. The Performance panel agreed: long tasks on the Main track went from a solid wall to none.
+**A worked example: ten idle seconds on `/deals`.** Before the fix, the Angular profiler recorded about 710 bars in ten seconds without any touch, each as tall as the whole tree. After the fix, it recorded 10: one for each clock tick, each very thin.
+
+The Performance panel agreed: long tasks on the Main track went from a solid wall to none.
 
 > **Boundary check:** Angular DevTools needs a development build. Development builds run the extra NG0100 checking pass, so every pass costs about double. In DevTools, compare counts and shapes. Take timings from a production build in the Performance panel. Then confirm with real user data, because CPU throttling only roughly copies a real cheap phone.
 
@@ -776,7 +798,9 @@ Angular is now close to Vue: tracking what is read decides *which* views refresh
 
 <details><summary>Answer</summary>
 
-No. Keep Zone.js for now and turn on event coalescing. Start with the lowest components: make the busiest ones safe for OnPush, and replace the six `onStable` calls with render hooks. Switch to zoneless after Black Friday, with a canary release ([Services · Strategy 4: Canary releases](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting)). Use `provideZoneChangeDetection()` to roll back. The default is a goal, not a deadline.
+No. Keep Zone.js for now and turn on event coalescing. Start with the lowest components: make the busiest ones safe for OnPush, and replace the six `onStable` calls with render hooks.
+
+Switch to zoneless after Black Friday, with a canary release ([Services · Strategy 4: Canary releases](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting)). Use `provideZoneChangeDetection()` to roll back. The default is a goal, not a deadline.
 
 </details>
 
@@ -1043,7 +1067,9 @@ The tile itself reads no fast-changing signal. It refreshes only when its `deal`
 
 **Fix 1: upgrade.** CarouselKit 4.x names its strategy and runs autoplay with a signal. If an upgrade exists, take it. Test it like any other library update.
 
-**Fix 2: wrap it.** CarouselKit 3.x had no version ready for v22 before Black Friday. So the team wrapped it in an **anti-corruption layer** (a shield around outside code). QuickCart code talks only to the wrapper, and only the wrapper talks to CarouselKit. CarouselKit is made up for this story. But its `slides`, `activeIndex`, `autoplay` and `activeIndexChange` API is normal for carousel libraries.
+**Fix 2: wrap it.** CarouselKit 3.x had no version ready for v22 before Black Friday. So the team wrapped it in an **anti-corruption layer** (a shield around outside code). QuickCart code talks only to the wrapper, and only the wrapper talks to CarouselKit.
+
+CarouselKit is made up for this story. But its `slides`, `activeIndex`, `autoplay` and `activeIndexChange` API is normal for carousel libraries.
 
 **`src/app/home/hero-carousel.ts`**
 

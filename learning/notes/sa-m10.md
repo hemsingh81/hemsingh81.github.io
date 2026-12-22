@@ -27,9 +27,13 @@ This page has the full answers to Module 10 of the [Solution Architect Interview
 - gRPC (a fast binary call protocol), REST and serialisation (turning objects into bytes).
 - SignalR (live messages to browsers and apps), sending one update to many users, and long-running requests.
 
-**All 50 answers are here: Q451–Q500.** The next module is in [Module 11 answers](#sa-m11). [Index Part 2](#sa-index-2/h-module-10-net-web-apis-data-access-high-throughput-services-q451-q500) also lists the titles. Earlier modules are [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers) and [Module 3 answers](#sa-m03) (cloud networking and hybrid). Also [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming). And [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI) and [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+**All 50 answers are here: Q451–Q500.** The next module is in [Module 11 answers](#sa-m11). [Index Part 2](#sa-index-2/h-module-10-net-web-apis-data-access-high-throughput-services-q451-q500) also lists the titles. Earlier modules are [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers) and [Module 3 answers](#sa-m03) (cloud networking and hybrid).
 
-We checked framework behaviour, default values and API names against Microsoft Learn and official .NET documentation in December 2026. The Sources section lists the pages we used. Default values change between EF Core and ASP.NET Core versions. If we could not confirm something, we marked it "check the current docs". Code samples marked "shape only" show the idea, not a tested API call. All companies and numbers in the questions are made up.
+Also [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming). And [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI) and [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+
+We checked framework behaviour, default values and API names against Microsoft Learn and official .NET documentation in December 2026. The Sources section lists the pages we used. Default values change between EF Core and ASP.NET Core versions.
+
+If we could not confirm something, we marked it "check the current docs". Code samples marked "shape only" show the idea, not a tested API call. All companies and numbers in the questions are made up.
 
 ## How each answer is built
 
@@ -212,7 +216,9 @@ options.ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionInclu
 
 **1. Root cause / core challenge**
 
-A split query is several SQL statements, not one. The header SELECT runs and EF holds its results. Then the lines SELECT runs on the next round trip. Learn is clear. Most databases keep one query consistent, but "no such guarantees exist for multiple queries". If data changes between them, the result can disagree with itself. A serializable or snapshot transaction reduces this.
+A split query is several SQL statements, not one. The header SELECT runs and EF holds its results. Then the lines SELECT runs on the next round trip.
+
+Learn is clear. Most databases keep one query consistent, but "no such guarantees exist for multiple queries". If data changes between them, the result can disagree with itself. A serializable or snapshot transaction reduces this.
 
 During a ticket sale, orders change all the time. Seat holds expire, fees are worked out again, and lines are added or removed. Suppose one of those writes commits between the two statements. Then the screen shows a header from one moment and lines from another.
 
@@ -655,7 +661,9 @@ public sealed class EfWarmup(IServiceScopeFactory scopes, WarmupState state) : I
 
 **1. Root cause / core challenge**
 
-Parameters protect **values** only. They cannot replace names or keywords. Learn says databases do not allow column names, or any other part of the schema (database design), to be parameters. So the team correctly used parameters for the `WHERE` values. Then they built the sort column and direction with C# string interpolation (putting values into text).
+Parameters protect **values** only. They cannot replace names or keywords. Learn says databases do not allow column names, or any other part of the schema (database design), to be parameters.
+
+So the team correctly used parameters for the `WHERE` values. Then they built the sort column and direction with C# string interpolation (putting values into text).
 
 `FromSqlRaw` takes a plain `string`. The text is built before EF sees it. So whatever the user sends becomes part of the SQL. `FromSql` and `FromSqlInterpolated` take a `FormattableString` and turn each gap into a `DbParameter`. Even they cannot make a column name safe, because a parameter in that place is not valid SQL.
 
@@ -734,7 +742,9 @@ A **connection pool** keeps database connections open for reuse. A **DbContext**
 
 **1. Root cause / core challenge**
 
-A transaction stays on one physical connection. That connection cannot go back to the pool until you commit or roll back. Normally EF opens a connection just before each operation and closes it right after, to hold it as briefly as possible (Learn). Your own transaction stops that. The request holds a pooled connection, and its locks, for the whole 300 ms in which the database does nothing.
+A transaction stays on one physical connection. That connection cannot go back to the pool until you commit or roll back. Normally EF opens a connection just before each operation and closes it right after, to hold it as briefly as possible (Learn).
+
+Your own transaction stops that. The request holds a pooled connection, and its locks, for the whole 300 ms in which the database does nothing.
 
 Little's law (items in progress = arrival rate × time each takes) gives the size of the problem:
 
@@ -824,7 +834,9 @@ await db.SaveChangesAsync(ct);                        // implicit transaction, m
 
 Microsoft.Data.SqlClient keeps one pool for each pool key. The key is the exact connection string text plus the identity (who signs in). Learn calls the result **pool fragmentation**: many small pools instead of a few reused ones. It lists "one connection string per customer, user, request, or database" as a cause.
 
-With 3,000 databases, each API process can hold up to 3,000 pools. Each pool keeps what it opened in its last busy period until clean-up removes it. With the defaults, that takes about four to eight minutes (Learn calls this implementation behaviour). Someone may have set `Min Pool Size` above 0 to "warm up" customers. Then those connections never close.
+With 3,000 databases, each API process can hold up to 3,000 pools. Each pool keeps what it opened in its last busy period until clean-up removes it. With the defaults, that takes about four to eight minutes (Learn calls this implementation behaviour).
+
+Someone may have set `Min Pool Size` above 0 to "warm up" customers. Then those connections never close.
 
 An example (illustrative):
 
@@ -832,7 +844,9 @@ An example (illustrative):
 - They are spread over 12 elastic pools (databases that share resources).
 - Almost all are idle.
 
-Pools belong to a process, so a new instance starts empty. A rolling deploy (replace instances one by one) replaces every instance. Each new one signs in again for every tenant (customer) it serves. If start-up warms all 3,000 tenants, the sign-ins arrive together in one wave. Learn also notes that `Pool Blocking Period=Auto` turns off the blocking period for Azure SQL endpoints. So failed sign-ins are retried at once, unless your code limits them.
+Pools belong to a process, so a new instance starts empty. A rolling deploy (replace instances one by one) replaces every instance. Each new one signs in again for every tenant (customer) it serves.
+
+If start-up warms all 3,000 tenants, the sign-ins arrive together in one wave. Learn also notes that `Pool Blocking Period=Auto` turns off the blocking period for Azure SQL endpoints. So failed sign-ins are retried at once, unless your code limits them.
 
 You cannot merge the pools with `USE`. Azure SQL Database does not support switching databases that way (error 40508), and Learn warns against it anyway.
 
@@ -895,11 +909,15 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A retrying strategy retries one operation at a time. Learn says that with retries on, each query and each `SaveChangesAsync()` "will be retried as a unit". `BeginTransactionAsync()` creates your own, larger unit. EF cannot run it again, because it never saw your code between the statements: the reads, the choices and the balance check. So EF refuses to start. Every such endpoint fails on its first call with:
+A retrying strategy retries one operation at a time. Learn says that with retries on, each query and each `SaveChangesAsync()` "will be retried as a unit". `BeginTransactionAsync()` creates your own, larger unit.
+
+EF cannot run it again, because it never saw your code between the statements: the reads, the choices and the balance check. So EF refuses to start. Every such endpoint fails on its first call with:
 
 > InvalidOperationException: The configured execution strategy 'SqlServerRetryingExecutionStrategy' does not support user-initiated transactions. Use the execution strategy returned by 'DbContext.Database.CreateExecutionStrategy()' to execute all the operations in the transaction as a retriable unit.
 
-Everything broke at once because the strategy is set in the context options, for every endpoint. Changing from `UseSqlServer` to `UseAzureSql` (EF Core 9 and later) has the same effect. Learn says that provider turns on connection resiliency (retries) automatically. `EnableRetryOnFailure()` with no parameters defaults to 6 retries and a maximum delay of 30 seconds. Learn also notes that retries make EF hold the whole result in memory, which is costly for large queries.
+Everything broke at once because the strategy is set in the context options, for every endpoint. Changing from `UseSqlServer` to `UseAzureSql` (EF Core 9 and later) has the same effect. Learn says that provider turns on connection resiliency (retries) automatically.
+
+`EnableRetryOnFailure()` with no parameters defaults to 6 retries and a maximum delay of 30 seconds. Learn also notes that retries make EF hold the whole result in memory, which is costly for large queries.
 
 A second danger appears only after you fix the first. If the connection drops **during commit**, you do not know whether it saved. By default, Learn says, the strategy retries "as if the transaction was rolled back". For a payment insert with a database-made key, that means charging twice.
 
@@ -957,7 +975,11 @@ await strategy.ExecuteAsync(async ct =>
 
 **1. Root cause / core challenge**
 
-There is one mistake with three symptoms. It is a captive dependency (a long-lived object holds a short-lived one). `AddDbContext` registers the context as scoped (one per request). A singleton (one for the whole app) that takes it in its constructor keeps one context for the life of the process. Scope validation (a check for this) would reject it. But it is normally on only in Development, the same gap as in [Q449](#sa-m09/h-q449-captive-scoped-tariff-rules-in-a-hosted-service). The ASP.NET Core dependency injection docs say services "shouldn't use a database context with a lifetime that's shorter than the service's lifetime."
+There is one mistake with three symptoms. It is a captive dependency (a long-lived object holds a short-lived one). `AddDbContext` registers the context as scoped (one per request).
+
+A singleton (one for the whole app) that takes it in its constructor keeps one context for the life of the process. Scope validation (a check for this) would reject it. But it is normally on only in Development, the same gap as in [Q449](#sa-m09/h-q449-captive-scoped-tariff-rules-in-a-hosted-service).
+
+The ASP.NET Core dependency injection docs say services "shouldn't use a database context with a lifetime that's shorter than the service's lifetime."
 
 - **The exception.** Learn says a `DbContext` is not thread-safe, and EF does not support parallel operations on one context. Every request now uses the same context. So EF's thread-safety check throws. When the check misses a clash, Learn warns of unpredictable behaviour and damaged data.
 - **Old prices.** A tracking query may find an entity that is already tracked. Then EF returns the same object. Learn says EF "doesn't overwrite current and original values" with database values. So asking again for a price loaded this morning returns this morning's price. The SQL runs, but the results are thrown away.
@@ -1027,7 +1049,9 @@ public sealed class RulesRefresher(IDbContextFactory<PricingDb> f, RulesCache ca
 
 **1. Root cause / core challenge**
 
-Pooling means the context object is used again. Learn says the pooled context is "effectively registered as a Singleton". When a context returns to the pool, EF resets its own state, such as the change tracker. It does not reset your fields. The tenant (customer) filter reads a `TenantId` member on the context, and that member survived. It leaks in one of three ways:
+Pooling means the context object is used again. Learn says the pooled context is "effectively registered as a Singleton". When a context returns to the pool, EF resets its own state, such as the change tracker.
+
+It does not reset your fields. The tenant (customer) filter reads a `TenantId` member on the context, and that member survived. It leaks in one of three ways:
 
 - **Set in the constructor from a scoped service.** The `AddDbContextPool` docs say that with pooling, "scoped services injected into the context will only be resolved once from the initial scope". Each pooled object keeps its first tenant for ever.
 - **Set in `OnConfiguring`.** Learn says it runs only once, when the object is first created, and the pooling methods do not call it at all.
@@ -1121,7 +1145,9 @@ Rough maths:
 - So 28,000 waiting sockets means each pod closes about 470 connections a second.
 - About 28,000 is also close to the size of the default Linux ephemeral port range (ports used for outgoing calls).
 
-For a busy supplier, the port range fills with TIME_WAIT sockets. Then `connect` fails, and you get the occasional `SocketException` at low CPU. Each of those connections also used a SNAT port (a port for outbound address translation) on the cluster's way out. So adding NAT Gateway would only add ports to a leak. Fix the leak first. Then decide whether you still have a SNAT problem ([Q135](#sa-m03/h-q135-snat-exhaustion-on-app-service-payment-calls), [Q141](#sa-m03/h-q141-snat-ports-shrink-as-the-scale-set-grows)).
+For a busy supplier, the port range fills with TIME_WAIT sockets. Then `connect` fails, and you get the occasional `SocketException` at low CPU. Each of those connections also used a SNAT port (a port for outbound address translation) on the cluster's way out.
+
+So adding NAT Gateway would only add ports to a leak. Fix the leak first. Then decide whether you still have a SNAT problem ([Q135](#sa-m03/h-q135-snat-exhaustion-on-app-service-payment-calls), [Q141](#sa-m03/h-q141-snat-ports-shrink-as-the-scale-set-grows)).
 
 To prove it:
 
@@ -1270,7 +1296,9 @@ The handler's cookie jar (cookie store) became shared by everyone.
 - **That handler owns a `CookieContainer`,** and automatic cookie handling is on unless you turn it off.
 - **Learn warns about exactly this.** Pooling handlers shares `CookieContainer` objects. It can leak cookies between unrelated parts of the application.
 
-So the engine answers broker A with `Set-Cookie: SESSION=…`, and the handler stores it for that server. Broker B's next call from the same pod carries A's session. The engine then prices it with A's price list. The old code probably gave each broker its own handler. That kept cookies apart, but used too many sockets.
+So the engine answers broker A with `Set-Cookie: SESSION=…`, and the handler stores it for that server. Broker B's next call from the same pod carries A's session. The engine then prices it with A's price list.
+
+The old code probably gave each broker its own handler. That kept cookies apart, but used too many sockets.
 
 It happens only sometimes, because it needs two brokers on the same pod within one handler lifetime. Each rotation empties the cookie jar, which Learn also notes. That probably caused unexplained "session expired" sign-ins that nobody linked to this.
 
@@ -1507,7 +1535,9 @@ There are two separate faults. Both come from having two connections.
 - Without RCSI, the read would wait for the entry's locks instead.
 - It happens only sometimes, because only some code paths read before the commit. Reads sent to a read replica would add delay on top.
 
-**The `TransactionScope` error.** Learn's SqlClient page says this. Opening a second connection inside a `TransactionScope` turns the light transaction into a full distributed transaction (across several resources). That happens even when both connections point to the same database. EF Core's docs say .NET 7 added distributed transaction support for Windows only, and it fails on other systems. So Linux containers throw errors. Even on Windows, it would use two-phase commit (two agreement steps) for a single database, which is the wrong tool.
+**The `TransactionScope` error.** Learn's SqlClient page says this. Opening a second connection inside a `TransactionScope` turns the light transaction into a full distributed transaction (across several resources). That happens even when both connections point to the same database.
+
+EF Core's docs say .NET 7 added distributed transaction support for Windows only, and it fails on other systems. So Linux containers throw errors. Even on Windows, it would use two-phase commit (two agreement steps) for a single database, which is the wrong tool.
 
 How to prove it:
 
@@ -1590,7 +1620,9 @@ The 4 s comes from reading and parsing every row, not from the column type. A `J
 
 A facet page (filters with counts) makes this worse. It needs a count for each value of several attributes at once ("size: 12 (340), 14 (280)"). So each request runs several grouped scans, and each one parses the same documents again.
 
-The team's idea is half right. EF Core 10 does map complex types to the built-in `json` type when you use `UseAzureSql` or compatibility level 170. Learn says the type gives "more efficient reads, as the document is already parsed". But a complex type needs a fixed .NET class shape. 200 attributes that change by category do not have one. EF Core 10 also creates no JSON indexes; EF Core 11 adds that. So changing the type alone saves parsing time but still reads every row.
+The team's idea is half right. EF Core 10 does map complex types to the built-in `json` type when you use `UseAzureSql` or compatibility level 170. Learn says the type gives "more efficient reads, as the document is already parsed".
+
+But a complex type needs a fixed .NET class shape. 200 attributes that change by category do not have one. EF Core 10 also creates no JSON indexes; EF Core 11 adds that. So changing the type alone saves parsing time but still reads every row.
 
 How to prove it:
 
@@ -1650,7 +1682,9 @@ Choose Cosmos DB only if the whole catalogue moves for other reasons.
 
 **1. Root cause / core challenge**
 
-This is documented behaviour, not a bug. The EF Core 10 breaking changes page says this. With `UseAzureSql`, or compatibility level 170 or higher, JSON mappings now use the `json` data type by default. It also says upgrading "will cause a migration to be generated which alters all existing `nvarchar(max)` JSON columns to `json`". Microsoft rates the change as low impact and calls the alter "non-trivial". At 2 TB, that is a big understatement.
+This is documented behaviour, not a bug. The EF Core 10 breaking changes page says this. With `UseAzureSql`, or compatibility level 170 or higher, JSON mappings now use the `json` data type by default.
+
+It also says upgrading "will cause a migration to be generated which alters all existing `nvarchar(max)` JSON columns to `json`". Microsoft rates the change as low impact and calls the alter "non-trivial". At 2 TB, that is a big understatement.
 
 Three effects added up:
 
@@ -1722,7 +1756,9 @@ modelBuilder.Entity<Tenant>().OwnsMany(t => t.Rules,
 
 **1. Root cause / core challenge**
 
-The design tied a database change to the start of a pod. Since EF Core 9, `Migrate()` takes a lock on the whole database. So one replica migrated and 23 waited. But all 24 waited during start-up, so none answered `/healthz`. The liveness probes (is the app alive?) were set for a two-second start, so they failed. The kubelet (Kubernetes agent) killed the waiting pods and the one doing the work.
+The design tied a database change to the start of a pod. Since EF Core 9, `Migrate()` takes a lock on the whole database. So one replica migrated and 23 waited.
+
+But all 24 waited during start-up, so none answered `/healthz`. The liveness probes (is the app alive?) were set for a two-second start, so they failed. The kubelet (Kubernetes agent) killed the waiting pods and the one doing the work.
 
 When the pod holding the lock died, its connection dropped and SQL Server rolled back the running migration. EF Core 10 runs each migration in its own transaction. So the earlier migrations in the batch stayed saved. The database was now at a middle version that no released build expects.
 
@@ -1806,7 +1842,9 @@ flowchart LR
 
 The proposal mixes up two features. EF Core 10's `SqlVector<float>` and `EF.Functions.VectorDistance()` give **exact** search. A vector (embedding) is a list of numbers that stands for the meaning of a text. The EF Core provider docs say this "computes the distance between the query vector and every row in the table", and that it "can be slow for large datasets because SQL Server must scan all rows".
 
-Approximate search (close enough, much faster) is a different feature. It uses a DiskANN vector index, queried with `VECTOR_SEARCH` and `TOP (N) WITH APPROXIMATE`. It is GA in Azure SQL Database. EF Core gets LINQ for it (`VectorSearch()`, `HasVectorIndex()`) only in EF Core 11, and the EF docs still mark that API experimental. On EF Core 10 you call it with raw SQL.
+Approximate search (close enough, much faster) is a different feature. It uses a DiskANN vector index, queried with `VECTOR_SEARCH` and `TOP (N) WITH APPROXIMATE`. It is GA in Azure SQL Database.
+
+EF Core gets LINQ for it (`VectorSearch()`, `HasVectorIndex()`) only in EF Core 11, and the EF docs still mark that API experimental. On EF Core 10 you call it with raw SQL.
 
 The maths shows what breaks first (illustrative, 1,536 numbers per vector in float32):
 
@@ -1814,7 +1852,9 @@ The maths shows what breaks first (illustrative, 1,536 numbers per vector in flo
 - **Work per query:** about 12 billion multiply-and-add steps.
 - **At 50 queries a second:** about 2.5 TB of vector data read a second.
 
-The CPU fills up first. Disk reads fill up with it if the vectors do not fit in the buffer pool (database memory). Connection pools fail later, as queries pile up behind the scans. Prove it with one exact query on a copy (`SET STATISTICS IO, TIME ON`). Then run a 50-QPS (queries per second) load test and watch CPU and `avg_data_io_percent`.
+The CPU fills up first. Disk reads fill up with it if the vectors do not fit in the buffer pool (database memory). Connection pools fail later, as queries pile up behind the scans.
+
+Prove it with one exact query on a copy (`SET STATISTICS IO, TIME ON`). Then run a 50-QPS (queries per second) load test and watch CPU and `avg_data_io_percent`.
 
 **2. Production architectural fix**
 
@@ -1892,7 +1932,9 @@ flowchart TD
 
 By default, EF Core logs SQL without the parameter values. EF Core 10 also hides fixed values written into the SQL by default. `EnableSensitiveDataLogging` turns off both protections. Then every "Executed DbCommand" log line, and every EF exception message, contains the real values.
 
-Those lines go through `ILogger` into OpenTelemetry. They end up in the workspace's `AppTraces` table, with exception messages in `AppExceptions`. For three months, every booking query wrote patient names and birth dates into a store. The people who can read it were chosen for debugging, not for patient data. Under UK GDPR, health data is special category (extra protected) data. So this may be a personal data breach, not just messy logs.
+Those lines go through `ILogger` into OpenTelemetry. They end up in the workspace's `AppTraces` table, with exception messages in `AppExceptions`. For three months, every booking query wrote patient names and birth dates into a store.
+
+The people who can read it were chosen for debugging, not for patient data. Under UK GDPR, health data is special category (extra protected) data. So this may be a personal data breach, not just messy logs.
 
 The developer did what the incident needed. But the system had no expiry date on the switch, no check by environment and no scanning of telemetry (logs and metrics).
 
@@ -2039,7 +2081,9 @@ These cases are about what your API exposes: endpoints, access checks, versions,
 
 **1. Root cause / core challenge**
 
-The request is based on a guess that nobody has measured. Learn does say minimal APIs have "reduced overhead compared to controllers" (less extra work) and recommends them for new projects. But at a steady 2,000 RPS, the question is this. What share of each request does the MVC pipeline (the controller processing steps) take? That means choosing the action, model binding (filling parameters from the request), filters and building the result.
+The request is based on a guess that nobody has measured. Learn does say minimal APIs have "reduced overhead compared to controllers" (less extra work) and recommends them for new projects. But at a steady 2,000 RPS, the question is this.
+
+What share of each request does the MVC pipeline (the controller processing steps) take? That means choosing the action, model binding (filling parameters from the request), filters and building the result.
 
 In a typical business API, most of the delay is I/O: database calls, calls to other services and serialisation. Removing framework overhead then saves CPU, not milliseconds that users notice.
 
@@ -2114,7 +2158,9 @@ Choose the full move only for a service that needs Native AOT, or is small enoug
 
 `RequireAuthorization` on a route group is a convention. It adds authorisation (access permission) data to the endpoints mapped **on that group**, and nothing else. The six endpoints were mapped on `app`, so they had no authorisation data.
 
-So the authorisation middleware had nothing to enforce. Learn says the fallback policy (the rule used when nothing else is set) "is selected when the authorization middleware can't build a policy from authorization metadata". The app never set one. With no fallback, the request is allowed. Authentication (checking who you are) still ran and read any token, but nothing required one.
+So the authorisation middleware had nothing to enforce. Learn says the fallback policy (the rule used when nothing else is set) "is selected when the authorization middleware can't build a policy from authorization metadata". The app never set one.
+
+With no fallback, the request is allowed. Authentication (checking who you are) still ran and read any token, but nothing required one.
 
 This is opt-in security: every group, and every future file, must remember to turn it on. The code change was reasonable. The design made forgetting silent.
 
@@ -2423,7 +2469,9 @@ builder.Services.AddApiVersioning(o =>
 
 **1. Root cause / core challenge**
 
-The cache was never shared. Learn says that by default `IOutputCacheStore` uses `MemoryCache`: "each server has a separate cache that is lost whenever the server process restarts". `EvictByTagAsync` (remove entries with a label) acts only on the store where you call it. The clear request reached one instance, so only one instance cleared. The other 11 kept the old price until their 10-minute expiry.
+The cache was never shared. Learn says that by default `IOutputCacheStore` uses `MemoryCache`: "each server has a separate cache that is lost whenever the server process restarts". `EvictByTagAsync` (remove entries with a label) acts only on the store where you call it.
+
+The clear request reached one instance, so only one instance cleared. The other 11 kept the old price until their 10-minute expiry.
 
 The load balancer then made it look worse than simple old data. The same shopper's requests go to different instances. So the price switches between old and new on each refresh. Shoppers think this is a wrong price, not a slow cache.
 
@@ -2504,7 +2552,9 @@ If you must stay in memory, send clear messages to every instance with Redis pub
 
 **1. Root cause / core challenge**
 
-The client controlled the cache key (the name used to find a cached entry). Learn says the default output cache key includes "every part of the URL", including the query string. The team also varied by `*` (everything). So `?x=a1` and `?x=a2` are different entries. Every random parameter is a sure miss that reaches the database.
+The client controlled the cache key (the name used to find a cached entry). Learn says the default output cache key includes "every part of the URL", including the query string. The team also varied by `*` (everything).
+
+So `?x=a1` and `?x=a2` are different entries. Every random parameter is a sure miss that reaches the database.
 
 Two further effects made it worse:
 
@@ -2574,7 +2624,11 @@ app.UseOutputCache();
 
 **1. Root cause / core challenge**
 
-The limit was split by a value that nobody checked. The partition key (which bucket a request counts against) came from a header. Any caller can type any header, and the limiter ran before anything checked who the caller was. So the competitor's requests used up the victim's permits, even with a junk or missing token. Authentication rejected them with 401 *after* the permit was already used. The victim's real calls were then rejected. This is a targeted denial of service (blocking someone's access), built from the API's own fairness control.
+The limit was split by a value that nobody checked. The partition key (which bucket a request counts against) came from a header. Any caller can type any header, and the limiter ran before anything checked who the caller was.
+
+So the competitor's requests used up the victim's permits, even with a junk or missing token. Authentication rejected them with 401 *after* the permit was already used. The victim's real calls were then rejected.
+
+This is a targeted denial of service (blocking someone's access), built from the API's own fairness control.
 
 Two related faults:
 
@@ -2810,7 +2864,9 @@ service Fares {
 
 **1. Root cause / core challenge**
 
-A ClusterIP Service is an L4 balancer. kube-proxy chooses a pod only once, when a TCP connection opens. Learn's gRPC guide explains the clash. HTTP/2 sends many calls over one connection, so every call on that connection goes to one pod. Clients are told to reuse their gRPC channel (connection), and they do. So a few long-lived connections were opened when there were 4 pods, and never opened again.
+A ClusterIP Service is an L4 balancer. kube-proxy chooses a pod only once, when a TCP connection opens. Learn's gRPC guide explains the clash. HTTP/2 sends many calls over one connection, so every call on that connection goes to one pod.
+
+Clients are told to reuse their gRPC channel (connection), and they do. So a few long-lived connections were opened when there were 4 pods, and never opened again.
 
 That explains each symptom:
 
@@ -2975,7 +3031,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-Learn sums up the design difference. System.Text.Json is "strict by default" and avoids guessing, while Newtonsoft is flexible. First, rule out two differences. ASP.NET Core's web defaults already match names without caring about capital letters, use camel case, and accept numbers in quotes. So letter case and quoted numbers are probably not the cause for request bodies. They matter only where code calls `JsonSerializer` directly with default options.
+Learn sums up the design difference. System.Text.Json is "strict by default" and avoids guessing, while Newtonsoft is flexible. First, rule out two differences.
+
+ASP.NET Core's web defaults already match names without caring about capital letters, use camel case, and accept numbers in quotes. So letter case and quoted numbers are probably not the cause for request bodies. They matter only where code calls `JsonSerializer` directly with default options.
 
 What does cause problems:
 
@@ -3112,7 +3170,9 @@ static class Json   // for code outside the HTTP pipeline
 
 **1. Root cause / core challenge**
 
-With any `TypeNameHandling` value except `None`, Newtonsoft reads a `$type` property from the request data and creates whatever .NET type it names. `Auto` only changes when type names are *written*. On reading, the data still chooses the type. So the partner, or anyone who can reach the endpoint, picks which class the server creates, and which setters and constructors run.
+With any `TypeNameHandling` value except `None`, Newtonsoft reads a `$type` property from the request data and creates whatever .NET type it names. `Auto` only changes when type names are *written*. On reading, the data still chooses the type.
+
+So the partner, or anyone who can reach the endpoint, picks which class the server creates, and which setters and constructors run.
 
 This is the classic insecure deserialisation problem (turning untrusted data into objects unsafely). Analyser rule CA2326 says an attacker can inject unexpected types "with malicious side effects". These can go as far as running operating system commands, making network calls or deleting files.
 
@@ -3184,9 +3244,13 @@ Partners may not put `documentType` first. Then set `AllowOutOfOrderMetadataProp
 
 **1. Root cause / core challenge**
 
-Whether adding a value is safe depends on which way the data goes. A new enum value in a **request** is safe, because old clients never send it. A new value in a **response** is no problem for the server. But it breaks every client that built the old list into a closed type (only these values allowed).
+Whether adding a value is safe depends on which way the data goes. A new enum value in a **request** is safe, because old clients never send it. A new value in a **response** is no problem for the server.
 
-The OpenAPI `enum` on `vehicleMode` really said "these are all the values there will ever be". Code generators believed it. They created a language enum plus a strict converter. Strict converters reject unknown values by default. System.Text.Json's `JsonStringEnumConverter`, Jackson in Java and Swift's `Codable` all throw. One unknown text value makes the whole timetable document fail, not one field. So the app crashes or shows an empty board.
+But it breaks every client that built the old list into a closed type (only these values allowed).
+
+The OpenAPI `enum` on `vehicleMode` really said "these are all the values there will ever be". Code generators believed it. They created a language enum plus a strict converter.
+
+Strict converters reject unknown values by default. System.Text.Json's `JsonStringEnumConverter`, Jackson in Java and Swift's `Codable` all throw. One unknown text value makes the whole timetable document fail, not one field. So the app crashes or shows an empty board.
 
 If the agency had sent enums as numbers, the apps would not have crashed. They would have received an unknown number and quietly used a `default:` branch. That is worse, because nobody notices.
 
@@ -3416,7 +3480,9 @@ The cost question depends on direction. Drivers mostly *send* locations. For exa
 - 5,000 drivers sending a position every 5 seconds is 1,000 upstream webhooks a second.
 - That is 86.4 million function runs a day.
 
-The SignalR bill is unlikely to fall. In Learn's billing example, a client message forwarded to the app server already counts as a billed outgoing message. So check how upstream deliveries are counted before you expect any saving there. You would swap always-on App Service instances for Functions charges per run. That saves money only if traffic is light or comes in bursts.
+The SignalR bill is unlikely to fall. In Learn's billing example, a client message forwarded to the app server already counts as a billed outgoing message. So check how upstream deliveries are counted before you expect any saving there.
+
+You would swap always-on App Service instances for Functions charges per run. That saves money only if traffic is light or comes in bursts.
 
 ```mermaid
 flowchart LR
@@ -3523,7 +3589,9 @@ flowchart LR
 | Full stream for bidders only | People with money at risk see every change | Group membership must follow who is bidding |
 | Personal outbid events | Correctness does not depend on the broadcast | One more sending path to test |
 
-What bidders lose: nothing that decides the result. Their own results arrive at once. A bid made against a price that is 500 ms old may be rejected, and the response carries the current price. Proxy (maximum) bidding and a soft close (the end time extends on late bids) stop that delay from deciding the last seconds.
+What bidders lose: nothing that decides the result. Their own results arrive at once. A bid made against a price that is 500 ms old may be rejected, and the response carries the current price.
+
+Proxy (maximum) bidding and a soft close (the end time extends on late bids) stop that delay from deciding the last seconds.
 
 #### Follow-up question and quick answer
 
@@ -3651,7 +3719,9 @@ Decide with evidence, in this order:
 3. **Confirm that data stays one-way.** If replies or commands are in future plans, a two-way service saves a rebuild.
 4. **Price the running work.** Running your own SSE means about 20 instances holding 10,000 streams each (illustrative), plus a backplane, plus emptying instances at deployment. Compare that with the cost of the units.
 
-My default for this case is **Azure SignalR Service in Default mode**. It uses WebSockets where they work and falls back automatically where they do not, with no connection layer for you to run. I would choose **your own SSE** when the trial shows that SSE streams cleanly almost everywhere, updates are infrequent, and the team already runs a backplane. In that case, the unit cost is money spent on a problem you do not have.
+My default for this case is **Azure SignalR Service in Default mode**. It uses WebSockets where they work and falls back automatically where they do not, with no connection layer for you to run. I would choose **your own SSE** when the trial shows that SSE streams cleanly almost everywhere, updates are infrequent, and the team already runs a backplane.
+
+In that case, the unit cost is money spent on a problem you do not have.
 
 ```csharp
 // Shape only: check SseItem members in the current docs

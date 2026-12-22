@@ -59,13 +59,17 @@ A slow order page, a rising write bill and a missing cart item all arrive in one
 
 ### Month 7, Monday 09:15: "My orders" is the slowest page in the app
 
-At 09:15, Jyoti opens the mobile team's weekly report and expects praise. Instead, the first chart is a red bar, labelled "My orders". It is twice as long as anything else on the page. Below it, a support agent has copied a shopper's message: "I paid an hour ago. Your app says I have no orders. Should I pay again?"
+At 09:15, Jyoti opens the mobile team's weekly report and expects praise. Instead, the first chart is a red bar, labelled "My orders". It is twice as long as anything else on the page.
+
+Below it, a support agent has copied a shopper's message: "I paid an hour ago. Your app says I have no orders. Should I pay again?"
 
 The partition redesign from Chapter 7 is live. The flash-sale 429s are gone, and the cart page costs about 15 RUs instead of 400. **Narendra Bhide**'s cost forecast came down. Everyone relaxed for exactly three weeks.
 
 Then the mobile team's weekly speed report arrives. The slowest screen in the app is now **"My orders"**. Its p95 latency (95 of 100 requests are faster) is **2.4 seconds**. It costs about **600 RUs per view** (illustrative, measured from diagnostic logs).
 
-"My orders" was never part of the redesign. **Vasant Purohit**'s checkout service writes orders to **Azure SQL Database** (`dbo.Orders` and `dbo.OrderLines`). That is still the source of truth. But a year ago, to keep read traffic away from the checkout database, the team added a job. Every night it copied orders into four Cosmos DB containers that looked like the SQL tables:
+"My orders" was never part of the redesign. **Vasant Purohit**'s checkout service writes orders to **Azure SQL Database** (`dbo.Orders` and `dbo.OrderLines`). That is still the source of truth.
+
+But a year ago, to keep read traffic away from the checkout database, the team added a job. Every night it copied orders into four Cosmos DB containers that looked like the SQL tables:
 
 | Mirror container | Partition key | What it holds |
 |---|---|---|
@@ -74,7 +78,11 @@ Then the mobile team's weekly speed report arrives. The slowest screen in the ap
 | `shipmentsMirror` | `/carrierId` | Shipment and tracking events |
 | `paymentsMirror` | `/merchantId` | Payment status per order |
 
-The app's "My orders" screen works like Jyoti's old cart page. It queries `ordersMirror` by `userId`. This goes to all partitions, because the key is `merchantId`. Then, for each order, it gets lines, shipments and payments from three more containers. A shopper with 30 orders causes more than 90 requests. The copy runs only at night, so an order placed at 10:00 does not show in "My orders" until tomorrow. That creates **support tickets**: "I paid but my order isn't showing."
+The app's "My orders" screen works like Jyoti's old cart page. It queries `ordersMirror` by `userId`. This goes to all partitions, because the key is `merchantId`.
+
+Then, for each order, it gets lines, shipments and payments from three more containers. A shopper with 30 orders causes more than 90 requests. The copy runs only at night, so an order placed at 10:00 does not show in "My orders" until tomorrow.
+
+That creates **support tickets**: "I paid but my order isn't showing."
 
 The merchant dashboard is worse. Merchant **40017** opens "today's orders". The dashboard runs a cross-partition query with `ORDER BY` on `ordersMirror`, and it times out on busy days.
 
@@ -82,7 +90,11 @@ The merchant dashboard is worse. Merchant **40017** opens "today's orders". The 
 
 **Narendra** sends a short email to you and **Jyoti Mahajan**: "Cosmos DB spend is up 30% on last month again. What changed?"
 
-Jyoti finds the cause in an hour. The new `catalog` container, partitioned on `/productId`, was created with the **default indexing policy**. That policy indexes every property of every item. Product items are big. Each has an `attributes` group with up to 80 properties (driver size, impedance, fabric, wattage). It also has a long marketing `description` and a `variants` list stored inside. The nightly price job changes prices on about two million products. Each change writes the item again and **updates every index entry** for it.
+Jyoti finds the cause in an hour. The new `catalog` container, partitioned on `/productId`, was created with the **default indexing policy**. That policy indexes every property of every item.
+
+Product items are big. Each has an `attributes` group with up to 80 properties (driver size, impedance, fabric, wattage). It also has a long marketing `description` and a `variants` list stored inside.
+
+The nightly price job changes prices on about two million products. Each change writes the item again and **updates every index entry** for it.
 
 Jyoti measures one price change with `RequestCharge`:
 
@@ -104,11 +116,15 @@ pie showData
 
 ### Thursday 11:30: the cart item that vanished
 
-ShopScale has just added a second Azure region, **Southeast Asia**, next to its main region, **Central India**. This gives faster responses to growing traffic in Singapore and Malaysia. The Cosmos DB account now copies data to both regions. Writes still go to Central India. Reads come from the nearest region. Azure Front Door sends each shopper to the nearest copy of the app.
+ShopScale has just added a second Azure region, **Southeast Asia**, next to its main region, **Central India**. This gives faster responses to growing traffic in Singapore and Malaysia. The Cosmos DB account now copies data to both regions.
+
+Writes still go to Central India. Reads come from the nearest region. Azure Front Door sends each shopper to the nearest copy of the app.
 
 On Thursday, the support team passes on a group of complaints from Singapore: "I added headphones to my cart. When I opened the cart, they were not there. I refreshed and they appeared."
 
-**Rukmini Oak** makes the problem happen again in ten minutes. The add-to-cart request goes to app pod (a running copy of the app) A in Southeast Asia, which writes the cart to Central India. The shopper's next request, "show my cart", goes to **pod B**. That is a different process with a different `CosmosClient`. Pod B reads from the **local Southeast Asia replica**, which is a few hundred milliseconds behind. The cart it reads does not have the headphones yet.
+**Rukmini Oak** makes the problem happen again in ten minutes. The add-to-cart request goes to app pod (a running copy of the app) A in Southeast Asia, which writes the cart to Central India. The shopper's next request, "show my cart", goes to **pod B**.
+
+That is a different process with a different `CosmosClient`. Pod B reads from the **local Southeast Asia replica**, which is a few hundred milliseconds behind. The cart it reads does not have the headphones yet.
 
 ### Thursday 15:00: the consistency debate
 
@@ -203,7 +219,9 @@ This section starts with the list of requests. Then it covers item shape, the ch
 
 In a relational database, you model the **entities** (kinds of thing) and how they connect, and you normalise. Later, the database answers any question with joins and indexes. Cosmos DB cannot join across items, and every request has a price. So you model the **questions first**.
 
-Think of a restaurant kitchen. A relational kitchen keeps each ingredient in its own box and builds each dish when ordered. It can make anything, but each plate needs many trips. A NoSQL kitchen reads the menu first and prepares in advance the dishes people really order. Popular dishes come out in one trip. A dish that is not on the menu is slow or impossible, so you must know the menu.
+Think of a restaurant kitchen. A relational kitchen keeps each ingredient in its own box and builds each dish when ordered. It can make anything, but each plate needs many trips.
+
+A NoSQL kitchen reads the menu first and prepares in advance the dishes people really order. Popular dishes come out in one trip. A dish that is not on the menu is slow or impossible, so you must know the menu.
 
 The picture is not perfect. A restaurant changes its menu a few times a year. Product teams add new questions every sprint (short work period). So the table of requests must be kept up to date. Review it whenever a new screen or report is planned.
 
@@ -233,7 +251,11 @@ This is ShopScale's list of requests for the three containers, most frequent fir
 
 The first modelling choice for any relationship is where the child data lives. It can be **inside** the parent item (embedding). Or it can be in **its own items** that point to the parent (referencing).
 
-**The everyday picture:** a passport and its visa stamps. The stamps are inside the passport, because you always show them together, and a passport has only so many pages. Your travel history for your whole life does not fit inside it. The border office keeps that in its own records, linked to your passport number. The picture is not perfect. Two people rarely change a passport at the same time. A busy cart item with lines inside can be changed like that, and then all writers compete for the whole item.
+**The everyday picture:** a passport and its visa stamps. The stamps are inside the passport, because you always show them together, and a passport has only so many pages. Your travel history for your whole life does not fit inside it.
+
+The border office keeps that in its own records, linked to your passport number. The picture is not perfect. Two people rarely change a passport at the same time.
+
+A busy cart item with lines inside can be changed like that, and then all writers compete for the whole item.
 
 Embed when:
 
@@ -249,7 +271,11 @@ Reference when:
 - the child data **changes often, on its own** (stock levels changing every second);
 - the child data is read **on its own**, or page by page.
 
-There is a middle way, and it is the most used in practice: **reference, but copy the few fields you show**. A cart line stores `productId` (the reference). It also stores `name` and `unitPrice` as they were when added (the copy). The cart page can be shown from the cart alone. Only fresh stock and current price need a lookup. Some call this the extended reference pattern. The cost is that copies become old. That is why the change feed exists.
+There is a middle way, and it is the most used in practice: **reference, but copy the few fields you show**. A cart line stores `productId` (the reference). It also stores `name` and `unitPrice` as they were when added (the copy).
+
+The cart page can be shown from the cart alone. Only fresh stock and current price need a lookup. Some call this the extended reference pattern.
+
+The cost is that copies become old. That is why the change feed exists.
 
 ```mermaid
 flowchart TD
@@ -309,7 +335,9 @@ Each add writes and indexes the **whole** item again. So the cost grows with the
 
 ### Single-container polymorphic modelling
 
-In Chapter 7, twelve containers became three. That works only because one container can hold **several kinds of item**. Cosmos DB does not care that two items have different shapes. It indexes any JSON that arrives. You tell the kinds apart with a **`type` discriminator** property. Give items that are read together the **same partition key value**.
+In Chapter 7, twelve containers became three. That works only because one container can hold **several kinds of item**. Cosmos DB does not care that two items have different shapes.
+
+It indexes any JSON that arrives. You tell the kinds apart with a **`type` discriminator** property. Give items that are read together the **same partition key value**.
 
 Think of a shopper's folder in a filing cabinet. The folder (the logical partition) holds a cart form, a session paper and a list of saved items. They are different forms, but all about the same person. So they are in the same folder, and you take them out together.
 
@@ -453,7 +481,9 @@ When to use each:
 - **Latest version** for materialised views, caches and search indexes that need only "what is true now", where you can use soft deletes. It is simpler and does not depend on backup.
 - **All versions and deletes** when you need the states in between or the deletes. Examples: price history for legal rules, sending real deletes to a search index, audit records, and exact copies in another database.
 
-ShopScale uses both. The `carts` and `orders-view` feeds use latest version. The `catalog` feed uses all versions and deletes, for two reasons. ShopScale must keep a record of every price a product was shown at (consumer protection rules in some markets require it). And withdrawn products must leave the search index at once, not stay until a nightly rebuild.
+ShopScale uses both. The `carts` and `orders-view` feeds use latest version. The `catalog` feed uses all versions and deletes, for two reasons.
+
+ShopScale must keep a record of every price a product was shown at (consumer protection rules in some markets require it). And withdrawn products must leave the search index at once, not stay until a nightly rebuild.
 
 > **Watch out!** All versions and deletes can read only what is inside the **continuous backup** period. If a reader is down longer than that, the history it missed is gone from the feed. Set an alert on reader lag (how far behind it is) well inside that period. Keep a way to rebuild the view from the current data in the container.
 
@@ -507,7 +537,11 @@ sequenceDiagram
 
 A **materialised view** is a copy of data with a new shape and key, made for one reader. The source keeps the shape that is good for writing. The view takes the shape of the question. In Cosmos DB, the change feed carries changes from one to the other.
 
-**The everyday picture:** an airport departures board. Each airline has its own timetable and changes it in its own system. The board is a copy, shaped for one question: "what leaves from here in the next hour?" It updates a few seconds after each change. Nobody books a flight on the board. The picture is not perfect. If the board shows a wrong gate, a spoken message can fix it. A wrong view is fixed by rebuilding it from the source, never by editing the copy by hand.
+**The everyday picture:** an airport departures board. Each airline has its own timetable and changes it in its own system. The board is a copy, shaped for one question: "what leaves from here in the next hour?" It updates a few seconds after each change.
+
+Nobody books a flight on the board. The picture is not perfect. If the board shows a wrong gate, a spoken message can fix it.
+
+A wrong view is fixed by rebuilding it from the source, never by editing the copy by hand.
 
 ShopScale's order history needs two views of the same orders:
 
@@ -556,7 +590,13 @@ These rules keep views correct:
 - **Measure the lag.** Set an alert when the projector is more than, say, 30 seconds behind (illustrative). The change feed processor has an **estimator** (a lag measuring tool) for exactly this.
 - **Honest screen.** For a few seconds after "order placed", the view does not show the order yet. In that time, the app shows the order from the checkout response it already has. Do not make shoppers wait for the view to see their own order.
 
-The merchant view's key is `m:40017:2026-11-27`: merchant plus day. Is that key hot? Calculate it. Take merchant 40017's biggest day, with about 200,000 orders. Each order gets perhaps four writes in the view (placed, paid, shipped, delivered), at about 10 RUs each. That is about 8 million RUs in the day. It is roughly 90 RU/s on average, and a few hundred RU/s in the sale hour. This is far below a logical partition's 10,000 RU/s. One day of orders for one merchant is also far below 20 GB. No bucket is needed. If a merchant ever got close to those numbers, you would add an hour or a bucket to the key.
+The merchant view's key is `m:40017:2026-11-27`: merchant plus day. Is that key hot? Calculate it.
+
+Take merchant 40017's biggest day, with about 200,000 orders. Each order gets perhaps four writes in the view (placed, paid, shipped, delivered), at about 10 RUs each. That is about 8 million RUs in the day.
+
+It is roughly 90 RU/s on average, and a few hundred RU/s in the sale hour. This is far below a logical partition's 10,000 RU/s. One day of orders for one merchant is also far below 20 GB.
+
+No bucket is needed. If a merchant ever got close to those numbers, you would add an hour or a bucket to the key.
 
 #### Worked example: one order's journey into two views
 
@@ -593,7 +633,9 @@ The shopper saw the order at once anyway, from the checkout response. The mercha
 
 **In plain English:** by default, Cosmos DB indexes every property of every item, so any filter works. You pay for this on every write. If you tell it to index only what you query, writes get cheaper, and the reads you care about do not get slower.
 
-Cosmos DB is **schema-agnostic** (it needs no fixed structure). You never declare columns, but you can query every property by default. To do this, it sees each item as a tree of JSON paths. It keeps an **inverted index**: a list from paths and values to the items that have them. The design comes from the 2015 VLDB paper on DocumentDB, the older form of Cosmos DB. The current engine may differ in detail.
+Cosmos DB is **schema-agnostic** (it needs no fixed structure). You never declare columns, but you can query every property by default. To do this, it sees each item as a tree of JSON paths.
+
+It keeps an **inverted index**: a list from paths and values to the items that have them. The design comes from the 2015 VLDB paper on DocumentDB, the older form of Cosmos DB. The current engine may differ in detail.
 
 Think of the index at the back of a textbook. A book that indexes every word is easy to search but takes very long to update when a page changes. A book that indexes the 200 words readers really look up is almost as useful and much cheaper to keep up to date.
 
@@ -683,9 +725,13 @@ This is a short form of ShopScale's tuned policies (full JSON is in the scripts 
 
 **In plain English:** data is copied to several servers and regions. A read may reach a copy that is not up to date yet. The consistency level is the promise about how old that copy may be. Stronger promises cost more time and RUs.
 
-Every Cosmos DB physical partition is a replica set (a group of copies). A multi-region account copies each partition to every region. The **consistency level** decides what a read may return while copying is still going on. You set a default on the account. A single request can ask for a **weaker** level, never a stronger one.
+Every Cosmos DB physical partition is a replica set (a group of copies). A multi-region account copies each partition to every region. The **consistency level** decides what a read may return while copying is still going on.
 
-Think of a company noticeboard that is copied to several branch offices. **Strong** means nobody may read the board until every branch has the new notice. **Eventual** means each branch puts it up when the delivery arrives, so you might read an older board. The levels in between are promises about *which* older boards you may see.
+You set a default on the account. A single request can ask for a **weaker** level, never a stronger one.
+
+Think of a company noticeboard that is copied to several branch offices. **Strong** means nobody may read the board until every branch has the new notice. **Eventual** means each branch puts it up when the delivery arrives, so you might read an older board.
+
+The levels in between are promises about *which* older boards you may see.
 
 The picture is not perfect. On a real noticeboard, everyone in one branch sees the same board. Under Session consistency, two people in the same branch can correctly see different boards. The one who added the notice sees it. The other may not see it yet.
 
@@ -740,7 +786,9 @@ The strongest reason: Strong solves a bigger problem than ShopScale had. The sho
 
 #### Session tokens: why Session broke, and how to carry it
 
-Session consistency works with a **session token**. Every write response carries a token. It says roughly "this write is at position N in the log of partition key range R". The SDK keeps the latest token for each partition range inside the **`CosmosClient` instance** and sends it with later reads. A replica that has not reached that position will not answer with older data. The SDK waits or tries another place (check the current docs for the exact retry behaviour across regions).
+Session consistency works with a **session token**. Every write response carries a token. It says roughly "this write is at position N in the log of partition key range R".
+
+The SDK keeps the latest token for each partition range inside the **`CosmosClient` instance** and sends it with later reads. A replica that has not reached that position will not answer with older data. The SDK waits or tries another place (check the current docs for the exact retry behaviour across regions).
 
 The promise applies to whoever shows the token. In ShopScale's bug, the add-to-cart used the client in **pod A**, and the read used the client in **pod B**. Pod B had never seen the token. So its read acted like Consistent prefix, served by a local replica that was behind.
 
@@ -803,7 +851,9 @@ Two extra steps make it stronger:
 
 So far, ShopScale has one **write region** and one **read region**. Every write from Singapore goes to Central India. The next question in the review is: why not let Southeast Asia accept writes too? That is called **multi-region writes** (sometimes multi-master).
 
-**The everyday picture:** two branch offices that can both change the same shared diary. Each branch is fast because it never waits for the other. But when they exchange pages, two people may have booked the same 3 p.m. time, and someone must decide who keeps it. The picture is not perfect. A person can phone the other branch. Cosmos DB settles the clash by a rule fixed when the container was created, without asking anyone.
+**The everyday picture:** two branch offices that can both change the same shared diary. Each branch is fast because it never waits for the other. But when they exchange pages, two people may have booked the same 3 p.m. time, and someone must decide who keeps it.
+
+The picture is not perfect. A person can phone the other branch. Cosmos DB settles the clash by a rule fixed when the container was created, without asking anyone.
 
 What you get:
 
@@ -835,9 +885,13 @@ flowchart TD
 
 *For a cart with lines inside, last writer wins silently loses one of two adds made at the same time. That is the real cost of multi-region writes for this model.*
 
-For carts, LWW is dangerous. A shopper may add items from a phone and a laptop at the same moment, through different regions. One item would be lost. One choice is a custom merge procedure. The other is to store lines as separate items. Then the two adds are different items and do not conflict, but the cart is no longer one point read.
+For carts, LWW is dangerous. A shopper may add items from a phone and a laptop at the same moment, through different regions. One item would be lost.
 
-ShopScale's decision for now: **keep one write region**. The extra write delay from Singapore to Central India fits inside the 300 ms budget. The model stays simple, and Session consistency with token passing fixes the bug. The decision record says when to think again: if a third region much farther away is added, or if write delay becomes the main complaint.
+One choice is a custom merge procedure. The other is to store lines as separate items. Then the two adds are different items and do not conflict, but the cart is no longer one point read.
+
+ShopScale's decision for now: **keep one write region**. The extra write delay from Singapore to Central India fits inside the 300 ms budget. The model stays simple, and Session consistency with token passing fixes the bug.
+
+The decision record says when to think again: if a third region much farther away is added, or if write delay becomes the main complaint.
 
 > **Boundary check:** multi-region writes gives fast local writes and keeps writes working. It does not make changes at the same time safe. It makes them **possible**, and your conflict policy decides what is lost.
 
@@ -1013,7 +1067,9 @@ Every database has the same modelling problems. The tools differ.
 
 Two patterns need a closer look, because they are the relational answers to this chapter's problems.
 
-**SQL Server's indexed view** is a materialised view that is updated immediately. It always matches its base tables, because the engine updates it inside each writing transaction. That is also its cost: every insert into `dbo.Orders` pays to update the view, under the same locks. Gangadhar thought about one for the merchant dashboard before the Cosmos DB view existed:
+**SQL Server's indexed view** is a materialised view that is updated immediately. It always matches its base tables, because the engine updates it inside each writing transaction. That is also its cost: every insert into `dbo.Orders` pays to update the view, under the same locks.
+
+Gangadhar thought about one for the merchant dashboard before the Cosmos DB view existed:
 
 ```sql
 -- Azure SQL Database: a synchronous per-merchant, per-day order count (illustrative)
@@ -1561,23 +1617,37 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. When do you embed and when do you reference in Cosmos DB?**
 
-Embed when the child data is read with the parent nearly every time, is limited, belongs to the parent and changes with it: cart lines, product variants, an order's lines. Reference when it grows without limit, is shared, changes at its own times or is read in pages: reviews, products used by carts, stock. The common middle way is to reference and copy the few fields you show, then keep the copies fresh with the change feed. I would always give a number for the maximum length of an embedded list. More in [Tier 1](#db-interview-tier1).
+Embed when the child data is read with the parent nearly every time, is limited, belongs to the parent and changes with it: cart lines, product variants, an order's lines. Reference when it grows without limit, is shared, changes at its own times or is read in pages: reviews, products used by carts, stock.
+
+The common middle way is to reference and copy the few fields you show, then keep the copies fresh with the change feed. I would always give a number for the maximum length of an embedded list. More in [Tier 1](#db-interview-tier1).
 
 **Q2. How do you build an order history that serves shoppers and merchants, when they need different partition keys?**
 
-Keep the source of truth where the transactions are (ShopScale uses Azure SQL). Publish order events through an outbox, and build a read container keyed by shopper. Then use that container's change feed to build a second item type keyed by merchant and day. Every view item carries a source version, so repeats and events in the wrong order do no harm. The projectors are idempotent, lag is measured with the change feed estimator, and the view can be rebuilt. The screen shows the shopper's new order from the checkout response, so they never see the few seconds of lag. More in [Tier 2](#db-interview-tier2).
+Keep the source of truth where the transactions are (ShopScale uses Azure SQL). Publish order events through an outbox, and build a read container keyed by shopper. Then use that container's change feed to build a second item type keyed by merchant and day.
+
+Every view item carries a source version, so repeats and events in the wrong order do no harm. The projectors are idempotent, lag is measured with the change feed estimator, and the view can be rebuilt.
+
+The screen shows the shopper's new order from the checkout response, so they never see the few seconds of lag. More in [Tier 2](#db-interview-tier2).
 
 **Q3. Your Cosmos DB write RUs doubled. What do you check?**
 
-First the indexing policy. By default every path is indexed, so large items with many attributes and long text pay for index updates on every write. I would measure `RequestCharge` for a typical write. Then I would change to an opt-in policy that covers only queried paths, and add composites for the sorts. I would check with index metrics, and add new indexes before the code uses them. Next I would check whether items grew, whether lists grow without limit, and whether a projector rewrites items for no reason. More in [Tier 2](#db-interview-tier2).
+First the indexing policy. By default every path is indexed, so large items with many attributes and long text pay for index updates on every write. I would measure `RequestCharge` for a typical write.
+
+Then I would change to an opt-in policy that covers only queried paths, and add composites for the sorts. I would check with index metrics, and add new indexes before the code uses them. Next I would check whether items grew, whether lists grow without limit, and whether a projector rewrites items for no reason. More in [Tier 2](#db-interview-tier2).
 
 **Q4. A shopper in a second region doesn't see their own cart update. Strong or Session?**
 
-Session. The shopper needs to see their own writes. Session gives this at the lower read cost and with local write speed. Strong would add a trip between regions to every write, about double the read RUs, and block multi-region writes. The real bug is that the session token stays in one `CosmosClient`, and the next request went to another pod. Return the token from writes in a cookie, send it between services in a header, and pass it with reads. Also return the updated cart in the write response. More in [Tier 2](#db-interview-tier2).
+Session. The shopper needs to see their own writes. Session gives this at the lower read cost and with local write speed.
+
+Strong would add a trip between regions to every write, about double the read RUs, and block multi-region writes. The real bug is that the session token stays in one `CosmosClient`, and the next request went to another pod.
+
+Return the token from writes in a cookie, send it between services in a header, and pass it with reads. Also return the updated cart in the write response. More in [Tier 2](#db-interview-tier2).
 
 **Q5. Would you enable multi-region writes for carts?**
 
-Only with a conflict design. With lines inside one cart item, last writer wins would silently lose one of two adds from different regions. One choice is to keep a single write region, which fits a 300 ms budget for most parts of the world. Other choices are a custom merge procedure, or lines as separate items so the adds do not clash. With separate items, the cart is a query, not a point read. I would also say that Strong is not possible with multi-region writes. More in [Tier 3](#db-interview-tier3).
+Only with a conflict design. With lines inside one cart item, last writer wins would silently lose one of two adds from different regions. One choice is to keep a single write region, which fits a 300 ms budget for most parts of the world.
+
+Other choices are a custom merge procedure, or lines as separate items so the adds do not clash. With separate items, the cart is a query, not a point read. I would also say that Strong is not possible with multi-region writes. More in [Tier 3](#db-interview-tier3).
 
 ## Check your understanding
 

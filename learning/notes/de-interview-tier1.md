@@ -105,7 +105,11 @@ Keep the [cheat sheet](#de-cheatsheet) open while you practise. For the story be
 
 > **The idea:** The real difference is when you change the data. If you keep the raw copy first, you can redo any change without asking the source again.
 
-**Short answer:** In **ETL** (extract, transform, load), a separate engine changes the data *before* it reaches the target. So only the cleaned result arrives. In **ELT** (extract, load, transform), you first store the data **raw** in cheap storage. Then you transform it **inside** the target platform with SQL or Spark. ELT became the normal choice for three reasons: cloud storage is cheap, compute can grow and shrink separately from storage, and the raw copy lets you **run any transformation again without going back to the source**. ETL is still useful when data must be cleaned or masked before it is allowed to arrive, or when the target is small and cannot do heavy work.
+**Short answer:** In **ETL** (extract, transform, load), a separate engine changes the data *before* it reaches the target. So only the cleaned result arrives. In **ELT** (extract, load, transform), you first store the data **raw** in cheap storage.
+
+Then you transform it **inside** the target platform with SQL or Spark. ELT became the normal choice for three reasons: cloud storage is cheap, compute can grow and shrink separately from storage, and the raw copy lets you **run any transformation again without going back to the source**.
+
+ETL is still useful when data must be cleaned or masked before it is allowed to arrive, or when the target is small and cannot do heavy work.
 
 **Full answer:**
 
@@ -177,7 +181,11 @@ WHERE order_id IS NOT NULL;
 
 **Interviewer follow-up:** *Kalpana Bhonsle, the governance lead, says customer emails and phone numbers must never reach the lake as readable text. Does ELT still work?*
 
-**Answer:** Yes, as EtLT. During loading, you do the one transform that must happen first: hash or tokenise the direct identifiers in the copy step. Or you write them to a separate, very restricted bronze table that only the identity-matching job can read. Everything else stays ELT. In Unity Catalog, you add column masks or attribute-based policies on the other sensitive columns. You also keep any raw table with personal data for only a short time. The rule: before loading, transform only what the law or policy requires, and nothing more.
+**Answer:** Yes, as EtLT. During loading, you do the one transform that must happen first: hash or tokenise the direct identifiers in the copy step. Or you write them to a separate, very restricted bronze table that only the identity-matching job can read.
+
+Everything else stays ELT. In Unity Catalog, you add column masks or attribute-based policies on the other sensitive columns. You also keep any raw table with personal data for only a short time.
+
+The rule: before loading, transform only what the law or policy requires, and nothing more.
 
 **Interviewer follow-up:** *When would you still choose classic ETL?*
 
@@ -195,7 +203,11 @@ In other cases, loading raw first is cheaper to run, because every fix is a re-r
 
 > **The idea:** Start from how late the answer may be. Faster delivery costs more and adds harder problems, so only pay for it when a decision depends on it.
 
-**Short answer:** **Batch** processes a fixed set of data on a schedule (every night, every hour). **Streaming** processes data that never ends, all the time, with delay of seconds or less. **Micro-batch**, the default in Spark Structured Streaming, is in the middle. The engine treats the stream as a table that keeps growing, and processes new rows in small, frequent batches. The choice is **how little delay the business needs, against cost and difficulty**. Streaming adds event time, late data, stored state, checkpoints and compute that is always on. Choose streaming when a decision changes within minutes; otherwise use batch.
+**Short answer:** **Batch** processes a fixed set of data on a schedule (every night, every hour). **Streaming** processes data that never ends, all the time, with delay of seconds or less. **Micro-batch**, the default in Spark Structured Streaming, is in the middle.
+
+The engine treats the stream as a table that keeps growing, and processes new rows in small, frequent batches. The choice is **how little delay the business needs, against cost and difficulty**. Streaming adds event time, late data, stored state, checkpoints and compute that is always on.
+
+Choose streaming when a decision changes within minutes; otherwise use batch.
 
 **Full answer:**
 
@@ -217,7 +229,9 @@ flowchart LR
   MB --> RT["Real-time mode<br/>milliseconds"]
 ```
 
-An important point about Structured Streaming: the same query can run as a stream or as a scheduled batch of only new data. Only the **trigger** (the run setting) is different. The checkpoint remembers what was already processed. So an hourly job with `availableNow` processes only new data and then stops. This costs much less than a cluster that is always on.
+An important point about Structured Streaming: the same query can run as a stream or as a scheduled batch of only new data. Only the **trigger** (the run setting) is different. The checkpoint remembers what was already processed.
+
+So an hourly job with `availableNow` processes only new data and then stops. This costs much less than a cluster that is always on.
 
 ```python
 orders = (spark.readStream.table("omni.bronze.orders_raw")
@@ -250,11 +264,17 @@ For delays under one second, Structured Streaming has a real-time mode, which be
 
 **Interviewer follow-up:** *Shubhangi asks for a "real-time" executive dashboard. What do you ask before you build anything?*
 
-**Answer:** Three questions. What decision will someone make differently if the number is five minutes old, not an hour old? Who looks at it, and how often? What costs more, a wrong number or a late one? Usually the honest answer is "hourly is fine, but it must be right at 7:00 AM". Then I agree a **freshness SLO** (target), for example data no more than 60 minutes old during shop hours. And I build an hourly incremental job, not a stream that is always on.
+**Answer:** Three questions. What decision will someone make differently if the number is five minutes old, not an hour old? Who looks at it, and how often?
+
+What costs more, a wrong number or a late one? Usually the honest answer is "hourly is fine, but it must be right at 7:00 AM". Then I agree a **freshness SLO** (target), for example data no more than 60 minutes old during shop hours.
+
+And I build an hourly incremental job, not a stream that is always on.
 
 **Interviewer follow-up:** *What does `availableNow` give you that a plain batch read does not?*
 
-**Answer:** Memory (state). A simple batch read remembers nothing, so you must build your own watermark to avoid reading old data again. `availableNow` uses the streaming checkpoint to know exactly which files or table versions were already processed. It processes all new data (in several micro-batches if needed, within rate limits) and stops. You get incremental, exactly-once processing into Delta, with batch-style scheduling and cost. It replaced the old `Trigger.Once`.
+**Answer:** Memory (state). A simple batch read remembers nothing, so you must build your own watermark to avoid reading old data again. `availableNow` uses the streaming checkpoint to know exactly which files or table versions were already processed.
+
+It processes all new data (in several micro-batches if needed, within rate limits) and stops. You get incremental, exactly-once processing into Delta, with batch-style scheduling and cost. It replaced the old `Trigger.Once`.
 
 ---
 
@@ -262,7 +282,11 @@ For delays under one second, Structured Streaming has a real-time mode, which be
 
 > **The idea:** Each layer makes a different promise about quality. Bronze keeps what arrived, silver cleans it and gold shapes it for people who use it.
 
-**Short answer:** Medallion is a way to arrange a lakehouse in layers. **Bronze** holds data as it arrived: raw, only added to, with load details, so you can replay anything. **Silver** holds cleaned, checked, de-duplicated and standardised data, usually one table per business object (orders, customers, products), with a fixed schema. **Gold** holds data ready for business use: star schemas, totals and features for BI, reports and ML. Databricks calls it "a recommended best practice but not a requirement"; Fabric calls it "the recommended design approach". The value is not the names. It is the **promise** each layer makes to its readers.
+**Short answer:** Medallion is a way to arrange a lakehouse in layers. **Bronze** holds data as it arrived: raw, only added to, with load details, so you can replay anything. **Silver** holds cleaned, checked, de-duplicated and standardised data, usually one table per business object (orders, customers, products), with a fixed schema.
+
+**Gold** holds data ready for business use: star schemas, totals and features for BI, reports and ML. Databricks calls it "a recommended best practice but not a requirement"; Fabric calls it "the recommended design approach".
+
+The value is not the names. It is the **promise** each layer makes to its readers.
 
 **Full answer:**
 
@@ -288,7 +312,11 @@ At OmniRetail, each layer has a fixed place: the ADLS Gen2 account `stomnilakepr
 | **silver** | One table per business object: `silver.orders`, `silver.dim_customer` (SCD2), `silver.products` | Types and checks applied; duplicates removed by business key; contracts enforced; quarantine for bad rows | Engineers, analysts, data scientists |
 | **gold** | `gold.fact_sales`, shared dimensions, daily totals, features | Grain stated; agreed metric meanings; a named owner; tested | BI, executives, the chatbot, ML |
 
-**How the layers fixed the week-1 schema crisis.** A marketplace supplier added a `loyalty_points` column into the middle of its CSV file. Dinesh's loader matched columns by position, so discounts went into the tax column. Then its nightly 90-day reload silently rewrote ninety days of history. With medallion, the raw rows stay untouched in bronze. Silver's schema check stops the bad batch at the gate. After the fix, you rebuild silver and gold for the affected days **from bronze**, without touching production.
+**How the layers fixed the week-1 schema crisis.** A marketplace supplier added a `loyalty_points` column into the middle of its CSV file. Dinesh's loader matched columns by position, so discounts went into the tax column.
+
+Then its nightly 90-day reload silently rewrote ninety days of history. With medallion, the raw rows stay untouched in bronze. Silver's schema check stops the bad batch at the gate.
+
+After the fix, you rebuild silver and gold for the affected days **from bronze**, without touching production.
 
 > **Watch out!** "Gold" does not mean "a copy of silver with a new name". Gold tables need a stated grain (what one row means), an owner and agreed metric meanings. Without them, you have three copies of the same mess and three storage bills.
 
@@ -305,7 +333,9 @@ At OmniRetail, each layer has a fixed place: the ADLS Gen2 account `stomnilakepr
 
 **Interviewer follow-up:** *Where exactly do you deduplicate, and why there?*
 
-**Answer:** In the step from bronze to silver, once, on the business key. Keep the latest version by a fixed order (for example `ORDER BY _source_lsn DESC, _ingest_ts DESC`). Doing it in silver means every gold table and every user gets the same answer. Doing it in bronze would destroy the raw proof you need for replay or audit. Doing it in gold means five teams write five slightly different rules.
+**Answer:** In the step from bronze to silver, once, on the business key. Keep the latest version by a fixed order (for example `ORDER BY _source_lsn DESC, _ingest_ts DESC`). Doing it in silver means every gold table and every user gets the same answer.
+
+Doing it in bronze would destroy the raw proof you need for replay or audit. Doing it in gold means five teams write five slightly different rules.
 
 **Interviewer follow-up:** *Bharat Ketkar, the CDO, asks why the storage bill went up when you "just reorganised folders". What do you tell him?*
 
@@ -337,7 +367,11 @@ A plain `INSERT INTO ... SELECT` with no key is the classic load that is not ide
 
 The comparison: a light switch and a doorbell. Pressing "on" twice leaves the light on: idempotent. Pressing the doorbell twice rings it twice: not idempotent. Every pipeline write should work like the light switch.
 
-**OmniRetail's week-1 crisis:** the `NightlySalesRollup` stored procedure started with a plain `INSERT INTO rpt.DailySales SELECT ...` from staging. On Monday it saved all of Sunday's insert. Then it ran out of tempdb space in the next step (the online-channel summary) and failed at 06:00. The instructions said "rerun from step 1", so at 06:40 the night operator did. The rerun inserted everything again. At 07:55 the dashboard showed Sunday at **$8.2M**, but the real figure was **$4.1M**. Dinesh's procedure was not careless. It was safe while it ran as one transaction. It became unsafe when someone split it in two to stop the log growing.
+**OmniRetail's week-1 crisis:** the `NightlySalesRollup` stored procedure started with a plain `INSERT INTO rpt.DailySales SELECT ...` from staging. On Monday it saved all of Sunday's insert. Then it ran out of tempdb space in the next step (the online-channel summary) and failed at 06:00.
+
+The instructions said "rerun from step 1", so at 06:40 the night operator did. The rerun inserted everything again. At 07:55 the dashboard showed Sunday at **$8.2M**, but the real figure was **$4.1M**.
+
+Dinesh's procedure was not careless. It was safe while it ran as one transaction. It became unsafe when someone split it in two to stop the log growing.
 
 ```mermaid
 sequenceDiagram
@@ -405,11 +439,19 @@ So first remove duplicate keys from the source, with a fixed tie-breaker. Always
 
 **Interviewer follow-up:** *A Structured Streaming job writes to Delta with `foreachBatch` and a MERGE. The cluster dies mid-batch and restarts. What happens?*
 
-**Answer:** The checkpoint records which micro-batch was running. So the restarted query runs that batch again with the same `batch_id`. If the MERGE had already committed, it runs again. A MERGE that sets full values from a de-duplicated source is naturally idempotent, so the result is the same. For appends inside `foreachBatch`, pass `txnAppId` (a fixed text for this query) and `txnVersion` (the `batch_id`), so Delta skips the repeat commit. If you ever start a new checkpoint, change the `txnAppId`. If not, Delta will skip batches it thinks it has already seen.
+**Answer:** The checkpoint records which micro-batch was running. So the restarted query runs that batch again with the same `batch_id`. If the MERGE had already committed, it runs again.
+
+A MERGE that sets full values from a de-duplicated source is naturally idempotent, so the result is the same. For appends inside `foreachBatch`, pass `txnAppId` (a fixed text for this query) and `txnVersion` (the `batch_id`), so Delta skips the repeat commit.
+
+If you ever start a new checkpoint, change the `txnAppId`. If not, Delta will skip batches it thinks it has already seen.
 
 **Interviewer follow-up:** *Dinesh asks, kindly, why his job worked for six years if it was "wrong".*
 
-**Answer:** Because for six years nothing failed in the middle of the insert. The procedure ran as one transaction until it was split to stop the log growing. And the data was small enough that the job finished long before anyone looked. The design assumed nothing would fail. The new platform assumes anything can fail at any step, so a retry is a normal event, not an incident. The environment changed. It is not a judgement on the person who built what the business needed then.
+**Answer:** Because for six years nothing failed in the middle of the insert. The procedure ran as one transaction until it was split to stop the log growing. And the data was small enough that the job finished long before anyone looked.
+
+The design assumed nothing would fail. The new platform assumes anything can fail at any step, so a retry is a normal event, not an incident. The environment changed.
+
+It is not a judgement on the person who built what the business needed then.
 
 ---
 ## Loading and modelling: MERGE, SCD and the star schema
@@ -424,11 +466,15 @@ So first remove duplicate keys from the source, with a fixed tie-breaker. Always
 - inserts the new ones (`WHEN NOT MATCHED`),
 - can delete target rows that the source no longer has (`WHEN NOT MATCHED BY SOURCE`).
 
-In Delta Lake it is a transaction. It finds the files with matching rows, writes new versions of them (or marks rows with deletion vectors), adds new files for inserts, and commits everything as one log entry. The production problems are a source with **repeated keys**, a **full scan of the target** because no files can be skipped, and a careless `NOT MATCHED BY SOURCE DELETE` with a source that holds **only changes**.
+In Delta Lake it is a transaction. It finds the files with matching rows, writes new versions of them (or marks rows with deletion vectors), adds new files for inserts, and commits everything as one log entry.
+
+The production problems are a source with **repeated keys**, a **full scan of the target** because no files can be skipped, and a careless `NOT MATCHED BY SOURCE DELETE` with a source that holds **only changes**.
 
 **Full answer:**
 
-The comparison: a teacher updates the class list from a pile of change notes. For each note, find the pupil. If they are on the list, correct their details; if not, add them. If the pile is the full class list, cross out anyone not in it. If the pile is only today's notes, crossing out everyone missing would empty the list.
+The comparison: a teacher updates the class list from a pile of change notes. For each note, find the pupil. If they are on the list, correct their details; if not, add them.
+
+If the pile is the full class list, cross out anyone not in it. If the pile is only today's notes, crossing out everyone missing would empty the list.
 
 ```mermaid
 flowchart TB
@@ -473,7 +519,9 @@ Three details make this ready for production:
 - The `row_hash` comparison skips rows where nothing changed, so files are not rewritten for no reason.
 - The date condition lets Delta skip files whose statistics show they hold only old orders.
 
-On SQL Server and Azure SQL Database, T-SQL `MERGE` works in the same basic way. But two MERGE statements running at once can collide on the same key. Many teams add a `HOLDLOCK` hint, or use separate `UPDATE` and `INSERT` statements inside one transaction. Check the current advice for your version before you make it your standard.
+On SQL Server and Azure SQL Database, T-SQL `MERGE` works in the same basic way. But two MERGE statements running at once can collide on the same key. Many teams add a `HOLDLOCK` hint, or use separate `UPDATE` and `INSERT` statements inside one transaction.
+
+Check the current advice for your version before you make it your standard.
 
 > 🔗 **Deep dive:** [Chapter 1](#de-elt-medallion) builds the full upsert pipeline, and [Chapter 5](#de-delta-streaming) shows MERGE inside a streaming `foreachBatch`.
 
@@ -500,7 +548,11 @@ Then read the MERGE numbers in `DESCRIBE HISTORY`: `numTargetFilesRemoved` and `
 
 **Interviewer follow-up:** *A colleague adds `WHEN NOT MATCHED BY SOURCE THEN DELETE` to the daily incremental MERGE "to handle deletes". What happens?*
 
-**Answer:** The next run deletes every order that did not change yesterday, which is almost the whole table. The source holds only changes, not a full copy. So "not in the source" means "unchanged", not "deleted". Deletes must arrive as clear events (a CDC delete or a soft-delete flag). Apply them with `WHEN MATCHED AND s._op = 'D' THEN DELETE`. Delta's time travel would let you restore the table. But the real fix is a code review rule: use `NOT MATCHED BY SOURCE` only with a full-copy source, and limit it with a condition.
+**Answer:** The next run deletes every order that did not change yesterday, which is almost the whole table. The source holds only changes, not a full copy. So "not in the source" means "unchanged", not "deleted".
+
+Deletes must arrive as clear events (a CDC delete or a soft-delete flag). Apply them with `WHEN MATCHED AND s._op = 'D' THEN DELETE`. Delta's time travel would let you restore the table.
+
+But the real fix is a code review rule: use `NOT MATCHED BY SOURCE` only with a full-copy source, and limit it with a condition.
 
 ---
 
@@ -552,7 +604,9 @@ erDiagram
   }
 ```
 
-The classic Delta MERGE for SCD Type 2 uses one trick. A changed customer needs **two actions**: close the old row and insert a new one. But MERGE handles each source row only once. So you put the changes in twice: once with the key (to close the old row) and once with a null key (to force an insert).
+The classic Delta MERGE for SCD Type 2 uses one trick. A changed customer needs **two actions**: close the old row and insert a new one. But MERGE handles each source row only once.
+
+So you put the changes in twice: once with the key (to close the old row) and once with a null key (to force an insert).
 
 ```sql
 CREATE OR REPLACE TEMP VIEW customer_changes AS
@@ -578,7 +632,9 @@ WHEN NOT MATCHED THEN
 -- customer_sk is an identity column on the table, so new versions get new keys
 ```
 
-If you use Lakeflow pipelines (earlier called Delta Live Tables), the AUTO CDC flow can keep SCD Type 1 or Type 2 for you from a change feed. Open-source Spark Declarative Pipelines added SCD Type 2 in Spark 4.3. The Python function names changed with the new product name. So treat any code example as the shape only, and check the current docs.
+If you use Lakeflow pipelines (earlier called Delta Live Tables), the AUTO CDC flow can keep SCD Type 1 or Type 2 for you from a change feed. Open-source Spark Declarative Pipelines added SCD Type 2 in Spark 4.3.
+
+The Python function names changed with the new product name. So treat any code example as the shape only, and check the current docs.
 
 **What great candidates add:**
 - It is normal to mix types in one table: Type 2 for values you report history on, Type 1 for corrections. A **hash of the Type 2 columns** makes finding changes cheap.
@@ -593,11 +649,17 @@ If you use Lakeflow pipelines (earlier called Delta Live Tables), the AUTO CDC f
 
 **Interviewer follow-up:** *A customer changes tier twice within one daily batch. What does your MERGE do?*
 
-**Answer:** As written, the source holds one row per customer. So only the latest change stays, and the middle tier is lost. If middle states matter (they may for a loyalty audit), keep every change in the source, order by change time, and create the history rows one after another, each closing the one before. Lakeflow's AUTO CDC does this with a sequencing column, which is one reason teams use it.
+**Answer:** As written, the source holds one row per customer. So only the latest change stays, and the middle tier is lost. If middle states matter (they may for a loyalty audit), keep every change in the source, order by change time, and create the history rows one after another, each closing the one before.
+
+Lakeflow's AUTO CDC does this with a sequencing column, which is one reason teams use it.
 
 **Interviewer follow-up:** *How does a fact row find the right `customer_sk`?*
 
-**Answer:** During loading, with a date range lookup. Join the order to `dim_customer` on `customer_id`, where `order_ts` is between `effective_from` and `effective_to`. Sometimes the customer record arrives after the order, so there is no dimension row yet. Never drop the fact. OmniRetail's gold build points it at the **unknown member**, `customer_sk = -1`, so totals stay right. The daily rebuild is idempotent, so running that day again after the customer arrives gives the row the right key. If late customers are common, use an **inferred member**: a placeholder row with the natural key and "unknown" values, updated with Type 1 when the real record arrives. Then you do not need the re-run.
+**Answer:** During loading, with a date range lookup. Join the order to `dim_customer` on `customer_id`, where `order_ts` is between `effective_from` and `effective_to`. Sometimes the customer record arrives after the order, so there is no dimension row yet.
+
+Never drop the fact. OmniRetail's gold build points it at the **unknown member**, `customer_sk = -1`, so totals stay right. The daily rebuild is idempotent, so running that day again after the customer arrives gives the row the right key.
+
+If late customers are common, use an **inferred member**: a placeholder row with the natural key and "unknown" values, updated with Type 1 when the real record arrives. Then you do not need the re-run.
 
 ---
 
@@ -605,7 +667,13 @@ If you use Lakeflow pipelines (earlier called Delta Live Tables), the AUTO CDC f
 
 > **The idea:** A star schema puts measurements in the middle and descriptions around them. That shape is easy for people to read and fast to query.
 
-**Short answer:** A **star schema** has one **fact table** of measurements in the centre, at a **stated grain** (what one row means). Surrogate keys join it to **dimension tables** that describe who, what, where and when. Dimension tables are **denormalised** (they repeat some values to avoid extra joins). It is Ralph Kimball's dimensional model. People understand it easily, and BI tools run it fast (few joins, simple filters). It suits Power BI semantic models well. A **snowflake schema** splits dimensions into smaller tables. **One big table** (OBT) puts everything in one wide table. Gold uses a star because the executive dashboard, Power BI and the analysts all need the same, agreed numbers.
+**Short answer:** A **star schema** has one **fact table** of measurements in the centre, at a **stated grain** (what one row means). Surrogate keys join it to **dimension tables** that describe who, what, where and when.
+
+Dimension tables are **denormalised** (they repeat some values to avoid extra joins). It is Ralph Kimball's dimensional model. People understand it easily, and BI tools run it fast (few joins, simple filters).
+
+It suits Power BI semantic models well. A **snowflake schema** splits dimensions into smaller tables. **One big table** (OBT) puts everything in one wide table.
+
+Gold uses a star because the executive dashboard, Power BI and the analysts all need the same, agreed numbers.
 
 **Full answer:**
 
@@ -652,7 +720,9 @@ erDiagram
 | **One big table** | Everything in one wide table | A single dashboard, ML features | Repeated values, painful SCD, hard to reuse |
 | **Data Vault** | Hubs, links, satellites | A combining layer with many sources that can be audited | Needs a star on top for users |
 
-**Why gold, not silver?** Silver models the business **objects** as the sources see them. Gold models the **questions** the business asks. The 7:00 AM dashboard asks for "net sales by region, by channel, by day, compared with last year". A star answers this with one fact and four small dimensions. Every report uses the same meaning of net sales.
+**Why gold, not silver?** Silver models the business **objects** as the sources see them. Gold models the **questions** the business asks. The 7:00 AM dashboard asks for "net sales by region, by channel, by day, compared with last year".
+
+A star answers this with one fact and four small dimensions. Every report uses the same meaning of net sales.
 
 > 🔗 **Deep dive:** [Chapter 6 · warehouse architecture and tuning](#de-warehouse-showdown) shows how the star performs on Databricks SQL, Fabric and Snowflake.
 
@@ -669,11 +739,17 @@ erDiagram
 
 **Interviewer follow-up:** *Why not just give the analysts one big table?*
 
-**Answer:** For one dashboard, one big table can be fine and fast. The trouble starts with the second and third use. Every new field means rebuilding the whole table. SCD history must be copied onto every fact row. And each team builds its own wide table with its own meaning of revenue, which is exactly the week-1 problem. A star keeps one meaning per measure and one copy of each dimension. If one report needs a flat table, build it as a gold view or total *on top of* the star.
+**Answer:** For one dashboard, one big table can be fine and fast. The trouble starts with the second and third use. Every new field means rebuilding the whole table.
+
+SCD history must be copied onto every fact row. And each team builds its own wide table with its own meaning of revenue, which is exactly the week-1 problem. A star keeps one meaning per measure and one copy of each dimension.
+
+If one report needs a flat table, build it as a gold view or total *on top of* the star.
 
 **Interviewer follow-up:** *What is a conformed dimension, and what happens without one?*
 
-**Answer:** A dimension with the same keys, fields and meaning for every fact that uses it. Without one, the e-commerce team's `store` table counts the website as store 999, and the finance team's counts it as a channel. So "sales by store" and "returns by store" cannot be compared. At OmniRetail, one team owns `dim_store` and `dim_channel`, and every gold fact shares them.
+**Answer:** A dimension with the same keys, fields and meaning for every fact that uses it. Without one, the e-commerce team's `store` table counts the website as store 999, and the finance team's counts it as a channel.
+
+So "sales by store" and "returns by store" cannot be compared. At OmniRetail, one team owns `dim_store` and `dim_channel`, and every gold fact shares them.
 
 ---
 
@@ -757,11 +833,17 @@ The state diagram is the life of one row in an accumulating snapshot. `gold.fact
 
 **Interviewer follow-up:** *Stock on hand: how would you model it, and what query mistake do you guard against?*
 
-**Answer:** A periodic snapshot fact at store, product and day grain, loaded each night from the inventory system. The mistake is to add it over time: a week of stock is not seven times the stock. In Power BI or the metric layer, define the measure as "closing balance" (the last day with data in the period) or "average daily stock". Allow plain totals only across stores and products.
+**Answer:** A periodic snapshot fact at store, product and day grain, loaded each night from the inventory system. The mistake is to add it over time: a week of stock is not seven times the stock.
+
+In Power BI or the metric layer, define the measure as "closing balance" (the last day with data in the period) or "average daily stock". Allow plain totals only across stores and products.
 
 **Interviewer follow-up:** *Where does a "return" go: as a negative row in `fact_sales`, or somewhere else?*
 
-**Answer:** At OmniRetail, a bit of both. Finance's meaning of revenue subtracts returns on the sales line. So `gold.fact_sales` has `returned_amount`, and `net_amount` is gross minus discount, tax and returns, as [Chapter 1](#de-elt-medallion) builds it. Returns also have their own dates, reasons and processes. So a separate `fact_returns`, one row per returned line, with the same conformed dimensions, answers "what came back, when and why". Do not add returns to `fact_sales` as negative rows. That hides the return date and changes the fact's grain.
+**Answer:** At OmniRetail, a bit of both. Finance's meaning of revenue subtracts returns on the sales line. So `gold.fact_sales` has `returned_amount`, and `net_amount` is gross minus discount, tax and returns, as [Chapter 1](#de-elt-medallion) builds it.
+
+Returns also have their own dates, reasons and processes. So a separate `fact_returns`, one row per returned line, with the same conformed dimensions, answers "what came back, when and why". Do not add returns to `fact_sales` as negative rows.
+
+That hides the return date and changes the fact's grain.
 
 ---
 ## Ingesting from operational databases
@@ -783,7 +865,9 @@ It breaks in four classic ways: **hard deletes cannot be seen**, **rows saved la
 
 The comparison: a bookmark in an account book. Each night you read from the bookmark to the last line written, then move the bookmark. Two things can go wrong. Someone tears out a page (a delete). Or someone writes a line *above* your bookmark after you moved it (a late save with an old time).
 
-**OmniRetail's month-1 crisis:** Dinesh's hourly extract ran `SELECT * FROM dbo.Orders WHERE ModifiedAt > @last_run` on the production database. `Orders` has about 600 million rows and had no index on `ModifiedAt`. So each run scanned for 38 minutes, then locked the whole table, leaving 212 sessions waiting. Checkout p95 (95 of 100 requests are faster than this) went from 300 ms to 9 seconds. 1,400 shopping baskets were given up in one hour. Umesh Bendre, the DBA, had good reason to fear reporting queries.
+**OmniRetail's month-1 crisis:** Dinesh's hourly extract ran `SELECT * FROM dbo.Orders WHERE ModifiedAt > @last_run` on the production database. `Orders` has about 600 million rows and had no index on `ModifiedAt`. So each run scanned for 38 minutes, then locked the whole table, leaving 212 sessions waiting.
+
+Checkout p95 (95 of 100 requests are faster than this) went from 300 ms to 9 seconds. 1,400 shopping baskets were given up in one hour. Umesh Bendre, the DBA, had good reason to fear reporting queries.
 
 Worse, finance found 3,100 cancelled orders, worth about $210K, still counted as sales. An archiving job deletes cancelled orders completely, and a watermark cannot see a row that no longer exists.
 
@@ -828,7 +912,9 @@ SET last_value = CONVERT(nvarchar(64), @new_upper_bound, 1), last_run_id = @run_
 WHERE source_name = 'orders.dbo.Orders';
 ```
 
-Why `rowversion` and not `modified_at`? The database engine changes a `rowversion` on **every** update, so application code cannot forget to set it. A date set by the application at the start of a long transaction can be saved **after** your read, with a time **before** your watermark. That row is never loaded. `MIN_ACTIVE_ROWVERSION()` stops exactly this, because it returns the lowest value still used by an open transaction.
+Why `rowversion` and not `modified_at`? The database engine changes a `rowversion` on **every** update, so application code cannot forget to set it. A date set by the application at the start of a long transaction can be saved **after** your read, with a time **before** your watermark.
+
+That row is never loaded. `MIN_ACTIVE_ROWVERSION()` stops exactly this, because it returns the lowest value still used by an open transaction.
 
 | Failure | Symptom | Fix |
 |---|---|---|
@@ -853,7 +939,9 @@ Why `rowversion` and not `modified_at`? The database engine changes a `rowversio
 
 **Interviewer follow-up:** *Why capture the new upper bound before the read, instead of taking `MAX(row_ver)` from the rows you just copied?*
 
-**Answer:** Because rows keep arriving while you read. If you take the maximum of what you copied, a row saved during the read with a lower value can be missing from your result but below your new watermark. Then it is skipped for ever. Reading the limit first fixes the range: everything up to it is read now, and everything after it is read next time. With `MIN_ACTIVE_ROWVERSION()` you also stop below any transaction that is still open.
+**Answer:** Because rows keep arriving while you read. If you take the maximum of what you copied, a row saved during the read with a lower value can be missing from your result but below your new watermark.
+
+Then it is skipped for ever. Reading the limit first fixes the range: everything up to it is read now, and everything after it is read next time. With `MIN_ACTIVE_ROWVERSION()` you also stop below any transaction that is still open.
 
 **Interviewer follow-up:** *Umesh refuses to add a `rowversion` column to a 300-million-row ERP table. What are your options?*
 
@@ -872,7 +960,9 @@ Each option moves work away from his production database. The choice depends on 
 
 > **The idea:** You can ask the table what looks new, or you can read the database's own record of changes. Only the second reliably sees deletes.
 
-**Short answer:** **CDC** (change data capture) reads the database's **transaction log**. It turns every committed insert, update and delete into a change record, in commit order, usually with old and new values. Because it reads the log and does not query tables, it sees **hard deletes**, adds little load to the source, and never misses a late commit. **SQL Server Change Tracking** is lighter. It records *which* primary keys changed and what happened, but not old values or middle states, so you join back to the table for current values. A **watermark load** is a query on a column and sees neither deletes nor middle changes.
+**Short answer:** **CDC** (change data capture) reads the database's **transaction log**. It turns every committed insert, update and delete into a change record, in commit order, usually with old and new values. Because it reads the log and does not query tables, it sees **hard deletes**, adds little load to the source, and never misses a late commit.
+
+**SQL Server Change Tracking** is lighter. It records *which* primary keys changed and what happened, but not old values or middle states, so you join back to the table for current values. A **watermark load** is a query on a column and sees neither deletes nor middle changes.
 
 The main CDC options on Azure are:
 
@@ -924,7 +1014,9 @@ SELECT __$operation AS op, *            -- 1 delete, 2 insert, 4 update after im
 FROM cdc.fn_cdc_get_net_changes_dbo_Orders(@from_lsn, @to_lsn, N'all');
 ```
 
-For the loyalty database on Azure Database for PostgreSQL, the same idea is called **logical decoding**. You set `wal_level = logical` and create a publication. Then a reader (Debezium, a Lakeflow Connect pipeline or Fabric mirroring) reads through a **replication slot** with the built-in `pgoutput` plugin. The slot keeps the WAL (change log) until the reader confirms it. So a reader that stops can fill the server's disk. This is the most important fact about running CDC on Postgres.
+For the loyalty database on Azure Database for PostgreSQL, the same idea is called **logical decoding**. You set `wal_level = logical` and create a publication. Then a reader (Debezium, a Lakeflow Connect pipeline or Fabric mirroring) reads through a **replication slot** with the built-in `pgoutput` plugin.
+
+The slot keeps the WAL (change log) until the reader confirms it. So a reader that stops can fill the server's disk. This is the most important fact about running CDC on Postgres.
 
 > 🔗 **Deep dive:** the Databases track explains how logs work in [the write-ahead log](#db-postgres-mvcc/h-the-write-ahead-log-write-the-diary-first) and CDC during migrations in [change capture and replication](#db-cloud-migrations/h-step-4-change-capture-and-replication). The outbox pattern, which is like CDC for events, is in [change data capture options on Azure](#messaging-outbox/h-change-data-capture-options-on-azure).
 
@@ -941,7 +1033,11 @@ For the loyalty database on Azure Database for PostgreSQL, the same idea is call
 
 **Interviewer follow-up:** *Umesh asks: "What will CDC cost my production database?"*
 
-**Answer:** A test gives the honest numbers, but the general picture is this. The log is already written for every transaction. So CDC adds a log reader job, extra writes into change tables, and storage for the retention time (a few days by default). It also means the log cannot be cut until the capture job has read it, so a stuck capture job makes the log grow. It is far lighter than an hourly `SELECT *` over the whole table. I would turn it on for one table, watch CPU, log size and capture delay for a week with Umesh, and agree an alert on capture delay before we use it more widely.
+**Answer:** A test gives the honest numbers, but the general picture is this. The log is already written for every transaction. So CDC adds a log reader job, extra writes into change tables, and storage for the retention time (a few days by default).
+
+It also means the log cannot be cut until the capture job has read it, so a stuck capture job makes the log grow. It is far lighter than an hourly `SELECT *` over the whole table.
+
+I would turn it on for one table, watch CPU, log size and capture delay for a week with Umesh, and agree an alert on capture delay before we use it more widely.
 
 **Interviewer follow-up:** *The source team adds a column to `dbo.Orders`. What happens to your SQL Server CDC feed?*
 
@@ -974,7 +1070,9 @@ ADF is still supported, but Microsoft now recommends **Fabric Data Factory** for
 
 **Full answer:**
 
-The comparison: a railway. The **linked service** is the station's address and the key to its gate. The **dataset** is one platform at that station. The **integration runtime** is the engine that pulls the train. The **activity** is one journey. The **pipeline** is the timetable that links journeys, and the **trigger** is the clock that starts it.
+The comparison: a railway. The **linked service** is the station's address and the key to its gate. The **dataset** is one platform at that station.
+
+The **integration runtime** is the engine that pulls the train. The **activity** is one journey. The **pipeline** is the timetable that links journeys, and the **trigger** is the clock that starts it.
 
 ```mermaid
 flowchart TB
@@ -1054,11 +1152,15 @@ This shows the shape only. A real pipeline also has the source query, the upper 
 
 **Interviewer follow-up:** *Where should secrets for a SaaS API connection live in ADF?*
 
-**Answer:** In Key Vault. ADF's managed identity reads it through a Key Vault linked service, and the SaaS linked service points to it. Nobody pastes the secret into ADF, it never appears in Git, and you change it in one place. For Azure targets (SQL, Storage, Databricks) there should be no secret at all. Give the factory's managed identity a data access role on the target.
+**Answer:** In Key Vault. ADF's managed identity reads it through a Key Vault linked service, and the SaaS linked service points to it. Nobody pastes the secret into ADF, it never appears in Git, and you change it in one place.
+
+For Azure targets (SQL, Storage, Databricks) there should be no secret at all. Give the factory's managed identity a data access role on the target.
 
 **Interviewer follow-up:** *What is the difference between an activity failing and a pipeline failing?*
 
-**Answer:** An activity's result (Succeeded, Failed, Skipped, Completed) decides which path runs next. So a pipeline can handle a failed activity on an "on failure" path and still end as succeeded. This helps with clean-up and alerts. It is also dangerous, because a "succeeded" pipeline may have skipped half its work. The OmniRetail rule: if you catch a failure, either raise it again with a Fail activity after logging, or write the result to a run log that monitoring checks. A green pipeline must mean the data arrived.
+**Answer:** An activity's result (Succeeded, Failed, Skipped, Completed) decides which path runs next. So a pipeline can handle a failed activity on an "on failure" path and still end as succeeded. This helps with clean-up and alerts.
+
+It is also dangerous, because a "succeeded" pipeline may have skipped half its work. The OmniRetail rule: if you catch a failure, either raise it again with a Fail activity after logging, or write the result to a run log that monitoring checks. A green pipeline must mean the data arrived.
 
 ---
 
@@ -1076,9 +1178,13 @@ In Fabric, the **on-premises data gateway** does the self-hosted IR's job. The c
 
 **Full answer:**
 
-The comparison: the Azure IR is a van from the delivery company's own fleet. It can drive on any public road, and with a managed VNet it gets a pass into private business parks. The self-hosted IR is your own van, parked inside your locked warehouse. It drives out to the company's depot with the goods. The company never needs a key to your warehouse.
+The comparison: the Azure IR is a van from the delivery company's own fleet. It can drive on any public road, and with a managed VNet it gets a pass into private business parks. The self-hosted IR is your own van, parked inside your locked warehouse.
 
-**OmniRetail's month-1 problem:** the ERP (business system) runs on SQL Server in the distribution centre, behind a firewall that allows no connections in from the internet. You install a self-hosted IR, `shir-dc-columbus`, on two VMs inside the network of the distribution centre in Columbus, Ohio. They fetch work from ADF over outbound HTTPS, read the ERP locally, and send the data to `stomnilakeprod` over a private connection.
+It drives out to the company's depot with the goods. The company never needs a key to your warehouse.
+
+**OmniRetail's month-1 problem:** the ERP (business system) runs on SQL Server in the distribution centre, behind a firewall that allows no connections in from the internet. You install a self-hosted IR, `shir-dc-columbus`, on two VMs inside the network of the distribution centre in Columbus, Ohio.
+
+They fetch work from ADF over outbound HTTPS, read the ERP locally, and send the data to `stomnilakeprod` over a private connection.
 
 ```mermaid
 flowchart LR
@@ -1119,7 +1225,9 @@ flowchart LR
 
 **Interviewer follow-up:** *Does the self-hosted IR need any inbound ports opened?*
 
-**Answer:** Not for ADF. It starts outbound HTTPS connections to the ADF service and its relay, and receives work over them. The firewall needs outbound rules to the documented ADF addresses and the target storage. The self-hosted IR also needs network access to the ERP. The only inbound traffic is internal: between self-hosted IR nodes when there are several and, if used, from credential tools on the local network.
+**Answer:** Not for ADF. It starts outbound HTTPS connections to the ADF service and its relay, and receives work over them. The firewall needs outbound rules to the documented ADF addresses and the target storage.
+
+The self-hosted IR also needs network access to the ERP. The only inbound traffic is internal: between self-hosted IR nodes when there are several and, if used, from credential tools on the local network.
 
 **Interviewer follow-up:** *The nightly ERP copy through the self-hosted IR takes 4 hours. Where do you look?*
 
@@ -1148,7 +1256,9 @@ Use a tumbling window when every time slice **must be processed exactly once, in
 
 **Full answer:**
 
-The comparison: a schedule trigger is an alarm clock. It rings at 2:00 AM even if nobody answered yesterday's alarm. A tumbling window trigger is like numbered tickets at a shop counter. Every hour gets a ticket, and each ticket is served once. If the counter was closed for a day, the missed tickets are still waiting when it opens.
+The comparison: a schedule trigger is an alarm clock. It rings at 2:00 AM even if nobody answered yesterday's alarm. A tumbling window trigger is like numbered tickets at a shop counter.
+
+Every hour gets a ticket, and each ticket is served once. If the counter was closed for a day, the missed tickets are still waiting when it opens.
 
 | Trigger | Fires on | State per run | Backfill | Typical OmniRetail use |
 |---|---|---|---|---|
@@ -1215,11 +1325,15 @@ gantt
 
 **Interviewer follow-up:** *The partner's daily file sometimes triggers the pipeline twice. How do you stop double loads?*
 
-**Answer:** Make the load idempotent for the file. Record the file path and its ETag or content hash in a processed-files table, and skip it if already loaded. Or load into a bronze table keyed by file name with MERGE. Even better, ask the partner to write a `_SUCCESS` marker after the data file, and trigger only on the marker's path pattern. Auto Loader in Databricks solves the same problem by recording processed files in its checkpoint.
+**Answer:** Make the load idempotent for the file. Record the file path and its ETag or content hash in a processed-files table, and skip it if already loaded. Or load into a bronze table keyed by file name with MERGE.
+
+Even better, ask the partner to write a `_SUCCESS` marker after the data file, and trigger only on the marker's path pattern. Auto Loader in Databricks solves the same problem by recording processed files in its checkpoint.
 
 **Interviewer follow-up:** *Why does the tumbling window trigger pass the window into the pipeline instead of letting the pipeline work it out?*
 
-**Answer:** The pipeline must process the window it is **meant** for, not the moment it happens to run. If hour 03:00–04:00 failed and is retried at 09:00, it must still read 03:00–04:00. Passing `windowStartTime` and `windowEndTime` makes every run give the same result, safe to repeat and easy to audit. The run history shows exactly which time slice each run covered.
+**Answer:** The pipeline must process the window it is **meant** for, not the moment it happens to run. If hour 03:00–04:00 failed and is retried at 09:00, it must still read 03:00–04:00. Passing `windowStartTime` and `windowEndTime` makes every run give the same result, safe to repeat and easy to audit.
+
+The run history shows exactly which time slice each run covered.
 
 ---
 
@@ -1229,7 +1343,9 @@ gantt
 
 > **The idea:** Parquet is a file format. Delta adds a log on top of those files, which turns a folder into a real table.
 
-**Short answer:** **Parquet** is a **file format that stores data by column**. Each file is compressed and keeps the smallest and largest value for each column chunk, so analysis reads are fast. A folder of Parquet files has no transactions: two writers can collide, readers can see half-written data, and there is no UPDATE, DELETE or MERGE. **Delta Lake** is a **table format** built on Parquet. The data is still Parquet files. It adds a **transaction log** (`_delta_log`) of JSON commits and Parquet checkpoints, which records exactly which files make up each version of the table. The log gives:
+**Short answer:** **Parquet** is a **file format that stores data by column**. Each file is compressed and keeps the smallest and largest value for each column chunk, so analysis reads are fast. A folder of Parquet files has no transactions: two writers can collide, readers can see half-written data, and there is no UPDATE, DELETE or MERGE.
+
+**Delta Lake** is a **table format** built on Parquet. The data is still Parquet files. It adds a **transaction log** (`_delta_log`) of JSON commits and Parquet checkpoints, which records exactly which files make up each version of the table. The log gives:
 
 - ACID transactions (all or nothing),
 - optimistic concurrency (writers check for clashes when they commit),
@@ -1242,9 +1358,15 @@ Delta Lake is at 4.4.1. Apache Iceberg (1.12.0, spec v3 final) is the main other
 
 **Full answer:**
 
-The comparison: a Parquet folder is a pile of books on a table. Anyone can add or remove books at any time, and someone counting them during a change gets the wrong number. Delta adds a **library catalogue**. A book belongs to the collection only when the catalogue says so. Changes are written as numbered entries, and you can read the catalogue as it was last Tuesday.
+The comparison: a Parquet folder is a pile of books on a table. Anyone can add or remove books at any time, and someone counting them during a change gets the wrong number. Delta adds a **library catalogue**.
 
-**OmniRetail's month-4 crisis:** two jobs wrote to the same Parquet folder of store sales. The nightly store-sales job rewrote Monday's partition. At the same time, Dinesh's returns-correction script (moved to hourly the week before) rewrote the same partition with late refunds. Each one deleted files the other had just written. The `gold.fact_sales` build listed the folder halfway through and failed with `FileNotFoundException`. The 06:20 rerun read both writers' files. So the 7:00 AM dashboard showed Monday's UK store revenue at 1.7 times normal. Moving the table to Delta made both writes transactions. The second writer checks the winner's commit, then either commits safely or retries. It no longer destroys data silently.
+A book belongs to the collection only when the catalogue says so. Changes are written as numbered entries, and you can read the catalogue as it was last Tuesday.
+
+**OmniRetail's month-4 crisis:** two jobs wrote to the same Parquet folder of store sales. The nightly store-sales job rewrote Monday's partition. At the same time, Dinesh's returns-correction script (moved to hourly the week before) rewrote the same partition with late refunds.
+
+Each one deleted files the other had just written. The `gold.fact_sales` build listed the folder halfway through and failed with `FileNotFoundException`. The 06:20 rerun read both writers' files.
+
+So the 7:00 AM dashboard showed Monday's UK store revenue at 1.7 times normal. Moving the table to Delta made both writes transactions. The second writer checks the winner's commit, then either commits safely or retries. It no longer destroys data silently.
 
 ```mermaid
 flowchart TB
@@ -1292,11 +1414,15 @@ DESCRIBE HISTORY omni.silver.store_sales;
 
 **Interviewer follow-up:** *Can Power BI, Fabric or Snowflake read OmniRetail's Delta tables?*
 
-**Answer:** Fabric reads Delta directly. A OneLake shortcut can point at the ADLS location, or Unity Catalog can be mirrored into Fabric as a read-only catalog (metadata mirroring of Azure Databricks is GA). Power BI reaches it through Fabric's Direct Lake or a Databricks SQL warehouse. Snowflake reads Iceberg. So the route there is UniForm (the Delta table shown as Iceberg metadata), or a managed Iceberg table in Unity Catalog read through the Iceberg REST catalog. Check what each engine supports now before you promise it, because this area changed fast in 2026.
+**Answer:** Fabric reads Delta directly. A OneLake shortcut can point at the ADLS location, or Unity Catalog can be mirrored into Fabric as a read-only catalog (metadata mirroring of Azure Databricks is GA). Power BI reaches it through Fabric's Direct Lake or a Databricks SQL warehouse.
+
+Snowflake reads Iceberg. So the route there is UniForm (the Delta table shown as Iceberg metadata), or a managed Iceberg table in Unity Catalog read through the Iceberg REST catalog. Check what each engine supports now before you promise it, because this area changed fast in 2026.
 
 **Interviewer follow-up:** *Two jobs MERGE into the same Delta table at the same time. What happens?*
 
-**Answer:** Both read the same table version and write new files. The first to commit wins. Before the second commits, it checks if any commit since its read version touched files it read or changed. If their changes overlap, it fails with a concurrent modification error and must retry. If they do not (for example, different partitions, or row-level concurrency is on), Delta lets both commit. In both cases, no files are lost and no reader sees a half-finished state. Tier 2 explains more.
+**Answer:** Both read the same table version and write new files. The first to commit wins. Before the second commits, it checks if any commit since its read version touched files it read or changed.
+
+If their changes overlap, it fails with a concurrent modification error and must retry. If they do not (for example, different partitions, or row-level concurrency is on), Delta lets both commit. In both cases, no files are lost and no reader sees a half-finished state. Tier 2 explains more.
 
 ---
 
@@ -1316,7 +1442,11 @@ Partitioning too much (by store and date, or by customer) creates millions of ti
 
 The comparison: a filing cabinet. Drawers by year help: you open one drawer for one year. Drawers by customer are hopeless: ten thousand drawers, most with one sheet. Finding anything means opening hundreds of them.
 
-**OmniRetail's month-3 problem:** `omni.bronze.orders_raw` was partitioned by `store_id` and `order_date`, and the CDC stream added to it every few minutes. About 600 stores, hundreds of days and many small writes left about **2.1 million small files** of a few megabytes each. Listing and opening them took the first 25 minutes of the daily job, longer than reading the data. They moved to liquid clustering on `(order_date, store_id)` with no partitions, plus optimized writes and auto compaction. This removed the huge number of folders and kept the pruning.
+**OmniRetail's month-3 problem:** `omni.bronze.orders_raw` was partitioned by `store_id` and `order_date`, and the CDC stream added to it every few minutes. About 600 stores, hundreds of days and many small writes left about **2.1 million small files** of a few megabytes each.
+
+Listing and opening them took the first 25 minutes of the daily job, longer than reading the data. They moved to liquid clustering on `(order_date, store_id)` with no partitions, plus optimized writes and auto compaction.
+
+This removed the huge number of folders and kept the pruning.
 
 | Table size and pattern | Recommendation |
 |---|---|
@@ -1371,7 +1501,9 @@ ALTER TABLE omni.bronze.orders_raw CLUSTER BY AUTO;
 
 **Interviewer follow-up:** *When would you call `repartition` before a write?*
 
-**Answer:** When the data is very uneven (skewed) or spread over far too many tiny partitions, and the number of output files matters. For example, after a filter leaves 2,000 almost empty partitions, `coalesce(16)` before the write makes 16 sensible files, not 2,000 tiny ones. On Databricks, optimized writes and auto compaction (on by default for MERGE, UPDATE and DELETE) often mean you do not need to do this by hand. So measure first.
+**Answer:** When the data is very uneven (skewed) or spread over far too many tiny partitions, and the number of output files matters. For example, after a filter leaves 2,000 almost empty partitions, `coalesce(16)` before the write makes 16 sensible files, not 2,000 tiny ones.
+
+On Databricks, optimized writes and auto compaction (on by default for MERGE, UPDATE and DELETE) often mean you do not need to do this by hand. So measure first.
 
 ---
 
@@ -1388,7 +1520,9 @@ ALTER TABLE omni.bronze.orders_raw CLUSTER BY AUTO;
 - **accuracy**: it matches reality,
 - **freshness**: it arrived on time.
 
-Put checks at the **gates between layers**. Check schema and row numbers when data arrives in bronze. Apply row rules that **quarantine or fail** between bronze and silver. Check totals and freshness before gold is published. Tools include Lakeflow pipeline **expectations**, dbt tests and model contracts, Great Expectations (GX Core 1.25.0) and Soda Core v4 contracts. For each rule, decide if a failure **warns, drops the row, or stops the pipeline**.
+Put checks at the **gates between layers**. Check schema and row numbers when data arrives in bronze. Apply row rules that **quarantine or fail** between bronze and silver.
+
+Check totals and freshness before gold is published. Tools include Lakeflow pipeline **expectations**, dbt tests and model contracts, Great Expectations (GX Core 1.25.0) and Soda Core v4 contracts. For each rule, decide if a failure **warns, drops the row, or stops the pipeline**.
 
 **Full answer:**
 
@@ -1447,7 +1581,11 @@ Spark 4's **ANSI mode** (strict SQL rules), on by default since Spark 4.0, also 
 
 **Interviewer follow-up:** *When should a rule fail the pipeline, and when should it drop or quarantine rows?*
 
-**Answer:** **Fail** when a broken rule means you cannot trust the whole batch: wrong schema, a repeated primary key in silver, far fewer rows than normal, or totals that do not match. Publishing would mislead everyone, and yesterday's correct gold is better than today's wrong one. **Drop or quarantine** when the problem affects only some rows and the rest is fine: one store's broken records, an order line with a negative amount. **Warn** while you are still learning what "normal" looks like. Review warnings every month and move the stable ones to drop or fail.
+**Answer:** **Fail** when a broken rule means you cannot trust the whole batch: wrong schema, a repeated primary key in silver, far fewer rows than normal, or totals that do not match. Publishing would mislead everyone, and yesterday's correct gold is better than today's wrong one.
+
+**Drop or quarantine** when the problem affects only some rows and the rest is fine: one store's broken records, an order line with a negative amount. **Warn** while you are still learning what "normal" looks like.
+
+Review warnings every month and move the stable ones to drop or fail.
 
 **Interviewer follow-up:** *How would you detect the dollars-to-cents change before it reaches the CFO?*
 

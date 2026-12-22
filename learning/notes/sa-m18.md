@@ -66,7 +66,9 @@ An **OAuth flow** is the set of steps an app follows to get a token. These cases
 
 **1. Root cause / core challenge**
 
-The app opens a Custom Tab (a browser window inside the app). Before that, it creates a `code_verifier` (a random secret of 43 to 128 characters, RFC 7636). It sends only the S256 hash (SHA-256 fingerprint) of it, called `code_challenge`. When the browser redirects back, the app must send the same verifier with the code. This method is called PKCE (proof key for code exchange).
+The app opens a Custom Tab (a browser window inside the app). Before that, it creates a `code_verifier` (a random secret of 43 to 128 characters, RFC 7636). It sends only the S256 hash (SHA-256 fingerprint) of it, called `code_challenge`.
+
+When the browser redirects back, the app must send the same verifier with the code. This method is called PKCE (proof key for code exchange).
 
 The team kept the verifier, `state` and `nonce` (two other one-time values) only in memory. They used a singleton or ViewModel (objects that live inside the app process).
 
@@ -427,7 +429,9 @@ var r = await cca.AcquireTokenForClient(new[] { "api://dispatch/.default" })
 
 **1. Root cause / core challenge**
 
-The user signed in to the SPA without MFA (a second proof step). So token A carries no MFA claim. Token A's audience (who it is for) is the middle API. The middle API swaps token A for a payments token through on-behalf-of (OBO). At that moment Entra checks the new policy for the **payments** resource.
+The user signed in to the SPA without MFA (a second proof step). So token A carries no MFA claim. Token A's audience (who it is for) is the middle API.
+
+The middle API swaps token A for a payments token through on-behalf-of (OBO). At that moment Entra checks the new policy for the **payments** resource.
 
 - The middle API cannot show the user any prompt.
 - Entra returns `interaction_required` (for example `AADSTS50079`). It adds a `claims` value that says what is missing. Learn's example carries a `polids` claim.
@@ -804,7 +808,9 @@ app.UseForwardedHeaders(); // before authentication
 
 **1. Root cause / core challenge**
 
-With rotation, every refresh returns a new refresh token and cancels the old one. RFC 9700 describes the protection. An old, cancelled token may be sent again. The server cannot tell if the sender is the thief or the real client. So "it will revoke the active refresh token". The whole token family (all tokens from that sign-in) stops working.
+With rotation, every refresh returns a new refresh token and cancels the old one. RFC 9700 describes the protection. An old, cancelled token may be sent again.
+
+The server cannot tell if the sender is the thief or the real client. So "it will revoke the active refresh token". The whole token family (all tokens from that sign-in) stops working.
 
 Several tabs mean several requests at the same time for one session. When the access token expires, each request sees "expired" and refreshes:
 
@@ -905,7 +911,9 @@ An API trusts a **token** only after checking it. These cases cover those checks
 
 **1. Root cause / core challenge**
 
-Entra signs tokens with a private key. APIs check them with public keys, published as a JWKS (public key list). Entra changes these keys "on a periodic basis", and in an emergency at once. There is "no set or guaranteed time" between changes. The metadata (published settings document) always lists **more than one** valid key. So a new key can appear before it is used.
+Entra signs tokens with a private key. APIs check them with public keys, published as a JWKS (public key list). Entra changes these keys "on a periodic basis", and in an emergency at once.
+
+There is "no set or guaranteed time" between changes. The metadata (published settings document) always lists **more than one** valid key. So a new key can appear before it is used.
 
 A pod that reads the JWKS only once keeps a fixed copy.
 
@@ -1160,7 +1168,9 @@ o.Events.OnTokenValidated = async ctx =>
 
 **1. Root cause / core challenge**
 
-The token version is a setting of the **resource** (the API), not of the client (the caller). `requestedAccessTokenVersion` is the setting. The older Azure AD Graph manifest format shows it as `accessTokenAcceptedVersion`. It changes the format of every access token issued for this API, whatever endpoint or client asks. One setting changed the rules for all 61 clients at once.
+The token version is a setting of the **resource** (the API), not of the client (the caller). `requestedAccessTokenVersion` is the setting. The older Azure AD Graph manifest format shows it as `accessTokenAcceptedVersion`.
+
+It changes the format of every access token issued for this API, whatever endpoint or client asks. One setting changed the rules for all 61 clients at once.
 
 What changed in each token:
 
@@ -1245,7 +1255,9 @@ static string? CallerApp(ClaimsPrincipal u) =>
 
 **1. Root cause / core challenge**
 
-An OBO token is **one user's** token to call the next API for that user. The user's identity is inside it, as `oid` (user ID) and `tid` (tenant ID). A cache key such as `obo:api://candidates/.default` says only *what* the token is for, never *whose* it is. So the cache gave recruiter A's token to recruiter B.
+An OBO token is **one user's** token to call the next API for that user. The user's identity is inside it, as `oid` (user ID) and `tid` (tenant ID). A cache key such as `obo:api://candidates/.default` says only *what* the token is for, never *whose* it is.
+
+So the cache gave recruiter A's token to recruiter B.
 
 The candidates API did nothing wrong. It accepted the token it was given, and that token said "recruiter A". The middle API changed the identity. This is a confused deputy bug (a trusted service acts for the wrong person). It is a data breach, not just a caching problem.
 
@@ -1513,7 +1525,9 @@ The team met the demand with a configurable token lifetime (CTL) policy: `Access
 
 If the policy is set at **organisation** level, it also overrides app-level policies and changes every app.
 
-Worse, it does not stop the threat. A thief with the tablet also has the refresh token and the device session. These quietly create new access tokens. Their lifetimes cannot be set (they end after 90 days of no use, and are valid until cancelled). Microsoft itself says shorter token lifetimes "degrade user experiences and reliability without eliminating risks". Also, CTL is not applied to CAE-aware sessions.
+Worse, it does not stop the threat. A thief with the tablet also has the refresh token and the device session. These quietly create new access tokens.
+
+Their lifetimes cannot be set (they end after 90 days of no use, and are valid until cancelled). Microsoft itself says shorter token lifetimes "degrade user experiences and reliability without eliminating risks". Also, CTL is not applied to CAE-aware sessions.
 
 **How to prove it:**
 
@@ -1594,7 +1608,9 @@ A bearer token works for anyone who holds it. A sender-constrained token is tied
   - The token carries `cnf.jkt`, the SHA-256 thumbprint (fingerprint) of that public key (RFC 7638).
   - It works at the application level, so any TLS path is fine. It suits browsers (WebCrypto keys that cannot be exported) and mobile apps (keys in hardware).
 
-**The Entra limit.** Microsoft's MSAL documentation says Entra "aims to support" both mTLS proof of possession (PoP) and DPoP. The only form documented today for public clients is the older signed HTTP request method, through WAM (the Windows sign-in broker), and it is being phased out. So do not design the merchant API around Entra issuing DPoP tokens. Use an authorisation server that returns `token_type: DPoP`, and check the current docs.
+**The Entra limit.** Microsoft's MSAL documentation says Entra "aims to support" both mTLS proof of possession (PoP) and DPoP. The only form documented today for public clients is the older signed HTTP request method, through WAM (the Windows sign-in broker), and it is being phased out.
+
+So do not design the merchant API around Entra issuing DPoP tokens. Use an authorisation server that returns `token_type: DPoP`, and check the current docs.
 
 **2. Production architectural fix**
 
@@ -1763,7 +1779,9 @@ Choose Graph only when access really depends on hundreds of changing groups. The
 
 **1. Root cause / core challenge**
 
-A group object ID names an object in **one** tenant's directory. The trial ran in the vendor's own tenant, so the fixed IDs matched. A customer's "Finance Approvers" group is a different object with a different ID, and maybe a different name. Learn says clearly: an app that authorises on groups "will break in the next tenant", while app roles remain safe.
+A group object ID names an object in **one** tenant's directory. The trial ran in the vendor's own tenant, so the fixed IDs matched. A customer's "Finance Approvers" group is a different object with a different ID, and maybe a different name.
+
+Learn says clearly: an app that authorises on groups "will break in the next tenant", while app roles remain safe.
 
 The hand fixes make it worse:
 
@@ -2383,7 +2401,9 @@ resp = client.CheckPermission(CheckPermissionRequest(
 
 **1. Root cause / core challenge**
 
-Putting **rule writing** in one place was right. Putting **rule checking** in one place made every request depend on one network call. Then none of the 70 services could be more available than that one point. Each service also had one failure mode, "deny", for every decision. So a parcel scan was treated exactly like a refund.
+Putting **rule writing** in one place was right. Putting **rule checking** in one place made every request depend on one network call. Then none of the 70 services could be more available than that one point.
+
+Each service also had one failure mode, "deny", for every decision. So a parcel scan was treated exactly like a refund.
 
 There are three hidden links:
 
@@ -2483,7 +2503,9 @@ The device authorisation grant (RFC 8628, device code flow) splits sign-in acros
 
 MFA worked as designed. It proved who the victim is, on the real domain. Even a passkey (sign-in with a key on your device) does not help, because the address check passes on a real Microsoft page. The weakness is **approving a session that someone else started**, not weak sign-in.
 
-Microsoft Threat Intelligence reported this pattern in February 2025 (Storm-2372). That campaign first built trust through messaging apps, then sent fake Teams invites. Microsoft later reported that the attacker switched to the Microsoft Authentication Broker client ID. The attacker then registered their own device and got a Primary Refresh Token (the device's main sign-in token). So cancelling a session may not end it.
+Microsoft Threat Intelligence reported this pattern in February 2025 (Storm-2372). That campaign first built trust through messaging apps, then sent fake Teams invites. Microsoft later reported that the attacker switched to the Microsoft Authentication Broker client ID.
+
+The attacker then registered their own device and got a Primary Refresh Token (the device's main sign-in token). So cancelling a session may not end it.
 
 **How to prove it:**
 
@@ -2873,7 +2895,9 @@ Phishing-resistant MFA is the main fix. Token protection is a second layer for w
 
 **1. Root cause / core challenge**
 
-Conditional Access is **allow by default**. Learn says clearly that access tokens are given when no policy's conditions require anything. With 180 one-off policies, what is covered is all their targets together, minus every exception. One exception group, "MFA exempt - legacy integration", was enough. No policy blocked unknown locations for that account. So the sign-in matched nothing and passed.
+Conditional Access is **allow by default**. Learn says clearly that access tokens are given when no policy's conditions require anything. With 180 one-off policies, what is covered is all their targets together, minus every exception.
+
+One exception group, "MFA exempt - legacy integration", was enough. No policy blocked unknown locations for that account. So the sign-in matched nothing and passed.
 
 The Azure portal detail needs checking.
 
@@ -3036,7 +3060,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-Each SAML enterprise app has its own signing certificate. When you set up SAML, Entra creates a self-signed certificate (one Entra signs itself) that is **valid for three years**. Entra emails a warning **60, 30 and 7 days** before it expires. By default those emails go only to the admin who added the app (up to five addresses are allowed). Three years later that person has often left the job.
+Each SAML enterprise app has its own signing certificate. When you set up SAML, Entra creates a self-signed certificate (one Entra signs itself) that is **valid for three years**. Entra emails a warning **60, 30 and 7 days** before it expires.
+
+By default those emails go only to the admin who added the app (up to five addresses are allowed). Three years later that person has often left the job.
 
 Entra does not replace these certificates for you. Learn's method is:
 
@@ -3197,7 +3223,9 @@ if (refUri != "#" + assertion.GetAttribute("ID")) throw new SecurityException("w
 
 **1. Root cause / core challenge**
 
-The app stores each account under the first `NameID` it saw. It creates a new account for any value it has not seen. NameID is the user identifier that the sign-in system sends. Under AD FS (Microsoft's own on-premises sign-in server), a custom claim rule set that value. Typical rules send `sAMAccountName` (the old Windows user name), an email address, or a lasting ID made from the AD `objectGUID`.
+The app stores each account under the first `NameID` it saw. It creates a new account for any value it has not seen. NameID is the user identifier that the sign-in system sends.
+
+Under AD FS (Microsoft's own on-premises sign-in server), a custom claim rule set that value. Typical rules send `sAMAccountName` (the old Windows user name), an email address, or a lasting ID made from the AD `objectGUID`.
 
 Entra did not send the same value, for one of two reasons:
 
@@ -3263,7 +3291,9 @@ Changes in capital letters (`JSmith` or `jsmith`) and changes to the UPN ending 
 
 **1. Root cause / core challenge**
 
-The hard part is not the protocol. Entra supports SAML 2.0 and WS-Federation. The hard part is that **AD FS claim rules are code**. Claims are facts about the user put into the token. Fifteen years of regexes, `ADD` rules, aggregate functions, and claims from SQL or LDAP stores hold access rules that nobody wrote down. Entra's claims system is a smaller language.
+The hard part is not the protocol. Entra supports SAML 2.0 and WS-Federation. The hard part is that **AD FS claim rules are code**.
+
+Claims are facts about the user put into the token. Fifteen years of regexes, `ADD` rules, aggregate functions, and claims from SQL or LDAP stores hold access rules that nobody wrote down. Entra's claims system is a smaller language.
 
 Entra's claim rule tests show the gaps:
 
@@ -3344,7 +3374,9 @@ flowchart TD
 
 **1. Root cause / core challenge**
 
-The product here is Azure AD B2C (the older customer sign-in service). The dates in the title are right. The B2C FAQ says no sales to new customers from 1 May 2025, and support "until at least May 2030". B2C P2 was also ended on 15 March 2026, so B2C tenants have lost ID Protection. The risk is not a sudden stop in 2030. It is a long move started late.
+The product here is Azure AD B2C (the older customer sign-in service). The dates in the title are right. The B2C FAQ says no sales to new customers from 1 May 2025, and support "until at least May 2030".
+
+B2C P2 was also ended on 15 March 2026, so B2C tenants have lost ID Protection. The risk is not a sudden stop in 2030. It is a long move started late.
 
 Three hidden limits shape the plan:
 
@@ -3594,7 +3626,9 @@ Guests were invited one at a time from SharePoint, Teams and the portal. An invi
 - Ending a partner contract changes nothing in Entra.
 - Site owners shared finance sites directly. So the access never went through a group that anyone reviews.
 
-The CAE statement is correct. Learn's CAE page says: "CAE doesn't support Guest user accounts. CAE revocation events and IP based Conditional Access policies aren't enforced instantaneously." When you disable a guest, tokens already issued for SharePoint and Exchange stay valid until they expire. Without CAE, the default access token lifetime is about one hour. So removing a guest's access takes effect **later**, not at once. Your leaver plan must allow for this.
+The CAE statement is correct. Learn's CAE page says: "CAE doesn't support Guest user accounts. CAE revocation events and IP based Conditional Access policies aren't enforced instantaneously." When you disable a guest, tokens already issued for SharePoint and Exchange stay valid until they expire.
+
+Without CAE, the default access token lifetime is about one hour. So removing a guest's access takes effect **later**, not at once. Your leaver plan must allow for this.
 
 **How to prove it:**
 
@@ -3661,7 +3695,9 @@ Guest review (illustrative settings)
 
 **1. Root cause / core challenge**
 
-SCIM is a standard for copying users and groups from one system to another. A scoping filter decides which users are sent. Learn warns that saving one "triggers a new full sync". Any user who "falls out of scope" has their account "disabled or deprovisioned". For a SCIM app, disabling is a `PATCH` request that sets `active` to `false`.
+SCIM is a standard for copying users and groups from one system to another. A scoping filter decides which users are sent. Learn warns that saving one "triggers a new full sync".
+
+Any user who "falls out of scope" has their account "disabled or deprovisioned". For a SCIM app, disabling is a `PATCH` request that sets `active` to `false`.
 
 The filter rule itself caused it. Two documented traps fit 8,000 students:
 
@@ -3673,7 +3709,9 @@ Two protections were missing in Entra:
 - **No limit for accidental deletion.** The feature counts disables as well as deletes, and it is checked on each run (cycle).
 - **No test before saving.** "Provision on demand" (sync one user now) lists "Test scoping filters" as a use. It shows the scope result for each user.
 
-In the SaaS, the real damage came from treating "inactive" as "not enrolled". Enrolments and course progress were removed when they should only have been frozen. Learn's advice for SCIM apps is to support soft delete (`active=false`) and restore (`active=true`), and to keep returning the user. Then "customers can recover when a user is accidentally disabled".
+In the SaaS, the real damage came from treating "inactive" as "not enrolled". Enrolments and course progress were removed when they should only have been frozen. Learn's advice for SCIM apps is to support soft delete (`active=false`) and restore (`active=true`), and to keep returning the user.
+
+Then "customers can recover when a user is accidentally disabled".
 
 **How to prove it:**
 
@@ -3951,7 +3989,9 @@ The workflow that runs is the pull request's own version. So a contributor who c
 - **who can get a token** (the subject);
 - **what the token can do** (Azure RBAC, the access rights).
 
-Forks (copies of the repository owned by others) are a different case. For pull requests from forks, GitHub changes write permissions, including `id-token: write`, into read. This is so unless an admin has allowed write tokens for fork pull request workflows. So an outsider's fork usually gets no OIDC token. An insider with branch access does.
+Forks (copies of the repository owned by others) are a different case. For pull requests from forks, GitHub changes write permissions, including `id-token: write`, into read. This is so unless an admin has allowed write tokens for fork pull request workflows.
+
+So an outsider's fork usually gets no OIDC token. An insider with branch access does.
 
 Wildcards would not have helped:
 
@@ -4044,7 +4084,9 @@ Workload identity lets a pod get an Entra token with no stored secret. A federat
 
 The issuer URL is **different for each cluster**. It starts with `https://{region}.oic.prod-aks.azure.com`, followed by the tenant ID and an ID unique to the cluster. The DR (disaster recovery) cluster signs service account tokens with its own keys, and publishes them under its own issuer.
 
-So the pod's token says "issuer B, `system:serviceaccount:orders:orders-api`". Entra has a credential only for issuer A. The lookup fails with `AADSTS700211: No matching federated identity record found for presented assertion issuer`. The message names the DR issuer. Having the same namespace and service account names does not help, because the issuer is half of the key.
+So the pod's token says "issuer B, `system:serviceaccount:orders:orders-api`". Entra has a credential only for issuer A. The lookup fails with `AADSTS700211: No matching federated identity record found for presented assertion issuer`.
+
+The message names the DR issuer. Having the same namespace and service account names does not help, because the issuer is half of the key.
 
 A second limit is waiting behind the fix: **20 federated credentials per identity**. Two clusters times 12 service accounts sharing one identity is 24 credentials, which does not fit.
 
@@ -4132,7 +4174,9 @@ resource fic 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentity
 
 **1. Root cause / core challenge**
 
-A managed identity is an identity that Azure manages for a resource, with no password for you to keep. A system-assigned identity is a service principal that is **created and deleted with its resource**. The redeploy deleted and recreated the scale set (a group of identical VMs). So Entra created a new service principal with a new object (principal) ID and a new client ID.
+A managed identity is an identity that Azure manages for a resource, with no password for you to keep. A system-assigned identity is a service principal that is **created and deleted with its resource**. The redeploy deleted and recreated the scale set (a group of identical VMs).
+
+So Entra created a new service principal with a new object (principal) ID and a new client ID.
 
 Two things were linked to the old identity:
 

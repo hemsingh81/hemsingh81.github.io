@@ -67,7 +67,9 @@ Use signals for **state** that the screen shows. Use observables for **events an
 
 **Full answer:**
 
-In year 2, Gopal's live order dashboard in QuickCart Admin had 300 widgets. Every total was in a getter that ran thousands of times. Moving that state to signals fixed the slow rendering ([Chapter 5](#ng-signals)). But the live order **feed** stayed an observable. It is a stream of events that needs grouping and cancelling ([Chapter 6](#ng-rxjs)).
+In year 2, Gopal's live order dashboard in QuickCart Admin had 300 widgets. Every total was in a getter that ran thousands of times. Moving that state to signals fixed the slow rendering ([Chapter 5](#ng-signals)).
+
+But the live order **feed** stayed an observable. It is a stream of events that needs grouping and cancelling ([Chapter 6](#ng-rxjs)).
 
 ```ts
 // order-board-store.ts
@@ -113,11 +115,15 @@ RxJS handles time (group the feed every 250 ms). The signal keeps the result. `c
 
 **Follow-up:** *Why is a signal a poor fit for click events?*
 
-**Answer:** A signal holds a value, not events. Suppose Ishita clicks "Add to cart" twice for the same product and you `set` the same data twice. The second set is ignored, because it is equal. Also, several sets in a row become only the latest value before anyone reads. Events belong in outputs, event handlers or observables, where every event counts.
+**Answer:** A signal holds a value, not events. Suppose Ishita clicks "Add to cart" twice for the same product and you `set` the same data twice. The second set is ignored, because it is equal.
+
+Also, several sets in a row become only the latest value before anyone reads. Events belong in outputs, event handlers or observables, where every event counts.
 
 **Follow-up:** *What does "glitch-free" mean, with an example?*
 
-**Answer:** Say `subtotal` and `shipping` are both `computed` from `cart`, and `total` is `computed` from both. When `cart` changes, nobody ever sees a `total` made from the new subtotal and the old shipping. With two RxJS streams joined by `combineLatest`, a change in their common source can send a middle value with one new and one old part. This can show a wrong total for a moment. "Glitch-free" means this cannot happen.
+**Answer:** Say `subtotal` and `shipping` are both `computed` from `cart`, and `total` is `computed` from both. When `cart` changes, nobody ever sees a `total` made from the new subtotal and the old shipping. With two RxJS streams joined by `combineLatest`, a change in their common source can send a middle value with one new and one old part.
+
+This can show a wrong total for a moment. "Glitch-free" means this cannot happen.
 
 **Follow-up:** *Are signals push or pull?*
 
@@ -302,7 +308,9 @@ An effect that reads and writes the same signal starts itself again and can loop
 
 **Follow-up:** *What happens if an effect writes to a signal that a parent template has already rendered?*
 
-**Answer:** Angular has to refresh that view again in the same cycle. Recent versions run the refresh again for views marked by signals instead of throwing. But each loop is wasted work, and a chain of writes that never stops ends in an error. It is another sign that the value should be a `computed` or `linkedSignal`.
+**Answer:** Angular has to refresh that view again in the same cycle. Recent versions run the refresh again for views marked by signals instead of throwing. But each loop is wasted work, and a chain of writes that never stops ends in an error.
+
+It is another sign that the value should be a `computed` or `linkedSignal`.
 
 ---
 
@@ -393,21 +401,31 @@ Note the `catchError` **inside** the `switchMap`. If it were outside, one failed
 
 **Follow-up:** *You switched a search autocomplete from mergeMap to switchMap. Why did that fix the race condition, and when would switchMap actually cause data loss in a save/POST request?*
 
-**Answer:** With `mergeMap`, every request stayed alive. The response that arrived **last** won, even if it was not for the **newest** query. `switchMap` unsubscribes from the old request as soon as a new query arrives. For `HttpClient`, unsubscribing cancels the request. Even if the server answers, the response is not delivered. So only the newest query can update the results, and arrival order no longer matters.
+**Answer:** With `mergeMap`, every request stayed alive. The response that arrived **last** won, even if it was not for the **newest** query. `switchMap` unsubscribes from the old request as soon as a new query arrives.
+
+For `HttpClient`, unsubscribing cancels the request. Even if the server answers, the response is not delivered. So only the newest query can update the results, and arrival order no longer matters.
 
 The same cancelling is dangerous for writes. Unsubscribing only stops the **browser from listening**. It does not undo anything on the server. Imagine a cart editor that sends `POST /cart/lines` with `switchMap` for each "add". Ishita adds item A, then quickly item B. The add-A request is cancelled, and one of two bad things happens:
 1. The cancel reached the server first, so item A was **never saved**, but the screen already showed it. That is data loss.
 2. The server processed A anyway, but the browser never saw the response. The screen and server now disagree.
 
-`switchMap` is safe for writes only when each request has the **complete** latest state, and the server treats it as "replace with this" (an idempotent PUT of the full draft). Then a later save fully replaces a cancelled one. For small changes (add this, charge this, refund this), use `concatMap` to keep all writes in order, or `exhaustMap` for submit buttons, plus an idempotency key on the server.
+`switchMap` is safe for writes only when each request has the **complete** latest state, and the server treats it as "replace with this" (an idempotent PUT of the full draft). Then a later save fully replaces a cancelled one.
+
+For small changes (add this, charge this, refund this), use `concatMap` to keep all writes in order, or `exhaustMap` for submit buttons, plus an idempotency key on the server.
 
 **Follow-up:** *Pallavi asks: "Does `exhaustMap` mean we can never refund twice?"*
 
-**Answer:** No. It only protects one stream in one browser tab. These all get around it: two tabs, a browser retry, a bad proxy that repeats the request, or two agents on the same order. The guarantee must be on the server. Vivek's refund API accepts an **idempotency key**. For a repeated key, it returns the first result. The client creates the key once for each refund and sends it on every try. `exhaustMap` and a disabled button are a good user experience on top.
+**Answer:** No. It only protects one stream in one browser tab. These all get around it: two tabs, a browser retry, a bad proxy that repeats the request, or two agents on the same order.
+
+The guarantee must be on the server. Vivek's refund API accepts an **idempotency key**. For a repeated key, it returns the first result.
+
+The client creates the key once for each refund and sends it on every try. `exhaustMap` and a disabled button are a good user experience on top.
 
 **Follow-up:** *Your autosave uses `concatMap`, and Radhika types fast on a slow network. What goes wrong, and what would you change?*
 
-**Answer:** Every keystroke starts a save that waits behind the earlier one. The queue grows, saves arrive seconds late, and all of them send nearly the same data. First wait for a pause (`debounceTime(800)`). Each save sends the **full** draft as an idempotent PUT, so it is then fine to skip middle saves. Use an "one in progress plus the latest waiting" pattern, or `switchMap` on that idempotent PUT. Show "Saving…" and "Saved", so Radhika trusts it.
+**Answer:** Every keystroke starts a save that waits behind the earlier one. The queue grows, saves arrive seconds late, and all of them send nearly the same data. First wait for a pause (`debounceTime(800)`).
+
+Each save sends the **full** draft as an idempotent PUT, so it is then fine to skip middle saves. Use an "one in progress plus the latest waiting" pattern, or `switchMap` on that idempotent PUT. Show "Saving…" and "Saved", so Radhika trusts it.
 
 ---
 
@@ -476,7 +494,9 @@ export class OrderFeed {
 
 **Follow-up:** *What's the difference between `shareReplay(1)` and `shareReplay({ bufferSize: 1, refCount: true })`?*
 
-**Answer:** By default, `refCount` is false. After the first subscribe, the source subscription stays **even when every subscriber has gone**. For an HTTP call that completes, this is a harmless cache. For Gopal's WebSocket feed, it keeps the connection and its buffers alive forever. With `refCount: true`, the source is unsubscribed when the last subscriber leaves. The next subscriber starts a new one.
+**Answer:** By default, `refCount` is false. After the first subscribe, the source subscription stays **even when every subscriber has gone**. For an HTTP call that completes, this is a harmless cache.
+
+For Gopal's WebSocket feed, it keeps the connection and its buffers alive forever. With `refCount: true`, the source is unsubscribed when the last subscriber leaves. The next subscriber starts a new one.
 
 **Follow-up:** *The cached categories request failed once. Does every later subscriber get the error?*
 
@@ -492,11 +512,15 @@ export class OrderFeed {
 
 > **The idea:** A leak means something that should be gone is still being held. A subscription that is never ended is a common cause.
 
-**Short answer:** A leak happens when something long-lived keeps a reference to something that should be gone. Examples: a subscription to an endless stream, a global event listener, a timer, a third-party widget never destroyed, or a root service that stores components or DOM nodes. `takeUntilDestroyed()` completes a stream when its component, directive or service is destroyed. Put it **last** in the pipe. Prove the fix with heap snapshots (memory pictures).
+**Short answer:** A leak happens when something long-lived keeps a reference to something that should be gone. Examples: a subscription to an endless stream, a global event listener, a timer, a third-party widget never destroyed, or a root service that stores components or DOM nodes.
+
+`takeUntilDestroyed()` completes a stream when its component, directive or service is destroyed. Put it **last** in the pipe. Prove the fix with heap snapshots (memory pictures).
 
 **Full answer:**
 
-**Gopal's crash (year 2).** Gopal keeps QuickCart Admin open 10 hours a day on a shared warehouse PC. Every time he opened an order, the component subscribed to the live order feed and never unsubscribed. At about 40 opens an hour, after six hours there were about 240 "zombie" subscriptions. Each updated a destroyed component and kept its DOM in memory. The tab crashed. See [Chapter 6](#ng-rxjs).
+**Gopal's crash (year 2).** Gopal keeps QuickCart Admin open 10 hours a day on a shared warehouse PC. Every time he opened an order, the component subscribed to the live order feed and never unsubscribed.
+
+At about 40 opens an hour, after six hours there were about 240 "zombie" subscriptions. Each updated a destroyed component and kept its DOM in memory. The tab crashed. See [Chapter 6](#ng-rxjs).
 
 ```ts
 // order-detail.ts
@@ -560,7 +584,9 @@ Look for growing counts of the component class and for **detached** DOM elements
 
 **Follow-up:** *Does it matter where `takeUntilDestroyed()` sits in the pipe?*
 
-**Answer:** Yes. If it is **before** `switchMap`, destroying the component completes the outer stream. But `switchMap` keeps its current inner subscription alive until that inner one completes, and a live feed never completes. So the leak stays. Put it last, so it unsubscribes from everything above it. The same rule applies to `shareReplay` and other operators that keep their own subscriptions.
+**Answer:** Yes. If it is **before** `switchMap`, destroying the component completes the outer stream. But `switchMap` keeps its current inner subscription alive until that inner one completes, and a live feed never completes.
+
+So the leak stays. Put it last, so it unsubscribes from everything above it. The same rule applies to `shareReplay` and other operators that keep their own subscriptions.
 
 **Follow-up:** *Yash calls `takeUntilDestroyed()` inside `ngOnInit` and gets NG0203. Why, and what's the fix?*
 
@@ -568,7 +594,9 @@ Look for growing counts of the component class and for **detached** DOM elements
 
 **Follow-up:** *You fixed the subscriptions, but the heap still grows. Where next?*
 
-**Answer:** Check for event listeners on `window` or `document` that are never removed, `setInterval` timers, chart or map widgets that need an explicit `destroy()`, a root cache keyed by order ID that never removes entries, and functions in a logger that keep component instances. Detached DOM nodes in the heap snapshot show what keeps them, which usually names the cause.
+**Answer:** Check for event listeners on `window` or `document` that are never removed, `setInterval` timers, chart or map widgets that need an explicit `destroy()`, a root cache keyed by order ID that never removes entries, and functions in a logger that keep component instances.
+
+Detached DOM nodes in the heap snapshot show what keeps them, which usually names the cause.
 
 ---
 
@@ -641,7 +669,9 @@ step.set(3);
 
 **Follow-up:** *Why does `toObservable(query)` "miss" keystrokes in a unit test that sets the signal three times in a row?*
 
-**Answer:** It is not a stream of every `set`. It sends from an effect, and when the effect runs, only the latest value is visible. For search this is usually fine (you wait for a pause anyway). If every value matters, keep the original events as an observable, for example by pushing `(input)` events into a `Subject`.
+**Answer:** It is not a stream of every `set`. It sends from an effect, and when the effect runs, only the latest value is visible. For search this is usually fine (you wait for a pause anyway).
+
+If every value matters, keep the original events as an observable, for example by pushing `(input)` events into a `Subject`.
 
 **Follow-up:** *When would you use `requireSync: true`?*
 
@@ -742,11 +772,15 @@ stateDiagram-v2
 
 **Follow-up:** *Why not use `httpResource` for "Place order"?*
 
-**Answer:** A resource is **reactive**: it runs again when its params change, and it cancels the running request. A payment POST must not fire because a signal changed, or be cancelled because another signal changed. Changes are commands from the user. Call `HttpClient.post` from the handler, protect it with `exhaustMap` or a "pending" flag, and send an idempotency key.
+**Answer:** A resource is **reactive**: it runs again when its params change, and it cancels the running request. A payment POST must not fire because a signal changed, or be cancelled because another signal changed.
+
+Changes are commands from the user. Call `HttpClient.post` from the handler, protect it with `exhaustMap` or a "pending" flag, and send an idempotency key.
 
 **Follow-up:** *The slug changes while the product is still loading. What happens?*
 
-**Answer:** The resource cancels the old request with its abort signal (for `httpResource`, the HTTP request is cancelled). It sets the status to `'loading'` and runs the loader for the new slug. An old response cannot overwrite the new product, so the search race from Q22 cannot happen. `'reloading'` is different: it is a `reload()` that you call with the same params.
+**Answer:** The resource cancels the old request with its abort signal (for `httpResource`, the HTTP request is cancelled). It sets the status to `'loading'` and runs the loader for the new slug. An old response cannot overwrite the new product, so the search race from Q22 cannot happen.
+
+`'reloading'` is different: it is a `reload()` that you call with the same params.
 
 **Follow-up:** *How do you stop a resource from loading until the user picks a country?*
 
@@ -760,7 +794,9 @@ stateDiagram-v2
 
 > **The idea:** Typed forms let the compiler check each field's value. Async validators are slower checks that must finish.
 
-**Short answer:** Typed reactive forms (since v14) work out each field's value type. So `form.getRawValue()` matches your model, and mistakes such as sending a price as text become compile errors. Use `NonNullableFormBuilder`, so `reset()` goes back to the first value instead of `null`. Async validators (checks that take time) return an observable or promise of errors. They run only after the sync validators pass, set the field to `PENDING`, are cancelled when the value changes again, and **must complete**.
+**Short answer:** Typed reactive forms (since v14) work out each field's value type. So `form.getRawValue()` matches your model, and mistakes such as sending a price as text become compile errors. Use `NonNullableFormBuilder`, so `reset()` goes back to the first value instead of `null`.
+
+Async validators (checks that take time) return an observable or promise of errors. They run only after the sync validators pass, set the field to `PENDING`, are cancelled when the value changes again, and **must complete**.
 
 **Full answer:**
 
@@ -950,7 +986,11 @@ export class MoneyInput implements FormValueControl<number | null> {
 
 > **The idea:** The main difference is the source of the data. Signal Forms start from your signal model, while reactive forms build control objects.
 
-**Short answer:** Signal Forms (stable in v22, in `@angular/forms/signals`, needs v21+) build a form **from a signal model**. `form(model, schemaFn)` returns a tree of fields. Each field's state (`value`, `valid`, `errors`, `touched`, `pending`, `disabled`) is a signal. You declare the validation rules in a schema function. Reactive forms build a separate tree of `FormControl` objects with observable `valueChanges`. For new forms in a signal-first codebase, Signal Forms are a good default. Existing reactive forms stay, and helper tools let you move step by step.
+**Short answer:** Signal Forms (stable in v22, in `@angular/forms/signals`, needs v21+) build a form **from a signal model**. `form(model, schemaFn)` returns a tree of fields. Each field's state (`value`, `valid`, `errors`, `touched`, `pending`, `disabled`) is a signal.
+
+You declare the validation rules in a schema function. Reactive forms build a separate tree of `FormControl` objects with observable `valueChanges`. For new forms in a signal-first codebase, Signal Forms are a good default.
+
+Existing reactive forms stay, and helper tools let you move step by step.
 
 **Full answer:**
 
@@ -1034,11 +1074,15 @@ export class SellerBasicsForm {
 
 **Follow-up:** *How would you do the async "store name taken" check?*
 
-**Answer:** Declare it in the schema with `validateHttp`. It builds a request from the field's value and turns the response into an error. Add a `debounce` rule so it does not run on every keystroke. The field's `pending()` signal can show a spinner. Check the Signal Forms guide for the exact options in your version. Keep the server check too, because two sellers can still race.
+**Answer:** Declare it in the schema with `validateHttp`. It builds a request from the field's value and turns the response into an error. Add a `debounce` rule so it does not run on every keystroke.
+
+The field's `pending()` signal can show a spinner. Check the Signal Forms guide for the exact options in your version. Keep the server check too, because two sellers can still race.
 
 **Follow-up:** *Would you migrate the 60-field reactive onboarding form now?*
 
-**Answer:** Not as a separate project. New screens use Signal Forms. The old form moves section by section, when a section changes for a business reason. Use the compat helpers so both styles work together, and write tests that fix the behaviour first. A rewrite that gives users nothing new is what [Chapter 17](#ng-migration) warns against.
+**Answer:** Not as a separate project. New screens use Signal Forms. The old form moves section by section, when a section changes for a business reason.
+
+Use the compat helpers so both styles work together, and write tests that fix the behaviour first. A rewrite that gives users nothing new is what [Chapter 17](#ng-migration) warns against.
 
 ---
 
@@ -1054,7 +1098,9 @@ Single-flight refresh means: when many requests get 401 (not signed in) at once,
 
 **Full answer:**
 
-Year 3: an access token expired while QuickCart Admin's dashboard loaded. **14 requests at once** each got a 401, and each started its own refresh. The refresh endpoint gave a new refresh token on every call (rotation). So 13 of the 14 refreshes used an old token and failed, and the user was signed out. See [Chapter 9](#ng-http).
+Year 3: an access token expired while QuickCart Admin's dashboard loaded. **14 requests at once** each got a 401, and each started its own refresh. The refresh endpoint gave a new refresh token on every call (rotation).
+
+So 13 of the 14 refreshes used an old token and failed, and the user was signed out. See [Chapter 9](#ng-http).
 
 ```mermaid
 sequenceDiagram
@@ -1149,7 +1195,9 @@ export class AuthTokens {
 
 **Follow-up:** *A request sent with the old token returns 401 just after the refresh finished. What does your code do?*
 
-**Answer:** It compares the token the request was **sent with** to the current token. They are different, so it retries at once with the current token. It does not start a second refresh. Without this check, a slow request could start an unneeded second refresh. With token rotation, that can fail and sign the user out.
+**Answer:** It compares the token the request was **sent with** to the current token. They are different, so it retries at once with the current token. It does not start a second refresh.
+
+Without this check, a slow request could start an unneeded second refresh. With token rotation, that can fail and sign the user out.
 
 **Follow-up:** *Should the interceptor retry on 401 more than once?*
 
@@ -1236,15 +1284,21 @@ flowchart TB
 
 **Follow-up:** *`canMatch` or `canActivate` for the admin area?*
 
-**Answer:** `canMatch`. It runs before the route is chosen. So a non-admin never downloads the admin chunk, and the router can use another route with the same path (for example, a seller dashboard at `/dashboard`). `canActivate` runs after matching. By then, the lazy code of a `loadChildren` route is already downloaded. (A `loadComponent` route downloads later, after its guards pass. So `canMatch` is the guard that reliably keeps both away from non-admins.) In both cases, the API is the real protection.
+**Answer:** `canMatch`. It runs before the route is chosen. So a non-admin never downloads the admin chunk, and the router can use another route with the same path (for example, a seller dashboard at `/dashboard`).
+
+`canActivate` runs after matching. By then, the lazy code of a `loadChildren` route is already downloaded. (A `loadComponent` route downloads later, after its guards pass. So `canMatch` is the guard that reliably keeps both away from non-admins.) In both cases, the API is the real protection.
 
 **Follow-up:** *`canDeactivate` doesn't fire when Radhika closes the tab. Why, and what do you add?*
 
-**Answer:** The router only sees navigation **inside the app**. Closing the tab, reloading or typing a new URL leaves the app without asking the router. Add a `beforeunload` listener while the form has changes (a host listener on `window:beforeunload` that calls `preventDefault()`). More important, **save drafts automatically**, because `beforeunload` is not reliable on phones and shows only a general browser message.
+**Answer:** The router only sees navigation **inside the app**. Closing the tab, reloading or typing a new URL leaves the app without asking the router. Add a `beforeunload` listener while the form has changes (a host listener on `window:beforeunload` that calls `preventDefault()`).
+
+More important, **save drafts automatically**, because `beforeunload` is not reliable on phones and shows only a general browser message.
 
 **Follow-up:** *A resolver's API call fails. What does the user see?*
 
-**Answer:** By default the navigation fails and the user stays on the old page, often with no message. It feels like a broken link. Catch the error in the resolver and return a `RedirectCommand` to an error page. Or return a default value and let the component show an error. Even better, move the loading into the component.
+**Answer:** By default the navigation fails and the user stays on the old page, often with no message. It feels like a broken link. Catch the error in the resolver and return a `RedirectCommand` to an error page.
+
+Or return a default value and let the component show an error. Even better, move the loading into the component.
 
 ---
 
@@ -1254,7 +1308,11 @@ flowchart TB
 
 > **The idea:** `@defer` delays code until it is needed. On the server, you need to know what the user sees before that.
 
-**Short answer:** `@defer` puts the standalone parts used in a block into a lazy chunk. It draws them when a trigger fires: `on idle` (the default), `on viewport`, `on interaction`, `on hover`, `on immediate`, `on timer(…)`, or `when` a condition is true. There are separate `prefetch on …` triggers to download early. On the server, a plain `@defer` block renders its **`@placeholder`**, not its content. With incremental hydration (on by default in v22), `hydrate on …` triggers let the server render the **real content**. The browser hydrates it (makes it interactive) later, and event replay keeps early clicks.
+**Short answer:** `@defer` puts the standalone parts used in a block into a lazy chunk. It draws them when a trigger fires: `on idle` (the default), `on viewport`, `on interaction`, `on hover`, `on immediate`, `on timer(…)`, or `when` a condition is true.
+
+There are separate `prefetch on …` triggers to download early. On the server, a plain `@defer` block renders its **`@placeholder`**, not its content. With incremental hydration (on by default in v22), `hydrate on …` triggers let the server render the **real content**.
+
+The browser hydrates it (makes it interactive) later, and event replay keeps early clicks.
 
 **Full answer:**
 
@@ -1318,7 +1376,9 @@ stateDiagram-v2
 
 **Follow-up:** *Reviews matter for SEO, and you wrapped them in `@defer (on viewport)`. What did the crawler see?*
 
-**Answer:** The placeholder: an empty skeleton, because plain `@defer` renders the placeholder on the server. If the content must be in the server HTML, render it on the server and delay only its **hydration**: `@defer (hydrate on viewport)`. Search robots and link previews get real reviews. The browser downloads the reviews' JavaScript only when they scroll into view.
+**Answer:** The placeholder: an empty skeleton, because plain `@defer` renders the placeholder on the server. If the content must be in the server HTML, render it on the server and delay only its **hydration**: `@defer (hydrate on viewport)`.
+
+Search robots and link previews get real reviews. The browser downloads the reviews' JavaScript only when they scroll into view.
 
 **Follow-up:** *Asha taps "Size guide" before that block has hydrated. Is the tap lost?*
 
@@ -1363,7 +1423,9 @@ this.lines.push(newLine);
 this.lines.update((lines) => [...lines, newLine]);
 ```
 
-**The CarouselKit story (Black Friday year 3).** After the v22 upgrade, QuickCart's own components were fine, because `ng update` added `ChangeDetectionStrategy.Eager` to each one. But the main carousel, from the third-party **CarouselKit** library, stopped moving on its own. Its compiled component relied on the old default and updated a plain field in a `setInterval`. With the new default, nothing marked it dirty. And `ng update` does not change compiled library code. See [Chapter 11](#ng-change-detection).
+**The CarouselKit story (Black Friday year 3).** After the v22 upgrade, QuickCart's own components were fine, because `ng update` added `ChangeDetectionStrategy.Eager` to each one. But the main carousel, from the third-party **CarouselKit** library, stopped moving on its own.
+
+Its compiled component relied on the old default and updated a plain field in a `setInterval`. With the new default, nothing marked it dirty. And `ng update` does not change compiled library code. See [Chapter 11](#ng-change-detection).
 
 **What great candidates add:**
 - Signal changes refresh **only the targets**: the views that read the signal, not the whole tree.
@@ -1453,7 +1515,9 @@ The Storefront's 2,000-product category page uses other tools. It uses pages wit
 
 **Follow-up:** *Virtual scroll breaks Ctrl+F and confuses screen readers. What do you do?*
 
-**Answer:** Offer a real search and filter in the screen, because browser find only sees drawn rows. For screen readers, show the full size and position (`aria-rowcount` and `aria-rowindex` on a grid, or `aria-setsize` and `aria-posinset` on a list). Test with Shreya on a real screen reader. For the Storefront, use pages instead. See [Chapter 13](#ng-a11y-i18n).
+**Answer:** Offer a real search and filter in the screen, because browser find only sees drawn rows. For screen readers, show the full size and position (`aria-rowcount` and `aria-rowindex` on a grid, or `aria-setsize` and `aria-posinset` on a list).
+
+Test with Shreya on a real screen reader. For the Storefront, use pages instead. See [Chapter 13](#ng-a11y-i18n).
 
 **Follow-up:** *Rows have variable heights. Can you still virtualise?*
 
@@ -1467,7 +1531,9 @@ A bad height guess makes the scroll jump. That is worse than no virtual scroll.
 
 **Follow-up:** *The 50,000-row table gets 200 live updates a second from the order feed. How do you keep it smooth?*
 
-**Answer:** Group the feed (`bufferTime(250)`). Apply each group as **one** state update that replaces only the changed row objects and keeps the others. Track by id, so only changed visible rows refresh. Do not sort the whole list on every update. Sort less often, or only when the sort value changed. Four updates a second is enough for a person.
+**Answer:** Group the feed (`bufferTime(250)`). Apply each group as **one** state update that replaces only the changed row objects and keeps the others. Track by id, so only changed visible rows refresh.
+
+Do not sort the whole list on every update. Sort less often, or only when the sort value changed. Four updates a second is enough for a person.
 
 ---
 
@@ -1475,7 +1541,9 @@ A bad height guess makes the scroll jump. That is worse than no virtual scroll.
 
 > **The idea:** Angular checks that values don't change while it is drawing. The error means data flowed the wrong way.
 
-**Short answer:** In development mode, after a change detection pass, Angular runs a second pass to check that no binding changed. If one changed, it throws NG0100. That means data went **backwards** during drawing. Usually a child changed parent state in a lifecycle hook, or a getter returned a new value on every call. Fix the data flow, not the error message: calculate the value earlier or use `computed`. `setTimeout` only hides it.
+**Short answer:** In development mode, after a change detection pass, Angular runs a second pass to check that no binding changed. If one changed, it throws NG0100. That means data went **backwards** during drawing.
+
+Usually a child changed parent state in a lifecycle hook, or a getter returned a new value on every call. Fix the data flow, not the error message: calculate the value earlier or use `computed`. `setTimeout` only hides it.
 
 **Full answer:**
 
@@ -1765,7 +1833,9 @@ export const CartStore = signalStore(
 
 **Follow-up:** *When is classic NgRx Store worth its ceremony?*
 
-**Answer:** When many teams change shared state and every change must be a named action that you can log, replay and inspect in devtools. Also when side effects across features are complex, and when consistency in a big organisation matters more than short code. The cost is extra code and indirection, so new developers such as Yash need longer to follow a feature.
+**Answer:** When many teams change shared state and every change must be a named action that you can log, replay and inspect in devtools. Also when side effects across features are complex, and when consistency in a big organisation matters more than short code.
+
+The cost is extra code and indirection, so new developers such as Yash need longer to follow a feature.
 
 **Follow-up:** *Where should the category page's filters and sort order live?*
 
@@ -1773,7 +1843,9 @@ export const CartStore = signalStore(
 
 **Follow-up:** *Why separate server state from client state?*
 
-**Answer:** They have different problems. Server state is a **cache** of data that someone else owns. It gets old, needs reloading and clearing, and has loading and error states. Client state (an open panel, a draft) belongs to the screen and is always current. If you mix them in one store, old product prices sit next to fresh screen flags, and nobody refreshes them.
+**Answer:** They have different problems. Server state is a **cache** of data that someone else owns. It gets old, needs reloading and clearing, and has loading and error states.
+
+Client state (an open panel, a draft) belongs to the screen and is always current. If you mix them in one store, old product prices sit next to fresh screen flags, and nobody refreshes them.
 
 ---
 
@@ -1858,7 +1930,9 @@ The exact calls to run effects and resources changed between versions, so check 
 
 **Follow-up:** *2,400 unit tests passed, but a release broke the checkout coupon field. How did that happen?*
 
-**Answer:** The tests faked everything. The coupon component was tested with a fake store, and the store with a fake API. Nothing tested them **together** with a realistic response. A change in the API's error format broke the real path. The fix: component tests with real child components and `HttpTestingController` at the edge, contract tests with Vivek's API, and a few Playwright tests for the money paths. This is the testing-trophy idea in [Chapter 14](#ng-testing).
+**Answer:** The tests faked everything. The coupon component was tested with a fake store, and the store with a fake API. Nothing tested them **together** with a realistic response.
+
+A change in the API's error format broke the real path. The fix: component tests with real child components and `HttpTestingController` at the edge, contract tests with Vivek's API, and a few Playwright tests for the money paths. This is the testing-trophy idea in [Chapter 14](#ng-testing).
 
 **Follow-up:** *How do you test the search box's 250 ms debounce without waiting?*
 
@@ -1936,11 +2010,15 @@ For SSR, zone.js told Angular when the app was "done". Zoneless apps use `Pendin
 
 **Follow-up:** *A third-party map library updates a value in its own callback, and the UI doesn't refresh. Fix?*
 
-**Answer:** Write the value into a **signal** inside the callback. The signal schedules the refresh. If the library changes its own objects that a template reads, call `markForCheck` on a `ChangeDetectorRef` that you injected. If a whole old area depends on zone behaviour, keep `provideZoneChangeDetection()` for that app while you move. Do not patch each component.
+**Answer:** Write the value into a **signal** inside the callback. The signal schedules the refresh. If the library changes its own objects that a template reads, call `markForCheck` on a `ChangeDetectorRef` that you injected.
+
+If a whole old area depends on zone behaviour, keep `provideZoneChangeDetection()` for that app while you move. Do not patch each component.
 
 **Follow-up:** *How does SSR know a zoneless app is ready to serialise?*
 
-**Answer:** Angular waits until there are no pending tasks. `HttpClient` requests count automatically. For other async work, such as reading a cache before drawing, register it with `PendingTasks`, or pipe an observable through `pendingUntilEvent()`. Then the server does not send HTML before the data is in it. If you forget, you get server HTML with empty parts and a risk of a hydration mismatch.
+**Answer:** Angular waits until there are no pending tasks. `HttpClient` requests count automatically. For other async work, such as reading a cache before drawing, register it with `PendingTasks`, or pipe an observable through `pendingUntilEvent()`.
+
+Then the server does not send HTML before the data is in it. If you forget, you get server HTML with empty parts and a risk of a hydration mismatch.
 
 ---
 

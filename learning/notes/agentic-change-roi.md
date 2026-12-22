@@ -130,7 +130,9 @@ In week 5, the numbers on his own reviews change, and nobody notices. Before, th
 
 Week 5, Thursday, 16:52. Alok approves a PR of 1,140 lines after 47 seconds. Most of it is a sensible refactor (tidying code without changing what it does) of the code that calculates interest. One line in the middle changes `MidpointRounding.ToEven` to `MidpointRounding.AwayFromZero`. This changes how money is rounded.
 
-Friday, 06:15. A job that checks the accounts every night finds 2,300 accounts with one-cent differences in interest. The batch has not yet been written to customer accounts, so no customer is affected. It is still a Severity 2 incident (a serious problem) at a bank, and needs a written report that the regulator will see.
+Friday, 06:15. A job that checks the accounts every night finds 2,300 accounts with one-cent differences in interest. The batch has not yet been written to customer accounts, so no customer is affected.
+
+It is still a Severity 2 incident (a serious problem) at a bank, and needs a written report that the regulator will see.
 
 Friday, 10:00. Alok messages Madhav.
 
@@ -288,9 +290,13 @@ At office hours you find the cause. The mobile repos have no `CLAUDE.md`, becaus
 
 Alok did not burn out because he was weak. He burned out because of simple maths.
 
-Think of a motorway with three lanes going into one toll booth. If you make the motorway nine lanes wide, you do not arrive sooner. The queue at the booth just gets longer. **If you speed up a step that is not the bottleneck, you only make the queue before the bottleneck longer.** This is the main idea of the Theory of Constraints (improve the slowest step first).
+Think of a motorway with three lanes going into one toll booth. If you make the motorway nine lanes wide, you do not arrive sooner. The queue at the booth just gets longer.
 
-Where the analogy breaks: a toll booth takes the same time for every car. A review takes longer for a bigger PR, and its quality drops faster than the size grows. So making PRs smaller is like making the booth itself faster. That is why size is the first change in the new review design below.
+**If you speed up a step that is not the bottleneck, you only make the queue before the bottleneck longer.** This is the main idea of the Theory of Constraints (improve the slowest step first).
+
+Where the analogy breaks: a toll booth takes the same time for every car. A review takes longer for a bigger PR, and its quality drops faster than the size grows. So making PRs smaller is like making the booth itself faster.
+
+That is why size is the first change in the new review design below.
 
 For ApexBank, writing code was the motorway and human review was the toll booth.
 
@@ -734,7 +740,11 @@ Leela keeps the hire. She also removes the "AI-written code" box from her dashbo
 
 > **Small team tip:** in a team of seven, one person's review time **is** the whole system. Measure the share of lead time spent waiting for review. If it is more than half, more agents will make you slower, not faster.
 
-And Uday? Ojas makes one rule for him, and for anyone in their first six months. Before you open a PR, explain the change to a teammate, or record yourself, with the agent closed. If you cannot, the PR is not ready. Uday hates this for two weeks. By month 8, he is the one who notices a problem in a PR from Chirag's agent. An idempotency key (a value that stops the same action running twice) is missing.
+And Uday? Ojas makes one rule for him, and for anyone in their first six months. Before you open a PR, explain the change to a teammate, or record yourself, with the agent closed.
+
+If you cannot, the PR is not ready. Uday hates this for two weeks. By month 8, he is the one who notices a problem in a PR from Chirag's agent.
+
+An idempotency key (a value that stops the same action running twice) is missing.
 
 Notice what the SwiftLaunch calculation leaves out: a realisation factor. If you use ApexBank's 60%, the value falls to about $57,960. That is still more than twice the cost (about plus 127% with the same formula). The result stays the same even with a stricter guess. A small-team estimate should pass this test.
 

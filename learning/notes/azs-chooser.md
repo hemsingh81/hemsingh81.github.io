@@ -20,7 +20,9 @@ After reading this page, you'll be able to:
 
 This page answers one question fast: **for this job, which Azure service, and why not a similar one?** Rasika Patwardhan is HorizonCloud's cloud platform lead. She wanted this page on the wall in week 1. Seven prototypes were then in seven different places, and nobody had chosen any of them on purpose.
 
-This is the kind of meeting that made her ask for it. It is 14:00 on a Tuesday in month 3. Mangesh needs a new home for the partner webhook receiver (the code that takes messages from partners). Within ten minutes, three people suggest Functions, Container Apps and "the AKS cluster we don't have yet". With this page, that meeting takes five minutes and ends with a decision record (a short note of what was chosen and why).
+This is the kind of meeting that made her ask for it. It is 14:00 on a Tuesday in month 3. Mangesh needs a new home for the partner webhook receiver (the code that takes messages from partners).
+
+Within ten minutes, three people suggest Functions, Container Apps and "the AKS cluster we don't have yet". With this page, that meeting takes five minutes and ends with a decision record (a short note of what was chosen and why).
 
 It has three parts:
 
@@ -109,7 +111,9 @@ Question 1 removes short-lived Functions. Question 5 removes "one big VM". Horiz
 
 <details><summary>Answer</summary>
 
-Question 2. It is a scheduled job that needs no operating system control. A VM gives full control, and you pay the full running cost: patching, backup and an open port. All that is for a few minutes of work a night. A Container Apps job (scenario 4) does it with nothing to patch. It is a small example of the top-left group.
+Question 2. It is a scheduled job that needs no operating system control. A VM gives full control, and you pay the full running cost: patching, backup and an open port.
+
+All that is for a few minutes of work a night. A Container Apps job (scenario 4) does it with nothing to patch. It is a small example of the top-left group.
 
 </details>
 
@@ -223,7 +227,9 @@ That is 66 rows, numbered in one series. So you can quote them in a design revie
 
 **An everyday comparison:** a cookbook index sorted by occasion ("weeknight, one pan, 20 minutes"), not by ingredient. You look up your situation, not the dish.
 
-**A worked example: quoting a row.** In month 5, Mangesh suggests Event Grid for fulfilment (order packing and sending) commands. You do not argue about features. You quote scenario 38. The job must be done once, in order for each customer, and you must see failures. Only Service Bus promises that. It takes two minutes, because someone already did the thinking and wrote it in the row.
+**A worked example: quoting a row.** In month 5, Mangesh suggests Event Grid for fulfilment (order packing and sending) commands. You do not argue about features. You quote scenario 38.
+
+The job must be done once, in order for each customer, and you must see failures. Only Service Bus promises that. It takes two minutes, because someone already did the thinking and wrote it in the row.
 
 > **Where this stops:** every row assumes HorizonCloud's situation: two European regions, a small platform team and private-by-default networking. If you change one of these, the runner-up may be better.
 
@@ -337,9 +343,13 @@ flowchart TD
 - **Why not Automatic for Windows or LTS?** AKS Automatic is fixed to the Standard tier, and long-term support needs the Premium tier. Automatic also relies on Node Auto Provisioning, which doesn't support Windows node pools.
 - **Ingress.** On AKS, use Gateway API through app routing on Istio, or Application Gateway for Containers. The managed ingress-nginx stopped getting patches on 30 November 2026.
 
-**An everyday comparison:** a serviced flat or your own house. In the flat, someone else fixes the boiler, and you cannot knock down a wall. In the house, you can make the kitchen bigger, and you call the plumber at midnight. AKS Automatic is a house with a managing agent. You still own it and its upgrade calendar.
+**An everyday comparison:** a serviced flat or your own house. In the flat, someone else fixes the boiler, and you cannot knock down a wall. In the house, you can make the kitchen bigger, and you call the plumber at midnight.
 
-**A worked example: the Shop catalogue API.** It needs no DaemonSets (a program on every node), no CRDs (custom Kubernetes objects), no node tuning and no GPUs. So it goes to **Container Apps** with Consumption and Dedicated profiles, where it runs by month 11. Thirty services with a platform team and a service mesh would move it to scenario 5.
+AKS Automatic is a house with a managing agent. You still own it and its upgrade calendar.
+
+**A worked example: the Shop catalogue API.** It needs no DaemonSets (a program on every node), no CRDs (custom Kubernetes objects), no node tuning and no GPUs. So it goes to **Container Apps** with Consumption and Dedicated profiles, where it runs by month 11.
+
+Thirty services with a platform team and a service mesh would move it to scenario 5.
 
 > **Where this stops:** "we might need Kubernetes later" is not a "yes". Container Apps runs the same images. So if you move later, you change the deployment setup, not the code.
 
@@ -457,7 +467,9 @@ flowchart TD
 - **Redis tier matters.** Azure Managed Redis Flash Optimized is preview and has no search module, so it can't hold vectors or a semantic cache. Use Balanced or Memory Optimized, and check the current docs while Flash Optimized is in preview.
 - **Keep vectors where the data is.** Azure SQL has a native vector type, Cosmos DB for NoSQL has vector, full-text and hybrid search, and PostgreSQL has pgvector. One store means one backup and one security model.
 
-**An everyday comparison:** recipes in your kitchen drawer or in the public library. The drawer is where you cook. The library has a librarian who sorts results and checks your card. But you must go there, and it holds copies that someone must keep up to date. That copying step (the indexing pipeline) is the hidden cost of Foundry IQ.
+**An everyday comparison:** recipes in your kitchen drawer or in the public library. The drawer is where you cook. The library has a librarian who sorts results and checks your card.
+
+But you must go there, and it holds copies that someone must keep up to date. That copying step (the indexing pipeline) is the hidden cost of Foundry IQ.
 
 **A worked example:** the Insights merchant assistant needs ACLs (access lists), so merchants never see each other's invoices. So it goes to **Foundry IQ** (scenario 59).
 
@@ -684,7 +696,9 @@ flowchart TD
 
 **An everyday comparison:** an office post room. Nobody may post letters from their own window any more. Everything goes through the post room, which prints the building's return address (NAT Gateway's fixed IP). A security desk that reads addresses and refuses some is Azure Firewall.
 
-**A worked example: Tuesday's dead subnet.** The traffic goes to the internet and needs no filtering yet. So use **NAT Gateway StandardV2** with one public IP. The payment partner adds that IP to its allow-list. Each IP has a large pool of SNAT ports (ports for outgoing connections): 64,512; check the current limits. This ends the lunchtime `SocketException`s from scenario 11.
+**A worked example: Tuesday's dead subnet.** The traffic goes to the internet and needs no filtering yet. So use **NAT Gateway StandardV2** with one public IP. The payment partner adds that IP to its allow-list.
+
+Each IP has a large pool of SNAT ports (ports for outgoing connections): 64,512; check the current limits. This ends the lunchtime `SocketException`s from scenario 11.
 
 > **Where this stops:** NAT Gateway gives ports and a fixed address, not control. It cannot allow "only these domains". It cannot tell an auditor what the subnet connected to. It also does not fix code that opens a new connection for every call.
 
@@ -851,7 +865,9 @@ Then pick the deployment and model:
 
 <details><summary>Answer</summary>
 
-**Prompt Shields** should catch the attack in the document. The system prompt should also treat document text as data. Neither gives a guarantee. The guarantee is **retrieval-time security trimming** (filtering results by permission during the search). The query carries the merchant's identity, so other merchants' revenue is never fetched. A model cannot leak what it never received.
+**Prompt Shields** should catch the attack in the document. The system prompt should also treat document text as data. Neither gives a guarantee.
+
+The guarantee is **retrieval-time security trimming** (filtering results by permission during the search). The query carries the merchant's identity, so other merchants' revenue is never fetched. A model cannot leak what it never received.
 
 </details>
 
@@ -904,7 +920,9 @@ flowchart TD
 
 ### Growing into a tier
 
-You do not choose a tier only once. Services should move to higher tiers as the business grows. Plan the move before the busy day. The diagram shows how API Management usually moves up the tiers. HorizonCloud skipped the middle steps, because its backends are private. So in month 6, production went straight to Premium v2 with VNet injection ([Chapter 5](#azs-integration)). Developer is kept for testing policies.
+You do not choose a tier only once. Services should move to higher tiers as the business grows. Plan the move before the busy day.
+
+The diagram shows how API Management usually moves up the tiers. HorizonCloud skipped the middle steps, because its backends are private. So in month 6, production went straight to Premium v2 with VNet injection ([Chapter 5](#azs-integration)). Developer is kept for testing policies.
 
 ```mermaid
 stateDiagram-v2
@@ -1050,7 +1068,9 @@ The best test of a chooser is the set of systems that made you write it. This ta
 | An assistant on On Your Data, `o3-mini` and Assistants | 59, 64 | Foundry, a GPT-5.6 model on Responses, Foundry IQ | All three retired in 2026 |
 | Fabric and Databricks, started by two teams | 65, 66 | Fabric for Insights' BI, Databricks for Learn's recommendations team, joined by metadata mirroring | Two bills and two permission models |
 
-**A worked example: the orders database in detail.** In month 1, a DTU database was fine for a few hundred orders a day. At the spring sale it stayed at 100% and checkouts had to wait. Scenarios 30 and 31 point to vCore, which sets compute and storage size separately. They also point to Hyperscale, because orders grow towards terabytes and need read replicas (read-only copies). The lesson is not "DTU is bad". The lesson is that nobody asked question 5.
+**A worked example: the orders database in detail.** In month 1, a DTU database was fine for a few hundred orders a day. At the spring sale it stayed at 100% and checkouts had to wait.
+
+Scenarios 30 and 31 point to vCore, which sets compute and storage size separately. They also point to Hyperscale, because orders grow towards terabytes and need read replicas (read-only copies). The lesson is not "DTU is bad". The lesson is that nobody asked question 5.
 
 > **Where this stops:** several month-1 choices were right for the size in month 1. What was missing was a trigger (a rule for when to look at them again).
 
@@ -1178,7 +1198,11 @@ Try these small problems to practise choosing.
 
 <details><summary>Answer</summary>
 
-Write the certificate and an outbox row (a saved "to send" note) in one PostgreSQL transaction. Publish a `CertificateIssued` message to a **Service Bus Standard** topic. A **Functions Flex Consumption** app subscribes and sends the email. The email is a job someone must do once, with retries and a dead-letter queue. So use Service Bus (scenario 38), not Event Grid. Standard is enough, because the messages are small and the volume is modest. If emails are sent in one group every hour, the runner-up for the sender is a Container Apps job.
+Write the certificate and an outbox row (a saved "to send" note) in one PostgreSQL transaction. Publish a `CertificateIssued` message to a **Service Bus Standard** topic. A **Functions Flex Consumption** app subscribes and sends the email.
+
+The email is a job someone must do once, with retries and a dead-letter queue. So use Service Bus (scenario 38), not Event Grid. Standard is enough, because the messages are small and the volume is modest.
+
+If emails are sent in one group every hour, the runner-up for the sender is a Container Apps job.
 
 </details>
 

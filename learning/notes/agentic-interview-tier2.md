@@ -400,7 +400,9 @@ flowchart LR
 
 There is another way to sign in: `ANTHROPIC_FOUNDRY_API_KEY`, read from Key Vault by a variable group. It is simpler, but it means a secret that lives a long time. ApexBank prefers workload identity, because there is nothing to replace or leak.
 
-Remember the facts about data handling too. Claude on Foundry has two hosting options: "Hosted on Azure" and "Hosted on Anthropic infrastructure". In both cases, Anthropic is the seller. It is also an independent data processor under its own commercial terms. Before this pipeline went live, Rekha Pillai and Shalini Bhardwaj reviewed Anthropic's terms, not only Microsoft's. See [Chapter 6](#agentic-testing-review) and [Chapter 9](#agentic-enterprise).
+Remember the facts about data handling too. Claude on Foundry has two hosting options: "Hosted on Azure" and "Hosted on Anthropic infrastructure". In both cases, Anthropic is the seller.
+
+It is also an independent data processor under its own commercial terms. Before this pipeline went live, Rekha Pillai and Shalini Bhardwaj reviewed Anthropic's terms, not only Microsoft's. See [Chapter 6](#agentic-testing-review) and [Chapter 9](#agentic-enterprise).
 
 **What great candidates add:**
 - In Azure Repos, PR checks come from **branch policies**, not from YAML `pr:` triggers.
@@ -600,7 +602,9 @@ Tests describe what the system must do (the specification). If the bot can edit 
 
 > **The idea:** A test is useful only if it can fail when the behaviour is wrong. Write it from what the code should do, not from the code itself.
 
-**Short answer:** Write tests from the **specification** (acceptance criteria, contracts, bug reports), not from the code. Then they check what the code should do, not what it happens to do. Measure them with something stronger than coverage (how many lines run), such as mutation testing (break the code on purpose and see if tests fail). A test for a bug fix must fail on the old code and pass on the new code.
+**Short answer:** Write tests from the **specification** (acceptance criteria, contracts, bug reports), not from the code. Then they check what the code should do, not what it happens to do. Measure them with something stronger than coverage (how many lines run), such as mutation testing (break the code on purpose and see if tests fail).
+
+A test for a bug fix must fail on the old code and pass on the new code.
 
 **Full answer:**
 
@@ -678,7 +682,11 @@ flowchart TB
 
 > **The idea:** A test that fails by chance confuses the agent. It may change good code to chase a problem that isn't there.
 
-**Short answer:** A flaky test is one that sometimes passes and sometimes fails with no code change. Flaky tests damage agent loops. An agent cannot tell "my change broke this" from "this fails one run in ten". So it may "fix" good code, add sleeps and retries that hide real bugs, or waste turns on noise. Sort failures before an agent acts (run again, check history). Quarantine known flaky tests (move them aside) with an owner and a deadline. Use agents to **find the cause**, not to hide it.
+**Short answer:** A flaky test is one that sometimes passes and sometimes fails with no code change. Flaky tests damage agent loops. An agent cannot tell "my change broke this" from "this fails one run in ten".
+
+So it may "fix" good code, add sleeps and retries that hide real bugs, or waste turns on noise. Sort failures before an agent acts (run again, check history). Quarantine known flaky tests (move them aside) with an owner and a deadline.
+
+Use agents to **find the cause**, not to hide it.
 
 **Full answer:**
 
@@ -750,7 +758,9 @@ See [Chapter 6](#agentic-testing-review).
 
 **Interviewer / CTO follow-up:** *Why not just retry failed tests automatically?*
 
-**Answer:** One extra run to *sort* the failure is fine. But silent retries as a rule hide real bugs that happen only sometimes, including race conditions that will happen in production. They also weaken the agent's signal. A test that passes on retry tells the agent nothing. So: run again, record the flaky test, quarantine it with an owner, and fix the root cause.
+**Answer:** One extra run to *sort* the failure is fine. But silent retries as a rule hide real bugs that happen only sometimes, including race conditions that will happen in production. They also weaken the agent's signal.
+
+A test that passes on retry tells the agent nothing. So: run again, record the flaky test, quarantine it with an owner, and fix the root cause.
 
 **Interviewer / CTO follow-up:** *How would you use an agent to reduce the flaky backlog at ApexBank's scale?*
 
@@ -771,7 +781,11 @@ People fix them in normal PRs. To measure the result, track the number of waitin
 
 > **The idea:** Use real tasks you already solved as the exam. Run each one several times, and run the exam again when the setup changes.
 
-**Short answer:** Build an eval suite (a set of tests for the agent) from **golden tasks** taken from your own history. A golden task is a real issue, with the repo at its old commit, plus hidden tests that define success. Run each task several times, because agents give different results each time. Score with fixed checks first. Use a checked **LLM-as-judge** (a model that scores the output) only for what tests cannot measure. Then run the suite again on every change to the agent's setup: `CLAUDE.md`, skills, hooks, MCP servers, model or Claude Code version.
+**Short answer:** Build an eval suite (a set of tests for the agent) from **golden tasks** taken from your own history. A golden task is a real issue, with the repo at its old commit, plus hidden tests that define success.
+
+Run each task several times, because agents give different results each time. Score with fixed checks first. Use a checked **LLM-as-judge** (a model that scores the output) only for what tests cannot measure.
+
+Then run the suite again on every change to the agent's setup: `CLAUDE.md`, skills, hooks, MCP servers, model or Claude Code version.
 
 **Full answer:**
 
@@ -932,7 +946,9 @@ Put it next to the stability numbers that prove quality did not drop. A single f
 
 **Interviewer / CTO follow-up:** *Lead time dropped but change failure rate rose. Is the rollout a success?*
 
-**Answer:** Not yet. It means you ship faster and break more, which DORA's research warns about. Look at what failed. Was it bigger batches, weaker tests, or review skipped because there was too much? Usually the fix is smaller PRs and stronger gates. After that, lead time often stays better and the failure rate comes down again.
+**Answer:** Not yet. It means you ship faster and break more, which DORA's research warns about. Look at what failed.
+
+Was it bigger batches, weaker tests, or review skipped because there was too much? Usually the fix is smaller PRs and stronger gates. After that, lead time often stays better and the failure rate comes down again.
 
 ---
 
@@ -940,7 +956,9 @@ Put it next to the stability numbers that prove quality did not drop. A single f
 
 > **The idea:** Some numbers rise even when nothing improves. Count what reaches users and what it costs, not how much was typed.
 
-**Short answer:** A vanity metric looks good but proves nothing. Examples: lines of code generated, the percentage of code "written by AI", number of prompts, how often suggestions are accepted, and number of PRs. All of these can go up while nothing gets better. People also start to game them. Use result metrics instead: lead time, change failure rate, rework and revert rate, and bugs that reach users. Add review time, cost per merged PR and developer satisfaction.
+**Short answer:** A vanity metric looks good but proves nothing. Examples: lines of code generated, the percentage of code "written by AI", number of prompts, how often suggestions are accepted, and number of PRs. All of these can go up while nothing gets better.
+
+People also start to game them. Use result metrics instead: lead time, change failure rate, rework and revert rate, and bugs that reach users. Add review time, cost per merged PR and developer satisfaction.
 
 **Full answer:**
 
@@ -1085,7 +1103,9 @@ The risk is that skills never develop. The chance is that they learn a codebase 
 
 **Full answer:**
 
-Uday Krishnan joined SwiftLaunch in month 2 as its first junior. Within a week, he was sending PRs written by the agent that passed review. In week 3, Ojas asked him why a webhook handler checked the signature before reading the message body. Uday did not know. The agent had written it. That is when the team wrote its onboarding rules ([Chapter 8](#agentic-small-team)):
+Uday Krishnan joined SwiftLaunch in month 2 as its first junior. Within a week, he was sending PRs written by the agent that passed review. In week 3, Ojas asked him why a webhook handler checked the signature before reading the message body.
+
+Uday did not know. The agent had written it. That is when the team wrote its onboarding rules ([Chapter 8](#agentic-small-team)):
 
 | Practice | What it looks like |
 |---|---|
@@ -1219,13 +1239,17 @@ Plan for this. Keep an emergency APIM product with a separate, higher quota. The
 
 > **The idea:** You agree what "done" means before any code exists. Agents build unclear requests very fast, so gaps become real behaviour quickly.
 
-**Short answer:** In spec-driven development, the requirement is written down in a form that can be reviewed and has versions. This can be a short PRD (product requirements document), user stories, Given/When/Then acceptance criteria, and ADRs for decisions. **A person approves it before any code exists.** The agent then plans and builds from the spec, and tests link back to its acceptance criteria.
+**Short answer:** In spec-driven development, the requirement is written down in a form that can be reviewed and has versions. This can be a short PRD (product requirements document), user stories, Given/When/Then acceptance criteria, and ADRs for decisions.
+
+**A person approves it before any code exists.** The agent then plans and builds from the spec, and tests link back to its acceptance criteria.
 
 It matters more with agents because they build exactly what they are told, and fast. So an unclear point becomes released behaviour within hours. Before, someone would have caught it in a short chat.
 
 **Full answer:**
 
-**ApexBank's crisis** ([Chapter 3](#agentic-requirements)). A fictional regulator has this rule. A consumer account that has been open for fewer than 60 days may send at most $2,500 in outgoing instant payments. The limit applies to any **rolling 24-hour period** (the last 24 hours, counted from now). It is **added up across all channels**, including payments that branch staff start for the customer.
+**ApexBank's crisis** ([Chapter 3](#agentic-requirements)). A fictional regulator has this rule. A consumer account that has been open for fewer than 60 days may send at most $2,500 in outgoing instant payments.
+
+The limit applies to any **rolling 24-hour period** (the last 24 hours, counted from now). It is **added up across all channels**, including payments that branch staff start for the customer.
 
 The rule was handed over four times before it was built. In the end, mobile, web and branch each built a third of it, with three separate counters. A compliance tester sent $7,200 in seven minutes from a 10-day-old account.
 
@@ -1405,7 +1429,11 @@ For the payment-limit rule, it asked the question that had been missed through f
 
 > **The idea:** Let the agent read freely and write only with approval. Block anything that destroys data.
 
-**Short answer:** The Azure DevOps MCP Server lets Claude read Azure DevOps data and, with permission, write it: work items, repos, pipelines and more. Use it to draft stories from specs, link work items to PRs, sort new bugs and summarise sprint status. Allow read tools freely. Put create and update tools behind `ask`. Deny anything that destroys data. People approve anything that changes the backlog (the list of planned work).
+**Short answer:** The Azure DevOps MCP Server lets Claude read Azure DevOps data and, with permission, write it: work items, repos, pipelines and more. Use it to draft stories from specs, link work items to PRs, sort new bugs and summarise sprint status.
+
+Allow read tools freely. Put create and update tools behind `ask`. Deny anything that destroys data.
+
+People approve anything that changes the backlog (the list of planned work).
 
 **Full answer:**
 
@@ -1574,7 +1602,9 @@ In production, this changes:
 - one single Sonnet session: about $3.60;
 - planner, coder and reviewer: about $5.76.
 
-That is roughly 60% more (list price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units). The extra cost is worth it only if the reviewer catches real defects that the single session misses. Check this with the eval suite (Q26). At SwiftLaunch, one session in plan mode plus a review subagent is usually enough. See [Chapter 5](#agentic-coding).
+That is roughly 60% more (list price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units). The extra cost is worth it only if the reviewer catches real defects that the single session misses.
+
+Check this with the eval suite (Q26). At SwiftLaunch, one session in plan mode plus a review subagent is usually enough. See [Chapter 5](#agentic-coding).
 
 **What great candidates add:**
 - Errors grow from agent to agent. A wrong plan produces wrong code that sounds sure, and a review that checks against the wrong plan. That is why a person approves the plan.
@@ -1676,7 +1706,11 @@ Find which setting change forces the replacement. Often it is a setting that can
 
 > **The idea:** Fixed rules decide whether the new version stays. The agent only explains what the rules might miss.
 
-**Short answer:** A canary release sends a small share of traffic to the new version first. Let fixed checks decide whether to keep or undo it. These compare error rate, latency (response time) and saturation (how full the system is) between the canary and the stable version. Use the agent for what fixed limits miss. It reads logs and traces for new kinds of errors. It links strange behaviour to the code changes and writes a short result with proof. On Azure Container Apps, use multiple-revision mode and send a little traffic to the new revision. Give the agent read-only access to Application Insights.
+**Short answer:** A canary release sends a small share of traffic to the new version first. Let fixed checks decide whether to keep or undo it. These compare error rate, latency (response time) and saturation (how full the system is) between the canary and the stable version.
+
+Use the agent for what fixed limits miss. It reads logs and traces for new kinds of errors. It links strange behaviour to the code changes and writes a short result with proof.
+
+On Azure Container Apps, use multiple-revision mode and send a little traffic to the new revision. Give the agent read-only access to Application Insights.
 
 **Full answer:**
 
@@ -1752,7 +1786,9 @@ So the right default is that the agent holds the release and pages a person, who
 
 > **The idea:** Start with an agent that only reads and explains. Any change to the live system still needs a person.
 
-**Short answer:** Start with read-only triage (first investigation). When alerts fire, the agent groups them and links them to recent deployments and changes. It searches logs and metrics. Then it posts a summary with likely causes and proof. It may draft a temporary fix or a hotfix PR. But a person approves every action that changes production.
+**Short answer:** Start with read-only triage (first investigation). When alerts fire, the agent groups them and links them to recent deployments and changes. It searches logs and metrics.
+
+Then it posts a summary with likely causes and proof. It may draft a temporary fix or a hotfix PR. But a person approves every action that changes production.
 
 Microsoft's Azure SRE Agent is a managed option with Review and Autonomous modes. If you build your own with the Claude Agent SDK, you control models, tools and data flow more. The price is that you must build and run it.
 
@@ -1937,7 +1973,9 @@ Choose by who uses it, where it must run and what data it touches.
 - When customer-success staff need a web form for it, it becomes a small Agent SDK service on Container Apps.
 - Managed Agents is also a fair choice if SwiftLaunch wants no hosting at all and the data terms fit, because SwiftLaunch does not have to use Foundry.
 
-**ApexBank's internal tools** are the Planner, Coder and Reviewer flow (Q35) and the SRE agent (Q38). Both use the Agent SDK on Container Apps, with Claude on Foundry hosted on Azure, behind APIM, with managed identity and private networking. The reason: data must stay in Azure and every call must pass the gateway. Managed Agents is not the default. It is not available on Foundry, and Rekha and Shalini would need to review how it keeps data.
+**ApexBank's internal tools** are the Planner, Coder and Reviewer flow (Q35) and the SRE agent (Q38). Both use the Agent SDK on Container Apps, with Claude on Foundry hosted on Azure, behind APIM, with managed identity and private networking.
+
+The reason: data must stay in Azure and every call must pass the gateway. Managed Agents is not the default. It is not available on Foundry, and Rekha and Shalini would need to review how it keeps data.
 
 This is a small TypeScript Agent SDK service, to show the shape:
 

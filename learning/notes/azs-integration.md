@@ -69,17 +69,23 @@ This story shows five things going wrong in one week. Each one comes from how sy
 
 It is month 6 at HorizonCloud. Horizon Shop is live in the UK and the EU. Horizon Learn has its first paying customers. Horizon Insights has a test (beta) AI assistant. Then, in one week, five things go wrong.
 
-It starts at 12:00 on Monday, when the flash sale (a short, big discount sale) banner goes live. By 12:04, the checkout p95 (95 out of 100 requests are faster) on Rasika's screen has gone from 300 ms to 9 seconds. By 12:06, the support team keeps getting the same sentence: "I pressed Pay and nothing happened, so I pressed it again."
+It starts at 12:00 on Monday, when the flash sale (a short, big discount sale) banner goes live. By 12:04, the checkout p95 (95 out of 100 requests are faster) on Rasika's screen has gone from 300 ms to 9 seconds.
+
+By 12:06, the support team keeps getting the same sentence: "I pressed Pay and nothing happened, so I pressed it again."
 
 Mangesh is looking at the warehouse service's dashboard. It looks healthy, just slow. "It isn't down," he says. "It's just... thinking." That is the whole problem: one slow service, which the shop waits for directly, has frozen a busy shop.
 
 **Monday.** A flash sale brings ten times the normal traffic to Horizon Shop. The checkout service calls the warehouse service directly over HTTP to reserve stock. The warehouse slows down, checkout requests queue up behind it, and customers see loading circles. Some customers press "Pay" twice. Finance later finds 214 double charges.
 
-**Tuesday.** Months earlier, **Mangesh Ingle** had connected order delivery through an Event Grid custom topic. It was the first thing in the portal that said "events", and it worked the first time. Nobody had told him the difference between an event and a command, because nobody had written it down. The warehouse webhook (its web address for receiving events) was down for a long weekend of maintenance. Event Grid stopped retrying, and no dead-letter destination (place for failed events) was set up. Forty-one orders disappeared without any record.
+**Tuesday.** Months earlier, **Mangesh Ingle** had connected order delivery through an Event Grid custom topic. It was the first thing in the portal that said "events", and it worked the first time. Nobody had told him the difference between an event and a command, because nobody had written it down.
+
+The warehouse webhook (its web address for receiving events) was down for a long weekend of maintenance. Event Grid stopped retrying, and no dead-letter destination (place for failed events) was set up. Forty-one orders disappeared without any record.
 
 **Wednesday.** A marketplace partner wants to sell Horizon Learn courses through its own app. They need an API with keys, usage limits and a test area (sandbox). Today the only "API" is the internal Horizon Learn back end. It is open to the internet with no request limit.
 
-**Thursday.** **Manasi Gore**, the data and AI lead, shows that Horizon Insights writes click data into Azure SQL one row at a time. It costs a lot, it is slow, and it cannot be replayed. In the same meeting, **Jeevan Pawaskar** from FinOps (cloud cost) shows a chart. The AI assistant's token bill doubled in two weeks, and nobody can say which team or customer caused it.
+**Thursday.** **Manasi Gore**, the data and AI lead, shows that Horizon Insights writes click data into Azure SQL one row at a time. It costs a lot, it is slow, and it cannot be replayed.
+
+In the same meeting, **Jeevan Pawaskar** from FinOps (cloud cost) shows a chart. The AI assistant's token bill doubled in two weeks, and nobody can say which team or customer caused it.
 
 **Friday.** The finance team asks for the nightly ERP (business system) data export to arrive in the data lake by 06:00. Today, someone runs a script on a laptop.
 
@@ -151,7 +157,9 @@ Most integration bugs come from relying on a promise that the chosen service nev
 
 **In plain English:** Service Bus is a safe waiting area for work. One part of your system drops off a job. Another part picks it up when it is ready. The job is not thrown away until someone confirms it is done.
 
-Azure Service Bus is a fully managed **message broker** (a service that holds and passes on messages). A sender puts a message in a **queue** (one receiver takes each message) or a **topic** (each **subscription** gets its own copy). The broker keeps the message safely until a receiver takes it, does the work and **settles** it (tells the broker the result).
+Azure Service Bus is a fully managed **message broker** (a service that holds and passes on messages). A sender puts a message in a **queue** (one receiver takes each message) or a **topic** (each **subscription** gets its own copy).
+
+The broker keeps the message safely until a receiver takes it, does the work and **settles** it (tells the broker the result).
 
 **The everyday analogy:** a hospital pharmacy. A doctor writes a prescription and puts it in a tray. The doctor does not wait at the counter while the pharmacist works. If the pharmacist is busy, prescriptions queue up. If one cannot be read, it goes into a separate "question" tray and does not block the others. If the same prescription is dropped in twice within ten minutes, the clerk notices. That is Service Bus: a queue, a **dead-letter queue (DLQ)** and **duplicate detection**.
 
@@ -448,7 +456,9 @@ The second most common failure is a DLQ that fills for weeks while nobody looks.
 
 **In plain English:** Event Grid tells interested systems that something happened, seconds after it happened. So they do not have to keep checking. It passes on the news, not the thing itself.
 
-Azure Event Grid is a managed **event router** (it sends events to the right places). A **publisher** (an Azure service, your app or a device) says "this happened". Event Grid compares the event with **subscriptions** and **filters**. Then it delivers it to each **handler**: a webhook, an Azure Function, a Service Bus queue, an Event Hub, a storage queue and so on.
+Azure Event Grid is a managed **event router** (it sends events to the right places). A **publisher** (an Azure service, your app or a device) says "this happened". Event Grid compares the event with **subscriptions** and **filters**.
+
+Then it delivers it to each **handler**: a webhook, an Azure Function, a Service Bus queue, an Event Hub, a storage queue and so on.
 
 **The everyday analogy:** the doorbell. When it rings, you learn that someone is at the door. The doorbell does not bring the parcel inside. It does not remember who rang yesterday, and it does not wait for you to finish your dinner. If you need the parcel, you go and get it.
 
@@ -590,7 +600,9 @@ flowchart LR
   PE --> NS
 ```
 
-Look at the pattern on the left: **Event Grid triggers, Service Bus holds**. The system topic puts the "blob created" notice into a Service Bus queue, using the topic's managed identity. The function reads the queue, with full DLQ and retry support. If the function is down for a weekend, nothing is lost: the notices wait in the queue.
+Look at the pattern on the left: **Event Grid triggers, Service Bus holds**. The system topic puts the "blob created" notice into a Service Bus queue, using the topic's managed identity. The function reads the queue, with full DLQ and retry support.
+
+If the function is down for a weekend, nothing is lost: the notices wait in the queue.
 
 #### Configure it
 
@@ -743,11 +755,15 @@ You sign in with **OAuth 2.0 through Microsoft Entra ID** (SASL `OAUTHBEARER`, t
 
 ##### Capture
 
-**Capture** writes the stream to **Azure Blob Storage or Azure Data Lake Storage Gen2** automatically. You choose the window by time or size (for example every 5 minutes or every 300 MB, whichever comes first). Files are written in Avro format. You can get other formats through the no-code editor and Stream Analytics (check the current docs).
+**Capture** writes the stream to **Azure Blob Storage or Azure Data Lake Storage Gen2** automatically. You choose the window by time or size (for example every 5 minutes or every 300 MB, whichever comes first).
+
+Files are written in Avro format. You can get other formats through the no-code editor and Stream Analytics (check the current docs).
 
 Capture also works with events sent over the Kafka endpoint. It is the cheapest way to get a stream into the data lake for batch processing. It turns the hub's short keeping period into an archive with no limit.
 
-But watch the number of files. Capture writes one file for each partition in each window. 16 partitions with a five-minute window is 16 times 288, about 4,600 files a day. Many are small on a quiet night. Spark reads thousands of small files slowly. So the bronze-to-silver job (raw data to cleaned data) should join them, or use a longer window where you can wait. Capture can also skip empty files; check the current option name before you depend on it.
+But watch the number of files. Capture writes one file for each partition in each window. 16 partitions with a five-minute window is 16 times 288, about 4,600 files a day. Many are small on a quiet night.
+
+Spark reads thousands of small files slowly. So the bronze-to-silver job (raw data to cleaned data) should join them, or use a longer window where you can wait. Capture can also skip empty files; check the current option name before you depend on it.
 
 ```mermaid
 flowchart LR
@@ -1172,7 +1188,9 @@ flowchart LR
 
 #### Configure it
 
-HorizonCloud uses **Premium v2**, placed inside its own APIM subnet, because every back end behind it is private and Sanika's standard is private by default. Create the instance with a managed identity. Setting up a v2 tier is much faster than classic, but still not instant. The option and property names for v2 VNet injection show the shape only, so check the current docs:
+HorizonCloud uses **Premium v2**, placed inside its own APIM subnet, because every back end behind it is private and Sanika's standard is private by default. Create the instance with a managed identity. Setting up a v2 tier is much faster than classic, but still not instant.
+
+The option and property names for v2 VNet injection show the shape only, so check the current docs:
 
 ```bash
 az apim create \
@@ -1313,7 +1331,9 @@ This is the assistant's AI gateway policy (shape only; check attribute names in 
 >
 > After APIM was added, the same script got 429 within minutes. The token measurements showed the team by name, and they moved to their own deployment with its own budget. Nobody did anything wrong. The platform simply had no meter.
 
-The other common failure: APIM with a public gateway and back ends that are still public "for now". Attackers go around the gateway and call the back end directly. Back ends behind APIM must accept traffic only from APIM. Use Private Endpoints and access restrictions, and also check the token audience (who the token is for) in the back end.
+The other common failure: APIM with a public gateway and back ends that are still public "for now". Attackers go around the gateway and call the back end directly. Back ends behind APIM must accept traffic only from APIM.
+
+Use Private Endpoints and access restrictions, and also check the token audience (who the token is for) in the back end.
 
 **Interview check:** *"`validate-jwt` or `validate-azure-ad-token`?"* In one line: use `validate-azure-ad-token` when every caller sends a Microsoft Entra token, because it is simpler and understands Entra. Use `validate-jwt` for other OpenID Connect providers, or when you need its extra options.
 
@@ -1369,7 +1389,9 @@ Each step retries on its own, and each run can be checked later.
 
 ##### Agent workflows
 
-Logic Apps now supports **agent workflows**. An agent workflow has an **agent** action. You give it **instructions**, a **model**, and a set of **tools**. Each tool is a group of normal workflow actions (for example "find partner in CRM" or "create APIM subscription"). The model decides which tools to call, in what order, until the task is done. The run history still records every tool call.
+Logic Apps now supports **agent workflows**. An agent workflow has an **agent** action. You give it **instructions**, a **model**, and a set of **tools**.
+
+Each tool is a group of normal workflow actions (for example "find partner in CRM" or "create APIM subscription"). The model decides which tools to call, in what order, until the task is done. The run history still records every tool call.
 
 Where you can run them:
 

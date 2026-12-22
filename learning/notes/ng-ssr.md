@@ -21,7 +21,9 @@ After reading this page, you'll be able to:
 
 This is the whole idea in a few lines. The three key words are rendering, hydration and speed.
 
-A single-page app (one page that JavaScript fills in) sends the browser an empty page and a lot of JavaScript. It then asks the browser to build everything. On a fast laptop that is fine. On a cheap phone with weak mobile data it is slow. To a crawler (search robot) or a link-preview bot, it is a blank page.
+A single-page app (one page that JavaScript fills in) sends the browser an empty page and a lot of JavaScript. It then asks the browser to build everything. On a fast laptop that is fine.
+
+On a cheap phone with weak mobile data it is slow. To a crawler (search robot) or a link-preview bot, it is a blank page.
 
 **Server-side rendering (SSR)** and **prerendering** send real HTML first. **Hydration** then makes that HTML interactive without throwing it away. **Incremental hydration**, on by default in v22, only wakes up the parts that a shopper actually uses.
 
@@ -431,7 +433,9 @@ flowchart TB
   R3 -.->|"never"| L3["Stays static HTML"]
 ```
 
-**A worked example** (chunk sizes are illustrative). On a product page, the main bundle hydrates the photo gallery and the buy box. The reviews chunk (a separate code file), say 40 kB, and the suggestions chunk, say 30 kB, are not even requested on load. Most of Asha's visits never scroll to the reviews, so most visits never pay for them. The visits that do need them pay at the moment of the tap.
+**A worked example** (chunk sizes are illustrative). On a product page, the main bundle hydrates the photo gallery and the buy box. The reviews chunk (a separate code file), say 40 kB, and the suggestions chunk, say 30 kB, are not even requested on load.
+
+Most of Asha's visits never scroll to the reviews, so most visits never pay for them. The visits that do need them pay at the moment of the tap.
 
 > **Boundary check:** incremental hydration only applies to content that was **server-rendered inside a `@defer` block** with a hydrate trigger. It does not shrink code outside `@defer`. It does not help browser-rendered routes such as the cart.
 
@@ -517,7 +521,9 @@ Two traps:
 
 The server sends the HTML when the app is **stable**: no waiting HTTP requests, no waiting router navigation and no registered pending tasks. `HttpClient`, `httpResource` and the router report their work automatically.
 
-Any other async work the page needs must report itself. If not, the server sends the HTML before the data arrives, with empty sections and no error. Examples are an outside SDK with its own network calls, or a wait that uses `setTimeout`. You report the work with `inject(PendingTasks).add()`, and call the returned function when it is done. For Observables, `pendingUntilEvent()` from `@angular/core/rxjs-interop` does the same. [Chapter 11](#ng-change-detection) shows the full pattern.
+Any other async work the page needs must report itself. If not, the server sends the HTML before the data arrives, with empty sections and no error. Examples are an outside SDK with its own network calls, or a wait that uses `setTimeout`.
+
+You report the work with `inject(PendingTasks).add()`, and call the returned function when it is done. For Observables, `pendingUntilEvent()` from `@angular/core/rxjs-interop` does the same. [Chapter 11](#ng-change-detection) shows the full pattern.
 
 > **Boundary check:** never register work that does not end, such as a live feed or a loop that keeps asking. The server waits for stability. So a task that never ends holds the answer until something above times out. Start those only in the browser.
 
@@ -558,7 +564,9 @@ When the HTML is rendered on the server, give each page what bots read:
 
 **The everyday analogy:** a restaurant review. How long before your food arrived (LCP)? How fast did the waiter come when you waved (INP)? Did the table shake every time you leaned on it (CLS)?
 
-**A worked example of the 75th percentile.** Take 1,000 product page visits from cheap Android phones in one day. Sort their LCPs from fastest to slowest. The 750th value is the p75. If it is 2.2 s, at least three visits in four took 2.2 s or less, and the page passes. The slowest 250 still matter, but they no longer decide the score.
+**A worked example of the 75th percentile.** Take 1,000 product page visits from cheap Android phones in one day. Sort their LCPs from fastest to slowest. The 750th value is the p75.
+
+If it is 2.2 s, at least three visits in four took 2.2 s or less, and the page passes. The slowest 250 still matter, but they no longer decide the score.
 
 Google's **Core Web Vitals** are three measures from real users. Each is judged at the **75th percentile** of real page visits, separately for mobile and desktop. "Good" means at least 75% of visits meet the limit.
 
@@ -734,7 +742,9 @@ Not everything needs server rendering *and* hydration. For content further down 
 
 PageSpeed Insights shows both: CrUX real user data at the top, and a Lighthouse test run below.
 
-The **`web-vitals`** library from the Chrome team is the usual way to collect real user data yourself. It gives `onLCP`, `onINP`, `onCLS`, `onFCP` and `onTTFB`. Each reports a measure with a `value`, a `rating` (`good`, `needs-improvement` or `poor`) and an `id`. Its attribution build adds details, such as which element was the LCP and which action was slowest.
+The **`web-vitals`** library from the Chrome team is the usual way to collect real user data yourself. It gives `onLCP`, `onINP`, `onCLS`, `onFCP` and `onTTFB`. Each reports a measure with a `value`, a `rating` (`good`, `needs-improvement` or `poor`) and an `id`.
+
+Its attribution build adds details, such as which element was the LCP and which action was slowest.
 
 QuickCart sends these to its own endpoint, which passes them to Application Insights ([Chapter 16](#ng-azure-deploy), [Services: observability](#services-observability)).
 
@@ -758,7 +768,9 @@ flowchart LR
 
 <details><summary>Answer</summary>
 
-Not always. CrUX covers a moving 28-day window. After one week, most of its data is still from before the change. Your own RUM (real user monitoring), cut from the release date, answers sooner. If RUM also shows nothing after enough traffic, the test gain was probably on a path that real visitors do not take.
+Not always. CrUX covers a moving 28-day window. After one week, most of its data is still from before the change.
+
+Your own RUM (real user monitoring), cut from the release date, answers sooner. If RUM also shows nothing after enough traffic, the test gain was probably on a path that real visitors do not take.
 
 </details>
 
@@ -1452,7 +1464,9 @@ export class ProductGallery {
 }
 ```
 
-Budgets measure files before compression. That is why the 650 kB `initial` limit matches about 210 kB sent over the network. Hidden source maps let the bundle study tool and your error tracker link code back to source files, without showing the maps to every visitor. Manav's pipeline ([Chapter 16](#ng-azure-deploy)) uploads them privately and does not release them.
+Budgets measure files before compression. That is why the 650 kB `initial` limit matches about 210 kB sent over the network. Hidden source maps let the bundle study tool and your error tracker link code back to source files, without showing the maps to every visitor.
+
+Manav's pipeline ([Chapter 16](#ng-azure-deploy)) uploads them privately and does not release them.
 
 ### Real-user Core Web Vitals
 

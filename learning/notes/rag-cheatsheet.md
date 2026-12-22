@@ -249,7 +249,9 @@ The formula is: chunks × dimensions × bytes per dimension.
 
 - 40,000,000 × 1,024 × 4 bytes = 163.84 billion bytes.
 
-At the time of writing, AI Search gives newer services in most regions this vector index quota (limit) per partition: 35 GB on S1, 150 GB on S2 and 300 GB on S3. Older services get less. So the prototype's settings could not work after month 5. That is why DocuMind uses 1,024 dimensions with scalar quantization and rescoring. [Chapter 6](#rag-embeddings-indexes) explains the decision.
+At the time of writing, AI Search gives newer services in most regions this vector index quota (limit) per partition: 35 GB on S1, 150 GB on S2 and 300 GB on S3. Older services get less.
+
+So the prototype's settings could not work after month 5. That is why DocuMind uses 1,024 dimensions with scalar quantization and rescoring. [Chapter 6](#rag-embeddings-indexes) explains the decision.
 
 > **Watch out!** Never put vectors from two embedding models, or two `dimensions` settings, in one field. Comparing them means nothing. Save the model name on every chunk. Build a new index with new embeddings, then switch to it. The Playbook's [Changing models](#azure-embeddings/h-9-changing-models-re-embedding-without-downtime) shows the beginner's version.
 
@@ -349,7 +351,9 @@ KB-1187 is now first, by 0.00011. With three lists the highest possible score is
 
 ## The reranker pipeline
 
-The first search is wide and cheap. Reranking is a careful second look at the results. A bi-encoder (the embedding model) turns the query and each passage into numbers separately. It is fast but not exact. A cross-encoder reads the query and passage *together*. It is slow but much more accurate. So it only reads the top few dozen.
+The first search is wide and cheap. Reranking is a careful second look at the results. A bi-encoder (the embedding model) turns the query and each passage into numbers separately.
+
+It is fast but not exact. A cross-encoder reads the query and passage *together*. It is slow but much more accurate. So it only reads the top few dozen.
 
 ```mermaid
 sequenceDiagram
@@ -487,7 +491,9 @@ stateDiagram-v2
 
 ## Memory patterns
 
-An LLM is stateless: it remembers nothing between calls. "Memory" is what your app chooses to send again each turn. DocuMind's bot forgot after six turns because the prototype kept `history[-12:]`. This means the last 12 messages, about six turns. It kept them in the memory of the API process. So a chat was also lost when the next turn went to a different replica (copy of the server).
+An LLM is stateless: it remembers nothing between calls. "Memory" is what your app chooses to send again each turn. DocuMind's bot forgot after six turns because the prototype kept `history[-12:]`.
+
+This means the last 12 messages, about six turns. It kept them in the memory of the API process. So a chat was also lost when the next turn went to a different replica (copy of the server).
 
 | Pattern | What it keeps | Good for | Cost per turn | Watch out for |
 |---|---|---|---|---|

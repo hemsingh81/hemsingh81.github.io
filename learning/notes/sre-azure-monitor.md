@@ -122,7 +122,9 @@ The alert is called `payouts-bank-ack-missing`. The payments team wrote it in mo
 - The bank then sends an acknowledgement (a "received" reply).
 - The alert fires if payouts sent to a bank have no acknowledgement within two hours.
 
-At 01:10 on Tuesday, a partner bank's file gateway rejects PulsePay's night batch, because a signing certificate on the bank's side has expired. **312 payouts** wait with no acknowledgement. The payouts SLO is green, because for `payout-worker` everything finished in seconds. The one alert made for this failure reads `PayoutAudit_CL`. Since Friday, that table has been on the Auxiliary plan, and **Auxiliary tables do not support alerts**.
+At 01:10 on Tuesday, a partner bank's file gateway rejects PulsePay's night batch, because a signing certificate on the bank's side has expired. **312 payouts** wait with no acknowledgement. The payouts SLO is green, because for `payout-worker` everything finished in seconds.
+
+The one alert made for this failure reads `PayoutAudit_CL`. Since Friday, that table has been on the Auxiliary plan, and **Auxiliary tables do not support alerts**.
 
 - At 03:00 nobody is paged.
 - At 07:40, merchants start to email **Ashwini Kher**'s team and ask where their money is.
@@ -163,7 +165,9 @@ By lunchtime, the alert reads the new table. The design is so good that it becom
 
 ### What the review found
 
-Sayali runs a blameless review and starts with the line that matters: "Ninad did exactly what the portal invited him to do, to solve a problem we asked him to solve. Nothing told him what depended on that table." Ninad had already written a long apology in the channel. She asks him to delete it and to write the fix with her instead.
+Sayali runs a blameless review and starts with the line that matters: "Ninad did exactly what the portal invited him to do, to solve a problem we asked him to solve. Nothing told him what depended on that table." Ninad had already written a long apology in the channel.
+
+She asks him to delete it and to write the fix with her instead.
 
 What they found:
 
@@ -492,7 +496,9 @@ Think of a warehouse.
 | Commitment tier discount | Yes | Check the current docs | Check the current docs |
 | Typical PulsePay tables | `AppRequests`, `AppExceptions`, `PayoutBankEvents_CL`, `AzureDiagnostics` for SQL | `ContainerLogV2`, `AppDependencies` from non-critical services | `PayoutAudit_CL` |
 
-The key idea of the cheaper plans: **you pay less to ingest, and more to look**. This is a great deal for data you rarely read. It is a terrible deal for data that a dashboard queries every minute. A Grafana panel that refreshes every 30 seconds on a Basic table can cost more in query charges than you save on ingestion.
+The key idea of the cheaper plans: **you pay less to ingest, and more to look**. This is a great deal for data you rarely read. It is a terrible deal for data that a dashboard queries every minute.
+
+A Grafana panel that refreshes every 30 seconds on a Basic table can cost more in query charges than you save on ingestion.
 
 ```mermaid
 quadrantChart
@@ -650,7 +656,9 @@ flowchart LR
 
 Sampling affects every KQL query that counts things. Application Insights stores a sampling weight on each kept item in the **`ItemCount`** column. So `sum(ItemCount)` estimates the real count, while `count()` gives the sampled count.
 
-This works when the sampler reports its rate in a way Azure Monitor understands. For tail sampling in the Collector, check the current docs on how the sample rate is sent. If it is not sent, request counts from `AppRequests` will be too low. That is one more reason why [Chapter 5](#sre-burn-rate) calculates SLIs from unsampled **metrics**.
+This works when the sampler reports its rate in a way Azure Monitor understands. For tail sampling in the Collector, check the current docs on how the sample rate is sent. If it is not sent, request counts from `AppRequests` will be too low.
+
+That is one more reason why [Chapter 5](#sre-burn-rate) calculates SLIs from unsampled **metrics**.
 
 **In plain English:** sampling keeps some traces and drops the rest. It gives each kept trace a weight, so you can still estimate totals.
 
@@ -681,7 +689,9 @@ Analytics ingestion is billed in one of two ways:
 
 Volume above the tier is billed at the tier's effective rate. You can usually raise a tier at any time, but lower it only after a minimum commitment period. Check the current pricing page for tier sizes, discounts and the commitment period; this chapter does not quote them on purpose. Committing works like reservations; see [Commitment-based discounts](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans).
 
-The SRE's rule: **clean up first, commit second.** Aparna had a price offer for a commitment tier sized for month 3's inflated volume. If she had bought it, PulsePay would have promised to pay for debug logs it was about to delete. After the clean-up, daily volume settled at about 40% of the month-3 peak. The tier was then sized for that new level, with some extra.
+The SRE's rule: **clean up first, commit second.** Aparna had a price offer for a commitment tier sized for month 3's inflated volume. If she had bought it, PulsePay would have promised to pay for debug logs it was about to delete.
+
+After the clean-up, daily volume settled at about 40% of the month-3 peak. The tier was then sized for that new level, with some extra.
 
 **In plain English:** a commitment tier is a discount for promising to ingest at least a set amount every day. If you promise too much, you pay for nothing.
 
@@ -703,7 +713,9 @@ Azure Managed Grafana is the dashboard layer over both stores. Two facts matter 
 - **Standard** is the recommended tier, with instance sizes **X1** and **X2**. You can choose **Grafana 12** for new instances, and upgrade existing ones.
 - **Essential** is **deprecated** (being removed). No new Essential workspaces can be created, and it is fully deprecated by **31 March 2027**. If you have one, plan the move to Standard now. Check the current docs for how to move and what differs.
 
-`amg-pulsepay` runs on Standard X1 with Grafana 12. Its own cost is small next to the data stores. But **its queries are not free**. Every panel refresh is a query on Log Analytics or the Azure Monitor workspace. A dashboard of 30 panels that refreshes every 10 seconds, left open on an office screen, sends a constant stream of queries. On Basic or Auxiliary tables, each one is billed.
+`amg-pulsepay` runs on Standard X1 with Grafana 12. Its own cost is small next to the data stores. But **its queries are not free**.
+
+Every panel refresh is a query on Log Analytics or the Azure Monitor workspace. A dashboard of 30 panels that refreshes every 10 seconds, left open on an office screen, sends a constant stream of queries. On Basic or Auxiliary tables, each one is billed.
 
 **A worked example: the office screen in numbers.**
 
@@ -1112,7 +1124,9 @@ resource deps 'Microsoft.OperationalInsights/workspaces/tables@2023-09-01' = {
 }
 ```
 
-Two warnings. A plan can change only once a week. So a Bicep release that changes a plan back and forth (for example, between two branches) fails the second time. Keep one source of truth. Also, a plan change in Bicep is still a plan change: the pre-change check in step 5 runs in the pipeline before release.
+Two warnings. A plan can change only once a week. So a Bicep release that changes a plan back and forth (for example, between two branches) fails the second time.
+
+Keep one source of truth. Also, a plan change in Bicep is still a plan change: the pre-change check in step 5 runs in the pipeline before release.
 
 ### 2. Bicep: the DCR that splits the payout audit stream
 
@@ -1419,7 +1433,9 @@ resource amg 'Microsoft.Dashboard/grafana@2024-10-01' = {
 }
 ```
 
-The Grafana instance's managed identity (a sign-in without a password) then needs read roles on the data it queries. It needs a monitoring reader role on the subscriptions or resource groups, for Log Analytics and Azure Monitor metrics. It also needs a data reader role on `amw-pulsepay`, for PromQL. Give these in the same Bicep, with the smallest scope that works. The X1 or X2 instance size is chosen separately from the tier; check the current docs for how to set it.
+The Grafana instance's managed identity (a sign-in without a password) then needs read roles on the data it queries. It needs a monitoring reader role on the subscriptions or resource groups, for Log Analytics and Azure Monitor metrics.
+
+It also needs a data reader role on `amw-pulsepay`, for PromQL. Give these in the same Bicep, with the smallest scope that works. The X1 or X2 instance size is chosen separately from the tier; check the current docs for how to set it.
 
 ### 8. The results: month 3 to month 5
 
@@ -1490,7 +1506,9 @@ By how the table is read, not only by its size.
 - **Basic** for large debugging data that is read sometimes. Remember it has 30 days of interactive retention and charges per query.
 - **Auxiliary / Lake** for very large audit data that almost nobody reads.
 
-The traps: moving a table to Auxiliary stops its alerts, and a plan can change only once a week. Also, a dashboard on a table billed per query can cost more than the ingestion saving. If part of a table must still allow alerts, split the stream in the DCR into a small Analytics table and a large cheap one.
+The traps: moving a table to Auxiliary stops its alerts, and a plan can change only once a week. Also, a dashboard on a table billed per query can cost more than the ingestion saving.
+
+If part of a table must still allow alerts, split the stream in the DCR into a small Analytics table and a large cheap one.
 
 **Q3. Where should you cut telemetry volume: SDK, Collector, DCR or table plan?**
 
@@ -1503,7 +1521,11 @@ As early as possible, but no earlier than you can make a good decision.
 
 **Q4. What changes about your KQL when sampling is on?**
 
-Counts. Each kept item has a weight in `ItemCount`. So request totals and error counts must use `sum(ItemCount)` and not `count()`. Percentages that use both sides of the same sampled data are usually fine, but rare events can disappear completely. With Collector tail sampling, check that the sample rate reaches Azure Monitor in a form it understands. If not, counts are too low. That is why I calculate SLIs and burn-rate alerts from unsampled metrics, and use traces to find problems.
+Counts. Each kept item has a weight in `ItemCount`. So request totals and error counts must use `sum(ItemCount)` and not `count()`.
+
+Percentages that use both sides of the same sampled data are usually fine, but rare events can disappear completely. With Collector tail sampling, check that the sample rate reaches Azure Monitor in a form it understands.
+
+If not, counts are too low. That is why I calculate SLIs and burn-rate alerts from unsampled metrics, and use traces to find problems.
 
 **Q5. One Log Analytics workspace or many?**
 

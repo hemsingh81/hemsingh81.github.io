@@ -43,7 +43,11 @@ On AKS you have two managed ways to run it:
 
 **Azure Front Door** can sit in front of either one. It gives one global entry point, caching and a WAF at the edge (close to users).
 
-This chapter's second lesson is about **TLS**. A certificate has a fixed expiry date. CloudCart learned this on a Saturday morning. The fix is automation. Use **cert-manager** with Let's Encrypt or your own CA (certificate authority, who signs certificates). Or use **Key Vault** certificates that renew themselves. Either way, no person has to move them into the cluster.
+This chapter's second lesson is about **TLS**. A certificate has a fixed expiry date. CloudCart learned this on a Saturday morning.
+
+The fix is automation. Use **cert-manager** with Let's Encrypt or your own CA (certificate authority, who signs certificates). Or use **Key Vault** certificates that renew themselves.
+
+Either way, no person has to move them into the cluster.
 
 > 🔗 **Deep dive:** the Azure Infrastructure track covers Front Door, Application Gateway and the WAF rule sets from the network side in [Global and regional load balancing](#az-load-balancing). This chapter stays inside the cluster. It links out when it reaches the edge.
 
@@ -278,7 +282,9 @@ AGC is very different in one way: it lives **outside** the cluster.
 - The **ALB Controller** runs in the cluster. It watches your Gateway API objects and EndpointSlices. It sends the configuration to the AGC resource through Azure Resource Manager.
 - No proxy pods take CPU from your application pods. There is no `externalTrafficPolicy` hop to think about.
 
-Sending straight to pods needs pod IPs that AGC can reach. Check the current docs for which CNI modes (network plugin modes: Azure CNI, CNI Overlay) your AGC setup supports. CloudCart moved to CNI Overlay with Cilium in [Chapter 4](#k8s-networking), so this check became part of the decision. It is one reason the shop's public path stayed inside the cluster for now.
+Sending straight to pods needs pod IPs that AGC can reach. Check the current docs for which CNI modes (network plugin modes: Azure CNI, CNI Overlay) your AGC setup supports. CloudCart moved to CNI Overlay with Cilium in [Chapter 4](#k8s-networking), so this check became part of the decision.
+
+It is one reason the shop's public path stayed inside the cluster for now.
 
 ```mermaid
 sequenceDiagram
@@ -492,11 +498,17 @@ This is written down and tested for every product. Ingress controllers never agr
 
 #### ReferenceGrant: cross-namespace on purpose
 
-By default, an HTTPRoute in namespace `checkout` can only point at Services in `checkout`. A Gateway in `platform` can only use certificate Secrets in `platform`. To cross a namespace line, the **owner of the target namespace** creates a **ReferenceGrant**. It says, for example, "routes from namespace X may use Services here" or "Gateways from `platform` may read this Secret". The grant lives in the target's namespace, so the owner of the thing gives the permission. Gateway API v1.5 lists ReferenceGrant among the features moved to the Standard channel. Check which API version your installed CRDs serve.
+By default, an HTTPRoute in namespace `checkout` can only point at Services in `checkout`. A Gateway in `platform` can only use certificate Secrets in `platform`. To cross a namespace line, the **owner of the target namespace** creates a **ReferenceGrant**.
+
+It says, for example, "routes from namespace X may use Services here" or "Gateways from `platform` may read this Secret". The grant lives in the target's namespace, so the owner of the thing gives the permission.
+
+Gateway API v1.5 lists ReferenceGrant among the features moved to the Standard channel. Check which API version your installed CRDs serve.
 
 #### ListenerSet: shared Gateway, team-owned host names
 
-Before v1.5, every new host name or certificate needed an edit to the shared Gateway. So teams had to wait for the platform team again. **ListenerSet** moved to the Standard channel in **Gateway API v1.5**. It lets a team define extra listeners, with its own host name and certificate, in its own namespace. It attaches them to a shared Gateway that allows it. The Gateway owner still decides whether ListenerSets may attach, and from which namespaces.
+Before v1.5, every new host name or certificate needed an edit to the shared Gateway. So teams had to wait for the platform team again. **ListenerSet** moved to the Standard channel in **Gateway API v1.5**.
+
+It lets a team define extra listeners, with its own host name and certificate, in its own namespace. It attaches them to a shared Gateway that allows it. The Gateway owner still decides whether ListenerSets may attach, and from which namespaces.
 
 For CloudCart, the loyalty team can add `rewards.cloudcart.example` with its own cert-manager certificate and no platform ticket. The platform team still owns the port, the class and the policy.
 
@@ -594,7 +606,9 @@ You attach an Azure WAF policy to a Gateway, a listener or a route. You use a `W
 - **The edge WAF on DRS 2.2**, with bot protection and rate limits, tuned once at the edge.
 - **One host name** that can later switch between regions when one fails.
 
-Microsoft documents Front Door to AGC as its standard design for a fully managed edge. Azure runs both steps, and nothing proxies on your nodes. The traps are the same for any origin (the server behind Front Door). The Azure Infrastructure track covers them in [chaining Front Door to Application Gateway](#az-load-balancing/h-chaining-when-front-door-to-application-gateway-is-right-and-when-it-s-waste): two WAFs that nobody tunes, and an origin that attackers reach directly, around the edge WAF.
+Microsoft documents Front Door to AGC as its standard design for a fully managed edge. Azure runs both steps, and nothing proxies on your nodes. The traps are the same for any origin (the server behind Front Door).
+
+The Azure Infrastructure track covers them in [chaining Front Door to Application Gateway](#az-load-balancing/h-chaining-when-front-door-to-application-gateway-is-right-and-when-it-s-waste): two WAFs that nobody tunes, and an origin that attackers reach directly, around the edge WAF.
 
 CloudCart puts Front Door in front of its **app routing Istio** public Gateway. It keeps AGC for the partner API. These rules apply to either origin:
 
@@ -765,7 +779,9 @@ cert-manager is not the only answer. Some certificates belong in **Key Vault** (
 - **Certificates shared with Azure services**, such as the same host name on Front Door, which can use Key Vault certificates directly.
 - **One central list**: the security team wants all certificates with expiry dates, and Event Grid events when expiry is near.
 
-To use a Key Vault certificate on a Gateway listener, copy it into a `kubernetes.io/tls` Secret with the **Secrets Store CSI driver**. Fetch the certificate as a secret object, so you get the key and the chain. [Chapter 6](#k8s-secrets-config) covers this. The add-on's Key Vault support differs between modes, so check the current app routing docs for Gateway API mode.
+To use a Key Vault certificate on a Gateway listener, copy it into a `kubernetes.io/tls` Secret with the **Secrets Store CSI driver**. Fetch the certificate as a secret object, so you get the key and the chain.
+
+[Chapter 6](#k8s-secrets-config) covers this. The add-on's Key Vault support differs between modes, so check the current app routing docs for Gateway API mode.
 
 CloudCart's rules are:
 
@@ -909,7 +925,9 @@ Azure Container Apps (ACA) gives every app a **built-in ingress, based on Envoy*
 
 ACA hides exactly the two things that hurt CloudCart in month 4: **patching the proxy and renewing the certificate**. On ACA, both are Azure's job. It is like a hotel where you never staff the front desk.
 
-What you lose is the routing model. One host name in front of thirty services, split by path, is easy with Gateway API and hard on ACA. Malini's loyalty team has three apps on one sub-domain, so they note this for the debate in [Chapter 11](#k8s-aks-vs-aca). The comparison of the services is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36 of the Services interview bank](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
+What you lose is the routing model. One host name in front of thirty services, split by path, is easy with Gateway API and hard on ACA. Malini's loyalty team has three apps on one sub-domain, so they note this for the debate in [Chapter 11](#k8s-aks-vs-aca).
+
+The comparison of the services is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36 of the Services interview bank](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
 > **Mini-challenge:** the loyalty team wants three separate container apps on ACA to serve `rewards.cloudcart.example/points`, `/offers` and `/history`. What do they need in front, and what do they not need to think about?
 >

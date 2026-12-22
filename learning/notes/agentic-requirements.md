@@ -241,7 +241,9 @@ $5,000: $2,500 just before the daily reset and $2,500 just after it. A rolling w
 
 **Spec-driven development** means you write down what "done" looks like **before** anyone (human or agent) writes the code. You write it so exactly that a machine can check it. The spec is not a document you write later. It is the starting input.
 
-Think about building a house. "Build me a nice house with three bedrooms" gets you a house, but probably not the one you imagined. Architects use drawings, a materials list and an inspector's checklist. The builder can then work fast and alone, because the drawings answer the questions. An agent is a very fast builder. The spec is its drawings.
+Think about building a house. "Build me a nice house with three bedrooms" gets you a house, but probably not the one you imagined. Architects use drawings, a materials list and an inspector's checklist.
+
+The builder can then work fast and alone, because the drawings answer the questions. An agent is a very fast builder. The spec is its drawings.
 
 The example is not perfect. A builder who finds an impossible drawing calls the architect. An agent, by default, picks the most likely meaning and keeps building. So the spec must also say when to stop and ask. That is why the `/spec` workflow ends with a clear "Stop".
 
@@ -713,7 +715,11 @@ Notice three details:
 
 <details><summary>Answer</summary>
 
-The deny rule no longer matches, so the call would go to a permission prompt. But the PreToolUse hook runs first. Its matcher covers every `mcp__ado__` tool, and the data contains `System.State`. So it returns `deny` with a reason. The human never sees the prompt. Afterwards, add the new name to the deny list. Also add a CI check that compares the rules with the `/mcp` output.
+The deny rule no longer matches, so the call would go to a permission prompt. But the PreToolUse hook runs first. Its matcher covers every `mcp__ado__` tool, and the data contains `System.State`.
+
+So it returns `deny` with a reason. The human never sees the prompt. Afterwards, add the new name to the deny list.
+
+Also add a CI check that compares the rules with the `/mcp` output.
 
 </details>
 
@@ -876,7 +882,9 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-(a) Full spec. It moves money to another company, so being wrong costs a lot, even at a six-person startup. (b) No spec, or three Gherkin lines if the label is tested. Check that nothing (such as a screen reader label or a test) depends on the old text. (c) No spec. It is an experiment, if it really is thrown away.
+(a) Full spec. It moves money to another company, so being wrong costs a lot, even at a six-person startup. (b) No spec, or three Gherkin lines if the label is tested. Check that nothing (such as a screen reader label or a test) depends on the old text. (c) No spec.
+
+It is an experiment, if it really is thrown away.
 
 </details>
 

@@ -112,11 +112,15 @@ flowchart LR
 
 ### Week 3, Tuesday 22:41: the cap
 
-With sampling off, ingestion (data sent in) into `law-pulsepay-prod` was **4.6 times** the week-1 level (illustrative). Months earlier, **Aparna Deo**, PulsePay's FinOps (cloud cost) analyst, had set a **daily cap** (limit) on the workspace to stop surprise bills. A daily cap does exactly what it says. When the day's ingestion reaches it, the workspace stops accepting billable data until the cap resets.
+With sampling off, ingestion (data sent in) into `law-pulsepay-prod` was **4.6 times** the week-1 level (illustrative). Months earlier, **Aparna Deo**, PulsePay's FinOps (cloud cost) analyst, had set a **daily cap** (limit) on the workspace to stop surprise bills.
+
+A daily cap does exactly what it says. When the day's ingestion reaches it, the workspace stops accepting billable data until the cap resets.
 
 At 22:41 on Tuesday, the cap was reached. From that moment, Application Insights received nothing.
 
-**Do the numbers agree? (illustrative check).** Suppose Aparna's cap was about 1.5 times a normal day's ingestion, and it reset at 15:00. At 4.6 times the normal rate, with traffic spread evenly, the day's allowance lasts 1.5 ÷ 4.6 × 24 ≈ 7.8 hours, so until about 22:50. Real traffic is higher in the evening than at night, so the cap was reached a little earlier, at 22:41. A limit sized for a normal day ran out before midnight on an unusual day, and stayed closed until 15:00 the next day.
+**Do the numbers agree? (illustrative check).** Suppose Aparna's cap was about 1.5 times a normal day's ingestion, and it reset at 15:00. At 4.6 times the normal rate, with traffic spread evenly, the day's allowance lasts 1.5 ÷ 4.6 × 24 ≈ 7.8 hours, so until about 22:50.
+
+Real traffic is higher in the evening than at night, so the cap was reached a little earlier, at 22:41. A limit sized for a normal day ran out before midnight on an unusual day, and stayed closed until 15:00 the next day.
 
 ### Wednesday 03:06: the page with no data
 
@@ -141,7 +145,9 @@ timeline
 
 *When PulsePay was paying the most for traces, it had none.*
 
-Anjali opened Application Insights: nothing after 22:41. She found the Jaeger server, which had data for `payments-svc`, but its trace IDs matched nothing anywhere else. At 03:58 the acquirer's own status page confirmed a slow, failing route; at 04:20 it recovered by itself. PulsePay could not say how many merchants had been affected, because the data that would have told them had been stopped by the cap.
+Anjali opened Application Insights: nothing after 22:41. She found the Jaeger server, which had data for `payments-svc`, but its trace IDs matched nothing anywhere else. At 03:58 the acquirer's own status page confirmed a slow, failing route; at 04:20 it recovered by itself.
+
+PulsePay could not say how many merchants had been affected, because the data that would have told them had been stopped by the cap.
 
 At 09:30, Aparna sent **Sharad Gharpure** one chart: ingestion by week, with week 3 far higher than the rest. Sharad forwarded it to you with one line: "We're paying four times more to see less."
 
@@ -295,7 +301,9 @@ The Collector can add more with the **k8sattributes** processor. It looks up the
 
 **In plain English:** a resource is the sender's address on every piece of telemetry: which service, which version, which pod, which environment. Without it, you know *what* happened but not *where*.
 
-**An everyday comparison:** a parcel with no sender's address still arrives. But if it is damaged, nobody can tell which depot sent it. The comparison is not perfect: the sender writes an address once. Resources are put together from three sources (code, environment, detectors). When two of them disagree, the set order of priority decides which wins.
+**An everyday comparison:** a parcel with no sender's address still arrives. But if it is damaged, nobody can tell which depot sent it. The comparison is not perfect: the sender writes an address once.
+
+Resources are put together from three sources (code, environment, detectors). When two of them disagree, the set order of priority decides which wins.
 
 **Worked example.** In week 2, `notification-worker` had no `service.name`. Its spans arrived as `unknown_service:dotnet`, together with two other services with the same problem. Query 1 in [Chapter 7](#sre-kql) would have shown one big "unknown" row that mixed the failures of three services. One environment variable per deployment fixed it.
 
@@ -355,7 +363,9 @@ The details worth knowing:
 
 **In plain English:** propagation is how a trace's identity travels with a request. The caller writes a small header. The receiver reads it and continues the same trace instead of starting a new one.
 
-**An everyday comparison:** a hospital wristband. Every department scans it, so the patient's record stays one record as they move from emergency to X-ray to the ward. The comparison is not perfect: a wristband is fixed to the patient. A trace context is in a header. Any proxy, queue or hand-written client that does not copy it breaks the link, and nobody notices.
+**An everyday comparison:** a hospital wristband. Every department scans it, so the patient's record stays one record as they move from emergency to X-ray to the ward. The comparison is not perfect: a wristband is fixed to the patient.
+
+A trace context is in a header. Any proxy, queue or hand-written client that does not copy it breaks the link, and nobody notices.
 
 > **Boundary check:** propagation carries identity, and also a decision that you cannot change later. The sampled flag set by the first service controls every later service that uses a parent-based sampler. If anything earlier uses head sampling, your tail sampler only ever sees the traces it was allowed to see.
 
@@ -403,7 +413,9 @@ The rules you wrote into PulsePay's standard:
 
 **In plain English:** baggage is a second header for your own small notes, which every later service can read. It is handy, and dangerous, because the notes go everywhere the request goes.
 
-**An everyday comparison:** writing on the outside of an envelope. Every sorting office, every driver and the neighbour can read it. That is fine for "fragile", not for a bank PIN. The comparison is not perfect: an envelope reaches one person. Baggage is copied to *every* outgoing call, so one note spreads to dozens of services and partners.
+**An everyday comparison:** writing on the outside of an envelope. Every sorting office, every driver and the neighbour can read it. That is fine for "fragile", not for a bank PIN.
+
+The comparison is not perfect: an envelope reaches one person. Baggage is copied to *every* outgoing call, so one note spreads to dozens of services and partners.
 
 > **Boundary check:** baggage is for small, non-sensitive labels with a limited set of values, which change behaviour or grouping. It is not a messaging system or a security token. Do not put anything in it that you would not like to see in a partner's request logs.
 
@@ -474,7 +486,9 @@ PulsePay adds a short **attribute register** (a list) in the platform repository
 
 **An everyday comparison:** road signs. A red eight-sided sign means stop in almost every country, so a driver does not need a phrase book at each border. The comparison is not perfect: road signs rarely change. Conventions do, and the HTTP renaming shows that a move can double your attributes for a while.
 
-**Worked example: the cost of `http/dup`.** During the move, each HTTP span carried both `http.status_code` and `http.response.status_code`, plus the old and new method names. On a span with about 20 attributes, that is about four extra. So HTTP spans had around 20% more attribute data for the weeks the option was on (illustrative). PulsePay put a removal date on the ticket before turning it on.
+**Worked example: the cost of `http/dup`.** During the move, each HTTP span carried both `http.status_code` and `http.response.status_code`, plus the old and new method names. On a span with about 20 attributes, that is about four extra.
+
+So HTTP spans had around 20% more attribute data for the weeks the option was on (illustrative). PulsePay put a removal date on the ticket before turning it on.
 
 > **Boundary check:** conventions give you names, not information you did not record. If a service never sets `http.route`, no convention can create it, and span names become something less useful.
 
@@ -622,7 +636,9 @@ quadrantChart
 
 **In plain English:** the Collector can run next to each app, on each server, or as a central service. Near the app is cheap and local. The central one is where the rules are. Most real systems use one of each.
 
-**An everyday comparison:** post boxes on every street and a central sorting office. You do not send every letter to the sorting office by courier; you put it in the nearest box. The comparison is not perfect: post boxes need no setup. Every agent runs a config, so a hundred sidecars are a hundred things to upgrade.
+**An everyday comparison:** post boxes on every street and a central sorting office. You do not send every letter to the sorting office by courier; you put it in the nearest box. The comparison is not perfect: post boxes need no setup.
+
+Every agent runs a config, so a hundred sidecars are a hundred things to upgrade.
 
 **Worked example: sidecars against a DaemonSet (illustrative).** PulsePay's AKS clusters run about 120 application pods on 12 nodes.
 
@@ -650,7 +666,9 @@ The Services track compares the methods in [Sampling: you can't keep everything]
 
 It is cheap, because spans that are not sampled are never even recorded. But it is **blind**: it decides before anyone knows if the checkout will fail or take four seconds. At 1%, you also keep only 1% of your errors.
 
-**Tail sampling** happens in the Collector after the trace has finished. The SDK records and sends every span (`AlwaysOn`, or `ParentBased(AlwaysOn)`). The Collector holds the spans by trace ID for a `decision_wait` period. Then it checks rules against the **whole trace**: did any span have status ERROR? Did the trace take longer than 800 ms? It keeps or drops the whole trace.
+**Tail sampling** happens in the Collector after the trace has finished. The SDK records and sends every span (`AlwaysOn`, or `ParentBased(AlwaysOn)`). The Collector holds the spans by trace ID for a `decision_wait` period.
+
+Then it checks rules against the **whole trace**: did any span have status ERROR? Did the trace take longer than 800 ms? It keeps or drops the whole trace.
 
 How the tail sampler sees one trace:
 
@@ -678,9 +696,13 @@ Tail sampling has three strict requirements:
 
 **In plain English:** head sampling decides "keep or drop" when a request starts, without knowing how it ends. Tail sampling waits until the request has finished and then decides, so it can keep every failure.
 
-**An everyday comparison:** an examiner who keeps some exam papers to check the marking. Head sampling picks every hundredth paper before marking. Tail sampling marks them all first, then keeps every fail, every close result and one in a hundred of the rest. The comparison is not perfect: for examiners, marking is the expensive part. For telemetry, *recording* is cheap and *storing* is expensive, so waiting before deciding is worth it.
+**An everyday comparison:** an examiner who keeps some exam papers to check the marking. Head sampling picks every hundredth paper before marking. Tail sampling marks them all first, then keeps every fail, every close result and one in a hundred of the rest.
 
-**Worked example: what 1% head sampling would have kept.** On a normal day PulsePay has 120,000 error traces. Head sampling at 1% keeps about 1,200 of them, chosen at random, before anyone knows they are errors. Tail sampling keeps all 120,000. For a rare failure (one merchant, one card route), 1% head sampling may keep none at all.
+The comparison is not perfect: for examiners, marking is the expensive part. For telemetry, *recording* is cheap and *storing* is expensive, so waiting before deciding is worth it.
+
+**Worked example: what 1% head sampling would have kept.** On a normal day PulsePay has 120,000 error traces. Head sampling at 1% keeps about 1,200 of them, chosen at random, before anyone knows they are errors.
+
+Tail sampling keeps all 120,000. For a rare failure (one merchant, one card route), 1% head sampling may keep none at all.
 
 > **Boundary check:** tail sampling can only judge what is in the trace when the wait ends. A trace that is still running, a span that arrives late, or a failure in a later background step looks "healthy" at decision time, and is mostly dropped.
 
@@ -700,7 +722,9 @@ Tail sampling has three strict requirements:
 
 ### The load-balancing exporter: tail sampling at scale
 
-The **load-balancing exporter** solves the first requirement. It runs in **tier 1** of the gateway. It uses each span's trace ID to choose one of the **tier 2** sampler copies (with consistent hashing, a method where few IDs move when copies change). So every span of a trace goes to the same sampler, whichever agent or app sent it. It finds the tier 2 copies through a **resolver**: a fixed list, DNS for a headless Service, or the Kubernetes API.
+The **load-balancing exporter** solves the first requirement. It runs in **tier 1** of the gateway. It uses each span's trace ID to choose one of the **tier 2** sampler copies (with consistent hashing, a method where few IDs move when copies change).
+
+So every span of a trace goes to the same sampler, whichever agent or app sent it. It finds the tier 2 copies through a **resolver**: a fixed list, DNS for a headless Service, or the Kubernetes API.
 
 ```mermaid
 sequenceDiagram
@@ -729,7 +753,9 @@ Two practical details often cause problems:
 
 **An everyday comparison:** sorting post by postcode, so every letter for one house goes to the same postal worker. The comparison is not perfect: postcodes do not move. When you add a sampler, some trace IDs move to a new owner, and traces in progress at that moment can be split.
 
-**Worked example: scaling tier 2 from 4 to 5 copies (illustrative).** Consistent hashing moves about a fifth of the ring to the new copy. At 1,200 traces a second with a 10-second wait, about 12,000 traces are in progress, so around 2,400 may be split during the change. Most are healthy and would be dropped anyway. The risk is the few errors among them. Scale at a quiet hour, one copy at a time.
+**Worked example: scaling tier 2 from 4 to 5 copies (illustrative).** Consistent hashing moves about a fifth of the ring to the new copy. At 1,200 traces a second with a 10-second wait, about 12,000 traces are in progress, so around 2,400 may be split during the change.
+
+Most are healthy and would be dropped anyway. The risk is the few errors among them. Scale at a quiet hour, one copy at a time.
 
 > **Boundary check:** the router balances by the number of traces, not their size. A merchant with 400-rule fraud checks makes bigger traces, and the samplers that get them work harder. Watch memory for each copy, not only the average.
 
@@ -823,13 +849,19 @@ PulsePay fixes it in two ways:
 1. **SDK metrics.** The HTTP server and client instrumentation sends duration histograms with the semantic-convention names. They are never sampled. Every RED panel and SLO uses them.
 2. **The spanmetrics connector in tier 1.** It creates call counts and duration histograms for each service, span name and status from **every** span before sampling, with exemplars (sample trace IDs) pointing to traces. It helps services whose SDK metrics are weak. It also means the exemplar on a slow bucket usually points to a trace that tier 2 kept, because slow traces are always kept.
 
-When you sample in the SDK instead, the Azure Monitor exporters record the sample rate, so Application Insights can scale the counts back up (the `ItemCount` column). Tail sampling in your own Collector does not do that for you. So check the current docs for how your exporter handles sampling weights before you trust counts in Application Insights.
+When you sample in the SDK instead, the Azure Monitor exporters record the sample rate, so Application Insights can scale the counts back up (the `ItemCount` column). Tail sampling in your own Collector does not do that for you.
+
+So check the current docs for how your exporter handles sampling weights before you trust counts in Application Insights.
 
 **In plain English:** count things before you throw any away. Traffic, error rates and speed percentiles come from metrics recorded on every request. Kept traces are for investigating, not counting.
 
-**An everyday comparison:** a stadium counts fans with the entry gates, not by counting faces in the photographer's best pictures. The pictures are chosen because they are interesting; the gate counts everyone. The comparison is not perfect: entry gates are free. Metrics cost money for each series, so the values you count by must stay limited.
+**An everyday comparison:** a stadium counts fans with the entry gates, not by counting faces in the photographer's best pictures. The pictures are chosen because they are interesting; the gate counts everyone. The comparison is not perfect: entry gates are free.
 
-**Worked example: the 12% that was not real.** On a normal day, kept data holds 120,000 error traces out of 994,000: about 12%. The real error rate is 0.3%. A dashboard built on `count()` of kept `AppRequests` would show a SEV1 (most serious incident) every day. The same panel built on the `spanmetrics` counts shows 0.3%.
+Metrics cost money for each series, so the values you count by must stay limited.
+
+**Worked example: the 12% that was not real.** On a normal day, kept data holds 120,000 error traces out of 994,000: about 12%. The real error rate is 0.3%. A dashboard built on `count()` of kept `AppRequests` would show a SEV1 (most serious incident) every day.
+
+The same panel built on the `spanmetrics` counts shows 0.3%.
 
 > **Boundary check:** `spanmetrics` is only exact if tier 1 sees every span. If any service uses head sampling, its unsampled spans never reach tier 1, and that service's counts are too low. SDK metrics, recorded before any sampling decision, are the safer source for SLOs.
 
@@ -1006,7 +1038,9 @@ service:
       exporters: [otlp/gateway]
 ```
 
-**Role 2: gateway tier 1** (a Deployment that keeps no data, scaled on CPU). It calculates span metrics from every span, sends spans to the samplers by trace ID, cleans logs and sends them on, and offers metrics for managed Prometheus to read. A second Service of type internal LoadBalancer opens port 4318 to the Container Apps environment over the VNet.
+**Role 2: gateway tier 1** (a Deployment that keeps no data, scaled on CPU). It calculates span metrics from every span, sends spans to the samplers by trace ID, cleans logs and sends them on, and offers metrics for managed Prometheus to read.
+
+A second Service of type internal LoadBalancer opens port 4318 to the Container Apps environment over the VNet.
 
 ```yaml
 # otel-gateway: tier 1
@@ -1588,7 +1622,9 @@ Practise these answers aloud. Interviewers often ask why the API and SDK are sep
 
 **Q1. What's the difference between the OpenTelemetry API and the SDK, and why does it matter?**
 
-The API is a set of interfaces whose default does nothing: start a span, record a measurement, read or write context. The SDK is the working code behind it: samplers, processors, views, exporters, resources. Libraries depend only on the API. So their instrumentation is free unless the application installs an SDK, and it never clashes with the application's choice of back end. The application owner installs and sets up one SDK at start-up. In .NET the API is mostly the runtime's own `ActivitySource` and `Meter`, which is why OTel .NET looks like normal .NET diagnostics.
+The API is a set of interfaces whose default does nothing: start a span, record a measurement, read or write context. The SDK is the working code behind it: samplers, processors, views, exporters, resources. Libraries depend only on the API.
+
+So their instrumentation is free unless the application installs an SDK, and it never clashes with the application's choice of back end. The application owner installs and sets up one SDK at start-up. In .NET the API is mostly the runtime's own `ActivitySource` and `Meter`, which is why OTel .NET looks like normal .NET diagnostics.
 
 **Q2. Walk me through a `traceparent` header and what happens at each hop.**
 
@@ -1602,7 +1638,9 @@ Bit 0 of the flags means "sampled", and a parent-based sampler follows it. `trac
 
 **Q3. Head or tail sampling? Design PulsePay's policy.**
 
-Head sampling decides at the start with a probability, so it is cheap but blind; at 1% I would also lose 99% of errors. For a payments API, I would tail-sample in the Collector: keep 100% of traces with an error, 100% over the 800 ms p99 SLO, and 1% of the rest. With 40 million traces a day at 0.3% errors and 1.2% slow, that keeps about 994,000 traces, 2.5% of traces and about 3% of spans.
+Head sampling decides at the start with a probability, so it is cheap but blind; at 1% I would also lose 99% of errors. For a payments API, I would tail-sample in the Collector: keep 100% of traces with an error, 100% over the 800 ms p99 SLO, and 1% of the rest.
+
+With 40 million traces a day at 0.3% errors and 1.2% slow, that keeps about 994,000 traces, 2.5% of traces and about 3% of spans.
 
 It needs:
 
@@ -1620,7 +1658,9 @@ On Container Apps there are no DaemonSets. So I would use the environment's mana
 
 **Q5. The Microsoft OpenTelemetry Distro or the Azure Monitor Distro?**
 
-Microsoft now guides new .NET, Node.js and Python apps to the Microsoft OpenTelemetry Distro, which can send to Azure Monitor or any OTLP address. I would check its GA status in the current docs before I depend on it for a regulated system. Existing Azure Monitor Distro users do not need to change, and Java stays on the Azure Monitor Distro's agent. Classic .NET apps with a lot of `TelemetryClient` code can move to the Application Insights .NET SDK 3.x, which is built on OpenTelemetry, but never together with a distro.
+Microsoft now guides new .NET, Node.js and Python apps to the Microsoft OpenTelemetry Distro, which can send to Azure Monitor or any OTLP address. I would check its GA status in the current docs before I depend on it for a regulated system.
+
+Existing Azure Monitor Distro users do not need to change, and Java stays on the Azure Monitor Distro's agent. Classic .NET apps with a lot of `TelemetryClient` code can move to the Application Insights .NET SDK 3.x, which is built on OpenTelemetry, but never together with a distro.
 
 Whatever the SDK, I would send OTLP to a Collector, so sampling and cleaning are central. I would also look at direct OTLP ingestion into Azure Monitor, which is now GA.
 

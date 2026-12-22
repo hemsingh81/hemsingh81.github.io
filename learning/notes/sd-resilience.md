@@ -401,7 +401,9 @@ Real traffic is rarely this uneven, so in practice the error is small. Where it 
 
 ### Distributed rate limiting with Redis
 
-One API server (instance) can keep a token bucket in memory. PulseStream runs **hundreds** of instances. Suppose each one has its own bucket with a limit of 100 per minute. A caller whose requests go to 300 instances gets 30,000 per minute. So you need **shared state** (one count that all servers use). The usual place for it is **Redis**.
+One API server (instance) can keep a token bucket in memory. PulseStream runs **hundreds** of instances. Suppose each one has its own bucket with a limit of 100 per minute.
+
+A caller whose requests go to 300 instances gets 30,000 per minute. So you need **shared state** (one count that all servers use). The usual place for it is **Redis**.
 
 **The everyday comparison:** a festival with 300 entry gates. If each gate counts alone, nobody knows when the ground is full. So every gate reports to one central counter. Redis is that counter. Now every request goes through it.
 
@@ -840,7 +842,9 @@ Never. The window never reaches 50 calls, so every call waits for its full timeo
 
 ### Bulkheads: isolate the blast radius
 
-The "blast radius" is how much gets damaged when something fails. Ships are split into closed rooms that keep water out (**bulkheads**). So one hole does not sink the whole ship. In software, a bulkhead gives each dependency or type of work its **own limited pool of resources**. So one slow dependency can use up only **its own** pool.
+The "blast radius" is how much gets damaged when something fails. Ships are split into closed rooms that keep water out (**bulkheads**). So one hole does not sink the whole ship.
+
+In software, a bulkhead gives each dependency or type of work its **own limited pool of resources**. So one slow dependency can use up only **its own** pool.
 
 In the crisis, checkout and feed shared one HTTP connection pool and one thread pool. The slow PaySetu calls filled the shared pool, so the feed failed too.
 
@@ -1055,7 +1059,9 @@ Result in the next Drop: PaySetu became slow again. The breaker opened for 30 se
 
 <details><summary>Answer</summary>
 
-Lines 5 and 8 together: retry at one layer with a budget, and stop the app from retrying. That cuts the worst case from 48 calls per tap to about 1.2. Those 48 calls are what broke PaySetu. Line 4 (Checkout in its own app) is a strong second choice: it alone keeps the feed up.
+Lines 5 and 8 together: retry at one layer with a budget, and stop the app from retrying. That cuts the worst case from 48 calls per tap to about 1.2. Those 48 calls are what broke PaySetu.
+
+Line 4 (Checkout in its own app) is a strong second choice: it alone keeps the feed up.
 
 </details>
 

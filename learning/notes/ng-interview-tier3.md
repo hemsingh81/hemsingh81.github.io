@@ -18,9 +18,13 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is the hardest part of the Angular interview bank: **Q41–Q58**. [Tier 1](#ng-interview-tier1) checked that you know the framework. [Tier 2](#ng-interview-tier2) checked that you can use signals, RxJS, forms and performance tools under pressure. Tier 3 asks a different question: **can a company trust you with all of its frontend?** That means nine teams, two apps, ten locales (language and country settings), a Black Friday peak, and a new Angular major every year that nobody may skip.
+This is the hardest part of the Angular interview bank: **Q41–Q58**. [Tier 1](#ng-interview-tier1) checked that you know the framework. [Tier 2](#ng-interview-tier2) checked that you can use signals, RxJS, forms and performance tools under pressure.
 
-Every answer is set in QuickCart's year 4. QuickCart Storefront is public, server-rendered and used mostly on phones. QuickCart Admin is internal, with big tables, big forms and live dashboards. Behind both is an ASP.NET Core BFF (a backend for the frontend) on Azure. The customers are in the EU, the US and APAC. If you have not met the people yet, start with [the QuickCart frontend story](#ng-story).
+Tier 3 asks a different question: **can a company trust you with all of its frontend?** That means nine teams, two apps, ten locales (language and country settings), a Black Friday peak, and a new Angular major every year that nobody may skip.
+
+Every answer is set in QuickCart's year 4. QuickCart Storefront is public, server-rendered and used mostly on phones. QuickCart Admin is internal, with big tables, big forms and live dashboards.
+
+Behind both is an ASP.NET Core BFF (a backend for the frontend) on Azure. The customers are in the EU, the US and APAC. If you have not met the people yet, start with [the QuickCart frontend story](#ng-story).
 
 ## How principal-level answers differ
 
@@ -110,7 +114,9 @@ flowchart LR
   T --> S
 ```
 
-**What exactly changed in v22.** A component that does not set a strategy is now OnPush. The old "check always" behaviour still exists, but you must choose it with `ChangeDetectionStrategy.Eager`. `ng update` adds `Eager` to existing components, so behaviour does not change. Compiled third-party code is not changed. So a library component that silently relied on the old default can stop updating. This is exactly what happened to CarouselKit on Black Friday year 3 ([Chapter 11](#ng-change-detection)).
+**What exactly changed in v22.** A component that does not set a strategy is now OnPush. The old "check always" behaviour still exists, but you must choose it with `ChangeDetectionStrategy.Eager`. `ng update` adds `Eager` to existing components, so behaviour does not change.
+
+Compiled third-party code is not changed. So a library component that silently relied on the old default can stop updating. This is exactly what happened to CarouselKit on Black Friday year 3 ([Chapter 11](#ng-change-detection)).
 
 **Introducing it with nine teams.** This is a people problem that looks like a technical one:
 
@@ -146,7 +152,11 @@ export class StockBadge {
 
 **Follow-up:** *A team says "OnPush broke our list: we push an item into the array input and nothing renders." What do you tell them?*
 
-**Answer:** OnPush compares input references (is it the same object?). `items.push(x)` keeps the same array, so Angular correctly sees "no change". Fix the data flow, not the strategy. Make a new array (`[...items, x]`), or keep the list in a signal and update it with a new array. Warn them about the same bug in another form: `items.update(a => { a.push(x); return a; })` returns the same reference. A signal's default equality check (`Object.is`) also says "not changed". `markForCheck()` would hide the problem here, but the next `computed` would still be wrong.
+**Answer:** OnPush compares input references (is it the same object?). `items.push(x)` keeps the same array, so Angular correctly sees "no change". Fix the data flow, not the strategy.
+
+Make a new array (`[...items, x]`), or keep the list in a signal and update it with a new array. Warn them about the same bug in another form: `items.update(a => { a.push(x); return a; })` returns the same reference.
+
+A signal's default equality check (`Object.is`) also says "not changed". `markForCheck()` would hide the problem here, but the next `computed` would still be wrong.
 
 **Follow-up:** *CarouselKit is compiled, unmaintained, and stops updating under the new default. Black Friday is in three weeks.*
 
@@ -238,7 +248,9 @@ The problems you will really see:
 
 **Follow-up:** *Why not load zone.js conditionally at runtime behind a feature flag, so rollback is instant?*
 
-**Answer:** Because of async/await. Zone.js cannot follow native `async`/`await`. So the Angular CLI rewrites async/await into older code only when zone.js is in the polyfills. If you remove zone.js from the build and load it at runtime, the "zone mode" you roll back to misses every update after an `await`, without any error. Your rollback would be a different app with hidden bugs.
+**Answer:** Because of async/await. Zone.js cannot follow native `async`/`await`. So the Angular CLI rewrites async/await into older code only when zone.js is in the polyfills.
+
+If you remove zone.js from the build and load it at runtime, the "zone mode" you roll back to misses every update after an `await`, without any error. Your rollback would be a different app with hidden bugs.
 
 There are two honest options:
 
@@ -302,7 +314,9 @@ Step by step, when Yash's "add to cart" handler calls `items.set(newItems)`:
 
 A push system that acts at once, such as `combineLatest`, could briefly send 64.99 (new subtotal plus old shipping) before it settles on 60. That is a **glitch**. On screen it is only cosmetic. If it starts an API call, it is a bug.
 
-**Lazy and "live".** A `computed` that nobody reads never runs, so a heavy calculation on a hidden admin tab costs nothing. In simple terms, Angular only connects *live* consumers (templates and effects) to the producers' message lists. A `computed` read from normal code only checks versions when it is read. That is why a forgotten `computed` does not leak memory as a forgotten subscription does ([Chapter 5](#ng-signals)).
+**Lazy and "live".** A `computed` that nobody reads never runs, so a heavy calculation on a hidden admin tab costs nothing. In simple terms, Angular only connects *live* consumers (templates and effects) to the producers' message lists.
+
+A `computed` read from normal code only checks versions when it is read. That is why a forgotten `computed` does not leak memory as a forgotten subscription does ([Chapter 5](#ng-signals)).
 
 **Where signals still bite:**
 
@@ -335,7 +349,11 @@ Add CDK virtual scrolling, so only the about 30 visible rows are drawn. Then mea
 
 **Follow-up:** *If the graph is glitch-free, can an effect that calls an API still misbehave?*
 
-**Answer:** Yes. Glitch-free is about values read directly in one pass. The effect itself runs later, and async work is not cancelled automatically. Two quick writes cause two effect runs and two requests, and the answers can arrive in the wrong order. This is the "head" versus "headphones" race from [Chapter 6](#ng-rxjs). Use `resource` or `httpResource`, which cancel the old request with the `abortSignal`, or RxJS `switchMap`. For changes to data, do not use an effect at all. Call a method on a clear user action.
+**Answer:** Yes. Glitch-free is about values read directly in one pass. The effect itself runs later, and async work is not cancelled automatically.
+
+Two quick writes cause two effect runs and two requests, and the answers can arrive in the wrong order. This is the "head" versus "headphones" race from [Chapter 6](#ng-rxjs). Use `resource` or `httpResource`, which cancel the old request with the `abortSignal`, or RxJS `switchMap`.
+
+For changes to data, do not use an effect at all. Call a method on a clear user action.
 
 ---
 
@@ -419,11 +437,15 @@ What happens inside:
 
 **Follow-up:** *The Black Friday countdown makes SSR requests take 10+ seconds. Why?*
 
-**Answer:** If the Storefront still runs Zone.js, a `setInterval` started during server rendering is a task that never ends. So the app never becomes stable, and the server waits until it gives up. Zoneless removes this kind of bug, because stability follows `PendingTasks`, not zone tasks. In both cases, do not start timers on the server. Send the end time as data, and start counting in `afterNextRender`, which never runs on the server.
+**Answer:** If the Storefront still runs Zone.js, a `setInterval` started during server rendering is a task that never ends. So the app never becomes stable, and the server waits until it gives up. Zoneless removes this kind of bug, because stability follows `PendingTasks`, not zone tasks.
+
+In both cases, do not start timers on the server. Send the end time as data, and start counting in `afterNextRender`, which never runs on the server.
 
 **Follow-up:** *Marketing wants an A/B testing tool that rewrites the product title in the browser. What do you say?*
 
-**Answer:** Rewriting the DOM before hydration causes mismatches, flicker and layout jumps. Offer server-side experiments instead. The BFF or edge gives the user a variant cookie, SSR renders that variant, and the variant becomes part of the cache key. Warn about too many cache copies: two variants times ten locales is twenty cache entries per page. So keep experiments few and short.
+**Answer:** Rewriting the DOM before hydration causes mismatches, flicker and layout jumps. Offer server-side experiments instead. The BFF or edge gives the user a variant cookie, SSR renders that variant, and the variant becomes part of the cache key.
+
+Warn about too many cache copies: two variants times ten locales is twenty cache entries per page. So keep experiments few and short.
 
 ---
 
@@ -509,11 +531,15 @@ If the SSR tier is full, send the client-rendered frame instead of a 5xx error. 
 
 **Follow-up:** *A shopper in Paris sees prices in pounds from a page cached for a London shopper. How did that happen?*
 
-**Answer:** The origin chose the market from a cookie or `Accept-Language`, but the cache key was only the path. So the first visitor's market was cached for everyone. Put the market and locale in the URL (`/fr-fr/p/...`), so the cache key is honest. Adding the header to the cache key also works, but it splits the cache into many copies. Then purge the affected paths. Add a test that fetches the same product from two markets and compares currencies.
+**Answer:** The origin chose the market from a cookie or `Accept-Language`, but the cache key was only the path. So the first visitor's market was cached for everyone. Put the market and locale in the URL (`/fr-fr/p/...`), so the cache key is honest.
+
+Adding the header to the cache key also works, but it splits the cache into many copies. Then purge the affected paths. Add a test that fetches the same product from two markets and compares currencies.
 
 **Follow-up:** *Your SSR pages carry a CSP nonce, and they're cached at the edge for 5 minutes. Problem?*
 
-**Answer:** Yes. A cached nonce (one-time code) is the same for every visitor for 5 minutes. It is then no longer a secret for each response, so it loses its purpose. For cacheable HTML, use a hash-based CSP (security policy) for the inline scripts (the CLI's `autoCsp` option can create hashes; check its status in your version), or move inline scripts into files. Keep nonces for personal routes that are not cached. See Q52.
+**Answer:** Yes. A cached nonce (one-time code) is the same for every visitor for 5 minutes. It is then no longer a secret for each response, so it loses its purpose.
+
+For cacheable HTML, use a hash-based CSP (security policy) for the inline scripts (the CLI's `autoCsp` option can create hashes; check its status in your version), or move inline scripts into files. Keep nonces for personal routes that are not cached. See Q52.
 
 ---
 
@@ -523,7 +549,9 @@ If the SSR tier is full, send the client-rendered frame instead of a 5xx error. 
 
 > **The idea:** Slow builds and team clashes are usually boundary and tool problems. Splitting releases is a separate choice with its own cost.
 
-**Short answer:** Almost always start with a well-organised monorepo. Slow builds, merge conflicts and teams breaking each other are tool and boundary problems. Nx solves them: enforced library boundaries, building only what changed, and a shared build cache. Add trunk-based development (small merges into one main branch) and feature flags, and every team can release daily.
+**Short answer:** Almost always start with a well-organised monorepo. Slow builds, merge conflicts and teams breaking each other are tool and boundary problems. Nx solves them: enforced library boundaries, building only what changed, and a shared build cache.
+
+Add trunk-based development (small merges into one main branch) and feature flags, and every team can release daily.
 
 Use micro-frontends (separately deployed app parts) only where you really need independent deployment across a team or technical border. Accept the runtime cost: shared libraries, different versions, duplicate code and harder end-to-end testing. Micro-frontends can also live inside the monorepo, so it is not only one or the other.
 
@@ -571,7 +599,9 @@ At QuickCart, the Storefront stays one app to deploy, because joining parts at r
 
 **Follow-up:** *Today a Catalog bug blocks the daily release. Isn't that exactly why we need micro-frontends?*
 
-**Answer:** First, the rule: no team may stop the release. A broken change is reverted on the main branch or switched off by its flag, and the release leaves on time. Second, measure. If this happens every week, the problem is test quality (Q53), not architecture. Micro-frontends would move the same bug into production at runtime, where it is harder to catch.
+**Answer:** First, the rule: no team may stop the release. A broken change is reverted on the main branch or switched off by its flag, and the release leaves on time. Second, measure.
+
+If this happens every week, the problem is test quality (Q53), not architecture. Micro-frontends would move the same bug into production at runtime, where it is harder to catch.
 
 **Follow-up:** *What can go wrong with remote caching?*
 
@@ -649,7 +679,9 @@ flowchart TB
 
 **Follow-up:** *The Orders remote shows a selection count of 0 while the shell shows 3. What happened?*
 
-**Answer:** Two copies of the state library loaded, each with its own root service. Either it was not shared, or a version difference made the import map give the remote a second copy. Check it in the network panel (the library downloads twice). Fix the sharing config. Add a protection: the library registers itself under a global key when it loads, and logs an error if it loads twice.
+**Answer:** Two copies of the state library loaded, each with its own root service. Either it was not shared, or a version difference made the import map give the remote a second copy. Check it in the network panel (the library downloads twice).
+
+Fix the sharing config. Add a protection: the library registers itself under a global key when it loads, and logs an error if it loads twice.
 
 **Follow-up:** *A remote team wants v23 the day it ships, before the shell.*
 
@@ -683,7 +715,9 @@ flowchart TB
 
 **Tokens in three levels.** Reference tokens (`blue-600`) feed meaning tokens (`--qc-color-action`), which feed component tokens (`--qc-button-bg`). Feature code may only use meaning tokens. A style lint rule bans raw colour codes outside the design system library. Brand themes, dark mode and high contrast are token changes, not copies of components.
 
-**Behaviour, not only looks.** The custom dropdown that failed the year-3 audit ([Chapter 13](#ng-a11y-i18n)) is rebuilt on an Angular Aria pattern. Listbox, combobox, tabs and menus are among the patterns; check the Angular Aria docs for the current list. Dialogs use the CDK `FocusTrap` (keeps focus inside). `LiveAnnouncer` reads cart updates aloud for screen readers. `FocusMonitor` controls the visible focus style.
+**Behaviour, not only looks.** The custom dropdown that failed the year-3 audit ([Chapter 13](#ng-a11y-i18n)) is rebuilt on an Angular Aria pattern. Listbox, combobox, tabs and menus are among the patterns; check the Angular Aria docs for the current list.
+
+Dialogs use the CDK `FocusTrap` (keeps focus inside). `LiveAnnouncer` reads cart updates aloud for screen readers. `FocusMonitor` controls the visible focus style.
 
 **Governance:**
 - **Definition of done** for every library component: keyboard map, ARIA notes, a component harness (test helper), an axe test (automatic accessibility test) and docs.
@@ -716,7 +750,9 @@ test('checkout has no WCAG A or AA violations', async ({ page }) => {
 
 **Follow-up:** *Axe is green, but a blind customer reports they can't finish checkout.*
 
-**Answer:** Axe cannot judge focus order, whether spoken messages make sense, or what happens when content redraws. A likely cause: applying a coupon redraws the summary and focus jumps to the top of the page. Repeat it with a screen reader and fix the focus handling. Then add a keyboard-only Playwright test that tabs through checkout and checks where focus goes. Treat it as a high-severity bug: it harms customers and, in the EU, is a legal risk.
+**Answer:** Axe cannot judge focus order, whether spoken messages make sense, or what happens when content redraws. A likely cause: applying a coupon redraws the summary and focus jumps to the top of the page.
+
+Repeat it with a screen reader and fix the focus handling. Then add a keyboard-only Playwright test that tabs through checkout and checks where focus goes. Treat it as a high-severity bug: it harms customers and, in the EU, is a legal risk.
 
 **Follow-up:** *How do you theme a white-label partner storefront without forking components?*
 
@@ -734,7 +770,9 @@ test('checkout has no WCAG A or AA violations', async ({ page }) => {
 - **Content** (product titles, descriptions) belongs to the catalog, changes daily and arrives from the API already translated.
 - **Formats** (dates, numbers, currency) come from locale data.
 
-For the Storefront, use build-time `@angular/localize`: one optimised bundle per locale, text put in directly with no lookup at runtime, missing translations found at build time, and the locale in the URL for search and caching. For Admin, where staff want to change language without a reload, a runtime library such as Transloco is reasonable. Currency comes from the **market** (country), never from the locale.
+For the Storefront, use build-time `@angular/localize`: one optimised bundle per locale, text put in directly with no lookup at runtime, missing translations found at build time, and the locale in the URL for search and caching.
+
+For Admin, where staff want to change language without a reload, a runtime library such as Transloco is reasonable. Currency comes from the **market** (country), never from the locale.
 
 **Full answer:**
 
@@ -746,7 +784,9 @@ For the Storefront, use build-time `@angular/localize`: one optimised bundle per
 | Safety | Missing translations fail the build | Missing keys show up at runtime |
 | Best fit at QuickCart | Storefront | Admin |
 
-In `angular.json`, the `i18n` block lists the source locale and one translation file per locale. The build options add `"localize": true` and `"i18nMissingTranslation": "error"`, so a launched locale can never ship with a missing text. The CLI compiles once and puts translations in per locale. All ten locales deploy together under one build id. Messages have fixed custom IDs, so fixing an English typo does not break ten translations:
+In `angular.json`, the `i18n` block lists the source locale and one translation file per locale. The build options add `"localize": true` and `"i18nMissingTranslation": "error"`, so a launched locale can never ship with a missing text.
+
+The CLI compiles once and puts translations in per locale. All ten locales deploy together under one build id. Messages have fixed custom IDs, so fixing an English typo does not break ten translations:
 
 ```html
 <!-- cart-summary.html -->
@@ -785,7 +825,9 @@ flowchart LR
 
 **Follow-up:** *A Japanese customer's order confirmation shows the delivery date a day off.*
 
-**Answer:** A time zone bug. The date was formatted in the server's time zone (UTC), or built from a "midnight" value that crosses the date line. Store exact moments in UTC, and format them in the market's time zone on purpose (`DatePipe` accepts a time zone argument). If server and browser format it differently, you will also get a hydration mismatch (Q44).
+**Answer:** A time zone bug. The date was formatted in the server's time zone (UTC), or built from a "midnight" value that crosses the date line. Store exact moments in UTC, and format them in the market's time zone on purpose (`DatePipe` accepts a time zone argument).
+
+If server and browser format it differently, you will also get a hydration mismatch (Q44).
 
 ---
 
@@ -849,7 +891,9 @@ export class CartStore {
 }
 ```
 
-**Rules across teams:** each domain's state lives in a `data-access` library that offers a small facade (simple front: read-only signals and methods). Nx boundaries stop other teams from importing its inside parts. Teams share data through the URL, the server or events, not by injecting another team's store everywhere. The cart is a platform store owned by Tarun's Checkout team.
+**Rules across teams:** each domain's state lives in a `data-access` library that offers a small facade (simple front: read-only signals and methods). Nx boundaries stop other teams from importing its inside parts. Teams share data through the URL, the server or events, not by injecting another team's store everywhere.
+
+The cart is a platform store owned by Tarun's Checkout team.
 
 **What great candidates add:**
 - Reloading after changes: `reload()` the resource, or an optimistic update (show first, confirm later) with rollback.
@@ -863,7 +907,9 @@ export class CartStore {
 
 **Follow-up:** *The badge shows 2, the cart page 3 and the mini-cart 1, but now across the shell and two remotes.*
 
-**Answer:** Usually two copies of `CartStore` (Q47). One shared singleton fixes this. Then all three views build from it with `computed`, every change replaces state with the server's cart, and other tabs stay in step with `BroadcastChannel`. If a remote cannot share the instance, the server is the truth, and an event tells the others to fetch again.
+**Answer:** Usually two copies of `CartStore` (Q47). One shared singleton fixes this. Then all three views build from it with `computed`, every change replaces state with the server's cart, and other tabs stay in step with `BroadcastChannel`.
+
+If a remote cannot share the instance, the server is the truth, and an event tells the others to fetch again.
 
 **Follow-up:** *Why not use `httpResource` for the "Refund" call too?*
 
@@ -958,7 +1004,9 @@ Fix, then check each build with field data, not in the lab.
 
 **Follow-up:** *INP p75 on Gopal's order board is 380 ms. Walk me through finding the cause.*
 
-**Answer:** The attribution data names the action and splits it into waiting time before processing, processing time and drawing time. Long processing points to the handler or change detection: record it in Angular DevTools. The usual causes are a `computed` over 5,000 rows (Q43), no virtual scroll, or sorting on the main thread. Fix with entities, CDK virtual scrolling, and a Web Worker (background thread) for heavy sorts. Then watch the p75 for the next build.
+**Answer:** The attribution data names the action and splits it into waiting time before processing, processing time and drawing time. Long processing points to the handler or change detection: record it in Angular DevTools. The usual causes are a `computed` over 5,000 rows (Q43), no virtual scroll, or sorting on the main thread.
+
+Fix with entities, CDK virtual scrolling, and a Web Worker (background thread) for heavy sorts. Then watch the p75 for the next build.
 
 ---
 
@@ -1011,7 +1059,9 @@ Angular specifics:
 - **Trusted Types.** The policy names above come from the angular.dev security guide; `angular#bundler` covers lazy chunk loading. Never allow `angular#unsafe-bypass` unless you still have bypass calls, which you should not.
 - **Rollout.** Send `Content-Security-Policy-Report-Only` for two weeks, fix the problems, then enforce.
 
-**Tokens and the BFF** ([gateways](#services-gateways), [secrets](#services-security)): any XSS can read tokens in `localStorage`. With an HttpOnly cookie, it cannot steal a long-lived token. Use `withXsrfConfiguration` for the second (double-submit) token. Angular adds it only to requests that change data and use relative URLs. That is another reason to keep the BFF on the same origin. Three separate walls protect seller descriptions: Vivek's cleaner on the server, Angular's cleaner on output, and CSP ([Chapter 9](#ng-http)).
+**Tokens and the BFF** ([gateways](#services-gateways), [secrets](#services-security)): any XSS can read tokens in `localStorage`. With an HttpOnly cookie, it cannot steal a long-lived token. Use `withXsrfConfiguration` for the second (double-submit) token.
+
+Angular adds it only to requests that change data and use relative URLs. That is another reason to keep the BFF on the same origin. Three separate walls protect seller descriptions: Vivek's cleaner on the server, Angular's cleaner on output, and CSP ([Chapter 9](#ng-http)).
 
 **Supply chain:**
 
@@ -1098,7 +1148,9 @@ export default defineConfig({
 });
 ```
 
-CI runs `npx playwright test --shard=1/6` on six machines. A test that fails and then passes on retry counts as **flaky** on the dashboard, not green. Tests set aside (tagged `@quarantine`) still run every night. Each has an owner and a two-week limit; then it is fixed or deleted. Aditi owns the framework and the dashboards; each team owns its tests. Result: 180 E2E tests became 38 user tasks plus component tests, and the required run went from 70 minutes to 12.
+CI runs `npx playwright test --shard=1/6` on six machines. A test that fails and then passes on retry counts as **flaky** on the dashboard, not green. Tests set aside (tagged `@quarantine`) still run every night.
+
+Each has an owner and a two-week limit; then it is fixed or deleted. Aditi owns the framework and the dashboards; each team owns its tests. Result: 180 E2E tests became 38 user tasks plus component tests, and the required run went from 70 minutes to 12.
 
 **What great candidates add:**
 - Test ownership follows code ownership (CODEOWNERS).
@@ -1111,7 +1163,9 @@ CI runs `npx playwright test --shard=1/6` on six machines. A test that fails and
 
 **Follow-up:** *How do you test payments end to end without charging cards?*
 
-**Answer:** Most PRs fake the payment provider at the network level with `page.route`, which is fast and gives the same result every time. A nightly run uses PayGate's test mode with its published test cards in a preview environment. Never production. And one test that Pallavi insists on: double-click **Refund** and check that exactly one refund exists.
+**Answer:** Most PRs fake the payment provider at the network level with `page.route`, which is fast and gives the same result every time. A nightly run uses PayGate's test mode with its published test cards in a preview environment.
+
+Never production. And one test that Pallavi insists on: double-click **Refund** and check that exactly one refund exists.
 
 **Follow-up:** *A team mocks every service in its component tests. How do you change the habit, not just this test?*
 
@@ -1205,7 +1259,9 @@ export class TelemetryErrorHandler implements ErrorHandler {
 
 **Follow-up:** *Correlation works locally, but in production the browser and API spans have different operation ids.*
 
-**Answer:** The classic cause is CORS (browser rules for calls between sites). The API is on another origin, so the SDK only adds trace headers for domains that you list (`enableCorsCorrelation`, `correlationHeaderDomains`). **And** the API's CORS policy must allow `traceparent` and `tracestate` in `Access-Control-Allow-Headers`, or the browser fails the preflight (check request). Also check that no Front Door rule removes the headers. A BFF on the same origin avoids the whole problem.
+**Answer:** The classic cause is CORS (browser rules for calls between sites). The API is on another origin, so the SDK only adds trace headers for domains that you list (`enableCorsCorrelation`, `correlationHeaderDomains`). **And** the API's CORS policy must allow `traceparent` and `tracestate` in `Access-Control-Allow-Headers`, or the browser fails the preflight (check request).
+
+Also check that no Front Door rule removes the headers. A BFF on the same origin avoids the whole problem.
 
 **Follow-up:** *Support wants to search browser telemetry by order number. Privacy?*
 
@@ -1228,7 +1284,9 @@ export class TelemetryErrorHandler implements ErrorHandler {
 - keep the BFF working with the previous frontend;
 - deploy the SSR server with slots or revisions, so you can switch and roll back at once.
 
-**Full answer:** Why it happens: Gopal opens Admin at 09:00 on build 41. Manav deploys build 42 at 14:00, and build 41's `chunk-*.js` files disappear. At 14:20 Gopal clicks **Returns**. The router imports a file that no longer exists, and he sees "Failed to fetch dynamically imported module". It is worse when the SPA fallback sends `index.html` with status 200 for the missing file. Then the browser reports a module with the wrong MIME type (file type), which is much harder to recognise.
+**Full answer:** Why it happens: Gopal opens Admin at 09:00 on build 41. Manav deploys build 42 at 14:00, and build 41's `chunk-*.js` files disappear. At 14:20 Gopal clicks **Returns**.
+
+The router imports a file that no longer exists, and he sees "Failed to fetch dynamically imported module". It is worse when the SPA fallback sends `index.html` with status 200 for the missing file. Then the browser reports a module with the wrong MIME type (file type), which is much harder to recognise.
 
 ```mermaid
 flowchart LR
@@ -1277,7 +1335,9 @@ provideRouter(
 ),
 ```
 
-`@defer` blocks get an `@error` block with a "Reload" button. For tabs that stay open long, Admin checks `version.json` when the tab becomes visible. When a new build is out, the next page change does a full page load instead, unless a `canDeactivate` guard reports unsaved work. The BFF adds new things first and removes old ones later (expand-and-contract), so builds 41 and 42 can both call it ([deployments](#services-deployments), [Chapter 16](#ng-azure-deploy)).
+`@defer` blocks get an `@error` block with a "Reload" button. For tabs that stay open long, Admin checks `version.json` when the tab becomes visible. When a new build is out, the next page change does a full page load instead, unless a `canDeactivate` guard reports unsaved work.
+
+The BFF adds new things first and removes old ones later (expand-and-contract), so builds 41 and 42 can both call it ([deployments](#services-deployments), [Chapter 16](#ng-azure-deploy)).
 
 **What great candidates add:**
 - How long to keep files = the longest likely tab age plus the HTML cache lifetime. A cleanup job reads old manifests (file lists).
@@ -1291,7 +1351,9 @@ provideRouter(
 
 **Follow-up:** *You roll back from build 42 to 41. What breaks?*
 
-**Answer:** Tabs on 42 still find their chunks, because deploys only add files. The risk is data. Build 42 may have written a new `localStorage` format, or the server may have data that 41 does not understand. Use versions in browser storage with readers that accept differences. Use expand-and-contract on the server. Turn off 42's flags before you roll back.
+**Answer:** Tabs on 42 still find their chunks, because deploys only add files. The risk is data. Build 42 may have written a new `localStorage` format, or the server may have data that 41 does not understand.
+
+Use versions in browser storage with readers that accept differences. Use expand-and-contract on the server. Turn off 42's flags before you roll back.
 
 **Follow-up:** *Gopal is ten minutes into a 30-field returns form when a deploy lands. Your reload-on-navigate loses his work.*
 
@@ -1336,7 +1398,9 @@ The steps:
 5. **Avoid two Angular runtimes on one page.** If an old widget must appear inside a new page, an iframe is the simplest way to keep them apart.
 6. **Switch off** when old routes have under 2% of traffic for 30 days.
 
-Feature requests are sorted against the plan. If the route has moved, build it in Admin. If not, small fixes go into the old app. A big feature moves its route first, so the feature pays for the migration. Radhika agrees a fixed share of time for migration (about 20% of capacity) in the Admin roadmap ([Chapter 17](#ng-migration)).
+Feature requests are sorted against the plan. If the route has moved, build it in Admin. If not, small fixes go into the old app.
+
+A big feature moves its route first, so the feature pays for the migration. Radhika agrees a fixed share of time for migration (about 20% of capacity) in the Admin roadmap ([Chapter 17](#ng-migration)).
 
 **What great candidates add:**
 - Behaviour tests first, because they record knowledge that nobody wrote down.
@@ -1353,7 +1417,9 @@ Feature requests are sorted against the plan. If the route has moved, build it i
 
 **Follow-up:** *Jayant is leaving in three months.*
 
-**Answer:** Raise it with Naina as a risk on the day you hear. Pair with Jayant on the behaviour tests, which turn his knowledge into checks that run. Record walkthroughs and write short ADRs for the unusual business rules. Move the areas that only he understands first. Keep him as a reviewer on migration PRs until he leaves.
+**Answer:** Raise it with Naina as a risk on the day you hear. Pair with Jayant on the behaviour tests, which turn his knowledge into checks that run. Record walkthroughs and write short ADRs for the unusual business rules.
+
+Move the areas that only he understands first. Keep him as a reviewer on migration PRs until he leaves.
 
 ---
 
@@ -1380,7 +1446,9 @@ React would win if the programme were a separate organisation with React skills,
 | Rendering | Low here | SSR, incremental hydration, per-route modes | Server Components through frameworks such as Next.js |
 | Upgrades | Medium | Yearly major, LTS windows, `ng update` migrations | Library by library |
 
-The portal needs sign-in, so search ranking matters less than easy forms. Hema's cost question has a clear answer. React means building the component library again (only the CSS variable tokens carry over), a second set of tools for Manav's team, and less movement of people between teams. The benefit is more people to hire from. Recommendation: Angular. Look again if the programme becomes a separate organisation.
+The portal needs sign-in, so search ranking matters less than easy forms. Hema's cost question has a clear answer. React means building the component library again (only the CSS variable tokens carry over), a second set of tools for Manav's team, and less movement of people between teams.
+
+The benefit is more people to hire from. Recommendation: Angular. Look again if the programme becomes a separate organisation.
 
 **What would change my mind:** the portal has to sit inside partners' React apps (then ship small widgets as Web Components, whatever the main framework is), or hiring data shows that we cannot find Angular staff in a new region.
 
@@ -1409,11 +1477,15 @@ flowchart TB
 
 **Follow-up:** *The new portal lead, hired from outside, knows only React and says Angular is "too heavy".*
 
-**Answer:** Ask what "heavy" means. If it is bundle size, measure a real screen with standalone components, zoneless, lazy routes and `@defer`. If it is new ideas to learn, signals have replaced most of the RxJS that a newcomer used to need. Offer the trial, pair them with Riya, and let the ADR decide, not job title or loud voices.
+**Answer:** Ask what "heavy" means. If it is bundle size, measure a real screen with standalone components, zoneless, lazy routes and `@defer`. If it is new ideas to learn, signals have replaced most of the RxJS that a newcomer used to need.
+
+Offer the trial, pair them with Riya, and let the ADR decide, not job title or loud voices.
 
 **Follow-up:** *Could we use React for the portal and Angular everywhere else, joined by micro-frontends?*
 
-**Answer:** Technically yes, with Web Components or separate routes. But you pay twice: two component libraries (or one Web Component library with its own form and SSR problems), two sets of tools, two kinds of hiring and two sets of on-call knowledge. The user experience also slowly differs. Do it only if team boundaries already justify it.
+**Answer:** Technically yes, with Web Components or separate routes. But you pay twice: two component libraries (or one Web Component library with its own form and SSR problems), two sets of tools, two kinds of hiring and two sets of on-call knowledge.
+
+The user experience also slowly differs. Do it only if team boundaries already justify it.
 
 ---
 
@@ -1471,11 +1543,15 @@ Measure it: days behind the latest major, apps on a supported version (target 10
 
 **Follow-up:** *An acquired app is still on v20. Its team says upgrading isn't worth it because the app will be strangled within six months.*
 
-**Answer:** It has no support today, so no security fixes. Check how exposed it is. If it is internal and behind the BFF, with WAF, strict CSP and dependency scanning, a written risk acceptance from Naina with an end date may be fine. If it is public, it is not fine: upgrade at least to a supported major, or strangle it faster. Some vendors sell extra support for old Angular versions; consider that only if the dates really cannot move.
+**Answer:** It has no support today, so no security fixes. Check how exposed it is. If it is internal and behind the BFF, with WAF, strict CSP and dependency scanning, a written risk acceptance from Naina with an end date may be fine.
+
+If it is public, it is not fine: upgrade at least to a supported major, or strangle it faster. Some vendors sell extra support for old Angular versions; consider that only if the dates really cannot move.
 
 **Follow-up:** *v23 breaks 30% of your E2E tests in the release-candidate run. Black Friday is five months after release. Upgrade now or after the peak?*
 
-**Answer:** There is no hurry: v22 stays in active support until about June 2027 and in LTS until about June 2028. The broken tests tell you the cost, not a deadline. Try the fixes now. Then plan the upgrade so it lands well before the peak freeze. If it cannot land by then, it waits until after Black Friday. Never let the upgrade and the peak happen at the same time.
+**Answer:** There is no hurry: v22 stays in active support until about June 2027 and in LTS until about June 2028. The broken tests tell you the cost, not a deadline. Try the fixes now.
+
+Then plan the upgrade so it lands well before the peak freeze. If it cannot land by then, it waits until after Black Friday. Never let the upgrade and the peak happen at the same time.
 
 ---
 

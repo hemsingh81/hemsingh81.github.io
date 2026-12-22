@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-An incident is the most expensive lesson your system will ever give you. You have already paid for it with lost checkouts, angry merchants and a tired on-call engineer. A **postmortem** (a written review after an incident) is how you collect the lesson. A **blameless** postmortem (one that blames no person) is how you make sure the lesson is true.
+An incident is the most expensive lesson your system will ever give you. You have already paid for it with lost checkouts, angry merchants and a tired on-call engineer. A **postmortem** (a written review after an incident) is how you collect the lesson.
+
+A **blameless** postmortem (one that blames no person) is how you make sure the lesson is true.
 
 The main ideas of this chapter:
 
@@ -60,13 +62,21 @@ This story shows a first review that blames a person, and what that costs. It is
 
 ### Month 8, Tuesday 03:07: the fix nobody reported
 
-The most dangerous document PulsePay writes all year is not a settings file or a deployment script. It is a two-page draft in the shared drive. It has a tidy summary, a bold label that says **Root cause: human error**, and an engineer's name in its first sentence. Within one day of being shared, it has cost PulsePay one incident record and one of its best reviewers of settings changes. Nobody has noticed yet.
+The most dangerous document PulsePay writes all year is not a settings file or a deployment script. It is a two-page draft in the shared drive. It has a tidy summary, a bold label that says **Root cause: human error**, and an engineer's name in its first sentence.
+
+Within one day of being shared, it has cost PulsePay one incident record and one of its best reviewers of settings changes. Nobody has noticed yet.
 
 It starts, as these things often do, with a page at night.
 
-At 03:07 on a Tuesday in month 8, Anjali Wagh's phone buzzes. It is a real page, from the payouts burn-rate alert that you and Sayali Jog built in month 3. Anjali is on call. She has had some calmer months. The number of alerts has fallen from 400 a night to two or three a week, so when the phone rings now, it usually matters.
+At 03:07 on a Tuesday in month 8, Anjali Wagh's phone buzzes. It is a real page, from the payouts burn-rate alert that you and Sayali Jog built in month 3. Anjali is on call.
 
-The `payout-worker` has stopped taking messages from the `payouts` queue. The chart of queue length goes up in a straight line. The worker pods are running and healthy according to their health checks, but they do nothing. Anjali reads the worker's logs. At 02:58 the Service Bus client reported a lost link, and after that there is nothing. She restarts the deployment. The queue starts to empty at 03:41. By 04:10 the backlog (the waiting messages) is gone.
+She has had some calmer months. The number of alerts has fallen from 400 a night to two or three a week, so when the phone rings now, it usually matters.
+
+The `payout-worker` has stopped taking messages from the `payouts` queue. The chart of queue length goes up in a straight line. The worker pods are running and healthy according to their health checks, but they do nothing.
+
+Anjali reads the worker's logs. At 02:58 the Service Bus client reported a lost link, and after that there is nothing. She restarts the deployment.
+
+The queue starts to empty at 03:41. By 04:10 the backlog (the waiting messages) is gone.
 
 Then she does something that was normal at PulsePay eight months earlier. She closes the page, writes "transient, restarted" (a short-lived problem) in the alert's comment box, and goes back to bed. No incident record. No message to the payouts team. No ticket.
 
@@ -74,7 +84,11 @@ About 640 payouts missed the 15-minute target that night. The payouts SLO (99.5%
 
 ### Month 8, Wednesday 10:00: the draft
 
-In the same week, Sharad Gharpure, PulsePay's CTO, is preparing for the board's risk committee. The committee wants a written report of every major incident of the year, with causes and actions. This is part of a review of operational resilience (the ability to keep running). There is a clear gap. The **week-1 blackout** was never written up. This was the 45 minutes when checkouts failed for PulsePay's merchants and 15 engineers argued on a call. At the time, everyone was too busy fixing what it had shown.
+In the same week, Sharad Gharpure, PulsePay's CTO, is preparing for the board's risk committee. The committee wants a written report of every major incident of the year, with causes and actions. This is part of a review of operational resilience (the ability to keep running).
+
+There is a clear gap. The **week-1 blackout** was never written up. This was the 45 minutes when checkouts failed for PulsePay's merchants and 15 engineers argued on a call.
+
+At the time, everyone was too busy fixing what it had shown.
 
 Chandrakant Mahale, Head of Operations, offers that his team will write it. They are careful and fast. By Wednesday morning a draft is in the shared drive. Its summary says:
 
@@ -86,7 +100,11 @@ Chandrakant Mahale, Head of Operations, offers that his team will write it. They
 > 3. No production changes outside business hours.
 > 4. Engineers reminded to test changes properly before deploying.
 
-Every fact in that summary is true. Mandar Bhagwat did change the connection limit. The change did reach production at 02:44. It did cause the outage. And the document is almost completely useless. It explains nothing about why a sensible engineer's one-line change, meant for a sandbox (test system), could cut PulsePay's checkout capacity to about half of that night's demand across the UK and EU. And nothing in its list of actions would have stopped it.
+Every fact in that summary is true. Mandar Bhagwat did change the connection limit. The change did reach production at 02:44.
+
+It did cause the outage. And the document is almost completely useless. It explains nothing about why a sensible engineer's one-line change, meant for a sandbox (test system), could cut PulsePay's checkout capacity to about half of that night's demand across the UK and EU.
+
+And nothing in its list of actions would have stopped it.
 
 Chandrakant is not being cruel. He learnt operations at a company where every incident report ended with a name and a disciplinary note, and he believes that this is what responsibility looks like. He has also wanted a deploy freeze (no releases) since week 1, and the draft gives him one.
 
@@ -96,9 +114,13 @@ By the afternoon, about 30 people have read the draft. Two things happen that no
 
 Mandar sends Sayali a short message: "Can you take me off the approvers list for payments-svc config? I'd rather not be the name on the next one." He is one of the three people who best understand the database layer of the payments service.
 
-Sayali is doing her weekly review of the payouts SLO dashboard and sees the dip on Tuesday night. She searches the incident log and finds nothing. She asks Anjali, who tells her the truth at once. She restarted the worker and it worked. After reading the draft that morning, she did not want her name in a document like that for a lost connection that she could not explain.
+Sayali is doing her weekly review of the payouts SLO dashboard and sees the dip on Tuesday night. She searches the incident log and finds nothing. She asks Anjali, who tells her the truth at once.
 
-That is the real crisis of month 8. It is not an outage. It is the first sign of a team that is learning to **hide things**. Tuesday's near-miss (something that almost became an incident) was a lost Service Bus link that the worker never recovered from. If nobody investigates, it will happen again, probably at a busy time.
+She restarted the worker and it worked. After reading the draft that morning, she did not want her name in a document like that for a lost connection that she could not explain.
+
+That is the real crisis of month 8. It is not an outage. It is the first sign of a team that is learning to **hide things**.
+
+Tuesday's near-miss (something that almost became an incident) was a lost Service Bus link that the worker never recovered from. If nobody investigates, it will happen again, probably at a busy time.
 
 ```mermaid
 timeline
@@ -150,9 +172,13 @@ This section explains blameless reviews first, then chaos engineering. **Chaos e
 
 ### Why blame makes systems less safe
 
-Think of your production system as a road network, and your engineers as drivers who notice near-misses: a junction where cars almost crash every week, or a sign hidden behind a hedge. If every driver who reports a near-miss gets a fine, the reports stop. The junction does not get safer. It only gets quieter, until someone dies there.
+Think of your production system as a road network, and your engineers as drivers who notice near-misses: a junction where cars almost crash every week, or a sign hidden behind a hedge. If every driver who reports a near-miss gets a fine, the reports stop.
 
-Aviation (air travel) learnt this many years ago. Pilots can report their own mistakes and near-misses to private reporting systems. In many of these systems, an honest and quick report protects them from punishment for the mistake, but not for deliberate or reckless acts. The result is a very large flow of information about how accidents almost happen. That is why so few of them really happen.
+The junction does not get safer. It only gets quieter, until someone dies there.
+
+Aviation (air travel) learnt this many years ago. Pilots can report their own mistakes and near-misses to private reporting systems. In many of these systems, an honest and quick report protects them from punishment for the mistake, but not for deliberate or reckless acts.
+
+The result is a very large flow of information about how accidents almost happen. That is why so few of them really happen.
 
 The same thing works in your organisation:
 
@@ -178,7 +204,9 @@ Both circles make themselves stronger. The blame circle gets worse at every turn
 
 > **Aha!** Blame does not only feel bad. It **destroys data**. Within 24 hours, the draft about Mandar cost PulsePay the incident record for the stopped payout-worker. A document caused a real loss of information about the system.
 
-The safety researcher Sidney Dekker calls the two attitudes the **old view** and the **new view** of human error. In the old view, people are the weak part of a system that is otherwise safe, and the fix is to control them with rules and punishment. In the new view, people are what keeps a complex system safe at all: they keep adjusting for the gaps that the designers left. Errors are signs of trouble deeper in the system, so they are where you start to look.
+The safety researcher Sidney Dekker calls the two attitudes the **old view** and the **new view** of human error. In the old view, people are the weak part of a system that is otherwise safe, and the fix is to control them with rules and punishment.
+
+In the new view, people are what keeps a complex system safe at all: they keep adjusting for the gaps that the designers left. Errors are signs of trouble deeper in the system, so they are where you start to look.
 
 **In plain English:** if people are punished for being near a failure, they stop telling you about failures. The failures continue; you just stop hearing about them until a big one arrives.
 
@@ -212,7 +240,9 @@ None of these losses appears on a dashboard. That is why blame is so expensive: 
 
 ### Psychological safety: the input to every postmortem
 
-Amy Edmondson, who studies teams at Harvard, defines **psychological safety** as a shared belief that it is safe to take personal risks in the team. You can admit a mistake, ask a "stupid" question or disagree with a senior person, without being shamed or punished. Her early research found something surprising: the hospital teams that **reported more errors** were the better teams. They did not make more mistakes. They were willing to talk about them.
+Amy Edmondson, who studies teams at Harvard, defines **psychological safety** as a shared belief that it is safe to take personal risks in the team. You can admit a mistake, ask a "stupid" question or disagree with a senior person, without being shamed or punished.
+
+Her early research found something surprising: the hospital teams that **reported more errors** were the better teams. They did not make more mistakes. They were willing to talk about them.
 
 Google studied what makes its teams work well (Project Aristotle) and found something similar: psychological safety mattered most.
 
@@ -241,7 +271,9 @@ quadrantChart
   Pre-SRE payments team: [0.6, 0.3]
 ```
 
-This is Edmondson's model with two directions. The draft is in the **anxiety zone**: very high standards, very low safety. People work hard and hide problems. The **comfort zone** (safe but no standards) is no better: that is the team that writes "no actions needed" on every review. You want the **learning zone**. There it is safe to say "I pushed a config change at 02:44, could that be it?" **and** everyone expects the system to get better afterwards.
+This is Edmondson's model with two directions. The draft is in the **anxiety zone**: very high standards, very low safety. People work hard and hide problems.
+
+The **comfort zone** (safe but no standards) is no better: that is the team that writes "no actions needed" on every review. You want the **learning zone**. There it is safe to say "I pushed a config change at 02:44, could that be it?" **and** everyone expects the system to get better afterwards.
 
 > **Watch out!** Blameless does not mean there are never consequences. Deliberate damage, repeatedly and knowingly avoiding controls, or harmful acts are matters for managers and HR, handled in private. The postmortem process is for the 99.9% of cases, where good people did sensible things in a system that let them fail. If you mix the two, the process is destroyed.
 
@@ -355,7 +387,9 @@ Every step is true, but the chain still fails in four common ways:
 
 ### Contributing factors, not a root cause
 
-The safety researcher James Reason gave us the **Swiss cheese model**. Every defence in a system (code review, testing, canaries, alerting, dashboards, runbooks) is a slice of cheese with holes in it. Usually the holes do not line up, so a mistake that gets through one slice is stopped by the next. An accident happens when, for a moment, the holes in all the slices line up.
+The safety researcher James Reason gave us the **Swiss cheese model**. Every defence in a system (code review, testing, canaries, alerting, dashboards, runbooks) is a slice of cheese with holes in it. Usually the holes do not line up, so a mistake that gets through one slice is stopped by the next.
+
+An accident happens when, for a moment, the holes in all the slices line up.
 
 Richard Cook's short paper *How Complex Systems Fail* says the same thing more strongly. Complex systems always run with some parts broken. A disaster needs several failures. And naming one single "root cause" after an accident is basically wrong.
 
@@ -405,7 +439,9 @@ A useful way to sort factors is to ask four questions about each one:
 
 **In plain English:** big failures need several things to go wrong at once. Find all of them. You will usually find that some are cheap to fix and could have stopped the whole thing alone.
 
-Where the model fails: the Swiss cheese model shows the slices as independent, with holes that line up by bad luck. In reality the holes are often connected. PulsePay's muted alert channel and its empty checkout dashboard were not two accidents. Both happened because nobody owned observability. When several factors have the same cause, fix that cause.
+Where the model fails: the Swiss cheese model shows the slices as independent, with holes that line up by bad luck. In reality the holes are often connected. PulsePay's muted alert channel and its empty checkout dashboard were not two accidents.
+
+Both happened because nobody owned observability. When several factors have the same cause, fix that cause.
 
 > **Boundary check:** more factors does not mean a better postmortem. A list of 30 factors with no priority looks careful and produces nothing, because nobody can act on 30 things. Group them, mark the three or four that would have changed the result most, and give those the P0 (top priority) actions.
 
@@ -444,7 +480,9 @@ flowchart TB
 
 This decision tree comes from the "just culture" (fair treatment) methods used in healthcare and aviation. It keeps the postmortem honest. Almost every engineering incident takes the left branch.
 
-**The everyday comparison:** a hospital where two medicines come in boxes that look almost the same. A nurse picks the wrong one at 4 AM. You can retrain the nurse, and the next nurse makes the same mistake next month. Or you change the packaging, keep the medicines apart and add a barcode scan. Then the mistake is very hard for anyone to make.
+**The everyday comparison:** a hospital where two medicines come in boxes that look almost the same. A nurse picks the wrong one at 4 AM. You can retrain the nurse, and the next nurse makes the same mistake next month.
+
+Or you change the packaging, keep the medicines apart and add a barcode scan. Then the mistake is very hard for anyone to make.
 
 > **Boundary check:** the substitution test assumes the person had the same knowledge and background as their colleagues. Maybe someone was new, covering a service they did not know, or on their fifth night on call in a row. Then the answer may be "a colleague would not have done it", and the factor is support: training for new people, working in pairs, schedule design. That is still a finding about the system, not about the person.
 
@@ -562,7 +600,9 @@ A postmortem learns from a failure you have had. **Chaos engineering** learns fr
 
 The best comparison is a **vaccine**. You give a weak form of the danger, in a controlled amount, so the body learns to respond before the real one arrives. A fire drill (practice) is the same idea for people: you do not wait for a fire to find out that a stairway door is locked.
 
-Netflix made this method well known around 2010, when it moved to the cloud. It built Chaos Monkey, a tool that shuts down random production servers during working hours. The idea was not to break things for fun. Servers were going to fail anyway. Netflix wanted them to fail at 11:00 on a Tuesday, with engineers at their desks, not at 03:00 on a Sunday. Later, the **Principles of Chaos Engineering** (principlesofchaos.org) described the method:
+Netflix made this method well known around 2010, when it moved to the cloud. It built Chaos Monkey, a tool that shuts down random production servers during working hours. The idea was not to break things for fun.
+
+Servers were going to fail anyway. Netflix wanted them to fail at 11:00 on a Tuesday, with engineers at their desks, not at 03:00 on a Sunday. Later, the **Principles of Chaos Engineering** (principlesofchaos.org) described the method:
 
 1. Write a hypothesis (a statement to test) about **steady-state behaviour**: a measurable result that shows the system works for users.
 2. Change **real-world events**: things that really happen, such as losing a server, delay, a failing dependency and a zone outage.
@@ -589,7 +629,9 @@ flowchart LR
 
 **In plain English:** chaos engineering means breaking a small part of your system on purpose, while you watch and are ready to stop, to check that it copes the way you think it does.
 
-Where the comparison fails: a vaccine is always a weak dose. A fault added in production is the real thing at full strength for whatever it touches; only the *area* is small. If you kill a pod, that pod is really gone. The safety comes only from the blast radius and abort conditions, not from a gentle fault.
+Where the comparison fails: a vaccine is always a weak dose. A fault added in production is the real thing at full strength for whatever it touches; only the *area* is small. If you kill a pod, that pod is really gone.
+
+The safety comes only from the blast radius and abort conditions, not from a gentle fault.
 
 **A worked example: one experiment, from start to end.** This is the fraud delay experiment from GameDay 1 (the fault, times and result are from the GameDay results above; the starting numbers are illustrative):
 
@@ -800,7 +842,9 @@ How the parts fit together:
 
 **In plain English:** Chaos Studio is a controlled way to break chosen Azure resources. First you mark which resources may be broken and how. Then you write an experiment that says what to break, for how long and in what order. It runs with its own limited permissions.
 
-**The everyday comparison:** fireworks effects in a theatre. The theatre has a licence for which stages may use effects (targets) and which effects each may use (capabilities). The trained technician (the experiment identity) can only fire what the licence allows. The plan (steps, branches, actions) says what fires when, and the stage manager can stop the show at any moment (cancel).
+**The everyday comparison:** fireworks effects in a theatre. The theatre has a licence for which stages may use effects (targets) and which effects each may use (capabilities). The trained technician (the experiment identity) can only fire what the licence allows.
+
+The plan (steps, branches, actions) says what fires when, and the stage manager can stop the show at any moment (cancel).
 
 > **Boundary check:** cancel is not an instant undo. Cancelling a pod kill does not bring the pod back; Kubernetes does that, at its own speed. After cancelling a zone shutdown, servers must still restart and pods must be placed again. Plan for recovery time after a cancel, and include it in your blast-radius estimate.
 
@@ -847,13 +891,17 @@ sequenceDiagram
   CS-->>Agent: Stop fault on next poll
 ```
 
-PulsePay runs almost everything on AKS and Azure Container Apps, so most of its faults are service-direct through Chaos Mesh. A few old batch VMs use agent-based faults. At the time of writing, Azure Container Apps has no Chaos Studio target type of its own (check the current docs). PulsePay tests its Container Apps by adding faults to their dependencies instead (Service Bus, Redis, Cosmos DB, NSG rules), and with faults inside the app that feature flags switch on.
+PulsePay runs almost everything on AKS and Azure Container Apps, so most of its faults are service-direct through Chaos Mesh. A few old batch VMs use agent-based faults. At the time of writing, Azure Container Apps has no Chaos Studio target type of its own (check the current docs).
+
+PulsePay tests its Container Apps by adding faults to their dependencies instead (Service Bus, Redis, Cosmos DB, NSG rules), and with faults inside the app that feature flags switch on.
 
 > **Watch out!** Agent-based faults in a VM are only as safe as the agent's ability to remove them. Suppose you add 100% lost packets on the network connection the agent uses to reach Chaos Studio. It may not hear the "stop" command until the fault's own time ends. Always set a short time for network faults, and exclude the agent's own addresses where the fault allows it.
 
 > **Boundary check:** service-direct faults exist only where Azure offers a control-plane action for them. So the fault library, not your imagination, decides what is possible. Agent-based faults can do more, but they add software in the operating system that must be updated, permitted and removed afterwards. Neither kind reaches inside a managed PaaS service. There you add faults at the edges, such as network rules and dependencies.
 
-**The everyday comparison:** testing how a building responds to a fire. Service-direct is like the building team cutting power to one floor from the main electricity panel. Nothing is installed on the floor, and they can only do what the panel allows. Agent-based is like a person on the floor with a smoke machine. They can create effects the panel cannot, but if the smoke gets into their radio, they cannot hear "stop".
+**The everyday comparison:** testing how a building responds to a fire. Service-direct is like the building team cutting power to one floor from the main electricity panel. Nothing is installed on the floor, and they can only do what the panel allows.
+
+Agent-based is like a person on the floor with a smoke machine. They can create effects the panel cannot, but if the smoke gets into their radio, they cannot hear "stop".
 
 > **Mini-challenge:** for each case, choose service-direct, agent-based or neither: (a) prove that `payments-svc` survives losing a pod, (b) copy a lack of CPU on an old batch VM, (c) test what happens when `merchant-api` on Container Apps loses its Redis cache, (d) test the behaviour of a closed-source product from a supplier that runs as a VM.
 >
@@ -984,7 +1032,9 @@ These are templates for reviews, actions and experiments that you can copy.
 
 ### The PulsePay week-1 blackout postmortem, complete
 
-You and Sayali write this postmortem in month 8, and Mandar reads it first. It replaces the draft. It is long on purpose: it is the example that every PulsePay team now copies. [Chapter 1](#sre-pillars) tells the story of the night. Here it is written the way a postmortem should be. Merchant counts, payment volumes and failure counts are illustrative.
+You and Sayali write this postmortem in month 8, and Mandar reads it first. It replaces the draft. It is long on purpose: it is the example that every PulsePay team now copies.
+
+[Chapter 1](#sre-pillars) tells the story of the night. Here it is written the way a postmortem should be. Merchant counts, payment volumes and failure counts are illustrative.
 
 Before anyone else saw it, Mandar read it and asked for one change. He wanted his name in the timeline at 03:27, where he connected his change to the outage. "If we're doing this properly, I want people to see that saying it out loud helped."
 
@@ -1006,9 +1056,13 @@ Before anyone else saw it, Mandar read it and asked for one change. He wanted hi
 
 **Summary**
 
-At 02:44 on Thursday of week 1, a configuration change meant for the sandbox profile reached **production** too, because configuration profiles merged in an order that was not written down. It reduced the maximum connections from `payments-svc` to the card acquirer from 200 to 4 per pod. A script sent the change to all six pods at once, outside the deployment pipeline, with no canary and no deployment marker.
+At 02:44 on Thursday of week 1, a configuration change meant for the sandbox profile reached **production** too, because configuration profiles merged in an order that was not written down. It reduced the maximum connections from `payments-svc` to the card acquirer from 200 to 4 per pod.
 
-A fashion merchant's flash sale and night traffic from the EU brought about 140 authorisations a second, but six pods with four connections each could handle about 69. Requests waited in a queue inside `payments-svc` until the 10-second timeout of `checkout-api` returned 504 errors to shoppers. Retries made the queue longer. CPU went down and memory stayed the same, so every dashboard stayed green.
+A script sent the change to all six pods at once, outside the deployment pipeline, with no canary and no deployment marker.
+
+A fashion merchant's flash sale and night traffic from the EU brought about 140 authorisations a second, but six pods with four connections each could handle about 69. Requests waited in a queue inside `payments-svc` until the 10-second timeout of `checkout-api` returned 504 errors to shoppers.
+
+Retries made the queue longer. CPU went down and memory stayed the same, so every dashboard stayed green.
 
 PulsePay heard about the incident from a merchant's phone call, 17 minutes after it started. Finding the cause took 23 more minutes. The fix was a rollback of the configuration change.
 
@@ -1203,7 +1257,9 @@ _Three at most. Written so another team can use them._
 _Links to dashboards, KQL queries, traces, chat logs and change records._
 ```
 
-A **short template** for SEV3 incidents and near-misses keeps the process cheap: summary, impact, short timeline, contributing factors (bullet list), actions. It takes twenty minutes to write, and there is no review meeting unless someone asks for one. Anjali's stopped payout-worker was written up with the short template as PM-2026-031, a near-miss, and it was used in GameDay 1.
+A **short template** for SEV3 incidents and near-misses keeps the process cheap: summary, impact, short timeline, contributing factors (bullet list), actions. It takes twenty minutes to write, and there is no review meeting unless someone asks for one.
+
+Anjali's stopped payout-worker was written up with the short template as PM-2026-031, a near-miss, and it was used in GameDay 1.
 
 ### Running the review meeting
 
@@ -1216,7 +1272,9 @@ The review meeting is where a blameless culture is won or lost. Rules for the fa
 5. **Protect the people closest to the incident.** Talk to them in private first. Let them review the document before it is published.
 6. **End with actions and owners**, ordered using the hierarchy of controls.
 
-**The everyday comparison:** an air accident investigator talking to a pilot. The investigator's job is not to get a confession. It is to see the cockpit as the pilot saw it at that moment: which lights were on, what the checklist said, what the radio said. Every question that sounds like blame makes the picture less accurate.
+**The everyday comparison:** an air accident investigator talking to a pilot. The investigator's job is not to get a confession. It is to see the cockpit as the pilot saw it at that moment: which lights were on, what the checklist said, what the radio said.
+
+Every question that sounds like blame makes the picture less accurate.
 
 > **Boundary check:** a facilitator can protect the meeting but not the whole organisation. If a manager later uses something said in the review against someone, no meeting method will rebuild the trust. The process needs a clear rule, supported by leaders, that review content is never used in performance or disciplinary decisions.
 
@@ -1224,7 +1282,9 @@ The review meeting is where a blameless culture is won or lost. Rules for the fa
 
 ### Action-item follow-through: tracking and KQL
 
-PulsePay's action items are in Azure Boards with a `postmortem` tag, a priority field and a due date. A small scheduled job copies them every day into a custom Log Analytics table, `PostmortemActions_CL`, through the Logs Ingestion API. So the same workbook that shows SLOs also shows follow-through. The column names below are PulsePay's own choices.
+PulsePay's action items are in Azure Boards with a `postmortem` tag, a priority field and a due date. A small scheduled job copies them every day into a custom Log Analytics table, `PostmortemActions_CL`, through the Logs Ingestion API.
+
+So the same workbook that shows SLOs also shows follow-through. The column names below are PulsePay's own choices.
 
 Follow-through SLO by priority, for actions due in the last 90 days:
 
@@ -1413,7 +1473,9 @@ AzureDiagnostics
 
 This section runs experiments with Azure Chaos Studio and related tools.
 
-Everything below is for PulsePay's production cluster `aks-pulsepay-prod-uks` in UK South, with UK West as the disaster recovery region. API versions and fault names change often in Chaos Studio, and the service is moving to a new model. So treat every Bicep and REST example here as **shape only — check the current docs** before you deploy it.
+Everything below is for PulsePay's production cluster `aks-pulsepay-prod-uks` in UK South, with UK West as the disaster recovery region. API versions and fault names change often in Chaos Studio, and the service is moving to a new model.
+
+So treat every Bicep and REST example here as **shape only — check the current docs** before you deploy it.
 
 ### 1. Install Chaos Mesh on AKS, limited to opted-in namespaces
 
@@ -1584,7 +1646,9 @@ It has the same shape, with a network delay definition. This is the GameDay 1 ex
 }
 ```
 
-Two warnings. First, `mode: 'all'` on `fraud-svc` affects every caller of `fraud-svc`, not only checkout. You accept that blast radius. Second, a network delay on the pods also slows their outgoing calls, including to their own database. This can make the fault worse than "fraud-svc is slow". Read the Chaos Mesh docs about the `direction` and `target` options if you need to narrow it.
+Two warnings. First, `mode: 'all'` on `fraud-svc` affects every caller of `fraud-svc`, not only checkout. You accept that blast radius.
+
+Second, a network delay on the pods also slows their outgoing calls, including to their own database. This can make the fault worse than "fraud-svc is slow". Read the Chaos Mesh docs about the `direction` and `target` options if you need to narrow it.
 
 ### 5. Zone failure: shut down one zone of the AKS node pool
 
@@ -1609,7 +1673,9 @@ AKS node pools are VM scale sets in the cluster's node resource group. The VMSS 
 }
 ```
 
-Watch these while it runs: checkout SLIs, pods going to `Pending` and then starting again in zones 2 and 3, the node count of the cluster autoscaler, and whether every service's PodDisruptionBudget and topology spread rules worked as designed. The [pod lifecycle chapter](#k8s-pod-lifecycle/h-poddisruptionbudgets-how-many-may-leave-at-once) explains why a sudden shutdown skips the clean shutdown path that drains and PDBs protect. That is exactly why you test it.
+Watch these while it runs: checkout SLIs, pods going to `Pending` and then starting again in zones 2 and 3, the node count of the cluster autoscaler, and whether every service's PodDisruptionBudget and topology spread rules worked as designed.
+
+The [pod lifecycle chapter](#k8s-pod-lifecycle/h-poddisruptionbudgets-how-many-may-leave-at-once) explains why a sudden shutdown skips the clean shutdown path that drains and PDBs protect. That is exactly why you test it.
 
 > **Watch out!** VMSS shutdown affects compute only. It does not touch zone-redundant Azure SQL, Redis or Service Bus. To test how the data layer behaves when a zone fails, you need separate faults or a planned failover. Read each service's zone redundancy docs to know what a real zone loss does.
 
@@ -1645,7 +1711,9 @@ az afd origin update \
 # 4. Verify steady state in UK West for 30 minutes, then fail back in reverse order.
 ```
 
-Service Bus needs its own plan. The classic geo-disaster recovery alias copies **only the structure** (queues, topics, subscriptions), not the messages. So payouts in progress stay in the old namespace until it comes back. Newer geo-replication options copy messages too; check their current status and limits in the docs. The maths of combined SLAs and the levels of disaster recovery are in [the Azure BCDR chapter](#az-bcdr/h-the-dr-ladder-four-strategies-and-what-they-cost). The Messaging track has [failover drills](#messaging-operations/h-9-failover-drills) for brokers.
+Service Bus needs its own plan. The classic geo-disaster recovery alias copies **only the structure** (queues, topics, subscriptions), not the messages. So payouts in progress stay in the old namespace until it comes back.
+
+Newer geo-replication options copy messages too; check their current status and limits in the docs. The maths of combined SLAs and the levels of disaster recovery are in [the Azure BCDR chapter](#az-bcdr/h-the-dr-ladder-four-strategies-and-what-they-cost). The Messaging track has [failover drills](#messaging-operations/h-9-failover-drills) for brokers.
 
 In a region drill, you measure more than "did it work":
 
@@ -1952,7 +2020,9 @@ Automate the abort with an alert that cancels the experiment. Tag the affected t
 
 **Q4. Service-direct vs agent-based faults in Azure Chaos Studio: what's the difference, and which would you use on AKS?**
 
-Service-direct faults act through the resource's control plane, with nothing installed in your software: Cosmos DB failover, VM scale set shutdown (optionally by zone), NSG rules, and AKS faults that Chaos Studio runs through Chaos Mesh. Agent-based faults need the Chaos Studio agent installed in a VM's operating system. They can do things the control plane cannot, like CPU pressure, killing processes and network delay inside the machine.
+Service-direct faults act through the resource's control plane, with nothing installed in your software: Cosmos DB failover, VM scale set shutdown (optionally by zone), NSG rules, and AKS faults that Chaos Studio runs through Chaos Mesh.
+
+Agent-based faults need the Chaos Studio agent installed in a VM's operating system. They can do things the control plane cannot, like CPU pressure, killing processes and network delay inside the machine.
 
 On AKS I would use the Chaos Mesh faults (pod kill, network delay, DNS faults, stress), with its namespace filter on, plus VMSS shutdown filtered by zone to copy a zone outage.
 

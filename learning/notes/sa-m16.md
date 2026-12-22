@@ -64,11 +64,15 @@ An **ANN index** finds close vectors quickly by not checking all of them. These 
 
 **1. Root cause / core challenge**
 
-IVFFlat is a trained index. It splits vectors into lists (groups), and each list has a centroid (its centre point). At `CREATE INDEX` it runs k-means (a grouping method) once. This fixes the centroids, and it never trains them again. Every later insert goes into the list with the nearest centroid. That is why the README says to create the index "after the table has some data".
+IVFFlat is a trained index. It splits vectors into lists (groups), and each list has a centroid (its centre point). At `CREATE INDEX` it runs k-means (a grouping method) once.
+
+This fixes the centroids, and it never trains them again. Every later insert goes into the list with the nearest centroid. That is why the README says to create the index "after the table has some data".
 
 The team probably used the guideline `lists = rows / 1000`, which gave about 200 lists. Then the table grew thirty times. So the average list now holds about 30,000 rows instead of 1,000.
 
-The centroids still describe the 2024 data: the old cities, the old property types and the old description template. Some new listings are far from every centroid. They pile into a few lists at the edge. Their true neighbours are now split across several lists. A probe is one list that a query searches. A fixed number of probes no longer covers these neighbours.
+The centroids still describe the 2024 data: the old cities, the old property types and the old description template. Some new listings are far from every centroid. They pile into a few lists at the edge.
+
+Their true neighbours are now split across several lists. A probe is one list that a query searches. A fixed number of probes no longer covers these neighbours.
 
 Latency that stays flat is the clue. If each query did more work as the table grew, latency would rise. The data is uneven. Typical queries still search normal-sized lists. So the misses happen where the data changed.
 
@@ -141,7 +145,9 @@ The details in the title are correct. Learn (which now names the service "Foundr
 - `efConstruction` (search width while building): default 400, range 100–1,000.
 - `efSearch` (search width while querying): default 500, range 100–1,000.
 
-So the archive runs the thinnest graph the service allows. Long-tail (rare) queries land in areas with few documents. With only four links per node, the search reaches dead ends there. So a wider search list mostly looks at the same nearby nodes again. `efSearch` is already at 500 for a k (number of results) of 10. So `m` and `efConstruction` are more likely to help.
+So the archive runs the thinnest graph the service allows. Long-tail (rare) queries land in areas with few documents. With only four links per node, the search reaches dead ends there.
+
+So a wider search list mostly looks at the same nearby nodes again. `efSearch` is already at 500 for a k (number of results) of 10. So `m` and `efConstruction` are more likely to help.
 
 The real trap is different. "Recall 0.82" can mean two numbers:
 
@@ -203,7 +209,9 @@ Exact search may also score only about 0.84 against the editors' labels. Then no
 
 **1. Root cause / core challenge**
 
-pgvector builds HNSW fastest when the whole graph fits in `maintenance_work_mem` (memory for index builds). When it no longer fits, pgvector shows a notice such as `hnsw graph no longer fits into maintenance_work_mem after 100000 tuples`. It adds that building "will take significantly more time". The rest of the build then adds rows one by one into pages on disk. Each insert walks the graph using random disk reads.
+pgvector builds HNSW fastest when the whole graph fits in `maintenance_work_mem` (memory for index builds). When it no longer fits, pgvector shows a notice such as `hnsw graph no longer fits into maintenance_work_mem after 100000 tuples`.
+
+It adds that building "will take significantly more time". The rest of the build then adds rows one by one into pages on disk. Each insert walks the graph using random disk reads.
 
 Now the maths:
 
@@ -853,7 +861,9 @@ Binary quantisation keeps **one bit per dimension**. It works only as well as th
 - **Too few bits.** 768 dimensions become 768 bits. Learn says binary quantisation is "particularly effective for embeddings with dimensions greater than 1024". For smaller vectors it recommends testing quality, or trying scalar instead.
 - **Bits that rarely change.** Learn also says binary quantisation "performs very well when embeddings are centered around zero". It notes that most popular OpenAI, Cohere and Mistral models are centred. Many self-hosted models are not: some dimensions are always shifted far to one side. If a dimension is positive for 95% of documents, its bit is almost the same everywhere. So the code is in practice much shorter than 768 bits. Then Hamming distances (the count of different bits) are all close together.
 
-Rescoring cannot fix this, because it only **re-orders the candidates that the binary step found**. With the default `defaultOversampling` of 4 and `k` = 10, that is 40 candidates. If a true neighbour is at rank 150 in the binary results, full-precision rescoring never sees it. Also check `rescoreStorageMethod`. With `discardOriginals`, rescoring uses the binary dot product, not the original floats.
+Rescoring cannot fix this, because it only **re-orders the candidates that the binary step found**. With the default `defaultOversampling` of 4 and `k` = 10, that is 40 candidates. If a true neighbour is at rank 150 in the binary results, full-precision rescoring never sees it.
+
+Also check `rescoreStorageMethod`. With `discardOriginals`, rescoring uses the binary dot product, not the original floats.
 
 **How to prove it** on a sample of 100,000 documents and 1,000 real queries:
 
@@ -1164,7 +1174,9 @@ Product quantisation works like this:
 
 Training happens when the index is built. **Learn does not describe training again on insert.** So treat the codebook as fixed until a rebuild.
 
-The garden range uses a different area of vector space (outdoor, weatherproof, rattan, parasols). The old sample hardly covered it. Its chunks are matched to centroids learned from sofas and beds. That causes **large quantisation errors in one place**. Many garden items get the same few codes, so their compressed distances no longer show real similarity.
+The garden range uses a different area of vector space (outdoor, weatherproof, rattan, parasols). The old sample hardly covered it. Its chunks are matched to centroids learned from sofas and beds.
+
+That causes **large quantisation errors in one place**. Many garden items get the same few codes, so their compressed distances no longer show real similarity.
 
 Learn's method for accuracy is to fetch the top 50 by approximate distance, then sort them again by exact distance. That only re-orders candidates that PQ already found. So it cannot bring back the missing garden items.
 
@@ -1240,7 +1252,11 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-Matryoshka Representation Learning (MRL) is a training method. It makes each first part of the vector (the first 256, 512, 1,024 numbers, and so on) work as an embedding on its own. The training error is added up over the whole training mix. So the first dimensions are used for whatever lowers that error most: the patterns of the main languages with lots of data. The details that separate one Tamil or Welsh course from another were learned later. They sit further along the vector. If you cut at 256, English loses little detail. Languages with little data lose the dimensions that told their documents apart. So their documents end up very close together.
+Matryoshka Representation Learning (MRL) is a training method. It makes each first part of the vector (the first 256, 512, 1,024 numbers, and so on) work as an embedding on its own. The training error is added up over the whole training mix.
+
+So the first dimensions are used for whatever lowers that error most: the patterns of the main languages with lots of data. The details that separate one Tamil or Welsh course from another were learned later.
+
+They sit further along the vector. If you cut at 256, English loses little detail. Languages with little data lose the dimensions that told their documents apart. So their documents end up very close together.
 
 Two more facts make the gap worse:
 
@@ -1385,7 +1401,9 @@ Choose differently if the data is small and a contract sets a p99 latency limit.
 
 **1. Root cause / core challenge**
 
-RRF uses ranks (positions), not scores. Each leg (one of the two searches) adds 1/(60 + rank). Learn describes a constant of about 60, and its sample hybrid top score of 0.0328 is exactly 2/61. BM25 may give the product a score of 38 and the next result 9, but merging ignores that gap. Rank 1 is worth the same however far ahead it is.
+RRF uses ranks (positions), not scores. Each leg (one of the two searches) adds 1/(60 + rank). Learn describes a constant of about 60, and its sample hybrid top score of 0.0328 is exactly 2/61.
+
+BM25 may give the product a score of 38 and the next result 9, but merging ignores that gap. Rank 1 is worth the same however far ahead it is.
 
 The vector leg is weak on identifiers. The model splits "XR-5521-B" into small text pieces. So "XR-5521-A", "XR-5520-B" and every accessory whose text says "compatible with XR-5521-B" look almost the same. Accessories also contain the part number, so they rank well in *both* legs.
 
@@ -1545,7 +1563,11 @@ The semantic ranker is a second step that looks at only a fixed number of result
 
 The ranker cannot see a best match at merged position 70. So no ranker setting can move it up.
 
-Relevance got *worse* because of the type of content. Learn says the models work best on normal written text. Catalogue records are very short: a part code, a thread size, a material grade. Among the 50 candidates, the ranker prefers the ones that read well, such as installation guides and accessory bundles. It ranks them above the exact parts that are mostly specifications. The merge had already pushed the right part down. Common causes are a long marketing `description` field that drives BM25, and vectors built from repeated standard text that makes every M12 fitting look alike.
+Relevance got *worse* because of the type of content. Learn says the models work best on normal written text. Catalogue records are very short: a part code, a thread size, a material grade.
+
+Among the 50 candidates, the ranker prefers the ones that read well, such as installation guides and accessory bundles. It ranks them above the exact parts that are mostly specifications. The merge had already pushed the right part down.
+
+Common causes are a long marketing `description` field that drives BM25, and vectors built from repeated standard text that makes every M12 fitting look alike.
 
 **How to prove it:**
 
@@ -1599,7 +1621,9 @@ Any reranker can only work with the candidates it gets. So fix recall first and 
 
 **1. Root cause / core challenge**
 
-Dense vectors capture meaning. Sparse vectors capture words. A 50/50 alpha (weighting value) splits the *query vectors* 50/50. It does not split the *score* 50/50. In Pinecone's single hybrid index (the legacy Vectors API, `dotproduct` metric only), the weighting works by "scaling the query vectors before sending them to the index". So the score is `0.5 × dense·dense + 0.5 × sparse·sparse`. The two dot products use different scales:
+Dense vectors capture meaning. Sparse vectors capture words. A 50/50 alpha (weighting value) splits the *query vectors* 50/50.
+
+It does not split the *score* 50/50. In Pinecone's single hybrid index (the legacy Vectors API, `dotproduct` metric only), the weighting works by "scaling the query vectors before sending them to the index". So the score is `0.5 × dense·dense + 0.5 × sparse·sparse`. The two dot products use different scales:
 
 - **Dense.** With normalised embeddings, scores are in a narrow range. The top results often differ by a few hundredths.
 - **Sparse.** Trained sparse weights from a model such as `pinecone-sparse-english-v0` (built on DeepImpact) have no upper limit. They grow with query length and word weight, and their range differs from one query to the next.
@@ -1873,7 +1897,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The sellers are using **hubness**. In spaces with many dimensions, some points appear in far more nearest-neighbour lists than others. This count is called a point's *k-occurrence*. A few "hub" points are near neighbours of a large share of queries. Radovanović et al. showed this is a natural property of high-dimensional data, and that points near the centre of the data tend to become hubs.
+The sellers are using **hubness**. In spaces with many dimensions, some points appear in far more nearest-neighbour lists than others. This count is called a point's *k-occurrence*.
+
+A few "hub" points are near neighbours of a large share of queries. Radovanović et al. showed this is a natural property of high-dimensional data, and that points near the centre of the data tend to become hubs.
 
 Padding (extra filler text) creates a hub:
 
@@ -1883,7 +1909,9 @@ Padding (extra filler text) creates a hub:
 
 This is an attack on the honesty of ranking, not a bug in the engine. Any search that uses only vectors is open to it.
 
-**How to prove it:** replay a sample of real queries, say 50,000 (illustrative), and calculate each listing's k-occurrence at k = 10. Hubs are the small group with very high counts. Confirm with user behaviour. Views are high, but almost nobody clicks on unrelated queries, and the listing's vector is unusually close to the catalogue average.
+**How to prove it:** replay a sample of real queries, say 50,000 (illustrative), and calculate each listing's k-occurrence at k = 10. Hubs are the small group with very high counts. Confirm with user behaviour.
+
+Views are high, but almost nobody clicks on unrelated queries, and the listing's vector is unusually close to the catalogue average.
 
 **2. Production architectural fix**
 
@@ -1948,7 +1976,9 @@ A search filter decides which documents a caller may see. These cases show how f
 
 The HNSW index does not know about the `WHERE` clause. An HNSW index scan returns the `hnsw.ef_search` nearest candidates (40 by default). The database then removes every row that fails `town_id = … AND category_id = …`. Say a small town holds 0.05% of listings (illustrative). Then you expect about 40 × 0.0005 = 0.02 matching rows among those 40 candidates. The query planner chose HNSW because `ORDER BY embedding <=> $1 LIMIT 20` looks cheap. It cannot see that the filter will remove almost everything.
 
-**Check the version.** Iterative index scans (scans that continue until enough rows match) arrived in pgvector 0.8.0 and are **off by default** in 0.8.x. pgvector 1.0.0 (released 2026-12-08) turns them on by default for HNSW. But the flexible server extensions page lists `vector` **0.8.7** for PostgreSQL 13–19. So on Azure today you must turn them on yourself.
+**Check the version.** Iterative index scans (scans that continue until enough rows match) arrived in pgvector 0.8.0 and are **off by default** in 0.8.x. pgvector 1.0.0 (released 2026-12-08) turns them on by default for HNSW.
+
+But the flexible server extensions page lists `vector` **0.8.7** for PostgreSQL 13–19. So on Azure today you must turn them on yourself.
 
 How to prove it:
 
@@ -2333,7 +2363,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-A security filter decides which documents come back. It does not decide which documents are **counted**. BM25 weights a match by inverse document frequency (how rare the word is) and average field length. Azure AI Search, now documented as Foundry IQ, calculates those statistics over every document in a shard by default, or over all shards with `scoringStatistics=global`. Learn says clearly that `$filter` expressions, security filters and document-level permissions do not change them. Searchable fields marked `retrievable: false` also count.
+A security filter decides which documents come back. It does not decide which documents are **counted**. BM25 weights a match by inverse document frequency (how rare the word is) and average field length.
+
+Azure AI Search, now documented as Foundry IQ, calculates those statistics over every document in a shard by default, or over all shards with `scoringStatistics=global`. Learn says clearly that `$filter` expressions, security filters and document-level permissions do not change them. Searchable fields marked `retrievable: false` also count.
 
 The customer's code names rank strangely because other tenants' documents use the same words. So the words are not rare in the shard. The same effect also works the other way, as a side channel (an indirect way to learn secrets):
 
@@ -2342,7 +2374,9 @@ The customer's code names rank strangely because other tenants' documents use th
 
 It leaks only a little information at a time, but it is real. Counts and facets are not part of the leak, because they include only the filtered documents.
 
-**How to prove it.** In a copy of the index, add marker documents with a made-up word to tenant A. Query with tenant B's filter. Then add and remove A's documents and record how the score changes. Next, run an admin query with no filter and a tenant facet on the real code names. This shows how many tenants share each word.
+**How to prove it.** In a copy of the index, add marker documents with a made-up word to tenant A. Query with tenant B's filter. Then add and remove A's documents and record how the score changes.
+
+Next, run an admin query with no filter and a tenant facet on the real code names. This shows how many tenants share each word.
 
 **2. Production architectural fix**
 
@@ -2408,9 +2442,13 @@ Small indexes also give less stable BM25 statistics. So relevance for tiny tenan
 
 Both designs draw the boundary between tenants at the wrong level.
 
-**A collection per tenant.** Qdrant's multitenancy guide says each collection "carries its own resource overhead": segments, a write-ahead log, an HNSW graph and optimiser work. You pay that cost 9,012 times, for clinics that hold a few thousand points each. Qdrant Cloud also limits a cluster to **1,000 collections by default**, and this design needs nine times that.
+**A collection per tenant.** Qdrant's multitenancy guide says each collection "carries its own resource overhead": segments, a write-ahead log, an HNSW graph and optimiser work. You pay that cost 9,012 times, for clinics that hold a few thousand points each.
 
-**One shared collection with default settings.** There is one global HNSW graph. A clinic's query is filtered to its own few thousand points. It must still walk a graph made mostly of hospital-group points. Without `is_tenant`, each clinic's points are also spread across segments, so one query reads many pages. Bulk loads by the hospital groups start optimiser work in segments that every clinic shares. Their heavy query traffic uses the same CPU.
+Qdrant Cloud also limits a cluster to **1,000 collections by default**, and this design needs nine times that.
+
+**One shared collection with default settings.** There is one global HNSW graph. A clinic's query is filtered to its own few thousand points. It must still walk a graph made mostly of hospital-group points.
+
+Without `is_tenant`, each clinic's points are also spread across segments, so one query reads many pages. Bulk loads by the hospital groups start optimiser work in segments that every clinic shares. Their heavy query traffic uses the same CPU.
 
 **How to prove it.**
 
@@ -2667,7 +2705,9 @@ The Cohere option is worse on dates:
 
 The real problem is not which model to pick. Changing models is expensive because the data was never set up to be embedded again.
 
-**How to prove the cost.** Add up the tokens per chunk from the chunk register. For example, 30 million chunks at 400 tokens is 12 billion tokens. At 1 million TPM (tokens per minute) that is about 12,000 minutes, so roughly 8 days at full quota. Every other customer will ask for the same quota in late 2027.
+**How to prove the cost.** Add up the tokens per chunk from the chunk register. For example, 30 million chunks at 400 tokens is 12 billion tokens. At 1 million TPM (tokens per minute) that is about 12,000 minutes, so roughly 8 days at full quota.
+
+Every other customer will ask for the same quota in late 2027.
 
 **2. Production architectural fix**
 
@@ -2721,7 +2761,9 @@ The real problem is not which model to pick. Changing models is expensive becaus
 
 **1. Root cause / core challenge**
 
-Each embedding model learns its own coordinate system. So the cosine between a document from the old model and a query from the new model means nothing. Equal dimension counts hide this. `text-embedding-ada-002` returns 1,536 numbers, and `text-embedding-3-large` can be shortened to 1,536 with the `dimensions` parameter. The field definition accepts them, and every write succeeds.
+Each embedding model learns its own coordinate system. So the cosine between a document from the old model and a query from the new model means nothing. Equal dimension counts hide this.
+
+`text-embedding-ada-002` returns 1,536 numbers, and `text-embedding-3-large` can be shortened to 1,536 with the `dimensions` parameter. The field definition accepts them, and every write succeeds.
 
 There is no error for two reasons:
 
@@ -2802,7 +2844,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The backfill (the job that copies old data) copied a **snapshot**, a picture at one moment. But articles arrive as a **stream**, all the time. The job read the article store as it was on day 0 and embedded it into `articles_v5`. For 12 days, live loading kept writing only to `articles_v4`. Qdrant's alias switch did what it promises: the change happens in one step, so running requests are not affected. So everything published, corrected or deleted after day 0 disappeared or became old at once.
+The backfill (the job that copies old data) copied a **snapshot**, a picture at one moment. But articles arrive as a **stream**, all the time. The job read the article store as it was on day 0 and embedded it into `articles_v5`.
+
+For 12 days, live loading kept writing only to `articles_v4`. Qdrant's alias switch did what it promises: the change happens in one step, so running requests are not affected. So everything published, corrected or deleted after day 0 disappeared or became old at once.
 
 The size of it (illustrative):
 
@@ -2888,7 +2932,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-The system has not changed, but the world it describes keeps changing. The embedding model's understanding of meaning was fixed at training time. New brand collaborations, fabric trademarks and shopper slang are split into small word pieces that carry little meaning. Their vectors land near general neighbours, such as "running jacket" instead of the new trail-shell range.
+The system has not changed, but the world it describes keeps changing. The embedding model's understanding of meaning was fixed at training time. New brand collaborations, fabric trademarks and shopper slang are split into small word pieces that carry little meaning.
+
+Their vectors land near general neighbours, such as "running jacket" instead of the new trail-shell range.
 
 Two kinds of drift (slow change) add up:
 
@@ -2960,7 +3006,9 @@ The team measured **how well the index agrees with itself**, not recall. A highe
 
 There is a second confusion. Even true recall against **exact KNN** only measures the index: did it return the mathematically nearest vectors? Whether those vectors are the **right answers** for a cardholder's dispute query is another question. The audit needs to know both.
 
-How to prove it: run 500 queries with Azure AI Search's `exhaustive: true`, which runs exhaustive KNN at query time even on an HNSW field. Compare with the production setting. Even better, calculate brute force offline from the stored full-precision vectors. The real recall is almost always below 0.97. The gap is mostly in thin or heavily filtered areas.
+How to prove it: run 500 queries with Azure AI Search's `exhaustive: true`, which runs exhaustive KNN at query time even on an HNSW field. Compare with the production setting. Even better, calculate brute force offline from the stored full-precision vectors.
+
+The real recall is almost always below 0.97. The gap is mostly in thin or heavily filtered areas.
 
 **2. Production architectural fix**
 
@@ -3171,7 +3219,11 @@ def canary_ok(embed, golden, min_cos=0.999):   # illustrative threshold
 
 **1. Root cause / core challenge**
 
-Learn is clear about what you can change in place on a vector index. You can add new fields, and new vector settings "assigned to new fields but not existing fields that are already vectorized". You can also switch `retrievable`. Changing a field's data type (for example `Collection(Edm.Single)` to `Collection(Edm.Half)`) needs a full rebuild. Moving a field to compression needs a **new profile on a new field**. So this is a rebuild. Blue is the current index and green is the new one. Three traps make it risky at this size:
+Learn is clear about what you can change in place on a vector index. You can add new fields, and new vector settings "assigned to new fields but not existing fields that are already vectorized".
+
+You can also switch `retrievable`. Changing a field's data type (for example `Collection(Edm.Single)` to `Collection(Edm.Half)`) needs a full rebuild. Moving a field to compression needs a **new profile on a new field**.
+
+So this is a rebuild. Blue is the current index and green is the new one. Three traps make it risky at this size:
 
 - **Capacity.** For a while, blue and green must both fit inside the service's storage and its **vector index quota**. Both are per partition, and both are hard limits.
 - **Competition.** Indexing runs on the same replicas that serve 2,000 queries a second. The service shares work between the two, so the indexing load raises p95.
@@ -3248,7 +3300,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-Erasure was built as a **one-time action** ("delete from the live index and the source"). It must be a **permanent state** ("this tenant's data exists nowhere"). The rollback index was a full copy taken before the erasure, and the erasure job did not cover it. Moving an alias back brought it into use in seconds, and nothing applied the later deletes to it.
+Erasure was built as a **one-time action** ("delete from the live index and the source"). It must be a **permanent state** ("this tenant's data exists nowhere"). The rollback index was a full copy taken before the erasure, and the erasure job did not cover it.
+
+Moving an alias back brought it into use in seconds, and nothing applied the later deletes to it.
 
 There are two more details:
 
@@ -3786,7 +3840,9 @@ flowchart LR
 
 With `jwt_rbac` on (access control using signed tokens), the same key also **signs** JWTs. The docs say anyone who knows it can approve new tokens. So the leak also gives away a key that creates tokens.
 
-**How far it reaches depends on the network.** If the Kubernetes Service is a `LoadBalancer` or is behind public ingress (entry point), anyone on the internet can use the key. If it is `ClusterIP` only (inside the cluster), an attacker first needs a way in, which the files in the fork may help with. TLS (encryption in transit) is off by default. So inside the cluster the key also travels unencrypted.
+**How far it reaches depends on the network.** If the Kubernetes Service is a `LoadBalancer` or is behind public ingress (entry point), anyone on the internet can use the key. If it is `ClusterIP` only (inside the cluster), an attacker first needs a way in, which the files in the fork may help with.
+
+TLS (encryption in transit) is off by default. So inside the cluster the key also travels unencrypted.
 
 **Why it was not rotated (replaced).** One key is shared by 14 services. So replacing it touches 14 deployments at once, and no request can be traced to one service.
 

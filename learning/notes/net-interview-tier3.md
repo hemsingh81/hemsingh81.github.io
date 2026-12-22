@@ -31,7 +31,9 @@ Every full answer uses **ParcelPath**. This is a UK parcel-tracking and delivery
 - a label-printing Azure Functions app (`label-print`);
 - Azure DevOps for code and pipelines.
 
-Peak week starts on Tuesday 15 December 2026. Then retailers' tracking pages and mobile push messages bring up to **9 million tracking lookups an hour** (illustrative). The tracking API's p99 target is 300 ms. In the week-one incident it reached 14 s. When you arrived, eleven services were still on .NET 8, and .NET 8 stopped being supported on 10 November 2026.
+Peak week starts on Tuesday 15 December 2026. Then retailers' tracking pages and mobile push messages bring up to **9 million tracking lookups an hour** (illustrative). The tracking API's p99 target is 300 ms.
+
+In the week-one incident it reached 14 s. When you arrived, eleven services were still on .NET 8, and .NET 8 stopped being supported on 10 November 2026.
 
 The questions cover:
 
@@ -225,7 +227,9 @@ To go back, move traffic to the previous revision, which still exists. Feature w
 
 **Follow-up:** *Sumedha Bhosle wants the .NET 8 services on the tracking path upgraded before peak because .NET 10's runtime is faster. Do you agree?*
 
-**Answer:** Not before peak. A runtime that is faster on average is not always faster for this service under this load. The week-one stall was thread-pool starvation from blocking calls, and no runtime upgrade fixes that. Those services go first in wave 1 in January, with a load test at twice the peak and a canary. Before peak, the effort goes into removing blocking calls and making images smaller. Those fix problems we have measured.
+**Answer:** Not before peak. A runtime that is faster on average is not always faster for this service under this load. The week-one stall was thread-pool starvation from blocking calls, and no runtime upgrade fixes that.
+
+Those services go first in wave 1 in January, with a load test at twice the peak and a canary. Before peak, the effort goes into removing blocking calls and making images smaller. Those fix problems we have measured.
 
 **Follow-up:** *A library `booking-api` depends on has no .NET 10 build. What now?*
 
@@ -291,7 +295,9 @@ Exceptions expire, so all services come together again at the next LTS. The [Ent
 
 **Why "same end date" doesn't settle it.** The end date only tells you when you *must* move. It says nothing about the cost of moving twice. A team that moves to .NET 11 now and to .NET 12 next year does two upgrades. An LTS team does one.
 
-**Be ready for the next version anyway.** Build one or two services that are not critical against the newest release, in a CI job that does not block merges. When the next LTS comes out, you already know which breaking changes affect you. One known .NET 11 change to notice early: server-side `SslStream` no longer downloads intermediate certificates via AIA by default. This matters for any service that handles TLS itself with an incomplete certificate chain (check the .NET 11 breaking-change list).
+**Be ready for the next version anyway.** Build one or two services that are not critical against the newest release, in a CI job that does not block merges. When the next LTS comes out, you already know which breaking changes affect you.
+
+One known .NET 11 change to notice early: server-side `SslStream` no longer downloads intermediate certificates via AIA by default. This matters for any service that handles TLS itself with an incomplete certificate chain (check the .NET 11 breaking-change list).
 
 **What great candidates add:**
 - The SDK and the runtime are different things. You can build `net10.0` targets with a newer SDK, to get newer analysers and NuGet features. Fix the SDK version with `global.json`, so builds give the same result.
@@ -305,7 +311,9 @@ Exceptions expire, so all services come together again at the next LTS. The [Ent
 
 **Follow-up:** *Prachi Naik asks why she can't use a C# 15 feature, which ships with .NET 11. What do you tell her?*
 
-**Answer:** It is a good question, and the answer is about cost, not fear. Every service on a second target needs a different base image, a different set of tests and a second upgrade next year. If the feature removes a real problem, she can write a short exception request, and Tushar will review it. If not, it arrives with the next LTS. Then show her the CI job that already builds a service against the newest release, so she can try the feature there.
+**Answer:** It is a good question, and the answer is about cost, not fear. Every service on a second target needs a different base image, a different set of tests and a second upgrade next year.
+
+If the feature removes a real problem, she can write a short exception request, and Tushar will review it. If not, it arrives with the next LTS. Then show her the CI job that already builds a service against the newest release, so she can try the feature there.
 
 **Follow-up:** *What does `global.json` protect you from?*
 
@@ -397,7 +405,9 @@ The template has versions and its own tests. On every change, the platform CI cr
 
 **Layer 3: pipeline templates.** Every repo's pipeline `extends` one platform template (Q51). Teams pass settings (service name, test projects, whether a database migration runs). They can add steps in set places, but cannot remove the scan or approval stages.
 
-**Layer 4: local development with Aspire.** The app host starts the services a developer needs, plus local SQL, Redis and the Service Bus emulator as containers. It opens the dashboard, with traces from the first request. Three days becomes a `git clone` and one command. [Aspire for local development and deployment](#net-aspire) explains what Aspire is and is not. It does not replace your production IaC or your pipeline rules.
+**Layer 4: local development with Aspire.** The app host starts the services a developer needs, plus local SQL, Redis and the Service Bus emulator as containers. It opens the dashboard, with traces from the first request.
+
+Three days becomes a `git clone` and one command. [Aspire for local development and deployment](#net-aspire) explains what Aspire is and is not. It does not replace your production IaC or your pipeline rules.
 
 **How you know it works.** Track four numbers every quarter:
 
@@ -431,7 +441,9 @@ The [Enterprise Architecture chapter on golden paths](#ea-tech-strategy/h-golden
 
 **Follow-up:** *How opinionated should the template be about architecture inside the service?*
 
-**Answer:** Only a little. Fix what must be the same across services: telemetry, health, error format, security headers, pipeline. Leave the inner structure (vertical slices, layers, MediatR or not) to the team, with one or two example services. The golden path is about the outside of a service. The inside belongs to the people who own it.
+**Answer:** Only a little. Fix what must be the same across services: telemetry, health, error format, security headers, pipeline. Leave the inner structure (vertical slices, layers, MediatR or not) to the team, with one or two example services.
+
+The golden path is about the outside of a service. The inside belongs to the people who own it.
 
 ---
 
@@ -776,7 +788,9 @@ flowchart TB
   DK --> KV["Key Vault"]
 ```
 
-**One code path, many targets.** The tenant catalogue is a small, cached table. It stores each retailer's tier and connection target. A `DbContext` factory builds options for the right database when the request arrives. Keep the tenant filter and RLS even in a dedicated database. They cost little, and they protect you if data is ever joined together again.
+**One code path, many targets.** The tenant catalogue is a small, cached table. It stores each retailer's tier and connection target. A `DbContext` factory builds options for the right database when the request arrives.
+
+Keep the tenant filter and RLS even in a dedicated database. They cost little, and they protect you if data is ever joined together again.
 
 **Watch the connection pools.** Each different connection string gets its own SqlClient pool (default Max Pool Size 100). Hundreds of tenant connection strings split the pools and multiply connections. See [per-tenant connection strings fragment the pool](#sa-m10/h-q461-per-tenant-connection-strings-fragment-the-pool). Keep dedicated databases for the few retailers who pay for them, and share the rest.
 
@@ -857,7 +871,9 @@ flowchart TB
 | `label-print` | Bursts for each retailer batch | Medium | Functions, moving from the in-process model to the isolated worker in January |
 | Two older apps | Steady | Low | App Service until there is a business reason to move |
 
-**Why not AKS for everything?** AKS gives you full control and many tools. You pay for it with cluster upgrades, node pools, ingress, policy and on-call skills. ParcelPath has one platform team. Container Apps runs on Kubernetes underneath, and gives revisions, traffic splitting, Dapr and KEDA without the cluster work. The [AKS versus Container Apps decision playbook](#k8s-aks-vs-aca/h-the-decision-playbook) covers when to move up. The encyclopedia's [container platform choice for a 25-service start-up](#sa-m02/h-q56-container-platform-choice-for-a-25-service-start-up) is very similar.
+**Why not AKS for everything?** AKS gives you full control and many tools. You pay for it with cluster upgrades, node pools, ingress, policy and on-call skills. ParcelPath has one platform team.
+
+Container Apps runs on Kubernetes underneath, and gives revisions, traffic splitting, Dapr and KEDA without the cluster work. The [AKS versus Container Apps decision playbook](#k8s-aks-vs-aca/h-the-decision-playbook) covers when to move up. The encyclopedia's [container platform choice for a 25-service start-up](#sa-m02/h-q56-container-platform-choice-for-a-25-service-start-up) is very similar.
 
 **Hosting choices change your .NET settings.**
 
@@ -956,7 +972,9 @@ quadrantChart
 </PropertyGroup>
 ```
 
-Use `WebApplication.CreateSlimBuilder`, minimal APIs, and System.Text.Json **source generation** for every type sent or received. Treat trimming and AOT analyser warnings as errors, because each one is a place that may fail while running. Run tests **against the published AOT program**. Tests on the JIT build will not catch a serialiser that silently drops properties ([Native AOT returns empty JSON that JIT tests missed](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed)).
+Use `WebApplication.CreateSlimBuilder`, minimal APIs, and System.Text.Json **source generation** for every type sent or received. Treat trimming and AOT analyser warnings as errors, because each one is a place that may fail while running. Run tests **against the published AOT program**.
+
+Tests on the JIT build will not catch a serialiser that silently drops properties ([Native AOT returns empty JSON that JIT tests missed](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed)).
 
 **What great candidates add:**
 - The encyclopedia's [Native AOT as a mandate versus service by service](#sa-m10/h-q480-native-aot-as-a-mandate-versus-service-by-service) is exactly this question.
@@ -1023,7 +1041,11 @@ failureCriteria:
 
 - **Production SLOs with burn-rate alerts.** Then a slow decline calls someone before the monthly report shows it ([the latency SLI is a threshold, not an average](#sre-slos/h-the-latency-sli-is-a-threshold-not-an-average)).
 
-**The cost budget.** A total monthly bill tells nobody what to do. **Cost per million tracking lookups** does. It goes down when caching gets better, and up when a service has more resources than it needs. Tag every resource with service and team. Share common costs (Log Analytics, Front Door) by an agreed rule. Review the unit cost every month with each team. Telemetry is often the surprise cost. See [Application Insights bill triples after OpenTelemetry](#sa-m20/h-q959-application-insights-bill-triples-after-opentelemetry). The [FinOps chapter](#ea-finops/h-unit-economics-the-number-that-ends-arguments) and [Azure cost levers](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero) explain how.
+**The cost budget.** A total monthly bill tells nobody what to do. **Cost per million tracking lookups** does. It goes down when caching gets better, and up when a service has more resources than it needs.
+
+Tag every resource with service and team. Share common costs (Log Analytics, Front Door) by an agreed rule. Review the unit cost every month with each team.
+
+Telemetry is often the surprise cost. See [Application Insights bill triples after OpenTelemetry](#sa-m20/h-q959-application-insights-bill-triples-after-opentelemetry). The [FinOps chapter](#ea-finops/h-unit-economics-the-number-that-ends-arguments) and [Azure cost levers](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero) explain how.
 
 **What great candidates add:**
 - Budgets need an **error budget policy**: what happens when a service is over budget (feature work stops for reliability work, agreed in advance).
@@ -1037,7 +1059,9 @@ failureCriteria:
 
 **Follow-up:** *Micro-benchmarks are flaky on shared build agents. Do you still gate on them?*
 
-**Answer:** Not on every PR. Run them every night on a separate, stable build machine. Compare with a stored baseline, allow a small tolerance, and open a work item if the drop continues. The pipeline gate (the check that can block a release) is the load test on a realistic environment. It also gives uneven results, but it measures what users feel.
+**Answer:** Not on every PR. Run them every night on a separate, stable build machine. Compare with a stored baseline, allow a small tolerance, and open a work item if the drop continues.
+
+The pipeline gate (the check that can block a release) is the load test on a realistic environment. It also gives uneven results, but it measures what users feel.
 
 ---
 ## Observability, supply chain and pipelines
@@ -1106,7 +1130,9 @@ Do not teach the SDK again here. [OpenTelemetry end to end](#sre-otel) covers th
 
 **Follow-up:** *A team says sampling hides the one slow request they need to debug. What do you change?*
 
-**Answer:** Do not sample metrics, so the SLO stays correct. For traces, do not decide only at the start of a request (head sampling). Also keep errors and slow requests, decided at the end (tail-based sampling in an OpenTelemetry Collector, if you run one). Raise the rate for the tracking API in peak week. [Head versus tail sampling](#sre-otel/h-head-sampling-vs-tail-sampling) explains the choice.
+**Answer:** Do not sample metrics, so the SLO stays correct. For traces, do not decide only at the start of a request (head sampling). Also keep errors and slow requests, decided at the end (tail-based sampling in an OpenTelemetry Collector, if you run one).
+
+Raise the rate for the tracking API in peak week. [Head versus tail sampling](#sre-otel/h-head-sampling-vs-tail-sampling) explains the choice.
 
 ---
 
@@ -1138,7 +1164,9 @@ flowchart LR
   ACR --> ACA["Azure Container Apps"]
 ```
 
-**Where packages come from.** Builds restore from one Azure Artifacts feed. The feed passes requests to nuget.org through an upstream source and keeps a copy of everything used. So if a package is deleted or replaced on nuget.org, your build does not change. **Package source mapping** in `nuget.config` stops dependency confusion (a public package that copies your internal name). `ParcelPath.*` may only come from the internal feed.
+**Where packages come from.** Builds restore from one Azure Artifacts feed. The feed passes requests to nuget.org through an upstream source and keeps a copy of everything used. So if a package is deleted or replaced on nuget.org, your build does not change.
+
+**Package source mapping** in `nuget.config` stops dependency confusion (a public package that copies your internal name). `ParcelPath.*` may only come from the internal feed.
 
 ```xml
 <!-- nuget.config, shape only — check the current NuGet docs -->
@@ -1280,7 +1308,9 @@ The platform template defines these stages: build, test, SBOM, scan, canary and 
 
 **Follow-up:** *Who reviews changes to the platform template itself?*
 
-**Answer:** The platform repo has its own branch policy, with required reviewers from the platform and security teams (Harshad Vyas). Template changes have versions and release notes, like the defaults package. Production environments trust one template at a protected ref. So a change there is the most powerful change in the company, and it gets the strictest review.
+**Answer:** The platform repo has its own branch policy, with required reviewers from the platform and security teams (Harshad Vyas). Template changes have versions and release notes, like the defaults package. Production environments trust one template at a protected ref.
+
+So a change there is the most powerful change in the company, and it gets the strictest review.
 
 ---
 
@@ -1489,7 +1519,9 @@ flowchart LR
 
 **Follow-up:** *What happens to your model if the carrier API slows from 200 ms to 5 s and the tracking API calls it inline?*
 
-**Answer:** The number of requests running at once becomes more than ten times higher. Threads and connections stay busy. The API falls over, even though its own code is fine. That is why carrier data comes from a cache or a background refresh. The live call has a short timeout and a circuit breaker. The tracking page shows the last known status when the carrier is slow ([HttpClient, resilience and caching](#net-http-resilience)).
+**Answer:** The number of requests running at once becomes more than ten times higher. Threads and connections stay busy. The API falls over, even though its own code is fine.
+
+That is why carrier data comes from a cache or a background refresh. The live call has a short timeout and a circuit breaker. The tracking page shows the last known status when the carrier is slow ([HttpClient, resilience and caching](#net-http-resilience)).
 
 ---
 
@@ -1558,7 +1590,9 @@ flowchart TB
 
 **Follow-up:** *A senior leader asks you privately for the name of the developer. What do you say?*
 
-**Answer:** Say that the review found the system allowed a reasonable change to cause an outage, and the actions fix the system. A name does not reduce the risk. It makes the next person hide their mistake, which makes the next incident longer. If there were a question of harm done on purpose, that would be a separate HR process. Nothing in this incident suggests that.
+**Answer:** Say that the review found the system allowed a reasonable change to cause an outage, and the actions fix the system. A name does not reduce the risk. It makes the next person hide their mistake, which makes the next incident longer.
+
+If there were a question of harm done on purpose, that would be a separate HR process. Nothing in this incident suggests that.
 
 **Follow-up:** *How do you know the review worked?*
 
@@ -1638,7 +1672,9 @@ mindmap
 
 **Follow-up:** *Shirish says the plan has too much platform work and not enough features. How do you respond?*
 
-**Answer:** Explain the choice in his terms. The platform work lets eight teams release features faster and more safely. So show lead time and change failure rate now, and the target. Offer a smaller first quarter that keeps the three items with the clearest gain (the LTS upgrade, retiring classic releases, the fix on the busy tracking path). Let the measured results earn the rest.
+**Answer:** Explain the choice in his terms. The platform work lets eight teams release features faster and more safely. So show lead time and change failure rate now, and the target.
+
+Offer a smaller first quarter that keeps the three items with the clearest gain (the LTS upgrade, retiring classic releases, the fix on the busy tracking path). Let the measured results earn the rest.
 
 ---
 

@@ -27,7 +27,9 @@ Most cloud bills are not high because compute (servers) is expensive. They are h
 
 Each of these is a design choice. Each one charges by the gigabyte, every month, for ever.
 
-This chapter is *how* to design Azure for cost. The *why* is in the Enterprise Architecture track's [FinOps chapter](#ea-finops) (FinOps is managing cloud money as a team): the way of working, the roles, cost per business unit and the monthly review. Read that for the way of working. Read this for the meters, the ways to save and the code.
+This chapter is *how* to design Azure for cost. The *why* is in the Enterprise Architecture track's [FinOps chapter](#ea-finops) (FinOps is managing cloud money as a team): the way of working, the roles, cost per business unit and the monthly review.
+
+Read that for the way of working. Read this for the meters, the ways to save and the code.
 
 The simple rules:
 
@@ -286,15 +288,21 @@ Two decisions removed two meters. The private endpoint stayed. It still charges 
 
 **In plain English:** some network boxes charge for every gigabyte that passes through them, and also an hourly fee just to exist. You often do need them. The cost depends on how many bytes you send through them. So design how much data moves, not only which boxes you use.
 
-**NAT Gateway.** Default outbound access for VMs was retired on 2026-03-31 (new VNets use private subnets by default). So every workload that needs the internet needs a *clearly set* way out: a NAT Gateway, load-balancer outbound rules, a public IP on the instance, or a firewall or NVA (network appliance). NAT Gateway is the usual answer, and a good one. But it charges **per GB processed** on top of its hourly fee, and also on top of internet egress. Three things should not go through NAT:
+**NAT Gateway.** Default outbound access for VMs was retired on 2026-03-31 (new VNets use private subnets by default). So every workload that needs the internet needs a *clearly set* way out: a NAT Gateway, load-balancer outbound rules, a public IP on the instance, or a firewall or NVA (network appliance).
+
+NAT Gateway is the usual answer, and a good one. But it charges **per GB processed** on top of its hourly fee, and also on top of internet egress. Three things should not go through NAT:
 
 - **Container image downloads from public registries.** Use Azure Container Registry with a private endpoint, or a pull-through cache (it keeps a local copy).
 - **Telemetry (monitoring data) sent to another company's tools.** Filter first, and send less.
 - **Traffic to Azure PaaS services on their public endpoints.** Use private endpoints or service endpoints, so the traffic never touches NAT.
 
-**Azure Firewall.** In hub-and-spoke ([Chapter 3](#az-hub-spoke)), sending all spoke-to-spoke traffic through the firewall is a security decision that has a processing charge. It is often right, but it should be chosen on purpose. A large backup or replication flow between two trusted spokes might use a direct peering with NSGs, or a private endpoint in the target spoke. Discuss this with Akhil's security team. Do not go around them.
+**Azure Firewall.** In hub-and-spoke ([Chapter 3](#az-hub-spoke)), sending all spoke-to-spoke traffic through the firewall is a security decision that has a processing charge. It is often right, but it should be chosen on purpose. A large backup or replication flow between two trusted spokes might use a direct peering with NSGs, or a private endpoint in the target spoke.
 
-**Private Link.** Private endpoints are the right default for PaaS in a regulated landing zone, and Akhil is right to defend them. But they charge per endpoint-hour and per GB processed (check the current Private Link prices). At AetherCorp's volumes, the endpoints themselves cost almost nothing. The amount of *extract data* going through them did not. The fix was to move the analytics workload to the same region and stop the full nightly copy, not to remove the endpoints.
+Discuss this with Akhil's security team. Do not go around them.
+
+**Private Link.** Private endpoints are the right default for PaaS in a regulated landing zone, and Akhil is right to defend them. But they charge per endpoint-hour and per GB processed (check the current Private Link prices).
+
+At AetherCorp's volumes, the endpoints themselves cost almost nothing. The amount of *extract data* going through them did not. The fix was to move the analytics workload to the same region and stop the full nightly copy, not to remove the endpoints.
 
 **Log Analytics.** You pay mainly for **GB ingested** (received) into the Analytics tier, plus keeping data longer than the included period. You can save in these ways:
 
@@ -440,7 +448,9 @@ The analogy is not exact in one way: an unused season ticket wastes the whole pr
 
 The rules for exchange, refund and cancellation of both have changed over time. Check the current policies before you promise finance any flexibility.
 
-**Azure Hybrid Benefit (AHB)** lets you use Windows Server and SQL Server licences that you already own, with Software Assurance (or a qualifying subscription). Then you stop paying for the licence part on Azure. It also covers RHEL and SLES (Linux versions) when you bring your own subscription. It **works together with reservations and savings plans**: they discount compute, and AHB removes licence cost.
+**Azure Hybrid Benefit (AHB)** lets you use Windows Server and SQL Server licences that you already own, with Software Assurance (or a qualifying subscription). Then you stop paying for the licence part on Azure. It also covers RHEL and SLES (Linux versions) when you bring your own subscription.
+
+It **works together with reservations and savings plans**: they discount compute, and AHB removes licence cost.
 
 AetherCorp's Leeds datacentre is full of licences with Software Assurance. So AHB was the cheapest way to save in this chapter: a policy and a report, with no design change. Check the current licensing terms, including the rules for using one licence on-premises and in Azure at the same time during a migration.
 
@@ -460,7 +470,9 @@ AetherCorp's Leeds datacentre is full of licences with Software Assurance. So AH
 
 Check the current tier names and limits for each one.
 
-**Right-sizing with Azure Advisor.** Advisor's cost suggestions point out underused VMs, idle resources and chances to commit. It bases them on use over a past period that you can set. Treat them as a *to-do list for owners*, not as changes to apply automatically. A VM with "6% average CPU" might be a cache that is limited by memory.
+**Right-sizing with Azure Advisor.** Advisor's cost suggestions point out underused VMs, idle resources and chances to commit. It bases them on use over a past period that you can set. Treat them as a *to-do list for owners*, not as changes to apply automatically.
+
+A VM with "6% average CPU" might be a cache that is limited by memory.
 
 #### Worked example: sizing the savings plan on the new floor
 
@@ -539,14 +551,18 @@ quadrantChart
 
 **The everyday analogy:** text messages from your bank. "You have spent 80% of your monthly limit" is a budget. "Unusual activity on your card" is an anomaly alert. Neither blocks the card. The analogy is not exact in one way: your bank knows who holds each card. Azure knows who owns a resource only if the tag is there.
 
-**Budgets** are set at a scope: a management group, subscription, resource group or billing scope. You can filter them, for example by tag. They send messages when **actual** or **forecast** cost reaches a limit. Each message can email people and run one or more **action groups**. Subscription vending ([Chapter 6](#az-iac)) puts AetherCorp's standard budget into every landing-zone subscription:
+**Budgets** are set at a scope: a management group, subscription, resource group or billing scope. You can filter them, for example by tag. They send messages when **actual** or **forecast** cost reaches a limit.
+
+Each message can email people and run one or more **action groups**. Subscription vending ([Chapter 6](#az-iac)) puts AetherCorp's standard budget into every landing-zone subscription:
 
 - 50% actual: email the workload owner.
 - 80% actual: email the owner plus the FinOps channel.
 - 100% forecasted: owner, FinOps, and the action group that runs automation in non-production.
 - 110% actual: pass it up to the owner of the cost-centre budget.
 
-**Anomaly alerts** in Cost Management point out unusual daily cost patterns for a subscription, *without* limits that you set. They are your early warning for a Month 7 surprise. A budget might not fire until the month is half over. An anomaly alert can fire within days of the pattern changing. Check which scopes it supports now, and how long the delay is.
+**Anomaly alerts** in Cost Management point out unusual daily cost patterns for a subscription, *without* limits that you set. They are your early warning for a Month 7 surprise. A budget might not fire until the month is half over.
+
+An anomaly alert can fire within days of the pattern changing. Check which scopes it supports now, and how long the delay is.
 
 **Tagging policy.** AetherCorp adopted a small set of required tags at the landing-zones management group:
 

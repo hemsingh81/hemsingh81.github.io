@@ -61,7 +61,9 @@ The same database argument happens for the third time. This section shows what t
 
 ### Month 2, Tuesday, 10:40: the third time
 
-It is month 2 of your new job as NexaCorp's principal architect. You are in the third-floor kitchen, waiting for the kettle, when your laptop chimes three times in ten seconds. The preview reads *"Why is the ledger on SQL?"*, and the number of reactions under it is already going up. A staff engineer (very senior engineer) who joined the Policy team three weeks ago has posted in the `#eng-architecture` Teams channel:
+It is month 2 of your new job as NexaCorp's principal architect. You are in the third-floor kitchen, waiting for the kettle, when your laptop chimes three times in ten seconds. The preview reads *"Why is the ledger on SQL?"*, and the number of reactions under it is already going up.
+
+A staff engineer (very senior engineer) who joined the Policy team three weeks ago has posted in the `#eng-architecture` Teams channel:
 
 > "Quick one. Why is the policy ledger on Azure SQL? We're going to hit scale limits. Cosmos DB would give us throughput that grows as needed, and writes in several regions. Happy to run a spike."
 
@@ -83,7 +85,9 @@ He is right. You look for the original decision. You find:
 
 That is all. There were good reasons to keep NexaCorp's most regulated data on a relational database (transactions across many rows, audit reporting, restore to any point in time). Those reasons lived in one person's head, and that person now works somewhere else.
 
-The real issue is not a database. If the spike goes ahead, two Policy engineers spend a month on it just before the EU launch. If it "succeeds", it starts a move of seven years of regulated history that nobody has costed. If it fails, the fourth argument will happen as soon as the next confident new person arrives. The kettle switched off ten minutes ago. You have not noticed.
+The real issue is not a database. If the spike goes ahead, two Policy engineers spend a month on it just before the EU launch. If it "succeeds", it starts a move of seven years of regulated history that nobody has costed.
+
+If it fails, the fourth argument will happen as soon as the next confident new person arrives. The kettle switched off ten minutes ago. You have not noticed.
 
 ### What the third debate actually cost
 
@@ -196,7 +200,11 @@ mindmap
 
 #### Worked example: the fourth newcomer meets ADR-0007
 
-Now jump to month 3. A new person on the Claims team asks the same Cosmos DB question in the same channel. Saurabh replies with one link. The new person spends ten minutes on the Context and the scoring table. They find their real worry (EU growth may double the number of writes). They see that ADR-0007 already plans a capacity check every 6 months against its assumptions. They add their worry to the next check. That is under 20 minutes of one person, compared with about 112 engineer-hours for the third argument. And the worry now has a date.
+Now jump to month 3. A new person on the Claims team asks the same Cosmos DB question in the same channel. Saurabh replies with one link.
+
+The new person spends ten minutes on the Context and the scoring table. They find their real worry (EU growth may double the number of writes). They see that ADR-0007 already plans a capacity check every 6 months against its assumptions.
+
+They add their worry to the next check. That is under 20 minutes of one person, compared with about 112 engineer-hours for the third argument. And the worry now has a date.
 
 > **Boundary check:** an ADR stops people arguing again *without knowing the facts*. It does not stop change *based on new facts*. If the situation really has changed (volumes are three times bigger, a new law has arrived), the record should make it easy to reopen, with a new ADR that replaces it. And a record is only as good as its Context: "we chose SQL because it is better" ends no arguments at all.
 
@@ -276,7 +284,9 @@ Three rules make the lifecycle work:
 
 > **Watch out!** "Deprecated" and "Superseded" are not the same. **Superseded** means "a better decision replaced this one; read that". **Deprecated** means "this no longer applies, and nothing replaces it". An example is an ADR about a product NexaCorp has closed. If you mix them up, readers look for a replacement that does not exist.
 
-**Worked example: how ADR-0005 became history.** ADR-0005 was written up in month 2 from an older choice. It said internal commands use Azure Service Bus. In month 3 the Payments team needed every command for one customer to be handled in order. A plain queue with several consumers working at once does not promise that. Here is what happened:
+**Worked example: how ADR-0005 became history.** ADR-0005 was written up in month 2 from an older choice. It said internal commands use Azure Service Bus. In month 3 the Payments team needed every command for one customer to be handled in order.
+
+A plain queue with several consumers working at once does not promise that. Here is what happened:
 
 1. RFC-011 proposes Service Bus sessions for payment commands, keyed by customer. Comments close after five working days.
 2. Nitin, as approver, accepts it.
@@ -363,7 +373,9 @@ Here is how NexaCorp's own decisions sort:
 
 The library swap is a two-way door inside one service. No ADR is needed; a clear PR description is enough.
 
-The event schema change affects six consumers. It is harder to undo, because every consumer must change at the same time, and it affects more than one team. It needs at least an MADR with advice from the consumer teams. It probably also needs a short RFC, because the six consumers will need time to comment. The schema details are covered in [Messaging · Ch 10 · Schemas, testing and migration](#messaging-schemas).
+The event schema change affects six consumers. It is harder to undo, because every consumer must change at the same time, and it affects more than one team. It needs at least an MADR with advice from the consumer teams.
+
+It probably also needs a short RFC, because the six consumers will need time to comment. The schema details are covered in [Messaging · Ch 10 · Schemas, testing and migration](#messaging-schemas).
 
 </details>
 
@@ -547,7 +559,11 @@ sequenceDiagram
 
 The most common reason decisions get argued again is not missing documentation. It is that nobody was clearly *the decider*, so everyone felt they had a veto. You need a model of decision rights (who may decide), and three are worth knowing.
 
-**The advice process.** Anyone can make a decision, if they first ask for advice from (1) everyone really affected and (2) people with expert knowledge. They must *consider* the advice; they do not have to *follow* it. The person who decides owns the result. The idea comes from the self-management movement in organisation design. Andrew Harmel-Law applied it to software architecture in "Scaling the Practice of Architecture, Conversationally" on martinfowler.com (2021). It is the single most useful idea in this chapter.
+**The advice process.** Anyone can make a decision, if they first ask for advice from (1) everyone really affected and (2) people with expert knowledge. They must *consider* the advice; they do not have to *follow* it.
+
+The person who decides owns the result. The idea comes from the self-management movement in organisation design. Andrew Harmel-Law applied it to software architecture in "Scaling the Practice of Architecture, Conversationally" on martinfowler.com (2021).
+
+It is the single most useful idea in this chapter.
 
 **DACI.** A table of roles for one decision:
 
@@ -789,7 +805,9 @@ With those links you can answer questions that used to need a week of digging:
 
 Nothing, at first. Read its context and consequences. ADR-0007 recorded that Hyperscale can spread reads across copies and copy data to other regions, but cannot take writes in several regions. It also recorded that the ledger needed only one write region.
 
-A read copy in a second region probably fits with that. So the team writes a new, small ADR ("ADR-0024: Add a geo-replica of the policy ledger for EU reads"). It *mentions* ADR-0007 but does not replace it. ADR-0007's main decision is only in question if the need becomes *writes* in several regions. Then a new ADR replaces it, with new context. The DR (disaster recovery) details are in [System Design · Ch 11 · Multi-region and disaster recovery](#sd-multi-region).
+A read copy in a second region probably fits with that. So the team writes a new, small ADR ("ADR-0024: Add a geo-replica of the policy ledger for EU reads"). It *mentions* ADR-0007 but does not replace it.
+
+ADR-0007's main decision is only in question if the need becomes *writes* in several regions. Then a new ADR replaces it, with new context. The DR (disaster recovery) details are in [System Design · Ch 11 · Multi-region and disaster recovery](#sd-multi-region).
 
 </details>
 
@@ -1383,7 +1401,9 @@ The second step only warns. Fixing typing mistakes and adding links is allowed; 
 
 ### Confirming decisions with guardrails
 
-An ADR that says "ledger databases use Hyperscale" can be supported by an **Azure Policy** assignment with an `audit` effect on the database SKU (service tier), scoped to the ledger's resource group. A decision about "no public endpoints on data stores" can become a `deny`. Not every decision can be enforced as code. The ones that can should say so in their Confirmation section. This link from decision to guardrail (automatic safety rule) is the subject of [Chapter 7](#ea-governance), starting with [Azure Policy in plain English](#ea-governance/h-azure-policy-in-plain-english).
+An ADR that says "ledger databases use Hyperscale" can be supported by an **Azure Policy** assignment with an `audit` effect on the database SKU (service tier), scoped to the ledger's resource group. A decision about "no public endpoints on data stores" can become a `deny`.
+
+Not every decision can be enforced as code. The ones that can should say so in their Confirmation section. This link from decision to guardrail (automatic safety rule) is the subject of [Chapter 7](#ea-governance), starting with [Azure Policy in plain English](#ea-governance/h-azure-policy-in-plain-english).
 
 ### Microsoft's own guidance and EA repositories
 
@@ -1415,23 +1435,37 @@ These questions come up in interviews for principal and enterprise architect rol
 
 **Q1. What is an ADR, and what makes a good one?**
 
-It is a short, numbered record of one important architecture decision, which does not change once accepted. In Nygard's format it has Title, Status, Context, Decision, Consequences. A good one states the context as facts at the time, lists the real options, says "we will" in direct words, and is honest about the bad consequences. It lives in the repo and goes through pull-request review. The test of quality: can a stranger tell, two years later, if the decision still holds?
+It is a short, numbered record of one important architecture decision, which does not change once accepted. In Nygard's format it has Title, Status, Context, Decision, Consequences. A good one states the context as facts at the time, lists the real options, says "we will" in direct words, and is honest about the bad consequences.
+
+It lives in the repo and goes through pull-request review. The test of quality: can a stranger tell, two years later, if the decision still holds?
 
 **Q2. How do you decide which decisions need an ADR or an RFC?**
 
-Sort by how easy it is to undo and how far the damage could spread. Two-way doors that one team can undo in a sprint need no ADR, or a short one. Decisions that cross teams get an ADR after the advice process. One-way doors that cross teams or touch regulated data get an RFC with a closing date, one named decider, and an MADR-style ADR. The process matches the door, so most decisions are fast.
+Sort by how easy it is to undo and how far the damage could spread. Two-way doors that one team can undo in a sprint need no ADR, or a short one. Decisions that cross teams get an ADR after the advice process.
+
+One-way doors that cross teams or touch regulated data get an RFC with a closing date, one named decider, and an MADR-style ADR. The process matches the door, so most decisions are fast.
 
 **Q3. Do you believe in architecture review boards?**
 
-Yes, for a narrow job: decisions that are expensive to undo and cross team boundaries. No, as a gate for everything. A good ARB works in writing first. It has SLAs and a "go ahead if we are late" rule. It gives advice, not approval, for decisions that can be undone. It brings delivery engineers onto the board in turns, and it publishes its own numbers. Compare the answer in [Services · Interview · Principal and architect — Q57](#services-interview-principal/h-q57-how-do-you-run-architecture-decisions-across-many-teams-do-you-believe-in-architecture-review-boards) and the board role-play in [Design Patterns · Interview · Principal — Q58](#dp-interview-principal/h-q58-you-chair-the-architecture-review-board-run-the-review-of-a-proposal-that-uses-every-fashionable-pattern-at-once).
+Yes, for a narrow job: decisions that are expensive to undo and cross team boundaries. No, as a gate for everything. A good ARB works in writing first.
+
+It has SLAs and a "go ahead if we are late" rule. It gives advice, not approval, for decisions that can be undone. It brings delivery engineers onto the board in turns, and it publishes its own numbers.
+
+Compare the answer in [Services · Interview · Principal and architect — Q57](#services-interview-principal/h-q57-how-do-you-run-architecture-decisions-across-many-teams-do-you-believe-in-architecture-review-boards) and the board role-play in [Design Patterns · Interview · Principal — Q58](#dp-interview-principal/h-q58-you-chair-the-architecture-review-board-run-the-review-of-a-proposal-that-uses-every-fashionable-pattern-at-once).
 
 **Q4. A VP says architecture is a bottleneck. What do you do in your first 30 days?**
 
-I measure before I defend. I look at the time from request to decision, the share of requests that could have been two-way doors, and the decisions that were reopened. Then I cut the queue. Decisions that can be undone move to "consult, not approve". I add SLAs with a "go ahead if late" rule, start office hours, and publish the numbers to the VP every month. I invite them to judge me on those numbers. That is what happened with Gayatri, and it is the theme of [Chapter 10](#ea-leading-influence).
+I measure before I defend. I look at the time from request to decision, the share of requests that could have been two-way doors, and the decisions that were reopened. Then I cut the queue.
+
+Decisions that can be undone move to "consult, not approve". I add SLAs with a "go ahead if late" rule, start office hours, and publish the numbers to the VP every month. I invite them to judge me on those numbers.
+
+That is what happened with Gayatri, and it is the theme of [Chapter 10](#ea-leading-influence).
 
 **Q5. How do you stop the same decision being argued again?**
 
-Record it with its context and its rejected options, including rejected ADRs with their own numbers. When someone reopens it, ask: "Which part of ADR-0007's context has changed?" If something has, write a new ADR that replaces it. If nothing has, the talk is over in five minutes and not five weeks, and the new person learns where to look next time.
+Record it with its context and its rejected options, including rejected ADRs with their own numbers. When someone reopens it, ask: "Which part of ADR-0007's context has changed?" If something has, write a new ADR that replaces it.
+
+If nothing has, the talk is over in five minutes and not five weeks, and the new person learns where to look next time.
 
 ## Check your understanding
 

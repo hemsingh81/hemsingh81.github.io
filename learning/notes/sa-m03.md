@@ -469,7 +469,9 @@ az network vhub get-effective-routes -g rg-vwan -n vhub-uks \
 
 **1. Root cause / core challenge**
 
-The signs point to asymmetry (the two directions take different paths) across two stateful firewalls. Calls inside one region cross one firewall both ways, so they work. Between regions, the SYN (first TCP message) and the SYN-ACK (the reply) take different paths. The firewall that sees the SYN-ACK has no record of the connection, so it drops it. The firewall that passed the SYN never sees a reply.
+The signs point to asymmetry (the two directions take different paths) across two stateful firewalls. Calls inside one region cross one firewall both ways, so they work. Between regions, the SYN (first TCP message) and the SYN-ACK (the reply) take different paths.
+
+The firewall that sees the SYN-ACK has no record of the connection, so it drops it. The firewall that passed the SYN never sees a reply.
 
 Learn says exactly what the same path both ways looks like. A private routing policy is on **both** hubs. Then traffic from hub 1's VNets to hub 2's VNets is inspected by the **hub 1 and hub 2** firewalls, in both directions.
 
@@ -621,7 +623,11 @@ Change all IPs in one go only if a studio is small: tens of VMs and no AKS (Azur
 
 **1. Root cause / core challenge**
 
-The teams did not attack the design. Nothing enforced it. They had Network Contributor rights on their subscriptions, and the hub rules were only written in a wiki. A public IP is the fastest way to reach the internet. A direct peering is the fastest way to reach another team. So the platform made the unsafe way the easy way. If a central team controlled everything by tickets, teams would only work around it even more.
+The teams did not attack the design. Nothing enforced it. They had Network Contributor rights on their subscriptions, and the hub rules were only written in a wiki.
+
+A public IP is the fastest way to reach the internet. A direct peering is the fastest way to reach another team. So the platform made the unsafe way the easy way.
+
+If a central team controlled everything by tickets, teams would only work around it even more.
 
 Measure how far things have drifted before you act:
 
@@ -885,7 +891,9 @@ Once an account has a private endpoint connection anywhere, its public name gets
 
 `partner01.blob.core.windows.net` → `partner01.privatelink.blob.core.windows.net` → public blob front end
 
-Until last night, your resolvers followed that chain to a public IP. Now the hub VNet is linked to a private zone with exactly that name. Your resolver sends every query from that VNet to 168.63.129.16 (Azure's DNS address). Azure DNS answers from the linked zone, finds no `partner01` record and returns NXDOMAIN (this name does not exist).
+Until last night, your resolvers followed that chain to a public IP. Now the hub VNet is linked to a private zone with exactly that name. Your resolver sends every query from that VNet to 168.63.129.16 (Azure's DNS address).
+
+Azure DNS answers from the linked zone, finds no `partner01` record and returns NXDOMAIN (this name does not exist).
 
 Learn warns about exactly this. A network that uses a private zone for a resource type can look up public resources only if they have no private endpoint connections.
 
@@ -1046,7 +1054,9 @@ resources
 
 **1. Root cause / core challenge**
 
-The cause is longest prefix match (the most exact route wins). A private endpoint adds a **/32 system route** (a route for one single IP) for its IP into its VNet. In practice you also see it in directly peered VNets such as the hub. A `/32` always beats `0.0.0.0/0`. So app traffic goes straight to the endpoint, and the firewall never sees it.
+The cause is longest prefix match (the most exact route wins). A private endpoint adds a **/32 system route** (a route for one single IP) for its IP into its VNet. In practice you also see it in directly peered VNets such as the hub.
+
+A `/32` always beats `0.0.0.0/0`. So app traffic goes straight to the endpoint, and the firewall never sees it.
 
 Learn says clearly that a default route will not override private endpoint routes. To override one, you need both of these:
 
@@ -1133,7 +1143,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A service tag is a list of IP address ranges, not a list of *your* accounts. `Storage` covers the public entry points of every storage account in Azure, in any tenant. The tester created an account in their own tenant. They got a SAS (a temporary access token) for it, and ran `azcopy` (a copy tool) to it on port 443. The NSG saw an allowed destination. Learn says it clearly: a service tag limits traffic to Storage regions, but still allows any account in them.
+A service tag is a list of IP address ranges, not a list of *your* accounts. `Storage` covers the public entry points of every storage account in Azure, in any tenant. The tester created an account in their own tenant.
+
+They got a SAS (a temporary access token) for it, and ran `azcopy` (a copy tool) to it on port 443. The NSG saw an allowed destination. Learn says it clearly: a service tag limits traffic to Storage regions, but still allows any account in them.
 
 The rule was also useless. Internal accounts are behind private endpoints. That traffic goes to private IPs, which are in the `VirtualNetwork` tag, not in `Storage`. Then one of two routing facts let the data out:
 
@@ -1279,7 +1291,9 @@ How to sort them:
 
 **1. Root cause / core challenge**
 
-The design mixes up two things: separating networks and separating tenants (customers). The private endpoints are in *your* VNet, and only *your* app servers use them. They make each tenant's resources private. But they do not stop tenant A's request from reading tenant B's data. Identity and permission checks do that. So the number of private endpoints (PEs) grows with tenants, with no security gain.
+The design mixes up two things: separating networks and separating tenants (customers). The private endpoints are in *your* VNet, and only *your* app servers use them. They make each tenant's resources private.
+
+But they do not stop tenant A's request from reading tenant B's data. Identity and permission checks do that. So the number of private endpoints (PEs) grows with tenants, with no security gain.
 
 Do the maths (the subnet size is illustrative):
 
@@ -1353,7 +1367,9 @@ Choose more separate tenants when the law requires it. But put a price on it, so
 
 **1. Root cause / core challenge**
 
-Private Link service (your own service, offered privately) performs NAT (it rewrites addresses). Learn says clearly that the NAT IP from your VNet "displays as source IP for all packets received by your service". A PLS (Private Link service) can have at most **8 NAT IP configurations**. So 60 customers shrink into a few source addresses. Two failures follow:
+Private Link service (your own service, offered privately) performs NAT (it rewrites addresses). Learn says clearly that the NAT IP from your VNet "displays as source IP for all packets received by your service". A PLS (Private Link service) can have at most **8 NAT IP configurations**.
+
+So 60 customers shrink into a few source addresses. Two failures follow:
 
 - **Allow lists.** Every customer now matches the same entry. So the rule either allows everyone or blocks everyone.
 - **Rate limits** (maximum requests in a time). Limits counted per IP become one shared count. A burst from one customer slows the other 59.
@@ -1423,7 +1439,9 @@ az network private-link-service show -g rg-api -n pls-api-v2 --query \
 
 **1. Root cause / core challenge**
 
-DNS was the only part that lived in one region. The rest of the design used two. Learn says directly that DNS Private Resolver "is a single-region service". If the region is down, the resolver is down. It is spread across zones (data centres in one region) automatically, so losing one zone was not the risk. Losing the region was.
+DNS was the only part that lived in one region. The rest of the design used two. Learn says directly that DNS Private Resolver "is a single-region service".
+
+If the region is down, the resolver is down. It is spread across zones (data centres in one region) automatically, so losing one zone was not the risk. Losing the region was.
 
 Private DNS zones are global resources, and the healthy region's private endpoint records were still there. But every on-premises lookup went through one inbound endpoint (the address that receives queries). So nothing could read them. Three hidden links are usually found here:
 
@@ -1493,7 +1511,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-Two sets of forwarding rules now claim the same names. The ruleset is linked to the hub VNet that holds the inbound endpoint. That was harmless while it held only the campus domain. Learn says that if a ruleset is linked to the hub, "all DNS traffic sent to the inbound endpoint is processed by the ruleset".
+Two sets of forwarding rules now claim the same names. The ruleset is linked to the hub VNet that holds the inbound endpoint. That was harmless while it held only the campus domain.
+
+Learn says that if a ruleset is linked to the hub, "all DNS traffic sent to the inbound endpoint is processed by the ruleset".
 
 The new wide rule (say `core.windows.net.`, illustrative) points to on-premises. Now follow a query for a name that the hub's linked private zones do not answer directly. This includes the public `blob.core.windows.net` names that on-premises forwards to Azure. It also includes any privatelink zone not linked to the hub:
 
@@ -1575,7 +1595,9 @@ done < onprem-to-azure.txt
 
 **1. Root cause / core challenge**
 
-Changing a VNet's DNS servers changes what Azure DHCP (automatic network settings) will give out. It does not change what running machines already have. Learn says VMs and other resources that take their DNS servers from the VNet "continue to use their current DNS settings until they're restarted". Its fix is to restart them, or renew the DHCP lease (`ipconfig /renew` on Windows). Azure DHCP leases last a long time, so nothing fixes itself within hours. The test team changed the setting and waited.
+Changing a VNet's DNS servers changes what Azure DHCP (automatic network settings) will give out. It does not change what running machines already have. Learn says VMs and other resources that take their DNS servers from the VNet "continue to use their current DNS settings until they're restarted".
+
+Its fix is to restart them, or renew the DHCP lease (`ipconfig /renew` on Windows). Azure DHCP leases last a long time, so nothing fixes itself within hours. The test team changed the setting and waited.
 
 There are three more traps:
 
@@ -1640,11 +1662,15 @@ resources
 
 **1. Root cause / core challenge**
 
-The tunnel worked, but the name lookup did not. A P2S (point-to-site: one laptop to Azure) client uses the DNS servers that its VPN profile gives it. The profile holds the VNet's custom DNS servers only if they were set *before* the profile was created. The VPN Gateway FAQ says to create and install a new client package whenever the VNet's DNS servers change. A hub that uses Azure's own DNS puts nothing in the profile. So the laptop keeps asking its home router.
+The tunnel worked, but the name lookup did not. A P2S (point-to-site: one laptop to Azure) client uses the DNS servers that its VPN profile gives it. The profile holds the VNet's custom DNS servers only if they were set *before* the profile was created.
+
+The VPN Gateway FAQ says to create and install a new client package whenever the VNet's DNS servers change. A hub that uses Azure's own DNS puts nothing in the profile. So the laptop keeps asking its home router.
 
 Public DNS then does exactly what Learn describes. `kv-prod.vault.azure.net` is an alias for `kv-prod.privatelink.vaultcore.azure.net`. From the internet, that chain ends at the vault's **public** IP. With public network access turned off, the vault rejects the call, whatever DNS says. Someone "fixed" the 403 (forbidden) by turning public access on again.
 
-The gap is this. The private zone `privatelink.vaultcore.azure.net` can be asked only from inside a linked VNet, through 168.63.129.16 (Azure's DNS address). Learn says clearly that queries for private endpoints must come from a VNet linked to the zone. P2S clients are not in any VNet. So they need a DNS forwarder that they can reach through the tunnel.
+The gap is this. The private zone `privatelink.vaultcore.azure.net` can be asked only from inside a linked VNet, through 168.63.129.16 (Azure's DNS address). Learn says clearly that queries for private endpoints must come from a VNet linked to the zone.
+
+P2S clients are not in any VNet. So they need a DNS forwarder that they can reach through the tunnel.
 
 How to prove it:
 
@@ -1812,7 +1838,9 @@ A prefix is an address range. ExpressRoute private peering accepts at most **4,0
 
 The same advertisement goes to both the primary and secondary MSEE, so both sessions drop together. Having two links does not help when the same wrong policy is on both.
 
-There is a second limit behind the first. The ExpressRoute gateway learns at most **4,000 routes** on ERGw1Az and **9,500** on larger SKUs. Learn also says ExpressRoute supports up to 11,000 routes in total. This counts VNet address spaces, on-premises routes and peering. So buying Premium can fix the circuit limit and still overload a small gateway.
+There is a second limit behind the first. The ExpressRoute gateway learns at most **4,000 routes** on ERGw1Az and **9,500** on larger SKUs. Learn also says ExpressRoute supports up to 11,000 routes in total.
+
+This counts VNet address spaces, on-premises routes and peering. So buying Premium can fix the circuit limit and still overload a small gateway.
 
 Do not confuse this with the limit in [Q102](#sa-m03/h-q102-twelfth-spoke-missing-from-the-on-premises-bgp-table). The 1,000-prefix limit is for Azure advertising its routes *to* on-premises.
 
@@ -2115,7 +2143,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-ExpressRoute does not carry traffic between your own sites by default. Learn describes Global Reach as the way to link on-premises networks through their circuits. Its Virtual WAN guide says prefixes from one circuit "aren't advertised to other ExpressRoute circuits unless Global Reach is enabled". Without it, the team built a workaround: a detour through an NVA VM.
+ExpressRoute does not carry traffic between your own sites by default. Learn describes Global Reach as the way to link on-premises networks through their circuits. Its Virtual WAN guide says prefixes from one circuit "aren't advertised to other ExpressRoute circuits unless Global Reach is enabled".
+
+Without it, the team built a workaround: a detour through an NVA VM.
 
 Every copied byte takes this path:
 
@@ -2197,7 +2227,9 @@ Set-AzExpressRouteCircuit -ExpressRouteCircuit $rtm
 
 **1. Root cause / core challenge**
 
-Learn says that when the same route is advertised over both ExpressRoute and VPN, "Azure will prefer routing over ExpressRoute". The important words are *the same route*. Azure first applies **longest-prefix match** (the most exact route wins). It compares sources only for an identical prefix. Learn even gives the trick to send traffic to the VPN on purpose: advertise more specific routes over it.
+Learn says that when the same route is advertised over both ExpressRoute and VPN, "Azure will prefer routing over ExpressRoute". The important words are *the same route*. Azure first applies **longest-prefix match** (the most exact route wins).
+
+It compares sources only for an identical prefix. Learn even gives the trick to send traffic to the VPN on purpose: advertise more specific routes over it.
 
 So 40% on the VPN means some prefixes are **more specific on the VPN side**. This happens in three common ways:
 
@@ -2259,7 +2291,11 @@ az network vnet-gateway list-learned-routes -g rg-hub -n ergw-hub \
 
 **1. Root cause / core challenge**
 
-Start with the numbers. An S2S (site-to-site) tunnel is an encrypted link from one site to Azure. Learn limits a VPN Gateway to **30** S2S tunnels on VpnGw1AZ–3AZ, and **100** on VpnGw4AZ/5AZ. Above that, it says to use Virtual WAN. So 900 stores cannot each have a tunnel. In practice they reach the gateway through regional collection points or a telecom provider's collection point. So a few dozen tunnels each carry dozens of stores.
+Start with the numbers. An S2S (site-to-site) tunnel is an encrypted link from one site to Azure. Learn limits a VPN Gateway to **30** S2S tunnels on VpnGw1AZ–3AZ, and **100** on VpnGw4AZ/5AZ.
+
+Above that, it says to use Virtual WAN. So 900 stores cannot each have a tunnel. In practice they reach the gateway through regional collection points or a telecom provider's collection point.
+
+So a few dozen tunnels each carry dozens of stores.
 
 That design hits four limits at once:
 
@@ -2496,7 +2532,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-With Azure certificate sign-in, the gateway checks only one thing: the client certificate was issued under an uploaded root certificate. Whoever holds the copied certificate and its private key *is* the user, as far as Azure knows. There is no password, no second step and no device check. To remove access, you add the certificate's thumbprint (its ID code) to the gateway's revoked list. That is a manual change, and a day of tickets and approvals stood in front of it.
+With Azure certificate sign-in, the gateway checks only one thing: the client certificate was issued under an uploaded root certificate. Whoever holds the copied certificate and its private key *is* the user, as far as Azure knows.
+
+There is no password, no second step and no device check. To remove access, you add the certificate's thumbprint (its ID code) to the gateway's revoked list. That is a manual change, and a day of tickets and approvals stood in front of it.
 
 So the real fault is not speed. It is that the login is a file that can be copied, with no identity behind it. With 5,000 users, every lost laptop repeats the same race.
 
@@ -2568,7 +2606,11 @@ The new steps when someone leaves: disable the account and cancel its sessions. 
 
 **1. Root cause / core challenge**
 
-The QSA (card security assessor) is right. Learn says ExpressRoute traffic is not encrypted by default. "Private" means it is not on the internet. It does not mean encrypted. The data still crosses a provider's network and its cable links. PCI DSS (the card security standard) requirement 4 is written about open, public networks. So the QSA decides whether a private circuit needs link encryption. Assume they will ask for it.
+The QSA (card security assessor) is right. Learn says ExpressRoute traffic is not encrypted by default. "Private" means it is not on the internet.
+
+It does not mean encrypted. The data still crosses a provider's network and its cable links. PCI DSS (the card security standard) requirement 4 is written about open, public networks.
+
+So the QSA decides whether a private circuit needs link encryption. Assume they will ask for it.
 
 The three options encrypt **different parts of the path**, and that is the real decision:
 
@@ -2646,7 +2688,9 @@ My choice: TLS everywhere, MACsec where ExpressRoute Direct exists, and IPsec on
 
 The CFO has found a real problem but suggested the wrong fix. 6% of 10 Gbps is 600 Mbps **on average**. Averages hide the two things that matter here: the peak of the nightly sync, and how much the delay changes.
 
-The real choice is not "ExpressRoute or VPN". It is "a circuit of the wrong size, or a path with no promise on delay". The ExpressRoute FAQ promises lower and more steady delay than internet paths. VPN Gateway's own SKU page says its test figures are not guaranteed "due to Internet traffic conditions". A 50 ms promise to customers over an internet tunnel depends on other people's networks.
+The real choice is not "ExpressRoute or VPN". It is "a circuit of the wrong size, or a path with no promise on delay". The ExpressRoute FAQ promises lower and more steady delay than internet paths.
+
+VPN Gateway's own SKU page says its test figures are not guaranteed "due to Internet traffic conditions". A 50 ms promise to customers over an internet tunnel depends on other people's networks.
 
 The sync is the second limit. Learn's best figure per tunnel is 2.3 Gbps (VpnGw4AZ and VpnGw5AZ with GCMAES256). A single flow stays in one tunnel. As an illustration, 5 TB in a 6-hour window:
 
@@ -2811,7 +2855,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-Nothing is blocked, but nothing gives a way out to the internet either. With the networking API released after 31 March 2026, subnets in **new** VNets get `defaultOutboundAccess=false`. They are private subnets. Existing VNets were not changed. So in the 2023 VNet the setting is `null` (not set), and its VMs still get a hidden outgoing IP that Microsoft owns.
+Nothing is blocked, but nothing gives a way out to the internet either. With the networking API released after 31 March 2026, subnets in **new** VNets get `defaultOutboundAccess=false`. They are private subnets.
+
+Existing VNets were not changed. So in the 2023 VNet the setting is `null` (not set), and its VMs still get a hidden outgoing IP that Microsoft owns.
 
 NSGs only filter traffic. They cannot create a path out. Effective routes still show `0.0.0.0/0` to `Internet`, so the network looks healthy.
 
@@ -2884,7 +2930,9 @@ az network firewall policy rule-collection-group collection add-filter-collectio
 
 **1. Root cause / core challenge**
 
-The firewall has run out of SNAT ports, and the limit is **per destination**. SNAT ports are the port numbers used when the firewall rewrites the source address for outgoing calls. Learn's known-issues page says Azure Firewall gives 2,496 SNAT ports per public IP per backend instance (firewall server). There are two instances by default. That is 4,992 ports per flow tuple (destination IP, destination port and protocol). Scaling out (up to 20 instances) adds ports, but Learn says you cannot control it directly.
+The firewall has run out of SNAT ports, and the limit is **per destination**. SNAT ports are the port numbers used when the firewall rewrites the source address for outgoing calls. Learn's known-issues page says Azure Firewall gives 2,496 SNAT ports per public IP per backend instance (firewall server).
+
+There are two instances by default. That is 4,992 ports per flow tuple (destination IP, destination port and protocol). Scaling out (up to 20 instances) adds ports, but Learn says you cannot control it directly.
 
 A SaaS CRM usually answers on only a few IPs on port 443. So calls to it from every spoke compete for the same few thousand ports.
 
@@ -2964,7 +3012,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The NAT gateway's **TCP idle timeout** is closing them. This is how long a connection may be silent before it is removed. It is 4 minutes by default, and can be set from 4 to 120 minutes. When a connection sends no packets for that long, the NAT gateway removes it. In Learn's words, it does so **silently**.
+The NAT gateway's **TCP idle timeout** is closing them. This is how long a connection may be silent before it is removed. It is 4 minutes by default, and can be set from 4 to 120 minutes.
+
+When a connection sends no packets for that long, the NAT gateway removes it. In Learn's words, it does so **silently**.
 
 Nothing tells either end. So the client and the partner both still think the connection is open. Learn says a TCP RST (reset message) is sent only later. That happens when traffic arrives on a connection that no longer exists, and only the sender gets it. So the order of events is:
 
@@ -3100,7 +3150,9 @@ Price does not matter here: Learn says Standard and StandardV2 cost the same.
 
 **1. Root cause / core challenge**
 
-The policy assumes every subnet holds VMs. A delegated subnet is one handed to an Azure service to manage. A subnet delegated to `Microsoft.DBforPostgreSQL/flexibleServers` holds no VMs of yours. Learn's page on default outbound access says private subnets **do not apply** to delegated or managed subnets that host PaaS services. The service manages their outgoing connections. PostgreSQL's networking page lists what the server really needs:
+The policy assumes every subnet holds VMs. A delegated subnet is one handed to an Azure service to manage. A subnet delegated to `Microsoft.DBforPostgreSQL/flexibleServers` holds no VMs of yours.
+
+Learn's page on default outbound access says private subnets **do not apply** to delegated or managed subnets that host PaaS services. The service manages their outgoing connections. PostgreSQL's networking page lists what the server really needs:
 
 - port 5432 inside the subnet;
 - Azure Storage for WAL archiving (saving the change log for recovery), through a `Microsoft.Storage` service endpoint that the service adds when the first server is created;
@@ -3248,7 +3300,9 @@ az network lb outbound-rule update -g $RG --lb-name lb-stream \
 
 **1. Root cause / core challenge**
 
-A source IP on an allow list works like a **password**. This one was shared by every customer on the platform, including ones you should not trust. The bank can see only the NAT Gateway's public IPs. It cannot tell tenant (customer) A from tenant B. So the only thing it can do is block the IPs.
+A source IP on an allow list works like a **password**. This one was shared by every customer on the platform, including ones you should not trust. The bank can see only the NAT Gateway's public IPs.
+
+It cannot tell tenant (customer) A from tenant B. So the only thing it can do is block the IPs.
 
 It was worse than that. Any tenant's workload could send *anything* from those IPs. That includes harmful traffic to the bank, or to other sites that feed the IP reputation lists (lists of bad IPs) that the bank also uses.
 
@@ -3396,7 +3450,9 @@ az network lb rule create -g rg-hub --lb-name ilb-nva -n ha-ports \
 
 **1. Root cause / core challenge**
 
-The reason is **longest prefix match** (the most exact route wins). Peering adds a system route for each address range of the peered VNet, with next hop *Virtual network peering*. Say the hub is 10.0.0.0/16. In every spoke, that /16 is more exact than the 10.0.0.0/8 UDR, so it wins. The order "UDR, then BGP, then system" only decides between **identical** prefixes.
+The reason is **longest prefix match** (the most exact route wins). Peering adds a system route for each address range of the peered VNet, with next hop *Virtual network peering*. Say the hub is 10.0.0.0/16.
+
+In every spoke, that /16 is more exact than the 10.0.0.0/8 UDR, so it wins. The order "UDR, then BGP, then system" only decides between **identical** prefixes.
 
 The reply path is direct too. The hub's shared-services subnet has a peering route for each spoke's /16. So replies never touch the firewall either. Azure Firewall does not use SNAT on traffic to private addresses, so nothing forces the replies through it.
 
@@ -3474,7 +3530,9 @@ az network watcher show-next-hop -g rg-spoke1 --vm vm-app1 \
 
 **1. Root cause / core challenge**
 
-TLS inspection (opening encrypted traffic to check it) is an approved "man in the middle". The firewall ends the client's encrypted session. It then shows the client a certificate that it creates on the spot, signed by **your intermediate CA** (your own certificate issuer). It works only for clients that trust that CA and check nothing else. Some traffic cannot be inspected:
+TLS inspection (opening encrypted traffic to check it) is an approved "man in the middle". The firewall ends the client's encrypted session. It then shows the client a certificate that it creates on the spot, signed by **your intermediate CA** (your own certificate issuer).
+
+It works only for clients that trust that CA and check nothing else. Some traffic cannot be inspected:
 
 - **Pinned SDKs** compare the server's key with a value they carry inside. So they refuse the connection.
 - **Mutual TLS** (the client also shows a certificate) is not supported. The firewall cannot hold the client's private key.
@@ -3569,7 +3627,9 @@ resource fwp 'Microsoft.Network/firewallPolicies@2024-05-01' = {
 
 **1. Root cause / core challenge**
 
-You hit the **limit of the SKU** (the product size), not a slow scale-up. Learn describes Basic as a "fixed scale unit with two virtual machine backend instances". It is meant for about **250 Mbps**, and Learn says clearly that Basic does not autoscale. Standard autoscales to 30 Gbps and Premium to 100 Gbps. A flat speed line with idle VMs is the sign of a fixed limit on the path.
+You hit the **limit of the SKU** (the product size), not a slow scale-up. Learn describes Basic as a "fixed scale unit with two virtual machine backend instances". It is meant for about **250 Mbps**, and Learn says clearly that Basic does not autoscale.
+
+Standard autoscales to 30 Gbps and Premium to 100 Gbps. A flat speed line with idle VMs is the sign of a fixed limit on the path.
 
 How to prove it:
 

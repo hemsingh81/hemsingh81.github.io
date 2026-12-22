@@ -192,7 +192,11 @@ flowchart LR
 5. A stocktake correction raises the SKU's `on_hand` and one pool's balance together. So the ledger stays balanced.
 6. Corrections carry epoch **9223372036854775807**.
 
-That last number has a story. In December 2028, C5's fence went live. The bridge's corrections started being refused, because they had no epoch. The migration deadline was only days away. So a platform engineer gave the bridge the largest 64-bit whole number, so it would "always win". The engineer left a comment: *temporary until HAAT-4471 closes*. It was a sensible quick fix for a temporary service. The service was 23 months old.
+That last number has a story. In December 2028, C5's fence went live. The bridge's corrections started being refused, because they had no epoch.
+
+The migration deadline was only days away. So a platform engineer gave the bridge the largest 64-bit whole number, so it would "always win". The engineer left a comment: *temporary until HAAT-4471 closes*.
+
+It was a sensible quick fix for a temporary service. The service was 23 months old.
 
 ```python
 # compat-bridge/bridge.py (February 2027; epoch added December 2028)
@@ -542,7 +546,9 @@ GRANT  INSERT, UPDATE ON escrow_pool, escrow_grants TO escrow_ledger_svc;
 DROP TABLE inventory_legacy;           -- after 30 days read-only for the reports team
 ```
 
-**3. A writer allowlist alarm.** An allowlist is a list of who is allowed. The database's audit log records which role and service made every write to a stock table (check your database's audit options). Any writer not on the two-name allowlist calls the SRE lead (the lead for keeping the site running). The screen that found `compat-bridge` in C5 becomes an alert, not a weekly report.
+**3. A writer allowlist alarm.** An allowlist is a list of who is allowed. The database's audit log records which role and service made every write to a stock table (check your database's audit options).
+
+Any writer not on the two-name allowlist calls the SRE lead (the lead for keeping the site running). The screen that found `compat-bridge` in C5 becomes an alert, not a weekly report.
 
 **4. A separate check, every 60 s.** The ledger's `on_hand` is compared with the cooperatives' shelf counts and with orders taken. A ledger that agrees with itself but is wrong still raises an alarm, within one minute, not five.
 
@@ -722,13 +728,17 @@ Staging would never have found this bug. It had no 72 hours of real imports, no 
 - the check that only agreed with itself;
 - the ticket that never closed.
 
-Remove any one and nothing happens. One "root cause" picks only one, usually the last human action ("the CSV upload"), and blames it. Then the other five stay in production. Listing all the causes gives six fixes instead of one. It also keeps the review free of blame: Kanchana's correct file is a factor only because it arrived on time. The SRE track explains the method; [see it there](#sre-postmortems-chaos/h-contributing-factors-not-a-root-cause).
+Remove any one and nothing happens. One "root cause" picks only one, usually the last human action ("the CSV upload"), and blames it. Then the other five stay in production.
+
+Listing all the causes gives six fixes instead of one. It also keeps the review free of blame: Kanchana's correct file is a factor only because it arrived on time. The SRE track explains the method; [see it there](#sre-postmortems-chaos/h-contributing-factors-not-a-root-cause).
 
 **One root cause is enough** for a simple, local bug with one fix and no larger system behind it.
 
 ### Q3. "Why didn't the 5-second ledger invariant catch it?" (Ajay)
 
-**Reasoning and trade-offs:** The bridge's corrections raised `on_hand` together with the pool balances. So the ledger agreed with itself: issued 1,140, on_hand 1,140. A self-check can only find bugs that break the ledger's own maths. It cannot find a ledger that is wrong in a consistent way. Only the outside check, the cooperative's shelf count, disagreed, and only after sales passed the real stock.
+**Reasoning and trade-offs:** The bridge's corrections raised `on_hand` together with the pool balances. So the ledger agreed with itself: issued 1,140, on_hand 1,140. A self-check can only find bugs that break the ledger's own maths.
+
+It cannot find a ledger that is wrong in a consistent way. Only the outside check, the cooperative's shelf count, disagreed, and only after sales passed the real stock.
 
 The lessons:
 
@@ -739,7 +749,9 @@ The lessons:
 
 ### Q4. "Would one big ledger database have avoided all of this?" (Prabhu)
 
-**Reasoning and trade-offs:** No. The bug was a second writer, not the database. The bridge would have written to one big database in the same way, with the same phantom additions. One store would also have spread the oversell to the whole world instead of one region. Any store with two writers goes wrong: C1's admin form, C6's bridge. The fix is ownership (one writer, enforced by permissions), not where servers are.
+**Reasoning and trade-offs:** No. The bug was a second writer, not the database. The bridge would have written to one big database in the same way, with the same phantom additions.
+
+One store would also have spread the oversell to the whole world instead of one region. Any store with two writers goes wrong: C1's admin form, C6's bridge. The fix is ownership (one writer, enforced by permissions), not where servers are.
 
 **One store is better** for other reasons, such as simplicity and strong global consistency at low volume. But it does not solve this problem.
 
@@ -979,7 +991,9 @@ The bridge's corrections raised the SKU's `on_hand` and a pool balance together.
 
 <details><summary>Answer</summary>
 
-This replay would not have made phantom stock, because changes would be worked out from the right old values. But the override epoch would still go around the fence. The bridge would still be a second writer that converts full values. The next bug in that step, such as a skipped or repeated event, would inflate stock just as quietly. Fixing one cause removes this incident, not the whole type of problem.
+This replay would not have made phantom stock, because changes would be worked out from the right old values. But the override epoch would still go around the fence. The bridge would still be a second writer that converts full values.
+
+The next bug in that step, such as a skipped or repeated event, would inflate stock just as quietly. Fixing one cause removes this incident, not the whole type of problem.
 
 </details>
 
@@ -987,7 +1001,9 @@ This replay would not have made phantom stock, because changes would be worked o
 
 <details><summary>Answer</summary>
 
-Nothing changes the second time. Each row has an idempotency key (`coop-118:2029-01-22:row-17`), which is unique in `stock_adjustments`. So the repeat is recognised and returns the first result. Even without the key, compare-and-set would fail. The second "set to 655 if 640" finds 655, changes 0 rows, and goes to a queue for people. It does not add stock.
+Nothing changes the second time. Each row has an idempotency key (`coop-118:2029-01-22:row-17`), which is unique in `stock_adjustments`. So the repeat is recognised and returns the first result.
+
+Even without the key, compare-and-set would fail. The second "set to 655 if 640" finds 655, changes 0 rows, and goes to a queue for people. It does not add stock.
 
 </details>
 
@@ -995,7 +1011,9 @@ Nothing changes the second time. Each row has an idempotency key (`coop-118:2029
 
 <details><summary>Answer</summary>
 
-Compare-and-set for stock counts, changes (deltas) for everything else. A stock count is naturally a full number ("we have 655"). Compare-and-set keeps that meaning and refuses to overwrite a change it did not know about. A blind set is C1's lost update. Deltas suit reserves and returns, where you know the change. Both go through `inventory-svc` only.
+Compare-and-set for stock counts, changes (deltas) for everything else. A stock count is naturally a full number ("we have 655"). Compare-and-set keeps that meaning and refuses to overwrite a change it did not know about.
+
+A blind set is C1's lost update. Deltas suit reserves and returns, where you know the change. Both go through `inventory-svc` only.
 
 </details>
 
@@ -1003,7 +1021,9 @@ Compare-and-set for stock counts, changes (deltas) for everything else. A stock 
 
 <details><summary>Answer</summary>
 
-Production, with a limited blast radius and stop conditions, when staging cannot copy the saved data and traffic. This bug needed 72 hours of real imports, a live cooperative upload and a real offset store in the switched-off region. Staging only is right for tests that cannot be undone, such as moving money outside your systems, or when you cannot limit the damage.
+Production, with a limited blast radius and stop conditions, when staging cannot copy the saved data and traffic. This bug needed 72 hours of real imports, a live cooperative upload and a real offset store in the switched-off region.
+
+Staging only is right for tests that cannot be undone, such as moving money outside your systems, or when you cannot limit the damage.
 
 </details>
 

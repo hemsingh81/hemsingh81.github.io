@@ -539,7 +539,9 @@ The month-1 worker had the receive span and nothing else. It completed all 50 me
 - abandon it on a temporary error;
 - dead-letter it on a permanent error, such as a bad IBAN.
 
-The messaging track explains how to settle and dead-letter: [Settlement: every message needs an ending](#messaging-service-bus/h-settlement-every-message-needs-an-ending) and [Dead-letter queues: the lost-property office](#messaging-failures/h-dead-letter-queues-the-lost-property-office). This chapter adds one thing. The dead-letter action should be a span (a `settle` operation) with the reason as an attribute, in the same trace as the payout. Then the trace itself answers "where did my payout go?"
+The messaging track explains how to settle and dead-letter: [Settlement: every message needs an ending](#messaging-service-bus/h-settlement-every-message-needs-an-ending) and [Dead-letter queues: the lost-property office](#messaging-failures/h-dead-letter-queues-the-lost-property-office). This chapter adds one thing. The dead-letter action should be a span (a `settle` operation) with the reason as an attribute, in the same trace as the payout.
+
+Then the trace itself answers "where did my payout go?"
 
 > **Watch out!** Service Bus **auto-forwarding** and **dead-lettering** can move a message without your code running. So nothing makes a span for that move. But the application properties stay with the message. A consumer of the dead-letter queue (DLQ) can still read `Diagnostic-Id` and link back to the first trace. Make your DLQ tools do that.
 
@@ -1198,7 +1200,9 @@ producers
 | render timechart
 ```
 
-The `DependencyType` value for Service Bus and the attribute that holds the queue name differ between SDK and exporter versions. First run `AppDependencies | where AppRoleName == "payments-svc" | summarize count() by DependencyType, Name`, and change the query to match. The `max_of(0.0, ...)` turns small negative values from clock skew into zero. [Chapter 7](#sre-kql) covers deeper KQL methods (joins at scale, `make-series`, anomaly detection).
+The `DependencyType` value for Service Bus and the attribute that holds the queue name differ between SDK and exporter versions. First run `AppDependencies | where AppRoleName == "payments-svc" | summarize count() by DependencyType, Name`, and change the query to match.
+
+The `max_of(0.0, ...)` turns small negative values from clock skew into zero. [Chapter 7](#sre-kql) covers deeper KQL methods (joins at scale, `make-series`, anomaly detection).
 
 ### KQL 4: log lines with no trace context
 
@@ -1639,7 +1643,9 @@ if __name__ == "__main__":
     run()
 ```
 
-With Azure SDK tracing on, the Python Service Bus SDK also makes its own spans for the receive call. You may see both the SDK's receive span and yours. Keep yours (it has the links you control). Or drop it, if the SDK's version already links every message. Check how the current SDK behaves before you decide.
+With Azure SDK tracing on, the Python Service Bus SDK also makes its own spans for the receive call. You may see both the SDK's receive span and yours. Keep yours (it has the links you control).
+
+Or drop it, if the SDK's version already links every message. Check how the current SDK behaves before you decide.
 
 ### 5. Kafka and Event Hubs: inject in .NET, extract in Python
 
@@ -1732,7 +1738,9 @@ def consume(consumer: Consumer) -> None:
             consumer.commit(message=record, asynchronous=False)
 ```
 
-You can also read the same hub with the Event Hubs SDK (`EventProcessorClient` in .NET, `EventHubConsumerClient` in Python). That SDK reads `Diagnostic-Id` from the event's properties when Azure SDK tracing is on. But a Kafka producer writes only what you inject. So inject `traceparent` everywhere, and let SDK consumers use it as a backup. For Entra sign-in for Kafka clients, see [Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id).
+You can also read the same hub with the Event Hubs SDK (`EventProcessorClient` in .NET, `EventHubConsumerClient` in Python). That SDK reads `Diagnostic-Id` from the event's properties when Azure SDK tracing is on. But a Kafka producer writes only what you inject.
+
+So inject `traceparent` everywhere, and let SDK consumers use it as a backup. For Entra sign-in for Kafka clients, see [Kafka clients on the Event Hubs Kafka endpoint, with Entra ID](#messaging-kafka/h-5-kafka-clients-on-the-event-hubs-kafka-endpoint-with-entra-id).
 
 ### 6. Scheduled jobs: a root with links, and a flush before exit
 

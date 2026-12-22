@@ -156,7 +156,11 @@ First you learn how one agent should work, then how it connects to tools, then h
 
 **In plain English:** a coding agent works best in a fixed order. It looks around, writes down what it will do, does one small piece, checks it, and repeats. The human joins at two points, after the plan and after the diff. A mistake is cheapest to catch there.
 
-Think of a good builder who is changing a kitchen. First they **look** (measure, open a cupboard, find the pipes). Then they show you **drawings**. Only when you sign the drawings do they **build**, one wall at a time. An inspector **checks** each stage before the next. A bad builder breaks walls on day one. The example is not perfect. A builder who finds damp behind a wall calls you. An agent that finds a surprise often invents a new plan, unless its instructions say to stop and report.
+Think of a good builder who is changing a kitchen. First they **look** (measure, open a cupboard, find the pipes). Then they show you **drawings**.
+
+Only when you sign the drawings do they **build**, one wall at a time. An inspector **checks** each stage before the next. A bad builder breaks walls on day one.
+
+The example is not perfect. A builder who finds damp behind a wall calls you. An agent that finds a surprise often invents a new plan, unless its instructions say to stop and report.
 
 An agent's inner loop has the same four steps:
 
@@ -211,7 +215,9 @@ The human helps twice, for 14 minutes in total, around 20 minutes of agent work.
 
 <details><summary>Answer</summary>
 
-It is reasonable for changes that are really small and local: one file, not in payments, login or migration folders, and a diff you can read in two minutes. There the diff review finds everything a plan review would find. It is dangerous when "small" is only the agent's guess. The login refactor in Chapter 1 started as "small". Nupur's path rule is a good limit: anything that touches those folders, or more than one file, gets a plan.
+It is reasonable for changes that are really small and local: one file, not in payments, login or migration folders, and a diff you can read in two minutes. There the diff review finds everything a plan review would find.
+
+It is dangerous when "small" is only the agent's guess. The login refactor in Chapter 1 started as "small". Nupur's path rule is a good limit: anything that touches those folders, or more than one file, gets a plan.
 
 </details>
 
@@ -225,7 +231,11 @@ Three habits make the difference between teams that love agents and teams that b
 
 **1. Plan mode by default for anything that is not tiny.** Nupur's rule at SwiftLaunch: "If it touches more than one file, or anything with *payment*, *auth* or *migration* in the path, start in plan mode." The plan becomes a Markdown file in the PR description, so reviewers see the intention before the code.
 
-**2. Checkpoints for cheap undo.** Claude Code saves checkpoints for changes made by its file editing tools. You can go back in the code, the conversation or both with `/rewind` (or press Esc twice). This makes "try it and see" cheap. But checkpoints do not undo effects of shell commands: a migration that ran on a database, a file removed by `rm`, a branch that was pushed. Check the checkpoint docs for exactly what is saved. Keep git as your real safety net: commit after every passing step.
+**2. Checkpoints for cheap undo.** Claude Code saves checkpoints for changes made by its file editing tools. You can go back in the code, the conversation or both with `/rewind` (or press Esc twice).
+
+This makes "try it and see" cheap. But checkpoints do not undo effects of shell commands: a migration that ran on a database, a file removed by `rm`, a branch that was pushed. Check the checkpoint docs for exactly what is saved.
+
+Keep git as your real safety net: commit after every passing step.
 
 **3. Small diffs.** Agents will happily make 2,000-line pull requests. Humans cannot review them well. Chapter 10 shows what happens to reviewers who try. Set a **diff budget** (a size limit):
 
@@ -268,7 +278,13 @@ The file edits are undone: the migration file and the three files are as they we
 
 **In plain English:** MCP is a shared language. Any AI application that speaks it can use any tool or data source that speaks it. So each side is built once, not once for every pair.
 
-Before MCP, every AI tool needed its own connection to every data source: Claude to GitHub, Claude to Jira, another assistant to GitHub, and so on. With M applications and N sources, that is M×N connections. The **Model Context Protocol (MCP)** makes it M+N. Each application builds the client side once, each data source builds the server side once, and all speak the same protocol (set of rules). People often compare it to **USB-C**: one plug shape, any device. The example is not perfect. A USB-C charger cannot talk your laptop into doing something. An MCP server's tool descriptions are read by the model as text. So a bad server can push the agent in a wrong direction. That is why choosing servers is a security decision.
+Before MCP, every AI tool needed its own connection to every data source: Claude to GitHub, Claude to Jira, another assistant to GitHub, and so on. With M applications and N sources, that is M×N connections.
+
+The **Model Context Protocol (MCP)** makes it M+N. Each application builds the client side once, each data source builds the server side once, and all speak the same protocol (set of rules). People often compare it to **USB-C**: one plug shape, any device.
+
+The example is not perfect. A USB-C charger cannot talk your laptop into doing something. An MCP server's tool descriptions are read by the model as text.
+
+So a bad server can push the agent in a wrong direction. That is why choosing servers is a security decision.
 
 MCP is an open protocol. Anthropic created it and, in December 2025, donated it to the **Agentic AI Foundation** under the Linux Foundation. The latest version of the specification is **2025-11-25**. Messages use **JSON-RPC 2.0** (a simple format for calling functions with JSON).
 
@@ -399,7 +415,9 @@ sequenceDiagram
   R-->>C: JSON-RPC result
 ```
 
-The "no token passthrough" rule matters more than it seems. Suppose a server passes your token to a backend API. Then any bug or prompt injection (hidden harmful instruction) in that server can act **as you** on every API that trusts the token. This is a classic **confused deputy** (a helper tricked into using its rights for someone else). ApexBank's design below avoids it. The gateway calls the backends with its **own managed identity**.
+The "no token passthrough" rule matters more than it seems. Suppose a server passes your token to a backend API. Then any bug or prompt injection (hidden harmful instruction) in that server can act **as you** on every API that trusts the token.
+
+This is a classic **confused deputy** (a helper tricked into using its rights for someone else). ApexBank's design below avoids it. The gateway calls the backends with its **own managed identity**.
 
 In Claude Code, you sign in to OAuth-protected servers with `/mcp` or `claude mcp login <name>`. Runs without a person (`claude -p`, CI) cannot finish a sign-in that needs a person. So CI needs a different credential: a workload identity (a login for software), a short-life token from the pipeline, or a server that needs none.
 
@@ -465,7 +483,9 @@ Why is read-only so important? Think of an agent with three things:
 
 These are the three parts of what Simon Willison calls the **lethal trifecta**. Read-only doors do not remove the first two parts. They do remove the most damaging actions, and APIM's logs let you check the rest. Chapter 11 explains more.
 
-**Rekha's question: what's the evidence?** For model risk, each MCP server gets an entry in the list of models and tools. It has an owner, a data sensitivity level, a list of tools and a link to its APIM logs. Every tool call is one log line: who, which tool, which inputs (sensitive values are hashed, turned into unreadable codes), how many rows, how long. An auditor may ask "what data did the agent see when it wrote this fix?". Sachin's team answers from the logs, not from memory.
+**Rekha's question: what's the evidence?** For model risk, each MCP server gets an entry in the list of models and tools. It has an owner, a data sensitivity level, a list of tools and a link to its APIM logs.
+
+Every tool call is one log line: who, which tool, which inputs (sensitive values are hashed, turned into unreadable codes), how many rows, how long. An auditor may ask "what data did the agent see when it wrote this fix?". Sachin's team answers from the logs, not from memory.
 
 #### Sachin's Tuesday, replayed through the doors
 
@@ -492,7 +512,9 @@ No pasted screenshots and no data loss alert. Rekha's auditor can see again exac
 
 <details><summary>Answer</summary>
 
-Yes, if it also has a way to send data out. Read-only removes writing, not reading. Hidden-column rows still reach the model, and a web fetch, a PR comment or a chat message can carry them away. That is why ApexBank's pipelines block `WebFetch`, keep account numbers hidden in the views, and treat "private data plus untrusted content plus a way out" as [the lethal trifecta](#agentic-security/h-the-lethal-trifecta) from Chapter 11.
+Yes, if it also has a way to send data out. Read-only removes writing, not reading. Hidden-column rows still reach the model, and a web fetch, a PR comment or a chat message can carry them away.
+
+That is why ApexBank's pipelines block `WebFetch`, keep account numbers hidden in the views, and treat "private data plus untrusted content plus a way out" as [the lethal trifecta](#agentic-security/h-the-lethal-trifecta) from Chapter 11.
 
 </details>
 
@@ -530,7 +552,9 @@ Then control **tools**, not only servers, with permission rules:
 
 <details><summary>Answer</summary>
 
-It depends on what else is in the allowed list. That is exactly why you should not depend on names. If the list has no `serverUrl` entries, a remote server that matches `serverName: "ado"` is allowed. So yes, the fake one loads. Replace name entries with `serverUrl` entries such as `https://mcp.dev.azure.com/apexbank` and set `allowManagedMcpServersOnly: true`. Or better, deploy `managed-mcp.json`, so servers added by users never load at all.
+It depends on what else is in the allowed list. That is exactly why you should not depend on names. If the list has no `serverUrl` entries, a remote server that matches `serverName: "ado"` is allowed.
+
+So yes, the fake one loads. Replace name entries with `serverUrl` entries such as `https://mcp.dev.azure.com/apexbank` and set `allowManagedMcpServersOnly: true`. Or better, deploy `managed-mcp.json`, so servers added by users never load at all.
 
 </details>
 
@@ -566,9 +590,13 @@ flowchart TB
 
 **Worktrees** give each agent its own working folder and branch, but share one repository. They are the right default for parallel sessions. (Recent Claude Code versions can also create worktrees for you, and subagents support an `isolation` setting in their header for worktree separation. Check `claude --help` and the subagent docs for the current options.)
 
-**Lanes** are the part that most teams miss. Before the agents start, the human writes one line per agent: "you own these paths; you must not edit anything else; if you need to, stop and say so." SwiftLaunch enforces this with a tiny `PreToolUse` hook that blocks edits outside the lane (in the blueprint). Ojas's payments folder is in nobody's lane unless he says so.
+**Lanes** are the part that most teams miss. Before the agents start, the human writes one line per agent: "you own these paths; you must not edit anything else; if you need to, stop and say so." SwiftLaunch enforces this with a tiny `PreToolUse` hook that blocks edits outside the lane (in the blueprint).
 
-**Subagents** are the other tool for parallel work, and they are different. A subagent runs **inside your session**, in its own fresh context window, with its own tools and instructions. It returns only a summary. Claude Code includes **Explore**, **Plan** and **general-purpose** subagents. You can define your own in `.claude/agents/*.md`. Use subagents for **parallel reading** (search three services for every place that calls an old client). Use worktrees for **parallel writing**.
+Ojas's payments folder is in nobody's lane unless he says so.
+
+**Subagents** are the other tool for parallel work, and they are different. A subagent runs **inside your session**, in its own fresh context window, with its own tools and instructions. It returns only a summary.
+
+Claude Code includes **Explore**, **Plan** and **general-purpose** subagents. You can define your own in `.claude/agents/*.md`. Use subagents for **parallel reading** (search three services for every place that calls an old client). Use worktrees for **parallel writing**.
 
 > **Small team tip:** SwiftLaunch's rule after week 7: *Parallel agents only for tickets that touch different lanes. Migrations, libraries and shared lists go through one integrator lane. Merge one PR at a time. Update the next one with the new main branch and run all tests again.* Speed fell from "three features in an afternoon" to "three features in a day". Rework fell to almost zero.
 
@@ -687,7 +715,9 @@ The blueprint shows both. They share one set of agent prompts, so the desk workf
 
 <details><summary>Answer</summary>
 
-What does it need that the orchestrator does not already have? The plan and the review are already there, and the orchestrators build the description from them in code, for free. A separate agent adds cost and a chance to describe the change wrongly. It is worth it only if it needs a different context (for example, reading the whole diff to write release notes for users).
+What does it need that the orchestrator does not already have? The plan and the review are already there, and the orchestrators build the description from them in code, for free. A separate agent adds cost and a chance to describe the change wrongly.
+
+It is worth it only if it needs a different context (for example, reading the whole diff to write release notes for users).
 
 </details>
 
@@ -705,7 +735,9 @@ Multi-agent setups are popular now. They are also slower to debug, harder to und
 | Reviewer on Opus 5.5 | 0.3M / 10K | 0.3 × $4 + 0.01 × $20 = $1.40 |
 | **Planner + Coder + Reviewer total** | | **$5.76** |
 
-Input tokens are most of the cost, because an agent loop sends its context again on every turn. Prompt caching lowers the real bill a lot. The important thing is the **ratio** (the comparison): the three-agent flow costs about 60% more. It is worth it when the reviewer finds things that the single session misses. You should **measure** this (Chapter 12: [Evaluating agents and measuring quality](#agentic-evals)), not guess.
+Input tokens are most of the cost, because an agent loop sends its context again on every turn. Prompt caching lowers the real bill a lot. The important thing is the **ratio** (the comparison): the three-agent flow costs about 60% more.
+
+It is worth it when the reviewer finds things that the single session misses. You should **measure** this (Chapter 12: [Evaluating agents and measuring quality](#agentic-evals)), not guess.
 
 A rough break-even point (where extra cost equals the saving), using Chapter 10's illustrative $90 an hour:
 
@@ -802,7 +834,9 @@ Comparing where an MCP server can run:
 
 <details><summary>Answer</summary>
 
-It touches data that you would have to report if it leaked. So not a stdio server on a laptop. Without a platform team, a small server that they host behind a gateway they already run is enough. But the database must force read-only (a `SELECT`-only role on a copy), the tools must be chosen with row limits, sign-in must be per user, and every call must be logged. Free SQL is the line they must not cross.
+It touches data that you would have to report if it leaked. So not a stdio server on a laptop. Without a platform team, a small server that they host behind a gateway they already run is enough.
+
+But the database must force read-only (a `SELECT`-only role on a copy), the tools must be chosen with row limits, sign-in must be per user, and every call must be logged. Free SQL is the line they must not cross.
 
 </details>
 
@@ -836,7 +870,9 @@ The committed `.mcp.json` gives everyone the same two servers. Secrets come from
 }
 ```
 
-The GitHub entry uses GitHub's remote MCP server with a fine-grained personal access token (a key with narrow rights). OAuth also works. GitHub's server also has read-only and toolset options, so check its README. The Postgres entry uses one community server that has a restricted mode. **The choice of servers changes fast: the reference Postgres server from the MCP project was archived (no longer maintained) in 2025, so check the current options and pick a maintained one.** Whatever server you use, do not trust it to force read-only. Force it in the database:
+The GitHub entry uses GitHub's remote MCP server with a fine-grained personal access token (a key with narrow rights). OAuth also works. GitHub's server also has read-only and toolset options, so check its README.
+
+The Postgres entry uses one community server that has a restricted mode. **The choice of servers changes fast: the reference Postgres server from the MCP project was archived (no longer maintained) in 2025, so check the current options and pick a maintained one.** Whatever server you use, do not trust it to force read-only. Force it in the database:
 
 ```sql
 -- Run as an admin on the primary. Agents connect to the READ REPLICA as agent_ro.
@@ -995,7 +1031,9 @@ When this file is there, only these servers load.
 }
 ```
 
-The `ado` server signs each user in through `/mcp`, using the custom Entra app registration that the Azure DevOps MCP Server docs describe. The ApexBank servers use a `headersHelper`. This is a command that Claude Code runs when connecting, to make the request headers. So no token is ever written to disk. Here is a simple version of the helper. Check the MCP docs for the exact output format, and approve the Azure CLI as a client on the gateway's app registration in advance, or use a small MSAL (Microsoft login library) helper:
+The `ado` server signs each user in through `/mcp`, using the custom Entra app registration that the Azure DevOps MCP Server docs describe. The ApexBank servers use a `headersHelper`. This is a command that Claude Code runs when connecting, to make the request headers.
+
+So no token is ever written to disk. Here is a simple version of the helper. Check the MCP docs for the exact output format, and approve the Azure CLI as a client on the gateway's app registration in advance, or use a small MSAL (Microsoft login library) helper:
 
 ```bash
 #!/usr/bin/env bash
@@ -1436,7 +1474,9 @@ The general shape of the incoming request policy (check element names and fields
 </policies>
 ```
 
-Steps 3 and 4 put the "no token passthrough" rule into practice. The backend sees APIM's identity plus an `x-apexbank-caller-oid` header for logging. It never sees the developer's token. ApexBank's own servers skip the interactive OAuth discovery by using the `headersHelper`. If you want other companies' MCP clients to find the gateway's authorization server, publish Protected Resource Metadata as the specification describes (check the APIM MCP docs for built-in support).
+Steps 3 and 4 put the "no token passthrough" rule into practice. The backend sees APIM's identity plus an `x-apexbank-caller-oid` header for logging. It never sees the developer's token.
+
+ApexBank's own servers skip the interactive OAuth discovery by using the `headersHelper`. If you want other companies' MCP clients to find the gateway's authorization server, publish Protected Resource Metadata as the specification describes (check the APIM MCP docs for built-in support).
 
 Follow one tool call and watch the identity change at the gateway:
 

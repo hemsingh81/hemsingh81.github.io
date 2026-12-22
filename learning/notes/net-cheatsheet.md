@@ -369,7 +369,9 @@ flowchart LR
   api --> rl --> tt --> rt --> cb --> at --> carrier
 ```
 
-**The retry-storm maths.** With the defaults, one slow carrier request can hold a tracking request for up to 30 s. Each incoming request can become up to four outgoing requests. At peak, a carrier may slow to 10 s per call. Then 2,500 lookups a second become thousands of outgoing calls at the same time, and each one holds a socket. That is the crisis in Ch 5.
+**The retry-storm maths.** With the defaults, one slow carrier request can hold a tracking request for up to 30 s. Each incoming request can become up to four outgoing requests. At peak, a carrier may slow to 10 s per call.
+
+Then 2,500 lookups a second become thousands of outgoing calls at the same time, and each one holds a socket. That is the crisis in Ch 5.
 
 `carrier-gateway` changes the defaults for carrier calls. The shape is:
 
@@ -424,7 +426,9 @@ builder.Services.AddHybridCache(o => o.DefaultEntryOptions = new HybridCacheEntr
 });
 ```
 
-**Redis on Azure.** The Basic, Standard and Premium tiers of Azure Cache for Redis retire on 30 September 2028. You already cannot create new caches in those tiers. Enterprise and Enterprise Flash retire earlier, in March 2027. Microsoft's pages do not agree on the exact day, so check before you plan. ParcelPath moves to **Azure Managed Redis** in January, after peak.
+**Redis on Azure.** The Basic, Standard and Premium tiers of Azure Cache for Redis retire on 30 September 2028. You already cannot create new caches in those tiers. Enterprise and Enterprise Flash retire earlier, in March 2027.
+
+Microsoft's pages do not agree on the exact day, so check before you plan. ParcelPath moves to **Azure Managed Redis** in January, after peak.
 
 > **Watch out!** Do not change the policy to output-cache tracking data for signed-in retailer calls unless the cache key includes the retailer. A shared cache key leaks data, very quickly.
 
@@ -445,7 +449,9 @@ Use this to pick how a service signs in to Azure.
 | Integration tests in CI | The pipeline's federated identity, with access to test resources only | Never a developer's account |
 | Anything | Never a client secret in config | It will leak. See the security track |
 
-`DefaultAzureCredential` tries these in order: Environment, Workload Identity, Managed Identity, Visual Studio, Visual Studio Code, Azure CLI, Azure PowerShell, Azure Developer CLI, then Broker. The interactive browser option is off by default. Each failed try costs time and adds noise to the logs. An old `AZURE_CLIENT_SECRET` left on a host is used first, and nobody is told.
+`DefaultAzureCredential` tries these in order: Environment, Workload Identity, Managed Identity, Visual Studio, Visual Studio Code, Azure CLI, Azure PowerShell, Azure Developer CLI, then Broker. The interactive browser option is off by default. Each failed try costs time and adds noise to the logs.
+
+An old `AZURE_CLIENT_SECRET` left on a host is used first, and nobody is told.
 
 ```mermaid
 flowchart TD

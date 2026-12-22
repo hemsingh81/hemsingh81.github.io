@@ -71,7 +71,11 @@ A large token bill arrives after one weekend. The team works out what happened.
 
 **Rohini Tambe**, FinPulse's CFO (finance head), does not send long emails. This one has a screenshot of the Azure cost view and one line: *"Is this real? $120K since Friday evening. Our whole AI budget for the quarter was $900K."*
 
-It is real. The Cost Management view shows a sharp jump. The Azure OpenAI line for `finpulse-prod` is usually a few thousand dollars a day. From Friday 18:00 it rises and stays high all weekend. Cost data in Cost Management is not real-time. It can be hours late (check the current docs for your contract type). So the first budget alert email arrived on **Sunday afternoon**, sent to a finance email list that nobody reads at weekends.
+It is real. The Cost Management view shows a sharp jump. The Azure OpenAI line for `finpulse-prod` is usually a few thousand dollars a day.
+
+From Friday 18:00 it rises and stays high all weekend. Cost data in Cost Management is not real-time. It can be hours late (check the current docs for your contract type).
+
+So the first budget alert email arrived on **Sunday afternoon**, sent to a finance email list that nobody reads at weekends.
 
 **Vasudha Pendse** calls an emergency meeting for 08:30. **Mukesh Padhye** brings the telemetry (system data). **You** bring a whiteboard and one rule: nobody guesses; we read the traces.
 
@@ -94,7 +98,9 @@ pie title Where the $120K weekend went, illustrative
 
 Here is each part, in the order the team found them.
 
-**1. The retry storm ($51K).** On Friday at 17:55, a settings change cut the model timeout (how long to wait) from 120 seconds to 20 seconds. This made sense for Pulse Assist's short streamed answers. But Pulse Agent shared the setting, and its dispute flows send long inputs to a reasoning model. A third of agent calls now took longer than 20 seconds. The client gave up, but **the model kept working and FinPulse kept paying**. Then the retries started:
+**1. The retry storm ($51K).** On Friday at 17:55, a settings change cut the model timeout (how long to wait) from 120 seconds to 20 seconds. This made sense for Pulse Assist's short streamed answers.
+
+But Pulse Agent shared the setting, and its dispute flows send long inputs to a reasoning model. A third of agent calls now took longer than 20 seconds. The client gave up, but **the model kept working and FinPulse kept paying**. Then the retries started:
 
 - the OpenAI SDK retried the call that timed out (its built-in retry);
 - the agent's own tool loop treated the failure as "try the step again";
@@ -103,7 +109,11 @@ Here is each part, in the order the team found them.
 
 There were three layers of retries. Each was sensible alone, but together they multiplied. The worst runs made 36 model calls for one dispute, and each call was bigger than the one before.
 
-**2. The scraper ($37K).** Small business accounts and large partners can call Pulse Assist through an integration. Tenant **T-117**, a small business account, had connected it to a public web page, and the gateway had no limit per tenant. A script asked about 41,000 reworded questions about fees, limits and rules between Friday night and Sunday. Prompt Shields did not flag them, because they were not attacks. They were only expensive. Each one ran the full RAG pipeline (search plus answer) and a large model.
+**2. The scraper ($37K).** Small business accounts and large partners can call Pulse Assist through an integration. Tenant **T-117**, a small business account, had connected it to a public web page, and the gateway had no limit per tenant.
+
+A script asked about 41,000 reworded questions about fees, limits and rules between Friday night and Sunday. Prompt Shields did not flag them, because they were not attacks. They were only expensive.
+
+Each one ran the full RAG pipeline (search plus answer) and a large model.
 
 **3. Context that grew too big ($13K).** Old conversation turns were never removed. Turn 30 of one dispute chat carried every earlier turn, every retrieved chunk and all the tool descriptions. That is about 41,000 input tokens to answer "thanks, and when will I see the refund?".
 
@@ -135,7 +145,9 @@ timeline
 
 *All weekend, the model service did exactly what it was asked. Every failure was in FinPulse's own system: what it asked for, how often, and for whom.*
 
-The 429 errors on Saturday morning should have slowed things down. Azure OpenAI was saying "over your limit", sometimes with a long `Retry-After`. Instead, every retry layer read 429 as "try again soon". The agent's own retries took the capacity that real Pulse Assist customers needed. **Sunil Phatak**'s customer success team logged 300 "assistant is slow" complaints before anyone connected them to the bill.
+The 429 errors on Saturday morning should have slowed things down. Azure OpenAI was saying "over your limit", sometimes with a long `Retry-After`. Instead, every retry layer read 429 as "try again soon".
+
+The agent's own retries took the capacity that real Pulse Assist customers needed. **Sunil Phatak**'s customer success team logged 300 "assistant is slow" complaints before anyone connected them to the bill.
 
 ### What the review found
 
@@ -363,7 +375,9 @@ In total about 4,400 tokens, under the 6,000 budget, with every number the answe
 
 **The everyday analogy:** a coffee maker who starts your usual drink as you walk in. It works only if your order always starts the same way. Change the first word ("actually, decaf...") and they start again from nothing.
 
-**Prompt caching** is the model service's own cache. If a new request starts with exactly the same tokens as a recent one, the service reuses its work on that start (the prefix). The cached input tokens are billed at a discount and processed faster. You store nothing. You only arrange the prompt so that the start is the same.
+**Prompt caching** is the model service's own cache. If a new request starts with exactly the same tokens as a recent one, the service reuses its work on that start (the prefix). The cached input tokens are billed at a discount and processed faster.
+
+You store nothing. You only arrange the prompt so that the start is the same.
 
 These are the facts from Microsoft Learn for Azure OpenAI in Foundry at the time of writing (check the current docs, because this area changed twice in 2026):
 
@@ -415,7 +429,9 @@ A full picture of the layout, with the cached part shaded, is in the Playbook's 
 
 **In plain English:** a semantic cache remembers answers to general questions. It gives the same answer to anyone who asks the same thing in different words, without calling the model.
 
-Prompt caching gives a discount for the *same start text*. A **semantic cache** skips the model completely for the *same meaning*. "What's the foreign transaction fee?" and "how much do you charge when I pay in euros?" are different text with the same answer. A semantic cache turns the question into an embedding. It looks for a stored question whose embedding is close enough. If it finds one, it returns the stored answer.
+Prompt caching gives a discount for the *same start text*. A **semantic cache** skips the model completely for the *same meaning*. "What's the foreign transaction fee?" and "how much do you charge when I pay in euros?" are different text with the same answer.
+
+A semantic cache turns the question into an embedding. It looks for a stored question whose embedding is close enough. If it finds one, it returns the stored answer.
 
 **The everyday analogy:** a librarian with a good memory. The first time someone asks about foreign fees, she researches it. When the next person asks in different words, she knows the question and gives the same printed answer. She must never:
 
@@ -462,7 +478,9 @@ sequenceDiagram
 
 The lookup policy's `score-threshold` goes from 0.0 to 1.0. In APIM, **lower means stricter**: it works like a distance, where 0 means identical. Microsoft advises starting around **0.05** and treating anything **above 0.2** as likely to give wrong matches. Check the current docs for the exact similarity measure the policy uses.
 
-The limit balances precision (hits that are correct) against recall (matches found), and a wrong hit is expensive in finance. "Can I dispute a charge after 60 days?" and "can I dispute a charge after 120 days?" are very close as embeddings and have different answers. So do not guess the limit. Set it from a set of question pairs labelled by people (see [Metrics, datasets and thresholds](#llmops-finops/h-metrics-datasets-and-thresholds) below).
+The limit balances precision (hits that are correct) against recall (matches found), and a wrong hit is expensive in finance. "Can I dispute a charge after 60 days?" and "can I dispute a charge after 120 days?" are very close as embeddings and have different answers.
+
+So do not guess the limit. Set it from a set of question pairs labelled by people (see [Metrics, datasets and thresholds](#llmops-finops/h-metrics-datasets-and-thresholds) below).
 
 **Edge cases and exceptions:**
 
@@ -477,7 +495,9 @@ A semantic cache with no separation is a data leak that happens fast. The lookup
 2. **Entitlement group (what the user may see).** In one tenant, premium and standard cardholders see different policy documents. FinPulse makes a short key (a hash) from the customer's sorted document access groups. Customers with the same access share a partition, and nobody else does.
 3. **Corpus version.** The corpus is the set of documents. The loading pipeline raises this number whenever a policy document changes (see old answers below).
 
-One thing never goes into the cache: **personal answers**. A question that needs the customer's own data ("why was *my* card declined?") takes a separate route that skips both cache policies. A small classifier in the app finds the intent (what the user wants) and sets a header that the gateway trusts. APIM runs the cache policies only for the `general-policy` intent.
+One thing never goes into the cache: **personal answers**. A question that needs the customer's own data ("why was *my* card declined?") takes a separate route that skips both cache policies. A small classifier in the app finds the intent (what the user wants) and sets a header that the gateway trusts.
+
+APIM runs the cache policies only for the `general-policy` intent.
 
 ```mermaid
 quadrantChart
@@ -529,7 +549,11 @@ A new version empties a partition all at once, so the next few minutes have many
 
 Not every question needs the biggest model. "How do I freeze my card?" does not need a large reasoning model at medium effort. "I was charged twice in two currencies and the refund came back short" might.
 
-**Routing** sends each request to one model, chosen at the start. **Cascading** tries a cheap model first and moves to a large one only when the cheap answer fails a check (this is called escalation). The FrugalGPT paper (Chen, Zaharia and Zou, arXiv 2305.05176) showed that cascades can match a large model's quality at much lower cost on many tasks. RouteLLM (Ong et al., arXiv 2406.18665) trains routers from data about which answers people prefer. Both work only if you measure quality on every route.
+**Routing** sends each request to one model, chosen at the start. **Cascading** tries a cheap model first and moves to a large one only when the cheap answer fails a check (this is called escalation).
+
+The FrugalGPT paper (Chen, Zaharia and Zou, arXiv 2305.05176) showed that cascades can match a large model's quality at much lower cost on many tasks. RouteLLM (Ong et al., arXiv 2406.18665) trains routers from data about which answers people prefer.
+
+Both work only if you measure quality on every route.
 
 > **Watch out!** Older guides say to send easy questions to "GPT-4o-mini". Do not: GPT-4o and GPT-4o-mini are deprecated (being retired), and the o-series reasoning models retired on 19 November 2026. Use a **small, cheap model** instead, for example a current small GPT-5.x or GPT-6.x version, or a Phi model in Foundry. Check the Foundry catalogue for what is current in your region. Do not assume another company's model is available until you see it there.
 
@@ -564,7 +588,11 @@ The "cheap checks" are deterministic code (same result every time), not another 
 - **The classifier is one point where everything can fail.** If it labels a dispute as "general", the dispute goes to the small model. When unsure, make the classifier choose "high-risk". Require almost 100% recall (finding all cases) on high-risk intents.
 - **Mixed questions.** "How do I freeze my card, and also dispute this charge?" has one easy and one high-risk intent. Route by the riskiest intent in the message.
 
-**Foundry's model router** is the managed option (Microsoft chooses the model). Its modes are **Balanced** (the default: the cheapest model within about 1 to 2% of the best quality), **Quality** and **Cost** (cheapest within about 5 to 6%). The response's `model` field names the model that answered, so you can still see the cost of each. Version `2025-11-18` is GA. Auto mode and settings per request are preview. The downside: you no longer control which request goes where, and the usable context window (input size) is the smallest in the group. FinPulse keeps its own cascade for Pulse Assist, because disputes must always reach the large model.
+**Foundry's model router** is the managed option (Microsoft chooses the model). Its modes are **Balanced** (the default: the cheapest model within about 1 to 2% of the best quality), **Quality** and **Cost** (cheapest within about 5 to 6%).
+
+The response's `model` field names the model that answered, so you can still see the cost of each. Version `2025-11-18` is GA. Auto mode and settings per request are preview.
+
+The downside: you no longer control which request goes where, and the usable context window (input size) is the smallest in the group. FinPulse keeps its own cascade for Pulse Assist, because disputes must always reach the large model.
 
 > **Interview tip:** if asked "how would you halve LLM cost?", do not start with "use a smaller model". Start by finding where the cost goes. Then take the easy wins (shortening, caching, output limits). Then routing, with the golden set run on each route. Interviewers want to hear "and I'd prove quality didn't drop".
 
@@ -648,7 +676,9 @@ Every alert needs an **action** next to it. FinPulse's runbook (written steps fo
 
 **The everyday analogy:** three office assistants who each, without telling the others, send a parcel again because it seems lost. Each also asks the courier to try three times. One lost parcel becomes dozens of deliveries to the same address, all charged.
 
-A retry storm is simple maths. Each of three layers retries a failed call up to 3 times (4 attempts in all). Then one failing request can become 4 × 4 × 4 = **64 attempts**. If the agent also sends a growing context with each attempt, each attempt costs more too. The System Design track shows the general case in [how bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm). The Design Patterns track goes through [the multiplication audit](#dp-resilience/h-double-retries-the-multiplication-audit).
+A retry storm is simple maths. Each of three layers retries a failed call up to 3 times (4 attempts in all). Then one failing request can become 4 × 4 × 4 = **64 attempts**.
+
+If the agent also sends a growing context with each attempt, each attempt costs more too. The System Design track shows the general case in [how bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm). The Design Patterns track goes through [the multiplication audit](#dp-resilience/h-double-retries-the-multiplication-audit).
 
 ```mermaid
 flowchart TB
@@ -884,7 +914,9 @@ Now the part most teams skip: **the cost of a false hit** (a wrong answer from t
 
 `false hit rate = h × p_false`
 
-Here `p_false` is the share of hits where the cached answer is wrong for the new question. If `p_false` is 1% at a limit of 0.10, the cache gives a wrong answer to 0.31% of the route's customers, about **1,500 customers a month**. For a question about fees or dispute deadlines, that is not acceptable, however much money it saves.
+Here `p_false` is the share of hits where the cached answer is wrong for the new question. If `p_false` is 1% at a limit of 0.10, the cache gives a wrong answer to 0.31% of the route's customers, about **1,500 customers a month**.
+
+For a question about fees or dispute deadlines, that is not acceptable, however much money it saves.
 
 > **Boundary check:** the break-even maths assumes a cache hit is as good as a new answer. It carries risk, and the maths cannot price a wrong fee told to a customer. First decide the acceptable false-hit rate, with compliance. Then accept whatever saving that limit gives.
 
@@ -950,7 +982,9 @@ The escaped error rate is the cascade's real risk. If the cheap checks let bad a
 
 <details><summary>Answer</summary>
 
-Current: 0.0002 + 0.0015 + 0.18 × 0.0120 = $0.00386. New: 0.0002 + 0.00075 + 0.30 × 0.0120 = $0.00455. The "cheaper" model makes the cascade about 18% *more* expensive, because the moves to the large model are most of the cost. And you have not yet checked whether its escaped error rate stayed under 1%.
+Current: 0.0002 + 0.0015 + 0.18 × 0.0120 = $0.00386. New: 0.0002 + 0.00075 + 0.30 × 0.0120 = $0.00455. The "cheaper" model makes the cascade about 18% *more* expensive, because the moves to the large model are most of the cost.
+
+And you have not yet checked whether its escaped error rate stayed under 1%.
 
 </details>
 
@@ -1594,7 +1628,9 @@ Then investigate with traces. Group tokens by tenant, route, retry amplification
 
 **Q2. How do you decide whether to add a semantic cache, and how do you choose the threshold?**
 
-The break-even hit rate is `(embedding cost + lookup cost) ÷ model cost per miss`, usually a few per cent. In finance, the real limit is wrong hits, not cost. Build a labelled pair set with hard negatives ("60 days" vs "120 days", "the fee" vs "my fee"). Test different values of `score-threshold` (lower is stricter; start around 0.05). Choose the loosest value that keeps hit precision at 99.5% or more for intents about amounts and eligibility. Split with `vary-by` by tenant, entitlement, corpus version and prompt version. Never cache personal or agent requests.
+The break-even hit rate is `(embedding cost + lookup cost) ÷ model cost per miss`, usually a few per cent. In finance, the real limit is wrong hits, not cost. Build a labelled pair set with hard negatives ("60 days" vs "120 days", "the fee" vs "my fee").
+
+Test different values of `score-threshold` (lower is stricter; start around 0.05). Choose the loosest value that keeps hit precision at 99.5% or more for intents about amounts and eligibility. Split with `vary-by` by tenant, entitlement, corpus version and prompt version. Never cache personal or agent requests.
 
 <details><summary>Interviewer follow-up: a policy changes at noon. How do stale cached answers stop?</summary>
 
@@ -1604,7 +1640,9 @@ Every entry has a TTL that matches how often the intent's facts change, and the 
 
 **Q3. Would you route easy questions to a smaller model? How do you prove it's safe?**
 
-Yes, where a bad cheap answer can be found cheaply. Classify the question, try a small current model (a small GPT-5.x or GPT-6.x version, or a Phi model, from the Foundry catalogue; not the deprecated GPT-4o-mini), run fixed checks, and move up on failure. High-risk intents go straight to the large model. Prove it per route on the golden set with an escaped-error gate, and judge it by cost per resolved ticket.
+Yes, where a bad cheap answer can be found cheaply. Classify the question, try a small current model (a small GPT-5.x or GPT-6.x version, or a Phi model, from the Foundry catalogue; not the deprecated GPT-4o-mini), run fixed checks, and move up on failure.
+
+High-risk intents go straight to the large model. Prove it per route on the golden set with an escaped-error gate, and judge it by cost per resolved ticket.
 
 **Q4. What's a retry storm in an LLM system, and how do you prevent one?**
 
@@ -1618,7 +1656,9 @@ Retries multiply across the SDK, framework, app and agent loop. It is worse with
 
 **Q5. PTU or pay-as-you-go?**
 
-It depends on the pattern of the traffic, not the size of the bill. PTU gives stable delay and saves money only with high, steady use. Size it for the normal level, send peaks to Standard, include prompt caching in the maths, and review every quarter. Never buy PTU to fix a spike caused by abuse or bugs.
+It depends on the pattern of the traffic, not the size of the bill. PTU gives stable delay and saves money only with high, steady use. Size it for the normal level, send peaks to Standard, include prompt caching in the maths, and review every quarter.
+
+Never buy PTU to fix a spike caused by abuse or bugs.
 
 ## Check your understanding
 
@@ -1634,7 +1674,9 @@ Its data is hours late, and the budget email went to a finance list that nobody 
 
 <details><summary>Answer</summary>
 
-Work it out. Cost falls to 0.6 of before, and solved problems to 60 / 68 = 0.88 of before. So cost per resolved ticket is 0.6 / 0.88 = 0.68 of before: lower. A model that cut cost by only 10% with the same drop would make each solved problem about 2% *more expensive*. Always do the division.
+Work it out. Cost falls to 0.6 of before, and solved problems to 60 / 68 = 0.88 of before. So cost per resolved ticket is 0.6 / 0.88 = 0.68 of before: lower.
+
+A model that cut cost by only 10% with the same drop would make each solved problem about 2% *more expensive*. Always do the division.
 
 </details>
 

@@ -165,7 +165,9 @@ The trap: a Private DNS zone answers only for VNets **linked to it** (or clients
 
 **Full answer:**
 
-Month 3 is AetherCorp's DNS month. Lalit's private endpoint for Azure SQL worked well from the hub, where Madhuri had linked the Private DNS zone. At 9 a.m. the TMS app in a peered spoke started to fail. It was getting the public IP for the server name, and public access had just been turned off.
+Month 3 is AetherCorp's DNS month. Lalit's private endpoint for Azure SQL worked well from the hub, where Madhuri had linked the Private DNS zone. At 9 a.m. the TMS app in a peered spoke started to fail.
+
+It was getting the public IP for the server name, and public access had just been turned off.
 
 This is the lookup path that matters:
 
@@ -465,7 +467,9 @@ Resources that existed before the assignment get nothing until you run a **remed
 
 **Full answer:**
 
-In month 2, Ishwar assigned the built-in "deploy diagnostic settings to Log Analytics" policies across the landing zones. Two weeks later, Payal found that half the production SQL servers still sent no logs. The policy was not broken. Nobody had run remediation on the existing resources. Also, the identity had no role on the Log Analytics workspace in the Management subscription.
+In month 2, Ishwar assigned the built-in "deploy diagnostic settings to Log Analytics" policies across the landing zones. Two weeks later, Payal found that half the production SQL servers still sent no logs. The policy was not broken.
+
+Nobody had run remediation on the existing resources. Also, the identity had no role on the Log Analytics workspace in the Management subscription.
 
 How it works:
 
@@ -1185,7 +1189,9 @@ This case proves that you need both tools.
 
 **Interviewer / AZ-305 scenario follow-up:** *What is the cheapest way to give a less important VM workload a regional DR option?*
 
-**Answer:** Azure Backup with a **GRS vault and cross-region restore**. The RPO is the last backup that has been copied (hours). The RTO is the time to restore (hours). There is no cost for a standby. If the business accepts this, the ongoing replication and storage costs of ASR are not worth it. Choose the tool that fits the agreed RPO and RTO (Q32).
+**Answer:** Azure Backup with a **GRS vault and cross-region restore**. The RPO is the last backup that has been copied (hours). The RTO is the time to restore (hours).
+
+There is no cost for a standby. If the business accepts this, the ongoing replication and storage costs of ASR are not worth it. Choose the tool that fits the agreed RPO and RTO (Q32).
 
 ---
 
@@ -1350,7 +1356,9 @@ resource "azurerm_subnet_nat_gateway_association" "fw" {
 
 **Interviewer / AZ-305 scenario follow-up:** *A partner requires a fixed source IP for your calls to their API. What do you design?*
 
-**Answer:** Use a **NAT Gateway** (or the firewall's public IP) with **static Standard public IPs** or a public IP prefix (a block of IPs). Attach it to the subnet that makes the calls, and give the partner those IPs. Write down that adding an IP to the NAT Gateway changes the source addresses. So ask the partner to allow a new IP *before* you attach it.
+**Answer:** Use a **NAT Gateway** (or the firewall's public IP) with **static Standard public IPs** or a public IP prefix (a block of IPs). Attach it to the subnet that makes the calls, and give the partner those IPs.
+
+Write down that adding an IP to the NAT Gateway changes the source addresses. So ask the partner to allow a new IP *before* you attach it.
 
 **Interviewer / AZ-305 scenario follow-up:** *A subnet has a UDR that sends 0.0.0.0/0 to the firewall. You add a NAT Gateway to the same subnet. Which one wins?*
 
@@ -1695,7 +1703,9 @@ Check the current routing intent docs before you move an existing hub with custo
 
 **Interviewer / AZ-305 scenario follow-up:** *A company has 3 VNets in one region and one VPN to head office. Should they use Virtual WAN?*
 
-**Answer:** **No.** A small hub of your own is cheaper and simpler. So is direct peering with a VPN gateway in one VNet. Virtual WAN is useful for transitive routing at large scale, many branches and many regions. With three VNets you would pay hub costs and accept limits for no benefit. Think again if branches or regions grow.
+**Answer:** **No.** A small hub of your own is cheaper and simpler. So is direct peering with a VPN gateway in one VNet. Virtual WAN is useful for transitive routing at large scale, many branches and many regions.
+
+With three VNets you would pay hub costs and accept limits for no benefit. Think again if branches or regions grow.
 
 **Interviewer / AZ-305 scenario follow-up:** *Where does DNS Private Resolver go in a Virtual WAN design?*
 
@@ -1934,7 +1944,9 @@ For Terraform, the AzureRM provider and the `azurerm` backend support OIDC (for 
 
 **Interviewer / AZ-305 scenario follow-up:** *A pull request from a fork (a copy of the repository) tries to run the deploy workflow. Can it get a production token?*
 
-**Answer:** No, if the subject is tied to the **`prod` environment**, with required reviewers and branch protection. The fork's job gets a token with a different subject (a pull request subject). It does not match the federated credential. That is why you tie trust to environments, not to the whole repository. Also limit which workflows can run on pull requests from forks.
+**Answer:** No, if the subject is tied to the **`prod` environment**, with required reviewers and branch protection. The fork's job gets a token with a different subject (a pull request subject). It does not match the federated credential.
+
+That is why you tie trust to environments, not to the whole repository. Also limit which workflows can run on pull requests from forks.
 
 **Interviewer / AZ-305 scenario follow-up:** *The platform pipeline must create role assignments when it creates subscriptions. How do you give it that power safely?*
 

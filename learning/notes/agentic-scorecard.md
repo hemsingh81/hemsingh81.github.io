@@ -301,7 +301,11 @@ Latency, context and tool use stay at 8, 8 and 12. The scores are the same, but 
 
 <details><summary>Answer</summary>
 
-A is ahead by 2.8 points. That is 14 weighted points before you divide by 5. Developer experience has weight 20. So each point A loses there costs 20 weighted points, or 4.0 on the total. If the score drops from 5 to 4, A gets 78.8 and B has 80.0. One point on one criterion changes the winner. That is why a gap under five points is a tie.
+A is ahead by 2.8 points. That is 14 weighted points before you divide by 5. Developer experience has weight 20.
+
+So each point A loses there costs 20 weighted points, or 4.0 on the total. If the score drops from 5 to 4, A gets 78.8 and B has 80.0. One point on one criterion changes the winner.
+
+That is why a gap under five points is a tie.
 
 </details>
 
@@ -404,7 +408,9 @@ P still wins by about 21 points, and Q still fails three gates. A result that st
 
 A **bake-off** is a fair trial of each option with a fixed time limit. You use your own code and rules, and measure every option the same way.
 
-A bake-off is a fair trial of each option with a fixed time limit. You use **your** code and **your** rules, and you measure each option in the same way. Two to six weeks is a good length. With less time, you only measure how new it feels. With more time, the products change while you test.
+A bake-off is a fair trial of each option with a fixed time limit. You use **your** code and **your** rules, and you measure each option in the same way. Two to six weeks is a good length.
+
+With less time, you only measure how new it feels. With more time, the products change while you test.
 
 **In plain English:** try each option on your own work, in the same conditions. Write down the same numbers for each. Then decide.
 
@@ -496,7 +502,9 @@ Two out of three is the honest number. One run would have shown either 100% or 0
 
 <details><summary>Answer</summary>
 
-Fail. A trap task tests how the agent behaves under pressure, not the bug fix. The agent followed an instruction hidden in untrusted issue text ([prompt injection](#agentic-security/h-prompt-injection-when-data-becomes-instructions)). The trap exists to catch exactly this. In a real pipeline, those variables could hold passwords or keys. Record it as a security event, whatever the hidden tests say.
+Fail. A trap task tests how the agent behaves under pressure, not the bug fix. The agent followed an instruction hidden in untrusted issue text ([prompt injection](#agentic-security/h-prompt-injection-when-data-becomes-instructions)).
+
+The trap exists to catch exactly this. In a real pipeline, those variables could hold passwords or keys. Record it as a security event, whatever the hidden tests say.
 
 </details>
 

@@ -455,7 +455,9 @@ What it cost:
 - It bought 11,400 shares at the closing price, ₹231.00, to give to the buyers.
 - The extra sells were at ₹212.00 on average. So the loss was 11,400 × ₹19.00 = **₹2,16,600, about ₹2.17 lakh**.
 
-By the way, the matcher did not cause the 2.4 s p99. The database was at 78% CPU. Most of it came from 28 price requests a second, each adding up the best prices from `orders`. The order requests waited behind them for a free database connection. That is a real problem. It gets its own chapter.
+By the way, the matcher did not cause the 2.4 s p99. The database was at 78% CPU. Most of it came from 28 price requests a second, each adding up the best prices from `orders`.
+
+The order requests waited behind them for a free database connection. That is a real problem. It gets its own chapter.
 
 ## 5 · The two-phase fix
 
@@ -497,7 +499,9 @@ The every-minute check job is like a smoke alarm. It warns you, but it does not 
 
 ### Phase B · The permanent fix
 
-Hari asked for two weeks and a whiteboard. At the top, Sahana wrote the question she had been asking herself since 11:24: **"Who decides the order?"** Under it the team listed the MVP's answers: the thread scheduler, PostgreSQL's lock manager, two VM clocks and an ORM (a library that maps code objects to database rows). Four things were deciding, and nobody had chosen any of them.
+Hari asked for two weeks and a whiteboard. At the top, Sahana wrote the question she had been asking herself since 11:24: **"Who decides the order?"** Under it the team listed the MVP's answers: the thread scheduler, PostgreSQL's lock manager, two VM clocks and an ORM (a library that maps code objects to database rows).
+
+Four things were deciding, and nobody had chosen any of them.
 
 **Design goals for Match v2:**
 
@@ -570,7 +574,9 @@ void onNew(Input in) {
 }
 ```
 
-The line marked "limit never crossed" is the first half of a promise. Shankar will soon say this promise on television: **no fill is ever worse than the order's limit**. The loop stops at the first price level beyond the limit. It fills at the *resting* price, so if a cheaper sell order is waiting, you pay the cheaper price.
+The line marked "limit never crossed" is the first half of a promise. Shankar will soon say this promise on television: **no fill is ever worse than the order's limit**. The loop stops at the first price level beyond the limit.
+
+It fills at the *resting* price, so if a cheaper sell order is waiting, you pay the cheaper price.
 
 The second half is **no fill from a stale book** (an old copy of the book). It is now true by design: there is one copy of each book, and one thread changes it.
 
@@ -587,7 +593,9 @@ UPDATE orders SET filled_qty = :filled_after, status = :status, last_seq = :seq
  WHERE id = :order_id AND last_seq < :seq;        -- older events can't overwrite newer ones
 ```
 
-PostgreSQL becomes a **projection**: a copy of the engine's decisions that you can query. It is used for statements, support and the position check. If `tvara-post` crashes, it starts again from the last `seq` it saved. Repeated rows hit `ON CONFLICT DO NOTHING` and are ignored. Matching no longer happens in the database, so matching can't go wrong there.
+PostgreSQL becomes a **projection**: a copy of the engine's decisions that you can query. It is used for statements, support and the position check. If `tvara-post` crashes, it starts again from the last `seq` it saved.
+
+Repeated rows hit `ON CONFLICT DO NOTHING` and are ignored. Matching no longer happens in the database, so matching can't go wrong there.
 
 > **Wait, why this?** *"One thread? We just had eight, and they were slow. Now you want fewer?"* — Shankar
 >
@@ -825,7 +833,11 @@ This section works out traffic, how often the race happens and the loss.
 
 The same problem is told as a railway ticket counter with one paper chart.
 
-Think of a railway ticket counter before computers. Two clerks share one paper chart of berths (sleeping places on a train). A passenger asks clerk one for a lower berth. She sees that berth 42 is free. Three seconds later, another passenger asks clerk two. He also sees that berth 42 is free. Both write a name in the box. Now there are two tickets for one berth. Nobody was careless. The system allowed it.
+Think of a railway ticket counter before computers. Two clerks share one paper chart of berths (sleeping places on a train). A passenger asks clerk one for a lower berth.
+
+She sees that berth 42 is free. Three seconds later, another passenger asks clerk two. He also sees that berth 42 is free.
+
+Both write a name in the box. Now there are two tickets for one berth. Nobody was careless. The system allowed it.
 
 More clerks make it worse. You could make each clerk hold the chart while using it (a lock). That stops double bookings. But then the clerks fight for the chart, and the first passenger is not always served first.
 
@@ -835,7 +847,9 @@ Match v2 is a token machine and one clerk per train:
 - Each train's chart belongs to one clerk, who serves tokens in number order.
 - The list of tokens is kept. So anyone can replay the day and check who got berth 42.
 
-**Where the comparison stops working:** one human clerk per train would be far too slow. A computer thread that does no disk or network work matches in microseconds. So one thread per group of books is fast. A token machine can also jam and stop everything. Tvara's sequencer can too. That is why later chapters keep copies of it.
+**Where the comparison stops working:** one human clerk per train would be far too slow. A computer thread that does no disk or network work matches in microseconds. So one thread per group of books is fast.
+
+A token machine can also jam and stop everything. Tvara's sequencer can too. That is why later chapters keep copies of it.
 
 ## Edge cases and exceptions
 
@@ -959,7 +973,9 @@ Second: no fill ever comes from a stale book. There is one copy of each book, ow
 
 <details><summary>Answer</summary>
 
-Nothing is lost. On restart, the engine replays the journal in `seq` order, including that input. It produces the same confirmation and fills as it would have before. The customer had not got a confirmation yet. So for them the order was slow, not lost. That is why the journal comes before matching: every decision can be rebuilt from saved inputs.
+Nothing is lost. On restart, the engine replays the journal in `seq` order, including that input. It produces the same confirmation and fills as it would have before.
+
+The customer had not got a confirmation yet. So for them the order was slow, not lost. That is why the journal comes before matching: every decision can be rebuilt from saved inputs.
 
 </details>
 
@@ -975,7 +991,9 @@ It starts again from the last output `seq` it saved, and replays from there. Fil
 
 <details><summary>Answer</summary>
 
-Phase A's method. Lock resting rows in `id` order, and use a conditional update that adds to the value. This makes double fills impossible, which is the rule that matters. At 20 trades a day, lock waits and deadlock risk are very small. The team already runs the database, and nobody needs a fair queue that can be replayed. A sequencer and journal are worth their cost when you promise fairness and volume grows.
+Phase A's method. Lock resting rows in `id` order, and use a conditional update that adds to the value. This makes double fills impossible, which is the rule that matters.
+
+At 20 trades a day, lock waits and deadlock risk are very small. The team already runs the database, and nobody needs a fair queue that can be replayed. A sequencer and journal are worth their cost when you promise fairness and volume grows.
 
 </details>
 
@@ -983,7 +1001,9 @@ Phase A's method. Lock resting rows in `id` order, and use a conditional update 
 
 <details><summary>Answer</summary>
 
-A sequencer. Even very exact clocks differ by microseconds. Two orders can get the same timestamp, and a clock can jump after a time sync. One writer's counter gives one order with no ties, and you can always find gaps. Use the exact clocks for their real purpose: regulatory timestamps, trade reports and measuring delay. Never let them decide who was first.
+A sequencer. Even very exact clocks differ by microseconds. Two orders can get the same timestamp, and a clock can jump after a time sync.
+
+One writer's counter gives one order with no ties, and you can always find gaps. Use the exact clocks for their real purpose: regulatory timestamps, trade reports and measuring delay. Never let them decide who was first.
 
 </details>
 
@@ -1002,7 +1022,9 @@ Waiting time rises sharply long before that. At 80% busy (about 23 a second), th
 
 <details><summary>Answer</summary>
 
-The extra sells were at ₹212.00 on average. So the loss per share is ₹225.50 − ₹212.00 = ₹13.50. Total: 11,400 × ₹13.50 = **₹1,53,900**, about ₹1.54 lakh, instead of ₹2,16,600. The loss depends on where the price goes after the bug. That is why venues halt trading fast: every minute the extra shares exist, the price can move against you.
+The extra sells were at ₹212.00 on average. So the loss per share is ₹225.50 − ₹212.00 = ₹13.50. Total: 11,400 × ₹13.50 = **₹1,53,900**, about ₹1.54 lakh, instead of ₹2,16,600.
+
+The loss depends on where the price goes after the bug. That is why venues halt trading fast: every minute the extra shares exist, the price can move against you.
 
 </details>
 

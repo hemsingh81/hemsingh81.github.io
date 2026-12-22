@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A new replica (one more running copy of your service) is useless until it serves traffic. **Time-to-serve** is the time from "the platform decided to add a replica" to "that replica answered its first real request well". At peak (the busiest time), this time matters a lot. It decides whether scale-out (adding replicas) saves you or arrives too late.
+A new replica (one more running copy of your service) is useless until it serves traffic. **Time-to-serve** is the time from "the platform decided to add a replica" to "that replica answered its first real request well".
+
+At peak (the busiest time), this time matters a lot. It decides whether scale-out (adding replicas) saves you or arrives too late.
 
 The things you can change, from the outside in:
 
@@ -82,15 +84,25 @@ This story shows new replicas arriving too late. It breaks the delay into parts 
 
 ### Thursday 3 December, 06:00: the second rehearsal
 
-It is 05:58. The meeting room smells of instant coffee. One screen shows the load generator (a tool that creates fake traffic), paused on a countdown. The other shows a flat green p99 line and a replica count of 12. Yatin has his hand on the trackpad. "Last December this was the worst ninety seconds of the year," he says. "Let's see if it still is." He presses play.
+It is 05:58. The meeting room smells of instant coffee. One screen shows the load generator (a tool that creates fake traffic), paused on a countdown.
+
+The other shows a flat green p99 line and a replica count of 12. Yatin has his hand on the trackpad. "Last December this was the worst ninety seconds of the year," he says. "Let's see if it still is." He presses play.
 
 Peak week starts on Tuesday 15 December. **Yatin Shirodkar** leads testing and quality at ParcelPath. Every Thursday in December, he runs a peak rehearsal (a practice run). It runs against the pre-production Container Apps environment. It replays a recorded morning from last year at this year's expected volume.
 
-The important case is the **06:00 push**. Big retailers send "out for delivery today" notifications to millions of phones at once. People tap them. In about 90 seconds, tracking lookups jump from about 700 a second to about 2,600 a second (illustrative, scaled from last December). The top of peak is 9 million lookups an hour, about 2,500 a second. So the push takes ParcelPath straight from quiet to its peak rate.
+The important case is the **06:00 push**. Big retailers send "out for delivery today" notifications to millions of phones at once. People tap them.
+
+In about 90 seconds, tracking lookups jump from about 700 a second to about 2,600 a second (illustrative, scaled from last December). The top of peak is 9 million lookups an hour, about 2,500 a second.
+
+So the push takes ParcelPath straight from quiet to its peak rate.
 
 It is your third day. **Sumedha Bhosle** owns the tracking API and its speed. She has the dashboards open. **Tushar Jadhav** owns the Container Apps environments and the pipelines. He is watching the replica count.
 
-The first minute looks fine. Then the p99 latency (delay) line starts to climb. It should be under 300 ms. It reaches 600 ms, then 1.4 s, then 3.9 s at the worst point. It stays above a second for about four minutes. The retailer tracking widget gives up after 2 seconds. So for those four minutes, a few per cent of shoppers see "tracking unavailable".
+The first minute looks fine. Then the p99 latency (delay) line starts to climb. It should be under 300 ms.
+
+It reaches 600 ms, then 1.4 s, then 3.9 s at the worst point. It stays above a second for about four minutes. The retailer tracking widget gives up after 2 seconds.
+
+So for those four minutes, a few per cent of shoppers see "tracking unavailable".
 
 The replica count does exactly what it was told. It goes from its minimum of 12 to 13, then 17, then 25, then 30, its maximum. The scale rule worked. The platform added replicas. But for a long time, the new ones did not help.
 
@@ -117,7 +129,9 @@ Each line had a reason:
 - **EF Core model and first JIT, 2.5 s.** The first query built the EF Core model for a large `DbContext`. It opened the first SQL connections. The JIT compiled the busy query code.
 - **Probe wait, 6 s.** The readiness probe was copied from an old template. It waited 10 seconds before its first check, then checked every 10 seconds. A replica that was ready at second 19 did nothing until the next check.
 
-There was also a hidden sixth cost: the **cold replica tax** (new replicas are slow at first). After a replica was marked ready, its first few hundred requests ran on tier-0 JIT code (fast to compile, slow to run). Its connection pools were half empty. So these requests were slower than those on warm replicas. For a short time, the new replicas made p99 worse before they made it better.
+There was also a hidden sixth cost: the **cold replica tax** (new replicas are slow at first). After a replica was marked ready, its first few hundred requests ran on tier-0 JIT code (fast to compile, slow to run).
+
+Its connection pools were half empty. So these requests were slower than those on warm replicas. For a short time, the new replicas made p99 worse before they made it better.
 
 ```mermaid
 sequenceDiagram
@@ -166,7 +180,9 @@ Nobody had done anything unusual. Thirty services were built from a template tha
 
 ### The label printer that fell asleep
 
-The same morning, a second problem appeared. **Devika Menon** is product manager for retailer integrations. She passed on a complaint from a large retailer's warehouse. The first "print label" click of each shift took **8 to 12 seconds** (illustrative). Sometimes the handheld printer client gave up waiting. Then the packer clicked again and printed two labels.
+The same morning, a second problem appeared. **Devika Menon** is product manager for retailer integrations. She passed on a complaint from a large retailer's warehouse.
+
+The first "print label" click of each shift took **8 to 12 seconds** (illustrative). Sometimes the handheld printer client gave up waiting. Then the packer clicked again and printed two labels.
 
 The label-printing service is an Azure Functions app. You found that it was:
 
@@ -221,7 +237,9 @@ You follow start-up from the image download to the first good response. Then you
 
 ### Recap: layers, and why size is time
 
-An image is a stack of compressed layers. A node downloads the layers it does not already have and unpacks them. Only then does it start your process. The Kubernetes track teaches multi-stage builds and chiseled images in full, in [Building small images: multi-stage .NET 10](#k8s-containers/h-building-small-images-multi-stage-net-10) and [Chiseled and distroless images](#k8s-containers/h-chiseled-and-distroless-images). This chapter covers what is special to .NET:
+An image is a stack of compressed layers. A node downloads the layers it does not already have and unpacks them. Only then does it start your process.
+
+The Kubernetes track teaches multi-stage builds and chiseled images in full, in [Building small images: multi-stage .NET 10](#k8s-containers/h-building-small-images-multi-stage-net-10) and [Chiseled and distroless images](#k8s-containers/h-chiseled-and-distroless-images). This chapter covers what is special to .NET:
 
 - how the SDK builds images for you;
 - which .NET 10 tags to choose;
@@ -231,7 +249,11 @@ An image is a stack of compressed layers. A node downloads the layers it does no
 
 **The everyday analogy:** a new depot (a warehouse for parcels) opens for the Christmas rush. The depot may already have the standard shelves and forklifts (the shared base layers). Then the van brings only this week's stock (your app layer). Or every delivery may come as one giant box with shelves, forklifts and stock together. Then the depot waits for the whole box. Where the analogy fails: a depot can start unloading while the van is still arriving. A node must download and unpack the layers before your process starts at all.
 
-ParcelPath's numbers show this. The old image was 900 MB, with almost nothing shared. So a new node downloaded all of it: about 11 seconds. The new image is about 120 MB. Most of that is Microsoft's base and framework layers. Suppose a node already runs another service with the *same* base digest (the exact ID of an image). Then a new `tracking-api` replica downloads only its own app layer, a few tens of megabytes (illustrative).
+ParcelPath's numbers show this. The old image was 900 MB, with almost nothing shared. So a new node downloaded all of it: about 11 seconds.
+
+The new image is about 120 MB. Most of that is Microsoft's base and framework layers. Suppose a node already runs another service with the *same* base digest (the exact ID of an image).
+
+Then a new `tracking-api` replica downloads only its own app layer, a few tens of megabytes (illustrative).
 
 > **Where this stops:** a smaller image makes the download shorter, and nothing after it. A 40 MB image with a 10-second readiness check is still slow to serve. Also, services share layers only if they use the same base digest. If their bases differ by even one patch, they share nothing below the app layer.
 
@@ -269,7 +291,9 @@ Split time-to-serve into steps. Each step has a different fix:
 - The first few baskets are scanned slowly (warm).
 - Only then does the cashier switch on the "till open" light (admit).
 
-Shoppers do not care how fast the manager saw the queue. They care when the light comes on. Where the analogy fails: a cashier who switches the light on too early only looks slow. A replica admitted too early gets its full share of requests from the ingress, ready or not. That makes p99 worse for everyone.
+Shoppers do not care how fast the manager saw the queue. They care when the light comes on. Where the analogy fails: a cashier who switches the light on too early only looks slow.
+
+A replica admitted too early gets its full share of requests from the ingress, ready or not. That makes p99 worse for everyone.
 
 Here is rehearsal one in these steps:
 
@@ -291,7 +315,9 @@ The rule that came from this: if a step is not in your logs, you are not plannin
 
 ### Publishing images without a Dockerfile
 
-Since .NET 7, the SDK can build an OCI (standard format) image directly from `dotnet publish`. It does not run Docker to build. It takes the published output and puts it in a layer on top of a Microsoft base image. Then it writes the image settings and pushes to a registry or your local container tool.
+Since .NET 7, the SDK can build an OCI (standard format) image directly from `dotnet publish`. It does not run Docker to build. It takes the published output and puts it in a layer on top of a Microsoft base image.
+
+Then it writes the image settings and pushes to a registry or your local container tool.
 
 **In plain English:** the .NET SDK can package your published app as a container image by itself. You get a small, non-root image on a Microsoft base. There is no Dockerfile to copy, change by mistake or forget.
 
@@ -322,7 +348,9 @@ What it cannot do: **`RUN` commands**. You cannot `apt-get install` anything. If
 
 > **Aha!** For a platform team, "no `RUN`" is a good thing. Tushar's view: if a service needs operating system packages, that should be a reviewed base image owned by the platform team. It should not be a line that a developer adds to a Dockerfile on a Friday. With SDK publishing, the easy way is also the safe way.
 
-When do you still need a Dockerfile? When you need operating system packages, a custom user, or files from outside the project. Also when a build must run inside a specific container (for example, Native AOT on a CI agent without the native build tools). The Kubernetes track has a ParcelPath-style [multi-stage .NET 10 Dockerfile](#k8s-containers/h-1-the-net-10-dockerfile) if you need one.
+When do you still need a Dockerfile? When you need operating system packages, a custom user, or files from outside the project. Also when a build must run inside a specific container (for example, Native AOT on a CI agent without the native build tools).
+
+The Kubernetes track has a ParcelPath-style [multi-stage .NET 10 Dockerfile](#k8s-containers/h-1-the-net-10-dockerfile) if you need one.
 
 The example is `tracking-api`'s old build next to its new one:
 
@@ -447,7 +475,9 @@ Think of a restaurant kitchen. JIT cooks every dish when it is ordered: perfect 
 
 Where the analogy fails: a restaurant has slow first guests once a day. A .NET process has them at every start. So every new replica, restart and deployment goes through the slow start again.
 
-A worked example for `tracking-api` (illustrative): the first request to the status endpoint uses several thousand methods across routing, DI, `System.Text.Json`, EF Core and SqlClient. Each takes a fraction of a millisecond to compile at tier 0. Together that is a second or two of compiling, spread over the first requests, on top of the real work.
+A worked example for `tracking-api` (illustrative): the first request to the status endpoint uses several thousand methods across routing, DI, `System.Text.Json`, EF Core and SqlClient. Each takes a fraction of a millisecond to compile at tier 0.
+
+Together that is a second or two of compiling, spread over the first requests, on top of the real work.
 
 > **Where this stops:** tiers make busy code fast. They do nothing for code that runs once. Turning tiers off does not help either. Then every method is compiled with full optimisation on its first call, which makes start-up slower.
 
@@ -533,7 +563,9 @@ What it costs:
 - **Speed after warm-up can be a little lower** than a JIT build with dynamic PGO. There is no tier-1 compile using data from the running app. Measure your own service.
 - **Diagnostics change.** Many common tools work, but some do not. You also need the separate symbol file to read native call stacks. Read the Native AOT diagnostics docs before your first incident, not during it.
 
-A project with `PublishAot` still runs with the JIT when you `dotnet run` it or test it on your machine. The full AOT check happens at **publish**. This gap caused a well-known failure, studied in [Native AOT returns empty JSON that JIT tests missed](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed). The tests passed with the JIT, and production ran a different program.
+A project with `PublishAot` still runs with the JIT when you `dotnet run` it or test it on your machine. The full AOT check happens at **publish**. This gap caused a well-known failure, studied in [Native AOT returns empty JSON that JIT tests missed](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed).
+
+The tests passed with the JIT, and production ran a different program.
 
 > **Watch out!** Microsoft's promise has a condition. If the publish shows **no AOT warnings**, the app should behave like the JIT build. Treat AOT and trim warnings as errors in the publish job. Test the published container, not the source code.
 
@@ -572,7 +604,9 @@ The two side by side, from ParcelPath's rehearsal environment (illustrative):
 
 You can add HTTPS back with `UseKestrelHttpsConfiguration`. The `webapiaot` template sets all of this up, including the JSON source generator.
 
-**EF Core.** Teams often get this part wrong. EF Core's Native AOT support depends on **precompiled queries**. At publish time, EF finds your LINQ queries and writes C# interceptors (code that replaces each call). They hold the final SQL and the code that builds objects from rows. The EF docs say clearly that NativeAOT and query precompilation are **"highly experimental"** and **not yet suited for production use**. They list real limits:
+**EF Core.** Teams often get this part wrong. EF Core's Native AOT support depends on **precompiled queries**. At publish time, EF finds your LINQ queries and writes C# interceptors (code that replaces each call).
+
+They hold the final SQL and the code that builds objects from rows. The EF docs say clearly that NativeAOT and query precompilation are **"highly experimental"** and **not yet suited for production use**. They list real limits:
 
 - **Dynamic queries cannot be precompiled**, such as a `Where` added only when a filter is set.
 - **LINQ query syntax** (`from ... select`) is not supported.
@@ -580,7 +614,9 @@ You can add HTTPS back with `UseKestrelHttpsConfiguration`. The `webapiaot` temp
 - **Value converters that capture state** are not supported.
 - **Publishing still shows trim and AOT warnings.**
 
-So ParcelPath's tracking API, which uses EF Core on Azure SQL Database, **stays on the JIT**, with ReadyToRun and a composite image. EF's **compiled model** (`dotnet ef dbcontext optimize`) *is* ready for production. It reduces model-building time at start-up for big models. That is what Sumedha used. Check the EF Core 10 docs for any change in AOT status before you make plans. The current page still shows the experimental warning.
+So ParcelPath's tracking API, which uses EF Core on Azure SQL Database, **stays on the JIT**, with ReadyToRun and a composite image. EF's **compiled model** (`dotnet ef dbcontext optimize`) *is* ready for production. It reduces model-building time at start-up for big models.
+
+That is what Sumedha used. Check the EF Core 10 docs for any change in AOT status before you make plans. The current page still shows the experimental warning.
 
 > **Where this stops:** "supported" in the feature table means the feature can work with AOT. It does not mean every way of using it works. "Partial" means some ways of using the API are not supported. Read the notes on Learn before you assume your case is covered.
 
@@ -665,7 +701,13 @@ flowchart TD
 
 ### Memory in containers, in one paragraph
 
-Native AOT and fewer dependencies reduce the basic memory use. But the GC (garbage collector, which frees unused memory) still decides how much memory you use under load. Since .NET 9, Server GC uses **DATAS** by default. DATAS changes the number of memory areas (heaps) to match the load. The GC also respects container memory limits. GC modes and limits are the subject of [Chapter 2](#net-async-memory). The Kubernetes view is in [.NET in containers: GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter). What matters here is how you measure. Compare memory in use per replica at the *same* request rate. A cheaper replica lets you keep more warm replicas for the same money.
+Native AOT and fewer dependencies reduce the basic memory use. But the GC (garbage collector, which frees unused memory) still decides how much memory you use under load. Since .NET 9, Server GC uses **DATAS** by default.
+
+DATAS changes the number of memory areas (heaps) to match the load. The GC also respects container memory limits. GC modes and limits are the subject of [Chapter 2](#net-async-memory).
+
+The Kubernetes view is in [.NET in containers: GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter). What matters here is how you measure. Compare memory in use per replica at the *same* request rate.
+
+A cheaper replica lets you keep more warm replicas for the same money.
 
 ### Probes for .NET: startup, readiness and liveness
 
@@ -709,7 +751,9 @@ stateDiagram-v2
 
 *Only the Ready state gets traffic. ParcelPath's old probe let replicas become Ready only on a 10-second check. The TCP default would have let them in before they were warm.*
 
-The period matters more than it seems. With a 10-second readiness period, a replica that becomes warm just after a check waits almost 10 seconds. On average it waits about 5. During the 06:00 push, ParcelPath added 18 replicas. At 5 waiting seconds each, that is 90 replica-seconds of warm capacity doing nothing at the worst moment (illustrative). With a 1-second period, the worst case is one second.
+The period matters more than it seems. With a 10-second readiness period, a replica that becomes warm just after a check waits almost 10 seconds. On average it waits about 5.
+
+During the 06:00 push, ParcelPath added 18 replicas. At 5 waiting seconds each, that is 90 replica-seconds of warm capacity doing nothing at the worst moment (illustrative). With a 1-second period, the worst case is one second.
 
 > **Where this stops:** a probe sees one replica. It cannot tell you that the whole service is healthy. A readiness check that calls shared dependencies can remove every replica from traffic at once. It is the same trap as liveness, only without the restarts.
 
@@ -846,7 +890,11 @@ How a cold start works, and the comparison between always-ready and Premium, are
 
 #### AKS
 
-AKS gives you Kubernetes itself. You size the node pools. You get DaemonSets, operators, service meshes, admission control, and image caching and tuning on each node. Choose AKS when you need those things, not only because you use containers. ParcelPath does not run AKS. Two weeks before peak is not the time to start. The full comparison, with scores on twelve points, is in [The decision playbook](#k8s-aks-vs-aca/h-the-decision-playbook).
+AKS gives you Kubernetes itself. You size the node pools. You get DaemonSets, operators, service meshes, admission control, and image caching and tuning on each node.
+
+Choose AKS when you need those things, not only because you use containers. ParcelPath does not run AKS. Two weeks before peak is not the time to start.
+
+The full comparison, with scores on twelve points, is in [The decision playbook](#k8s-aks-vs-aca/h-the-decision-playbook).
 
 #### The chooser
 
@@ -1216,7 +1264,9 @@ The image went from 900 MB to about 120 MB. The cold replica tax mostly went awa
 
 ### 2. tracking-edge: a Native AOT service in front of the cache
 
-Retailer tracking widgets ask one question again and again: "What is the latest status of this parcel?" **Prachi Naik** is in her first year. On Tuesday, she wrote a small edge service together with Sumedha. It answers from the output cache (saved responses). If the answer is not there (a miss), it calls `tracking-api`. It has no EF Core and no MVC, so it is a clear choice for AOT.
+Retailer tracking widgets ask one question again and again: "What is the latest status of this parcel?" **Prachi Naik** is in her first year. On Tuesday, she wrote a small edge service together with Sumedha.
+
+It answers from the output cache (saved responses). If the answer is not there (a miss), it calls `tracking-api`. It has no EF Core and no MVC, so it is a clear choice for AOT.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk.Web">
@@ -1603,7 +1653,11 @@ Three changes, all with low risk:
 
 ### The rehearsal on Thursday 10 December
 
-At 06:00, the push ran again at the same volume. The cron rule had already raised `tracking-api` to 24 replicas at 05:30. During the ramp, the HTTP rule added 4 more, to 28. Each one served warm traffic about 6 seconds after it was scheduled. The highest p99 was **270 ms** (illustrative). `tracking-edge` answered most repeat lookups from cache, so `tracking-api` got fewer requests than in the first rehearsal. The first label of the 06:00 warehouse wave printed in under a second.
+At 06:00, the push ran again at the same volume. The cron rule had already raised `tracking-api` to 24 replicas at 05:30. During the ramp, the HTTP rule added 4 more, to 28.
+
+Each one served warm traffic about 6 seconds after it was scheduled. The highest p99 was **270 ms** (illustrative). `tracking-edge` answered most repeat lookups from cache, so `tracking-api` got fewer requests than in the first rehearsal.
+
+The first label of the 06:00 warehouse wave printed in under a second.
 
 Shirish's reply to the summary was one line: "Make the template the default for all 40." Tushar's task for that is in the January list, after peak.
 
@@ -1633,19 +1687,35 @@ I would split time-to-serve into steps: decision, placement, image pull, process
 - I would read the app's own logs for "process started", "now listening" and "warm-up finished".
 - I would read the probe settings to find the admission delay.
 
-At ParcelPath the split was 11 s pull, 2.5 s runtime and 3 s config and secrets. Then 2.5 s EF model and JIT, and 6 s probe wait. Then I would fix the biggest step. A chiseled composite image built by the SDK cut the pull to under 2 s. ReadyToRun and a compiled EF model cut initialisation. A 1-second HTTP readiness probe that waits for warm-up cut admission. I would measure on new nodes with a new image version, because a warm node hides the download.
+At ParcelPath the split was 11 s pull, 2.5 s runtime and 3 s config and secrets. Then 2.5 s EF model and JIT, and 6 s probe wait. Then I would fix the biggest step.
+
+A chiseled composite image built by the SDK cut the pull to under 2 s. ReadyToRun and a compiled EF model cut initialisation. A 1-second HTTP readiness probe that waits for warm-up cut admission.
+
+I would measure on new nodes with a new image version, because a warm node hides the download.
 
 **Q2. ReadyToRun, trimming or Native AOT for an EF Core API?**
 
-ReadyToRun, on a composite chiseled image. It compiles most start-up code ahead of time but keeps the IL. So busy methods still reach tier 1 with dynamic PGO, and you do not change any code. Trimming needs a self-contained app. It has trouble with the reflection in EF Core and other libraries, for a small gain. Native AOT gives the best start-up and memory. But EF Core's NativeAOT support depends on precompiled queries. The EF docs still call that highly experimental and not for production, and dynamic LINQ cannot be precompiled. For EF services I would add a compiled model to cut model-building time. I would use Native AOT for small services: an edge cache, a gRPC fan-out, a queue worker. The build must have zero AOT warnings.
+ReadyToRun, on a composite chiseled image. It compiles most start-up code ahead of time but keeps the IL. So busy methods still reach tier 1 with dynamic PGO, and you do not change any code.
+
+Trimming needs a self-contained app. It has trouble with the reflection in EF Core and other libraries, for a small gain. Native AOT gives the best start-up and memory.
+
+But EF Core's NativeAOT support depends on precompiled queries. The EF docs still call that highly experimental and not for production, and dynamic LINQ cannot be precompiled. For EF services I would add a compiled model to cut model-building time.
+
+I would use Native AOT for small services: an edge cache, a gRPC fan-out, a queue worker. The build must have zero AOT warnings.
 
 **Q3. What does "non-root by default" mean for .NET containers, exactly?**
 
-Since .NET 8, every Linux .NET image has an `app` user with UID 1654, available as `APP_UID`. The default port is 8080, so that user can open it. Chiseled and distroless images run as that user by default. So do images made by SDK container publishing, because `ContainerUser` is that user by default. The ordinary `aspnet` and `runtime` images still run as root in your own Dockerfile. So you add `USER $APP_UID`, using the number, because `runAsNonRoot` can only check users given as numbers. Then I would check what stops working: writes to `/app`, a fixed port 80, local Data Protection keys, and the habit of using `exec`. Chiseled images make that impossible because they have no shell.
+Since .NET 8, every Linux .NET image has an `app` user with UID 1654, available as `APP_UID`. The default port is 8080, so that user can open it. Chiseled and distroless images run as that user by default.
+
+So do images made by SDK container publishing, because `ContainerUser` is that user by default. The ordinary `aspnet` and `runtime` images still run as root in your own Dockerfile. So you add `USER $APP_UID`, using the number, because `runAsNonRoot` can only check users given as numbers.
+
+Then I would check what stops working: writes to `/app`, a fixed port 80, local Data Protection keys, and the habit of using `exec`. Chiseled images make that impossible because they have no shell.
 
 **Q4. The label-printing function starts slowly and runs on the in-process model. What do you do?**
 
-First, I would see that this is a support problem, not only a speed problem. The in-process model and .NET 8 both reached end of support on 10 November 2026, and Linux Consumption cannot run .NET 10. So I would move it to the isolated worker on .NET 10 in a new Flex Consumption app. It must be a new app because you cannot move to Flex in place. Then I would fix the cold start:
+First, I would see that this is a support problem, not only a speed problem. The in-process model and .NET 8 both reached end of support on 10 November 2026, and Linux Consumption cannot run .NET 10.
+
+So I would move it to the isolated worker on .NET 10 in a new Flex Consumption app. It must be a new app because you cannot move to Flex in place. Then I would fix the cold start:
 
 - always-ready instances for the HTTP group, enough for the first wave;
 - ReadyToRun built for `linux-x64`;

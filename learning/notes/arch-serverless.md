@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-**Serverless** does not mean "no servers". It means **you do not look after the servers**. You give Azure a small piece of code and say "run this when *that* happens". Azure finds a machine and runs your code. It adds more machines when work piles up. When there is nothing to do, it runs **nothing at all**, so you pay nothing for idle (waiting) time.
+**Serverless** does not mean "no servers". It means **you do not look after the servers**. You give Azure a small piece of code and say "run this when *that* happens".
+
+Azure finds a machine and runs your code. It adds more machines when work piles up. When there is nothing to do, it runs **nothing at all**, so you pay nothing for idle (waiting) time.
 
 In [Chapter 3](#arch-event-driven), MelaPass learned to announce events instead of calling other services directly. Events suit serverless very well. A message arrives, a file is saved, or the clock shows 2:00. Then a function (a small piece of code) wakes up to handle it.
 
@@ -54,7 +56,11 @@ The refunds become a **Durable Functions** workflow (a series of steps). It surv
 
 This story shows why the team needs a new way to run some jobs. A long refund script stops partway, and nobody was there to notice.
 
-It is 06:40 on a grey Tuesday. Ganesh opens his laptop on the kitchen table. The terminal (command window) has stopped. The last line says `Refunding order 4,112 of 9,000...` and the cursor blinks after it. Did 4,112 go through? Did 4,113 start? The laptop went to sleep in the night and left no note. By nine, a finance analyst is asking the question nobody can answer: "Which fans have their money back?"
+It is 06:40 on a grey Tuesday. Ganesh opens his laptop on the kitchen table. The terminal (command window) has stopped.
+
+The last line says `Refunding order 4,112 of 9,000...` and the cursor blinks after it. Did 4,112 go through? Did 4,113 start?
+
+The laptop went to sleep in the night and left no note. By nine, a finance analyst is asking the question nobody can answer: "Which fans have their money back?"
 
 That morning is where this chapter starts.
 
@@ -71,7 +77,11 @@ At this year's **Holi Colour Run** drop, about 30,000 fans arrive in the first m
 
 The drawing code is also the same kind of code that leaked memory and broke checkout in month 9. Rajendra wants it to be able to fail on its own, away from ticket issuing.
 
-**Job 2: refunds.** Storm damage closes the venue for one **Monsoon Beats** date in Manchester, and the show is cancelled. 9,000 orders need refunds. Today, refunds are a script that Ganesh runs from his laptop, at night, one order at a time. At order 4,112, his laptop goes to sleep. In the morning, nobody is sure which orders were refunded. Finance needs two days to check every one against the card payment partner's records. No fan is refunded twice, but only because finance was careful, not because the system was.
+**Job 2: refunds.** Storm damage closes the venue for one **Monsoon Beats** date in Manchester, and the show is cancelled. 9,000 orders need refunds. Today, refunds are a script that Ganesh runs from his laptop, at night, one order at a time.
+
+At order 4,112, his laptop goes to sleep. In the morning, nobody is sure which orders were refunded. Finance needs two days to check every one against the card payment partner's records.
+
+No fan is refunded twice, but only because finance was careful, not because the system was.
 
 **Job 3: nightly venue payouts (payments).** Every night at 02:00, MelaPass works out what it owes each venue for yesterday's sales. Then it sends payout instructions to the card payment partner. Ganesh wrote this as a background timer inside the App Service app of the monolith (one big program), `app-melapass-web-prod-uks`. That was a sensible shortcut in the early days.
 
@@ -120,7 +130,9 @@ On the left are three jobs that run on machines MelaPass pays for all day, or on
 
 Think of the **motion-sensor lights** in an office corridor.
 
-Nobody presses a switch. When someone walks in, the sensor notices and the lights come on. When the corridor has been empty for a while, they turn off by themselves. The building pays only for the electricity used while someone was there. When a crowd walks through, every light comes on. The building team looks after the wires, the bulbs and the sensors. The people walking through never think about them.
+Nobody presses a switch. When someone walks in, the sensor notices and the lights come on. When the corridor has been empty for a while, they turn off by themselves.
+
+The building pays only for the electricity used while someone was there. When a crowd walks through, every light comes on. The building team looks after the wires, the bulbs and the sensors. The people walking through never think about them.
 
 There is one small problem. The **first** person into a dark corridor waits a moment for the lights to come on. Everyone after them walks into a lit corridor. Some buildings leave **one lamp always on** near the entrance, so nobody ever walks into total darkness.
 
@@ -188,7 +200,9 @@ Here is a real example of what you still own. The Azure Functions in-process mod
 | **Cosmos DB** | New items appear in the change feed (list of changes) | A new seat event in `seat-events` |
 | **Durable orchestration** | A workflow is started or resumed | The refund workflow |
 
-**A binding** is a way to read or write data **without writing the connection code yourself**. Think of an **in-tray** and an **out-tray**. With an input binding, the data is given to you when you start. With an output binding, you put the result in the tray and the platform delivers it. A function can have several bindings, or none.
+**A binding** is a way to read or write data **without writing the connection code yourself**. Think of an **in-tray** and an **out-tray**. With an input binding, the data is given to you when you start.
+
+With an output binding, you put the result in the tray and the platform delivers it. A function can have several bindings, or none.
 
 For example, a **blob trigger** starts `RenderTicketPdf` and gives it the ticket data. The function returns the PDF bytes, and a **blob output binding** saves them to the `tickets` blob container (folder). The function contains **only** the PDF drawing code. It has no storage client, no upload code and no retry loop.
 
@@ -216,7 +230,9 @@ The name passes from in-tray to out-tray without any connection code.
 
 <details><summary>Answer</summary>
 
-Each PDF is a new blob in the watched container. `{name}` matches anything, so every PDF starts the function again. It tries to read `T-7781-1.json.pdf` as ticket JSON, fails, retries and ends up in the poison queue. If the code had accepted it, it would loop for ever. The fix: separate containers, a narrow path such as `ticket-data/{ticketId}.json`, and an Event Grid filter on the input container.
+Each PDF is a new blob in the watched container. `{name}` matches anything, so every PDF starts the function again. It tries to read `T-7781-1.json.pdf` as ticket JSON, fails, retries and ends up in the poison queue.
+
+If the code had accepted it, it would loop for ever. The fix: separate containers, a narrow path such as `ticket-data/{ticketId}.json`, and an Event Grid filter on the input container.
 
 </details>
 
@@ -280,7 +296,9 @@ On Flex Consumption, the blob trigger uses Event Grid to learn about new files. 
 
 **In plain English:** the ticket worker drops a note in a tray and walks away. As many temporary helpers as there are notes turn them into PDFs.
 
-**An everyday example:** a wedding photographer takes a quick photo of each guest at the door. Then the memory cards go to a studio that prints the albums later. Nobody waits at the door for their prints. One difference: a studio has a fixed number of printers. The function app adds more PDF makers, many at a time, up to the limit you set.
+**An everyday example:** a wedding photographer takes a quick photo of each guest at the door. Then the memory cards go to a studio that prints the albums later. Nobody waits at the door for their prints.
+
+One difference: a studio has a fixed number of printers. The function app adds more PDF makers, many at a time, up to the limit you set.
 
 > **Boundary check:** Event Grid gives you speed. It does not keep the order, and it does not promise only one delivery. PDFs finish in any order, and an event may arrive twice. The design also depends on the PDF being background work. If a fan had to wait for it at the gate, cold starts would matter again.
 
@@ -320,7 +338,9 @@ Waking up has a price: the **cold start**.
                                                   |--run--|
 ```
 
-A cold start is the time needed **before** your code runs. Azure must find a machine, start the Functions runtime (the engine), load your code and open connections. For a PDF that nobody is waiting for, a second or two does not matter. For a web address that a fan is waiting on, it can matter.
+A cold start is the time needed **before** your code runs. Azure must find a machine, start the Functions runtime (the engine), load your code and open connections. For a PDF that nobody is waiting for, a second or two does not matter.
+
+For a web address that a fan is waiting on, it can matter.
 
 There are four simple ways to reduce it:
 
@@ -331,7 +351,9 @@ There are four simple ways to reduce it:
 
 > **Watch out!** "Scale to zero" and "always fast" work against each other. Every always-ready instance makes the first request faster and the bill bigger. Decide for each function, not for the whole app.
 
-**A worked example: how many instances to keep ready** (illustrative numbers). Rajendra measures the refund webhook (a web address that another system calls). It takes about 1.8 seconds cold, mostly creating clients, and 40 ms warm. One always-ready instance for the HTTP group keeps `payments-api` away from the slow path. The price is one instance running all month. He pays it for HTTP, and not for PDFs, where nobody is waiting.
+**A worked example: how many instances to keep ready** (illustrative numbers). Rajendra measures the refund webhook (a web address that another system calls). It takes about 1.8 seconds cold, mostly creating clients, and 40 ms warm.
+
+One always-ready instance for the HTTP group keeps `payments-api` away from the slow path. The price is one instance running all month. He pays it for HTTP, and not for PDFs, where nobody is waiting.
 
 > **Boundary check:** always-ready instances remove cold starts only up to their number. If 50 requests arrive at once and one instance is ready, the rest may wait. Warming up early helps only for rushes you can predict.
 
@@ -368,7 +390,9 @@ Ganesh's triple payout was not fixed by "be more careful". It was fixed by movin
 
 **An everyday example:** a hotel's wake-up call desk. Three receptionists are working, but only the one holding the call book rings room 214 at 06:00. Without the book, all three ring, just as the monolith did to the venues.
 
-One difference: the lock is a lease with a time limit. Suppose the holder freezes and does not hand it over. Another instance can take the lease after it ends, so two runs can briefly happen together. That is why you must have the idempotency key. [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) shows the full story.
+One difference: the lock is a lease with a time limit. Suppose the holder freezes and does not hand it over. Another instance can take the lease after it ends, so two runs can briefly happen together.
+
+That is why you must have the idempotency key. [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) shows the full story.
 
 ```mermaid
 sequenceDiagram
@@ -401,15 +425,21 @@ Both instances wake at 02:00. Only the one that gets the lock runs the job. The 
 
 Sunday: when the app comes back at 04:00, the timer sees a missed run and runs once, paying Saturday's sales. It is late, but correct.
 
-The long outage is the trap. Sunday's and Monday's 02:00 runs are both missed. The catch-up runs once, on Monday at 03:00, and the code works out "yesterday" as Sunday. Saturday's sales are never paid, for every venue, and no error appears. The fix is the "days paid" record. The job pays every unpaid day, and the idempotency key (venue plus date) stops any day being paid twice.
+The long outage is the trap. Sunday's and Monday's 02:00 runs are both missed. The catch-up runs once, on Monday at 03:00, and the code works out "yesterday" as Sunday.
+
+Saturday's sales are never paid, for every venue, and no error appears. The fix is the "days paid" record. The job pays every unpaid day, and the idempotency key (venue plus date) stops any day being paid twice.
 
 </details>
 
 ### What happens when something goes wrong
 
-**Failure 1: making a PDF crashes.** One ticket has a fan name with characters the PDF library cannot draw, and the function throws an error. The blob trigger retries the file a few times. If it keeps failing, it is put on a **poison queue** and not retried for ever. For the blob trigger, this is a storage queue called `webjobs-blobtrigger-poison` (check the current docs). Rajendra gets an alert, the library is fixed and the file is sent again. All other PDFs continued as normal.
+**Failure 1: making a PDF crashes.** One ticket has a fan name with characters the PDF library cannot draw, and the function throws an error. The blob trigger retries the file a few times. If it keeps failing, it is put on a **poison queue** and not retried for ever.
 
-**Failure 2: the whole app is cold when the drop starts.** At 10:00:00 the first few hundred PDFs wait a couple of extra seconds while instances start. Fans do not notice, because the QR code is already in the app from step (2). This is why the PDF is a **background** job. A cold start there costs nothing that a fan can see.
+For the blob trigger, this is a storage queue called `webjobs-blobtrigger-poison` (check the current docs). Rajendra gets an alert, the library is fixed and the file is sent again. All other PDFs continued as normal.
+
+**Failure 2: the whole app is cold when the drop starts.** At 10:00:00 the first few hundred PDFs wait a couple of extra seconds while instances start. Fans do not notice, because the QR code is already in the app from step (2).
+
+This is why the PDF is a **background** job. A cold start there costs nothing that a fan can see.
 
 **Failure 3: a function runs too long.** Functions are for **short** work. A refund that must wait hours for the card payment partner does **not** fit in one function call. It will hit the time limit, or waste money while waiting. **Durable Functions** solves this problem, in Flow 4.
 
@@ -469,7 +499,9 @@ Here is one order's refund:
  +------------------+
 ```
 
-The orchestrator on the left keeps a checklist, its history. Each tick means a step that will **not** run again after a crash. The long wait in step (3) costs nothing, because no instance is held while waiting. When the webhook sends the event in step (4), the orchestrator replays. It sees "requested" already ticked and goes straight to releasing the seats.
+The orchestrator on the left keeps a checklist, its history. Each tick means a step that will **not** run again after a crash. The long wait in step (3) costs nothing, because no instance is held while waiting.
+
+When the webhook sends the event in step (4), the orchestrator replays. It sees "requested" already ticked and goes straight to releasing the seats.
 
 **The one rule beginners must learn.** The orchestrator runs its code again from the top every time it wakes up. So its code must make **the same decisions every time**. Inside an orchestrator:
 
@@ -514,7 +546,11 @@ await ctx.CallActivityAsync("EmailFan", orderId, retry);
 
 <details><summary>Answer</summary>
 
-At 21:58 the hour is 21, so the orchestrator skips the timer and schedules `EmailFan`. `EmailFan` finishes at, say, 22:00:30. The orchestrator wakes and replays from the top. Now `DateTime.UtcNow.Hour` is 22, so the replay takes the timer branch. That does not match the history ("next came `EmailFan`"). Durable Functions reports a non-deterministic orchestration (it made a different decision) and the instance fails. Use `ctx.CurrentUtcDateTime`, which returns the same recorded time on every replay. [Q38 on asynchronous request-reply with Durable Functions](#dp-interview-senior/h-q38-how-do-you-implement-asynchronous-request-reply-with-durable-functions-and-what-are-the-edge-cases) has more cases like this one.
+At 21:58 the hour is 21, so the orchestrator skips the timer and schedules `EmailFan`. `EmailFan` finishes at, say, 22:00:30. The orchestrator wakes and replays from the top.
+
+Now `DateTime.UtcNow.Hour` is 22, so the replay takes the timer branch. That does not match the history ("next came `EmailFan`"). Durable Functions reports a non-deterministic orchestration (it made a different decision) and the instance fails.
+
+Use `ctx.CurrentUtcDateTime`, which returns the same recorded time on every replay. [Q38 on asynchronous request-reply with Durable Functions](#dp-interview-senior/h-q38-how-do-you-implement-asynchronous-request-reply-with-durable-functions-and-what-are-the-edge-cases) has more cases like this one.
 
 </details>
 
@@ -559,7 +595,11 @@ Azure Functions can run on several **plans**. A plan decides how your functions 
 
 MelaPass chooses **Flex Consumption** for `func-melapass-tickets-prod-uks`. Its three jobs are spiky (PDFs), rare (refunds) and scheduled (payouts). That is "mostly idle, sometimes very busy", which is exactly where scale to zero helps. Rajendra keeps one always-ready instance only for the HTTP functions. So `payments-api` never waits for a cold start when it reports a refund.
 
-**An everyday example:** mobile phone plans. Flex Consumption is pay as you go, with an optional extra pack (always-ready instances). Premium is a contract with a minimum monthly payment. Dedicated is the family plan you already pay for. Linux Consumption is a plan no longer sold. One difference: a phone plan never changes how your calls behave. A hosting plan changes networking, scaling and limits, so test on the plan you will use.
+**An everyday example:** mobile phone plans. Flex Consumption is pay as you go, with an optional extra pack (always-ready instances). Premium is a contract with a minimum monthly payment.
+
+Dedicated is the family plan you already pay for. Linux Consumption is a plan no longer sold. One difference: a phone plan never changes how your calls behave.
+
+A hosting plan changes networking, scaling and limits, so test on the plan you will use.
 
 **Choosing for two candidates** (the second is not real):
 
@@ -576,7 +616,11 @@ MelaPass chooses **Flex Consumption** for `func-melapass-tickets-prod-uks`. Its 
 
 Azure Functions is not the only serverless option. Sudhir shows the team the other two, because the right answer depends on the job.
 
-**Azure Container Apps, scaled to zero.** A container app can set its **minimum replicas to 0**. It then adds copies for HTTP traffic or for **KEDA scale rules** (KEDA is a tool that scales by events). One example rule is "one replica per 100 messages waiting on a Service Bus subscription". When idle, it goes back to zero (check the current docs for scale rule settings). So any container, in any language, can behave in a serverless way. Container Apps also has **jobs**: containers that run until they finish, on a schedule, on demand or for each event. At MelaPass:
+**Azure Container Apps, scaled to zero.** A container app can set its **minimum replicas to 0**. It then adds copies for HTTP traffic or for **KEDA scale rules** (KEDA is a tool that scales by events).
+
+One example rule is "one replica per 100 messages waiting on a Service Bus subscription". When idle, it goes back to zero (check the current docs for scale rule settings). So any container, in any language, can behave in a serverless way.
+
+Container Apps also has **jobs**: containers that run until they finish, on a schedule, on demand or for each event. At MelaPass:
 
 - `tickets-worker` has scaled to zero since [Chapter 2](#arch-microservices). The **analytics loader** from [Chapter 3](#arch-event-driven) does the same, with minimum replicas 0. It sleeps at night and wakes on the first `OrderPlaced` copy in the `analytics` subscription.
 - `booking-api` and `catalogue-api` keep a **minimum of two replicas**, because a fan should never wait for a cold start at checkout.
@@ -586,7 +630,9 @@ Azure Functions is not the only serverless option. Sudhir shows the team the oth
 - **Consumption**: shared platform (multi-tenant), one workflow per resource, pay per run. It is fully serverless.
 - **Standard**: your own platform (single-tenant), many workflows in one app. It can run in your own network or on your own machines together with the cloud.
 
-At MelaPass, the venue partnerships team uses a Consumption logic app for **venue onboarding** (setting up a new venue). When a signed contract arrives in a shared folder, it creates the venue record. It then posts in the team's channel and emails the venue a welcome pack. Nobody wrote any code, and the team changes the steps themselves.
+At MelaPass, the venue partnerships team uses a Consumption logic app for **venue onboarding** (setting up a new venue). When a signed contract arrives in a shared folder, it creates the venue record. It then posts in the team's channel and emails the venue a welcome pack.
+
+Nobody wrote any code, and the team changes the steps themselves.
 
 **How to choose between the three:**
 
@@ -639,7 +685,9 @@ Every function signs in with the app's managed identity, reads secrets from Key 
 
 **In plain English:** Functions runs small pieces of your code. Container Apps runs whole containers that can sleep. Logic Apps runs workflows that you build from ready-made parts.
 
-**An everyday example:** food for a wedding. Functions is a team of chefs who each cook one dish when it is ordered. Container Apps is a rented kitchen: you bring your own equipment and recipes, and it closes when not used. Logic Apps is a caterer with a fixed menu: quick to book and easy to change, but you get only what is on the menu.
+**An everyday example:** food for a wedding. Functions is a team of chefs who each cook one dish when it is ordered. Container Apps is a rented kitchen: you bring your own equipment and recipes, and it closes when not used.
+
+Logic Apps is a caterer with a fixed menu: quick to book and easy to change, but you get only what is on the menu.
 
 > **Boundary check:** Logic Apps connectors are someone else's code, with their own speed limits. A workflow that splits into 9,000 orders will hit them. Container Apps at zero replicas has a cold start too, often longer than a function's, because a whole container must start. Flows owned by business teams still need an owner, run history and an exported copy kept in source control.
 
@@ -647,7 +695,9 @@ Every function signs in with the app's managed identity, reads secrets from Key 
 
 <details><summary>Answer</summary>
 
-(a) **Logic Apps**, Consumption. A schedule, a query and a post are all connectors, and the team can edit it. (b) **Container Apps**, with a KEDA rule on a Service Bus subscription. Zero replicas at night is fine, because messages wait in the queue. But a 1.5 GB model means a slow cold start, so Rajendra raises the minimum to 1 before a drop. (c) **Functions** with a blob trigger through Event Grid: the same shape as `RenderTicketPdf`.
+(a) **Logic Apps**, Consumption. A schedule, a query and a post are all connectors, and the team can edit it. (b) **Container Apps**, with a KEDA rule on a Service Bus subscription. Zero replicas at night is fine, because messages wait in the queue.
+
+But a 1.5 GB model means a slow cold start, so Rajendra raises the minimum to 1 before a drop. (c) **Functions** with a blob trigger through Event Grid: the same shape as `RenderTicketPdf`.
 
 </details>
 
@@ -683,7 +733,9 @@ az functionapp config appsettings set -g $RG -n $APP --settings \
 
 Step 2 is easy to forget. Serverless adds copies very easily, but the things it talks to (a database, a partner API) may not cope. A maximum instance count is a cheap safety limit. In the live system, MelaPass keeps all of this in Bicep (Azure's language for describing resources), not in a script.
 
-**A worked example: choosing the limit** (illustrative numbers). Suppose each instance may open 10 connections to `sqldb-booking`. A limit of 100 instances then allows 1,000 connections, far more than a small database size accepts (check the current docs for your limit). Rajendra starts from what the database can spare and works backwards. You calculate the limit. You do not guess it.
+**A worked example: choosing the limit** (illustrative numbers). Suppose each instance may open 10 connections to `sqldb-booking`. A limit of 100 instances then allows 1,000 connections, far more than a small database size accepts (check the current docs for your limit).
+
+Rajendra starts from what the database can spare and works backwards. You calculate the limit. You do not guess it.
 
 > **Boundary check:** the maximum instance count limits instances, not runs. One instance can do several runs at once. So also limit runs per instance where the trigger allows it. Keep rate limits inside `payments-api` to protect the partner.
 
@@ -788,7 +840,11 @@ At the next review, Ujwala simply asks, "Why didn't we do this earlier?" Sudhir 
 
 <details><summary>Answer</summary>
 
-The 4,000 waiting ones notice nothing. Their state is in storage, and they wake when their events arrive. The 300 are the interesting group. Any `RequestRefund` whose result was not saved runs again after the restart. So `payments-api` may be asked twice for one order. The idempotency key (the order ID) makes the partner return the first result and not refund again. That is the "nobody noticed" row in the table, and it works only because the key was there.
+The 4,000 waiting ones notice nothing. Their state is in storage, and they wake when their events arrive. The 300 are the interesting group.
+
+Any `RequestRefund` whose result was not saved runs again after the restart. So `payments-api` may be asked twice for one order. The idempotency key (the order ID) makes the partner return the first result and not refund again.
+
+That is the "nobody noticed" row in the table, and it works only because the key was there.
 
 </details>
 
@@ -836,7 +892,9 @@ Serverless saves you work and idle cost, but you give up some control. Use this 
 
 <details><summary>Answer</summary>
 
-(a) is a perfect function: rare, short, and nobody waits for it. (b) is seen by users, constant during a drop, and draws the same map again and again. Do not draw it for each view. Draw it when seats change and serve the saved image from a cache. [Chapter 5](#arch-cqrs) uses the same "build the read copy once" idea for seat availability.
+(a) is a perfect function: rare, short, and nobody waits for it. (b) is seen by users, constant during a drop, and draws the same map again and again. Do not draw it for each view.
+
+Draw it when seats change and serve the saved image from a cache. [Chapter 5](#arch-cqrs) uses the same "build the read copy once" idea for seat availability.
 
 </details>
 

@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is the top level of the Design Patterns interview bank. The [junior and mid-level bank](#dp-interview-junior) checks that you know what each pattern does. The [senior bank](#dp-interview-senior) checks that you can build it and handle its unusual cases. This page checks something harder: **can you choose, combine, limit and remove patterns across a whole platform, many teams and several years?**
+This is the top level of the Design Patterns interview bank. The [junior and mid-level bank](#dp-interview-junior) checks that you know what each pattern does. The [senior bank](#dp-interview-senior) checks that you can build it and handle its unusual cases.
+
+This page checks something harder: **can you choose, combine, limit and remove patterns across a whole platform, many teams and several years?**
 
 Every question is based on NexusCommerce in year 4. It is a B2B wholesale platform with 41 services, 6 business teams and stamps in three world areas. Trisha's hardware chain is the biggest buyer, and LedgerPro still runs invoicing. Every follow-up tests a **pattern boundary** (limit): the case where the textbook answer stops working.
 
@@ -64,7 +66,9 @@ The **boundary sentence** is the habit that makes principal answers different: e
 
 > **The idea:** A platform is not one pattern. Each business area has its own pressures. Add a pattern only where a pressure calls for it, and give it one clear job.
 
-**Short answer:** Start from the pressures on each business area, not from a list of patterns. Give every pattern one seam (join) and one job. Climb the ladder from the cheapest option only when measurements demand it. Plan the order so that each step can be undone. Different areas get different patterns. The platform, principles and golden paths (standard ready-made ways) stay the same.
+**Short answer:** Start from the pressures on each business area, not from a list of patterns. Give every pattern one seam (join) and one job. Climb the ladder from the cheapest option only when measurements demand it.
+
+Plan the order so that each step can be undone. Different areas get different patterns. The platform, principles and golden paths (standard ready-made ways) stay the same.
 
 **Full answer:**
 
@@ -132,11 +136,17 @@ Three rules hold the combination together: **one pattern per seam**, **consisten
 
 **Interviewer follow-up:** *The CTO wants one architecture style for every domain "so engineers can move between teams". Do you agree?*
 
-**Answer:** Partly. The same *principles and platform* help people move between teams: the same logging, identity, deployment, golden-path templates and ADR format everywhere. The same *style in every business area* does not. Forcing CQRS on the catalogue or a saga on pricing makes every team pay for one team's needs. I would offer a small menu of approved shapes ("CRUD service", "workflow service", "read-model service") with templates. People can move because the options are familiar, not because there is only one.
+**Answer:** Partly. The same *principles and platform* help people move between teams: the same logging, identity, deployment, golden-path templates and ADR format everywhere. The same *style in every business area* does not.
+
+Forcing CQRS on the catalogue or a saga on pricing makes every team pay for one team's needs. I would offer a small menu of approved shapes ("CRUD service", "workflow service", "read-model service") with templates.
+
+People can move because the options are familiar, not because there is only one.
 
 **Interviewer follow-up:** *You must cut operational complexity by 30% in two quarters. What goes first?*
 
-**Answer:** Patterns used outside their limit, because removing them costs little and gives the most back: read models on simple CRUD screens, event sourcing on the catalogue admin, double retry layers, and services that are always deployed together. I would rank them by complexity points removed per week of work. I would measure on-call alerts and lead time before and after, and keep each removal behind a flag until it is proven.
+**Answer:** Patterns used outside their limit, because removing them costs little and gives the most back: read models on simple CRUD screens, event sourcing on the catalogue admin, double retry layers, and services that are always deployed together.
+
+I would rank them by complexity points removed per week of work. I would measure on-call alerts and lead time before and after, and keep each removal behind a flag until it is proven.
 
 **Interviewer follow-up:** *How do you know a composition is still working a year later?*
 
@@ -202,7 +212,9 @@ stateDiagram-v2
   Cancelled --> [*]
 ```
 
-**At scale**, the orchestrator runs on Durable Functions in the .NET isolated worker, with the Durable Task Scheduler as its backend. So the orchestration state does not compete with app storage. Inputs stay small (IDs and claim tokens). Each activity carries `orderId:step` as an idempotency key. Credit uses a **semantic lock**: a visible `Held` status that other requests respect, because sagas give no isolation.
+**At scale**, the orchestrator runs on Durable Functions in the .NET isolated worker, with the Durable Task Scheduler as its backend. So the orchestration state does not compete with app storage. Inputs stay small (IDs and claim tokens).
+
+Each activity carries `orderId:step` as an idempotency key. Credit uses a **semantic lock**: a visible `Held` status that other requests respect, because sagas give no isolation.
 
 **What great candidates add:**
 - **Pivot thinking**: steps that can be compensated, then the point of no return, then steps that are only retried.
@@ -216,15 +228,23 @@ stateDiagram-v2
 
 **Interviewer follow-up:** *The Payments team refuses to be "commanded" by the Orders team's orchestrator. How do you resolve it?*
 
-**Answer:** Separate owning the *process* from owning the *step*. Payments owns its command API, its contract, its rules for safe repeats and its compensation (`VoidAuthorisation`). Orders owns only the order of steps. If Payments wants no link at run time, the orchestrator sends the command to a queue that Payments owns and waits for a reply event (asynchronous request-reply). Either way, the contract belongs to Payments, with versions, and is published.
+**Answer:** Separate owning the *process* from owning the *step*. Payments owns its command API, its contract, its rules for safe repeats and its compensation (`VoidAuthorisation`). Orders owns only the order of steps.
+
+If Payments wants no link at run time, the orchestrator sends the command to a queue that Payments owns and waits for a reply event (asynchronous request-reply). Either way, the contract belongs to Payments, with versions, and is published.
 
 **Interviewer follow-up:** *An instance has waited three days for a PayRail webhook. What should have happened, and what do you do now?*
 
-**Answer:** Every wait needs a durable timer. The orchestrator should have waited for the webhook or a timer, whichever came first, and on timeout asked PayRail's status API directly. Webhooks get lost. Now: ask PayRail for the real state of the payment. Send the matching external event into the instance, so it continues safely. Release Trisha's held credit if the payment never happened. Then add a reconciliation job that finds instances waiting longer than their limit.
+**Answer:** Every wait needs a durable timer. The orchestrator should have waited for the webhook or a timer, whichever came first, and on timeout asked PayRail's status API directly. Webhooks get lost.
+
+Now: ask PayRail for the real state of the payment. Send the matching external event into the instance, so it continues safely. Release Trisha's held credit if the payment never happened.
+
+Then add a reconciliation job that finds instances waiting longer than their limit.
 
 **Interviewer follow-up:** *You need a breaking change to the saga with 12,000 instances in flight. How?*
 
-**Answer:** Never change the order of steps under a running instance, because replay would no longer match the history. Deploy the new logic as a new orchestrator version side by side. Send new orders to it, and let old instances finish on the old code. Durable Functions supports versioning. Check the current docs for the exact method. Remove the old version only when it has no instances left.
+**Answer:** Never change the order of steps under a running instance, because replay would no longer match the history. Deploy the new logic as a new orchestrator version side by side. Send new orders to it, and let old instances finish on the old code.
+
+Durable Functions supports versioning. Check the current docs for the exact method. Remove the old version only when it has no instances left.
 
 
 **Go deeper:** [Chapter 3](#dp-saga) · [Services · Senior Q27](#services-interview-senior/h-q27-saga-choreography-vs-orchestration-and-how-does-compensation-work) · [Messaging · Ch 8 · 7. The checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions)
@@ -237,7 +257,9 @@ stateDiagram-v2
 
 > **The idea:** Event sourcing keeps every change, so it suits data where the history itself matters. It is costly, so apply it to the smallest part that needs it.
 
-**Short answer:** Use event sourcing for the **credit limit aggregate** only, because there the history *is* the business: who raised whose limit, under which policy, and why. Do not use it for the rest of Credit. Add tamper evidence with hash-chaining and an archive that cannot be changed. Keep personal data out of events (or crypto-shred it), and answer every query from projections.
+**Short answer:** Use event sourcing for the **credit limit aggregate** only, because there the history *is* the business: who raised whose limit, under which policy, and why. Do not use it for the rest of Credit.
+
+Add tamper evidence with hash-chaining and an archive that cannot be changed. Keep personal data out of events (or crypto-shred it), and answer every query from projections.
 
 **Full answer:**
 
@@ -261,7 +283,9 @@ flowchart LR
   KV["Key Vault<br/>per-buyer data keys"] -.->|"encrypt personal fields"| AGG
 ```
 
-Each event records the actor, a reason code, the **policy version** that allowed the decision, and two times: when it took effect and when it was recorded. Corrections are new events, never edits. Each event carries the hash of the one before. The change feed copies events into Blob Storage under an immutability policy (no changes allowed). So any change to the live store can be found by comparing with the archive.
+Each event records the actor, a reason code, the **policy version** that allowed the decision, and two times: when it took effect and when it was recorded. Corrections are new events, never edits. Each event carries the hash of the one before.
+
+The change feed copies events into Blob Storage under an immutability policy (no changes allowed). So any change to the live store can be found by comparing with the archive.
 
 **What great candidates add:**
 - **Bitemporality** (two kinds of time): the time it took effect and the time it was recorded, because backdated corrections are normal in credit.
@@ -275,17 +299,23 @@ Each event records the actor, a reason code, the **policy version** that allowed
 
 **Interviewer follow-up:** *A buyer's former employee exercises their right to erasure. Their name is in 3,000 credit events.*
 
-**Answer:** Design so this is cheap. Events hold an actor ID, not a name, and personal fields live in a separate store that you can erase. Where personal data must be in the event, encrypt it with a key for that person in Key Vault, and delete the key (crypto-shredding). The event stays, and the personal data cannot be read any more. Ask legal first: duties to keep financial records may require keeping some data, so the design must support both results.
+**Answer:** Design so this is cheap. Events hold an actor ID, not a name, and personal fields live in a separate store that you can erase. Where personal data must be in the event, encrypt it with a key for that person in Key Vault, and delete the key (crypto-shredding).
+
+The event stays, and the personal data cannot be read any more. Ask legal first: duties to keep financial records may require keeping some data, so the design must support both results.
 
 > 🔗 **Deep dive:** Erasing data across services is already explained in detail in [Services · Ch 3 · Who owns the data? — Deleting a customer across services (privacy requests)](#services-data/h-deleting-a-customer-across-services-privacy-requests).
 
 **Interviewer follow-up:** *Rebuilding the credit projections takes nine hours. Does that matter?*
 
-**Answer:** Yes, because a projection bug means nine hours of wrong answers, and it makes recovery after a disaster longer. Use snapshots per stream and rebuild partitions in parallel. Rebuild into a *new* projection while the old one keeps serving, then switch (blue-green projections). Projections must be safe to repeat, so a half-done rebuild can restart.
+**Answer:** Yes, because a projection bug means nine hours of wrong answers, and it makes recovery after a disaster longer. Use snapshots per stream and rebuild partitions in parallel. Rebuild into a *new* projection while the old one keeps serving, then switch (blue-green projections).
+
+Projections must be safe to repeat, so a half-done rebuild can restart.
 
 **Interviewer follow-up:** *Why not just use temporal tables and be done?*
 
-**Answer:** For most of Credit, I would. Temporal tables answer "what was the value at time T" cheaply. They do not record the *intention* or *the rule that allowed it*, and they make "replay the decision with that day's policy" hard. If the regulator only asks "what changed", temporal or ledger tables win, and event sourcing is too much.
+**Answer:** For most of Credit, I would. Temporal tables answer "what was the value at time T" cheaply. They do not record the *intention* or *the rule that allowed it*, and they make "replay the decision with that day's policy" hard.
+
+If the regulator only asks "what changed", temporal or ledger tables win, and event sourcing is too much.
 
 
 **Go deeper:** [Chapter 4](#dp-cqrs-event-sourcing) · [Services · Ch 3 · Event sourcing: storing the story, not just the ending](#services-data/h-event-sourcing-storing-the-story-not-just-the-ending) · [Messaging · Ch 10 · Versioning strategies](#messaging-schemas/h-versioning-strategies)
@@ -357,7 +387,9 @@ The fallback is rate-limited, so a projection outage cannot flood the write mode
 
 **Interviewer follow-up:** *Prerna edits on her laptop and checks on her phone. Does your read-your-writes promise hold?*
 
-**Answer:** Not with tokens held by the client, because her phone does not have the laptop's version. Keep it on the server: store "last write version per user per item" in a fast store, and compare every read with it. Or send that user's reads of that item to the write model for a short time after a write.
+**Answer:** Not with tokens held by the client, because her phone does not have the laptop's version. Keep it on the server: store "last write version per user per item" in a fast store, and compare every read with it.
+
+Or send that user's reads of that item to the write model for a short time after a write.
 
 **Interviewer follow-up:** *Can't you just set Cosmos DB to Strong consistency and stop worrying?*
 
@@ -389,7 +421,9 @@ Start from how data is read and how much is written:
 | Supplier lists their orders | Heavy at 09:00 | Read from one partition by supplier |
 | Trisha's chain at promotion time | A large share of all writes | Spread across physical partitions |
 
-The design: keep orders keyed for buyers, but change to a **hierarchical partition key** `/tenantId/storeId`. Queries for one tenant go to a few physical partitions, and a big tenant can grow past the storage limit of one logical partition (check the current limit). Add a `supplier-orders` **index table**, fed by the change feed, for supplier queries.
+The design: keep orders keyed for buyers, but change to a **hierarchical partition key** `/tenantId/storeId`. Queries for one tenant go to a few physical partitions, and a big tenant can grow past the storage limit of one logical partition (check the current limit).
+
+Add a `supplier-orders` **index table**, fed by the change feed, for supplier queries.
 
 Resharding is a state machine where you can step back:
 
@@ -422,11 +456,15 @@ Reads switch first, because a wrong read can be fixed and a wrong write cannot. 
 
 **Interviewer follow-up:** *Why not just add the index table and leave the key alone?*
 
-**Answer:** That is often the right first step, and it is cheaper. The index table fixes supplier reads. It does not fix Trisha's hot writes. If her promotion traffic is throttled on one partition, only a key change spreads it. Do the cheap fix first, and reshard only if the hot partition numbers still require it.
+**Answer:** That is often the right first step, and it is cheaper. The index table fixes supplier reads. It does not fix Trisha's hot writes.
+
+If her promotion traffic is throttled on one partition, only a key change spreads it. Do the cheap fix first, and reshard only if the hot partition numbers still require it.
 
 **Interviewer follow-up:** *After you flip writes, a straggler instance still writes one order to the old container. What happens?*
 
-**Answer:** The live copying is still running during the window for going back, so it copies the late write across. Copies are upserts keyed by order ID, so repeating them is safe. The flag has a version, so instances that have not refreshed are found and restarted. A reconciliation job compares both containers until the old one is removed.
+**Answer:** The live copying is still running during the window for going back, so it copies the late write across. Copies are upserts keyed by order ID, so repeating them is safe. The flag has a version, so instances that have not refreshed are found and restarted.
+
+A reconciliation job compares both containers until the old one is removed.
 
 **Interviewer follow-up:** *If this were Azure SQL Database instead of Cosmos DB, would you shard?*
 
@@ -507,7 +545,9 @@ The dotted line is **legacy mimic**: while finance keeps LedgerPro as the offici
 
 **Interviewer follow-up:** *The ACL is already 46,000 lines. Do you rewrite it?*
 
-**Answer:** No, I sort it out. Separate simple mappings from business rules. Move the rules into the business code, protected by tests. Tag each mapping with the function it serves, so it is deleted when that function moves. Track the size of the ACL, which must go down every quarter. A growing ACL means the strangler has stopped.
+**Answer:** No, I sort it out. Separate simple mappings from business rules. Move the rules into the business code, protected by tests.
+
+Tag each mapping with the function it serves, so it is deleted when that function moves. Track the size of the ACL, which must go down every quarter. A growing ACL means the strangler has stopped.
 
 **Interviewer follow-up:** *How do you know a capability is safe to cut over?*
 
@@ -528,7 +568,9 @@ The dotted line is **legacy mimic**: while finance keeps LedgerPro as the offici
 
 > **The idea:** Ownership should follow who knows what. A platform team can run the shared front door. The teams that know a client or a business area own their parts.
 
-**Short answer:** The platform team owns the gateway as a *product*: the instance, shared policy pieces, safety rules and the deployment pipeline. Business teams own their API definitions and routes, and ship them themselves through pull requests (APIOps). Each client team owns its own BFF. Business logic belongs to none of these layers. It stays in the business services.
+**Short answer:** The platform team owns the gateway as a *product*: the instance, shared policy pieces, safety rules and the deployment pipeline. Business teams own their API definitions and routes, and ship them themselves through pull requests (APIOps).
+
+Each client team owns its own BFF. Business logic belongs to none of these layers. It stays in the business services.
 
 **Full answer:**
 
@@ -578,7 +620,9 @@ APIM's workspaces feature lets teams manage their own APIs inside a shared insta
 
 **Interviewer follow-up:** *The mobile BFF has started calculating volume-tier discounts. What do you do?*
 
-**Answer:** Move the calculation to Pricing and make the BFF call it. A BFF shapes and combines data for one client. As soon as it holds a business rule, the web app and the partner API will calculate different prices. Add an architecture test or review rule: BFFs may depend on service clients, never on pricing or credit libraries.
+**Answer:** Move the calculation to Pricing and make the BFF call it. A BFF shapes and combines data for one client. As soon as it holds a business rule, the web app and the partner API will calculate different prices.
+
+Add an architecture test or review rule: BFFs may depend on service clients, never on pricing or credit libraries.
 
 **Interviewer follow-up:** *The supplier portal and a new supplier mobile app want to share one BFF. Allow it?*
 
@@ -596,7 +640,9 @@ APIM's workspaces feature lets teams manage their own APIs inside a shared insta
 
 > **The idea:** Ask who needs to know what. Work that depends on your app's logic belongs in your code. Work that is the same in every language can run beside it.
 
-**Short answer:** Ask where the knowledge is. Tasks that need knowledge of the app, such as retries that depend on safe repeats, belong in a library or app code. Tasks that don't, such as mTLS, loading secrets and pub/sub connections in three languages, belong in a sidecar like Dapr. Use a full service mesh only when you need the same traffic rules across many services on AKS and have a team to run it.
+**Short answer:** Ask where the knowledge is. Tasks that need knowledge of the app, such as retries that depend on safe repeats, belong in a library or app code. Tasks that don't, such as mTLS, loading secrets and pub/sub connections in three languages, belong in a sidecar like Dapr.
+
+Use a full service mesh only when you need the same traffic rules across many services on AKS and have a team to run it.
 
 **Full answer:**
 
@@ -749,7 +795,9 @@ The order matters: total timeout outermost, then retry, then breaker, then the t
 
 **Interviewer follow-up:** *Why not hedge the quote call to cut tail latency?*
 
-**Answer:** Hedging sends a second request before the first one fails. It is fine for reads that are safe to repeat when the dependency has spare capacity. During a slow period it doubles the load at the worst moment. If I used it, I would limit hedges with the same retry budget and turn them off when the breaker is half-open.
+**Answer:** Hedging sends a second request before the first one fails. It is fine for reads that are safe to repeat when the dependency has spare capacity. During a slow period it doubles the load at the worst moment.
+
+If I used it, I would limit hedges with the same retry budget and turn them off when the breaker is half-open.
 
 **Interviewer follow-up:** *How do you prove the pipeline works before the next brownout?*
 
@@ -820,11 +868,15 @@ The claim check has four rules at NexusCommerce:
 
 **Interviewer follow-up:** *Twelve consumers each need the 200 MB file. Is the claim check still right?*
 
-**Answer:** The claim check is right, but twelve consumers each reading the raw file is not. Let one step turn it into derived data (checked chunks, a list of product changes), and let the others use that. You pay the reading cost once. Consumers get a stable contract and not the odd details of a supplier's CSV file.
+**Answer:** The claim check is right, but twelve consumers each reading the raw file is not. Let one step turn it into derived data (checked chunks, a list of product changes), and let the others use that.
+
+You pay the reading cost once. Consumers get a stable contract and not the odd details of a supplier's CSV file.
 
 **Interviewer follow-up:** *Why not just put Service Bus on Premium and send large messages?*
 
-**Answer:** Large messages use up broker throughput and memory, still have a size limit, cannot be streamed and tie your design to one tier. They are fine for a document of a few MB now and then that must arrive together with its details. A 200 MB file is a storage problem, not a messaging problem.
+**Answer:** Large messages use up broker throughput and memory, still have a size limit, cannot be streamed and tie your design to one tier. They are fine for a document of a few MB now and then that must arrive together with its details.
+
+A 200 MB file is a storage problem, not a messaging problem.
 
 **Go deeper:** [Chapter 10](#dp-claim-check-async) · [Chapter 12](#dp-ops-security) · [Messaging · Ch 4 · Azure Service Bus — 9. Big payloads: the claim check](#messaging-service-bus/h-9-big-payloads-the-claim-check)
 
@@ -927,7 +979,9 @@ flowchart LR
   RL -.->|"whale tier"| DED["Dedicated stamp"]
 ```
 
-Rate limits use the tenant claim in the token as the key, never the IP address, because Trisha's 600 stores share a few company outgoing IPs. Batch work such as making price lists goes to priority queues with a limited number of consumers, so it cannot starve checkout. Cosmos DB uses hierarchical keys so one tenant's writes spread across physical partitions. For throughput per type of work, look at the throughput control options of the SDK (check the current docs).
+Rate limits use the tenant claim in the token as the key, never the IP address, because Trisha's 600 stores share a few company outgoing IPs. Batch work such as making price lists goes to priority queues with a limited number of consumers, so it cannot starve checkout.
+
+Cosmos DB uses hierarchical keys so one tenant's writes spread across physical partitions. For throughput per type of work, look at the throughput control options of the SDK (check the current docs).
 
 > 🔗 **Deep dive:** Patterns for many tenants are already explained in detail in [Services · Principal Q52](#services-interview-principal/h-q52-swiftbite-wants-to-offer-a-white-label-ordering-platform-to-restaurant-chains-which-multi-tenancy-pattern-would-you-choose), and hot keys in [System Design · Ch 4 · Hot-key fixes](#sd-replication-sharding/h-hot-key-fixes).
 
@@ -943,7 +997,9 @@ Rate limits use the tenant claim in the token as the key, never the IP address, 
 
 **Interviewer follow-up:** *Trisha's contract says "unlimited ordering". Can you rate-limit her?*
 
-**Answer:** Limits apply to the *rate*, not the *volume*. She can place any number of orders, just not 3,000 a second without telling us first. The practical answer is in the contract: agree a burst allowance, add capacity before her planned promotions, and offer the private-stamp tier if she needs guaranteed capacity. Lavanya owns the contract wording, and engineering gives the numbers.
+**Answer:** Limits apply to the *rate*, not the *volume*. She can place any number of orders, just not 3,000 a second without telling us first. The practical answer is in the contract: agree a burst allowance, add capacity before her planned promotions, and offer the private-stamp tier if she needs guaranteed capacity.
+
+Lavanya owns the contract wording, and engineering gives the numbers.
 
 **Interviewer follow-up:** *A big supplier's nightly price-list job starves interactive traffic. Which patterns help?*
 
@@ -961,7 +1017,9 @@ Rate limits use the tenant claim in the token as the key, never the IP address, 
 
 > **The idea:** Some data must stay in its region, and some services serve everyone. Sort the data by type first. Then control what is allowed to leave the region.
 
-**Short answer:** First sort the data into types. Personal and order data stays in an EU stamp. Global services only ever see data that is not personal, is pseudonymised (names replaced by codes) or is combined. Copy global reference data *into* the region, and do not send regional data *out*. Remember that residency also covers logs, backups, caches, disaster recovery copies and support access. Check the legal details with a lawyer and do not guess.
+**Short answer:** First sort the data into types. Personal and order data stays in an EU stamp. Global services only ever see data that is not personal, is pseudonymised (names replaced by codes) or is combined.
+
+Copy global reference data *into* the region, and do not send regional data *out*. Remember that residency also covers logs, backups, caches, disaster recovery copies and support access. Check the legal details with a lawyer and do not guess.
 
 **Full answer:**
 
@@ -1014,7 +1072,9 @@ Enforce it, do not only write it down: Azure Policy with allowed locations for e
 
 **Interviewer follow-up:** *The global fraud model wants EU order data to improve its accuracy.*
 
-**Answer:** Send features, not records: tokenised buyer IDs, amounts in ranges, counts of how often something happens, all calculated inside the EU stamp. If the model needs more, train a separate EU model inside the area, or use federated approaches. Anything that crosses the border needs a written legal reason, and that is the lawyer's decision.
+**Answer:** Send features, not records: tokenised buyer IDs, amounts in ranges, counts of how often something happens, all calculated inside the EU stamp. If the model needs more, train a separate EU model inside the area, or use federated approaches.
+
+Anything that crosses the border needs a written legal reason, and that is the lawyer's decision.
 
 **Interviewer follow-up:** *A support engineer outside the EU needs to debug an EU tenant tonight.*
 
@@ -1030,7 +1090,9 @@ Enforce it, do not only write it down: Azure Policy with allowed locations for e
 
 > **The idea:** A setting change can break production as easily as a code change. With many services, you need one store, a clear owner and a review for each change.
 
-**Short answer:** Use one store (App Configuration) with Key Vault references for secrets, reached with managed identity. Change it through pull requests with checks, with labels per environment and stamp. Every flag has an owner, a type and an end date. Flags roll out stamp by stamp, and removing a flag is part of "done". Treat a settings change like a deployment: canaried, audited and possible to undo.
+**Short answer:** Use one store (App Configuration) with Key Vault references for secrets, reached with managed identity. Change it through pull requests with checks, with labels per environment and stamp. Every flag has an owner, a type and an end date.
+
+Flags roll out stamp by stamp, and removing a flag is part of "done". Treat a settings change like a deployment: canaried, audited and possible to undo.
 
 **Full answer:**
 
@@ -1273,7 +1335,9 @@ quadrantChart
   Supplier onboarding and KYC: [0.8, 0.35]
 ```
 
-"Runtime needs" means how it scales, its legal zone, its technology and protection from failures. The top-right part is the interesting one: Catalogue and Pricing change together *and* scale differently. That usually means the boundary is in the wrong place, not that they should merge. NexusCommerce moved contract price rules into Pricing and left the catalogue as content that is mostly read.
+"Runtime needs" means how it scales, its legal zone, its technology and protection from failures. The top-right part is the interesting one: Catalogue and Pricing change together *and* scale differently. That usually means the boundary is in the wrong place, not that they should merge.
+
+NexusCommerce moved contract price rules into Pricing and left the catalogue as content that is mostly read.
 
 **Merging safely:**
 
@@ -1319,11 +1383,17 @@ This is a known move, not a failure. Segment's engineers wrote in public in 2018
 
 The situation: the Fulfilment team proposes *"An event-sourced, CQRS, choreographed fulfilment flow across nine new services, with multi-region writes so APAC buyers get fast updates."* You have 45 minutes.
 
-**Short answer:** Start with the problem. Say the problem again in numbers. Test each pattern against its trigger (reason to use it) and limit. Look for pairs that clash. Then propose a smaller set that meets the same goals. Approve what is justified, try what is uncertain with success measures, reject what has no trigger, and record it all in an ADR with triggers to look again. Be firm about the design and generous to the people.
+**Short answer:** Start with the problem. Say the problem again in numbers. Test each pattern against its trigger (reason to use it) and limit.
+
+Look for pairs that clash. Then propose a smaller set that meets the same goals. Approve what is justified, try what is uncertain with success measures, reject what has no trigger, and record it all in an ADR with triggers to look again.
+
+Be firm about the design and generous to the people.
 
 **Full answer:**
 
-**Minutes 0–10: the problem.** You ask what hurts today. The answers: status updates on fulfilment reach APAC buyers 20 minutes late; support cannot see where a shipment is stuck; ShipWise and the warehouse system both need the same order details. Those are the real requirements: fresh data for APAC, a view from start to end, and reliable hand-overs.
+**Minutes 0–10: the problem.** You ask what hurts today. The answers: status updates on fulfilment reach APAC buyers 20 minutes late; support cannot see where a shipment is stuck; ShipWise and the warehouse system both need the same order details.
+
+Those are the real requirements: fresh data for APAC, a view from start to end, and reliable hand-overs.
 
 **Minutes 10–30: test each pattern against its trigger.**
 
@@ -1387,11 +1457,15 @@ Fitness functions: no direct calls between Fulfilment modules'
 
 **Interviewer follow-up:** *The team lead says the ARB slows teams down. Is she right?*
 
-**Answer:** If it reviews everything, yes. The ARB should see only one-way doors (decisions that are hard to undo): new data stores, partition keys, workflows across teams, regions, platform parts. Everything else is a team decision, protected by golden paths and fitness functions. Promise a response time, such as a decision within five working days, and track it like an SLO.
+**Answer:** If it reviews everything, yes. The ARB should see only one-way doors (decisions that are hard to undo): new data stores, partition keys, workflows across teams, regions, platform parts. Everything else is a team decision, protected by golden paths and fitness functions.
+
+Promise a response time, such as a decision within five working days, and track it like an SLO.
 
 **Interviewer follow-up:** *The team ships the original design anyway. What do you do?*
 
-**Answer:** First, find out why: maybe the board was wrong, or too slow. Then make the choice visible: fitness functions and policy checks in CI flag where the code moves away from the decision. If it is a real disagreement, take it to Vaibhav with the evidence from both sides. Asking a higher level is a normal step, not a punishment. Be ready to change the ADR if their production data shows you were wrong.
+**Answer:** First, find out why: maybe the board was wrong, or too slow. Then make the choice visible: fitness functions and policy checks in CI flag where the code moves away from the decision. If it is a real disagreement, take it to Vaibhav with the evidence from both sides.
+
+Asking a higher level is a normal step, not a punishment. Be ready to change the ADR if their production data shows you were wrong.
 
 **Interviewer follow-up:** *What evidence would make you approve multi-region writes for fulfilment later?*
 

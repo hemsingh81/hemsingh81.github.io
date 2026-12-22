@@ -24,7 +24,9 @@ Here's the whole chapter in brief. A **cache hit** means the CDN already has the
 > [!TIP]
 > Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
-Chitra now streams video through a CDN (servers near users that keep copies of files). It uses HLS, which cuts a video into small pieces and offers several quality levels. A copycat site was using Chitra's video links on its own pages. To stop this, every piece's address got a token (a secret pass) for that user and session.
+Chitra now streams video through a CDN (servers near users that keep copies of files). It uses HLS, which cuts a video into small pieces and offers several quality levels. A copycat site was using Chitra's video links on its own pages.
+
+To stop this, every piece's address got a token (a secret pass) for that user and session.
 
 What went wrong:
 
@@ -95,7 +97,9 @@ It's the day before the Onam festival. Note how much bigger Chitra is now.
 
 **Thursday, 19:30 IST. Uthradom, the day before Thiruvonam. Year 1, late August. The Indiranagar flat.**
 
-The dining table is covered in banana leaves. Vasanth is in Bengaluru for a creator meeting. He cooked lunch for the team: a full sadya, twenty-six dishes and two kinds of payasam (sweet pudding). The leftovers are still there. So is the camera equipment, because he filmed it all. Video `88213`, "Onam Sadya: 26 dishes, one kitchen", went up on Wednesday night.
+The dining table is covered in banana leaves. Vasanth is in Bengaluru for a creator meeting. He cooked lunch for the team: a full sadya, twenty-six dishes and two kinds of payasam (sweet pudding).
+
+The leftovers are still there. So is the camera equipment, because he filmed it all. Video `88213`, "Onam Sadya: 26 dishes, one kitchen", went up on Wednesday night.
 
 - Gokul is lying on the floor in what he calls "a post-payasam state".
 - Sharada is answering creator emails.
@@ -206,7 +210,11 @@ And this is the rule that CDN-A was given on 12 August. It uses Front Door-style
 }
 ```
 
-In Front Door's words, **Use Query String** means that every different address, including the query string, is cached as a separate item. The other choices are **Ignore Query String**, and (on Standard and Premium) **Ignore Specified** or **Include Specified** query parameters. Other CDNs are different. CloudFront (Amazon's CDN) by default uses only the domain plus the path as the cache key. Query strings, headers and cookies are left out unless you add them. Its documentation warns that per-user values in the key lower the hit ratio.
+In Front Door's words, **Use Query String** means that every different address, including the query string, is cached as a separate item. The other choices are **Ignore Query String**, and (on Standard and Premium) **Ignore Specified** or **Include Specified** query parameters.
+
+Other CDNs are different. CloudFront (Amazon's CDN) by default uses only the domain plus the path as the cache key. Query strings, headers and cookies are left out unless you add them.
+
+Its documentation warns that per-user values in the key lower the hit ratio.
 
 This is what "use the query string" does to one segment. Pavitra drew it in her notebook later that night:
 
@@ -360,7 +368,9 @@ server accepts handled requests
 Reading: 0 Writing: 30992 Waiting: 248
 ```
 
-`txkB/s` is the data sent per second. 1,190,000 kB/s is 1.19 GB/s, or about **9.5 to 9.6 Gbit/s**. So a 10 Gbit/s network card is completely full. The second server shows the same. There are 31,240 open connections, nearly all in "Writing". nginx is not slow to think. It is slow to send, because the network line is full. Time to first byte p99 is 6.8 s, because every reply waits its turn.
+`txkB/s` is the data sent per second. 1,190,000 kB/s is 1.19 GB/s, or about **9.5 to 9.6 Gbit/s**. So a 10 Gbit/s network card is completely full. The second server shows the same.
+
+There are 31,240 open connections, nearly all in "Writing". nginx is not slow to think. It is slow to send, because the network line is full. Time to first byte p99 is 6.8 s, because every reply waits its turn.
 
 ### Step 4 · Why is every request a miss?
 
@@ -386,7 +396,9 @@ $ curl -sI "https://media.chitra.app/v/88213/720p/seg_00042.m4s?t=a71d…&e=1756
 X-Cache: TCP_MISS        # same file, a colleague's token
 ```
 
-The same address is a hit the second time. The same file with a different token is a miss. That is the whole incident in three lines. The few hits (3.2%) are viewers asking for their own segments again: changing quality and back, rewinding, or a player retry. All of these use the same token at the same edge site.
+The same address is a hit the second time. The same file with a different token is a miss. That is the whole incident in three lines.
+
+The few hits (3.2%) are viewers asking for their own segments again: changing quality and back, rewinding, or a player retry. All of these use the same token at the same edge site.
 
 ### Step 5 · The configuration
 
@@ -411,7 +423,9 @@ There it is. In Front Door's documentation, **Use Query String** caches each dif
 
 A red herring is a false clue.
 
-At 20:04 Sharada saw a second problem. The `transcode-jobs` queue (videos waiting to be converted) had 2,340 jobs. The oldest had waited 3 hours 10 minutes. Creators were posting "my video is still processing". It is Onam, and many people are uploading copies of the sadya idea. It looked like the same incident: "everything about video is broken".
+At 20:04 Sharada saw a second problem. The `transcode-jobs` queue (videos waiting to be converted) had 2,340 jobs. The oldest had waited 3 hours 10 minutes.
+
+Creators were posting "my video is still processing". It is Onam, and many people are uploading copies of the sadya idea. It looked like the same incident: "everything about video is broken".
 
 Murali asked one question: is the queue in the playback path?
 
@@ -426,7 +440,11 @@ HTTP/1.1 200 OK
 - The buffering is on a finished video. The conversion workers are not in the playback path at all. Players read from the CDN, the CDN reads from `media-origin`, and `media-origin` reads from storage.
 - Emptying the queue faster would not have sent one extra byte to any viewer.
 
-**Ruled out** for this incident. But the waiting list is real. Murali opens a separate ticket, `transcode-jobs: depth and age during Onam`. Pavitra writes on page 44 that the queue's visibility timeout is 20 minutes. (Visibility timeout: how long a taken job stays hidden from other workers.) She set it during the move to the queue ("1080p p99 is 14 minutes, so 20 is p99 plus 40%"). Nobody reads the ticket carefully. (Read it carefully in the cliffhanger.)
+**Ruled out** for this incident. But the waiting list is real. Murali opens a separate ticket, `transcode-jobs: depth and age during Onam`.
+
+Pavitra writes on page 44 that the queue's visibility timeout is 20 minutes. (Visibility timeout: how long a taken job stays hidden from other workers.) She set it during the move to the queue ("1080p p99 is 14 minutes, so 20 is p99 plus 40%").
+
+Nobody reads the ticket carefully. (Read it carefully in the cliffhanger.)
 
 ### The root cause
 
@@ -562,7 +580,9 @@ async function valid(tok, path) {
 
 **3. Immutable, versioned paths.**
 
-`/v/{videoId}/p{pipelineVersion}/{rung}/seg_{n:05}.m4s`, for example `/v/88213/p1/720p/seg_00042.m4s`. If a video is converted again, it is written to a new `p2` folder, with a new master playlist pointing to it. Nothing is ever overwritten, so a one-year TTL is safe. To remove a video, use a purge (delete it from the CDN cache). A purge is for special cases, not everyday work.
+`/v/{videoId}/p{pipelineVersion}/{rung}/seg_{n:05}.m4s`, for example `/v/88213/p1/720p/seg_00042.m4s`. If a video is converted again, it is written to a new `p2` folder, with a new master playlist pointing to it. Nothing is ever overwritten, so a one-year TTL is safe.
+
+To remove a video, use a purge (delete it from the CDN cache). A purge is for special cases, not everyday work.
 
 **4. The TTL table.**
 
@@ -573,9 +593,13 @@ async function valid(tok, path) {
 | Master playlists | 5 minutes | This is where a new version or a removal takes effect |
 | Thumbnails | 1 day, versioned filenames | Creators change them, and the filename changes too |
 
-**5. Hit ratio as a service level indicator.** Request and byte hit ratio are measured for each rule and each CDN, with a burn-rate alert (it fires when the allowed failure is being used up too fast). They are on the main screen instead of "requests served". Every five minutes, an automatic test asks for the same segment with two different tokens. It fails if the second is a `TCP_MISS` at the same edge site.
+**5. Hit ratio as a service level indicator.** Request and byte hit ratio are measured for each rule and each CDN, with a burn-rate alert (it fires when the allowed failure is being used up too fast).
 
-**6. CDN configuration as code.** Rules and TTLs are stored in Git and reviewed. One edge rule reaches every viewer at once. Remember Cloudflare's outage of 2 July 2019: one firewall (WAF) rule was sent everywhere at once, without small steps. It used up the CPU across its web proxies for 27 minutes. Chitra's CDN changes now go to one edge region first.
+They are on the main screen instead of "requests served". Every five minutes, an automatic test asks for the same segment with two different tokens. It fails if the second is a `TCP_MISS` at the same edge site.
+
+**6. CDN configuration as code.** Rules and TTLs are stored in Git and reviewed. One edge rule reaches every viewer at once.
+
+Remember Cloudflare's outage of 2 July 2019: one firewall (WAF) rule was sent everywhere at once, without small steps. It used up the CPU across its web proxies for 27 minutes. Chitra's CDN changes now go to one edge region first.
 
 ### The architecture after the fix
 
@@ -649,9 +673,13 @@ These questions test the new design, from shields to piece length.
 
 *Gokul asked this, looking at the shield fee.*
 
-**Reasoning and trade-offs:** Each edge site has its own cache. With 200 edge sites, a new segment of a very popular video can miss 200 times, once per site. Each miss is a full download from the origin. A shield is one more cache in front of the origin. It turns those 200 misses into about one origin request per file. For video, every edge site asks for each new segment of a popular video within seconds. So the origin sees one request instead of 200.
+**Reasoning and trade-offs:** Each edge site has its own cache. With 200 edge sites, a new segment of a very popular video can miss 200 times, once per site. Each miss is a full download from the origin.
 
-The costs are a fee, one extra step of delay on misses (tens of milliseconds, too small to notice with a 4-second segment), and one more part that can fail. A shield is worth it when the origin is expensive: you pay per gigabyte, you build files at request time, or you have only a few origin servers. Skip it when content is rarely reused (personal replies, one-time files). Then the shield adds a step and a fee and joins nothing.
+A shield is one more cache in front of the origin. It turns those 200 misses into about one origin request per file. For video, every edge site asks for each new segment of a popular video within seconds. So the origin sees one request instead of 200.
+
+The costs are a fee, one extra step of delay on misses (tens of milliseconds, too small to notice with a 4-second segment), and one more part that can fail. A shield is worth it when the origin is expensive: you pay per gigabyte, you build files at request time, or you have only a few origin servers.
+
+Skip it when content is rarely reused (personal replies, one-time files). Then the shield adds a step and a fee and joins nothing.
 
 ### Q2. Isn't a one-year immutable TTL dangerous? What if we ship a broken segment?
 
@@ -659,7 +687,9 @@ The costs are a fee, one extra step of delay on misses (tens of milliseconds, to
 
 **Reasoning and trade-offs:** It is dangerous only if you overwrite files in the same place. With versioned paths, a fix is a new `p2` folder plus a new master playlist. The master's TTL is 5 minutes, so players get the fix within minutes. Nobody asks for the broken `p1` segments any more, and they expire.
 
-`immutable` saves every client an extra "has this changed?" trip for every segment. At 3,500 segment requests a second, that is real load and real delay. For urgent removal (a legal takedown, a privacy request), a purge clears the path from every edge. The master's short TTL also stops new viewers finding it. The risk is a team that forgets the rule and overwrites `p1` "just this once". Short TTLs are better when the content at the same address really changes: live playlists change with every segment and need seconds, and master playlists need minutes.
+`immutable` saves every client an extra "has this changed?" trip for every segment. At 3,500 segment requests a second, that is real load and real delay. For urgent removal (a legal takedown, a privacy request), a purge clears the path from every edge.
+
+The master's short TTL also stops new viewers finding it. The risk is a team that forgets the rule and overwrites `p1` "just this once". Short TTLs are better when the content at the same address really changes: live playlists change with every segment and need seconds, and master playlists need minutes.
 
 ### Q3. Why 4-second segments? Apple's guidance says 6.
 
@@ -673,15 +703,21 @@ The costs are a fee, one extra step of delay on misses (tens of milliseconds, to
 
 Shorter segments start faster and change quality faster. A player can change quality only at the start of a segment, and it needs a few segments stored before it starts.
 
-Each segment must start with an IDR frame (a full picture). Apple's rules suggest an IDR every 2 seconds. So the segment length must be an exact multiple of the GOP: 4 seconds is two 2-second GOPs. Apple recommends 6 seconds. That is a good default for long videos on TVs, where start time matters less than the number of requests and good compression (longer segments compress a little better). Chitra chose 4 because its phone viewers, watching short videos, leave if the start is slow. 6 seconds is better for TV apps and long films, where viewers settle in and fewer, bigger requests are cheaper.
+Each segment must start with an IDR frame (a full picture). Apple's rules suggest an IDR every 2 seconds. So the segment length must be an exact multiple of the GOP: 4 seconds is two 2-second GOPs.
+
+Apple recommends 6 seconds. That is a good default for long videos on TVs, where start time matters less than the number of requests and good compression (longer segments compress a little better). Chitra chose 4 because its phone viewers, watching short videos, leave if the start is slow. 6 seconds is better for TV apps and long films, where viewers settle in and fewer, bigger requests are cheaper.
 
 ### Q4. Why not just add origin VMs? Three more and we'd have covered 29.8 Gbit/s.
 
 *Sharada asked this. She knows how fast she can rent a VM.*
 
-**Reasoning and trade-offs:** If each server runs at 70%, 29.8 Gbit/s needs five 10-Gbit servers. That is three more than Chitra had. But capacity is not the only cost. You pay for every byte the origin sends, as storage reads and origin egress. That is about $670 an hour (illustrative) at this rate, and it grows with every new viewer.
+**Reasoning and trade-offs:** If each server runs at 70%, 29.8 Gbit/s needs five 10-Gbit servers. That is three more than Chitra had. But capacity is not the only cost.
 
-The cache fix costs nothing per byte and grows with the audience for free. The 14,001st viewer of a popular segment gets it from the edge. More origin servers also do nothing about 200 edge sites each asking for the same file, or about start time. More origin servers are the right answer only when content really cannot be cached: personal replies, DRM licence requests (DRM means copy protection), or building rarely watched videos at request time. Even then, you would add a shield.
+You pay for every byte the origin sends, as storage reads and origin egress. That is about $670 an hour (illustrative) at this rate, and it grows with every new viewer.
+
+The cache fix costs nothing per byte and grows with the audience for free. The 14,001st viewer of a popular segment gets it from the edge. More origin servers also do nothing about 200 edge sites each asking for the same file, or about start time.
+
+More origin servers are the right answer only when content really cannot be cached: personal replies, DRM licence requests (DRM means copy protection), or building rarely watched videos at request time. Even then, you would add a shield.
 
 ## 7 · The cliffhanger
 
@@ -798,11 +834,15 @@ The same idea is told using the lunch box carriers of Mumbai.
 
 Think of Mumbai's dabbawalas (lunch box carriers). Every morning they carry thousands of tiffins (lunch boxes) from homes to offices. The system works because boxes are labelled by **where they go**: a station code, an office building, a floor. Thirty boxes for the same building travel with one carrier on one train.
 
-Now imagine a new rule: every box must be labelled with the eater's **mobile number** instead, "for security". The boxes are just as safe. But no two labels match, so no two boxes can travel together. Every box makes its own trip from home. The trains fill up, the platforms are blocked, and lunch arrives at four.
+Now imagine a new rule: every box must be labelled with the eater's **mobile number** instead, "for security". The boxes are just as safe. But no two labels match, so no two boxes can travel together.
+
+Every box makes its own trip from home. The trains fill up, the platforms are blocked, and lunch arrives at four.
 
 That is a per-user token in a cache key: good security, put on the wrong label.
 
-The fix is to check the eater's number at the office door, and keep the place on the label. Where this example does not fit: a dabbawala cannot check a label without reading it, and after reading it he cannot forget it. An edge server can. It reads the token, checks the signature, and then ignores the token on purpose when it chooses which stored copy to send.
+The fix is to check the eater's number at the office door, and keep the place on the label. Where this example does not fit: a dabbawala cannot check a label without reading it, and after reading it he cannot forget it.
+
+An edge server can. It reads the token, checks the signature, and then ignores the token on purpose when it chooses which stored copy to send.
 
 ## Edge cases and exceptions
 
@@ -838,7 +878,11 @@ Weak video designs stop at "add a CDN". Strong candidates continue: what is the 
 
 **Bar-raiser follow-up** (a harder question to test you). *"Your edge removes the token before looking in the cache. A paid video must only be seen by subscribers. What stops a non-subscriber from getting a cached paid segment?"*
 
-**Answer:** The edge checks the token on every request, including cache hits, before it looks in the cache. It removes the token only after the check passes. So a request without a valid token for that folder gets a 403 and never reaches the cache. Only `playback-api` creates the token, and only for users who are allowed. The token holds the video folder, an end time and a session, and is signed with a key that changes regularly. For stronger protection of paid content, add DRM. The segments are encrypted, and the licence server (never cached) checks who is allowed. Caching encrypted segments is safe, because they are useless without a licence.
+**Answer:** The edge checks the token on every request, including cache hits, before it looks in the cache. It removes the token only after the check passes. So a request without a valid token for that folder gets a 403 and never reaches the cache.
+
+Only `playback-api` creates the token, and only for users who are allowed. The token holds the video folder, an end time and a session, and is signed with a key that changes regularly. For stronger protection of paid content, add DRM.
+
+The segments are encrypted, and the licence server (never cached) checks who is allowed. Caching encrypted segments is safe, because they are useless without a licence.
 
 ## Mini-challenges
 
@@ -896,7 +940,9 @@ Before you change, check that videos really start faster (measure start time p95
 
 <details><summary>Answer</summary>
 
-It caches every different address, including the query string, as a separate item. Chitra's segment addresses had a token for each user and session in the query string. So every viewer's request for the same segment was a different address and a different stored item. The request hit ratio fell to 3.2%, and almost every segment request went to the origin.
+It caches every different address, including the query string, as a separate item. Chitra's segment addresses had a token for each user and session in the query string. So every viewer's request for the same segment was a different address and a different stored item.
+
+The request hit ratio fell to 3.2%, and almost every segment request went to the origin.
 
 </details>
 
@@ -904,7 +950,9 @@ It caches every different address, including the query string, as a separate ite
 
 <details><summary>Answer</summary>
 
-Each edge site has its own cache. So a new popular segment can miss once at every site and cause 200 origin requests. A shield is a shared cache in front of the origin that joins those misses, so as few as one request per file reaches the origin. It matters most for viral or live content, where every site wants the same new file at once.
+Each edge site has its own cache. So a new popular segment can miss once at every site and cause 200 origin requests. A shield is a shared cache in front of the origin that joins those misses, so as few as one request per file reaches the origin.
+
+It matters most for viral or live content, where every site wants the same new file at once.
 
 </details>
 
@@ -912,7 +960,9 @@ Each edge site has its own cache. So a new popular segment can miss once at ever
 
 <details><summary>Answer</summary>
 
-Edges and players keep sending the old files for up to a year, and `immutable` tells clients not to check again. Some viewers might get old segments mixed with new playlists, and see glitches. That is why a new conversion must use a new `p2` path with a new master playlist. Only the master's 5-minute TTL decides when players switch. If you overwrite in place, you need a purge.
+Edges and players keep sending the old files for up to a year, and `immutable` tells clients not to check again. Some viewers might get old segments mixed with new playlists, and see glitches. That is why a new conversion must use a new `p2` path with a new master playlist.
+
+Only the master's 5-minute TTL decides when players switch. If you overwrite in place, you need a purge.
 
 </details>
 
@@ -920,7 +970,9 @@ Edges and players keep sending the old files for up to a year, and `immutable` t
 
 <details><summary>Answer</summary>
 
-The first viewer's personal playlist is cached under the plain path and sent to everyone else. So every later viewer gets segment addresses with the first viewer's token. Access control is broken: one person's token now works for everyone until it ends. Once the cache key ignores the token, playlists must be the same for all viewers. That is why Phase B stops rewriting them.
+The first viewer's personal playlist is cached under the plain path and sent to everyone else. So every later viewer gets segment addresses with the first viewer's token. Access control is broken: one person's token now works for everyone until it ends.
+
+Once the cache key ignores the token, playlists must be the same for all viewers. That is why Phase B stops rewriting them.
 
 </details>
 
@@ -928,7 +980,9 @@ The first viewer's personal playlist is cached under the plain path and sent to 
 
 <details><summary>Answer</summary>
 
-A signed URL. It is one file for one person. There is nothing to share in a cache and no reason to cover a whole folder. A signed URL needs no cookie support from the editor's browser or download tool. It works when pasted anywhere, and can end after a few hours. Signed cookies are better when one pass must cover many files, like all the segments of a video.
+A signed URL. It is one file for one person. There is nothing to share in a cache and no reason to cover a whole folder.
+
+A signed URL needs no cookie support from the editor's browser or download tool. It works when pasted anywhere, and can end after a few hours. Signed cookies are better when one pass must cover many files, like all the segments of a video.
 
 </details>
 
@@ -936,7 +990,9 @@ A signed URL. It is one file for one person. There is nothing to share in a cach
 
 <details><summary>Answer</summary>
 
-Six seconds, which Apple recommends. TV viewers watch for a long time, so start time and quality changes matter less than the number of requests and good compression. 6-second segments need a third fewer segment requests than 4-second ones (viewers ÷ 6 instead of ÷ 4) and compress a little better. Four seconds suits short videos on phones, where a fast start keeps people watching.
+Six seconds, which Apple recommends. TV viewers watch for a long time, so start time and quality changes matter less than the number of requests and good compression. 6-second segments need a third fewer segment requests than 4-second ones (viewers ÷ 6 instead of ÷ 4) and compress a little better.
+
+Four seconds suits short videos on phones, where a fast start keeps people watching.
 
 </details>
 

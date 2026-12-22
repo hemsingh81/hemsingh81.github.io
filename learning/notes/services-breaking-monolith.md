@@ -56,7 +56,9 @@ It is the end of **year 1**. SwiftBite has **500,000 users**, three cities and *
 
 **Monday, 11:40.** The CI build (the automatic build and test) finishes. It took **52 minutes**. There are 9,000 tests, and 300 of them are flaky (they sometimes fail for no real reason). Somebody clicks "re-run" for the third time.
 
-**Tuesday, 18:55.** The Promotions team releases a "Buy one, get one free" offer. It has a small bug. When the cart has a free item, a loop divides by the item price. A free item has a price of zero, so the code throws `DivideByZeroException`. The bug is in the **checkout path**, because `CheckoutController` calculates the offers.
+**Tuesday, 18:55.** The Promotions team releases a "Buy one, get one free" offer. It has a small bug. When the cart has a free item, a loop divides by the item price.
+
+A free item has a price of zero, so the code throws `DivideByZeroException`. The bug is in the **checkout path**, because `CheckoutController` calculates the offers.
 
 For **38 minutes**, nobody in Lakeview can place an order. Ananya tries to order biryani from Spice Route Kitchen. She sees a loading symbol that never stops, and she gives up. The Delivery team gets an alert call, although they did nothing with promotions. The Payments team gets one too. Everybody does.
 
@@ -154,7 +156,9 @@ Before you can split anything, you need to know **where the natural seams are**.
 
 **In plain English:** let the business decide how you divide the software, not the database tables. Listen to how people talk about their work. See where a word changes its meaning, and put a boundary there.
 
-**The everyday example:** in a hospital, "discharge" has three meanings. On the ward it means the bed is free. In the pharmacy it means medicines to take home. In billing it means close the visit and send the bill. One shared "Discharge" form would be twelve pages long. Each department has its own form, and they share a few facts: patient, time and visit number.
+**The everyday example:** in a hospital, "discharge" has three meanings. On the ward it means the bed is free. In the pharmacy it means medicines to take home.
+
+In billing it means close the visit and send the bill. One shared "Discharge" form would be twelve pages long. Each department has its own form, and they share a few facts: patient, time and visit number.
 
 #### 1. Ubiquitous language: say the same word, mean the same thing
 
@@ -189,7 +193,9 @@ Not every part of the business needs the same care.
 
 #### 3. Bounded contexts: the fences around a model
 
-A **bounded context** is a boundary. Inside it, one model and one set of words apply. Inside the **Delivery** context, "order" means a delivery job with a pickup point and a drop point. Inside **Ordering**, it means items, prices and status. These are two different classes, and later two different databases, with a clear translation between them.
+A **bounded context** is a boundary. Inside it, one model and one set of words apply. Inside the **Delivery** context, "order" means a delivery job with a pickup point and a drop point.
+
+Inside **Ordering**, it means items, prices and status. These are two different classes, and later two different databases, with a clear translation between them.
 
 > **Aha!** A bounded context is the best first guess for a **service boundary**. Not every context must become its own service. But a service should almost never cover two contexts.
 
@@ -197,7 +203,9 @@ A **bounded context** is a boundary. Inside it, one model and one set of words a
 
 #### 4. Aggregates: the unit you change in one go
 
-Inside a context, an **aggregate** is a group of objects that you always change together. One main object, the root, protects them. `Order` with its `OrderLines` is an aggregate in Ordering. The rule: **one transaction changes one aggregate.** If you need to change an Order and a Rider in one transaction, they are probably in different contexts. Then they must talk through events (see [Chapter 5](#services-resilience)).
+Inside a context, an **aggregate** is a group of objects that you always change together. One main object, the root, protects them. `Order` with its `OrderLines` is an aggregate in Ordering.
+
+The rule: **one transaction changes one aggregate.** If you need to change an Order and a Rider in one transaction, they are probably in different contexts. Then they must talk through events (see [Chapter 5](#services-resilience)).
 
 **A worked example:** Ananya places ORD-7781 with a coupon that can be used one more time. The use count is in the `Coupon` aggregate in Promotions, not in Ordering's `Order`. In the monolith, one transaction could save the order and reduce the count. When Promotions has its own database, this is not possible. So:
 
@@ -261,7 +269,9 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-Delivery would read another context's tables with no agreed relationship. That makes a shared database by accident. A cleaner way: Accounts publishes `MembershipTierChanged` (a published language), and Delivery keeps its own small copy of each customer's level. Or Ordering sends "fee waived: gold member" in the delivery request (customer–supplier). Delivery gets a reason for the free fee, not a copy of the Accounts model.
+Delivery would read another context's tables with no agreed relationship. That makes a shared database by accident. A cleaner way: Accounts publishes `MembershipTierChanged` (a published language), and Delivery keeps its own small copy of each customer's level.
+
+Or Ordering sends "fee waived: gold member" in the delivery request (customer–supplier). Delivery gets a reason for the free fee, not a copy of the Accounts model.
 
 </details>
 
@@ -271,7 +281,9 @@ Lakshmi books a big room for a whole day. There is a 6-metre roll of paper on th
 
 This is **event storming**, a type of workshop created by Alberto Brandolini. The rules are simple.
 
-**The everyday example:** it is like telling the story of a wedding day from everyone's photos. The cook's photos show only the kitchen, the music player's only the dance floor. Put them all in time order and the "departments" of the day become clear. The example is not perfect: photos are facts, but sticky notes are only opinions until someone who does the work corrects them.
+**The everyday example:** it is like telling the story of a wedding day from everyone's photos. The cook's photos show only the kitchen, the music player's only the dance floor. Put them all in time order and the "departments" of the day become clear.
+
+The example is not perfect: photos are facts, but sticky notes are only opinions until someone who does the work corrects them.
 
 
 1. **Orange notes: domain events** (things that happened), written in the past tense. "Order placed." "Payment captured." "Rider assigned." "Food picked up." "Order delivered." "Refund issued." Everybody writes and nobody removes anything, for 30 minutes.
@@ -350,7 +362,9 @@ This section compares how the same team problems look in each style.
 
 ### How the "one team breaks everybody" problem plays out
 
-**The everyday example:** a row of houses with one shared fuse box, compared with houses that each have their own. With one box, a neighbour's broken kettle turns off the lights in every house. The example is not perfect: your lights still go out if they get power from your neighbour through a long cable. A checkout that **cannot continue without** Promotions, and waits for it, has that cable.
+**The everyday example:** a row of houses with one shared fuse box, compared with houses that each have their own. With one box, a neighbour's broken kettle turns off the lights in every house. The example is not perfect: your lights still go out if they get power from your neighbour through a long cable.
+
+A checkout that **cannot continue without** Promotions, and waits for it, has that cable.
 
 | Concern | In the monolith | In microservices |
 |---|---|---|
@@ -403,7 +417,9 @@ The benefit: you get most of the **design** advantages of microservices (clear o
 
 <details><summary>Answer</summary>
 
-No. Modules share one process, so a memory problem in one module restarts all of them. Boundaries protect the design, not the running system. These things help: memory limits and load tests in CI, and enough instances that one restart is not an outage. If Promotions keeps needing very different resources, that is a real reason to move it out.
+No. Modules share one process, so a memory problem in one module restarts all of them. Boundaries protect the design, not the running system.
+
+These things help: memory limits and load tests in CI, and enough instances that one restart is not an outage. If Promotions keeps needing very different resources, that is a real reason to move it out.
 
 </details>
 
@@ -533,7 +549,9 @@ internal sealed class CheckoutHandler(IDiscountCalculator discounts, ILogger<Che
 
 > **Aha!** The try/catch is not the clever part. The clever part is the **design decision**: "Promotions is not allowed to break checkout." After that is written down, the code is easy. In [Chapter 5](#services-resilience), the same decision becomes a circuit breaker (it stops calls to a broken part).
 
-**Tuesday's basket again:** one biryani, plus a free "buy one, get one" biryani. `CalculateAsync` throws an error. The code writes a warning to the log and continues with no discount. Ananya can order, but she pays for both biryanis. The offer promised something else. So a fallback is a product decision, not only a code pattern.
+**Tuesday's basket again:** one biryani, plus a free "buy one, get one" biryani. `CalculateAsync` throws an error. The code writes a warning to the log and continues with no discount.
+
+Ananya can order, but she pays for both biryanis. The offer promised something else. So a fallback is a product decision, not only a code pattern.
 
 **Edge cases and exceptions:**
 
@@ -545,7 +563,9 @@ internal sealed class CheckoutHandler(IDiscountCalculator discounts, ILogger<Che
 
 **The everyday example:** building rules with an inspector, not a poster in the entrance. The poster asks you not to remove walls that hold up the building. The inspector does not approve the work until the wall is back.
 
-People soon break rules that are only on a wiki page. Rules that are part of the build stay. **NetArchTest** (or the similar **ArchUnitNET**) lets you write tests about your architecture. The most important rule here is which projects may use which. It is simple enough to check with plain reflection (code that reads information about code):
+People soon break rules that are only on a wiki page. Rules that are part of the build stay. **NetArchTest** (or the similar **ArchUnitNET**) lets you write tests about your architecture.
+
+The most important rule here is which projects may use which. It is simple enough to check with plain reflection (code that reads information about code):
 
 ```csharp
 // tests/SwiftBite.ArchitectureTests/ModuleBoundaryTests.cs  (shape only)

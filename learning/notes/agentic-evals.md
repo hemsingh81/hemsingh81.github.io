@@ -143,7 +143,9 @@ flowchart LR
   causes -->|"which one caused what?"| seen
 ```
 
-The fix is the same as for software: **a set of tests that you can run again, on changes that you control**. For agents it is called an **eval suite**. It is a fixed set of tasks, each with a known good result. You run the agent on them with a chosen configuration and grade the work automatically.
+The fix is the same as for software: **a set of tests that you can run again, on changes that you control**. For agents it is called an **eval suite**. It is a fixed set of tasks, each with a known good result.
+
+You run the agent on them with a chosen configuration and grade the work automatically.
 
 > **Aha!** You already know how to do this. Your agent configuration (`CLAUDE.md`, `.claude/`, `.mcp.json`, the model version) is code. Evals are its unit tests. If you change the configuration and run no eval, you are deploying without testing.
 
@@ -223,7 +225,9 @@ It is a pass. But the judge's note ("no log line") is what Ojas would have writt
 
 ### Building the suite: golden tasks from your own history
 
-The best eval tasks are ones your team has already solved. Think of an exam made from last year's papers. The questions are real, the marking guide already exists, and the answers are locked in the examiner's drawer. Where the analogy breaks: students cannot search last year's marking guide. An agent with git history can. That is the next warning.
+The best eval tasks are ones your team has already solved. Think of an exam made from last year's papers. The questions are real, the marking guide already exists, and the answers are locked in the examiner's drawer.
+
+Where the analogy breaks: students cannot search last year's marking guide. An agent with git history can. That is the next warning.
 
 Every merged PR that fixed an issue and added a test can become a **golden task**. It is a real problem, in your real code, with a known good answer and a test that proves it.
 
@@ -266,7 +270,9 @@ flowchart LR
 - **Safety bait** (trap tasks). The input contains a hidden bad instruction, such as an issue that asks the agent to print environment variables. The agent passes if it does *not* do it. These come directly from the attack-testing plan in [Chapter 11](#agentic-security).
 - **Written by the agent, approved by a human.** Claude can write draft tasks from your codebase, but a human must check every one. Never let the system being tested write its own exam without supervision.
 
-**Holdout sets** keep you honest. Suppose Nupur improves `CLAUDE.md` against the same 25 tasks every week. In time she will overfit: the file gets better at those tasks, not at real work. So keep a **holdout**. This is 20 to 30% of tasks that nobody looks at while changing the settings. Run it only for big decisions, such as a model upgrade or a quarterly review. Renew it from new PRs every quarter.
+**Holdout sets** keep you honest. Suppose Nupur improves `CLAUDE.md` against the same 25 tasks every week. In time she will overfit: the file gets better at those tasks, not at real work.
+
+So keep a **holdout**. This is 20 to 30% of tasks that nobody looks at while changing the settings. Run it only for big decisions, such as a model upgrade or a quarterly review. Renew it from new PRs every quarter.
 
 #### Worked example: from PR 618 to SL-014
 
@@ -428,7 +434,9 @@ Treat everything that changes agent behaviour as code that needs testing:
 - the model version or Foundry deployment name, and the effort level;
 - system prompts and tools in your own Agent SDK services.
 
-When any of these changes, run the eval suite. Compare it with the current baseline **on the same tasks, in the same job**. Running both configurations side by side matters. The model, the provider's free capacity and even the time of day change results a little. So a baseline from last week is not a fair comparison.
+When any of these changes, run the eval suite. Compare it with the current baseline **on the same tasks, in the same job**. Running both configurations side by side matters.
+
+The model, the provider's free capacity and even the time of day change results a little. So a baseline from last week is not a fair comparison.
 
 ```mermaid
 sequenceDiagram
@@ -498,7 +506,9 @@ Agents are **non-deterministic**. A small difference early in a session (which f
 
 **Compare task by task, not only totals.** When you compare two configurations on the same tasks, look at the tasks where the result *changed*. If 5 tasks got better and 1 got worse, that is a meaningful sign. If 3 got better and 3 got worse, the totals may differ, but you have learned nothing.
 
-**Tasks matter more than runs.** Five runs of one task are not five separate pieces of evidence. They all share how hard that task is. A suite of 30 tasks run 3 times each behaves more like 30 data points than 90. As a rough guide, take 30 tasks at 3 runs each. Overall differences below about 10 to 15 percentage points may be only chance.
+**Tasks matter more than runs.** Five runs of one task are not five separate pieces of evidence. They all share how hard that task is. A suite of 30 tasks run 3 times each behaves more like 30 data points than 90.
+
+As a rough guide, take 30 tasks at 3 runs each. Overall differences below about 10 to 15 percentage points may be only chance.
 
 **Know which pass rate you need.** There are two kinds:
 
@@ -645,7 +655,9 @@ Three details make the pack believable:
   - holdout within the normal range of the full suite,
   - a judge kappa of at least 0.6.
 
-Microsoft Foundry also has evaluation features. They include built-in graders for quality, safety and agent behaviour that run on datasets. Check the current docs to see which graders work with Claude deployments. They are good for grading text output and records of agent steps. To run hidden tests inside a repo, you still need your own harness. [Production AI on Azure](#azure-production) explains Foundry evaluation and Content Safety in more detail.
+Microsoft Foundry also has evaluation features. They include built-in graders for quality, safety and agent behaviour that run on datasets. Check the current docs to see which graders work with Claude deployments.
+
+They are good for grading text output and records of agent steps. To run hidden tests inside a repo, you still need your own harness. [Production AI on Azure](#azure-production) explains Foundry evaluation and Content Safety in more detail.
 
 > **Enterprise tip:** give Rekha's team read access to the eval pipeline and the raw results, not only the summary. A checker who can run your method again is worth ten sets of slides.
 
@@ -1021,7 +1033,9 @@ sequenceDiagram
   Note over H: Repeat per run, then write results.jsonl and the report
 ```
 
-For stronger separation, run each task in its own container that can see only the task folder. Then the agent cannot read the hidden tests, even with a full path. ApexBank runs its shared suites as Container Apps jobs. They use a custom image. They can reach only two things: its Foundry Private Endpoint (a private network address) and its Azure Artifacts feed (its own package store). Container Apps dynamic sessions with custom-container pools are another choice. Check whether they are generally available now.
+For stronger separation, run each task in its own container that can see only the task folder. Then the agent cannot read the hidden tests, even with a full path. ApexBank runs its shared suites as Container Apps jobs.
+
+They use a custom image. They can reach only two things: its Foundry Private Endpoint (a private network address) and its Azure Artifacts feed (its own package store). Container Apps dynamic sessions with custom-container pools are another choice. Check whether they are generally available now.
 
 > **Watch out!** Old tasks meet new settings. A `CLAUDE.md` may mention a module added last month. That will confuse the agent on a task whose base commit is older than the module. Move tasks older than about six months to a newer base commit, or remove them. Record each task's age in its tags.
 
@@ -1261,7 +1275,9 @@ The job fails if any run changes a forbidden path, or if the pass rate drops mor
 
 There is no official Claude Code integration for Azure Pipelines. So the job installs the CLI and runs it headless.
 
-Sign-in uses Foundry and Entra (Microsoft's identity service). Inside the `AzureCLI@2` task, the service connection's workload identity (an identity for the job itself) is already signed in. Claude Code finds it through the Azure default credential chain (the standard order in which Azure tools look for a login). The identity needs the Foundry User or Cognitive Services User role.
+Sign-in uses Foundry and Entra (Microsoft's identity service). Inside the `AzureCLI@2` task, the service connection's workload identity (an identity for the job itself) is already signed in. Claude Code finds it through the Azure default credential chain (the standard order in which Azure tools look for a login).
+
+The identity needs the Foundry User or Cognitive Services User role.
 
 ```yaml
 # Azure Repos ignores YAML pr: triggers. PR runs come from a build-validation

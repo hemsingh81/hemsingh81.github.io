@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-You manage nobody. Not one of NexaCorp's 260 engineers reports to you. The VPs (vice presidents) do not report to you either, but your decisions change their plans. Still, you must make sure 22 teams that run themselves build one platform that fits together. This is the basic fact of enterprise architecture: **all of the responsibility, none of the authority**.
+You manage nobody. Not one of NexaCorp's 260 engineers reports to you. The VPs (vice presidents) do not report to you either, but your decisions change their plans.
+
+Still, you must make sure 22 teams that run themselves build one platform that fits together. This is the basic fact of enterprise architecture: **all of the responsibility, none of the authority**.
 
 This chapter covers months 9 to 12. In that time, four problems test this at once:
 
@@ -76,9 +78,13 @@ timeline
 
 Wave 2 of the plan must merge the payouts service and the settlement service. Two people with real authority want this done in opposite ways.
 
-**Nitin Ahluwalia** is VP Engineering for Commerce. He wants to stop new payment features for six weeks while the settlement work is done. His team gets the night alerts. They have been woken at 3am more often than anyone in the company. His engineers are starting to leave. He tells you: "We do it properly this time, or we don't do it."
+**Nitin Ahluwalia** is VP Engineering for Commerce. He wants to stop new payment features for six weeks while the settlement work is done. His team gets the night alerts.
 
-**Gayatri Khanna** is VP Product. She has promised a large marketplace partner that **instant payouts** will be live for their small-business sellers by month 11. It is the biggest revenue promise in her plan this year. She says: "A six-week freeze means I break a promise to our biggest partner. Architecture has had eight months. Product needs a quarter."
+They have been woken at 3am more often than anyone in the company. His engineers are starting to leave. He tells you: "We do it properly this time, or we don't do it."
+
+**Gayatri Khanna** is VP Product. She has promised a large marketplace partner that **instant payouts** will be live for their small-business sellers by month 11. It is the biggest revenue promise in her plan this year.
+
+She says: "A six-week freeze means I break a promise to our biggest partner. Architecture has had eight months. Product needs a quarter."
 
 Both are right about their own problem. Each goes to Sushant Grover alone. Sushant sends both emails to you with one line: "Sort this out with them. I don't want to pick a side unless I have to."
 
@@ -105,7 +111,9 @@ The ARB really improved 5 decisions out of 41. The other 36 waited a median of 1
 
 ### Month 11: Saurabh's code reviews
 
-Saurabh Kohli is the strongest engineer in the payments area. He found the settlement race condition (a bug where the result depends on timing) that caused four incidents. He did the static analysis (automatic code checking) behind the case for merging the services. He wants to become an architect. You have been coaching him informally since month 3.
+Saurabh Kohli is the strongest engineer in the payments area. He found the settlement race condition (a bug where the result depends on timing) that caused four incidents. He did the static analysis (automatic code checking) behind the case for merging the services.
+
+He wants to become an architect. You have been coaching him informally since month 3.
 
 He also writes code reviews like this:
 
@@ -115,7 +123,9 @@ He also writes code reviews like this:
 >
 > "No. See my comment on the last PR, which you also ignored."
 
-Mohit Chawla comes to you. He is the engineering manager of the team that built the other payment service. A mid-level engineer on his team has stopped sending pull requests (PRs, proposed code changes) to the shared payments code. Two more engineers have asked to move to other teams. Mohit says: "Saurabh is usually right, but nobody wants to work with him. And he's going to be one of the people setting standards for the merged platform."
+Mohit Chawla comes to you. He is the engineering manager of the team that built the other payment service. A mid-level engineer on his team has stopped sending pull requests (PRs, proposed code changes) to the shared payments code.
+
+Two more engineers have asked to move to other teams. Mohit says: "Saurabh is usually right, but nobody wants to work with him. And he's going to be one of the people setting standards for the merged platform."
 
 ### Month 12: culture change across 22 autonomous teams
 
@@ -206,7 +216,9 @@ Starting with **expertise** ("I know how AI platforms should work") would make t
 
 **In plain English:** you build trust in small moments and you use it in big ones. You need to help people before you ask them for something hard.
 
-Every contact with a person is a deposit (it adds trust) or a withdrawal (it uses trust). You build up a balance in quiet times. Then you can use it when you need to ask for something hard. If you ask for a feature freeze from someone you have never helped, you are asking for credit from a bank where you never put any money.
+Every contact with a person is a deposit (it adds trust) or a withdrawal (it uses trust). You build up a balance in quiet times. Then you can use it when you need to ask for something hard.
+
+If you ask for a feature freeze from someone you have never helped, you are asking for credit from a bank where you never put any money.
 
 | Deposits | Withdrawals |
 |---|---|
@@ -219,7 +231,11 @@ Every contact with a person is a deposit (it adds trust) or a withdrawal (it use
 
 Where the analogy does not fit: a real bank shows you your balance. Here, only the other person knows it. A deposit counts only if they noticed it. Also, people remember a withdrawal for longer than a deposit.
 
-**Worked example:** in month 10, you ask Nitin's tech leads to give up their ARB seats. Your balance with Nitin includes two things. You supported his team to lead wave 2. You also gave them credit in the tranche 1 memo. The few times you used his trust, you gave the reasons in writing. He agrees, with one condition: his leads join the Tier 2 advice pool (a group that others ask for advice). If you had asked without this history, it would have sounded like an architect taking power away from his team.
+**Worked example:** in month 10, you ask Nitin's tech leads to give up their ARB seats. Your balance with Nitin includes two things. You supported his team to lead wave 2.
+
+You also gave them credit in the tranche 1 memo. The few times you used his trust, you gave the reasons in writing. He agrees, with one condition: his leads join the Tier 2 advice pool (a group that others ask for advice).
+
+If you had asked without this history, it would have sounded like an architect taking power away from his team.
 
 > **Boundary check:** the account is only a picture. It is not a list for counting favours. If people feel that you are trading favours, they will doubt every deposit. Help people because the help is useful, and the trust will follow.
 
@@ -355,7 +371,9 @@ sequenceDiagram
 
 <details><summary>Answer</summary>
 
-Because Sushant said he did not want to pick a side. If you go to him first, you give him two unchanged positions. That is the choice he asked you to spare him. You went first to the people most likely to object. Their worries shaped option C. So Sushant saw a proposal that both VPs had already improved.
+Because Sushant said he did not want to pick a side. If you go to him first, you give him two unchanged positions. That is the choice he asked you to spare him.
+
+You went first to the people most likely to object. Their worries shaped option C. So Sushant saw a proposal that both VPs had already improved.
 
 </details>
 
@@ -377,7 +395,9 @@ Many engineers think "politics" is a bad word. It should not be. Office politics
 
 A simple test: **would you be happy if every person involved could read every message you sent about this decision?** If yes, it is influence. If no, it is manipulation, and in the end people will find out.
 
-**Worked example:** in month 9, after your one-to-one, Gayatri asks you in private: "Can you tell Sushant that Nitin's team is the real problem? Their incidents are why we're in this mess." You do not do it. You also do not pretend to agree. You say: "I'll show Sushant the incident data as it is, with the causes. If it points at a team, it will say so, and you'll see the same pack before he does." She gets the same facts as everyone. Nobody gets a private version.
+**Worked example:** in month 9, after your one-to-one, Gayatri asks you in private: "Can you tell Sushant that Nitin's team is the real problem? Their incidents are why we're in this mess." You do not do it.
+
+You also do not pretend to agree. You say: "I'll show Sushant the incident data as it is, with the causes. If it points at a team, it will say so, and you'll see the same pack before he does." She gets the same facts as everyone. Nobody gets a private version.
 
 **Edge cases and exceptions:**
 
@@ -403,7 +423,9 @@ A simple test: **would you be happy if every person involved could read every me
 
 **The everyday analogy:** a well-known story about negotiation. Two people argue over one orange. They cut it in half. Then one throws away the skin, and the other throws away the inside. One wanted juice. The other wanted the skin for a cake. If they had asked "why do you want it?", each could have got everything they needed. Where the analogy does not fit: real interests overlap more than juice and skin. So a good option usually gives each side most of what they need, not all of it.
 
-Two leaders with authority may want opposite things. The architect's job is then **not** to pick a winner. You do not have the authority. If you pick, the loser stops trusting you. Your job is to move the talk from **positions** (what people ask for) to a **shared outcome** (a result both want). Then you create options that reach it, and you let the responsible person decide.
+Two leaders with authority may want opposite things. The architect's job is then **not** to pick a winner. You do not have the authority.
+
+If you pick, the loser stops trusting you. Your job is to move the talk from **positions** (what people ask for) to a **shared outcome** (a result both want). Then you create options that reach it, and you let the responsible person decide.
 
 The daily page shows the simple version: [two business heads with opposite priorities](#daily-stakeholder-management/h-scenario-2-two-business-heads-want-opposite-priorities). At VP level, the process has five steps:
 
@@ -438,7 +460,11 @@ Neither VP gets their **position**: there is no six-week freeze, and the date is
 | **B · Gayatri's sequence** | Build instant payouts on both old services now. Merge later | Month 11. The promise is kept | Highest: a new feature on two services that become more different | Blocks | Supports |
 | **C · Payouts first** | Merge payouts first (4 weeks). Build instant payouts once, on the merged service. Test with a pilot behind a feature flag (an on/off switch). Settlement straight after | Pilot in month 12. The partner agreed after Gayatri's call | Low: one payouts service, released step by step | Supports, if settlement comes next | Supports, but it costs one month |
 
-On Thursday, Sushant met both VPs, with you there. The meeting took 25 minutes. They chose option C. Gayatri had to call the partner. She had to change "all sellers in month 11" to "pilot sellers in month 12". She was unhappy about it, and she said so. Then she made the call. That is disagree-and-commit, and it has its own section below.
+On Thursday, Sushant met both VPs, with you there. The meeting took 25 minutes. They chose option C.
+
+Gayatri had to call the partner. She had to change "all sellers in month 11" to "pilot sellers in month 12". She was unhappy about it, and she said so.
+
+Then she made the call. That is disagree-and-commit, and it has its own section below.
 
 > **Aha!** Option C did not exist until you understood both fears. Neither VP suggested it, because each was arguing from their own position. An architect creates options that nobody brought to the meeting. This is one of the most valuable things an architect does. It comes from knowing the system well enough to see an order of work that nobody else could see.
 
@@ -455,7 +481,9 @@ On Thursday, Sushant met both VPs, with you there. The meeting took 25 minutes. 
 
 <details><summary>Answer</summary>
 
-"Deliver wave 2 safely and quickly." Both VPs would sign it, because it means nothing. It has no date, no measure and no trade-off. A good shared outcome is so clear that at least one of the first **positions** does not meet it. Here, "month 11 for all sellers" and "a six-week freeze" both miss it.
+"Deliver wave 2 safely and quickly." Both VPs would sign it, because it means nothing. It has no date, no measure and no trade-off. A good shared outcome is so clear that at least one of the first **positions** does not meet it.
+
+Here, "month 11 for all sellers" and "a six-week freeze" both miss it.
 
 </details>
 
@@ -465,7 +493,9 @@ On Thursday, Sushant met both VPs, with you there. The meeting took 25 minutes. 
 
 **The everyday analogy:** a cricket team argues in the changing room about whether to declare (end their batting early). When the captain declares, every bowler gives full effort. Nobody bowls slowly to prove that the captain was wrong. Where the analogy does not fit: a match ends the same day or soon after. Company decisions run for months. That is why you need a review trigger (an agreed condition for looking again).
 
-People often link "disagree and commit" to the culture at Intel under Andy Grove, and Amazon made it well known. It means: **argue your case fully while the decision is open. When it is made, support it as if it were your own**. Technology leaders misuse this phrase very often. Used well, it lets an organisation move fast without pretending that everyone agrees. Used badly, it means "be quiet and do what you are told".
+People often link "disagree and commit" to the culture at Intel under Andy Grove, and Amazon made it well known. It means: **argue your case fully while the decision is open. When it is made, support it as if it were your own**.
+
+Technology leaders misuse this phrase very often. Used well, it lets an organisation move fast without pretending that everyone agrees. Used badly, it means "be quiet and do what you are told".
 
 ```mermaid
 stateDiagram-v2
@@ -507,7 +537,9 @@ It is only fair when four conditions are true. If one is missing, people are not
 
 <details><summary>Answer</summary>
 
-Talk to them privately and soon. Ask what they have seen. If it is new evidence, it goes to the review trigger, and you take it there yourself. If it is an old argument, explain that people heard it, who decided and why, and what would open the decision again. Ask Nitin to repeat his public support to his own team. Do not correct the person in the channel. That turns a doubt into a fight.
+Talk to them privately and soon. Ask what they have seen. If it is new evidence, it goes to the review trigger, and you take it there yourself.
+
+If it is an old argument, explain that people heard it, who decided and why, and what would open the decision again. Ask Nitin to repeat his public support to his own team. Do not correct the person in the channel. That turns a doubt into a fight.
 
 </details>
 
@@ -543,7 +575,9 @@ Amazon's leaders have described two kinds of decision:
 
 Your ARB treated every door as one-way.
 
-The new design takes a second idea from Andrew Harmel-Law: the **architecture advice process**. Anyone can make an architecture decision. But first they must **ask for advice** from everyone it really affects and from people who know the subject. The decision-maker must think about the advice, but does not have to follow it. The team still owns the decision. The advice makes it better.
+The new design takes a second idea from Andrew Harmel-Law: the **architecture advice process**. Anyone can make an architecture decision. But first they must **ask for advice** from everyone it really affects and from people who know the subject.
+
+The decision-maker must think about the advice, but does not have to follow it. The team still owns the decision. The advice makes it better.
 
 ```mermaid
 flowchart TD
@@ -726,7 +760,9 @@ The full six-month plan for Saurabh is in the [templates](#h-templates-and-artef
 
 <details><summary>Answer</summary>
 
-He heard "be kinder" as "lower the standard". Template 3 names this risk. Tell him clearly, using SBI, that the bug must still block the change. Show him that a blocking comment can be kind: say what is wrong, why, and how to fix it, with the label `issue (blocking)`. The standard stays the same. Only the method has changed.
+He heard "be kinder" as "lower the standard". Template 3 names this risk. Tell him clearly, using SBI, that the bug must still block the change.
+
+Show him that a blocking comment can be kind: say what is wrong, why, and how to fix it, with the label `issue (blocking)`. The standard stays the same. Only the method has changed.
 
 </details>
 
@@ -765,7 +801,11 @@ Three habits keep a writing culture alive:
 2. **Make writing easy.** One ADR template, not three. A Tier 1 ADR is half a page. If writing is hard work, people stop doing it, or do it after the fact.
 3. **Read and reply where people can see it.** Nothing kills a writing culture faster than RFCs with no comments. In the first quarter, you comment yourself on every Tier 2 RFC in the payments area within two days.
 
-**Worked example:** in month 12, Saurabh writes an RFC on payments idempotency. Engineers in all seven teams that own payment code read it. It gets 31 comments in a week. Two of them change the design. You are not in any of those conversations. In month 14, a new team joins the payments area. Its lead reads the RFC and the ADR that came from it in twenty minutes. The team then ships code that follows the rules, without a meeting. The writing is working without you.
+**Worked example:** in month 12, Saurabh writes an RFC on payments idempotency. Engineers in all seven teams that own payment code read it. It gets 31 comments in a week.
+
+Two of them change the design. You are not in any of those conversations. In month 14, a new team joins the payments area.
+
+Its lead reads the RFC and the ADR that came from it in twenty minutes. The team then ships code that follows the rules, without a meeting. The writing is working without you.
 
 > **Boundary check:** writing spreads reasons, not trust. Some talks must happen face to face first and be written down after. Examples are bad news, a sensitive change of team structure, or anything about a person.
 
@@ -778,7 +818,9 @@ Three habits keep a writing culture alive:
 
 <details><summary>Answer</summary>
 
-The rules allow it, but it is a warning sign. Silence often means that nobody read it, not that everyone agreed. That is why you promised to comment on every payments Tier 2 RFC in the first quarter. It is also why the advice process names reviewers. If silence becomes common, check that you are asking the right people.
+The rules allow it, but it is a warning sign. Silence often means that nobody read it, not that everyone agreed. That is why you promised to comment on every payments Tier 2 RFC in the first quarter.
+
+It is also why the advice process names reviewers. If silence becomes common, check that you are asking the right people.
 
 </details>
 
@@ -809,7 +851,9 @@ Many organisations call these "guilds". The word became popular after Spotify de
 | **Team Topologies type** | Closest to an **enabling** role (helping teams learn) | **Platform** team | A way to govern, not a team |
 | **Failure mode** | Only talk, with no results | Becomes a queue of tickets | Becomes a bottleneck |
 
-NexaCorp's two competing payments guilds showed the first problem again: one had formed around each of the two duplicate payment services. In month 12, you merged them into one **payments community of practice**. Saurabh and an engineer from Mohit's team run its meetings together. This last detail matters. It tells people that the merge is not one team taking over the other.
+NexaCorp's two competing payments guilds showed the first problem again: one had formed around each of the two duplicate payment services. In month 12, you merged them into one **payments community of practice**. Saurabh and an engineer from Mohit's team run its meetings together.
+
+This last detail matters. It tells people that the merge is not one team taking over the other.
 
 > **Aha!** Communities of practice spread standards better than orders do. A standard from colleagues feels like **good craft** (doing your work well). A standard from architects feels like **following rules**. The best thing the EA team can do for a community is not to lead it. Give it time, a budget for a meetup every quarter, and a seat at Tier 3 decisions about its subject.
 
@@ -847,7 +891,9 @@ There are three reasons:
 
 **The everyday analogy:** getting a family to recycle. A lecture does not work. It works when you put the recycling bin next to the rubbish bin, label it and thank the person who empties it. Where the analogy does not fit: a family can see the bins, but 22 teams cannot see each other. So you have to show good behaviour on purpose.
 
-The tiered governance, the advice process, the writing culture and the merged community of practice all change **how people behave**. You cannot install them like software. The daily page on [introducing change to a team](#daily-introduce-change-team) uses [ADKAR](#daily-introduce-change-team/h-the-adkar-model). This is Prosci's model of how one person changes: Awareness, Desire, Knowledge, Ability, Reinforcement. In a large company, the model is the same, but each step has to work across 22 teams that you do not manage:
+The tiered governance, the advice process, the writing culture and the merged community of practice all change **how people behave**. You cannot install them like software. The daily page on [introducing change to a team](#daily-introduce-change-team) uses [ADKAR](#daily-introduce-change-team/h-the-adkar-model).
+
+This is Prosci's model of how one person changes: Awareness, Desire, Knowledge, Ability, Reinforcement. In a large company, the model is the same, but each step has to work across 22 teams that you do not manage:
 
 | ADKAR step | The question each engineer asks | What you did at NexaCorp |
 |---|---|---|
@@ -1271,7 +1317,11 @@ Two rules for an architect who uses DORA metrics:
 
 ### EA repository tools
 
-EA repository tools (catalogues of systems and owners) such as SAP LeanIX and Ardoq can help too. They mostly help by showing ownership: which team owns which application and capability, and which decisions apply to it. Their exact features differ by product and edition, so check the current docs. The benefit for influence is real but indirect. When anyone can see who owns what, fewer disagreements need an architect to settle them. See [Chapter 2](#ea-capabilities) for the capability map that these tools hold.
+EA repository tools (catalogues of systems and owners) such as SAP LeanIX and Ardoq can help too. They mostly help by showing ownership: which team owns which application and capability, and which decisions apply to it.
+
+Their exact features differ by product and edition, so check the current docs. The benefit for influence is real but indirect. When anyone can see who owns what, fewer disagreements need an architect to settle them.
+
+See [Chapter 2](#ea-capabilities) for the capability map that these tools hold.
 
 ## War stories
 
@@ -1316,15 +1366,23 @@ Checklist items that come up again and again become pipeline and Azure Policy gu
 
 **Q: How do you mentor a senior engineer who is technically brilliant but harms the team with blunt reviews?**
 
-A: First, I give clear feedback in private, using situation, behaviour and impact. I ask what they want their reviews to achieve. Usually the goal is good and the method works against it. Then I give them a clear method to use instead, such as Conventional Comments. After that, I give them challenging tasks that can only succeed through other people. Examples: an RFC that other teams must accept, or running a community of practice together with someone. I measure success by whether the people they review grow, not only by whether the code is right.
+A: First, I give clear feedback in private, using situation, behaviour and impact. I ask what they want their reviews to achieve. Usually the goal is good and the method works against it.
+
+Then I give them a clear method to use instead, such as Conventional Comments. After that, I give them challenging tasks that can only succeed through other people. Examples: an RFC that other teams must accept, or running a community of practice together with someone.
+
+I measure success by whether the people they review grow, not only by whether the code is right.
 
 **Q: How do you measure your impact as an enterprise architect when you don't ship features or manage anyone?**
 
-A: By results in the organisation: decision time by tier, DORA trends in the areas I worked on, incidents, use of the paved road and, most of all, the number of engineers who lead important decisions without me. Every quarter, I also ask the VPs if architecture is helping them go faster. I do not count documents or meetings, and I report team results in the teams' names.
+A: By results in the organisation: decision time by tier, DORA trends in the areas I worked on, incidents, use of the paved road and, most of all, the number of engineers who lead important decisions without me.
+
+Every quarter, I also ask the VPs if architecture is helping them go faster. I do not count documents or meetings, and I report team results in the teams' names.
 
 **Q: What's the difference between disagree-and-commit and simply following orders?**
 
-A: Four conditions: the disagreement was really heard; the decider and their reasons are clear; there is a review trigger that gives a proper way to raise it again; and people can see the commitment, with no "management made us do it". Without these, people only give in. They agree in public and resist in private. There is more in the [Tier 2 interview bank](#ea-interview-tier2).
+A: Four conditions: the disagreement was really heard; the decider and their reasons are clear; there is a review trigger that gives a proper way to raise it again; and people can see the commitment, with no "management made us do it".
+
+Without these, people only give in. They agree in public and resist in private. There is more in the [Tier 2 interview bank](#ea-interview-tier2).
 
 ## Check your understanding
 

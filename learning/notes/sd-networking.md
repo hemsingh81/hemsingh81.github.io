@@ -578,7 +578,9 @@ The fix is `IHttpClientFactory`, or one long-lived `HttpClient` with a connectio
 
 > **Watch out!** A connection that is pooled **forever** never looks up DNS again. If a service you call moves to a new IP (as Sid's VM did), the old connections still go to the old place. Set `PooledConnectionLifetime` (code below), so connections are replaced every few minutes.
 
-**Worked example: how `new HttpClient()` for each call breaks the feed service.** Say the feed service calls payments 500 times a second and creates a new client each time. Each closed connection stays in the TIME_WAIT state (a waiting period after closing). This happens on the side that closed it. On Linux it lasts 60 seconds. Windows uses a different default, so check your operating system:
+**Worked example: how `new HttpClient()` for each call breaks the feed service.** Say the feed service calls payments 500 times a second and creates a new client each time. Each closed connection stays in the TIME_WAIT state (a waiting period after closing).
+
+This happens on the side that closed it. On Linux it lasts 60 seconds. Windows uses a different default, so check your operating system:
 
 ```text
 500 new connections/s x 60 s in TIME_WAIT

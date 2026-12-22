@@ -154,11 +154,15 @@ The arrows go both ways on purpose. If an enterprise architect never hears back 
 
 **Interviewer / CTO follow-up:** *If you're the enterprise architect, should you still write code?*
 
-**Answer:** Not on work that others wait for. But I must stay close enough to the code to be believed. At NexaCorp I would pair with teams on spikes (short experiments), read pull requests on the paved road (the ready-made, supported way), and sometimes build a prototype (quick trial version) for a disputed decision. The test is simple: can I still tell when a design is not realistic? If not, I have lost the right to influence it.
+**Answer:** Not on work that others wait for. But I must stay close enough to the code to be believed. At NexaCorp I would pair with teams on spikes (short experiments), read pull requests on the paved road (the ready-made, supported way), and sometimes build a prototype (quick trial version) for a disputed decision.
+
+The test is simple: can I still tell when a design is not realistic? If not, I have lost the right to influence it.
 
 **Interviewer / CTO follow-up:** *Sushant asks why he needs an EA at all when he has good solution architects.*
 
-**Answer:** Because nobody is paid to look *across* their solutions. The two payment services, 30 databases and five front-end frameworks each made sense locally. Together they became a mess. An enterprise architect turns these shared costs (paying twice, harder hiring, more security risk) into decisions that people can see and own. If I cannot name the shared cost I will reduce in my first six months, you are right to challenge me.
+**Answer:** Because nobody is paid to look *across* their solutions. The two payment services, 30 databases and five front-end frameworks each made sense locally. Together they became a mess.
+
+An enterprise architect turns these shared costs (paying twice, harder hiring, more security risk) into decisions that people can see and own. If I cannot name the shared cost I will reduce in my first six months, you are right to challenge me.
 
 ---
 
@@ -308,7 +312,9 @@ In an interview, show that you can run it **at the right size**. For the payment
 
 **Interviewer / CTO follow-up:** *Where does agile delivery fit into the ADM?*
 
-**Answer:** Mostly in Phase G and below. The ADM sets the goal, the guardrails and the waves of migration (moving). Teams deliver inside these in their own agile rhythm. Architecture runs beside them as a lighter loop. What each wave teaches goes into Phase H, which may start a new small cycle. At NexaCorp, the architecture "sprint" was every quarter, in step with planning, while teams released every day.
+**Answer:** Mostly in Phase G and below. The ADM sets the goal, the guardrails and the waves of migration (moving). Teams deliver inside these in their own agile rhythm.
+
+Architecture runs beside them as a lighter loop. What each wave teaches goes into Phase H, which may start a new small cycle. At NexaCorp, the architecture "sprint" was every quarter, in step with planning, while teams released every day.
 
 **Interviewer / CTO follow-up:** *Which phase would you never skip, even for a small change?*
 
@@ -343,7 +349,9 @@ erDiagram
   DATA_OBJECT }o--|| DATA_OWNER : "owned by"
 ```
 
-That diagram is a simple **EA metamodel** (a model of how things connect). It lets you answer senior leaders' questions. "Which capability does this £30K a month (illustrative) of spend support?" To answer, you need the chain from technology to application to capability. If one link is missing, there is no answer. That was exactly NexaCorp's situation in month 1.
+That diagram is a simple **EA metamodel** (a model of how things connect). It lets you answer senior leaders' questions. "Which capability does this £30K a month (illustrative) of spend support?" To answer, you need the chain from technology to application to capability.
+
+If one link is missing, there is no answer. That was exactly NexaCorp's situation in month 1.
 
 **What great candidates add:**
 - Most organisations are strong in one area (usually technology) and weak in business and data. Say where you would start, and why. That shows judgement.
@@ -428,11 +436,15 @@ Keep NexaCorp's list to **seven to ten** principles. With more, nobody remembers
 
 **Interviewer / CTO follow-up:** *Two of your principles conflict on a real decision. What happens?*
 
-**Answer:** The conflict is the useful part. I write it up as an ADR: which principles clash, the options, and which I chose and why. If the same conflict keeps coming back, I change the principles to say which one comes first. For example, at NexaCorp "security and compliance principles win over team autonomy (freedom) for anything inside PCI scope".
+**Answer:** The conflict is the useful part. I write it up as an ADR: which principles clash, the options, and which I chose and why. If the same conflict keeps coming back, I change the principles to say which one comes first.
+
+For example, at NexaCorp "security and compliance principles win over team autonomy (freedom) for anything inside PCI scope".
 
 **Interviewer / CTO follow-up:** *Gayatri says principles slow her teams down. How do you respond?*
 
-**Answer:** I ask her which principle, and for which decision. Usually the problem is not the principle. It is how it is enforced (a meeting, a form, a wait). My fix is to make the correct way the fastest way: a template, a policy that fails early in the pipeline (automatic build and release steps), and an owner who answers within a day. If a principle still slows her down and gives no benefit, I delete it.
+**Answer:** I ask her which principle, and for which decision. Usually the problem is not the principle. It is how it is enforced (a meeting, a form, a wait).
+
+My fix is to make the correct way the fastest way: a template, a policy that fails early in the pipeline (automatic build and release steps), and an owner who answers within a day. If a principle still slows her down and gives no benefit, I delete it.
 
 ---
 
@@ -543,7 +555,9 @@ flowchart TB
   P2 --> A3
 ```
 
-Look at the diagram as Anirudh would: one capability, served by **two** applications for the same process step. This picture answers "why do we have two payment services?" faster than any architecture document. A list of applications does not show this duplication. A process map does not show it either. You need the capability layer to connect them.
+Look at the diagram as Anirudh would: one capability, served by **two** applications for the same process step. This picture answers "why do we have two payment services?" faster than any architecture document. A list of applications does not show this duplication.
+
+A process map does not show it either. You need the capability layer to connect them.
 
 Why capabilities are the right base:
 
@@ -565,11 +579,15 @@ Why capabilities are the right base:
 
 **Interviewer / CTO follow-up:** *How is a capability different from a "business service" or a "product"?*
 
-**Answer:** A product is something you sell ("SME combined insurance", for small and medium businesses). A business service is something offered to a customer or another unit, often with a contract. A capability is the *ability* under both. "SME combined insurance" uses capabilities such as Underwriting (judging the risk), Premium collection and Claims handling. Products come and go. Capabilities stay.
+**Answer:** A product is something you sell ("SME combined insurance", for small and medium businesses). A business service is something offered to a customer or another unit, often with a contract. A capability is the *ability* under both.
+
+"SME combined insurance" uses capabilities such as Underwriting (judging the risk), Premium collection and Claims handling. Products come and go. Capabilities stay.
 
 **Interviewer / CTO follow-up:** *Nitin asks why he should care, since his team "just builds services".*
 
-**Answer:** Because the capability map makes his team's work visible, so it can get money. Suppose his payment service is the **strategic** (chosen long-term) way to do "Collect premium". Then it gets investment, and the other service is moved onto it. If nobody can see which capability it serves, it is only one more line in a £400K bill.
+**Answer:** Because the capability map makes his team's work visible, so it can get money. Suppose his payment service is the **strategic** (chosen long-term) way to do "Collect premium". Then it gets investment, and the other service is moved onto it.
+
+If nobody can see which capability it serves, it is only one more line in a £400K bill.
 
 ---
 
@@ -577,7 +595,9 @@ Why capabilities are the right base:
 
 > **The idea:** Start wide and go deeper only where a decision needs it. Build it with business people, not for them.
 
-**Short answer:** Start from the top. Take **8–12 level-1 capabilities** from the business model. Break each into **level 2**, and into **level 3** only where you need to make decisions. Build it in workshops with business and product leaders, not alone. Check it by linking real applications, teams and spend to it. Aim for a usable first version in about four weeks, then improve it.
+**Short answer:** Start from the top. Take **8–12 level-1 capabilities** from the business model. Break each into **level 2**, and into **level 3** only where you need to make decisions.
+
+Build it in workshops with business and product leaders, not alone. Check it by linking real applications, teams and spend to it. Aim for a usable first version in about four weeks, then improve it.
 
 **Full answer:**
 
@@ -733,7 +753,9 @@ Read the chart in the order a senior leader would:
 
 > **The idea:** A map shows what the business can do. A stream shows the order in which that work reaches a customer.
 
-**Short answer:** A **value stream** is the chain of stages, from start to end, that gives value to a customer or stakeholder, such as "Quote to cash" or "Claim to settlement". A capability map shows *what* the business can do, as a stable structure. A value stream shows *how value moves* across those capabilities, in order. Use them together: the value stream shows where things are slow, and the capability map shows which ability is weak.
+**Short answer:** A **value stream** is the chain of stages, from start to end, that gives value to a customer or stakeholder, such as "Quote to cash" or "Claim to settlement". A capability map shows *what* the business can do, as a stable structure.
+
+A value stream shows *how value moves* across those capabilities, in order. Use them together: the value stream shows where things are slow, and the capability map shows which ability is weak.
 
 **Full answer:**
 
@@ -777,7 +799,9 @@ This one row turns a vague architecture problem into a business case. Two paymen
 
 **Interviewer / CTO follow-up:** *Is a value stream the same as a value stream map from lean manufacturing?*
 
-**Answer:** Related, but not the same. Lean **value stream mapping** looks at one flow in detail, with work times, waiting times and waste. Business architecture **value streams** are higher-level, stable stages that you use to plan. In practice, I use the high-level stream to find the problem stage (Pay). Then I make a lean-style map of that stage to find the waste.
+**Answer:** Related, but not the same. Lean **value stream mapping** looks at one flow in detail, with work times, waiting times and waste. Business architecture **value streams** are higher-level, stable stages that you use to plan.
+
+In practice, I use the high-level stream to find the problem stage (Pay). Then I make a lean-style map of that stage to find the waste.
 
 **Interviewer / CTO follow-up:** *How many value streams should NexaCorp model?*
 
@@ -789,7 +813,9 @@ This one row turns a vague architecture problem into a business case. Two paymen
 
 > **The idea:** Systems tend to look like the teams that build them. So you can shape the teams to get the design you want.
 
-**Short answer:** **Conway's law** (Melvin Conway, 1968) says that a system's design tends to copy the way the organisation that builds it communicates. **Team Topologies** (by Skelton and Pais) turns this into a design tool: choose the shape of teams on purpose, so that you get the architecture you want. This is called the **inverse Conway manoeuvre** (using the law the other way round). It defines four team types (stream-aligned, enabling, complicated-subsystem, platform) and three interaction modes (ways teams work together: collaboration, X-as-a-Service, facilitating).
+**Short answer:** **Conway's law** (Melvin Conway, 1968) says that a system's design tends to copy the way the organisation that builds it communicates. **Team Topologies** (by Skelton and Pais) turns this into a design tool: choose the shape of teams on purpose, so that you get the architecture you want.
+
+This is called the **inverse Conway manoeuvre** (using the law the other way round). It defines four team types (stream-aligned, enabling, complicated-subsystem, platform) and three interaction modes (ways teams work together: collaboration, X-as-a-Service, facilitating).
 
 **Full answer:**
 
@@ -820,7 +846,9 @@ flowchart TB
   CS -->|"Collaboration, time-boxed"| PL
 ```
 
-The inverse Conway move at NexaCorp: I would suggest **one** payments team (complicated-subsystem, owning the single payment capability). It offers payments **as a service** to the stream teams. Move Nitin's and Mohit's payment work into it. The merge of the systems follows the change of teams. If you only merged the code, the two teams would slowly move apart again.
+The inverse Conway move at NexaCorp: I would suggest **one** payments team (complicated-subsystem, owning the single payment capability). It offers payments **as a service** to the stream teams. Move Nitin's and Mohit's payment work into it.
+
+The merge of the systems follows the change of teams. If you only merged the code, the two teams would slowly move apart again.
 
 **What great candidates add:**
 - **Cognitive load** (how much a team must keep in mind) is the key idea in Team Topologies. If a team owns too much, quality and speed fall. Fourteen services across two teams was too much for both.
@@ -846,11 +874,15 @@ Team changes fail because of people, not diagrams. See [Chapter 10](#ea-leading-
 
 **Interviewer / CTO follow-up:** *Where do architects sit in Team Topologies?*
 
-**Answer:** Mostly in an **enabling** role: they help teams make good decisions and then step back. Some architects join a stream team or complicated-subsystem team for a while during a big change. They should not be a separate approval layer that every team must wait for. That would be a fifth team type, and the book does not recommend it.
+**Answer:** Mostly in an **enabling** role: they help teams make good decisions and then step back. Some architects join a stream team or complicated-subsystem team for a while during a big change. They should not be a separate approval layer that every team must wait for.
+
+That would be a fifth team type, and the book does not recommend it.
 
 **Interviewer / CTO follow-up:** *How would you measure whether the new team shape is working?*
 
-**Answer:** I use flow measures for the affected teams: the DORA metrics (deployment frequency, change lead time, change fail rate, failed-deployment recovery time). I also count how many dependencies on other teams block a typical change. The shape is right if the payments team's lead time falls and stream teams stop waiting for it. I check every quarter and adjust.
+**Answer:** I use flow measures for the affected teams: the DORA metrics (deployment frequency, change lead time, change fail rate, failed-deployment recovery time). I also count how many dependencies on other teams block a typical change.
+
+The shape is right if the payments team's lead time falls and stream teams stop waiting for it. I check every quarter and adjust.
 
 ---
 
@@ -864,7 +896,9 @@ Team changes fail because of people, not diagrams. See [Chapter 10](#ea-leading-
 
 **Full answer:**
 
-In month 2 at NexaCorp, a new employee opened the Cosmos DB vs Azure SQL debate again, for the third time. Nobody remembered why the team had chosen Azure SQL, because the decision was made in a Teams chat that had moved out of sight. Senior engineers spent two days arguing it again. An ADR would have ended the talk in five minutes.
+In month 2 at NexaCorp, a new employee opened the Cosmos DB vs Azure SQL debate again, for the third time. Nobody remembered why the team had chosen Azure SQL, because the decision was made in a Teams chat that had moved out of sight.
+
+Senior engineers spent two days arguing it again. An ADR would have ended the talk in five minutes.
 
 This is that ADR, written properly:
 
@@ -971,7 +1005,9 @@ The rules I would set at NexaCorp:
 | **Deprecated** | No longer applies (the system was switched off) | Add a note that says why |
 | **Superseded** | Replaced by ADR-nnn | Add "Superseded by ADR-nnn" |
 
-A NexaCorp example. In year 2, NexaCorp grows into a second EU region and needs active-active writes (both regions accept writes) for payments. ADR-014 (Azure SQL, writes in one region) had a "revisit if" condition for exactly this. The team writes **ADR-041 · Multi-region payments ledger**, which replaces ADR-014. ADR-014 gets one new line, "Superseded by ADR-041", and keeps all its first text. A new employee who reads both sees the whole story: why Azure SQL was right then, and why that changed.
+A NexaCorp example. In year 2, NexaCorp grows into a second EU region and needs active-active writes (both regions accept writes) for payments. ADR-014 (Azure SQL, writes in one region) had a "revisit if" condition for exactly this.
+
+The team writes **ADR-041 · Multi-region payments ledger**, which replaces ADR-014. ADR-014 gets one new line, "Superseded by ADR-041", and keeps all its first text. A new employee who reads both sees the whole story: why Azure SQL was right then, and why that changed.
 
 > 🔗 **Deep dive:** the choices about data in several regions that would lead to an ADR like ADR-041 are in [System Design · Ch 11 · Choosing a multi-region data shape](#sd-multi-region/h-choosing-a-multi-region-data-shape).
 
@@ -987,11 +1023,15 @@ A NexaCorp example. In year 2, NexaCorp grows into a second EU region and needs 
 
 **Interviewer / CTO follow-up:** *How long should an ADR stay in "Proposed"?*
 
-**Answer:** Set a normal time for a decision, for example **five working days**, written into the process. If nobody objects with a reason in that time, the owner can accept it. Big ADRs that cut across many teams may go to the review meeting, but with the same clock. Reviews with no end were part of NexaCorp's 9-week queue.
+**Answer:** Set a normal time for a decision, for example **five working days**, written into the process. If nobody objects with a reason in that time, the owner can accept it. Big ADRs that cut across many teams may go to the review meeting, but with the same clock.
+
+Reviews with no end were part of NexaCorp's 9-week queue.
 
 **Interviewer / CTO follow-up:** *A team ignores an accepted ADR. What now?*
 
-**Answer:** First find out why. Often the situation in the ADR has changed and nobody wrote the new ADR. Then help them write it. If they just ignored it, ask if the decision should be enforced automatically (a policy or a pipeline check). If it cannot be automatic, the next step is a talk with their engineering manager, not blame in public.
+**Answer:** First find out why. Often the situation in the ADR has changed and nobody wrote the new ADR. Then help them write it.
+
+If they just ignored it, ask if the decision should be enforced automatically (a policy or a pipeline check). If it cannot be automatic, the next step is a talk with their engineering manager, not blame in public.
 
 ---
 
@@ -999,7 +1039,9 @@ A NexaCorp example. In year 2, NexaCorp grows into a second EU region and needs 
 
 > **The idea:** One asks for opinions before a choice. The other records the choice after it is made.
 
-**Short answer:** An **RFC** (request for comments) is a *proposal* that asks for input before a decision. It is usually longer and explores ideas. An **ADR** is the short *record* of the decision after it is made. A big change often starts as an RFC and ends as one or more ADRs. Small decisions skip the RFC and go straight to an ADR.
+**Short answer:** An **RFC** (request for comments) is a *proposal* that asks for input before a decision. It is usually longer and explores ideas. An **ADR** is the short *record* of the decision after it is made.
+
+A big change often starts as an RFC and ends as one or more ADRs. Small decisions skip the RFC and go straight to an ADR.
 
 **Full answer:**
 
@@ -1042,11 +1084,15 @@ Why I would introduce RFCs at NexaCorp: the payment merge affected four teams, f
 
 **Interviewer / CTO follow-up:** *Gayatri says RFCs slow everything down. Is she right?*
 
-**Answer:** She is right if RFCs are required for small things, or if they have no deadline. Fix both. Use RFCs only for changes that affect three or more teams or touch a shared capability, with 10 working days for comments and a named decider. Then show her that the payment RFC took three weeks, while the earlier "informal" debate on the same subject had run for six months.
+**Answer:** She is right if RFCs are required for small things, or if they have no deadline. Fix both. Use RFCs only for changes that affect three or more teams or touch a shared capability, with 10 working days for comments and a named decider.
+
+Then show her that the payment RFC took three weeks, while the earlier "informal" debate on the same subject had run for six months.
 
 **Interviewer / CTO follow-up:** *What if an RFC gets no comments at all?*
 
-**Answer:** Silence usually means that people did not see it, or did not think it affected them. It does not mean that they agree. Name the people whose systems are affected, ask each one a direct question, and mention it in that team's stand-up (short daily meeting). If it really causes no disagreement, it probably needed only an ADR.
+**Answer:** Silence usually means that people did not see it, or did not think it affected them. It does not mean that they agree. Name the people whose systems are affected, ask each one a direct question, and mention it in that team's stand-up (short daily meeting).
+
+If it really causes no disagreement, it probably needed only an ADR.
 
 ---
 
@@ -1132,11 +1178,15 @@ journey
 
 **Interviewer / CTO follow-up:** *Gayatri calls the ARB a bottleneck in an exec meeting. How do you respond in the room?*
 
-**Answer:** With data, and without defending myself. "Last quarter the forum reviewed 23 items. The median reply time was 4 days, and 19 were approved the first time. Which item slowed you down? Let's look at it together after this meeting." If there is a real problem, fix it in public. If her teams are avoiding reviews that they should have, that is a separate, private talk. See [Chapter 10](#ea-leading-influence).
+**Answer:** With data, and without defending myself. "Last quarter the forum reviewed 23 items. The median reply time was 4 days, and 19 were approved the first time. Which item slowed you down? Let's look at it together after this meeting." If there is a real problem, fix it in public.
+
+If her teams are avoiding reviews that they should have, that is a separate, private talk. See [Chapter 10](#ea-leading-influence).
 
 **Interviewer / CTO follow-up:** *Should the ARB have veto power?*
 
-**Answer:** (A veto is the power to say no and stop something.) Only for a very short list: PCI and personal data risk, and building a second copy of a shared capability. Even then, a veto should be rare and go up to Sushant within a week. For everything else, the forum advises and the team that owns the work decides. A forum that vetoes often has failed to shape decisions earlier.
+**Answer:** (A veto is the power to say no and stop something.) Only for a very short list: PCI and personal data risk, and building a second copy of a shared capability. Even then, a veto should be rare and go up to Sushant within a week.
+
+For everything else, the forum advises and the team that owns the work decides. A forum that vetoes often has failed to shape decisions earlier.
 
 **Interviewer / CTO follow-up:** *How do you know when to shut the ARB down?*
 
@@ -1231,7 +1281,9 @@ The federated design I would suggest:
 
 **Interviewer / CTO follow-up:** *What if your domain architects are too junior?*
 
-**Answer:** Then the enterprise architects act as domain architects for a while, and I invest in growing them: work on decisions together, let them take turns in the review forum, and mentor them openly. Saurabh's path from senior engineer to domain architect is exactly this. If I cannot yet staff a federated model, it is a goal, not how we work today.
+**Answer:** Then the enterprise architects act as domain architects for a while, and I invest in growing them: work on decisions together, let them take turns in the review forum, and mentor them openly. Saurabh's path from senior engineer to domain architect is exactly this.
+
+If I cannot yet staff a federated model, it is a goal, not how we work today.
 
 ---
 
@@ -1239,7 +1291,9 @@ The federated design I would suggest:
 
 > **The idea:** One makes you stop and wait for a person. The other lets you keep moving inside safe limits.
 
-**Short answer:** A **gate** stops work until someone approves it (a review meeting, an approval form). A **guardrail** lets work continue but keeps it within safe limits automatically (a policy that blocks public storage, a pipeline check, a default template). Guardrails work for any number of teams. Gates do not. Use gates only for rare, high-risk decisions that cannot be undone.
+**Short answer:** A **gate** stops work until someone approves it (a review meeting, an approval form). A **guardrail** lets work continue but keeps it within safe limits automatically (a policy that blocks public storage, a pipeline check, a default template).
+
+Guardrails work for any number of teams. Gates do not. Use gates only for rare, high-risk decisions that cannot be undone.
 
 **Full answer:**
 
@@ -1294,11 +1348,15 @@ flowchart TB
 
 **Interviewer / CTO follow-up:** *A deny policy breaks a team's release on a Friday. Who's at fault?*
 
-**Answer:** The way it was introduced, which means me. A deny policy that surprises a team was introduced badly: no audit period, no warning, or no clear message on how to fix it. I give an exemption with an end date so the release can go. Then I fix the process: announce policy changes early and run them in audit mode for at least two sprints.
+**Answer:** The way it was introduced, which means me. A deny policy that surprises a team was introduced badly: no audit period, no warning, or no clear message on how to fix it. I give an exemption with an end date so the release can go.
+
+Then I fix the process: announce policy changes early and run them in audit mode for at least two sprints.
 
 **Interviewer / CTO follow-up:** *Jagdish wants a human sign-off for every PCI-scope change. Gate or guardrail?*
 
-**Answer:** Both, in layers. Guardrails for the rules that can be automatic (network separation, encryption, logging, approved images). A light, fast human gate for changes that change the **scope** of the cardholder data environment (the systems that touch card data). Those are rare, high-risk and hard to automate. So Jagdish signs off a few decisions a quarter instead of every release.
+**Answer:** Both, in layers. Guardrails for the rules that can be automatic (network separation, encryption, logging, approved images). A light, fast human gate for changes that change the **scope** of the cardholder data environment (the systems that touch card data).
+
+Those are rare, high-risk and hard to automate. So Jagdish signs off a few decisions a quarter instead of every release.
 
 ---
 
@@ -1306,7 +1364,9 @@ flowchart TB
 
 > **The idea:** A quality you care about should be checked with facts. An automatic check tells you when it slips.
 
-**Short answer:** A **fitness function** is a fact-based check, automatic if possible, that a system still has a quality you care about. Examples: "no service calls the payments database directly", "p95 checkout latency under 400 ms" (95 of 100 checkouts are faster), "no new dependency on LedgerOne". The idea comes from the book *Building Evolutionary Architectures* (Ford, Parsons and Kua). Measure architecture health with a few fitness functions plus delivery measures such as DORA.
+**Short answer:** A **fitness function** is a fact-based check, automatic if possible, that a system still has a quality you care about. Examples: "no service calls the payments database directly", "p95 checkout latency under 400 ms" (95 of 100 checkouts are faster), "no new dependency on LedgerOne".
+
+The idea comes from the book *Building Evolutionary Architectures* (Ford, Parsons and Kua). Measure architecture health with a few fitness functions plus delivery measures such as DORA.
 
 **Full answer:**
 
@@ -1348,7 +1408,9 @@ flowchart TB
   runtime --> SC
 ```
 
-Keep it to **ten measures or fewer**, each with a trend arrow and an owner. DORA's research (dora.dev, and the book *Accelerate* by Forsgren, Humble and Kim) links these delivery measures to how well organisations perform. This gives you a believable way to connect architecture to results. Recent DORA reports also discuss a rework-rate measure. Check the current report before you quote it.
+Keep it to **ten measures or fewer**, each with a trend arrow and an owner. DORA's research (dora.dev, and the book *Accelerate* by Forsgren, Humble and Kim) links these delivery measures to how well organisations perform.
+
+This gives you a believable way to connect architecture to results. Recent DORA reports also discuss a rework-rate measure. Check the current report before you quote it.
 
 **What great candidates add:**
 - Fitness functions can be **atomic** (one check) or **holistic** (a whole-system test such as a load test). They can be **triggered** (run in CI) or **continuous** (running in production).
@@ -1366,7 +1428,9 @@ Keep it to **ten measures or fewer**, each with a trend arrow and an owner. DORA
 
 **Interviewer / CTO follow-up:** *A fitness function has been red for six weeks and nobody cares. What does that tell you?*
 
-**Answer:** Either it measures something that does not matter, or nobody who owns it has time to fix it. I ask the owning team. If it does not matter, I delete it and replace the ADR behind it. If it does matter, the fix goes into next quarter's plan with a named owner. A check that is always red teaches everyone to ignore checks.
+**Answer:** Either it measures something that does not matter, or nobody who owns it has time to fix it. I ask the owning team. If it does not matter, I delete it and replace the ADR behind it.
+
+If it does matter, the fix goes into next quarter's plan with a named owner. A check that is always red teaches everyone to ignore checks.
 
 **Interviewer / CTO follow-up:** *How would you report architecture health to the board, which doesn't care about coupling?*
 

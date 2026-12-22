@@ -119,7 +119,9 @@ Lavanya looks doubtful. "And what is that place called?"
 
 Vaibhav reads the three lines twice. Then he takes a photo of the whiteboard. "Those are our architecture principles (basic design rules)," he says. "Make sure I follow the first one."
 
-The whole track follows from that whiteboard photo. Over the next four years, NexusCommerce grows. It starts with a few engineers. It ends with several domain teams (one team per business area) in three regions. Every chapter starts when one of the three lines is tested. It ends with a pattern that solves the problem, plus a written note of where that pattern stops.
+The whole track follows from that whiteboard photo. Over the next four years, NexusCommerce grows. It starts with a few engineers.
+
+It ends with several domain teams (one team per business area) in three regions. Every chapter starts when one of the three lines is tested. It ends with a pattern that solves the problem, plus a written note of where that pattern stops.
 
 **The first crisis, and the fix for it, is [Chapter 1](#dp-layered-hexagonal-clean).**
 
@@ -129,7 +131,9 @@ This section describes the business and why its rules are a good way to learn ar
 
 ### What NexusCommerce is
 
-NexusCommerce is a **B2B wholesale commerce platform**. Shops and chains (the **buyers**) order stock from many **suppliers** through one platform. A hardware-store chain might buy paint from one supplier, wood from another, and screws and nails from a third. All of this can be in one order, on credit (pay later), at prices that nobody else gets.
+NexusCommerce is a **B2B wholesale commerce platform**. Shops and chains (the **buyers**) order stock from many **suppliers** through one platform. A hardware-store chain might buy paint from one supplier, wood from another, and screws and nails from a third.
+
+All of this can be in one order, on credit (pay later), at prices that nobody else gets.
 
 Those special prices make wholesale very good for teaching architecture. Business-to-business selling is full of rules:
 
@@ -428,7 +432,9 @@ flowchart LR
 
 ### Stage 4 · A multi-region platform of stamps (year 4)
 
-The platform becomes a set of **deployment stamps**. Each stamp is a complete copy of the app and serves its own group of tenants. Azure Front Door sends each tenant to its stamp. A small control plane (the part that manages the others) knows where each tenant is. It can move a tenant that has grown too big for its stamp.
+The platform becomes a set of **deployment stamps**. Each stamp is a complete copy of the app and serves its own group of tenants. Azure Front Door sends each tenant to its stamp.
+
+A small control plane (the part that manages the others) knows where each tenant is. It can move a tenant that has grown too big for its stamp.
 
 ```mermaid
 flowchart TB
@@ -526,7 +532,9 @@ You will see these boxes in every chapter:
 
 > **Production war story:** A short incident and what it taught.
 
-The NexusCommerce incidents are illustrative (made up to teach). They are the kinds of failures that happen on real systems, told through one company. The Azure services, .NET features and patterns are real. The code targets .NET 10, the current long-term-support release (November 2025). Azure changes fast. So check feature names and limits against Microsoft Learn before you build.
+The NexusCommerce incidents are illustrative (made up to teach). They are the kinds of failures that happen on real systems, told through one company. The Azure services, .NET features and patterns are real.
+
+The code targets .NET 10, the current long-term-support release (November 2025). Azure changes fast. So check feature names and limits against Microsoft Learn before you build.
 
 ## The cross-link map
 

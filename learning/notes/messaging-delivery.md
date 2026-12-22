@@ -53,11 +53,15 @@ These are the three main ideas. Everything in chapters 3 to 11 is built on them.
 
 This incident shows lost orders and a customer who is charged twice.
 
-**Year 2. QuickCart now handles 200,000 orders a day.** After the lunchtime failure in [Chapter 1](#messaging-why), Tarun changed checkout to work asynchronously (without waiting). The API saves the order and puts an `OrderPlaced` message on an Azure Service Bus queue. Worker services (background programs) pick it up. Checkout response times fell from 4 seconds to 180 milliseconds. Everyone celebrated. Naina bought cake.
+**Year 2. QuickCart now handles 200,000 orders a day.** After the lunchtime failure in [Chapter 1](#messaging-why), Tarun changed checkout to work asynchronously (without waiting). The API saves the order and puts an `OrderPlaced` message on an Azure Service Bus queue.
+
+Worker services (background programs) pick it up. Checkout response times fell from 4 seconds to 180 milliseconds. Everyone celebrated. Naina bought cake.
 
 Then came one Tuesday that taught QuickCart all three main ideas in one afternoon.
 
-**12:41.** A network problem in one availability zone (a separate data centre) loses data packets for about 90 seconds. This happens between the worker pods (app copies) and Service Bus. Nothing goes fully down. Connections are unsteady, a few health checks fail, and Kubernetes restarts some pods. On the dashboards it looks like a small glitch. Nobody gets an alert.
+**12:41.** A network problem in one availability zone (a separate data centre) loses data packets for about 90 seconds. This happens between the worker pods (app copies) and Service Bus. Nothing goes fully down.
+
+Connections are unsteady, a few health checks fail, and Kubernetes restarts some pods. On the dashboards it looks like a small glitch. Nobody gets an alert.
 
 **12:43.** Everything looks normal again. Tarun looks at the screen full of green ticks, says "Azure hiccup", and goes back to his sandwich. Nobody writes it down.
 
@@ -74,15 +78,23 @@ foreach (var msg in batch)
     await _warehouse.SendPickListAsync(Deserialize(msg));   // pod killed here...
 ```
 
-`ReceiveAndDelete` tells Service Bus to delete each message **the moment it hands it over**. The pods were restarted in the middle of a batch at 12:42. The messages they held were already gone from the broker. There was no error, no retry and no dead-letter queue. **1,100 orders disappeared** without one log line about a failure.
+`ReceiveAndDelete` tells Service Bus to delete each message **the moment it hands it over**. The pods were restarted in the middle of a batch at 12:42. The messages they held were already gone from the broker.
+
+There was no error, no retry and no dead-letter queue. **1,100 orders disappeared** without one log line about a failure.
 
 **Thursday, 11:02.** Pallavi, the payments lead, forwards an email from a customer called Ishita:
 
 > "I ordered one laptop (QC-20417, €1,249). My bank shows two charges of €1,249 from QuickCart on Tuesday at 12:42. Please explain."
 
-The payments worker used the safer `PeekLock` mode. It received Ishita's `OrderPlaced` and called PayGate to take €1,249. PayGate said yes. Then it tried to tell Service Bus "done" (`CompleteMessageAsync`), and **that call was lost in the network glitch**. The lock expired (ran out). Service Bus reasonably assumed the worker had failed and gave the message to another worker. That worker charged Ishita again.
+The payments worker used the safer `PeekLock` mode. It received Ishita's `OrderPlaced` and called PayGate to take €1,249. PayGate said yes.
 
-**Thursday, 14:30.** A third support ticket, from Manoj. He placed order QC-20488 at 12:41:58 and cancelled it three seconds later, at 12:42:01. He still got the parcel, and was charged. The cancellation and the order went to two different workers. The worker with `OrderPlaced` was briefly stuck because of the glitch. The worker with `OrderCancelled` was free. **The cancel was handled first** ("order QC-20488? never heard of it, ignore"). Then the order was created and shipped.
+Then it tried to tell Service Bus "done" (`CompleteMessageAsync`), and **that call was lost in the network glitch**. The lock expired (ran out). Service Bus reasonably assumed the worker had failed and gave the message to another worker. That worker charged Ishita again.
+
+**Thursday, 14:30.** A third support ticket, from Manoj. He placed order QC-20488 at 12:41:58 and cancelled it three seconds later, at 12:42:01. He still got the parcel, and was charged.
+
+The cancellation and the order went to two different workers. The worker with `OrderPlaced` was briefly stuck because of the glitch. The worker with `OrderCancelled` was free.
+
+**The cancel was handled first** ("order QC-20488? never heard of it, ignore"). Then the order was created and shipped.
 
 **Thursday, 16:00. The emergency meeting.** Naina looks at three incident tickets on the screen.
 
@@ -112,7 +124,9 @@ The broker keeps a message until it is acked. That is how it knows whether to gi
 
 > **Do you ack before the work, or after it?**
 
-**The everyday example:** a restaurant kitchen. An order ticket comes in. The chef can put the ticket on the "done" spike *before* cooking. Then if the chef faints, nobody knows the dish was ordered. Or the chef can do it *after* the dish is served. Then if the chef faints after cooking but before spiking, the next chef sees the ticket and cooks it again.
+**The everyday example:** a restaurant kitchen. An order ticket comes in. The chef can put the ticket on the "done" spike *before* cooking.
+
+Then if the chef faints, nobody knows the dish was ordered. Or the chef can do it *after* the dish is served. Then if the chef faints after cooking but before spiking, the next chef sees the ticket and cooks it again.
 
 There is no third choice. You pick which failure you prefer. Where the example does not fit: a second plate of pasta is a small problem. A second €1,249 charge means a refund, a complaint and questions from a regulator. So choose by what a repeat would cost you.
 
@@ -153,7 +167,9 @@ sequenceDiagram
 
 **The everyday example:** a leaflet pushed through a letter box. Once it drops in, the delivery person moves on. If the dog eats it, nobody will ever know. For a pizza menu that is fine. You would never send a court order that way.
 
-**A proper at-most-once flow at QuickCart.** The product pages send a "price changed for SKU LAP-15" (SKU: product code) hint to every web pod, so they drop the saved old price. Say there are 10,000 hints an hour (illustrative) and pods lose 1 in 10,000 during restarts. A lost hint costs one old price for at most 60 seconds, because the saved value expires anyway. The loss is measured, limited and harmless. That is what allows a flow to ack first.
+**A proper at-most-once flow at QuickCart.** The product pages send a "price changed for SKU LAP-15" (SKU: product code) hint to every web pod, so they drop the saved old price. Say there are 10,000 hints an hour (illustrative) and pods lose 1 in 10,000 during restarts.
+
+A lost hint costs one old price for at most 60 seconds, because the saved value expires anyway. The loss is measured, limited and harmless. That is what allows a flow to ack first.
 
 > **Boundary check:** at-most-once is only safe when **something else** repairs the loss. Examples are a TTL (expiry time), the next regular update, or a job that compares records. If nothing would ever notice or repair a lost message, you have not chosen at-most-once. You have chosen "wrong without knowing it".
 
@@ -212,7 +228,11 @@ Duplicates come from more than crashes:
 | Offsets expired or reset | A Kafka group that did nothing over a holiday starts again from the beginning |
 | Manual replay | Someone sent the dead-letter queue messages again |
 
-**The everyday example:** a courier delivers a parcel that needs a signature. The signature does not reach the depot's system. So the depot thinks the parcel never arrived and sends another van tomorrow. You get two identical boxes. It is annoying, but nothing was lost. Where the example does not fit: the second van comes **after** the first. A broker can deliver again **while the first worker is still working**, because an expired lock does not stop the first worker. So your duplicates can run at the same time.
+**The everyday example:** a courier delivers a parcel that needs a signature. The signature does not reach the depot's system. So the depot thinks the parcel never arrived and sends another van tomorrow.
+
+You get two identical boxes. It is annoying, but nothing was lost. Where the example does not fit: the second van comes **after** the first.
+
+A broker can deliver again **while the first worker is still working**, because an expired lock does not stop the first worker. So your duplicates can run at the same time.
 
 > **Boundary check:** at-least-once promises that the message reaches **a** consumer at least once, while the broker keeps it. It does not promise that your handler **succeeds**, runs only once, or runs in order. The broker stops after `MaxDeliveryCount` (Service Bus) or a delivery limit (RabbitMQ quorum queues) and dead-letters the message. So "at least once" really means "at least once, at most N times, then a person".
 
@@ -235,7 +255,9 @@ Duplicates come from more than crashes:
 
 **Where exactly-once is real.** Kafka's transactional producer gives exactly-once **inside Kafka**. It reads from an input topic, writes to an output topic and saves the input offset together. Either all of them happen or none. This is a real, well-built guarantee. It is ideal for processing that goes from Kafka to Kafka.
 
-**Where it is not real.** It is not real across Kafka *and* your database, Service Bus *and* PayGate, or RabbitMQ *and* an email provider. Two separate systems cannot commit together without a distributed transaction protocol (a method for one transaction across systems). Nobody runs that across a broker and a payment API (Chapter 3 explains why).
+**Where it is not real.** It is not real across Kafka *and* your database, Service Bus *and* PayGate, or RabbitMQ *and* an email provider. Two separate systems cannot commit together without a distributed transaction protocol (a method for one transaction across systems).
+
+Nobody runs that across a broker and a payment API (Chapter 3 explains why).
 
 So this is the honest formula. Say it in interviews and design reviews:
 
@@ -263,7 +285,9 @@ The broker may give you the same message five times. Your consumer checks a key,
 
 **In plain English:** nobody can stop a message arriving twice. You can stop the **effect** happening twice. Exactly-once describes the result. The consumer has to earn it. It is not a switch on the broker.
 
-**The everyday example:** someone gives a bank clerk the same cheque twice. The clerk cannot stop you coming to the counter again. But the first time, the clerk marks the cheque number in the record book as "PAID". The second time, the clerk looks it up, sees the mark and hands it back. The mark is the inbox row. The cheque number is the message ID.
+**The everyday example:** someone gives a bank clerk the same cheque twice. The clerk cannot stop you coming to the counter again. But the first time, the clerk marks the cheque number in the record book as "PAID".
+
+The second time, the clerk looks it up, sees the mark and hands it back. The mark is the inbox row. The cheque number is the message ID.
 
 > **Boundary check:** Kafka's transactional exactly-once covers records and offsets **inside Kafka**, and only for consumers that read with `isolation.level=read_committed`. Anything your processing step does outside Kafka, such as an email, a PayGate call or a database write, is not part of the transaction. It can still happen twice when a transaction is cancelled (aborted) and retried.
 
@@ -285,7 +309,9 @@ You run ten consumer copies to handle more work. Message 1 goes to copy A, messa
 
 Ordering is not about delivery. It is about **sequence** (which comes first).
 
-**The everyday example:** you post two letters to your bank on the same morning. The first says "Please pay this month's rent to my landlord". An hour later the second says "Cancel that, I paid in cash." The letters travel by different routes. If the clerk opens the cancellation first, they think "cancel what?" and file it. Then they open the payment letter and pay. Both letters arrived. The bank still did the wrong thing.
+**The everyday example:** you post two letters to your bank on the same morning. The first says "Please pay this month's rent to my landlord". An hour later the second says "Cancel that, I paid in cash." The letters travel by different routes.
+
+If the clerk opens the cancellation first, they think "cancel what?" and file it. Then they open the payment letter and pay. Both letters arrived. The bank still did the wrong thing.
 
 > **Boundary check:** a broker can only keep the order it was **given**. Two copies of the checkout API may publish events for the same order. Or the producer may retry a failed send after sending the next one. Then the order in the queue is already wrong before any consumer sees it. Ordering starts at the producer.
 
@@ -298,7 +324,9 @@ Ordering is not about delivery. It is about **sequence** (which comes first).
 
 The fix is to make sure **the same worker handles both messages for QC-20488, one after the other**. Each broker does this differently, but the idea is the same. *Group related messages, then let only one worker work on a group at a time.*
 
-**The everyday example:** supermarket checkouts. Everyone in *your* queue is served in order. Four checkouts run at the same time, so the shop is fast. You only wait for the people in front of you, not for the other queues. A **key** (the order ID) decides which checkout you join, and you always join the same one.
+**The everyday example:** supermarket checkouts. Everyone in *your* queue is served in order. Four checkouts run at the same time, so the shop is fast.
+
+You only wait for the people in front of you, not for the other queues. A **key** (the order ID) decides which checkout you join, and you always join the same one.
 
 ```mermaid
 flowchart TB
@@ -351,7 +379,9 @@ The cancellation waited three seconds. Manoj got his refund, not a parcel.
 
 > **Aha!** Ordering always reduces parallel work. So the design question is never "do we need ordering?" It is **"what is the smallest unit that needs to be in order?"** Usually it is one order, one account or one device. Make that your key, and pay for ordering only there.
 
-**What the choice is worth, in numbers.** Say each order event takes 50 ms to handle (illustrative). One global lane limits you to about 20 events a second, however much you spend on pods. Keys per order across 32 partitions or sessions raise the limit to about 640 a second. You can raise it more by adding lanes. At QuickCart's year-2 peak, global ordering would not be a design choice. It would be an outage.
+**What the choice is worth, in numbers.** Say each order event takes 50 ms to handle (illustrative). One global lane limits you to about 20 events a second, however much you spend on pods. Keys per order across 32 partitions or sessions raise the limit to about 640 a second.
+
+You can raise it more by adding lanes. At QuickCart's year-2 peak, global ordering would not be a design choice. It would be an outage.
 
 > **Boundary check:** ordering per entity assumes the entities are independent. Some rules cover several entities ("a customer may have at most three unpaid orders"). Keys per order cannot enforce such a rule, because two orders of one customer run in parallel. Enforce these rules where the data is (a database constraint, or one service that owns it), not through message order.
 
@@ -365,7 +395,9 @@ The cancellation waited three seconds. Manoj got his refund, not a parcel.
 
 ### The whale customer problem
 
-In year 3, QuickCart gets a very large business customer (a "whale"): an office-supplies reseller that places 40% of all orders through the API. If you use `customerId` as the key, all of that traffic goes into one lane. That lane's worker is overloaded while the others do nothing. You see lag on one partition and low CPU everywhere. This is called **partition skew** (uneven load) or a **hot key**.
+In year 3, QuickCart gets a very large business customer (a "whale"): an office-supplies reseller that places 40% of all orders through the API. If you use `customerId` as the key, all of that traffic goes into one lane.
+
+That lane's worker is overloaded while the others do nothing. You see lag on one partition and low CPU everywhere. This is called **partition skew** (uneven load) or a **hot key**.
 
 Try these fixes in this order:
 
@@ -392,7 +424,9 @@ flowchart TB
 
 **The everyday example:** sixty people from one tour bus arrive at a motorway service station. Their guide tells them all to use checkout 3. Checkouts 1, 2 and 4 stay empty. The fix is not more checkouts. Tell them they can use any checkout, or open one only for them.
 
-**The maths of uneven load.** With 32 lanes and evenly spread keys, each lane carries about 3% of the traffic. With the key per customer and a reseller at 40%, one lane carries at least 40%. Its worker needs nearly 13 times the capacity of an average lane. Autoscaling cannot help, because new pods only add workers that nobody uses. Splitting the large customer across 16 lanes brings each of its lanes down to 2.5%, close to the rest.
+**The maths of uneven load.** With 32 lanes and evenly spread keys, each lane carries about 3% of the traffic. With the key per customer and a reseller at 40%, one lane carries at least 40%.
+
+Its worker needs nearly 13 times the capacity of an average lane. Autoscaling cannot help, because new pods only add workers that nobody uses. Splitting the large customer across 16 lanes brings each of its lanes down to 2.5%, close to the rest.
 
 > **Boundary check:** splitting into shards gives up exactly what you asked for. With `customerId:shard`, two orders from the reseller in different shards can be handled in either order. That is fine for anything that is really per order. It is wrong for anything that is really per customer, such as a credit limit.
 
@@ -480,9 +514,13 @@ Examples of natural idempotency:
 
 ### Correlation IDs and causation IDs across async boundaries
 
-When services call each other and wait, an error report (stack trace) shows what led to what. With messages there is no such report. A message is published, waits in a queue for 3 seconds or 3 hours, and is handled by another program on another machine. To follow Ishita's checkout, you need **IDs that travel with the message**.
+When services call each other and wait, an error report (stack trace) shows what led to what. With messages there is no such report. A message is published, waits in a queue for 3 seconds or 3 hours, and is handled by another program on another machine.
 
-**The everyday example:** a letter with a reference number. Every reply quotes "your ref" and "our ref", so anyone can rebuild the conversation from the files. Where the example does not fit: letters form a chain, but messages branch out. One `OrderPlaced` causes three messages in three services. So the causes form a tree, and the trace is only complete if every branch copies the IDs.
+To follow Ishita's checkout, you need **IDs that travel with the message**.
+
+**The everyday example:** a letter with a reference number. Every reply quotes "your ref" and "our ref", so anyone can rebuild the conversation from the files. Where the example does not fit: letters form a chain, but messages branch out.
+
+One `OrderPlaced` causes three messages in three services. So the causes form a tree, and the trace is only complete if every branch copies the IDs.
 
 | ID | Question it answers | Example | Where it is kept |
 |---|---|---|---|
@@ -978,9 +1016,13 @@ Chapter 5 explains Kafka in depth, but this pattern belongs with the main ideas.
 3. Save the Kafka offset **after** the database commit.
 4. If it crashes between 2 and 3, the record is delivered again and the inbox catches it.
 
-**A cleaner version:** save the **offset itself** in the same database transaction (a table of `topic, partition, offset`). At startup, `Seek` (jump) to the saved offsets. The database then is the only record of your position, and you do not need the inbox table. The cost: you use `Assign` and manage which copy owns which partition yourself (or handle it carefully in rebalance callbacks).
+**A cleaner version:** save the **offset itself** in the same database transaction (a table of `topic, partition, offset`). At startup, `Seek` (jump) to the saved offsets. The database then is the only record of your position, and you do not need the inbox table.
 
-For **Kafka-to-Kafka** steps, use the transactional producer: begin a transaction, produce the outputs, `SendOffsetsToTransaction`, commit. Many code samples miss one detail: **after an abort (cancel), move the consumer back to the last saved offsets** before the next loop. If you do not, the consumer's position in memory has already moved past the records you just cancelled.
+The cost: you use `Assign` and manage which copy owns which partition yourself (or handle it carefully in rebalance callbacks).
+
+For **Kafka-to-Kafka** steps, use the transactional producer: begin a transaction, produce the outputs, `SendOffsetsToTransaction`, commit. Many code samples miss one detail: **after an abort (cancel), move the consumer back to the last saved offsets** before the next loop.
+
+If you do not, the consumer's position in memory has already moved past the records you just cancelled.
 
 ### Production guardrails
 

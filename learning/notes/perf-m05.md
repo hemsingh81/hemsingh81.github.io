@@ -363,7 +363,9 @@ Treat the three lookups separately, because their data behaves differently.
 | Copied author fields | Removes a lookup for most pages | Old names until refresh. Fan-out writes become bigger. |
 | Cache for counts, by item | Takes the busiest reads off PostgreSQL | Old data, cache removal and one more system to run |
 
-**Where this stops working:** feed pages may become very personal for each item (ranking signals for each viewer, privacy checks for each item). Then batching still keeps the query count low, but each batch becomes expensive. At that point, build each viewer's feed page in advance in the ranking process, and read it in one call.
+**Where this stops working:** feed pages may become very personal for each item (ranking signals for each viewer, privacy checks for each item). Then batching still keeps the query count low, but each batch becomes expensive.
+
+At that point, build each viewer's feed page in advance in the ranking process, and read it in one call.
 
 **Edge cases and exceptions:**
 
@@ -397,7 +399,9 @@ The comparison fails in one way. The database can put one single query back on t
 
 **1. Root cause / core challenge**
 
-Since compatibility level 130, new optimiser fixes and changes to row estimates arrive only in the newest level. The Azure SQL Database default for new databases is 170. Raising the level clears the database's plan cache (stored plans), like most `ALTER DATABASE` changes. So every query gets a new plan under the new rules at once. Most plans get better. A few get their row estimates very wrong.
+Since compatibility level 130, new optimiser fixes and changes to row estimates arrive only in the newest level. The Azure SQL Database default for new databases is 170. Raising the level clears the database's plan cache (stored plans), like most `ALTER DATABASE` changes.
+
+So every query gets a new plan under the new rules at once. Most plans get better. A few get their row estimates very wrong.
 
 The real problem is the size of the estate.
 
@@ -557,7 +561,9 @@ flowchart LR
 | Bot rate limits | Cuts traffic at the edge | May block real users who share one IP. Price collectors change IPs. |
 | Read replica | Protects checkout | Stock and price on the replica can be behind. One more bill. |
 
-**Where this stops working:** price collectors may use large groups of home internet addresses (residential proxies). Then limits by IP do very little, because every request comes from a new address. Then rely on a low cost per request, because keyset makes these pages cheap to serve. Also group requests by client fingerprint, such as JA4 grouping on Front Door Premium (preview), instead of IP limits.
+**Where this stops working:** price collectors may use large groups of home internet addresses (residential proxies). Then limits by IP do very little, because every request comes from a new address. Then rely on a low cost per request, because keyset makes these pages cheap to serve.
+
+Also group requests by client fingerprint, such as JA4 grouping on Front Door Premium (preview), instead of IP limits.
 
 **Edge cases and exceptions:**
 
@@ -591,7 +597,9 @@ The comparison fails in one way. When Cosmos DB stops indexing a field, queries 
 
 **1. Root cause / core challenge**
 
-RU (request unit) is the Cosmos DB unit of cost for each operation. Microsoft Learn says the default policy indexes every property of every item. It also says that fewer indexed paths "can substantially reduce the latency and RU charge of write operations". There are 80 properties, but only four or five are used in filters. So most of the index work for each write is waste. The question's 3× is the size of that waste.
+RU (request unit) is the Cosmos DB unit of cost for each operation. Microsoft Learn says the default policy indexes every property of every item. It also says that fewer indexed paths "can substantially reduce the latency and RU charge of write operations".
+
+There are 80 properties, but only four or five are used in filters. So most of the index work for each write is waste. The question's 3× is the size of that waste.
 
 **Worked example:**
 
@@ -1007,7 +1015,9 @@ Ports held ≈ new connections each second × (connection life + waiting time).
 
 So one IP can keep up only about 50,000 ÷ 65 ≈ 770 new connections a second (FIN), or about 3,100 (RST).
 
-**Read the 2% honestly.** If every call really opened a connection, this maths says most calls would fail, not 2%. So the client probably reuses connections most of the time. Many HTTP clients open a new one only when all pooled connections are busy. The real rate of new connections is then just above the limit, and it rises when the scheme is slow. Prove which it is. Do not guess.
+**Read the 2% honestly.** If every call really opened a connection, this maths says most calls would fail, not 2%. So the client probably reuses connections most of the time. Many HTTP clients open a new one only when all pooled connections are busy.
+
+The real rate of new connections is then just above the limit, and it rises when the scheme is slow. Prove which it is. Do not guess.
 
 - NAT gateway metric `SNATConnectionCount`, split by `ConnectionState`: any `Failed` count above zero means ports ran out or the destination limit was hit.
 - Compare `TotalConnectionCount` with the limits.
@@ -1096,7 +1106,9 @@ A JDBC call (the Java database library) is blocking. The thread sleeps for 15 ms
 - Then each loop is blocked for 375 × 0.125 × 15 ms ≈ 0.70 s of every second, plus its normal work.
 - That is almost full. Request times are either tiny or 15 ms. This mix creates a long waiting tail such as 1.8 s.
 
-**Why more pods barely help:** more pods lower the average. But the slowest requests are the ones stuck behind a blocked loop. Also, long-lived connections from the calling service stay fixed to the old pods and loops. If the JDBC pool is small, the loop may also wait for a free database connection, much longer than 15 ms.
+**Why more pods barely help:** more pods lower the average. But the slowest requests are the ones stuck behind a blocked loop. Also, long-lived connections from the calling service stay fixed to the old pods and loops.
+
+If the JDBC pool is small, the loop may also wait for a free database connection, much longer than 15 ms.
 
 **How to prove it:**
 
@@ -1358,7 +1370,9 @@ The comparison fails in one way. A hotel tells you the number of rooms in advanc
 
 **1. Root cause / core challenge**
 
-The nine incidents look different but have one cause. **Each process sets its own connection rules, but the real limits are shared by everyone.** A partner's limit counts every connection from the bank's outgoing (egress) IP addresses. The SNAT port capacity of those IPs is also shared by all pods behind them. No single team can see either total.
+The nine incidents look different but have one cause. **Each process sets its own connection rules, but the real limits are shared by everyone.** A partner's limit counts every connection from the bank's outgoing (egress) IP addresses.
+
+The SNAT port capacity of those IPs is also shared by all pods behind them. No single team can see either total.
 
 Little's law turns this into numbers (illustrative figures):
 
@@ -1544,7 +1558,9 @@ The comparison also shows a limit. Free waiters do not make the kitchen faster. 
 
 A virtual thread is a very cheap Java thread. It runs on a real thread called a carrier. Blocking I/O means the thread stops and waits for another system.
 
-With 200 threads and blocking I/O, Little's law limits a pod to 200 ÷ response time. At 100 ms (illustrative), that is **2,000 requests a second for each pod**, even if the CPU is idle. Virtual threads remove this limit. So throughput (work done each second) rises **until the next limit is reached**: CPU, the connection pool or the other system. That explains both teams.
+With 200 threads and blocking I/O, Little's law limits a pod to 200 ÷ response time. At 100 ms (illustrative), that is **2,000 requests a second for each pod**, even if the CPU is idle.
+
+Virtual threads remove this limit. So throughput (work done each second) rises **until the next limit is reached**: CPU, the connection pool or the other system. That explains both teams.
 
 - **The team that doubled** was limited by threads. It had spare CPU and the other systems had spare capacity.
 - **The team with no gain** had pinning (a virtual thread stuck on its carrier).
@@ -1553,7 +1569,9 @@ With 200 threads and blocking I/O, Little's law limits a pod to 200 ÷ response 
   - The JDK 25 documents describe pinning only for native methods and foreign functions (code outside Java).
   - So that team may need a JDK upgrade to 25 LTS (long-term support). Or it needs a driver release that replaced `synchronized` with `java.util.concurrent` locks. Check the driver's notes.
 
-A third trap is the connection pool. Virtual threads make 5,000 requests at once cheap. But a pool of 50 JDBC connections still lets only 50 through. The Oracle guide says a connection pool already works as a semaphore (a counter of free slots). If waiting has no limit, requests queue at the pool and p99 rises.
+A third trap is the connection pool. Virtual threads make 5,000 requests at once cheap. But a pool of 50 JDBC connections still lets only 50 through.
+
+The Oracle guide says a connection pool already works as a semaphore (a counter of free slots). If waiting has no limit, requests queue at the pool and p99 rises.
 
 **What evidence decides it, for each service:**
 
@@ -1623,7 +1641,9 @@ The comparison fails in one way. A scan slot has a fixed length. A CICS session 
 
 **1. Root cause / core challenge**
 
-The budget is a **shared, fixed limit on sessions at the same time**, and nobody owns it. Each team sizes its pool for its own peak. All peaks happen together at month-end. So the pools add up to 3,400 against 1,200. That is **2.8 times too many**. The service that asks most often and holds sessions longest wins. That is the batch jobs (large background work).
+The budget is a **shared, fixed limit on sessions at the same time**, and nobody owns it. Each team sizes its pool for its own peak. All peaks happen together at month-end.
+
+So the pools add up to 3,400 against 1,200. That is **2.8 times too many**. The service that asks most often and holds sessions longest wins. That is the batch jobs (large background work).
 
 Little's law shows why batch takes most sessions. Sessions held = requests each second × time held.
 
@@ -1828,7 +1848,9 @@ G1 is a Java garbage collector (memory cleaner). Do the maths before you choose.
 
 To meet 2 ms at p99.9, stops longer than 2 ms must affect fewer than 0.1% of updates. That needs pauses well under 2 ms, or far fewer pauses.
 
-G1 young pauses (cleaning the area for new objects) grow with the **live objects copied** out of that area, not with the heap (memory) size. In busy market sessions, there is more market data and more quote objects. So the allocation rate (new memory per second) rises and clean-ups run more often. Any objects still alive at the moment of clean-up make each pause longer.
+G1 young pauses (cleaning the area for new objects) grow with the **live objects copied** out of that area, not with the heap (memory) size. In busy market sessions, there is more market data and more quote objects.
+
+So the allocation rate (new memory per second) rises and clean-ups run more often. Any objects still alive at the moment of clean-up make each pause longer.
 
 **How to measure honestly:**
 
@@ -1902,7 +1924,9 @@ The comparison fails in one way. Some of these "items" grow during the flight (t
 
 **1. Root cause / core challenge**
 
-The JVM (Java runtime) reads the container limit from cgroups (the Linux feature that limits resources). `MaxRAMPercentage` is 25 by default. So an 8 GiB limit gives a **maximum heap of 2 GiB**, and 6 GiB is unused. Under sale traffic, live objects plus new ones fill 2 GiB quickly. So clean-ups (garbage collection, GC) run one after another. They take CPU from requests, and p99 rises from 80 ms to 1.2 s.
+The JVM (Java runtime) reads the container limit from cgroups (the Linux feature that limits resources). `MaxRAMPercentage` is 25 by default. So an 8 GiB limit gives a **maximum heap of 2 GiB**, and 6 GiB is unused.
+
+Under sale traffic, live objects plus new ones fill 2 GiB quickly. So clean-ups (garbage collection, GC) run one after another. They take CPU from requests, and p99 rises from 80 ms to 1.2 s.
 
 The 90% setting fails in the opposite way. A JVM uses the heap **plus** other native memory outside it.
 
@@ -2262,7 +2286,9 @@ The comparison fails in one way. The shop could hand the supplier's box straight
 
 **1. Root cause / core challenge**
 
-Allocation (creating new objects) costs CPU twice: once to create them and again to clean them up (garbage collection, GC). The service allocates 300 MB a second on each pod. At an illustrative 1,500 timeline requests a second, that is about **200 KB for each request**. Most objects die young. .NET handles these cheaply in gen0 (the youngest group). But 18% of CPU in GC means either gen0 runs very often, or objects reach gen2 (the oldest group).
+Allocation (creating new objects) costs CPU twice: once to create them and again to clean them up (garbage collection, GC). The service allocates 300 MB a second on each pod. At an illustrative 1,500 timeline requests a second, that is about **200 KB for each request**.
+
+Most objects die young. .NET handles these cheaply in gen0 (the youngest group). But 18% of CPU in GC means either gen0 runs very often, or objects reach gen2 (the oldest group).
 
 Two things push objects to gen2:
 
@@ -2538,9 +2564,13 @@ The comparison fails in one way. On Azure the "canal" is not fixed. You can buy 
 
 **1. Root cause / core challenge**
 
-The VM (virtual machine) is the limit, not the disks. Microsoft Learn describes the uncached path (not using the host cache) in order. Each I/O (read or write) passes the **disk's set limit, then the VM's set limit**. The eight disks together offer twice the VM's uncached limit. So half of the disk capacity can never be used. Adding disks raised the wrong limit.
+The VM (virtual machine) is the limit, not the disks. Microsoft Learn describes the uncached path (not using the host cache) in order. Each I/O (read or write) passes the **disk's set limit, then the VM's set limit**.
 
-Log flush (writing the log to disk) delay rises for the same reason. The transaction log uses the same VM uncached budget as the data files. At market close, checkpoint writes and the end-of-day batch's large reads fill that budget. The small, urgent log writes then wait behind them. Premium SSD is designed for delays of a few milliseconds. So 20 ms is queueing, not the disk.
+The eight disks together offer twice the VM's uncached limit. So half of the disk capacity can never be used. Adding disks raised the wrong limit.
+
+Log flush (writing the log to disk) delay rises for the same reason. The transaction log uses the same VM uncached budget as the data files. At market close, checkpoint writes and the end-of-day batch's large reads fill that budget.
+
+The small, urgent log writes then wait behind them. Premium SSD is designed for delays of a few milliseconds. So 20 ms is queueing, not the disk.
 
 **How to prove it (one market close is enough):**
 
@@ -2650,7 +2680,9 @@ After that, the disk falls to its **provisioned** IOPS (bought reads and writes 
 
 **2. Production architectural fix**
 
-First, one option in the question must be corrected. **On-demand bursting (paid extra speed) cannot be used on these disks.** Microsoft Learn is clear: on-demand bursting is only for Premium SSD disks **larger than 512 GiB**. Premium SSDs of 512 GiB or smaller always use credit-based bursting. "Small" disks are in that group. So this option is not possible unless you also grow each disk past 512 GiB.
+First, one option in the question must be corrected. **On-demand bursting (paid extra speed) cannot be used on these disks.** Microsoft Learn is clear: on-demand bursting is only for Premium SSD disks **larger than 512 GiB**.
+
+Premium SSDs of 512 GiB or smaller always use credit-based bursting. "Small" disks are in that group. So this option is not possible unless you also grow each disk past 512 GiB.
 
 1. **Before the next sale (minutes, no downtime): raise the performance tier.**
    - Microsoft Learn says most tier changes need no downtime.
@@ -2795,7 +2827,9 @@ The comparison fails in one way. Clerks can see the queue and choose to share. D
 
 **1. Root cause / core challenge**
 
-The standard did not make the ledgers slower. It showed that they **commit one at a time**. Synchronous zone-redundant replication copies to a second data centre zone before confirming. A commit returns only after the log record is safely saved in that zone. The Azure Database for PostgreSQL high-availability (HA) page says exactly this: the primary confirms after the standby saves the WAL (write-ahead log), and "this extra round-trip adds latency".
+The standard did not make the ledgers slower. It showed that they **commit one at a time**. Synchronous zone-redundant replication copies to a second data centre zone before confirming.
+
+A commit returns only after the log record is safely saved in that zone. The Azure Database for PostgreSQL high-availability (HA) page says exactly this: the primary confirms after the standby saves the WAL (write-ahead log), and "this extra round-trip adds latency".
 
 A connection that commits each posting separately can do only one commit per round trip.
 
@@ -2972,7 +3006,9 @@ The comparison fails in one way. Compaction cannot always wait until 3 am. If it
 
 **1. Root cause / core challenge**
 
-A log-structured store (like Cassandra) writes new data to small sorted files and joins them later. **Size-tiered compaction** is Cassandra's default. It waits until several files of a similar size exist, then joins them into one bigger file. Small joins happen all day. But when a day of data has built up, the store joins a few **very large** files. This reads and rewrites hundreds of gigabytes. That happens in the evening.
+A log-structured store (like Cassandra) writes new data to small sorted files and joins them later. **Size-tiered compaction** is Cassandra's default. It waits until several files of a similar size exist, then joins them into one bigger file.
+
+Small joins happen all day. But when a day of data has built up, the store joins a few **very large** files. This reads and rewrites hundreds of gigabytes. That happens in the evening.
 
 Chat history is almost perfect time-series data (data in time order): written once, read mostly when recent, rarely changed. Cassandra's documents describe the strategies like this:
 
@@ -3498,7 +3534,9 @@ flowchart LR
 3. CoreDNS metrics show requests per second and `forward` delay rising with orders, and CPU at its limit.
 4. Match the 5-second stalls with lost UDP packets on CoreDNS nodes.
 
-**But first ask why there are lookups at all.** .NET's `SocketsHttpHandler` looks up DNS only when it opens a new connection. Thirty lookups per order means checkout opens new connections for each order. Either a client is created per call, or connections are closed after each request. A fix for that cuts DNS lookups and TLS handshakes (secure set-ups) at the same time.
+**But first ask why there are lookups at all.** .NET's `SocketsHttpHandler` looks up DNS only when it opens a new connection. Thirty lookups per order means checkout opens new connections for each order. Either a client is created per call, or connections are closed after each request.
+
+A fix for that cuts DNS lookups and TLS handshakes (secure set-ups) at the same time.
 
 **2. Production architectural fix**
 
@@ -3557,7 +3595,9 @@ The comparison fails in one way. Tickets of fans who have left are not returned 
 
 **1. Root cause / core challenge**
 
-Linux connection tracking (`nf_conntrack`) records every connection flow that goes through NAT (address translation) or firewall rules that remember state. kube-proxy is the Kubernetes part that sends Service traffic to pods. With kube-proxy, this traffic has its address changed (DNAT). So every WebSocket (a long-lived two-way connection) from the load balancer to a pod has an entry.
+Linux connection tracking (`nf_conntrack`) records every connection flow that goes through NAT (address translation) or firewall rules that remember state. kube-proxy is the Kubernetes part that sends Service traffic to pods. With kube-proxy, this traffic has its address changed (DNAT).
+
+So every WebSocket (a long-lived two-way connection) from the load balancer to a pod has an entry.
 
 The table has a **fixed maximum size**. When it is full, the kernel drops packets of new connections and logs that the table is full. CPU and memory look fine, because the limit is a count, not a resource.
 
@@ -3632,7 +3672,9 @@ The comparison fails in one way. On a plane, you can see who sits where. In Kube
 
 **1. Root cause / core challenge**
 
-QoS (quality of service) class is a label that Kubernetes gives each pod: Guaranteed, Burstable or BestEffort. It was not what removed the fraud pods. The kubelet (the agent on each server) removes pods when a node is short of resources. The Kubernetes documents say it **does not use QoS class** to choose them. It ranks by:
+QoS (quality of service) class is a label that Kubernetes gives each pod: Guaranteed, Burstable or BestEffort. It was not what removed the fraud pods. The kubelet (the agent on each server) removes pods when a node is short of resources.
+
+The Kubernetes documents say it **does not use QoS class** to choose them. It ranks by:
 
 1. whether the pod uses **more than its requests** (reserved amounts);
 2. then **Pod Priority**;
@@ -3731,7 +3773,9 @@ The peak plan is wrong by 65 seconds. The start time on a new (cold) node is rou
 
 For large images, the two middle steps are most of the time. Both grow with the number of bytes. Nobody owns the total: 400 images, no size limit and no shared base.
 
-Unpacking is often the slower half, because it writes the unpacked layers to the node's disk. Microsoft Learn says the default managed operating system (OS) disk for a node with 1 to 7 vCPUs is a P10 with 100 MB/s throughput. AKS uses an ephemeral OS disk (a temporary disk inside the server) only where the VM size supports one.
+Unpacking is often the slower half, because it writes the unpacked layers to the node's disk. Microsoft Learn says the default managed operating system (OS) disk for a node with 1 to 7 vCPUs is a P10 with 100 MB/s throughput.
+
+AKS uses an ephemeral OS disk (a temporary disk inside the server) only where the VM size supports one.
 
 **Worked example (illustrative network speed and 2x unpack ratio):**
 
@@ -3838,7 +3882,9 @@ The readiness probe (the "can I take traffic?" check) here answers "is the port 
 
 A release in four batches repeats this four times. That is about eight minutes of poor feeds per release.
 
-**How to prove it:** split p99 and the backup rate by pod age (0 to 30 s, 30 to 120 s, over 120 s). Add the pod start time to each trace. Also add the feature cache hit ratio for each pod. If the over-120-s group is healthy, the cause is warm-up, not the new code.
+**How to prove it:** split p99 and the backup rate by pod age (0 to 30 s, 30 to 120 s, over 120 s). Add the pod start time to each trace. Also add the feature cache hit ratio for each pod.
+
+If the over-120-s group is healthy, the cause is warm-up, not the new code.
 
 **2. Production architectural fix**
 
@@ -4035,7 +4081,9 @@ Three gaps let a platform slowdown (regression) stay hidden for three weeks:
 - Three weeks of checking, at even two engineer-days for each service, is 600 engineer-days.
 - A speed test set costs a few days to run for each image.
 
-**How to prove it afterwards:** AKS labels every node with `kubernetes.azure.com/node-image-version`. Link request data to the pod, the pod to the node, and the node to that label. Then compare p99 for the *same* service on old and new images while an upgrade is half done. This natural test would have found the cause in hours.
+**How to prove it afterwards:** AKS labels every node with `kubernetes.azure.com/node-image-version`. Link request data to the pod, the pod to the node, and the node to that label. Then compare p99 for the *same* service on old and new images while an upgrade is half done.
+
+This natural test would have found the cause in hours.
 
 **2. Production architectural fix**
 
@@ -4119,7 +4167,9 @@ The operating system (OS) disk has four writers and one speed limit. By default,
 - `emptyDir` volumes (temporary pod storage);
 - pod logs.
 
-Microsoft Learn says the default managed OS disk for a node with 1 to 7 vCPUs is a P10: 500 IOPS (reads and writes per second) and 100 MB/s. Premium SSDs of P20 and smaller can burst (go faster for a short time) to 3,500 IOPS and 170 MB/s, but only for up to 30 minutes on saved credits. A sale lasts longer than the credits. So the disk drops to its normal speed at the worst moment.
+Microsoft Learn says the default managed OS disk for a node with 1 to 7 vCPUs is a P10: 500 IOPS (reads and writes per second) and 100 MB/s. Premium SSDs of P20 and smaller can burst (go faster for a short time) to 3,500 IOPS and 170 MB/s, but only for up to 30 minutes on saved credits.
+
+A sale lasts longer than the credits. So the disk drops to its normal speed at the worst moment.
 
 When disk work queues, the container runtime's actions and the kubelet's status updates wait behind it. The node stops sending its heartbeat (alive signal). The node controller marks it NotReady, and the endpoints controller removes its pods from Services. The checkout pods were healthy, but their node looked dead.
 
@@ -4306,7 +4356,9 @@ The comparison fails in one way. The search engine can count different shelves a
 
 **1. Root cause / core challenge**
 
-A facet is a list of filter options with a count for each, such as "Brand X (12)". The engine calculates facets for each query, over all documents that the query matched, for every facet field asked for. The cost grows with matches × facet fields, and with the number of different values in each field.
+A facet is a list of filter options with a count for each, such as "Brand X (12)". The engine calculates facets for each query, over all documents that the query matched, for every facet field asked for.
+
+The cost grows with matches × facet fields, and with the number of different values in each field.
 
 Microsoft Learn's performance tips name these:
 
@@ -4582,7 +4634,9 @@ The comparison shows a limit. The driver could remember yesterday's coordinates 
 
 An embedding is a list of numbers (a vector) that represents the meaning of a text. Vector search finds items with similar numbers. Hybrid search combines it with normal keyword search.
 
-The embedding call is **in series** on the critical path (the steps the user waits for). Nothing else can start until the vector arrives. Steps in series add their delays for each request. Their slow ends add up when both are slow together. Here they are linked: load in the region slows the hosted model at the same times that search traffic peaks. That is how 300 ms becomes 800 ms.
+The embedding call is **in series** on the critical path (the steps the user waits for). Nothing else can start until the vector arrives. Steps in series add their delays for each request.
+
+Their slow ends add up when both are slow together. Here they are linked: load in the region slows the hosted model at the same times that search traffic peaks. That is how 300 ms becomes 800 ms.
 
 **Worked example:**
 
@@ -4673,7 +4727,9 @@ The comparison fails in one way. Buses on the same road do not slow each other m
 
 **1. Root cause / core challenge**
 
-Fourteen deployments mean fourteen sets of spare peak capacity, upgrade plans and on-call teams. Each is sized for its own peak, so most capacity is idle most of the time. The self-managed clusters also need rare specialists. Peak-hour outages in such setups usually come from capacity, segment merges (joining index files) or upgrades done by a team that does them only twice a year.
+Fourteen deployments mean fourteen sets of spare peak capacity, upgrade plans and on-call teams. Each is sized for its own peak, so most capacity is idle most of the time. The self-managed clusters also need rare specialists.
+
+Peak-hour outages in such setups usually come from capacity, segment merges (joining index files) or upgrades done by a team that does them only twice a year.
 
 **Worked example (illustrative):**
 
@@ -4848,7 +4904,9 @@ The comparison helps in one way. A shopper asks for one exact item, but a recomm
 
 **1. Root cause / core challenge**
 
-A vector is a list of numbers that represents the meaning of an item. The network alone breaks the time limit: 180 to 250 ms of extra round trip against a limit of 100 ms from start to end. No tuning in Europe can fix that. So the search for those users must happen near them.
+A vector is a list of numbers that represents the meaning of an item. The network alone breaks the time limit: 180 to 250 ms of extra round trip against a limit of 100 ms from start to end.
+
+No tuning in Europe can fix that. So the search for those users must happen near them.
 
 **The memory maths (illustrative 768 numbers for each vector):**
 

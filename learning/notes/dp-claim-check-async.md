@@ -69,7 +69,11 @@ Prerna's paint catalogue is 900 lines and 140 KB. It has never caused a problem.
 
 **08:31.** The upload is accepted. Kestrel (the .NET web server) has a default limit of about 30 MB for a request body, so it would have refused this file. But last quarter Ritesh had raised the limit to 512 MB "temporarily", for a 40 MB file.
 
-**08:33.** The API holds the upload in memory. Then it makes a base64 copy, and then the JSON envelope. Short-term memory use goes over **900 MB**. The pod (one running copy of the app) has a limit of 1 GiB, and is killed. The supplier's browser tries the upload again twice. Two more pods die. Buyers who are searching the catalogue on those pods see `502` errors.
+**08:33.** The API holds the upload in memory. Then it makes a base64 copy, and then the JSON envelope. Short-term memory use goes over **900 MB**.
+
+The pod (one running copy of the app) has a limit of 1 GiB, and is killed. The supplier's browser tries the upload again twice. Two more pods die.
+
+Buyers who are searching the catalogue on those pods see `502` errors.
 
 **08:47.** As a temporary fix, Charu Bedi raises the pod memory to 4 GiB. This time the API survives the upload. But now the send fails:
 
@@ -86,9 +90,13 @@ The envelope is about 267 MB. Even Premium's limit for large messages is far bel
 
 ### 11:00: the 4-minute price list
 
-**11:00.** Trisha's procurement (buying) team needs their price list for the quarterly contract: **180,000 SKUs**. The pricing engine from [Chapter 1](#dp-layered-hexagonal-clean) prices each one, using Trisha's contract tiers and current promotions. TaxCalc adds the tax lines. The endpoint `GET /buyers/{id}/price-list.xlsx` builds the spreadsheet **synchronously** (the caller waits until it is finished). It takes about **4 minutes**.
+**11:00.** Trisha's procurement (buying) team needs their price list for the quarterly contract: **180,000 SKUs**. The pricing engine from [Chapter 1](#dp-layered-hexagonal-clean) prices each one, using Trisha's contract tiers and current promotions. TaxCalc adds the tax lines.
 
-**11:01.** Azure Front Door stops waiting and returns `504`. Its origin response timeout is how long it waits for the server. The team had left it at the default, 60 seconds (check the current default). The Catalogue API does not notice. It keeps building a spreadsheet that nobody will receive. This is the **zombie work** (work for a caller who has gone) from [Chapter 9](#dp-resilience).
+The endpoint `GET /buyers/{id}/price-list.xlsx` builds the spreadsheet **synchronously** (the caller waits until it is finished). It takes about **4 minutes**.
+
+**11:01.** Azure Front Door stops waiting and returns `504`. Its origin response timeout is how long it waits for the server. The team had left it at the default, 60 seconds (check the current default).
+
+The Catalogue API does not notice. It keeps building a spreadsheet that nobody will receive. This is the **zombie work** (work for a caller who has gone) from [Chapter 9](#dp-resilience).
 
 **11:04.** Trisha's analyst clicks "Download" three more times. Now the system is building four copies of the same price list at once. The Catalogue API's CPU is at 95%.
 
@@ -96,7 +104,9 @@ The envelope is about 267 MB. Even Premium's limit for large messages is far bel
 
 ### 14:00: the bandwidth bill
 
-Himani Ranade, the CFO (finance head), has a different question. All these go **through the API pods**: every catalogue upload, every batch of product images, and every price-list download. The data comes in from the internet, passes through TLS decryption and the app's memory, and goes out again to Storage or to the buyer. The Catalogue API now runs 14 replicas (copies). Most of them only move data. They do not run business logic.
+Himani Ranade, the CFO (finance head), has a different question. All these go **through the API pods**: every catalogue upload, every batch of product images, and every price-list download. The data comes in from the internet, passes through TLS decryption and the app's memory, and goes out again to Storage or to the buyer.
+
+The Catalogue API now runs 14 replicas (copies). Most of them only move data. They do not run business logic.
 
 "Are we paying for servers just to use them as a very expensive network cable?" Himani asks. Nobody disagrees.
 
@@ -599,7 +609,9 @@ Last come the lifecycle rules. They use the index tags that the Function and wor
 }
 ```
 
-Originals are kept for about 13 months. Himani wants to answer supplier price disputes using the file the supplier really sent. A blob with **no tag at all** matches none of the rules. This happens when its Event Grid delivery was dead-lettered. So the nightly reconciliation job lists untagged blobs older than two days. It replays their events or deletes them, and raises an alert in both cases.
+Originals are kept for about 13 months. Himani wants to answer supplier price disputes using the file the supplier really sent. A blob with **no tag at all** matches none of the rules.
+
+This happens when its Event Grid delivery was dead-lettered. So the nightly reconciliation job lists untagged blobs older than two days. It replays their events or deletes them, and raises an alert in both cases.
 
 > **Watch out!** Lifecycle management runs in the background, about once a day, not at the moment a blob qualifies. Check the docs for what happens when rules overlap. If no two rules can match the same blob, as above, you never have this problem.
 
@@ -709,7 +721,9 @@ flowchart TB
 
 #### The Durable Functions HTTP API
 
-Durable Functions has this pattern built in. A starter function, triggered by HTTP, schedules an orchestration and calls `CreateCheckStatusResponseAsync`. This returns `202 Accepted` with a `Location` header and a JSON body of management URLs: query status, raise an event, terminate, purge history. The built-in status endpoint answers `202` while the orchestration is running. It answers `200` with the output when it completes. (Check the docs for the exact codes for failed and terminated instances in your version.)
+Durable Functions has this pattern built in. A starter function, triggered by HTTP, schedules an orchestration and calls `CreateCheckStatusResponseAsync`. This returns `202 Accepted` with a `Location` header and a JSON body of management URLs: query status, raise an event, terminate, purge history.
+
+The built-in status endpoint answers `202` while the orchestration is running. It answers `200` with the output when it completes. (Check the docs for the exact codes for failed and terminated instances in your version.)
 
 It is a very good tool for internal callers and operators. But NexusCommerce does not give those URLs to buyers, for three reasons:
 
@@ -748,7 +762,9 @@ So buyers get a thin **facade** (a simple front layer). It is three small functi
 | **What breaks** | A restart loses every job and its status. With two replicas, the status request can reach the copy that does not know the job. Sticky sessions (always send a user to the same copy) would only hide the bug. | Nothing basic: any replica can start, run or report any job |
 | **Results** | A file on local disk | A blob, fetched with a valet key |
 
-The year-1 monolith had a "background export" feature built in exactly the left-hand way. It worked on one server. On the day the second server was added, it failed in a strange way: half the status checks returned "unknown job". The distributed version is not complex just for fun. It is what you need if the job must survive a restart and any server must be able to answer.
+The year-1 monolith had a "background export" feature built in exactly the left-hand way. It worked on one server. On the day the second server was added, it failed in a strange way: half the status checks returned "unknown job".
+
+The distributed version is not complex just for fun. It is what you need if the job must survive a restart and any server must be able to answer.
 
 ### Azure and C# implementation
 
@@ -1052,7 +1068,9 @@ flowchart LR
 
 <details><summary>Answer</summary>
 
-Sixty jobs polled every 10 seconds make about 6 requests per second. So most of the traffic comes from clients that do **not** follow `Retry-After`. These may be buyers' own scripts polling with no delay, or old client versions in browser tabs left open. Check the user agents and buyer IDs of status requests in Application Insights. Then:
+Sixty jobs polled every 10 seconds make about 6 requests per second. So most of the traffic comes from clients that do **not** follow `Retry-After`. These may be buyers' own scripts polling with no delay, or old client versions in browser tabs left open.
+
+Check the user agents and buyer IDs of status requests in Application Insights. Then:
 
 - Keep the APIM rate limit per buyer. It turns bad loops into `429`s with `Retry-After`, and others are not affected.
 - Publish a sample client that follows the header (like the one above).
@@ -1186,7 +1204,9 @@ flowchart TB
 | **What grows with traffic** | App servers: memory, CPU and bandwidth | Storage, which is made for it |
 | **Revocation** | Instant: the app stops serving | Broad: expiry, roles, or revoking keys |
 
-The year-1 monolith stored supplier files in a database column. That was fine with 40 suppliers. A valet key is not automatically "more secure" than that design. It is **more scalable** (it handles growth better). It stays secure only if you design scope, expiry and checks with the same care the app used on every request.
+The year-1 monolith stored supplier files in a database column. That was fine with 40 suppliers. A valet key is not automatically "more secure" than that design.
+
+It is **more scalable** (it handles growth better). It stays secure only if you design scope, expiry and checks with the same care the app used on every request.
 
 ### Azure and C# implementation
 

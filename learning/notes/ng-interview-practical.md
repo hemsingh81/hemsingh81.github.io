@@ -311,7 +311,9 @@ Before the fix, about 20 `OrderTickerComponent` instances and many **Detached** 
 
 **Follow-up:** *The snapshot shows thousands of detached nodes retained by a closure inside a third-party chart library. Now what?*
 
-**Answer:** In the snapshot, follow the **retainers** path (what keeps it) to the exact reference. Usually the library registered a global listener or a timer. Call its destroy or dispose method in `DestroyRef.onDestroy`. If it has none, keep one instance and give it new data instead of creating new ones. Also report the bug to the library's authors.
+**Answer:** In the snapshot, follow the **retainers** path (what keeps it) to the exact reference. Usually the library registered a global listener or a timer. Call its destroy or dispose method in `DestroyRef.onDestroy`.
+
+If it has none, keep one instance and give it new data instead of creating new ones. Also report the bug to the library's authors.
 
 ---
 
@@ -641,7 +643,9 @@ Adding a **new** line is not optimistic on purpose. You need the server's price 
 
 **Follow-up:** *Asha taps + twice quickly: quantity 2, then 3. The responses arrive 3 first, then 2. What does she see, and is the server right?*
 
-**Answer:** She sees 3: the response for 2 is ignored, because a newer request owns that SKU (product code). But the **server** might have handled them in the other order and stored 2. Fix both sides. Send a cart version (or `If-Match` ETag), so the server refuses old writes. Or queue writes per SKU with `concatMap`, so they reach the server in order. The browser-side check alone only fixes the screen.
+**Answer:** She sees 3: the response for 2 is ignored, because a newer request owns that SKU (product code). But the **server** might have handled them in the other order and stored 2. Fix both sides.
+
+Send a cart version (or `If-Match` ETag), so the server refuses old writes. Or queue writes per SKU with `concatMap`, so they reach the server in order. The browser-side check alone only fixes the screen.
 
 **Follow-up:** *When would you move this to NgRx SignalStore?*
 
@@ -821,11 +825,15 @@ export class LowStock {
 
 **Follow-up:** *Why did it work before the upgrade?*
 
-**Answer:** With the old "check always" default (now `Eager`) and Zone.js, the `setInterval` callback started a change detection pass for the whole app. Every component was checked, so even changes in place showed up. OnPush skips a part of the tree unless something marks it. That is faster, but a change must now send a notice.
+**Answer:** With the old "check always" default (now `Eager`) and Zone.js, the `setInterval` callback started a change detection pass for the whole app. Every component was checked, so even changes in place showed up. OnPush skips a part of the tree unless something marks it.
+
+That is faster, but a change must now send a notice.
 
 **Follow-up:** *The badge comes from a library and you can't change it. It reads a mutable object.*
 
-**Answer:** Give it new references: `{ ...p }` on each poll, as the fix does. It may read inner state that you cannot reach. Then get its change detector with `viewChildren(StockBadge, { read: ChangeDetectorRef })` and call `markForCheck()` on each after an update. Then ask the vendor for a version ready for v22. See debugging scenario 5.
+**Answer:** Give it new references: `{ ...p }` on each poll, as the fix does. It may read inner state that you cannot reach. Then get its change detector with `viewChildren(StockBadge, { read: ChangeDetectorRef })` and call `markForCheck()` on each after an update.
+
+Then ask the vendor for a version ready for v22. See debugging scenario 5.
 
 ---
 
@@ -835,7 +843,9 @@ export class LowStock {
 
 **Hint:** `canMatch` decides if a route is considered at all. `canDeactivate` asks the component before you leave.
 
-**Short answer:** A function that creates a `CanMatchFn` checks roles after sign-in is ready. If it fails, the router tries the next route with the same path, and the lazy code is never fetched. A `CanDeactivateFn` asks components that have `hasUnsavedChanges()`. Also add a `beforeunload` handler for tab close and refresh, which the router never sees.
+**Short answer:** A function that creates a `CanMatchFn` checks roles after sign-in is ready. If it fails, the router tries the next route with the same path, and the lazy code is never fetched. A `CanDeactivateFn` asks components that have `hasUnsavedChanges()`.
+
+Also add a `beforeunload` handler for tab close and refresh, which the router never sees.
 
 ```ts
 // require-role.ts
@@ -913,7 +923,9 @@ export default class ProductEditor implements DirtyAware {
 
 **Follow-up:** *Why `canMatch` rather than `canActivate` for Admin?*
 
-**Answer:** `canMatch` runs while the router still decides which route matches, before any lazy code loads. A `false` lets another route with the same path win. `canActivate` runs after matching, when a lazy `loadChildren` may already be fetched. So `canMatch` saves the download and allows different pages for different roles. It also replaces the deprecated `canLoad`.
+**Answer:** `canMatch` runs while the router still decides which route matches, before any lazy code loads. A `false` lets another route with the same path win. `canActivate` runs after matching, when a lazy `loadChildren` may already be fetched.
+
+So `canMatch` saves the download and allows different pages for different roles. It also replaces the deprecated `canLoad`.
 
 **Follow-up:** *How do you unit test `confirmDiscard`?*
 
@@ -1150,7 +1162,9 @@ In a debugging round, the interviewer cares more about your **method** than the 
 2. Look for state changed in `ngAfterViewInit` or `ngAfterContentInit` (often a child writing to a parent's state). Look for getters that return something new each time (`new Date()`, `Math.random()`, a new array). Look for a service that a component changes while it draws.
 3. Confirm by commenting out the suspect write.
 
-**Fix:** Calculate from the source; do not write back. Here a child reported its count to the parent in `ngAfterViewInit`. Move the count into the shared store as a `computed` that both read. If you must measure the DOM first, do it in `afterNextRender` and write a signal, which starts a new pass. Never hide it with `setTimeout`: that keeps the bug and adds a flicker.
+**Fix:** Calculate from the source; do not write back. Here a child reported its count to the parent in `ngAfterViewInit`. Move the count into the shared store as a `computed` that both read.
+
+If you must measure the DOM first, do it in `afterNextRender` and write a signal, which starts a new pass. Never hide it with `setTimeout`: that keeps the bug and adds a flicker.
 
 ### Scenario 2 · A hydration mismatch
 
@@ -1321,7 +1335,9 @@ Leave five minutes for follow-ups. Draw while you talk: first a box diagram, the
 
 **The prompt:** *"Design Gopal's live order dashboard. Operations staff keep it open ten hours a day on shared warehouse PCs. It shows about 300 widgets: counters, charts and order lists, all updating live. On Black Friday, there are up to 50 order events a second."*
 
-**Short answer:** A zoneless, OnPush Admin SPA. It loads a snapshot (current state) from the BFF, then receives a SignalR stream (live push) of numbered events. Events are collected and applied once per screen frame to a signal store, with one entry per order ID. Widgets read `computed` totals. Memory has limits, reconnects continue where they stopped, and event delay is measured.
+**Short answer:** A zoneless, OnPush Admin SPA. It loads a snapshot (current state) from the BFF, then receives a SignalR stream (live push) of numbered events. Events are collected and applied once per screen frame to a signal store, with one entry per order ID.
+
+Widgets read `computed` totals. Memory has limits, reconnects continue where they stopped, and event delay is measured.
 
 ```mermaid
 flowchart LR
@@ -1375,7 +1391,9 @@ enqueue(event: OrderEvent): void {
 
 **Follow-up:** *The connection drops for five minutes. What happens?*
 
-**Answer:** The hub client reconnects, waiting longer each time with a bit of random delay (exponential backoff and jitter). On reconnect it asks for events after `lastSeq`. If the gap is still stored, the server replays it. If not, the client loads the snapshot again. Meanwhile a banner says "Live updates paused, last update 14:02", so nobody trusts a frozen number. Sequence numbers also show silent gaps: a jump from 1041 to 1045 starts a replay.
+**Answer:** The hub client reconnects, waiting longer each time with a bit of random delay (exponential backoff and jitter). On reconnect it asks for events after `lastSeq`. If the gap is still stored, the server replays it.
+
+If not, the client loads the snapshot again. Meanwhile a banner says "Live updates paused, last update 14:02", so nobody trusts a frozen number. Sequence numbers also show silent gaps: a jump from 1041 to 1045 starts a replay.
 
 **Follow-up:** *Black Friday: 50 events a second. Will it keep up?*
 
@@ -1451,13 +1469,17 @@ The buy box and reviews are in the server HTML (good for SEO) but cost no JavaSc
 
 **Follow-up:** *How do you know it worked on the night?*
 
-**Answer:** Measure real users' LCP, INP and CLS by route and device type with the Application Insights browser SDK. Also run test requests per region, and watch the edge cache hit ratio, origin CPU and error rate per release. Put it all on one dashboard, with alert limits agreed with Chetan's team before. Then review the next week.
+**Answer:** Measure real users' LCP, INP and CLS by route and device type with the Application Insights browser SDK. Also run test requests per region, and watch the edge cache hit ratio, origin CPU and error rate per release.
+
+Put it all on one dashboard, with alert limits agreed with Chetan's team before. Then review the next week.
 
 ### Design 3 · A multi-team micro-frontend platform
 
 **The prompt:** *"Nine teams work on QuickCart's frontends. Checkout wants to deploy daily, Catalog weekly. Design a platform where teams ship independently but users see one app."*
 
-**Short answer:** First, question the starting idea. An Nx monorepo (one shared repository) with lazy-loaded libraries, module boundaries and builds of only changed parts gives most of the independence with no runtime cost. If separate **deploys** are a firm requirement, use a shell (main app) plus Native Federation remotes (separately deployed parts). The shell owns layout, sign-in, top routes and the design system. Each remote offers routes. A runtime list (manifest) says which version of each remote to load.
+**Short answer:** First, question the starting idea. An Nx monorepo (one shared repository) with lazy-loaded libraries, module boundaries and builds of only changed parts gives most of the independence with no runtime cost. If separate **deploys** are a firm requirement, use a shell (main app) plus Native Federation remotes (separately deployed parts).
+
+The shell owns layout, sign-in, top routes and the design system. Each remote offers routes. A runtime list (manifest) says which version of each remote to load.
 
 ```mermaid
 flowchart TB

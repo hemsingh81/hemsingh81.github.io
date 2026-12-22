@@ -388,7 +388,11 @@ The biggest cost is not on the price list. **Freshness and erasure force you to 
 
 <details><summary>Answer</summary>
 
-Choose long context with caching. The handbook is small, so prefill is quick. Everyone has the same permissions. It is reused all day, so an identical start of prompt will mostly hit the cache. Check the quality on a golden set. **Permissions** would change the answer to RAG. If one section is for managers only, different employees need different text. Then you must filter for each user again.
+Choose long context with caching. The handbook is small, so prefill is quick. Everyone has the same permissions.
+
+It is reused all day, so an identical start of prompt will mostly hit the cache. Check the quality on a golden set. **Permissions** would change the answer to RAG.
+
+If one section is for managers only, different employees need different text. Then you must filter for each user again.
 
 </details>
 
@@ -465,7 +469,9 @@ Mrunal's rule for contract analysis cannot change. **Every claim must point to a
 
 **In plain English:** a citation is a promise that a person can check the answer in seconds. Provenance (document, version, page, passage) is what lets you keep that promise.
 
-**An everyday example:** an expert witness in court. A good one says "Exhibit 14, page 41", and the judge opens it. A fine-tuned model is a witness who says "I'm sure I read it somewhere". The example is not perfect. A lying witness knows they are inventing. A model does not know, so a made-up citation looks just like a real one. So code must do the checking.
+**An everyday example:** an expert witness in court. A good one says "Exhibit 14, page 41", and the judge opens it. A fine-tuned model is a witness who says "I'm sure I read it somewhere".
+
+The example is not perfect. A lying witness knows they are inventing. A model does not know, so a made-up citation looks just like a real one. So code must do the checking.
 
 ```mermaid
 flowchart LR
@@ -614,13 +620,19 @@ The engineer's answer does not say "there's a confidential paper you can't see".
 
 ### 6. GDPR right to erasure vs model weights
 
-DocuMind is based in the UK and has EU and UK customers, so UK GDPR and EU GDPR apply. **Article 17** lets people ask for their personal data to be erased, in many cases. The controller (the company that decides how the data is used) generally must reply within **one month**. Contracts, HR policies and support tickets contain personal data: names, signatures, email addresses, sometimes health or salary details.
+DocuMind is based in the UK and has EU and UK customers, so UK GDPR and EU GDPR apply. **Article 17** lets people ask for their personal data to be erased, in many cases. The controller (the company that decides how the data is used) generally must reply within **one month**.
+
+Contracts, HR policies and support tickets contain personal data: names, signatures, email addresses, sometimes health or salary details.
 
 This is not legal advice. Ketaki and DocuMind's lawyers own the legal analysis. The engineering question is simple: **when Ketaki gets an erasure request, can we really remove the data, and prove it?**
 
 **In plain English:** if data is stored in a place you can point at, you can delete it and prove it. If data is mixed into something you cannot take apart, you must rebuild that thing without it.
 
-**An everyday example:** an index is a **kitchen cupboard**. If a box of eggs is bad, you throw it away. A fine-tuned model is a **cake**. Once the eggs are baked in, the only honest fix is a new cake. The example is not perfect. Every slice of cake contains egg, but a model does not remember every example equally. Most text leaves nothing you can get back. Some rare text comes out word for word, and you cannot easily prove which.
+**An everyday example:** an index is a **kitchen cupboard**. If a box of eggs is bad, you throw it away. A fine-tuned model is a **cake**.
+
+Once the eggs are baked in, the only honest fix is a new cake. The example is not perfect. Every slice of cake contains egg, but a model does not remember every example equally.
+
+Most text leaves nothing you can get back. Some rare text comes out word for word, and you cannot easily prove which.
 
 ```mermaid
 flowchart TB
@@ -793,7 +805,9 @@ The example is not perfect. A reporter would notice if an editor added a fact. A
 
 #### Hybrid 1: RAG for facts, a small fine-tune for format or tone
 
-The knowledge stays in the index. The fine-tune only teaches **how** to answer. The training data is a few hundred to a few thousand **examples of the behaviour**, not the corpus. Each example has the retrieved text as input and the ideal answer as output. So the model learns to *use* context in DocuMind's style, not to memorise facts.
+The knowledge stays in the index. The fine-tune only teaches **how** to answer. The training data is a few hundred to a few thousand **examples of the behaviour**, not the corpus.
+
+Each example has the retrieved text as input and the ideal answer as output. So the model learns to *use* context in DocuMind's style, not to memorise facts.
 
 Rules that keep this mixed design safe:
 
@@ -824,7 +838,9 @@ sequenceDiagram
 
 *The first question pays to write the cache. Every later question in the session reads it at a small part of the input price, and the first word comes much faster. The breakpoint (where the cached part ends) fields show the shape only. They apply to GPT-5.6 and later.*
 
-On models before GPT-5.6, caching is automatic (for an identical start of 1,024+ tokens). You can pass `prompt_cache_key` as a hint for routing. On GPT-5.6 and later, you can mark a breakpoint after the document and choose a `30m` or `12h` TTL (Responses and Decisions APIs). Measure `cached_tokens` and `cache_write_tokens` for each session. If most sessions have one question, caching costs more than it saves.
+On models before GPT-5.6, caching is automatic (for an identical start of 1,024+ tokens). You can pass `prompt_cache_key` as a hint for routing. On GPT-5.6 and later, you can mark a breakpoint after the document and choose a `30m` or `12h` TTL (Responses and Decisions APIs).
+
+Measure `cached_tokens` and `cache_write_tokens` for each session. If most sessions have one question, caching costs more than it saves.
 
 #### Worked example: Sushma's Tuesday afternoon
 
@@ -867,11 +883,15 @@ flowchart LR
 
 ### 10. Evaluation: decide with a golden set, not a debate
 
-You cannot answer Jayashree's question by arguing. Before Friday, you and Gitanjali Sathe build a small **golden set** and test each option with it. The full method (an LLM as judge, checks in the release pipeline, live monitoring) is in the [LLMOps and AI Evaluation track](#llmops-story). For a design decision, a small, honest set is enough.
+You cannot answer Jayashree's question by arguing. Before Friday, you and Gitanjali Sathe build a small **golden set** and test each option with it. The full method (an LLM as judge, checks in the release pipeline, live monitoring) is in the [LLMOps and AI Evaluation track](#llmops-story).
+
+For a design decision, a small, honest set is enough.
 
 **In plain English:** a golden set is a fixed exam. People who know the answers write it. Every design takes it under the same conditions. It turns "I think RAG is better" into a number.
 
-**An everyday example:** a driving test. Everyone gets the same route and checklist, including some traps. The 20 questions with no answer are the hidden traps. A design that answers them with confidence has failed. The example is not perfect. A golden set must grow every time production finds a new failure. Otherwise it only tests last year's problems.
+**An everyday example:** a driving test. Everyone gets the same route and checklist, including some traps. The 20 questions with no answer are the hidden traps.
+
+A design that answers them with confidence has failed. The example is not perfect. A golden set must grow every time production finds a new failure. Otherwise it only tests last year's problems.
 
 **The golden set** has 150 questions, written with Mrunal, Satish and Sushma:
 
@@ -924,7 +944,9 @@ The Friday results, **illustrative**:
 | Illustrative cost per question | about £0.01 | about £0.50 | about £0.01, plus training |
 | p95 TTFT | under 1.5 s | about 20 s | under 1 s |
 
-Two things are clear. The fine-tune trial is fast and cheap per question, and usually wrong, with confidence. Long context finds the right **documents** but still does worse than chunk-level RAG on correctness and abstention. This is because the model must find the passage inside 10 whole documents. Jayashree reads the table and says, "So the plumbing is the product." (The extra parts are what give the value.) That sentence goes on the wall.
+Two things are clear. The fine-tune trial is fast and cheap per question, and usually wrong, with confidence. Long context finds the right **documents** but still does worse than chunk-level RAG on correctness and abstention.
+
+This is because the model must find the passage inside 10 whole documents. Jayashree reads the table and says, "So the plumbing is the product." (The extra parts are what give the value.) That sentence goes on the wall.
 
 #### How sure can you be with 150 questions?
 
@@ -1271,7 +1293,9 @@ Log `cached` and `cache_write` for every turn. A healthy session shows one large
 
 ### 5. A behaviour-only fine-tuning example
 
-Testing may show that prompting cannot keep the support tone in two languages. Then the training file holds **examples of the behaviour, each with its context**. They are invented or blacked-out, never the raw corpus. Here is one line of chat-format JSONL (one JSON record per line). It is shape only; check the current format for your fine-tuning method:
+Testing may show that prompting cannot keep the support tone in two languages. Then the training file holds **examples of the behaviour, each with its context**. They are invented or blacked-out, never the raw corpus.
+
+Here is one line of chat-format JSONL (one JSON record per line). It is shape only; check the current format for your fine-tuning method:
 
 ```json
 {"messages": [
@@ -1383,15 +1407,21 @@ It also tends to give smooth, believable facts that mix many similar contracts. 
 
 **Q2. Models now have 1M-token windows. Isn't RAG obsolete?**
 
-Not for large or permission-controlled document sets. 750 million tokens is about 814 full windows, so the corpus does not fit. Choosing what goes into the window for each question is search anyway. Even when it fits, cost and time to first word grow with every token, on every call. Models also do not read all parts of a long prompt equally well. Long context is very good for one document that the user chose, especially with prompt caching. The two work together: RAG to find, long context to read deeply.
+Not for large or permission-controlled document sets. 750 million tokens is about 814 full windows, so the corpus does not fit. Choosing what goes into the window for each question is search anyway. Even when it fits, cost and time to first word grow with every token, on every call.
+
+Models also do not read all parts of a long prompt equally well. Long context is very good for one document that the user chose, especially with prompt caching. The two work together: RAG to find, long context to read deeply.
 
 **Q3. How does prompt caching change the RAG vs long-context comparison?**
 
-It lowers the cost and TTFT of a long start of prompt that repeats. So 30 questions about a 90,000-token contract become affordable: one cache write, then cheap reads. It does nothing when each question has a different prompt, which is the search case. It needs at least 1,024 identical tokens at the start, the document first, and reuse within the TTL. On GPT-5.6 and later, cache writes can be billed, so caching something used once costs more. Measure `cached_tokens` and `cache_write_tokens`.
+It lowers the cost and TTFT of a long start of prompt that repeats. So 30 questions about a 90,000-token contract become affordable: one cache write, then cheap reads. It does nothing when each question has a different prompt, which is the search case.
+
+It needs at least 1,024 identical tokens at the start, the document first, and reuse within the TTL. On GPT-5.6 and later, cache writes can be billed, so caching something used once costs more. Measure `cached_tokens` and `cache_write_tokens`.
 
 **Q4. Why can't you enforce access control with a fine-tuned model or a system prompt?**
 
-Every caller shares the weights, and you cannot filter what a model learned at question time. A system prompt is only an instruction to a text generator, and prompt injection can override it. Access control must happen before data reaches the model. In RAG, this is a filter inside the search query. Examples are native document-level ACLs in Azure AI Search with the user's token in `x-ms-query-source-authorization`, or security filters on group IDs.
+Every caller shares the weights, and you cannot filter what a model learned at question time. A system prompt is only an instruction to a text generator, and prompt injection can override it. Access control must happen before data reaches the model.
+
+In RAG, this is a filter inside the search query. Examples are native document-level ACLs in Azure AI Search with the user's token in `x-ms-query-source-authorization`, or security filters on group IDs.
 
 **Q5. How would you decide between the options with evidence?**
 

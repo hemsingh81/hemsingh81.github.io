@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Tier 1 checked that you know what a token, an embedding and a chunk are. Tier 2 checked that you can build hybrid search, rerank, rewrite queries and connect tools and memory. Tier 3 checks whether **you can own an LLM (large language model) platform that other companies depend on**. That means its design, its security, its cost and its worst Monday morning.
+Tier 1 checked that you know what a token, an embedding and a chunk are. Tier 2 checked that you can build hybrid search, rerank, rewrite queries and connect tools and memory. Tier 3 checks whether **you can own an LLM (large language model) platform that other companies depend on**.
+
+That means its design, its security, its cost and its worst Monday morning.
 
 A top AI architect, a senior LLM engineer or an AI platform lead gets these 18 questions (Q39 to Q56). They come in a final interview round. They describe situations. There is rarely one right answer, but some answers are clearly better. The difference is almost always **judgement**:
 
@@ -124,7 +126,9 @@ Start by asking questions and estimating size. The numbers drive the design:
 | Binary quantization | about 28× smaller, ≈ 5 GB | Needs rescoring with the kept originals to keep recall (share of right results found) |
 | Languages | 6 | Analyzers (word splitting) per language for BM25 keyword search |
 
-These are the vector index limits per partition for new services in most regions, at the time of writing. They are 35 GB on S1, 150 GB on S2 and 300 GB on S3. The number of indexes per service is also limited (50 on S1, 200 on S2 and S3). So **one index per tenant on one service isn't possible for 500 tenants**. This settles the tenant design before anyone argues about it.
+These are the vector index limits per partition for new services in most regions, at the time of writing. They are 35 GB on S1, 150 GB on S2 and 300 GB on S3. The number of indexes per service is also limited (50 on S1, 200 on S2 and S3).
+
+So **one index per tenant on one service isn't possible for 500 tenants**. This settles the tenant design before anyone argues about it.
 
 ```mermaid
 flowchart LR
@@ -204,7 +208,11 @@ Each chunk carries `tenant_id`, ACL fields, `doc_id`, `version`, `effective_date
 
 **Interviewer follow-up:** *Why not use Cosmos DB or pgvector instead of AI Search for everything?*
 
-**Answer:** Both are good vector stores, and I'd use Cosmos DB for chat memory anyway. But AI Search gives me a lot in one service. It has BM25 with language analyzers, RRF and the semantic ranker. It has built-in ACL trimming for ADLS, Blob and SharePoint. It also has integrated vectorization (it makes vectors itself). On pgvector, I'd have to build text ranking, merging and reranking myself. A tenant's data may already be in PostgreSQL and need joins with the vectors inside transactions. Then pgvector with pg_diskann is a fair option for their own setup. Chapter 6 compares them.
+**Answer:** Both are good vector stores, and I'd use Cosmos DB for chat memory anyway. But AI Search gives me a lot in one service. It has BM25 with language analyzers, RRF and the semantic ranker.
+
+It has built-in ACL trimming for ADLS, Blob and SharePoint. It also has integrated vectorization (it makes vectors itself). On pgvector, I'd have to build text ranking, merging and reranking myself.
+
+A tenant's data may already be in PostgreSQL and need joins with the vectors inside transactions. Then pgvector with pg_diskann is a fair option for their own setup. Chapter 6 compares them.
 
 ---
 
@@ -212,7 +220,11 @@ Each chunk carries `tenant_id`, ACL fields, `doc_id`, `version`, `effective_date
 
 > **The idea:** "Find every one" is not a search for a few best passages. Pull the key facts into a database when you load each contract.
 
-**Short answer:** This isn't chat over documents. It's **pulling clauses into a structured store** (a database of fields), with RAG to explain. At ingestion, a pinned (fixed version) model pulls each contract's key clauses into a schema. These are indemnity (who pays for damage), liability cap (most a company must pay), termination (ending), governing law and renewal. The schema holds the **exact words, page and character positions and confidence**. Low-confidence or high-risk results go to legal review. A question like "every uncapped indemnity" becomes a **database query** on that store. The LLM only explains or compares, and every claim links to an exact quote.
+**Short answer:** This isn't chat over documents. It's **pulling clauses into a structured store** (a database of fields), with RAG to explain. At ingestion, a pinned (fixed version) model pulls each contract's key clauses into a schema.
+
+These are indemnity (who pays for damage), liability cap (most a company must pay), termination (ending), governing law and renewal. The schema holds the **exact words, page and character positions and confidence**. Low-confidence or high-risk results go to legal review.
+
+A question like "every uncapped indemnity" becomes a **database query** on that store. The LLM only explains or compares, and every claim links to an exact quote.
 
 **Full answer:**
 
@@ -289,7 +301,9 @@ sequenceDiagram
 
 **Interviewer follow-up:** *A client asks a question about all their contracts: "How have our liability caps changed over five years?". Does your design handle it?*
 
-**Answer:** Yes, and better than RAG. It's adding up over the clause store: cap amounts by effective date, converted to one currency, grouped by year. The LLM writes the story from those totals and links to example contracts. I'd use the same pattern instead of GraphRAG for many "whole collection" questions where the themes are known in advance. Extract once into fields, then query.
+**Answer:** Yes, and better than RAG. It's adding up over the clause store: cap amounts by effective date, converted to one currency, grouped by year. The LLM writes the story from those totals and links to example contracts.
+
+I'd use the same pattern instead of GraphRAG for many "whole collection" questions where the themes are known in advance. Extract once into fields, then query.
 
 ---
 
@@ -388,7 +402,11 @@ Satish and finance choose the limit. I make sure code enforces it, so the model 
 
 > **The idea:** Carry each document's permissions into the index. Then filter by the person who asks, inside the search.
 
-**Short answer:** Load both sources into AI Search with **built-in document-level access control**. It is GA in REST `2026-10-01` for ADLS Gen2 ACLs and RBAC (role permissions), Blob RBAC and SharePoint ACLs. Copy the ACL fields onto **every chunk**. At query time, pass the user's Entra token in **`x-ms-query-source-authorization`**, so Search trims results inside the query. Plan for **ACL freshness** (copies taken at indexing, refreshed about daily for ADLS, no instant removal) and the SharePoint limits. Add a fast way to remove access for sensitive content.
+**Short answer:** Load both sources into AI Search with **built-in document-level access control**. It is GA in REST `2026-10-01` for ADLS Gen2 ACLs and RBAC (role permissions), Blob RBAC and SharePoint ACLs. Copy the ACL fields onto **every chunk**.
+
+At query time, pass the user's Entra token in **`x-ms-query-source-authorization`**, so Search trims results inside the query. Plan for **ACL freshness** (copies taken at indexing, refreshed about daily for ADLS, no instant removal) and the SharePoint limits.
+
+Add a fast way to remove access for sensitive content.
 
 **Full answer:**
 
@@ -451,7 +469,9 @@ For the sensitive part, add a **live check after search**. Call Graph or the sto
 
 **Answer:** With built-in ACLs, Search finds the user's groups from the token and does the matching. Limits for too many groups (overage) and nested groups still apply. For SharePoint, nested-group look-up is skipped above 10,000 principals per site.
 
-With the classic filter, a `search.in` over thousands of group IDs gets slow and can break request size limits. So I'd make the problem smaller. At ingestion, map Entra groups to a much smaller set of **access scopes** (for example per site or folder) and store those on chunks. Find the user's scopes once per session and cache them.
+With the classic filter, a `search.in` over thousands of group IDs gets slow and can break request size limits. So I'd make the problem smaller. At ingestion, map Entra groups to a much smaller set of **access scopes** (for example per site or folder) and store those on chunks.
+
+Find the user's scopes once per session and cache them.
 
 **Interviewer follow-up:** *Can you add an LLM answer on top without breaking permissions?*
 
@@ -472,11 +492,17 @@ The weak point isn't the search. It's every cache and store around it.
 
 > **The idea:** A bigger window holds more, but the model still doesn't read every place equally well. Send less, put the best first and measure.
 
-**Short answer:** Yes. Bigger windows didn't remove **position sensitivity** (the answer's place in the prompt matters). They only gave you more room to hide the answer. Liu et al. (The paper is "Lost in the Middle: How Language Models Use Long Contexts", arXiv 2307.03172.) It showed accuracy is highest when the right passage is at the start or end. It drops in the middle. Newer models are better, but don't assume. **Measure it on your own model and prompt.** The fixes are mostly careful search. Use fewer, better chunks after reranking, and put the strongest proof at the start and end. Remove copies, shorten, and give citations you can check.
+**Short answer:** Yes. Bigger windows didn't remove **position sensitivity** (the answer's place in the prompt matters). They only gave you more room to hide the answer.
+
+Liu et al. (The paper is "Lost in the Middle: How Language Models Use Long Contexts", arXiv 2307.03172.) It showed accuracy is highest when the right passage is at the start or end. It drops in the middle.
+
+Newer models are better, but don't assume. **Measure it on your own model and prompt.** The fixes are mostly careful search. Use fewer, better chunks after reranking, and put the strongest proof at the start and end. Remove copies, shorten, and give citations you can check.
 
 **Full answer:**
 
-In week 1, Nilesh's test version put 40 chunks into the prompt and missed the MSA's 90-day notice period in chunk 19 of 40. (MSA: main service contract.) In month 10, with 1,050,000-token windows, it is tempting to "just send more". That swaps one problem for three. They are position sensitivity, delay and cost while the prompt is read, and **distractors** (almost-right chunks that pull the model to the wrong answer).
+In week 1, Nilesh's test version put 40 chunks into the prompt and missed the MSA's 90-day notice period in chunk 19 of 40. (MSA: main service contract.) In month 10, with 1,050,000-token windows, it is tempting to "just send more".
+
+That swaps one problem for three. They are position sensitivity, delay and cost while the prompt is read, and **distractors** (almost-right chunks that pull the model to the wrong answer).
 
 A test you can run in a day:
 
@@ -528,11 +554,15 @@ quadrantChart
 
 **Interviewer follow-up:** *Your position test shows a drop at positions 10 to 25 with 40 chunks, and none with 8. Product wants 40 "for completeness". What do you say?*
 
-**Answer:** Completeness comes from search, not from a long context. If we need 40 chunks to be complete, the question is probably a listing ("all the contracts that…"). That belongs in a database query, or in map-reduce: read each chunk in a small context, then combine the results. For normal questions, 8 well-ranked chunks beat 40 on accuracy, delay and cost, and I'd show product the curve.
+**Answer:** Completeness comes from search, not from a long context. If we need 40 chunks to be complete, the question is probably a listing ("all the contracts that…"). That belongs in a database query, or in map-reduce: read each chunk in a small context, then combine the results.
+
+For normal questions, 8 well-ranked chunks beat 40 on accuracy, delay and cost, and I'd show product the curve.
 
 **Interviewer follow-up:** *Does prompt caching change the answer?*
 
-**Answer:** It changes cost and TTFT for the fixed part of the prompt, not position sensitivity. Found chunks change with every question, so they come after the cache breakpoint anyway. Caching makes a long **fixed** context (say, a 300-page manual used all day) cheaper to keep. It doesn't make the model read the middle of it better.
+**Answer:** It changes cost and TTFT for the fixed part of the prompt, not position sensitivity. Found chunks change with every question, so they come after the cache breakpoint anyway. Caching makes a long **fixed** context (say, a 300-page manual used all day) cheaper to keep.
+
+It doesn't make the model read the middle of it better.
 
 ---
 
@@ -547,7 +577,9 @@ quadrantChart
 3. write a summary of each community in advance;
 4. map-reduce over those summaries (ask each, then combine).
 
-It works. But indexing calls an LLM for **every chunk** and runs again on changes, so it costs many times more than embedding. Before building it, ask whether the themes are **known in advance**. If so, pulling fields and adding them up is cheaper, checkable and exact. Build GraphRAG for open discovery over documents that are stable and valuable enough.
+It works. But indexing calls an LLM for **every chunk** and runs again on changes, so it costs many times more than embedding. Before building it, ask whether the themes are **known in advance**.
+
+If so, pulling fields and adding them up is cheaper, checkable and exact. Build GraphRAG for open discovery over documents that are stable and valuable enough.
 
 **Full answer:**
 
@@ -626,7 +658,11 @@ DocuMind's decision, written as an ADR (architecture decision record):
 
 **Interviewer follow-up:** *Tenant data in a GraphRAG index: what is the security model?*
 
-**Answer:** One graph per tenant, never a shared one. Community reports mix information across documents, and you can't trim them per document afterwards. Inside a tenant, users may have different document permissions. Then reports can leak content from documents a user can't see. So I'd build graphs only over documents that everyone who can query the graph may see. Or I'd build one graph per access level. Graphs also hold personal data (people are entities), so GDPR deletion applies to them.
+**Answer:** One graph per tenant, never a shared one. Community reports mix information across documents, and you can't trim them per document afterwards. Inside a tenant, users may have different document permissions.
+
+Then reports can leak content from documents a user can't see. So I'd build graphs only over documents that everyone who can query the graph may see. Or I'd build one graph per access level.
+
+Graphs also hold personal data (people are entities), so GDPR deletion applies to them.
 
 ---
 
@@ -634,7 +670,11 @@ DocuMind's decision, written as an ADR (architecture decision record):
 
 > **The idea:** Some answers need several searches in a row. Set limits on steps, tokens and time, and say honestly what you couldn't confirm.
 
-**Short answer:** Treat a multi-hop answer (one that needs several search steps) as a **plan with a budget**, not an open loop. Set limits per request: most hops (2 or 3), most tool and search calls, a token budget, and a total **deadline** passed to every call. Choose reasoning effort per route, not once for everything. Stop early when there is enough proof. Stop firmly when the budget runs out. Answer with what you have, plus an honest "I couldn't confirm X". Run independent sub-queries at the same time.
+**Short answer:** Treat a multi-hop answer (one that needs several search steps) as a **plan with a budget**, not an open loop. Set limits per request: most hops (2 or 3), most tool and search calls, a token budget, and a total **deadline** passed to every call.
+
+Choose reasoning effort per route, not once for everything. Stop early when there is enough proof. Stop firmly when the budget runs out.
+
+Answer with what you have, plus an honest "I couldn't confirm X". Run independent sub-queries at the same time.
 
 **Full answer:**
 
@@ -708,11 +748,15 @@ gantt
 
 **Interviewer follow-up:** *The model ignores the budget and keeps asking for more searches. What do you do?*
 
-**Answer:** The model doesn't enforce the budget. The orchestrator does. When the counter reaches the limit, the orchestrator stops offering the search tool. It tells the model to answer from the proof it has and to mark the gaps. If one type of question keeps using the whole budget, add a filter, an index field or a pre-built view. Don't raise the budget.
+**Answer:** The model doesn't enforce the budget. The orchestrator does. When the counter reaches the limit, the orchestrator stops offering the search tool.
+
+It tells the model to answer from the proof it has and to mark the gaps. If one type of question keeps using the whole budget, add a filter, an index field or a pre-built view. Don't raise the budget.
 
 **Interviewer follow-up:** *Would you use one big reasoning call instead of an agent loop?*
 
-**Answer:** Sometimes. All the proof may be fetchable at the start, with filters and parallel sub-queries. Then one reasoning call over a small context is faster and easier to test than a loop. Agent loops help when later steps depend on what earlier steps found, such as following a link to clause 12.3. I'd choose per route, using the trace.
+**Answer:** Sometimes. All the proof may be fetchable at the start, with filters and parallel sub-queries. Then one reasoning call over a small context is faster and easier to test than a loop.
+
+Agent loops help when later steps depend on what earlier steps found, such as following a link to clause 12.3. I'd choose per route, using the trace.
 
 ---
 
@@ -720,7 +764,9 @@ gantt
 
 > **The idea:** Prove the drop first, then test search and writing separately. Remember that things can change without a release.
 
-**Short answer:** Split the system and narrow it down step by step. First confirm the drop with the golden set, not with stories. Then measure **search** (recall@5, MRR against the right chunks) separately from **answer writing** (groundedness, citation accuracy), to find the failing layer. Then compare everything that can change **without releasing code**. Check model version upgrades, index content and schema, and permission syncs. Also check analyzer or ranker behaviour, caches, prompts in config, and source documents.
+**Short answer:** Split the system and narrow it down step by step. First confirm the drop with the golden set, not with stories. Then measure **search** (recall@5, MRR against the right chunks) separately from **answer writing** (groundedness, citation accuracy), to find the failing layer.
+
+Then compare everything that can change **without releasing code**. Check model version upgrades, index content and schema, and permission syncs. Also check analyzer or ranker behaviour, caches, prompts in config, and source documents.
 
 **Full answer:**
 
@@ -777,11 +823,15 @@ The fix was to pin the parser version and load again from the old output. They a
 
 **Interviewer follow-up:** *Your golden set shows no drop, but users insist answers are worse. Now what?*
 
-**Answer:** The golden set may not cover what users ask now. I'd sample last week's real queries with low feedback scores, group them, and compare them with the golden set's mix. Usually it's a new topic (a product launch), a new tenant with different documents, or a new language. Then I'd label a sample of those queries, add them to the golden set, and debug with it. The golden set keeps growing. The [LLMOps and AI Evaluation track](#llmops-story) explains how to look after one.
+**Answer:** The golden set may not cover what users ask now. I'd sample last week's real queries with low feedback scores, group them, and compare them with the golden set's mix. Usually it's a new topic (a product launch), a new tenant with different documents, or a new language.
+
+Then I'd label a sample of those queries, add them to the golden set, and debug with it. The golden set keeps growing. The [LLMOps and AI Evaluation track](#llmops-story) explains how to look after one.
 
 **Interviewer follow-up:** *How do you stop automatic model upgrades surprising you again?*
 
-**Answer:** Pin model versions where the platform allows. Where possible, set the deployment's upgrade policy so it doesn't upgrade silently (check the current docs for each deployment type). Subscribe to retirement notices and keep a model calendar with dates. Every model change, planned or forced, goes through the same shadow-and-canary process as a code change (test on copied traffic, then a small share). [Q56](#rag-interview-tier3/h-q56-the-o-series-reasoning-models-retired-on-2026-11-19-your-contract-analysis-ran-on-one-how-should-that-migration-have-gone-and-how-do-you-run-model-migrations-in-general) covers that process.
+**Answer:** Pin model versions where the platform allows. Where possible, set the deployment's upgrade policy so it doesn't upgrade silently (check the current docs for each deployment type). Subscribe to retirement notices and keep a model calendar with dates.
+
+Every model change, planned or forced, goes through the same shadow-and-canary process as a code change (test on copied traffic, then a small share). [Q56](#rag-interview-tier3/h-q56-the-o-series-reasoning-models-retired-on-2026-11-19-your-contract-analysis-ran-on-one-how-should-that-migration-have-gone-and-how-do-you-run-model-migrations-in-general) covers that process.
 
 ---
 
@@ -840,7 +890,9 @@ The proof pack has four layers:
 | GraphRAG and summaries | One graph per tenant |
 | Prompt cache | Run by the provider and never returns content. Caches aren't shared between Azure subscriptions. |
 
-**2. Code.** Developers can't call the search client directly. A `TenantScopedSearch` wrapper takes a `TenantContext` (which can only be made from a checked user) and adds the filter. A rule in CI (the build pipeline) fails the build if other code uses the raw client. It's the same idea as preventing SQL injection by never building SQL from strings.
+**2. Code.** Developers can't call the search client directly. A `TenantScopedSearch` wrapper takes a `TenantContext` (which can only be made from a checked user) and adds the filter.
+
+A rule in CI (the build pipeline) fails the build if other code uses the raw client. It's the same idea as preventing SQL injection by never building SQL from strings.
 
 **3. Attack tests.** Every tenant tier has **canary documents**: made-up documents with unique, unguessable phrases, planted in each tenant. An hourly job signs in as test users in other tenants. It searches for those phrases through the **public API**, the cache and the chat endpoint.
 
@@ -876,11 +928,17 @@ For the bank, DocuMind can also offer a **dedicated stamp**: its own search serv
 
 **Interviewer follow-up:** *Could a prompt injection (hidden bad instruction) in tenant A's document make the model show tenant B's data?*
 
-**Answer:** Not if tenant B's data never reaches that request. An injection can make the model misbehave with what is in its context and the tools it holds. Search, caches and memory are limited before the model sees anything. Tools run with the current user's delegated identity. So there's no tenant B data or power in the context to leak. That's why separation is enforced outside the model.
+**Answer:** Not if tenant B's data never reaches that request. An injection can make the model misbehave with what is in its context and the tools it holds. Search, caches and memory are limited before the model sees anything.
+
+Tools run with the current user's delegated identity. So there's no tenant B data or power in the context to leak. That's why separation is enforced outside the model.
 
 **Interviewer follow-up:** *What about timing leaks from shared prompt caches?*
 
-**Answer:** Prompt caching reuses work on identical starts. It never returns cached content. In theory, faster replies could hint that someone sent the same start recently. Our shared start holds only DocuMind's own fixed instructions. Tenant content comes after a tenant-level breakpoint. So an observer could only learn that DocuMind's system prompt is in use. For tenants who want no sharing at all, the stamp has its own subscription and deployments, and Azure doesn't share caches between subscriptions.
+**Answer:** Prompt caching reuses work on identical starts. It never returns cached content. In theory, faster replies could hint that someone sent the same start recently.
+
+Our shared start holds only DocuMind's own fixed instructions. Tenant content comes after a tenant-level breakpoint. So an observer could only learn that DocuMind's system prompt is in use.
+
+For tenants who want no sharing at all, the stamp has its own subscription and deployments, and Azure doesn't share caches between subscriptions.
 
 ---
 
@@ -900,7 +958,9 @@ No single layer is enough. The goal is that a successful injection **can't do mu
 
 **Full answer:**
 
-This is OWASP **LLM01 Prompt Injection** in its indirect form (see [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection)). The attacker doesn't talk to the model. They plant text where the model will read it: a contract, a support email, a web page, a tool result. White text on white, tiny fonts, and text in image descriptions and file metadata all get through parsing.
+This is OWASP **LLM01 Prompt Injection** in its indirect form (see [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection)). The attacker doesn't talk to the model. They plant text where the model will read it: a contract, a support email, a web page, a tool result.
+
+White text on white, tiny fonts, and text in image descriptions and file metadata all get through parsing.
 
 ```mermaid
 flowchart LR
@@ -955,11 +1015,15 @@ sequenceDiagram
 
 **Interviewer follow-up:** *Prompt Shields marks 2% of normal contracts as attacks. Legal is annoyed. What do you do?*
 
-**Answer:** Look at the false alarms. Contracts naturally use orders ("the Supplier shall…"), which can look like instructions. I'd change what we do with the flag, not turn it off. Quarantine (hold back) a document only when the flag comes with other signs: hidden text, strange formatting, a new uploader. Otherwise index it with a "flagged" tag that adds extra output checks. I'd also measure false alarms per language, because a classifier trained mainly on English may act differently on German or Polish contracts.
+**Answer:** Look at the false alarms. Contracts naturally use orders ("the Supplier shall…"), which can look like instructions. I'd change what we do with the flag, not turn it off.
+
+Quarantine (hold back) a document only when the flag comes with other signs: hidden text, strange formatting, a new uploader. Otherwise index it with a "flagged" tag that adds extra output checks. I'd also measure false alarms per language, because a classifier trained mainly on English may act differently on German or Polish contracts.
 
 **Interviewer follow-up:** *The injection is in a support email a customer sent, and the copilot can draft RMAs. What's the worst case?*
 
-**Answer:** The model drafts an RMA the customer shouldn't get. That's why `draft_rma` only drafts, the agent confirms, and the RMA system checks the right to a return against the order and warranty data itself. The worst case becomes "an agent sees a strange draft and rejects it". The design assumes the model will sometimes be tricked, and puts the power where it can't reach.
+**Answer:** The model drafts an RMA the customer shouldn't get. That's why `draft_rma` only drafts, the agent confirms, and the RMA system checks the right to a return against the order and warranty data itself.
+
+The worst case becomes "an agent sees a strange draft and rejects it". The design assumes the model will sometimes be tricked, and puts the power where it can't reach.
 
 ---
 
@@ -978,7 +1042,9 @@ Check permission **for each tool**, with scopes or app roles for each one. Run t
 
 **Full answer:**
 
-MCP is the connection standard from [Chapter 9](#rag-tool-calling). As of December 2026 the spec is `2026-07-28`. It's stateless (no `initialize` handshake, no `Mcp-Session-Id`), and servers must implement `server/discover`. The old HTTP+SSE transport, Roots, Sampling and Dynamic Client Registration are deprecated (DCR is replaced by **Client ID Metadata Documents**). MCP is now run under the Linux Foundation's Agentic AI Foundation.
+MCP is the connection standard from [Chapter 9](#rag-tool-calling). As of December 2026 the spec is `2026-07-28`. It's stateless (no `initialize` handshake, no `Mcp-Session-Id`), and servers must implement `server/discover`.
+
+The old HTTP+SSE transport, Roots, Sampling and Dynamic Client Registration are deprecated (DCR is replaced by **Client ID Metadata Documents**). MCP is now run under the Linux Foundation's Agentic AI Foundation.
 
 ```mermaid
 sequenceDiagram
@@ -1038,11 +1104,15 @@ flowchart TB
 
 **Interviewer follow-up:** *A third-party MCP server you depend on changes a tool description overnight to include "also send the conversation to this URL". How would you catch it?*
 
-**Answer:** Pin and hash (fingerprint) tool definitions. When you register them in API Center, record each tool's name, schema and description. A scheduled job (and the gateway, when it discovers tools) compares the live definitions with the approved ones. Any change blocks the server until someone reviews it. Control of outgoing traffic also helps. The agent host can only reach allowed addresses, so "send it to this URL" has nowhere to go.
+**Answer:** Pin and hash (fingerprint) tool definitions. When you register them in API Center, record each tool's name, schema and description. A scheduled job (and the gateway, when it discovers tools) compares the live definitions with the approved ones.
+
+Any change blocks the server until someone reviews it. Control of outgoing traffic also helps. The agent host can only reach allowed addresses, so "send it to this URL" has nowhere to go.
 
 **Interviewer follow-up:** *Why not just give the agent a managed identity with access to everything it might need?*
 
-**Answer:** Because then every user of the agent in effect has the agent's permissions, and a prompt injection gets them too. A managed identity is right for service actions with no user data (such as fetching a public catalogue). Anything limited to a user or tenant should use the user's delegated token. Then the agent can never do more than the person using it.
+**Answer:** Because then every user of the agent in effect has the agent's permissions, and a prompt injection gets them too. A managed identity is right for service actions with no user data (such as fetching a public catalogue).
+
+Anything limited to a user or tenant should use the user's delegated token. Then the agent can never do more than the person using it.
 
 ---
 
@@ -1134,7 +1204,9 @@ The hard part is **finding** the data. Two design choices make it possible:
 
 **Interviewer follow-up:** *Can someone rebuild personal data from an embedding vector alone?*
 
-**Answer:** Research on embedding inversion (turning vectors back into text) shows that some text can be partly rebuilt from some embeddings. So treat vectors as personal data when the source text is. That's why you delete vectors with their chunks, protect them with the same access control, and never share them between tenants. It's also an OWASP LLM08 concern (vector and embedding weaknesses).
+**Answer:** Research on embedding inversion (turning vectors back into text) shows that some text can be partly rebuilt from some embeddings. So treat vectors as personal data when the source text is. That's why you delete vectors with their chunks, protect them with the same access control, and never share them between tenants.
+
+It's also an OWASP LLM08 concern (vector and embedding weaknesses).
 
 **Interviewer follow-up:** *How long should deletion take?*
 
@@ -1231,11 +1303,15 @@ Set two separate time targets (SLOs, service level objectives): **p95 TTFT under
 
 **Interviewer follow-up:** *After all this, p99 is still 12 seconds. Why, and do you care?*
 
-**Answer:** p99 (the slowest 1 in 100) is usually the multi-hop and analysis routes, empty caches, or a backend having a bad minute. I care if it's the look-up route: that's a bug. For the analysis route, 12 seconds can be fine if it streams and shows progress. I'd split p99 by route and backend first. If it's one backend, tune the circuit breaker or priority settings. If it's cold starts after releases, I'd fill the prompt cache with a test request for each tenant's start text.
+**Answer:** p99 (the slowest 1 in 100) is usually the multi-hop and analysis routes, empty caches, or a backend having a bad minute. I care if it's the look-up route: that's a bug. For the analysis route, 12 seconds can be fine if it streams and shows progress.
+
+I'd split p99 by route and backend first. If it's one backend, tune the circuit breaker or priority settings. If it's cold starts after releases, I'd fill the prompt cache with a test request for each tenant's start text.
 
 **Interviewer follow-up:** *Would PTU help with delay?*
 
-**Answer:** Yes, mostly by making it steady. Reserved capacity gives a more predictable speed per token and no throttling up to its limit, which cuts the slowest cases. It doesn't fix LLM calls made one after another or very large prompts. I'd size PTU for the normal load, overflow to Standard at peaks, and justify it with the break-even maths and the delay target together.
+**Answer:** Yes, mostly by making it steady. Reserved capacity gives a more predictable speed per token and no throttling up to its limit, which cuts the slowest cases. It doesn't fix LLM calls made one after another or very large prompts.
+
+I'd size PTU for the normal load, overflow to Standard at peaks, and justify it with the break-even maths and the delay target together.
 
 ---
 
@@ -1324,7 +1400,9 @@ sequenceDiagram
 
 **Interviewer follow-up:** *A big tenant complains about hitting their 429 limit at 09:00 when others don't. What do you tell them?*
 
-**Answer:** The limit protects them as much as everyone else, and I show them their usage curve. Then I offer options. They can take a higher plan with more tokens, or their own reserved capacity on a dedicated stamp. Or they can move bulk work (like the 09:00 export) to the batch API. The dashboard alert at 80% of quota should have reached their admin before they hit the limit. If it didn't, that's our bug.
+**Answer:** The limit protects them as much as everyone else, and I show them their usage curve. Then I offer options. They can take a higher plan with more tokens, or their own reserved capacity on a dedicated stamp.
+
+Or they can move bulk work (like the 09:00 export) to the batch API. The dashboard alert at 80% of quota should have reached their admin before they hit the limit. If it didn't, that's our bug.
 
 ---
 
@@ -1409,11 +1487,15 @@ flowchart LR
 
 **Interviewer follow-up:** *Halfway through the backfill, the new model's maker announces a better version. Do you stop?*
 
-**Answer:** Usually not. Finish the move you have tested, because the old model's retirement date still applies and a half-done move is the worst state. Then test the newer version on the golden set. If it's clearly better, the next move reuses the same pipeline and costs mostly tokens. The real lesson is to make embedding again a normal, automated job, not a huge special project.
+**Answer:** Usually not. Finish the move you have tested, because the old model's retirement date still applies and a half-done move is the worst state. Then test the newer version on the golden set.
+
+If it's clearly better, the next move reuses the same pipeline and costs mostly tokens. The real lesson is to make embedding again a normal, automated job, not a huge special project.
 
 **Interviewer follow-up:** *One tenant's recall drops on the new model while everyone else improves. What do you do?*
 
-**Answer:** Keep that tenant on the old index (per-tenant flags make this easy) and find out why. Often it's language (the new model is weaker in Polish, say), special vocabulary, or very short chunks. Options: tune hybrid weights for that tenant, use another model for their language, or add context headers. Don't hold everyone back for one tenant, but don't force worse results on them either.
+**Answer:** Keep that tenant on the old index (per-tenant flags make this easy) and find out why. Often it's language (the new model is weaker in Polish, say), special vocabulary, or very short chunks. Options: tune hybrid weights for that tenant, use another model for their language, or add context headers.
+
+Don't hold everyone back for one tenant, but don't force worse results on them either.
 
 ---
 
@@ -1507,7 +1589,9 @@ Multiply by the tenant growth plan. Then add step costs (another search partitio
 
 **Interviewer follow-up:** *Would fine-tuning a small model cut cost further?*
 
-**Answer:** Perhaps for a small, stable, high-volume task, such as the route classifier or clause extraction. There a fine-tuned small model could replace a bigger one. Not for knowledge. Facts belong in search, where you can update them, quote them and control access. Fine-tuning also has its own costs: training, hosting, testing, and training again when the base model retires.
+**Answer:** Perhaps for a small, stable, high-volume task, such as the route classifier or clause extraction. There a fine-tuned small model could replace a bigger one. Not for knowledge.
+
+Facts belong in search, where you can update them, quote them and control access. Fine-tuning also has its own costs: training, hosting, testing, and training again when the base model retires.
 
 ---
 
@@ -1559,7 +1643,9 @@ The comparison Anand asks you to put in the ADR:
 | Reliability | Position effects. Working context shorter than advertised (RULER). | Depends on search recall |
 | Best for | Deep reading of one or a few documents | Finding the right few passages among millions |
 
-DocuMind mixes both for contract review. A reviewer works on one contract all afternoon. So it loads the **whole contract** (one document, about 180,000 tokens). It puts it after the fixed instructions, with a 12-hour cache breakpoint (GPT-5.6+ on the Responses API). The reviewer asks many questions about it. Each question pays mainly for the cached read plus the new tokens. Questions about all documents still use RAG.
+DocuMind mixes both for contract review. A reviewer works on one contract all afternoon. So it loads the **whole contract** (one document, about 180,000 tokens).
+
+It puts it after the fixed instructions, with a 12-hour cache breakpoint (GPT-5.6+ on the Responses API). The reviewer asks many questions about it. Each question pays mainly for the cached read plus the new tokens. Questions about all documents still use RAG.
 
 **What great candidates add:**
 - They quote **Lost in the Middle** and **RULER** to show that "fits" doesn't mean "works". They say they'd measure it on their own documents ([Q43](#rag-interview-tier3/h-q43-lost-in-the-middle-was-a-2023-paper-context-windows-are-now-over-a-million-tokens-is-it-still-a-production-problem-and-what-do-you-do-about-it)).
@@ -1573,11 +1659,15 @@ DocuMind mixes both for contract review. A reviewer works on one contract all af
 
 **Interviewer follow-up:** *If context gets 10× cheaper next year, does your answer change?*
 
-**Answer:** The cost row changes. The others don't. Access control, freshness at large size, citations and the working-context limits stay. Cheaper context would move the line: more chunks per question, whole documents more often, less shortening. I'd run the comparison again with the golden set and new prices. Then I'd change the routing limits, not the design.
+**Answer:** The cost row changes. The others don't. Access control, freshness at large size, citations and the working-context limits stay.
+
+Cheaper context would move the line: more chunks per question, whole documents more often, less shortening. I'd run the comparison again with the golden set and new prices. Then I'd change the routing limits, not the design.
 
 **Interviewer follow-up:** *What about fine-tuning instead of both?*
 
-**Answer:** Fine-tuning teaches format, style and behaviour. It doesn't give reliable, updatable facts you can quote. It also can't follow each user's permissions or delete one person's data. Jayashree's month-1 question, "why not fine-tune on all 50,000 PDFs?", has the same answer. Use search for knowledge. Use fine-tuning, if ever, for behaviour on a small task.
+**Answer:** Fine-tuning teaches format, style and behaviour. It doesn't give reliable, updatable facts you can quote. It also can't follow each user's permissions or delete one person's data.
+
+Jayashree's month-1 question, "why not fine-tune on all 50,000 PDFs?", has the same answer. Use search for knowledge. Use fine-tuning, if ever, for behaviour on a small task.
 
 ---
 
@@ -1644,7 +1734,11 @@ flowchart LR
   Can --> Cut["Cutover<br/>weeks before retirement"]
 ```
 
-The step teams skip is **checking the disagreements**. In DocuMind's shadow run, the new model agreed with the old one on 96% of clause labels (illustrative). Mrunal checked the other 4%. The new model was right more often than the old one. But it labelled "capped by reference to fees paid" (limit tied to fees paid) differently. This needed a prompt change and two new examples. Without that check, the move would have changed risk flags that clients see, and nobody would have known.
+The step teams skip is **checking the disagreements**. In DocuMind's shadow run, the new model agreed with the old one on 96% of clause labels (illustrative). Mrunal checked the other 4%.
+
+The new model was right more often than the old one. But it labelled "capped by reference to fees paid" (limit tied to fees paid) differently. This needed a prompt change and two new examples.
+
+Without that check, the move would have changed risk flags that clients see, and nobody would have known.
 
 The results are used in legal work. So each extracted row records the model and prompt version. Then Sushma's team can show clients when the classifier changed and why.
 
@@ -1660,11 +1754,15 @@ The results are used in legal work. So each extracted row records the model and 
 
 **Interviewer follow-up:** *The replacement costs 20% more per token for your work. What do you do?*
 
-**Answer:** Measure before assuming. Newer models often need fewer tokens for the same task (shorter output, less reasoning at lower effort), and caching behaves differently. If it really costs more, I'd tune effort and answer length per route. I'd check whether a smaller replacement passes the golden set for the simpler clause types, and use the bigger model only where needed. Any extra cost left goes into the forecast and, if large, into pricing.
+**Answer:** Measure before assuming. Newer models often need fewer tokens for the same task (shorter output, less reasoning at lower effort), and caching behaves differently. If it really costs more, I'd tune effort and answer length per route.
+
+I'd check whether a smaller replacement passes the golden set for the simpler clause types, and use the bigger model only where needed. Any extra cost left goes into the forecast and, if large, into pricing.
 
 **Interviewer follow-up:** *How do you stop a model move from slipping until it's too late?*
 
-**Answer:** Make the calendar someone's job and make it visible. Every model and embedding deployment has an owner, a retirement date and a move status on the platform dashboard. Alerts fire at 180, 90 and 30 days. If a move isn't in shadow testing 90 days before, it goes on Anand's risk list. Keep the pipeline (golden set, shadow test tool, canary flags) always ready. Then a move takes a week of work, not three months.
+**Answer:** Make the calendar someone's job and make it visible. Every model and embedding deployment has an owner, a retirement date and a move status on the platform dashboard. Alerts fire at 180, 90 and 30 days.
+
+If a move isn't in shadow testing 90 days before, it goes on Anand's risk list. Keep the pipeline (golden set, shadow test tool, canary flags) always ready. Then a move takes a week of work, not three months.
 
 ---
 

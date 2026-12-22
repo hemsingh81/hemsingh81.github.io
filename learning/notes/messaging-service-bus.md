@@ -70,7 +70,9 @@ Since the double-charge disaster in [Chapter 2](#messaging-delivery), QuickCart 
 
 Then the end-of-quarter sale starts.
 
-**09:00.** The sale opens. On the wall screen, the orders graph goes up steeply. Someone in marketing starts a countdown on the team chat. Orders jump to about six times the normal level. The **invoice worker** listens to `PaymentCaptured`, creates a PDF invoice and emails it. It handles about 40 invoices a second and keeps up.
+**09:00.** The sale opens. On the wall screen, the orders graph goes up steeply. Someone in marketing starts a countdown on the team chat.
+
+Orders jump to about six times the normal level. The **invoice worker** listens to `PaymentCaptured`, creates a PDF invoice and emails it. It handles about 40 invoices a second and keeps up.
 
 **09:12.** The PDF creator gets fonts and logos from a template service. That service becomes slow. A PDF that took 3 seconds now takes 25.
 
@@ -97,7 +99,9 @@ MaxAutoLockRenewalDuration = TimeSpan.Zero,   // renewal switched off
 // queue lock duration: 60 seconds (the default)
 ```
 
-Each worker holds 200 messages in its local buffer (a waiting area in memory). They are **already locked**, and the 60-second clock is running. Each PDF takes 25 seconds, and 8 run at a time. So the last message in the buffer waits more than **ten minutes** before anyone handles it. Its lock ended nine minutes ago. The broker has already given it to another worker, and then to one more.
+Each worker holds 200 messages in its local buffer (a waiting area in memory). They are **already locked**, and the 60-second clock is running. Each PDF takes 25 seconds, and 8 run at a time.
+
+So the last message in the buffer waits more than **ten minutes** before anyone handles it. Its lock ended nine minutes ago. The broker has already given it to another worker, and then to one more.
 
 ### The same week, two more surprises
 
@@ -126,7 +130,9 @@ A **lock** here is a time-limited claim on a message. Here you learn the buildin
 
 ### A message is a job, not a fact
 
-Kafka (Chapter 5) keeps a **log**: a permanent diary that many readers can read again. Service Bus keeps a **to-do board**. Every card on the board is a job. A worker takes a card, and the board marks it as taken. The card disappears when the worker says the job is finished. If the worker never comes back, the card returns to the board for someone else.
+Kafka (Chapter 5) keeps a **log**: a permanent diary that many readers can read again. Service Bus keeps a **to-do board**. Every card on the board is a job.
+
+A worker takes a card, and the board marks it as taken. The card disappears when the worker says the job is finished. If the worker never comes back, the card returns to the board for someone else.
 
 The example is not perfect. A real card does not move if the worker forgets it. It just stays there. On Service Bus, the card returns automatically and silently. That is why the next three sections are about clocks.
 
@@ -249,7 +255,9 @@ sequenceDiagram
 
 ### Prefetch: the hidden lock timer
 
-**Prefetch** lets the client download messages into a local buffer before your code asks for them. It saves round trips (trips to the server and back). The problem is that **a prefetched message is already locked**. Its clock starts when it reaches the buffer, not when your handler takes it. The processor's automatic lock renewal starts only when the message reaches your handler. So a message that waits in the buffer is not renewed.
+**Prefetch** lets the client download messages into a local buffer before your code asks for them. It saves round trips (trips to the server and back). The problem is that **a prefetched message is already locked**.
+
+Its clock starts when it reaches the buffer, not when your handler takes it. The processor's automatic lock renewal starts only when the message reaches your handler. So a message that waits in the buffer is not renewed.
 
 A simple formula shows if you are safe:
 
@@ -463,11 +471,15 @@ No cron job ran at any time.
 
 ### Duplicate detection: a bouncer with a short memory
 
-Turn on **duplicate detection** for an entity. The broker then remembers every `MessageId` it saw within a **time window**. The default is 10 minutes, and you can set up to 7 days. Sometimes a send succeeds but the reply is lost on the network, so the sender tries again. The broker then drops the second copy silently.
+Turn on **duplicate detection** for an entity. The broker then remembers every `MessageId` it saw within a **time window**. The default is 10 minutes, and you can set up to 7 days.
+
+Sometimes a send succeeds but the reply is lost on the network, so the sender tries again. The broker then drops the second copy silently.
 
 It works only if the `MessageId` is **deterministic** (always the same for the same event): `QC-20417:OrderPlaced`, never `Guid.NewGuid()`. A new random ID on every retry makes every retry look like a new message.
 
-**Where it helps QuickCart.** The outbox relay reads a batch and sends `QC-20417:OrderPlaced`. Then it crashes before it marks the row as sent. Thirty seconds later, a new relay instance sends the same row again. The broker saw that `MessageId` inside the 10-minute window. So it accepts the send and drops the copy. No subscriber ever sees it.
+**Where it helps QuickCart.** The outbox relay reads a batch and sends `QC-20417:OrderPlaced`. Then it crashes before it marks the row as sent. Thirty seconds later, a new relay instance sends the same row again.
+
+The broker saw that `MessageId` inside the 10-minute window. So it accepts the send and drops the copy. No subscriber ever sees it.
 
 > **Aha!** Duplicate detection protects only the **sending** side, and only inside a time window. It does not help with expired locks, abandon and redelivery, or a replay from the DLQ next week. Your consumers still need to be **idempotent** ([Chapter 2](#messaging-delivery)). It is like a seatbelt, not a car that cannot crash.
 
@@ -510,7 +522,9 @@ The Standard tier limits messages to 256 KB. Premium supports **large messages**
 
 The better solution is the **claim check**. Put the big file in Blob Storage (cloud file storage). Send a small message with its address, like a ticket for a coat you left. QuickCart sends invoice PDFs, warehouse lists and product image batches this way.
 
-**QuickCart's invoice and its size.** A 2 MB PDF on Premium could be sent as a large message. Instead, the PDF creator uploads `invoices/QC-20417.pdf` to Blob Storage. Then it sends a `SendInvoice` message of about 300 bytes: the blob address, size and SHA-256 hash (a fingerprint of the file). The email worker downloads the file with its own managed identity (an Azure login without a password). Locks stay short, dead letters stay small, and sending a failed message again costs 300 bytes.
+**QuickCart's invoice and its size.** A 2 MB PDF on Premium could be sent as a large message. Instead, the PDF creator uploads `invoices/QC-20417.pdf` to Blob Storage. Then it sends a `SendInvoice` message of about 300 bytes: the blob address, size and SHA-256 hash (a fingerprint of the file).
+
+The email worker downloads the file with its own managed identity (an Azure login without a password). Locks stay short, dead letters stay small, and sending a failed message again costs 300 bytes.
 
 **Special cases:**
 
@@ -588,7 +602,9 @@ All the ideas above exist in some form in all three brokers, but they are built 
 
 ### Why, when, pros and cons
 
-**Service Bus is the better choice when** the work is a business workflow (orders, payments, approvals, fulfilment). You also want features that are **broker settings, not code**: sessions, scheduling, TTL for each message, filters in the broker, DLQs and duplicate detection. You run no brokers yourself. You get Entra ID (Azure sign-in service) for security, private endpoints and Azure's compliance certificates.
+**Service Bus is the better choice when** the work is a business workflow (orders, payments, approvals, fulfilment). You also want features that are **broker settings, not code**: sessions, scheduling, TTL for each message, filters in the broker, DLQs and duplicate detection.
+
+You run no brokers yourself. You get Entra ID (Azure sign-in service) for security, private endpoints and Azure's compliance certificates.
 
 **Service Bus is the worse choice when:**
 
@@ -1244,7 +1260,9 @@ stateDiagram-v2
   end note
 ```
 
-The fix for the Friday load test was **one line in the test script**: create 20,000 different order IDs, not 8. The real production fix was a limit. QuickCart set its KEDA `maxReplicaCount` close to the realistic number of sessions at one time, divided by `MaxConcurrentSessions`. That saved money and stopped the question "why do 50 pods do nothing?". [Chapter 9](#messaging-dapr-keda) explains KEDA in detail.
+The fix for the Friday load test was **one line in the test script**: create 20,000 different order IDs, not 8. The real production fix was a limit. QuickCart set its KEDA `maxReplicaCount` close to the realistic number of sessions at one time, divided by `MaxConcurrentSessions`.
+
+That saved money and stopped the question "why do 50 pods do nothing?". [Chapter 9](#messaging-dapr-keda) explains KEDA in detail.
 
 > **Mini-challenge:** QuickCart's notification queue also has sessions on "for ordering". Is it worth limiting parallel work to keep marketing emails in order for each customer? What do you lose and what do you gain if you turn it off?
 >
@@ -1407,7 +1425,9 @@ az servicebus namespace update -g rg-qc-messaging -n qc-orders-sb-eu --capacity 
 5. **Publish again from the outbox** for the time around the failover. This is why the outbox matters.
 6. Afterwards, **build the pair again** before you can ever switch back.
 
-**Geo-Replication promotion (short):** make the second namespace the main one. Use a *planned* promotion when the main one is healthy, and a *forced* one when it is not. Clients keep using the namespace hostname. Then check how many messages may not have been copied in your mode, and fix the gap from the outbox. Check the current docs for the exact commands and for the good and bad points of each replication mode, because this feature is newer and still changing.
+**Geo-Replication promotion (short):** make the second namespace the main one. Use a *planned* promotion when the main one is healthy, and a *forced* one when it is not. Clients keep using the namespace hostname.
+
+Then check how many messages may not have been copied in your mode, and fix the gap from the outbox. Check the current docs for the exact commands and for the good and bad points of each replication mode, because this feature is newer and still changing.
 
 ### 12. Security: zero passwords, smallest scopes
 
@@ -1572,7 +1592,9 @@ This is your chance to try the ideas yourself. Run the steps and watch what happ
 
 **Goal:** watch the lease model fail, and then fix it.
 
-**Setup.** Use the **Service Bus emulator** (a local copy for testing) for development. Microsoft publishes it as a Docker installer that runs next to a SQL container. Check its current status, supported features and config format. You define entities in a JSON config file. You connect with the emulator's documented development connection string (it uses `UseDevelopmentEmulator=true`). If the emulator does not support a feature you need, use a small **Standard** development namespace. Sessions need Standard or higher.
+**Setup.** Use the **Service Bus emulator** (a local copy for testing) for development. Microsoft publishes it as a Docker installer that runs next to a SQL container. Check its current status, supported features and config format.
+
+You define entities in a JSON config file. You connect with the emulator's documented development connection string (it uses `UseDevelopmentEmulator=true`). If the emulator does not support a feature you need, use a small **Standard** development namespace. Sessions need Standard or higher.
 
 **Exercise 1: make a lock expire.**
 
@@ -1626,19 +1648,29 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 ### "Finance found it, three months late"
 
-A team ran a clickstream on **Standard**: about 8,000 events a second into a topic with six subscriptions. Every event was 13 paid operations. The bill went up by thousands a month, with no change in traffic. The namespace was also throttling all the time. The finance team found it in a cost review. **Lesson:** calculate *operations*, put a cost alert on every messaging resource, and move very high streams to Event Hubs. QuickCart does exactly this with its clickstream in [Chapter 5](#messaging-kafka).
+A team ran a clickstream on **Standard**: about 8,000 events a second into a topic with six subscriptions. Every event was 13 paid operations. The bill went up by thousands a month, with no change in traffic.
+
+The namespace was also throttling all the time. The finance team found it in a cost review. **Lesson:** calculate *operations*, put a cost alert on every messaging resource, and move very high streams to Event Hubs.
+
+QuickCart does exactly this with its clickstream in [Chapter 5](#messaging-kafka).
 
 ### "The idle queue that cost money"
 
-A queue with little traffic on Standard showed **20 times** more operations than messages. Someone had changed `TryTimeout` to one second in their own `while (true)` receive loop. So every empty check was charged. The SDK default was changed "to respond faster", and nobody wrote down why. **Lesson:** use `ServiceBusProcessor`. If you must write your own loop, wait longer for messages.
+A queue with little traffic on Standard showed **20 times** more operations than messages. Someone had changed `TryTimeout` to one second in their own `while (true)` receive loop. So every empty check was charged.
+
+The SDK default was changed "to respond faster", and nobody wrote down why. **Lesson:** use `ServiceBusProcessor`. If you must write your own loop, wait longer for messages.
 
 ### "Two hundred missing emails after a routine deploy"
 
-A notification consumer used `ReceiveAndDelete` "because it's faster". A rolling deployment (pods replaced one by one) stopped pods in the middle of a batch. About 200 messages were deleted at delivery and never processed. There were no errors and no record. A customer complaint showed the problem. **Lesson:** PeekLock by default, `ReceiveAndDelete` only with a written reason, and a grace period long enough for work in progress.
+A notification consumer used `ReceiveAndDelete` "because it's faster". A rolling deployment (pods replaced one by one) stopped pods in the middle of a batch. About 200 messages were deleted at delivery and never processed.
+
+There were no errors and no record. A customer complaint showed the problem. **Lesson:** PeekLock by default, `ReceiveAndDelete` only with a written reason, and a grace period long enough for work in progress.
 
 ### "Throttled on Premium, on the biggest day of the year"
 
-A shop sized its Premium namespace for **average** load: 4 messaging units. The peak was five times the average. Some sends failed with `ServiceBusy`. Going to 8 MUs took about 90 seconds and fixed it. **Lesson:** alert on namespace CPU above 70% as an early warning, and **add capacity** before known peaks. QuickCart now has "scale Service Bus to 8 MUs" as step 3 in its Black Friday runbook, and "scale back to 4" as step 19.
+A shop sized its Premium namespace for **average** load: 4 messaging units. The peak was five times the average. Some sends failed with `ServiceBusy`.
+
+Going to 8 MUs took about 90 seconds and fixed it. **Lesson:** alert on namespace CPU above 70% as an early warning, and **add capacity** before known peaks. QuickCart now has "scale Service Bus to 8 MUs" as step 3 in its Black Friday runbook, and "scale back to 4" as step 19.
 
 ---
 

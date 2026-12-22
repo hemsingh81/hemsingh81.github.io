@@ -91,7 +91,9 @@ The team meets at a rainy hill resort before the big test.
 
 It is raining the way it only rains in the Western Ghats hills during the monsoon. The meeting room smells of wet umbrellas and vada pav. A sales team used the whiteboard last, and it will not fully clean. A faint "Q3 PIPELINE!!" shows through everything written on it all weekend.
 
-Sahana takes the cap off a marker and writes one line across the top: **Who decided the order?** Under it she writes five chapter names from the team's own history. Then she gives the marker to Kumud. Kumud has brought the Why Book, volume two. Volume one, 410 pages, is in her bag "for reference". Out of habit, Hari checks the page count of volume two: 3.
+Sahana takes the cap off a marker and writes one line across the top: **Who decided the order?** Under it she writes five chapter names from the team's own history. Then she gives the marker to Kumud.
+
+Kumud has brought the Why Book, volume two. Volume one, 410 pages, is in her bag "for reference". Out of habit, Hari checks the page count of volume two: 3.
 
 By 11:00, the board is full.
 
@@ -193,7 +195,9 @@ The test runs at 03:00 on a Sunday. Watch what an earlier emergency tool left be
 
 ### The mistake
 
-The live settings command was created at 21:45 on the Laddoo night. Hari and an operations engineer wrote it in 15 minutes, and it saved that night. Two weeks later, a proper sequenced `CONFIG` command replaced it. The ticket to delete the old command was changed to "won't do: keep as emergency lever". A tool that had saved the night felt like insurance.
+The live settings command was created at 21:45 on the Laddoo night. Hari and an operations engineer wrote it in 15 minutes, and it saved that night. Two weeks later, a proper sequenced `CONFIG` command replaced it.
+
+The ticket to delete the old command was changed to "won't do: keep as emergency lever". A tool that had saved the night felt like insurance.
 
 Five weeks before game day, someone used it again. By every written rule, this was correct:
 
@@ -424,7 +428,9 @@ At 09:30, after three hours of sleep, Shankar picked up the brass bell and rang 
 4. All routes that change data are listed and checked, not just remembered.
 5. The engine and its failover are tested against faults that nobody thought of writing down.
 
-**1. The single door.** Orders, cancels, settings, halts, kill switches, symbol moves and trade cancels are all sequenced commands. The emergency route is the normal route, made fast. `tvctl config submit` commits in under 3 seconds, including the approval check. Trade cancels become `BUST` commands in the log, so Kafka consumers, PostgreSQL saved views and replay all see them.
+**1. The single door.** Orders, cancels, settings, halts, kill switches, symbol moves and trade cancels are all sequenced commands. The emergency route is the normal route, made fast.
+
+`tvctl config submit` commits in under 3 seconds, including the approval check. Trade cancels become `BUST` commands in the log, so Kafka consumers, PostgreSQL saved views and replay all see them.
 
 ```java
 // tvara-seq: the only command types the engine accepts, all from the committed log
@@ -467,7 +473,9 @@ void verifyConfig() {
 > - **The regulator asked for it, and was right.** If you have never tested a failover, you do not know that it works. In October 2020, the Tokyo Stock Exchange stopped for a full day after an automatic switch to a backup device also failed. That is the public reminder.
 > - **When another choice is better:** before a design has passed in staging, or when you cannot make the stop fast and automatic. Then you do not run it on the live system yet.
 
-**6. Deterministic simulation testing.** This means running the whole system in a pretend world that you fully control. The engine, the Raft log and the gateways run in a single-thread simulator. The clock, network and disk are fake and start from a fixed random number (seed), so any run can be repeated exactly. The simulator creates:
+**6. Deterministic simulation testing.** This means running the whole system in a pretend world that you fully control. The engine, the Raft log and the gateways run in a single-thread simulator.
+
+The clock, network and disk are fake and start from a fixed random number (seed), so any run can be repeated exactly. The simulator creates:
 
 - paused leaders and slow disks;
 - lost and reordered messages;
@@ -657,7 +665,9 @@ SETTLEMENT · INR payouts · last 30 days
 
 Four per cent of payouts miss the daily cut-off time. The partner bank limits Tvara's requests when the market opens and closes, exactly when customers want their money. And checking that customer money matches the records, the thing that keeps Nirmala awake, is done by three people with spreadsheets, two days behind.
 
-Across town, Shankar is having lunch with **Padma Chatterjee**. She is about to start **Kosh**, a core banking and worldwide payments ledger. She wants Tvara as her first big settlement customer. She talks about double-entry journals, idempotency keys (keys that make repeats safe) and zero data loss. Shankar has spent four years learning what "one door" means, and he nods at all of it.
+Across town, Shankar is having lunch with **Padma Chatterjee**. She is about to start **Kosh**, a core banking and worldwide payments ledger. She wants Tvara as her first big settlement customer.
+
+She talks about double-entry journals, idempotency keys (keys that make repeats safe) and zero data loss. Shankar has spent four years learning what "one door" means, and he nods at all of it.
 
 He calls Nirmala from the car. "She says her ledger never loses a rupee."
 
@@ -801,7 +811,9 @@ Try these problems to check what you've learnt from the season.
 
 C1 $0.75, C2 $0.211, C3 $0.20, C4 $0.154, C5 $0.094 per account per month (all illustrative). The fall from C1 to C5 is 0.75 ÷ 0.094 ≈ **8.0 times**.
 
-It barely moved from C2 ($0.21) to C3 ($0.20) (illustrative). In that chapter Tvara paid for a new engine and a much bigger team (18 to 46 engineers), while accounts grew six times. These fixed costs took away most of the savings from size. The big falls come when the design stops changing shape and more traffic runs on it: C4 and C5.
+It barely moved from C2 ($0.21) to C3 ($0.20) (illustrative). In that chapter Tvara paid for a new engine and a much bigger team (18 to 46 engineers), while accounts grew six times. These fixed costs took away most of the savings from size.
+
+The big falls come when the design stops changing shape and more traffic runs on it: C4 and C5.
 
 Note also that cost per account is not cost per order. Orders grew 164,000 times, while cost grew about 4,100 times (illustrative). So cost per order message fell about 40 times further.
 
@@ -823,7 +835,9 @@ BTC-USD's group: 240,000 × 190 = 45.6M messages, × 0.09 ≈ 4.10M trades, × 0
 
 640 + 200 + 300 = **1,140 ms**, leaving 2,000 − 1,140 = **860 ms** spare. (Getting all missed data took 2.1 s, because snapshots are sent every second and some firms waited one more cycle. That is measured against the separate 10 s stop rule.)
 
-With a wait of 1,000–2,000 ms, the worst-case election alone is about 2,000 ms plus voting. So worst case ≈ 2,000 + 200 + 300 = **2,500 ms**, which misses the target. A longer wait means fewer false elections but longer outages. Safety does not change either way, because safety comes from terms and the majority. So the wait is tuned for recovery time, not for correctness.
+With a wait of 1,000–2,000 ms, the worst-case election alone is about 2,000 ms plus voting. So worst case ≈ 2,000 + 200 + 300 = **2,500 ms**, which misses the target. A longer wait means fewer false elections but longer outages.
+
+Safety does not change either way, because safety comes from terms and the majority. So the wait is tuned for recovery time, not for correctness.
 
 </details>
 
@@ -833,7 +847,9 @@ With a wait of 1,000–2,000 ms, the worst-case election alone is about 2,000 ms
 
 <details><summary>Answer</summary>
 
-Replay proves determinism: the same log makes exactly the same outputs, byte for byte. So the history can be repeated and checked. It does not prove that the log is complete (the live settings change never entered it). It does not prove that the rules were right (a wrong `CONFIG` replays faithfully). Correctness needs rule checkers against published rules. Completeness needs the single door.
+Replay proves determinism: the same log makes exactly the same outputs, byte for byte. So the history can be repeated and checked. It does not prove that the log is complete (the live settings change never entered it).
+
+It does not prove that the rules were right (a wrong `CONFIG` replays faithfully). Correctness needs rule checkers against published rules. Completeness needs the single door.
 
 </details>
 
@@ -841,7 +857,9 @@ Replay proves determinism: the same log makes exactly the same outputs, byte for
 
 <details><summary>Answer</summary>
 
-Any trade outside the published band; any duplicate trade ID; RTO above 5 seconds; and colocated market makers taking more than 10 seconds to get missed data. They were agreed with the market supervision officer before the test and taped to the wall. The first one happened. The automatic check missed it, because it read the band from the leader and not from the published notice.
+Any trade outside the published band; any duplicate trade ID; RTO above 5 seconds; and colocated market makers taking more than 10 seconds to get missed data. They were agreed with the market supervision officer before the test and taped to the wall.
+
+The first one happened. The automatic check missed it, because it read the band from the leader and not from the published notice.
 
 </details>
 
@@ -849,7 +867,9 @@ Any trade outside the published band; any duplicate trade ID; RTO above 5 second
 
 <details><summary>Answer</summary>
 
-Within the next 1M inputs, the follower's regular check finds that the settings hash in its memory differs from the hash the log says it should be. It calls a person, refuses to stand for election, and steps down if it is leader. Direct writes now need code that fails the CI build, so this should be impossible. But the check catches the case where "impossible" turns out to be wrong.
+Within the next 1M inputs, the follower's regular check finds that the settings hash in its memory differs from the hash the log says it should be. It calls a person, refuses to stand for election, and steps down if it is leader.
+
+Direct writes now need code that fails the CI build, so this should be impossible. But the check catches the case where "impossible" turns out to be wrong.
 
 </details>
 
@@ -857,7 +877,9 @@ Within the next 1M inputs, the follower's regular check finds that the settings 
 
 <details><summary>Answer</summary>
 
-The stop would happen late, and the harm would keep growing while it waited. That is why the check at 02:55 tested the halt on a test symbol and measured how long it took. And that is why the game day ran at 03:00, when queues were almost empty. On game day the halt was applied in the same millisecond it got its number. If you cannot stop quickly, your stop rule does not work.
+The stop would happen late, and the harm would keep growing while it waited. That is why the check at 02:55 tested the halt on a test symbol and measured how long it took. And that is why the game day ran at 03:00, when queues were almost empty.
+
+On game day the halt was applied in the same millisecond it got its number. If you cannot stop quickly, your stop rule does not work.
 
 </details>
 
@@ -865,7 +887,9 @@ The stop would happen late, and the harm would keep growing while it waited. Tha
 
 <details><summary>Answer</summary>
 
-No. Logging tells you that someone went around the system. It does not put the change into the copied log, so failover and replay still bring back the wrong data. The 11 warnings in Chapter 4 and the 12-day DRIFT row show that people ignore loud logs. Make the sequenced command as fast as the tool, and delete the tool.
+No. Logging tells you that someone went around the system. It does not put the change into the copied log, so failover and replay still bring back the wrong data.
+
+The 11 warnings in Chapter 4 and the 12-day DRIFT row show that people ignore loud logs. Make the sequenced command as fast as the tool, and delete the tool.
 
 </details>
 
@@ -873,7 +897,9 @@ No. Logging tells you that someone went around the system. It does not put the c
 
 <details><summary>Answer</summary>
 
-Both, for different jobs. Integration tests check known behaviour cheaply and are easy to read. Simulation tries mixes of faults that nobody wrote down, such as freezes, pauses, network splits and direct writes. You can repeat them from a seed number, and it checks the rules after every step. Every serious incident this season was a mix nobody had written down. So for the engine and failover, you must not skip simulation.
+Both, for different jobs. Integration tests check known behaviour cheaply and are easy to read. Simulation tries mixes of faults that nobody wrote down, such as freezes, pauses, network splits and direct writes.
+
+You can repeat them from a seed number, and it checks the rules after every step. Every serious incident this season was a mix nobody had written down. So for the engine and failover, you must not skip simulation.
 
 </details>
 

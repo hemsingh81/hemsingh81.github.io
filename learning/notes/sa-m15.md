@@ -28,9 +28,17 @@ This page has the full answers to Module 15 of the [Solution Architect Interview
 - Iceberg tables (an open table format), Horizon Catalog and OneLake working together.
 - Azure Synapse dedicated and serverless pools, and the move to Fabric.
 
-**All 50 answers are here: Q701–Q750.** The next module is in [Module 16 answers](#sa-m16). [Index Part 3](#sa-index-3/h-module-15-cloud-data-warehouses-snowflake-analytics-q701-q750) also lists the titles. Earlier modules are [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers) and [Module 3 answers](#sa-m03) (cloud networking and hybrid). Also [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming). And [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI) and [Module 9 answers](#sa-m09) (.NET runtime and concurrency). Then [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale) and [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases).
+**All 50 answers are here: Q701–Q750.** The next module is in [Module 16 answers](#sa-m16). [Index Part 3](#sa-index-3/h-module-15-cloud-data-warehouses-snowflake-analytics-q701-q750) also lists the titles. Earlier modules are [Module 1 answers](#sa-m01) (compute and serverless), [Module 2 answers](#sa-m02) (AKS and containers) and [Module 3 answers](#sa-m03) (cloud networking and hybrid).
 
-We checked product behaviour, editions, limits, versions and support dates against the Snowflake documentation and Microsoft Learn in December 2026. The Sources section lists the pages we used. Sometimes a question assumes something that the documentation does not confirm. The answer then says so. If we could not confirm something, we marked it "check the current docs". SQL, C# or configuration samples marked "shape only" show the idea, not a tested script. No prices or credit rates are given. All companies and numbers in the questions are made up.
+Also [Module 4 answers](#sa-m04) (edge, load balancing and API gateways), [Module 5 answers](#sa-m05) (microservices and distributed patterns) and [Module 6 answers](#sa-m06) (messaging and event streaming). And [Module 7 answers](#sa-m07) (GenAI, LLMs and RAG), [Module 8 answers](#sa-m08) (AI agents and Responsible AI) and [Module 9 answers](#sa-m09) (.NET runtime and concurrency).
+
+Then [Module 10 answers](#sa-m10) (.NET web APIs and data access), [Module 11 answers](#sa-m11) (caching and distributed state), [Module 12 answers](#sa-m12) (Azure SQL and SQL Server), [Module 13 answers](#sa-m13) (PostgreSQL at scale) and [Module 14 answers](#sa-m14) (NoSQL and globally distributed databases).
+
+We checked product behaviour, editions, limits, versions and support dates against the Snowflake documentation and Microsoft Learn in December 2026. The Sources section lists the pages we used. Sometimes a question assumes something that the documentation does not confirm.
+
+The answer then says so. If we could not confirm something, we marked it "check the current docs". SQL, C# or configuration samples marked "shape only" show the idea, not a tested script.
+
+No prices or credit rates are given. All companies and numbers in the questions are made up.
 
 ## How each answer is built
 
@@ -58,9 +66,15 @@ A **virtual warehouse** is a group of compute that runs your queries. These case
 
 **1. Root cause / core challenge**
 
-More clusters (copies of the warehouse) means more queries at once. It does not give one query more memory. Each extra cluster is another Medium. Snowflake's docs say multi-cluster warehouses are for concurrency. They are "not as beneficial for improving the performance of slow-running queries". The reconciliation (matching two sets of records) is one long query, or a few. Each query runs on a single cluster. Clusters 3 and 4 would sit idle or never start.
+More clusters (copies of the warehouse) means more queries at once. It does not give one query more memory. Each extra cluster is another Medium.
 
-The real problem is the spill (data overflowing from memory). Some steps need a large working set, such as a hash join, a large GROUP BY or a sort. If it does not fit in memory, Snowflake writes it to local disk, then to remote storage. The docs call the effect "profound", especially for remote disk.
+Snowflake's docs say multi-cluster warehouses are for concurrency. They are "not as beneficial for improving the performance of slow-running queries". The reconciliation (matching two sets of records) is one long query, or a few.
+
+Each query runs on a single cluster. Clusters 3 and 4 would sit idle or never start.
+
+The real problem is the spill (data overflowing from memory). Some steps need a large working set, such as a hash join, a large GROUP BY or a sort. If it does not fit in memory, Snowflake writes it to local disk, then to remote storage.
+
+The docs call the effect "profound", especially for remote disk.
 
 Why is there so much data in the middle of the query? In reconciliations it is usually one of three things:
 
@@ -288,11 +302,19 @@ Choose a short timer for task and ELT (load, then transform) warehouses. The doc
 
 **1. Root cause / core challenge**
 
-Economy is doing exactly what the docs say. It "conserves credits by favoring keeping running clusters fully-loaded rather than starting additional clusters". It starts a cluster only if it expects enough work to keep that cluster busy for at least 6 minutes. When less than 6 minutes of work remains, it marks the least busy cluster to shut down.
+Economy is doing exactly what the docs say. It "conserves credits by favoring keeping running clusters fully-loaded rather than starting additional clusters". It starts a cluster only if it expects enough work to keep that cluster busy for at least 6 minutes.
 
-At 09:00 the warehouse has only its minimum of one cluster. The spike is many 1–2 second dashboard queries. They wait in a queue on that one cluster, while the policy waits for proof of a lasting load. By the time a second cluster is allowed, set up and working, customers have waited 40 seconds. If the spike is short or comes in bursts, extra clusters may barely start before they are marked to shut down. You save credits, but your customers pay with slow responses.
+When less than 6 minutes of work remains, it marks the least busy cluster to shut down.
 
-Standard works differently. It starts a cluster when a query is waiting, or when Snowflake expects the running clusters to run short of resources. With a maximum of 10 or less, it adds one cluster at a time. Even Standard grows from 1 to 6 in steps, and each step needs set-up time. So the minimum number of clusters matters as much as the policy.
+At 09:00 the warehouse has only its minimum of one cluster. The spike is many 1–2 second dashboard queries. They wait in a queue on that one cluster, while the policy waits for proof of a lasting load.
+
+By the time a second cluster is allowed, set up and working, customers have waited 40 seconds. If the spike is short or comes in bursts, extra clusters may barely start before they are marked to shut down.
+
+You save credits, but your customers pay with slow responses.
+
+Standard works differently. It starts a cluster when a query is waiting, or when Snowflake expects the running clusters to run short of resources. With a maximum of 10 or less, it adds one cluster at a time.
+
+Even Standard grows from 1 to 6 in steps, and each step needs set-up time. So the minimum number of clusters matters as much as the policy.
 
 How to prove it:
 
@@ -865,7 +887,9 @@ GROUP BY 1 ORDER BY 2 DESC;
 
 **1. Root cause / core challenge**
 
-Snowflake does not edit a micro-partition in place. When a MERGE changes one row, Snowflake writes the whole block holding that row again as a new block. The old block is then kept for data protection. First it is in Time Travel (old data you can still read) for the table's retention period. Then it is in Fail-safe (Snowflake's last-resort copy) for 7 days. Snowflake charges storage in all three states.
+Snowflake does not edit a micro-partition in place. When a MERGE changes one row, Snowflake writes the whole block holding that row again as a new block. The old block is then kept for data protection.
+
+First it is in Time Travel (old data you can still read) for the table's retention period. Then it is in Fail-safe (Snowflake's last-resort copy) for 7 days. Snowflake charges storage in all three states.
 
 So "2% of rows" is the wrong number to look at. What matters is the share of blocks that hold at least one changed row.
 
@@ -1278,7 +1302,9 @@ A new clone stores nothing. It points at the source's micro-partitions. The two 
   - So the kept bytes show up on the **production** table as `RETAINED_FOR_CLONE_BYTES`. The dev clones look almost empty.
   - That is why no team can be blamed: the bill lands on production.
 
-Why does it grow for months instead of levelling off? Each night, `CREATE OR REPLACE … CLONE` drops yesterday's clone. But a dropped object stays in Time Travel for its retention period. If the dev databases have long retention, each environment keeps weeks of nightly snapshots alive. Any environment whose refresh failed, or that a team kept "for a while", holds old blocks with no end date.
+Why does it grow for months instead of levelling off? Each night, `CREATE OR REPLACE … CLONE` drops yesterday's clone. But a dropped object stays in Time Travel for its retention period.
+
+If the dev databases have long retention, each environment keeps weeks of nightly snapshots alive. Any environment whose refresh failed, or that a team kept "for a while", holds old blocks with no end date.
 
 Illustrative maths:
 
@@ -1754,7 +1780,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The 2–4 minutes of delay are part of the design. A v3 connector in Snowpipe (file) mode holds records per partition, then writes files to an internal stage and queues them for Snowpipe. Its `buffer.flush.time` defaults to **120 seconds**. The pipe's queue and load time come on top. No tuning of a file-based route gets down to single-digit seconds.
+The 2–4 minutes of delay are part of the design. A v3 connector in Snowpipe (file) mode holds records per partition, then writes files to an internal stage and queues them for Snowpipe. Its `buffer.flush.time` defaults to **120 seconds**.
+
+The pipe's queue and load time come on top. No tuning of a file-based route gets down to single-digit seconds.
 
 The high-performance architecture is the right target, and it is ready:
 
@@ -2408,7 +2436,9 @@ The design made one hostname private. Snowflake clients talk to two.
    - PUT and GET (upload and download) move files directly between the client and that storage address.
    - Large query results are read from the same STAGE addresses. Snowflake's connectivity guide notes that without access to "all STAGE endpoints", clients can get small results but fail on large ones (over 100 KB).
 
-**Why the network policy did not help.** It controls access to the Snowflake service only. The docs say that on Azure "you cannot use a network rule to restrict access to the internal stage". So the stage stayed public, and clients got its public IP address. Where outgoing traffic to Azure Storage was open, it went over the internet. Where the firewall blocked it, PUT, GET and large reads failed. That explains both problems.
+**Why the network policy did not help.** It controls access to the Snowflake service only. The docs say that on Azure "you cannot use a network rule to restrict access to the internal stage". So the stage stayed public, and clients got its public IP address.
+
+Where outgoing traffic to Azure Storage was open, it went over the internet. Where the firewall blocked it, PUT, GET and large reads failed. That explains both problems.
 
 **How to prove it:**
 
@@ -3049,7 +3079,9 @@ Keep the consent table in the shared database. A view that reads another databas
 
 **1. Root cause / core challenge**
 
-**Correct the wrong assumption first.** Iceberg v3 went GA on 7 May 2026. The release note then said external engines could read Snowflake-managed v3 tables through Horizon (Snowflake's catalog), but could not yet write to them. Since **26 May 2026**, writes by external engines through Horizon are GA for Snowflake-managed **v2 and v3** tables. So in December 2026 a failed write is not a general "read-only" rule. It is one of the documented conditions below, or the Spark client itself.
+**Correct the wrong assumption first.** Iceberg v3 went GA on 7 May 2026. The release note then said external engines could read Snowflake-managed v3 tables through Horizon (Snowflake's catalog), but could not yet write to them.
+
+Since **26 May 2026**, writes by external engines through Horizon are GA for Snowflake-managed **v2 and v3** tables. So in December 2026 a failed write is not a general "read-only" rule. It is one of the documented conditions below, or the Spark client itself.
 
 Check these, most likely first:
 
@@ -3125,7 +3157,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE
 
 **1. Root cause / core challenge**
 
-Masking (hiding values) and row access policies are **query-time** rules. Snowflake applies them only when a request comes through Snowflake. The Parquet files (the data files) hold readable text. Snowflake's own Scan Plan documentation says it "cannot enforce data privacy on users who have direct access to the underlying storage". So this engine was not exploiting a Horizon bug. It holds a storage identity (a role assignment, an account key or a SAS access token) that should never have existed.
+Masking (hiding values) and row access policies are **query-time** rules. Snowflake applies them only when a request comes through Snowflake. The Parquet files (the data files) hold readable text.
+
+Snowflake's own Scan Plan documentation says it "cannot enforce data privacy on users who have direct access to the underlying storage". So this engine was not exploiting a Horizon bug. It holds a storage identity (a role assignment, an account key or a SAS access token) that should never have existed.
 
 Even engines that use the catalog get policies applied only through one of two routes:
 
@@ -3211,7 +3245,9 @@ StorageBlobLogs
 
 **1. Root cause / core challenge**
 
-Iceberg makes the files neutral. But every table still has exactly one **catalog of record**: the service that switches the table to the next metadata file in one step. If two catalogs register the same table, you get two histories that drift apart. So the design question is **which catalog owns which table, and which engine writes it**, not which product wins.
+Iceberg makes the files neutral. But every table still has exactly one **catalog of record**: the service that switches the table to the next metadata file in one step. If two catalogs register the same table, you get two histories that drift apart.
+
+So the design question is **which catalog owns which table, and which engine writes it**, not which product wins.
 
 **Open Catalog is not an option for this insurer.** Snowflake's docs say customers without an existing Open Catalog account cannot sign up for a first one. They point new customers to **Horizon Catalog**. Existing Open Catalog customers keep it. A new insurer is a first-time customer, so it has three real options:
 
@@ -3290,7 +3326,9 @@ flowchart TB
 
 **1. Root cause / core challenge**
 
-The pipeline makes a second stored copy. Every night a Snowflake warehouse reads and exports 6 TB, and Fabric writes it again as Parquet. That costs credits for a full read, two copies of storage, and gives yesterday's numbers. The real question is where the one copy lives and which engine owns writes. The three options work in different ways:
+The pipeline makes a second stored copy. Every night a Snowflake warehouse reads and exports 6 TB, and Fabric writes it again as Parquet. That costs credits for a full read, two copies of storage, and gives yesterday's numbers.
+
+The real question is where the one copy lives and which engine owns writes. The three options work in different ways:
 
 - **Iceberg interop removes the copy.** Snowflake's release notes say two-way access with Fabric is GA from 30 January 2026. A Snowflake database linked to a **Snowflake database item** writes its Snowflake-managed Iceberg tables straight into OneLake. Fabric reads the same files as Delta by creating Delta metadata over them.
 - **Mirroring (GA) is still a copy**, just one managed for you. It copies managed tables into OneLake Delta all the time, using Snowflake streams.
@@ -3799,7 +3837,9 @@ A serverless SQL view over OPENROWSET (read files directly) is a saved query, no
 
 So the permissions that let an analyst read the view also let them write their own OPENROWSET with a different path under the same data source.
 
-Here, the credential uses the **workspace managed identity** (the workspace's Azure identity). Microsoft Learn notes that Synapse tries to give that identity Storage Blob Data Contributor on the primary storage when the workspace is created. Here someone had widened it to the whole account. So the credential can reach everything, and the view's `WHERE` clause and column list protect nothing.
+Here, the credential uses the **workspace managed identity** (the workspace's Azure identity). Microsoft Learn notes that Synapse tries to give that identity Storage Blob Data Contributor on the primary storage when the workspace is created.
+
+Here someone had widened it to the whole account. So the credential can reach everything, and the view's `WHERE` clause and column list protect nothing.
 
 **How to prove which route was used:**
 

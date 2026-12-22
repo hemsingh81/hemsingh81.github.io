@@ -241,7 +241,9 @@ for {
 }
 ```
 
-In practice runs, one cycle took about **4 s**, well inside the 10 s lease. Under Utsav load there were 41,000 SKUs × 4 regions. The regional programs were slow because of sale traffic. So one cycle could take **120 s**. The code checked the lease at the start of the loop, and then trusted it for two minutes.
+In practice runs, one cycle took about **4 s**, well inside the 10 s lease. Under Utsav load there were 41,000 SKUs × 4 regions. The regional programs were slow because of sale traffic.
+
+So one cycle could take **120 s**. The code checked the lease at the start of the loop, and then trusted it for two minutes.
 
 ## 3 · The mistake and the war room
 
@@ -931,7 +933,9 @@ Above 85% load, gateways drop requests starting from SHEDDABLE, so checkout keep
 
 <details><summary>Answer</summary>
 
-The gap gets smaller but does not close. Between "lease still held" and "grant applied" there can be a pause, a slow network or a long queue. A grant checked at 20:47:07 might arrive at 20:47:12, after epoch 43 exists. Without an epoch on the grant, the region cannot know it is old, and accepts it. The check must be in the storage.
+The gap gets smaller but does not close. Between "lease still held" and "grant applied" there can be a pause, a slow network or a long queue. A grant checked at 20:47:07 might arrive at 20:47:12, after epoch 43 exists.
+
+Without an epoch on the grant, the region cannot know it is old, and accepts it. The check must be in the storage.
 
 </details>
 
@@ -939,7 +943,9 @@ The gap gets smaller but does not close. Between "lease still held" and "grant a
 
 <details><summary>Answer</summary>
 
-No new grants can be saved anywhere, so no region gets more stock from the reserve. But every region keeps selling the quota it already has, because a reserve only changes `regional_quota` locally. Sales slow as quotas run out, and some SKUs show sold out early. Nothing is oversold. The system stays available, up to a fixed limit.
+No new grants can be saved anywhere, so no region gets more stock from the reserve. But every region keeps selling the quota it already has, because a reserve only changes `regional_quota` locally. Sales slow as quotas run out, and some SKUs show sold out early.
+
+Nothing is oversold. The system stays available, up to a fixed limit.
 
 </details>
 
@@ -947,7 +953,9 @@ No new grants can be saved anywhere, so no region gets more stock from the reser
 
 <details><summary>Answer</summary>
 
-Regional quotas with a fenced allocator. A global database adds a trip across the ocean to every reserve (about 190 ms illustrative from us-east). It puts 90,000 attempts a second on one place. A network break also stops a whole region from selling. Quotas sell locally and keep selling during breaks. Choose the global database only for low volume, one main region, or when even a short oversell is not allowed.
+Regional quotas with a fenced allocator. A global database adds a trip across the ocean to every reserve (about 190 ms illustrative from us-east). It puts 90,000 attempts a second on one place.
+
+A network break also stops a whole region from selling. Quotas sell locally and keep selling during breaks. Choose the global database only for low volume, one main region, or when even a short oversell is not allowed.
 
 </details>
 

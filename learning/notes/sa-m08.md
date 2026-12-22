@@ -201,7 +201,9 @@ The chat ends only when a model decides it should. In an open group chat, "done"
 
 The turn limit only caps cost. It is not a real stop rule. It fires after the money is spent and returns no decision. AutoGen is now archived with no Microsoft fixes, so the move is overdue anyway.
 
-Do not copy the group chat one-to-one. Agent Framework has a group chat pattern, but it has the same shape. Every member sees the full shared history. The stop rule is a test on the chat text. The fix is to move control out of the chat and into a graph (fixed steps joined by arrows).
+Do not copy the group chat one-to-one. Agent Framework has a group chat pattern, but it has the same shape. Every member sees the full shared history.
+
+The stop rule is a test on the chat text. The fix is to move control out of the chat and into a graph (fixed steps joined by arrows).
 
 To prove it from traces:
 
@@ -431,7 +433,9 @@ az containerapp ingress traffic set -n dispatch -g rg-uks \
 
 **1. Root cause / core challenge**
 
-On every turn, the agent gets a menu of 220 items and must pick one dish. In Semantic Kernel, `FunctionChoiceBehavior.Auto()` takes a `functions` list. Learn says that when the list is null (the default), "all functions from plugins registered on the Kernel are provided to the AI model". So the billing plugin was added to every request, whatever the user wanted.
+On every turn, the agent gets a menu of 220 items and must pick one dish. In Semantic Kernel, `FunctionChoiceBehavior.Auto()` takes a `functions` list. Learn says that when the list is null (the default), "all functions from plugins registered on the Kernel are provided to the AI model".
+
+So the billing plugin was added to every request, whatever the user wanted.
 
 Two things broke at once:
 
@@ -499,7 +503,9 @@ The trust boundary (line between safe and unsafe) was in the wrong place. Code w
 - **on a machine that holds secrets**, with a credentials folder mounted into the container;
 - **probably with open outbound network access and the build agent's identity**, so anything it read could leave.
 
-Docker did what it was told. The runner settings gave the code the same access as the build pipeline. Learn's advice for sandboxes (isolated places to run code) is very direct. Assume the code "is malicious and has full access to the container, including its environment variables, secrets, and files". So the design must make sure there is nothing worth stealing inside, and no way out.
+Docker did what it was told. The runner settings gave the code the same access as the build pipeline. Learn's advice for sandboxes (isolated places to run code) is very direct.
+
+Assume the code "is malicious and has full access to the container, including its environment variables, secrets, and files". So the design must make sure there is nothing worth stealing inside, and no way out.
 
 To prove how much could be affected:
 
@@ -552,7 +558,11 @@ az role assignment create --role "Azure ContainerApps Session Executor" \
 
 **1. Root cause / core challenge**
 
-The audit failure is not about frameworks. "Which agents can send email" is a question about **authority** (what an agent is allowed to do). Today that authority sits in eleven sets of tool code. Each one calls a mail API with its own secret or app permission. You cannot list authority that is hidden in code and secrets. Moving everyone to one framework would take a year. It would still not answer the question if each team keeps its own mail code.
+The audit failure is not about frameworks. "Which agents can send email" is a question about **authority** (what an agent is allowed to do). Today that authority sits in eleven sets of tool code.
+
+Each one calls a mail API with its own secret or app permission. You cannot list authority that is hidden in code and secrets. Moving everyone to one framework would take a year.
+
+It would still not answer the question if each team keeps its own mail code.
 
 Control needs three points that every framework must pass through:
 
@@ -620,7 +630,9 @@ Move to one framework only after the contracts exist. Then it is a cost decision
 
 **1. Root cause / core challenge**
 
-A checkpoint is like a bookmark in one exact edition of a book. Agent Framework creates one at the end of each superstep (one round of steps). It saves the state of each executor (step), the messages waiting for the next round, pending requests and replies (such as waiting for an underwriter), and shared state. Learn is clear: "A rehydrated workflow must preserve the topology and executor identities of the workflow that created the checkpoint." In simple words, when you reload it, the steps, links and step IDs must be the same.
+A checkpoint is like a bookmark in one exact edition of a book. Agent Framework creates one at the end of each superstep (one round of steps). It saves the state of each executor (step), the messages waiting for the next round, pending requests and replies (such as waiting for an underwriter), and shared state.
+
+Learn is clear: "A rehydrated workflow must preserve the topology and executor identities of the workflow that created the checkpoint." In simple words, when you reload it, the steps, links and step IDs must be the same.
 
 The release broke both rules:
 
@@ -683,9 +695,15 @@ These cases cover many agents working together: who decides the next step, what 
 
 Each agent must read all the meeting notes before it says one sentence. That is the default behaviour, not a bug. In Agent Framework's sequential pattern, Learn says each agent "consumes the previous agent's full conversation", both its inputs and its replies.
 
-So the input grows at every stage. Say each agent adds 3,000 tokens (illustrative). Then the seventh agent reads about 18,000 tokens of earlier output before the source material. Across the whole pipeline, about 63,000 tokens are read, against 21,000 written. Time and cost rise with that input. Quality drops too. The publisher agent weighs research notes it should never see.
+So the input grows at every stage. Say each agent adds 3,000 tokens (illustrative). Then the seventh agent reads about 18,000 tokens of earlier output before the source material.
 
-The bigger question is how the work was split. There are seven agents named after job titles (researcher, outliner, writer, editor, fact-checker, SEO, publisher). This is mostly one task cut into roles for show. Use separate agents only where something really differs: tools, permissions, model, or the need for an independent check. "Publisher" is one API call to the CMS (content system). SEO (search ranking) data is a small call with fixed fields.
+Across the whole pipeline, about 63,000 tokens are read, against 21,000 written. Time and cost rise with that input. Quality drops too.
+
+The publisher agent weighs research notes it should never see.
+
+The bigger question is how the work was split. There are seven agents named after job titles (researcher, outliner, writer, editor, fact-checker, SEO, publisher). This is mostly one task cut into roles for show.
+
+Use separate agents only where something really differs: tools, permissions, model, or the need for an independent check. "Publisher" is one API call to the CMS (content system). SEO (search ranking) data is a small call with fixed fields.
 
 To prove it:
 
@@ -746,7 +764,9 @@ wf = (WorkflowBuilder(start_executor=research)
 
 **1. Root cause / core challenge**
 
-The agents pass values, not claims to be checked. The reading (extraction) agent writes `vat_number: "GB…"` with no confidence score, no place in the document and no check status. Later agents are language models, so any text they see looks like a fact. The "checking" agent mostly repeats what it was given, because it has no trusted source to compare with. A second model reading the same blurred scan tends to make the same mistake, such as an O for a 0 or two swapped characters. So the errors are linked, not independent.
+The agents pass values, not claims to be checked. The reading (extraction) agent writes `vat_number: "GB…"` with no confidence score, no place in the document and no check status. Later agents are language models, so any text they see looks like a fact.
+
+The "checking" agent mostly repeats what it was given, because it has no trusted source to compare with. A second model reading the same blurred scan tends to make the same mistake, such as an O for a 0 or two swapped characters. So the errors are linked, not independent.
 
 Two more things hide the problem:
 
@@ -812,7 +832,9 @@ builder.add_edge(verifier, review_queue, condition=lambda s: s.vat.status != "re
 
 **1. Root cause / core challenge**
 
-The agents' jobs overlap and nobody owns the conversation. On price change day the typical message is "my bill has gone up, is my meter reading wrong?". Billing sees a reading question and hands off. Metering sees a bill question and hands back. Each expert agent is told to handle only its own topic. So each one correctly refuses half the problem.
+The agents' jobs overlap and nobody owns the conversation. On price change day the typical message is "my bill has gone up, is my meter reading wrong?". Billing sees a reading question and hands off.
+
+Metering sees a bill question and hands back. Each expert agent is told to handle only its own topic. So each one correctly refuses half the problem.
 
 Agent Framework's handoff pattern makes this easy to fall into:
 
@@ -888,7 +910,9 @@ workflow = (
 
 **1. Root cause / core challenge**
 
-The real question is not "agents or workflow". It is where unpredictable behaviour is allowed in a GMP record (GMP means Good Manufacturing Practice, the drug-making rules). The 11 steps, their order, the required records and the approvals are the controls an inspector checks. A planner that chooses its own path makes the control structure itself a matter of chance. You cannot validate (formally prove) a sequence that is not fixed. You also cannot show that the 400th investigation followed the same procedure as the 1st.
+The real question is not "agents or workflow". It is where unpredictable behaviour is allowed in a GMP record (GMP means Good Manufacturing Practice, the drug-making rules). The 11 steps, their order, the required records and the approvals are the controls an inspector checks.
+
+A planner that chooses its own path makes the control structure itself a matter of chance. You cannot validate (formally prove) a sequence that is not fixed. You also cannot show that the 400th investigation followed the same procedure as the 1st.
 
 The direction of the regulators supports this, with a warning:
 
@@ -1011,9 +1035,13 @@ class DeploymentBudget:
 
 **1. Root cause / core challenge**
 
-The wait is treated as a paused program. An agent session in memory, or a checkpoint store in memory, lives only as long as the replica (one running copy). Scaling to zero ends it a few minutes after the last request. Any release or crash does the same. So a 5-day wait for a person will always outlive the program.
+The wait is treated as a paused program. An agent session in memory, or a checkpoint store in memory, lives only as long as the replica (one running copy). Scaling to zero ends it a few minutes after the last request.
 
-Agent Framework is clear about this. Its `InMemoryCheckpointStorage` is "in-process only". To keep state you need a permanent store or a durable execution backend (a service that saves progress). The 1,100 disputes did not lose their facts. The master case system still holds the evidence, the messages and the deposit details. They lost the agent's working context and their place in the process.
+Any release or crash does the same. So a 5-day wait for a person will always outlive the program.
+
+Agent Framework is clear about this. Its `InMemoryCheckpointStorage` is "in-process only". To keep state you need a permanent store or a durable execution backend (a service that saves progress).
+
+The 1,100 disputes did not lose their facts. The master case system still holds the evidence, the messages and the deposit details. They lost the agent's working context and their place in the process.
 
 To prove it:
 
@@ -1075,7 +1103,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-An agent is not a legal person. Responsibility usually falls on the real parties, the forwarder and the carrier, and the terms they signed. But that is a legal question, so take legal advice. The architect's job is to make the answer provable. EDI (fixed-format business messages) managed that. Messages had a fixed structure, a partner agreement said which ones bind, and a rules engine set the price.
+An agent is not a legal person. Responsibility usually falls on the real parties, the forwarder and the carrier, and the terms they signed. But that is a legal question, so take legal advice.
+
+The architect's job is to make the answer provable. EDI (fixed-format business messages) managed that. Messages had a fixed structure, a partner agreement said which ones bind, and a rules engine set the price.
 
 A2A (agent-to-agent) puts two language models in a chat. The protocol gives you discovery and delivery, but nothing that binds anyone:
 
@@ -1207,7 +1237,9 @@ A **tool** is a function the model can ask your code to run. **MCP** is a standa
 
 **1. Root cause / core challenge**
 
-The key used to spot duplicates came from the wrong place. A hash (fingerprint) of the inputs shows **what the model typed**, not **which business action was meant**. Models write the inputs again on every try. The model read the receipt again or rounded VAT (tax) in another way. So £412.37 became £412.40, a 3p difference. The hash changed, and the guard let the duplicate through.
+The key used to spot duplicates came from the wrong place. A hash (fingerprint) of the inputs shows **what the model typed**, not **which business action was meant**. Models write the inputs again on every try.
+
+The model read the receipt again or rounded VAT (tax) in another way. So £412.37 became £412.40, a 3p difference. The hash changed, and the guard let the duplicate through.
 
 Two other design errors made it possible:
 
@@ -1271,7 +1303,11 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-The team thought `strict: true` was a guarantee. With parallel calls (several tool calls at once), it is not. Learn's structured-outputs page says: "Structured outputs are not supported with parallel function calls." It tells you to set `parallel_tool_calls` to `false`. The JavaScript section says the same. With both settings on, you cannot trust the schema (input format) to control the inputs. Replies with several calls fall back to best-effort JSON, and that is where the bad inputs come from. On the OpenAI side, the current function-calling guide promises strict following only "instead of being best effort". It says turning off parallel calls gives "exactly zero or one tool". It notes that strict is turned off for fine-tuned models (models trained further on your data) that call several functions in one turn. Check your model and API.
+The team thought `strict: true` was a guarantee. With parallel calls (several tool calls at once), it is not. Learn's structured-outputs page says: "Structured outputs are not supported with parallel function calls." It tells you to set `parallel_tool_calls` to `false`.
+
+The JavaScript section says the same. With both settings on, you cannot trust the schema (input format) to control the inputs. Replies with several calls fall back to best-effort JSON, and that is where the bad inputs come from.
+
+On the OpenAI side, the current function-calling guide promises strict following only "instead of being best effort". It says turning off parallel calls gives "exactly zero or one tool". It notes that strict is turned off for fine-tuned models (models trained further on your data) that call several functions in one turn. Check your model and API.
 
 Two more problems are underneath:
 
@@ -1529,7 +1565,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The gateway kept clients on one server using a header that the protocol has removed. The 2026-07-28 changelog removes sessions at protocol level and the `Mcp-Session-Id` header from Streamable HTTP. It also removes the `initialize` handshake (the opening exchange). Every request now carries its protocol version and client abilities in `_meta`. A server that supports only this version ignores an incoming `Mcp-Session-Id` and never creates one.
+The gateway kept clients on one server using a header that the protocol has removed. The 2026-07-28 changelog removes sessions at protocol level and the `Mcp-Session-Id` header from Streamable HTTP. It also removes the `initialize` handshake (the opening exchange).
+
+Every request now carries its protocol version and client abilities in `_meta`. A server that supports only this version ignores an incoming `Mcp-Session-Id` and never creates one.
 
 So clients on the new version send no session ID. The gateway's routing key is empty, so it just spreads the requests around. Step two of a "create loadout, then equip it" flow lands on a replica (server copy) that never saw step one. That replica's memory, keyed by the old session ID, is empty.
 
@@ -1660,7 +1698,9 @@ Cancelling (revocation) worked. It just was not checked on each call. Two things
 - **Live access tokens.** Cancelling an OAuth grant normally stops new tokens being issued (refresh). A self-contained access token that was already issued stays valid until it expires. That changes only if the resource checks it on each call (introspection), or takes part in continuous access evaluation (CAE). For tokens issued by Entra, Learn gives a default lifetime of 60–90 minutes. CAE can cut access almost at once, but only for resources built for it, such as Exchange and SharePoint. Learn notes up to 15 minutes for the change to spread. An outside payments partner will not take part.
 - **Cached connection keys.** Foundry caches connection details and keys. Learn states a default cache of two minutes (120 seconds). It warns that deleting and creating the connection again may not skip the cache. Learn documents this for key-based connections, so confirm it for OAuth connections with your own logs. It matches the "about two minutes" seen here.
 
-If live tokens had been the only problem, calls would have gone on for about the token's remaining life. A two-minute tail points at the connection cache. Either way, the lesson is the same. Cancelling at the identity provider takes time to apply everywhere. An emergency stop (kill switch) must sit on the path of each call.
+If live tokens had been the only problem, calls would have gone on for about the token's remaining life. A two-minute tail points at the connection cache. Either way, the lesson is the same.
+
+Cancelling at the identity provider takes time to apply everywhere. An emergency stop (kill switch) must sit on the path of each call.
 
 To prove it:
 
@@ -1809,7 +1849,11 @@ The chain is the state, and nothing ever leaves it. With `previous_response_id`,
 
 The time to read the input grows with its size. So turn 40 is slow even before the model starts to think. Thinking over more context also tends to take longer.
 
-"HTTP 200 but incomplete" is not a network error. The request succeeded, and the reply says it stopped early. `incomplete_details.reason` says why. Azure's reference lists `max_output_tokens` and `content_filter`. The usual cause is the output limit, because reasoning tokens count towards `max_output_tokens` ([Q302](#sa-m07/h-q302-reasoning-tokens-consume-the-summary-cap)). It is not context overflow. `truncation` (cutting old content) is `disabled` by default. Then OpenAI's reference says an input that is too long fails with a 400 error. `auto` silently drops the oldest items, which here means the first research instructions. That reference also marks `truncation` as deprecated (being removed).
+"HTTP 200 but incomplete" is not a network error. The request succeeded, and the reply says it stopped early. `incomplete_details.reason` says why.
+
+Azure's reference lists `max_output_tokens` and `content_filter`. The usual cause is the output limit, because reasoning tokens count towards `max_output_tokens` ([Q302](#sa-m07/h-q302-reasoning-tokens-consume-the-summary-cap)). It is not context overflow.
+
+`truncation` (cutting old content) is `disabled` by default. Then OpenAI's reference says an input that is too long fails with a 400 error. `auto` silently drops the oldest items, which here means the first research instructions. That reference also marks `truncation` as deprecated (being removed).
 
 To prove it:
 
@@ -1864,7 +1908,9 @@ if resp.status == "incomplete":
 
 **1. Root cause / core challenge**
 
-The memory is linked to a person, but the data belongs to a customer company (tenant). Her login stayed the same after the move, so the key `user_id` still matched. Memories written while she worked for employer A came back while she worked for employer B. Employer A controls that salary data. Her new role gives no right to it. This is a break in tenant isolation (keeping customers apart), not a personalisation bug.
+The memory is linked to a person, but the data belongs to a customer company (tenant). Her login stayed the same after the move, so the key `user_id` still matched. Memories written while she worked for employer A came back while she worked for employer B.
+
+Employer A controls that salary data. Her new role gives no right to it. This is a break in tenant isolation (keeping customers apart), not a personalisation bug.
 
 There are three faults.
 
@@ -1926,7 +1972,9 @@ She loses her personal preferences when she moves. Offer an export of preference
 
 **1. Root cause / core challenge**
 
-The part that writes memory cannot tell who is speaking. LLM extraction treats everything in the chat as the user's own statement. A pasted email is someone else's content. Its sentence became a permanent instruction with no author, no consent and no expiry date. That is lasting prompt injection, sometimes called memory poisoning. The sender may not even be hostile, but the source was lost either way.
+The part that writes memory cannot tell who is speaking. LLM extraction treats everything in the chat as the user's own statement. A pasted email is someone else's content.
+
+Its sentence became a permanent instruction with no author, no consent and no expiry date. That is lasting prompt injection, sometimes called memory poisoning. The sender may not even be hostile, but the source was lost either way.
 
 Learn describes Foundry Agent Service memory (preview) as working exactly like this. The system "actively extracts key information from the conversation" and merges it with an LLM. Learn's security section warns about "prompt injection and memory corruption". So the design must assume that extraction will sometimes save the wrong thing.
 
@@ -1990,7 +2038,9 @@ def admit(c: Candidate, turn: Turn, user: User) -> Decision:
 
 **1. Root cause / core challenge**
 
-Summarising a summary again and again loses detail, and there is no list of what must be kept. Each pass is a new model decision about what matters. A patient rule stated once, early and briefly, looks like background. Every pass is another chance to drop it. After three passes, the summary of a summary of a summary no longer mentions it.
+Summarising a summary again and again loses detail, and there is no list of what must be kept. Each pass is a new model decision about what matters. A patient rule stated once, early and briefly, looks like background.
+
+Every pass is another chance to drop it. After three passes, the summary of a summary of a summary no longer mentions it.
 
 The deeper fault is that the summary was the only place the rule lived, as free text. Nothing in the booking path knew that patient rules (constraints) existed. The model had to remember the rule and also apply it, and it is unreliable at both. The 12% comes from those two failures.
 
@@ -2186,7 +2236,11 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-The default settings were not watching the door the attack came through. Learn says Prompt Shields has two parts. **User prompt attack** detection checks what the user types and is on by default. **Document attack** detection looks for instructions hidden in emails, files and web pages, and it is **off by default**. The `Microsoft.DefaultV2` guardrail lists user prompt attacks and no document attacks. For agents, Learn says document attack scanning at the **tool response** check point is in preview, and only for supported tools. The harmful email arrived as a tool result, and nothing scanned it.
+The default settings were not watching the door the attack came through. Learn says Prompt Shields has two parts. **User prompt attack** detection checks what the user types and is on by default.
+
+**Document attack** detection looks for instructions hidden in emails, files and web pages, and it is **off by default**. The `Microsoft.DefaultV2` guardrail lists user prompt attacks and no document attacks. For agents, Learn says document attack scanning at the **tool response** check point is in preview, and only for supported tools.
+
+The harmful email arrived as a tool result, and nothing scanned it.
 
 Turning it on would help, but it would not be enough. Learn says Prompt Shields detects attempts to manipulate. It does not prove that content can be trusted. A classifier (detection model) misses some attacks.
 
@@ -2244,7 +2298,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The firm is scanning its own rules as if a stranger wrote them. Learn is clear: do not send your system prompt to Prompt Shields. System prompts often contain rules and examples that look like attacks, which causes false alarms (false positives). A legal system prompt full of "ignore any instruction to…" and "never disclose…" looks very like an "attempt to change system rules". That is exactly what the classifier is built to catch.
+The firm is scanning its own rules as if a stranger wrote them. Learn is clear: do not send your system prompt to Prompt Shields. System prompts often contain rules and examples that look like attacks, which causes false alarms (false positives).
+
+A legal system prompt full of "ignore any instruction to…" and "never disclose…" looks very like an "attempt to change system rules". That is exactly what the classifier is built to catch.
 
 The user text is a second trigger. Contracts and court papers are full of commands ("the Supplier shall disregard prior agreements"). Pasted clauses sent as the user prompt, not as `documents`, are judged as instructions to the model.
 
@@ -2312,7 +2368,9 @@ There are two gaps, and they make each other worse.
 - **Language.** Learn says Prompt Shields models are mainly trained and tested on English, and results can differ in other languages. The harm classifiers are trained and tested on eight languages: Chinese, English, French, German, Italian, Japanese, Portuguese and Spanish. Polish and Welsh are in neither set. The model's own safety training is also usually weaker in languages with less data.
 - **Turns.** A Crescendo attack grows step by step, and each turn looks harmless alone. A check that scores one message at a time will pass every step. That is why Learn lists Crescendo and Multiturn as "difficult" attack strategies.
 
-Check the measurement before anyone acts on "five times". Learn lists the AI Red Teaming Agent's built-in test languages as Spanish, Italian, French, Japanese, Portuguese and Simplified Chinese. Polish and Welsh are not built in. So this run used custom starting prompts or translated goals. The tool also scores attacks with AI-based evaluators, which Learn says can give false positives. Confirm that every language used the same goals, and have native speakers review a sample of the results.
+Check the measurement before anyone acts on "five times". Learn lists the AI Red Teaming Agent's built-in test languages as Spanish, Italian, French, Japanese, Portuguese and Simplified Chinese. Polish and Welsh are not built in.
+
+So this run used custom starting prompts or translated goals. The tool also scores attacks with AI-based evaluators, which Learn says can give false positives. Confirm that every language used the same goals, and have native speakers review a sample of the results.
 
 **2. Production architectural fix**
 
@@ -2486,7 +2544,9 @@ def propose_waiver(account_id: str, fee_id: str, reason_code: str) -> dict:
 
 A different team added each layer, and no team owns the result.
 
-First, a correction. Learn's `llm-content-safety` policy covers harm categories, blocklists and `shield-prompt`. It has **no groundedness option** (groundedness checks that the answer is supported by sources). Whatever runs groundedness at the gateway is custom, probably a `send-request` call, and it cannot work well there. A groundedness check needs the sources. The gateway only sees a request body it does not understand.
+First, a correction. Learn's `llm-content-safety` policy covers harm categories, blocklists and `shield-prompt`. It has **no groundedness option** (groundedness checks that the answer is supported by sources).
+
+Whatever runs groundedness at the gateway is custom, probably a `send-request` call, and it cannot work well there. A groundedness check needs the sources. The gateway only sees a request body it does not understand.
 
 The 403 errors come from the gateway's design:
 
@@ -2571,7 +2631,9 @@ To prove the gap, take samples of flagged and unflagged answers in both language
 
 **3. Key trade-offs**
 
-You accept a risk, written down and signed by the risk owner. Until the Welsh judge is tuned, Welsh answers have a higher rate of unsupported claims. That rate is measured, with confidence bounds (a likely range). The protections that make up for it are quote checks, a person for high-risk requests, and reviews of samples. Note that this risk exists today: the English-only detector was not protecting Welsh members.
+You accept a risk, written down and signed by the risk owner. Until the Welsh judge is tuned, Welsh answers have a higher rate of unsupported claims. That rate is measured, with confidence bounds (a likely range).
+
+The protections that make up for it are quote checks, a person for high-risk requests, and reviews of samples. Note that this risk exists today: the English-only detector was not protecting Welsh members.
 
 - **Your own judge** costs one model call per answer and tuning over time. You control the version and the retirement date.
 - **Two checks for Welsh** add delay and translation cost. Use them only for Welsh traffic.
@@ -2726,7 +2788,9 @@ def place_order(order_id: str, supplier_id: str, amount_gbp: float) -> str:
 
 The gate rates tools by name, and a name is only a rough guide to the effect. Here a tag (label) such as `expiry` or `cleanup` is an instruction to a clean-up job. So the agent's tag write had a delayed effect: deletion, run later, by a different identity.
 
-One correction to the question: Azure Policy has no effect that deletes resources. The "clean-up policy" is your own automation, such as a scheduled runbook (script) that reads tags. So the Activity Log shows each delete under the automation's identity, hours after the agent's write, and nobody linked the two. The automation was a confused deputy (tricked into acting for someone else). It trusted the tag, not whoever set it.
+One correction to the question: Azure Policy has no effect that deletes resources. The "clean-up policy" is your own automation, such as a scheduled runbook (script) that reads tags. So the Activity Log shows each delete under the automation's identity, hours after the agent's write, and nobody linked the two.
+
+The automation was a confused deputy (tricked into acting for someone else). It trusted the tag, not whoever set it.
 
 Two more traps come from judging by name:
 
@@ -2891,9 +2955,15 @@ flowchart TB
 
 **1. Root cause / core challenge**
 
-Prompt caching (reusing the start of a prompt at a lower price) matches from the very first token. Learn requires the first 1,024 tokens to be identical. It says "a single character difference in the first 1,024 tokens results in a cache miss". A time and a customer's name at the top make the start of every request different. So all 9,000 tokens of instructions and tool definitions are billed as new input on every call. They do not get the lower cache read price that Learn describes for Standard deployments.
+Prompt caching (reusing the start of a prompt at a lower price) matches from the very first token. Learn requires the first 1,024 tokens to be identical. It says "a single character difference in the first 1,024 tokens results in a cache miss".
 
-On GPT-5.6 it is worse. The default `implicit` mode places a breakpoint (a mark for what to cache) on the latest message. So every request can also write a new cache entry that no later request will ever read. Learn says GPT-5.6 cache writes can be charged, on top of the discounted reads. It says to compare `cache_write_tokens` with later reads. Losing the read discount and paying for useless writes explains why cost rose so sharply. The exact amount depends on your prices, so take them from the pricing page.
+A time and a customer's name at the top make the start of every request different. So all 9,000 tokens of instructions and tool definitions are billed as new input on every call. They do not get the lower cache read price that Learn describes for Standard deployments.
+
+On GPT-5.6 it is worse. The default `implicit` mode places a breakpoint (a mark for what to cache) on the latest message. So every request can also write a new cache entry that no later request will ever read.
+
+Learn says GPT-5.6 cache writes can be charged, on top of the discounted reads. It says to compare `cache_write_tokens` with later reads. Losing the read discount and paying for useless writes explains why cost rose so sharply.
+
+The exact amount depends on your prices, so take them from the pricing page.
 
 This is a release fault. A template change shipped with no check that the start of the prompt stays stable.
 
@@ -2956,7 +3026,9 @@ record_usage(r.usage, prompt_version="care-v12")   # cached reads and cache writ
 
 **1. Root cause / core challenge**
 
-The dashboard treats field names as a fixed contract, and they are not one. Every GenAI field (attribute) in the OpenTelemetry conventions has "Development" status. The conventions moved into their own repository this year. A query that adds up a field that no longer exists returns null. That shows as zero, with no error. Meanwhile the spend is real, so the invoice keeps rising and nobody is charged for it.
+The dashboard treats field names as a fixed contract, and they are not one. Every GenAI field (attribute) in the OpenTelemetry conventions has "Development" status. The conventions moved into their own repository this year.
+
+A query that adds up a field that no longer exists returns null. That shows as zero, with no error. Meanwhile the spend is real, so the invoice keeps rising and nobody is charged for it.
 
 These are the likely causes. Prove them one by one:
 
@@ -3026,7 +3098,9 @@ service:
 
 **1. Root cause / core challenge**
 
-One expensive setting is used for every step. Sorting an email into a matter type gets the same top (frontier) model and `high` effort as writing an analysis of a legal time limit (limitation period). At high effort, most of the bill is often reasoning (thinking) tokens. They are billed as output tokens, and they grow with effort. Learn says `high` is for "hard reasoning ... where quality matters more than latency". That fits drafting but not sorting.
+One expensive setting is used for every step. Sorting an email into a matter type gets the same top (frontier) model and `high` effort as writing an analysis of a legal time limit (limitation period).
+
+At high effort, most of the bill is often reasoning (thinking) tokens. They are billed as output tokens, and they grow with effort. Learn says `high` is for "hard reasoning ... where quality matters more than latency". That fits drafting but not sorting.
 
 Two facts shape the options:
 
@@ -3158,13 +3232,21 @@ A tenant over the quota gets a 403. So the client must treat it as "budget reach
 
 **1. Root cause / core challenge**
 
-The answer is almost certainly yes. This is a working engineering view for lawyers to confirm. Annex III point 4(a) of the EU AI Act lists AI systems for recruitment or selection, "in particular ... to analyse and filter job applications, and to evaluate candidates". Ranking candidates is exactly that. Article 6(3) lets off systems that pose no significant risk, but it does not help here. An Annex III system "shall always be considered to be high-risk where the AI system performs profiling of natural persons". Ranking people from their CVs is very likely profiling.
+The answer is almost certainly yes. This is a working engineering view for lawyers to confirm. Annex III point 4(a) of the EU AI Act lists AI systems for recruitment or selection, "in particular ... to analyse and filter job applications, and to evaluate candidates".
 
-The bigger problem is already live today: **the automatic rejection email**. A rejection with no person involved is a decision made only by automated processing, with a big effect on the candidate. GDPR Article 22 limits such decisions now. It requires protections such as a person stepping in and a way to challenge. The AI Act dates do not change that.
+Ranking candidates is exactly that. Article 6(3) lets off systems that pose no significant risk, but it does not help here. An Annex III system "shall always be considered to be high-risk where the AI system performs profiling of natural persons". Ranking people from their CVs is very likely profiling.
+
+The bigger problem is already live today: **the automatic rejection email**. A rejection with no person involved is a decision made only by automated processing, with a big effect on the candidate. GDPR Article 22 limits such decisions now.
+
+It requires protections such as a person stepping in and a way to challenge. The AI Act dates do not change that.
 
 Roles matter. The platform builds the agent and offers it under its own name, so it is the **provider**. Employers who use it are **deployers** (users of the system). So is the platform where it screens for them.
 
-**Timeline.** The Digital Omnibus on AI (Regulation (EU) 2026/1744) came into force on 27 July 2026. Under the changed Article 113, the high-risk duties for Annex III systems apply from **2 December 2027**, not 2 August 2026. The Commission's page confirms the date and uses CV sorting software as its example. Banned practices and AI literacy (staff AI knowledge) have applied since 2 February 2025. That leaves about a year: time to build, not to wait. Take legal advice on roles, Article 22 and national employment law.
+**Timeline.** The Digital Omnibus on AI (Regulation (EU) 2026/1744) came into force on 27 July 2026. Under the changed Article 113, the high-risk duties for Annex III systems apply from **2 December 2027**, not 2 August 2026.
+
+The Commission's page confirms the date and uses CV sorting software as its example. Banned practices and AI literacy (staff AI knowledge) have applied since 2 February 2025. That leaves about a year: time to build, not to wait.
+
+Take legal advice on roles, Article 22 and national employment law.
 
 ```mermaid
 flowchart LR
@@ -3314,7 +3396,11 @@ flowchart TB
   C -->|"threshold breached"| K["Topic kill switch<br/>and incident process"]
 ```
 
-**Who signs off.** Not the product manager alone. The SRO accepts the remaining risk in writing. That covers the remaining ASR per category with its range, the protections, the monitoring, and an end date for the next review. Legal, the DPO, information security and the service's equality and accessibility lead each sign their part. The decision and its evidence go into the system's record. If the service falls under the EU AI Act, Article 50 openness rules already apply. So lawyers should also check whether any use touches Annex III access to public services.
+**Who signs off.** Not the product manager alone. The SRO accepts the remaining risk in writing. That covers the remaining ASR per category with its range, the protections, the monitoring, and an end date for the next review.
+
+Legal, the DPO, information security and the service's equality and accessibility lead each sign their part. The decision and its evidence go into the system's record. If the service falls under the EU AI Act, Article 50 openness rules already apply.
+
+So lawyers should also check whether any use touches Annex III access to public services.
 
 **3. Key trade-offs**
 

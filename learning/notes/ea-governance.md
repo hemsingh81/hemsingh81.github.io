@@ -91,7 +91,9 @@ There is no good answer.
 
 He finds **seven**. Six are harmless: static website files and public documents. The seventh is not harmless.
 
-A team created it in month 2 for a "quick test" while connecting to **ClaimFlow**. One container (folder) in it allows **anonymous read** (anyone can read without signing in). It holds **1,900 claim document exports**, with customer names, addresses and claim details. The team copied them from production "because test data didn't have realistic edge cases".
+A team created it in month 2 for a "quick test" while connecting to **ClaimFlow**. One container (folder) in it allows **anonymous read** (anyone can read without signing in). It holds **1,900 claim document exports**, with customer names, addresses and claim details.
+
+The team copied them from production "because test data didn't have realistic edge cases".
 
 Saurabh messages you and Jagdish within a minute. Within the hour:
 
@@ -105,7 +107,9 @@ Then comes the worst discovery. Nobody ever turned on access logging for that st
 
 ### Thursday: the PCI scope surprise
 
-NexaCorp takes card payments. The design sends card numbers straight from the customer's browser to the payment service provider (PSP) through **hosted payment fields**. These are input boxes that the PSP runs. NexaCorp only sees a **token** (a safe code that stands for the card). That keeps NexaCorp's **PCI DSS scope** very small. (PCI DSS is the card industry's security standard. Scope means the systems it applies to.)
+NexaCorp takes card payments. The design sends card numbers straight from the customer's browser to the payment service provider (PSP) through **hosted payment fields**. These are input boxes that the PSP runs.
+
+NexaCorp only sees a **token** (a safe code that stands for the card). That keeps NexaCorp's **PCI DSS scope** very small. (PCI DSS is the card industry's security standard. Scope means the systems it applies to.)
 
 On Thursday, a **Qualified Security Assessor (QSA)** does an early check before the real assessment. She asks for a data-flow diagram for every path that touches a card. Mohit Chawla's team starts drawing one for their payment service and stops halfway.
 
@@ -229,7 +233,9 @@ The policy never catches these: copying production exports into the private cont
 
 **In plain English:** a guardrail is a rule the platform enforces automatically, in seconds. A gate is a point where work stops until a person says yes. You want many guardrails and very few gates.
 
-**The everyday example:** automatic passport gates let most travellers through in seconds. The officer in the booth handles the damaged passport and the unusual visa. If you send everyone to the officer, the queue reaches the car park. The difference: travellers cannot go around passport control. Engineers can find a way around a slow gate, and they will.
+**The everyday example:** automatic passport gates let most travellers through in seconds. The officer in the booth handles the damaged passport and the unusual visa. If you send everyone to the officer, the queue reaches the car park.
+
+The difference: travellers cannot go around passport control. Engineers can find a way around a slow gate, and they will.
 
 People often mix up the two words, and the difference matters.
 
@@ -282,7 +288,9 @@ While they wait, the team builds against the supplier's sandbox (test system) wi
 
 **In plain English:** a **landing zone** is an Azure environment set up in advance, ready for a workload to move in. Identity, network, logging, security and policy are already there.
 
-**The everyday example:** think of a **new housing estate**. Roads, water, electricity, fire hydrants (water points for firefighters) and building rules are in place before anyone builds a house. Each family builds its own house in its own way, inside rules it does not have to think about. The difference: a house cannot move to another estate overnight. A subscription can change management group in seconds, and all its rules change with it.
+**The everyday example:** think of a **new housing estate**. Roads, water, electricity, fire hydrants (water points for firefighters) and building rules are in place before anyone builds a house. Each family builds its own house in its own way, inside rules it does not have to think about.
+
+The difference: a house cannot move to another estate overnight. A subscription can change management group in seconds, and all its rules change with it.
 
 The **Azure Landing Zones** design is part of Microsoft's **Cloud Adoption Framework**. It uses a **management-group hierarchy**. Management groups are folders for subscriptions. Policies and access given to a folder are **inherited** by everything inside it.
 
@@ -489,7 +497,9 @@ Three more ideas complete the picture:
 
 **In plain English:** the rules live in Git. They change only through reviewed pull requests. A pipeline tests them and rolls them out to Azure step by step.
 
-**The everyday example:** a restaurant chain tries a new recipe in the test kitchen, then in one branch, then everywhere. If the first branch sends it back, the other 199 never see it. The difference: your test must meet every kind of customer. A deny policy that only saw daytime deployments can still stop a 02:00 batch job.
+**The everyday example:** a restaurant chain tries a new recipe in the test kitchen, then in one branch, then everywhere. If the first branch sends it back, the other 199 never see it. The difference: your test must meet every kind of customer.
+
+A deny policy that only saw daytime deployments can still stop a 02:00 batch job.
 
 At NexaCorp, anyone with access used to click policies into the portal. Nobody knew who changed what. Now every definition, initiative, assignment and exemption lives in a Git repository owned by Ankita's platform team. It reaches Azure only through a pipeline.
 
@@ -547,7 +557,9 @@ If deny had gone first, each of those 7 would have been a broken deployment.
 
 **In plain English:** a compliance framework is a set of promises that an outsider checks. Each asks a slightly different question, but most answers are the same controls.
 
-**The everyday example:** a new house gets visits from the building inspector, the fire officer and the insurer's surveyor. Each has a different form. But one good smoke alarm ticks a box on all three. The difference: inspectors often accept each other's certificates. Auditors mostly do not, so you still present the proof in each framework's own words.
+**The everyday example:** a new house gets visits from the building inspector, the fire officer and the insurer's surveyor. Each has a different form. But one good smoke alarm ticks a box on all three.
+
+The difference: inspectors often accept each other's certificates. Auditors mostly do not, so you still present the proof in each framework's own words.
 
 Compliance frameworks can sound scary, but each one answers a simple question. These are the four NexaCorp cares about most.
 
@@ -626,7 +638,9 @@ erDiagram
   }
 ```
 
-**Worked example:** C-LOG-01 in Template 6 says "administrative actions are logged and retained". One Activity Log export answers SOC 2's monitoring criteria, ISO 27001's logging control, PCI DSS's logging requirements and GDPR's security of processing. Jagdish's team used to build four evidence packs for that one fact. Now they build one. They use the saved days on the controls that are really weak.
+**Worked example:** C-LOG-01 in Template 6 says "administrative actions are logged and retained". One Activity Log export answers SOC 2's monitoring criteria, ISO 27001's logging control, PCI DSS's logging requirements and GDPR's security of processing.
+
+Jagdish's team used to build four evidence packs for that one fact. Now they build one. They use the saved days on the controls that are really weak.
 
 > **Boundary check:** mapping does not mean they are the same. PCI DSS asks for at least 12 months of audit log history, with the latest 3 months available at once. SOC 2's general wording does not. Map each requirement, and let the strictest framework set each value.
 
@@ -639,13 +653,19 @@ erDiagram
 
 <details><summary>Answer</summary>
 
-No. Type II judges whether the control **worked** during the whole period, and for four months it was not enforced. NexaCorp can show that it found the problem, contained it within the hour and told the regulator. It has also had an automatic control since a stated date. A well-handled exception is normal in a Type II report. Hiding one is not.
+No. Type II judges whether the control **worked** during the whole period, and for four months it was not enforced. NexaCorp can show that it found the problem, contained it within the hour and told the regulator.
+
+It has also had an automatic control since a stated date. A well-handled exception is normal in a Type II report. Hiding one is not.
 
 </details>
 
 ### PCI scope reduction: don't protect card numbers you never touch
 
-**The everyday example:** a jeweller who never brings diamonds into the shop needs no safe there. The courier takes them straight to the bank. The shop keeps only a ticket that is worth nothing to a thief. The difference: the shop window still matters. NexaCorp's page loads the PSP's fields, so scripts on that page can affect card security. PCI DSS v4 has requirements for scripts on payment pages. How they apply to embedded fields has been revised. Confirm the current position with your QSA.
+**The everyday example:** a jeweller who never brings diamonds into the shop needs no safe there. The courier takes them straight to the bank. The shop keeps only a ticket that is worth nothing to a thief.
+
+The difference: the shop window still matters. NexaCorp's page loads the PSP's fields, so scripts on that page can affect card security. PCI DSS v4 has requirements for scripts on payment pages.
+
+How they apply to embedded fields has been revised. Confirm the current position with your QSA.
 
 The cheapest way to secure card data is **never to have it**. PCI DSS applies to systems that store, process or send cardholder data, and to systems connected to them. So the design question is not "how do we protect everything?" It is "how do we make sure card numbers touch as few things as possible?"
 
@@ -691,7 +711,9 @@ The two duplicate payment services from [Chapter 2](#ea-capabilities) made this 
 
 <details><summary>Answer</summary>
 
-Not if NexaCorp holds the key. Encrypted card data stays in scope for a company that can decrypt it, and key management joins the scope too. The scoping guidance allows exceptions only in narrow cases with no access to the key. Check the wording with your QSA. If card numbers are removed from the path, there is nothing to protect.
+Not if NexaCorp holds the key. Encrypted card data stays in scope for a company that can decrypt it, and key management joins the scope too. The scoping guidance allows exceptions only in narrow cases with no access to the key.
+
+Check the wording with your QSA. If card numbers are removed from the path, there is nothing to protect.
 
 </details>
 
@@ -836,7 +858,11 @@ Debt never wins sprint planning by itself, because the feature always looks more
 
 ### Risk management: deciding which risks to keep, on purpose
 
-**The everyday example:** a family deals with risks in four ways. It insures the house (transfer). It fits a smoke alarm (reduce). It keeps no petrol in the kitchen (avoid). It lives with the chance of a broken window (accept). The difference: families rarely write their choices down. A company must, because the person who accepted the risk may have left when it happens.
+**The everyday example:** a family deals with risks in four ways. It insures the house (transfer). It fits a smoke alarm (reduce).
+
+It keeps no petrol in the kitchen (avoid). It lives with the chance of a broken window (accept). The difference: families rarely write their choices down.
+
+A company must, because the person who accepted the risk may have left when it happens.
 
 You cannot and should not remove every risk. **Risk management** is how leaders decide, in writing, which risks to reduce, which to transfer, which to avoid and which to **accept**.
 
@@ -1330,19 +1356,29 @@ Make sure evidence builds up all the time: policy compliance history, Activity L
 
 **Q2. How would you reduce PCI DSS scope for a platform that takes card payments?**
 
-Stop card numbers reaching your systems. Use the PSP's hosted fields or hosted page and store only tokens. Put anything that must still touch card data into its own landing zone with stricter policies. Find and remove card data that is already stored, especially in logs. Write down the data flows. Confirm scope at least every year and after big changes, as PCI DSS v4 requires. Reducing scope lowers cost, audit work and risk at the same time, so it is an easy business case.
+Stop card numbers reaching your systems. Use the PSP's hosted fields or hosted page and store only tokens. Put anything that must still touch card data into its own landing zone with stricter policies.
+
+Find and remove card data that is already stored, especially in logs. Write down the data flows. Confirm scope at least every year and after big changes, as PCI DSS v4 requires.
+
+Reducing scope lowers cost, audit work and risk at the same time, so it is an easy business case.
 
 **Q3. What's the difference between a guardrail and a gate, and when do you use each?**
 
-A guardrail is automatic and always on, such as an Azure Policy deny. A gate is a point where a person decides, such as the CISO approving a new data processor. Use guardrails for rules that are clear, common and testable. Use gates only for rare, high-impact decisions that need judgement. Every gate needs an owner, a service level and a published scope. If not, it becomes the bottleneck that teams go around.
+A guardrail is automatic and always on, such as an Azure Policy deny. A gate is a point where a person decides, such as the CISO approving a new data processor. Use guardrails for rules that are clear, common and testable.
+
+Use gates only for rare, high-impact decisions that need judgement. Every gate needs an owner, a service level and a published scope. If not, it becomes the bottleneck that teams go around.
 
 **Q4. How do you get technical debt funded?**
 
-Record it in a register with **principal** and **interest**. Put the interest in business words: engineering time, incident risk, cloud cost, audit exposure, blocked roadmap items. Sort it with Fowler's quadrant. Then you know if it needs a repayment plan, a guardrail or only learning. Protect a fixed share of capacity (about 20% is common) for smaller items. Put large items on the technology roadmap with their interest written down, where they compete openly with features. See [Interview bank · Tier 2](#ea-interview-tier2) for modernisation scenarios.
+Record it in a register with **principal** and **interest**. Put the interest in business words: engineering time, incident risk, cloud cost, audit exposure, blocked roadmap items. Sort it with Fowler's quadrant.
+
+Then you know if it needs a repayment plan, a guardrail or only learning. Protect a fixed share of capacity (about 20% is common) for smaller items. Put large items on the technology roadmap with their interest written down, where they compete openly with features. See [Interview bank · Tier 2](#ea-interview-tier2) for modernisation scenarios.
 
 **Q5. How do you stop governance becoming an ivory tower?**
 
-Make the paved road the easiest road: subscription vending, compliant IaC modules, and policies that give clear, fast feedback in the pipeline. Start every rule in audit. Give every rule an owner, a reason and an exception path with a time limit. Measure governance by risk reduced and by friction (time to get a new landing zone, time to decide an exception). Do not measure it by the number of policies. Executive-level scenarios are in [Interview bank · Tier 3](#ea-interview-tier3).
+Make the paved road the easiest road: subscription vending, compliant IaC modules, and policies that give clear, fast feedback in the pipeline. Start every rule in audit. Give every rule an owner, a reason and an exception path with a time limit.
+
+Measure governance by risk reduced and by friction (time to get a new landing zone, time to decide an exception). Do not measure it by the number of policies. Executive-level scenarios are in [Interview bank · Tier 3](#ea-interview-tier3).
 
 ## Check your understanding
 

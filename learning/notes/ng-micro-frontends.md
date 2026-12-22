@@ -66,7 +66,9 @@ His coffee has gone cold next to a progress bar that has stayed at 71% for six m
 | What every PR runs | lint, tests and builds for **everything**: Storefront, Admin, 2,600 spec files |
 | Open pull requests | 47, with 11 in the merge queue |
 
-**09:20.** `app.routes.ts` is 640 lines long. 23 PRs (pull requests) changed it last week, and 9 had a merge conflict. On Friday at 18:05, someone fixed one by keeping "their" side and, without noticing, deleted the `returns` route. For **3 hours and 10 minutes**, customers who clicked "Return an item" in their order emails got "Page not found". Ishita tried to return the headphones from order **QC-20417**, gave up and emailed support.
+**09:20.** `app.routes.ts` is 640 lines long. 23 PRs (pull requests) changed it last week, and 9 had a merge conflict. On Friday at 18:05, someone fixed one by keeping "their" side and, without noticing, deleted the `returns` route.
+
+For **3 hours and 10 minutes**, customers who clicked "Return an item" in their order emails got "Page not found". Ishita tried to return the headphones from order **QC-20417**, gave up and emailed support.
 
 **09:41.** In the release channel:
 
@@ -76,7 +78,9 @@ His coffee has gone cold next to a progress bar that has stayed at 71% for six m
 >
 > **Pallavi:** Please, not another hand-built hotfix (urgent fix) branch at midnight. Last time it missed a commit, and the order summary showed the wrong total for an hour.
 
-**10:05.** Admin's export of seller commission breaks. Yash had fixed a rounding bug for the shop in `shared/utils/price.ts`. His editor updated every place that used it, and all 2,600 tests passed. Nobody told him that Admin's export needed the old output with four decimals, because nobody *knew*. The `shared/` folder has 412 files and no owner. Yash broke no rules. There were no rules.
+**10:05.** Admin's export of seller commission breaks. Yash had fixed a rounding bug for the shop in `shared/utils/price.ts`. His editor updated every place that used it, and all 2,600 tests passed.
+
+Nobody told him that Admin's export needed the old output with four decimals, because nobody *knew*. The `shared/` folder has 412 files and no owner. Yash broke no rules. There were no rules.
 
 **11:00.** Crisis meeting: Naina, Riya, Tarun, Manav, Chetan, the Catalog team lead and you.
 
@@ -112,7 +116,11 @@ flowchart LR
 
 <details><summary>Answer</summary>
 
-Only one of them, and not in the way he means. The route was deleted because nine teams edit one busy file. One routes file for each domain (business area) fixes that, with or without separate releases. Yash's bug came from a shared helper with no owner and two users who did not know about each other. If you split into remotes, each would still use `price.ts`. Or worse, each would have its own copy and they would quietly disagree. Boundaries and ownership fix this, not joining apps at run time.
+Only one of them, and not in the way he means. The route was deleted because nine teams edit one busy file. One routes file for each domain (business area) fixes that, with or without separate releases.
+
+Yash's bug came from a shared helper with no owner and two users who did not know about each other. If you split into remotes, each would still use `price.ts`. Or worse, each would have its own copy and they would quietly disagree.
+
+Boundaries and ownership fix this, not joining apps at run time.
 
 </details>
 
@@ -136,7 +144,9 @@ The fix has a name: the **inverse Conway manoeuvre** (turning Conway's law aroun
 
 The kitchen example is not perfect: chefs stay at their stations for years, but teams change. So name boundaries after **business domains** (checkout, catalog), not after today's team names. Then a team change only moves ownership lines in CODEOWNERS (a file that says who reviews what), not code.
 
-**A worked example.** QuickCart's nine teams do not get nine tags. They get one `scope:` for each business domain: `checkout`, `catalog`, `storefront` (the shell and the libraries it holds), `admin`, and `shared` for the few things everyone needs. Several Admin teams share `scope:admin` because they release together and sit together. That is Conway's law working *for* you.
+**A worked example.** QuickCart's nine teams do not get nine tags. They get one `scope:` for each business domain: `checkout`, `catalog`, `storefront` (the shell and the libraries it holds), `admin`, and `shared` for the few things everyone needs.
+
+Several Admin teams share `scope:admin` because they release together and sit together. That is Conway's law working *for* you.
 
 > **Boundary check:** Conway's law is a strong tendency, not a law of nature. It says that the code will drift towards the company chart. It does not say the chart is right. If two teams always need each other's changes, fix the team boundary before you put it into tools ([Services: Conway's Law](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart)).
 
@@ -350,7 +360,9 @@ Before it runs a task, Nx **hashes** (makes a fingerprint of) everything that co
 
 If it has seen that fingerprint before, it **brings back the outputs** and **shows the old logs** and does not run anything. It is like a teacher who sees exactly the same homework again and returns the marked copy.
 
-**A worked example: the rerun that mostly did not run.** A Checkout pull request fails one flaky test (a test that fails at random). Tarun's team fixes the test and pushes again. Test files are not build inputs. So all four builds have fingerprints that are already in the remote cache, and come back in seconds. Only lint and tests for the one changed project really run. The six-minute pipeline drops to about two (illustrative), and most of that is installing dependencies.
+**A worked example: the rerun that mostly did not run.** A Checkout pull request fails one flaky test (a test that fails at random). Tarun's team fixes the test and pushes again. Test files are not build inputs.
+
+So all four builds have fingerprints that are already in the remote cache, and come back in seconds. Only lint and tests for the one changed project really run. The six-minute pipeline drops to about two (illustrative), and most of that is installing dependencies.
 
 ```mermaid
 sequenceDiagram
@@ -367,7 +379,9 @@ sequenceDiagram
   N-->>D: restore dist and replay logs in seconds
 ```
 
-The **local cache** helps when you switch branches. The **remote cache** is shared by every CI machine and, if you want, every laptop. Nx's hosted product, **Nx Cloud**, offers remote caching and sharing tasks across machines. Nx also documents options you host yourself. The packages and licences have changed over time, so check the Nx remote cache docs for the current ones.
+The **local cache** helps when you switch branches. The **remote cache** is shared by every CI machine and, if you want, every laptop. Nx's hosted product, **Nx Cloud**, offers remote caching and sharing tasks across machines.
+
+Nx also documents options you host yourself. The packages and licences have changed over time, so check the Nx remote cache docs for the current ones.
 
 **Edge cases and exceptions:**
 
@@ -450,7 +464,11 @@ One micro-frontend split across two pipelines: a small distributed monolith. Eit
 | **Shared work done twice** | Login, analytics, translation, error handling and feature flags must behave the same everywhere. |
 | **Testing the joined app** | Each remote's tests pass. Nobody tests shell plus remotes together until production does. |
 
-**A worked example: the cost that hides in the network tab.** Say a remote's federation config forgets to share `@angular/core`. Everything works. But Asha's phone now downloads, reads and runs a second copy of the framework before Checkout appears, on mobile data. The joined app also has two separate dependency injection worlds. No test fails. The only sign is a slower checkout in real user measures. So the guardrails ask someone to *look* at the network tab.
+**A worked example: the cost that hides in the network tab.** Say a remote's federation config forgets to share `@angular/core`. Everything works. But Asha's phone now downloads, reads and runs a second copy of the framework before Checkout appears, on mobile data.
+
+The joined app also has two separate dependency injection worlds. No test fails. The only sign is a slower checkout in real user measures.
+
+So the guardrails ask someone to *look* at the network tab.
 
 > **Boundary check:** most of these costs do not show on the first day. They grow with every remote, every release and every year that remotes drift apart. So "it worked in the trial" proves very little.
 
@@ -458,7 +476,9 @@ One micro-frontend split across two pipelines: a small distributed monolith. Eit
 
 There are five ways to join frontends together: packages at build time, federation at run time, web components, iframes, and joining at the server or edge. The trade-offs section compares them. Run-time federation is the one QuickCart needed.
 
-**Native Federation** (`@angular-architects/native-federation`) is a community library from the Angular Architects team. It brings the Module Federation *way of thinking* to Angular's **esbuild-based application builder**. It uses web standards: **ES modules** and **import maps**. An import map is a JSON object that the browser understands by itself: "when code imports `@angular/core`, fetch it from *this* URL". If everyone uses the same entry, Angular loads **once**.
+**Native Federation** (`@angular-architects/native-federation`) is a community library from the Angular Architects team. It brings the Module Federation *way of thinking* to Angular's **esbuild-based application builder**. It uses web standards: **ES modules** and **import maps**.
+
+An import map is a JSON object that the browser understands by itself: "when code imports `@angular/core`, fetch it from *this* URL". If everyone uses the same entry, Angular loads **once**.
 
 **The everyday analogy:** a hotel desk with one printed list of addresses. Every guest who asks for "the station" is sent to the same station, so nobody goes to a different one. The example is not perfect: if two guests insist on different stations (versions that do not fit), the desk must refuse one (`strictVersion`) or quietly send them to two places (a second copy).
 
@@ -505,13 +525,19 @@ The **manifest** is plain JSON, so each environment gets its own without a new b
 
 **Module Federation** is the original idea from webpack 5 (a build tool). A host loads remote bundles while running and agrees shared dependencies. It also runs on **Rspack**, a fast bundler that works like webpack.
 
-Angular's default builder is esbuild. So for Angular you get Module Federation **through Nx**. Nx gives host and remote generators, a development server that serves them together, and builds based on webpack or Rspack (check the Nx docs for current generator names). Choose it if you already use webpack or Rspack, or have React remotes that use Module Federation. Choose Native Federation to stay on the CLI's default builder.
+Angular's default builder is esbuild. So for Angular you get Module Federation **through Nx**. Nx gives host and remote generators, a development server that serves them together, and builds based on webpack or Rspack (check the Nx docs for current generator names).
+
+Choose it if you already use webpack or Rspack, or have React remotes that use Module Federation. Choose Native Federation to stay on the CLI's default builder.
 
 **Angular Elements** (`@angular/elements`) wraps a component as a **custom element**: a real browser tag like `<qc-mini-cart>`. Inputs become properties and attributes with dashes (`itemCount` becomes `item-count`). Outputs become DOM `CustomEvent`s with the value in `event.detail`.
 
-It is best when the **host is not Angular**. Marketing's CMS pages want the live mini-cart, and [Chapter 17](#ng-migration) puts Angular 22 parts into NorthStar's old website. It is weak as the main way to put Angular inside Angular: each element bundle usually includes **its own copy of Angular**, attributes are strings, and the host owns the URL. Signal inputs and outputs work with Elements in current versions. Check the Elements guide if you use an older release.
+It is best when the **host is not Angular**. Marketing's CMS pages want the live mini-cart, and [Chapter 17](#ng-migration) puts Angular 22 parts into NorthStar's old website. It is weak as the main way to put Angular inside Angular: each element bundle usually includes **its own copy of Angular**, attributes are strings, and the host owns the URL.
 
-Think of an Angular Element as a vending machine in someone else's lobby. It is complete in itself, with its own power supply (its own copy of Angular). The building only gives a plug. The example is not perfect: every extra machine brings its own power supply. So three Angular parts on one CMS page can mean three copies of Angular, unless they are built into one element bundle.
+Signal inputs and outputs work with Elements in current versions. Check the Elements guide if you use an older release.
+
+Think of an Angular Element as a vending machine in someone else's lobby. It is complete in itself, with its own power supply (its own copy of Angular). The building only gives a plug.
+
+The example is not perfect: every extra machine brings its own power supply. So three Angular parts on one CMS page can mean three copies of Angular, unless they are built into one element bundle.
 
 **Iframes** (a page inside a page) give the strongest separation: a separate document, JavaScript, CSS and even origin. They are perfect for **untrusted or outside** screens such as PayGate's hosted card fields, where QuickCart must never touch the card number. They are painful for your own screens:
 
@@ -549,7 +575,9 @@ The shell, Checkout and Catalog share a few facts: cart count, signed-in user, l
 2. **DOM custom events.** Checkout sends `qc:cart-changed` on `window`, and the shell's header badge listens. Give the data a version number.
 3. **A very small shared singleton library** (`@quickcart/shared/contracts`): event names, typed data and **read-only** signals that the shell provides.
 
-Avoid **shared state that can be changed**: a global store that the shell and three remotes all write to. It becomes the god service from [Chapter 10](#ng-state), but now the writers are released on **different days**. Catalog changes the store's shape on Tuesday. Checkout, on last week's build, writes the old shape on Wednesday. That bug exists only in production, only between two particular releases.
+Avoid **shared state that can be changed**: a global store that the shell and three remotes all write to. It becomes the god service from [Chapter 10](#ng-state), but now the writers are released on **different days**.
+
+Catalog changes the store's shape on Tuesday. Checkout, on last week's build, writes the old shape on Wednesday. That bug exists only in production, only between two particular releases.
 
 **The everyday analogy:** a notice board or a shared diary. Anyone can pin a notice in an agreed form, and readers decide what to do with it. A diary that everyone writes in ends up with three people's handwriting on one line, and nobody can tell which entry is current.
 
@@ -594,13 +622,17 @@ Angular releases a major version once a year (every 12 months since v22). This m
 
 <details><summary>Answer</summary>
 
-The versions no longer match, so `strictVersion` makes it fail loudly and does not load a second Angular. Depending on version and settings, that means a start-up error, or Checkout showing its "unavailable" route, in production. So the rule says the shell releases **last** and everyone upgrades in one window. Checkout waits, or the teams do the upgrade together.
+The versions no longer match, so `strictVersion` makes it fail loudly and does not load a second Angular. Depending on version and settings, that means a start-up error, or Checkout showing its "unavailable" route, in production.
+
+So the rule says the shell releases **last** and everyone upgrades in one window. Checkout waits, or the teams do the upgrade together.
 
 </details>
 
 ### Micro-frontends and SSR
 
-The shop is rendered on the server ([Chapter 12](#ng-ssr)). SSR plus run-time federation is one of the hardest areas here: the server must load remote code too, and hydration must find the same HTML. Native Federation documents SSR and hydration support, but the details have changed between versions. So trust the README for your version and **do a short trial (spike)**. QuickCart tried one Catalog route for two weeks and measured LCP on a phone like Asha's. It kept a backup plan: Catalog only releases weekly, so it can be built back into the shell if needed.
+The shop is rendered on the server ([Chapter 12](#ng-ssr)). SSR plus run-time federation is one of the hardest areas here: the server must load remote code too, and hydration must find the same HTML. Native Federation documents SSR and hydration support, but the details have changed between versions.
+
+So trust the README for your version and **do a short trial (spike)**. QuickCart tried one Catalog route for two weeks and measured LCP on a phone like Asha's. It kept a backup plan: Catalog only releases weekly, so it can be built back into the shell if needed.
 
 > **Boundary check:** a successful trial proves one route on one version. Measure again after every Angular or Native Federation upgrade, because SSR plus federation is exactly where versions change behaviour.
 
@@ -712,7 +744,9 @@ quadrantChart
 
 > **Legacy vs modern:** Before the esbuild builder became the default in Angular 17, Angular micro-frontends meant webpack Module Federation and remotes that exposed NgModules. Today a remote exposes a plain `Routes` array of standalone components, and Native Federation keeps you on the default builder. The **costs** come from splitting things apart, not from the tools, so they have not changed.
 
-**Other frameworks:** React teams often use Module Federation (webpack or Rspack) or single-spa, a tool that works with any framework to run several apps together. The trade-offs are the same. Vue has `defineCustomElement`. Svelte and Solid compile to very small runtimes, so their web components are cheap to include. Angular Elements carry Angular's runtime and are heavier for each part.
+**Other frameworks:** React teams often use Module Federation (webpack or Rspack) or single-spa, a tool that works with any framework to run several apps together. The trade-offs are the same. Vue has `defineCustomElement`.
+
+Svelte and Solid compile to very small runtimes, so their web components are cheap to include. Angular Elements carry Angular's runtime and are heavier for each part.
 
 ### When NOT to use micro-frontends: the decision table
 
@@ -940,7 +974,9 @@ jobs:
 
 ### 6. The shared contracts library
 
-This is the **only** thing that every remote and the shell agree on while running. It is tagged `scope:shared, type:util`, and federation shares it as a **singleton**. That matters: an `InjectionToken` is matched by **object identity** (the very same object). So if two copies of this library load, the shell's provider and the remote's `inject()` will not find each other.
+This is the **only** thing that every remote and the shell agree on while running. It is tagged `scope:shared, type:util`, and federation shares it as a **singleton**. That matters: an `InjectionToken` is matched by **object identity** (the very same object).
+
+So if two copies of this library load, the shell's provider and the remote's `inject()` will not find each other.
 
 **libs/shared/contracts/src/lib/events.ts**
 

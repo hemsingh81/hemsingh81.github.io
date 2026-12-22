@@ -58,7 +58,9 @@ This story shows how a system can pass the demo and still fail with real custome
 
 The AirPure Support Copilot from Chapter 3 did very well in its demo. "How often do I change the filter?" Perfect answer, perfect citation. The team celebrated.
 
-Then real customers arrived. It is Tuesday of launch week, 10:20 a.m. Sameer has the escalation queue (problems passed to people) open. It is filling with chats where the copilot said "I couldn't find that" to very easy questions. Nandini looks over his shoulder, scrolls, and says, "It isn't wrong. It's lost." Real customers do not ask demo questions:
+Then real customers arrived. It is Tuesday of launch week, 10:20 a.m. Sameer has the escalation queue (problems passed to people) open.
+
+It is filling with chats where the copilot said "I couldn't find that" to very easy questions. Nandini looks over his shoulder, scrolls, and says, "It isn't wrong. It's lost." Real customers do not ask demo questions:
 
 - *"It's doing that thing again."* (What thing? It was in the message three turns ago.)
 - *"Is the 300 quieter than the 500, and can I swap my filter between them?"* (Two products, two questions, one sentence.)
@@ -560,7 +562,9 @@ results = search.search(
 
 <details><summary>Answer</summary>
 
-Almost certainly yes. Contextual headers cost money only at ingestion, once per chunk, and nothing per question. That is why the delay did not change. Eight points of recall for a one-time cost is one of the best trades on this page. Point the alias to the new index, and keep the old one so you can go back.
+Almost certainly yes. Contextual headers cost money only at ingestion, once per chunk, and nothing per question. That is why the delay did not change.
+
+Eight points of recall for a one-time cost is one of the best trades on this page. Point the alias to the new index, and keep the old one so you can go back.
 
 </details>
 
@@ -805,7 +809,11 @@ def agentic_answer(question: str, user_groups: list[str], max_rounds: int = 3) -
     return final_grounded_answer(messages, sources)            # strict schema + Chapter 3's citation check
 ```
 
-**Option B: Foundry IQ knowledge bases (agentic retrieval).** You do not write the planning loop. You define **knowledge sources** (an existing search index, Blob Storage, OneLake and others) and group them in a **knowledge base**. A retrieve call takes the conversation and uses a model to plan small searches. It runs them **at the same time** with hybrid search and semantic ranking. It returns joined sources with references. Agents in Foundry Agent Service can use the knowledge base as a tool. Other apps can call it directly, also through MCP.
+**Option B: Foundry IQ knowledge bases (agentic retrieval).** You do not write the planning loop. You define **knowledge sources** (an existing search index, Blob Storage, OneLake and others) and group them in a **knowledge base**.
+
+A retrieve call takes the conversation and uses a model to plan small searches. It runs them **at the same time** with hybrid search and semantic ranking. It returns joined sources with references.
+
+Agents in Foundry Agent Service can use the knowledge base as a tool. Other apps can call it directly, also through MCP.
 
 ```python
 # Shape only. The knowledge base "retrieve" endpoint's path, API version and body fields have
@@ -1075,7 +1083,11 @@ Price lists and specification sheets are **tables** inside PDFs. Extract them wi
 
 ### Hybrid: tools on the database plus RAG on documents
 
-Most real copilots need both. *"My order A-55821 is rattling. Is it still under warranty?"* needs the **delivery date** (database, exact lookup) **and** the **warranty rule** (documents, RAG). Give the agent two tools: a `lookup_order` limited to this customer, and `search_knowledge`. Let it combine them (Part 5). The order lookup is exact, and the policy is found and cited. Code does or checks the sum ("delivered 28 days ago, within the 30-day window").
+Most real copilots need both. *"My order A-55821 is rattling. Is it still under warranty?"* needs the **delivery date** (database, exact lookup) **and** the **warranty rule** (documents, RAG).
+
+Give the agent two tools: a `lookup_order` limited to this customer, and `search_knowledge`. Let it combine them (Part 5). The order lookup is exact, and the policy is found and cited.
+
+Code does or checks the sum ("delivered 28 days ago, within the 30-day window").
 
 Here is that question step by step, with each fact from the right place:
 
@@ -1505,7 +1517,9 @@ The team also saw that chunks from the AirPure 300 and 500 manuals were mixed up
 - The multi-part questions improved, but average delay went up.
 - So a cheap router sends simple one-topic questions down the fast Chapter 3 path.
 
-**Stage 5 · GraphRAG for monthly trends.** Product managers asked "what are customers struggling with?" The team did **not** add this to the live chat. A monthly batch job runs GraphRAG on **masked ticket summaries**. Global search writes a themes report, and a person checks it. The indexing cost is estimated and budgeted before each run.
+**Stage 5 · GraphRAG for monthly trends.** Product managers asked "what are customers struggling with?" The team did **not** add this to the live chat. A monthly batch job runs GraphRAG on **masked ticket summaries**.
+
+Global search writes a themes report, and a person checks it. The indexing cost is estimated and budgeted before each run.
 
 What they **did not** add, and why:
 

@@ -32,7 +32,9 @@ If any basic idea is unclear, first go back to [part 1: foundational](#messaging
 
 ## How to use this bank
 
-Chetan Mehta joined QuickCart as SRE lead. He added one question to every set of interviews: *"Tell me about a messaging incident you were part of. What was the setting that caused it?"* Candidates who gave a setting name, a number and a fix were hired. Candidates who said "we had some issues with Kafka" were not.
+Chetan Mehta joined QuickCart as SRE lead. He added one question to every set of interviews: *"Tell me about a messaging incident you were part of. What was the setting that caused it?"* Candidates who gave a setting name, a number and a fix were hired.
+
+Candidates who said "we had some issues with Kafka" were not.
 
 This is the difference between part 1 and part 2. The same five steps from part 1 still apply (define, mechanism, trade-offs, failure modes, Azure specifics). But good answers about production sound different:
 
@@ -208,7 +210,9 @@ Add a state machine (a set of allowed steps) that rejects impossible changes. Yo
 
 > **The idea:** A database save and a publish are separate actions. Writing the message into the same database transaction joins them.
 
-**Short answer:** It solves the **dual write** problem. Saving to the database and publishing to the broker are two separate actions, and one can succeed while the other fails. So you write the business row **and** an outbox row in one database transaction. A relay (a small forwarder) sends outbox rows to the broker, and only then marks them as sent. This can create duplicates, and idempotent consumers ignore them.
+**Short answer:** It solves the **dual write** problem. Saving to the database and publishing to the broker are two separate actions, and one can succeed while the other fails. So you write the business row **and** an outbox row in one database transaction.
+
+A relay (a small forwarder) sends outbox rows to the broker, and only then marks them as sent. This can create duplicates, and idempotent consumers ignore them.
 
 **Full answer:**
 
@@ -392,7 +396,9 @@ sequenceDiagram
   end
 ```
 
-On Azure, if you run Kafka yourself on AKS, spread the brokers across availability zones (separate data centres) with **rack awareness** (set `broker.rack` from the node's zone label). Then the three replicas are in three zones. With Event Hubs or Confluent Cloud, replication is done for you. Your producer must still handle send failures and retry safely.
+On Azure, if you run Kafka yourself on AKS, spread the brokers across availability zones (separate data centres) with **rack awareness** (set `broker.rack` from the node's zone label). Then the three replicas are in three zones.
+
+With Event Hubs or Confluent Cloud, replication is done for you. Your producer must still handle send failures and retry safely.
 
 **What great candidates add:**
 - Monitor `UnderReplicatedPartitions` (early warning) and `OfflinePartitionsCount` (alert a person at once).
@@ -469,7 +475,9 @@ The rebalance loop, step by step:
 
 Throughput goes up and down like the teeth of a saw. The logs fill with "partitions revoked" and "partitions assigned".
 
-**The fix is `max.poll.interval.ms` (or faster processing), not `session.timeout.ms`.** Heartbeats ("I am alive" signals) run on a background thread and are fine. Your processing is what is too slow. In Confluent.Kafka, `Consume` returns one message at a time, and the poll interval is measured between `Consume` calls. So one slow handler (processing code) is enough to cause it.
+**The fix is `max.poll.interval.ms` (or faster processing), not `session.timeout.ms`.** Heartbeats ("I am alive" signals) run on a background thread and are fine. Your processing is what is too slow. In Confluent.Kafka, `Consume` returns one message at a time, and the poll interval is measured between `Consume` calls.
+
+So one slow handler (processing code) is enough to cause it.
 
 ```csharp
 // shape only
@@ -859,7 +867,9 @@ The **outbox** absorbs backpressure naturally, because the database is the buffe
 
 **Full answer:**
 
-On QuickCart's third Black Friday, one badly formed message on a NorthStar queue was rejected with `requeue: true`. It was delivered again at once, thousands of times a second, and kept the consumer's CPU at 100% (the repo's incident R3). In another team, one bad record blocked partition 7 of a Kafka topic, so every order behind it waited (incident K6).
+On QuickCart's third Black Friday, one badly formed message on a NorthStar queue was rejected with `requeue: true`. It was delivered again at once, thousands of times a second, and kept the consumer's CPU at 100% (the repo's incident R3).
+
+In another team, one bad record blocked partition 7 of a Kafka topic, so every order behind it waited (incident K6).
 
 | Level | What it catches | Service Bus | RabbitMQ | Kafka |
 |---|---|---|---|---|

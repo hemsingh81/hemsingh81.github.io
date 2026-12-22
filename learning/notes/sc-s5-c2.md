@@ -94,7 +94,9 @@ It's salary day, just before nine. Note how quickly Kosh has grown.
 
 **The 1st, 08:55. A small rented floor in Andheri.**
 
-Kosh has moved office twice in three months. The new floor has a real meeting room, a wall screen and a coffee machine. Jaya, now full-time, has already labelled it "reconciled daily". Ketan Sinha, Head of Fraud and Risk, joined two weeks ago from a bank's fraud team. Out of habit, he sits facing the door.
+Kosh has moved office twice in three months. The new floor has a real meeting room, a wall screen and a coffee machine. Jaya, now full-time, has already labelled it "reconciled daily".
+
+Ketan Sinha, Head of Fraud and Risk, joined two weeks ago from a bank's fraud team. Out of habit, he sits facing the door.
 
 The wall screen shows a counter: **P-0042 SALARY FILE · 0 / 180,000 credited**. On the speakerphone is P-0042's HR head. She has told 180,000 riders that their pay will be in Kosh at 09:00 and can be withdrawn "in seconds". Padma promised her this herself.
 
@@ -132,7 +134,9 @@ That small part is the hard part. It is 6% of the traffic and 100% of today's ri
 
 This shows the changes made to save the main database some work.
 
-In month 5 the primary reached 70% CPU on a Monday morning. Arvind did two sensible things. He made it bigger, from 8 to 32 vCPU. And he added a Django database router (code that picks which database to use) that sends **every** read to the replica. CPU fell to 40%. It was a good week.
+In month 5 the primary reached 70% CPU on a Monday morning. Arvind did two sensible things. He made it bigger, from 8 to 32 vCPU.
+
+And he added a Django database router (code that picks which database to use) that sends **every** read to the replica. CPU fell to 40%. It was a good week.
 
 ```mermaid
 flowchart LR
@@ -329,7 +333,11 @@ trace 9a11…  POST /payouts  account=10582417  amount=15000.00
 account 10582417 on primary now: −12,000.00
 ```
 
-The taps were twelve seconds apart. Both checks read ₹18,000 from the replica. The replica had the salary credit (from 08:59) but not yet the first withdrawal (from 09:07:41). The rider's screen also read from the replica and still showed ₹18,000. So the rider thought the first withdrawal had failed and tapped again. Each payout was its own request with its own idempotency key. So nothing removed it as a duplicate, and that was correct.
+The taps were twelve seconds apart. Both checks read ₹18,000 from the replica. The replica had the salary credit (from 08:59) but not yet the first withdrawal (from 09:07:41).
+
+The rider's screen also read from the replica and still showed ₹18,000. So the rider thought the first withdrawal had failed and tapped again. Each payout was its own request with its own idempotency key.
+
+So nothing removed it as a duplicate, and that was correct.
 
 > **Wait, why this?** *"Why not just make the replica synchronous, so it is never behind?"* — Subhash Mishra
 >
@@ -354,7 +362,9 @@ minute   replay_lag(max)  overdrafts/min   second-tap gap (median, max)
 correlation(lag, overdrafts/min) = 0.94
 ```
 
-Correlation (how closely two things move together) is 0.94, which is very high. Every second tap happened inside the lag time. None happened after it. The time between the first and second payout has a median (middle value) of 11 seconds and a maximum of 29. This is a person looking at an old balance, waiting, and trying again.
+Correlation (how closely two things move together) is 0.94, which is very high. Every second tap happened inside the lag time. None happened after it.
+
+The time between the first and second payout has a median (middle value) of 11 seconds and a maximum of 29. This is a person looking at an old balance, waiting, and trying again.
 
 ### Step 5 · The control group
 
@@ -392,7 +402,9 @@ overdrawn accounts (1,140)
 
 For 1,103 accounts, there is no fraud ring. There are no new devices, no mule accounts (accounts used to pass on stolen money) and no new receivers. These are riders sending their own salary to their own bank twice, because the screen showed old data. **Ruled out as the cause.**
 
-But the last line matters. After 09:41, 37 accounts tapped three to six times, from new devices, after a public post. Those were on purpose, ₹4.1 lakh in total. Ketan was wrong about the cause and right about what happened next. Once a bug like this is public, people use it for fraud within minutes. He will say this in every chapter from now on, and he will be right.
+But the last line matters. After 09:41, 37 accounts tapped three to six times, from new devices, after a public post. Those were on purpose, ₹4.1 lakh in total.
+
+Ketan was wrong about the cause and right about what happened next. Once a bug like this is public, people use it for fraud within minutes. He will say this in every chapter from now on, and he will be right.
 
 ### Red herring: "Celery ran the payout twice"
 
@@ -462,7 +474,9 @@ def process_payout(pr_id):
     sponsor_rail.send(pr, reference=str(jid))
 ```
 
-From 10:40, a second tap still *starts* a payout request. But the worker refuses it, with the row locked on the primary. A second later the rider gets "Withdrawal failed: insufficient funds", and the balance does not go below zero. This is safe but ugly. Phase B makes it fail at the moment of the tap.
+From 10:40, a second tap still *starts* a payout request. But the worker refuses it, with the row locked on the primary. A second later the rider gets "Withdrawal failed: insufficient funds", and the balance does not go below zero.
+
+This is safe but ugly. Phase B makes it fail at the moment of the tap.
 
 ### Phase B · The permanent fix
 
@@ -625,7 +639,9 @@ hot_standby_feedback = off           # don't bloat the primary for a report
 
 `hot_standby_feedback` stops most cleanup conflicts. The cost is that the primary's tables may grow with old rows (bloat). So it is on only for the replica that runs short queries.
 
-**5. Reliable background work: the outbox.** Chapter 1 left a debt: with `on_commit`, the SMS is lost if the process dies between commit and queuing. Now every money transaction writes an `outbox_event` row in the same transaction, as you saw in `hold()` and `post_hold()`. A poller (a job that keeps checking the table) sends them out:
+**5. Reliable background work: the outbox.** Chapter 1 left a debt: with `on_commit`, the SMS is lost if the process dies between commit and queuing. Now every money transaction writes an `outbox_event` row in the same transaction, as you saw in `hold()` and `post_hold()`.
+
+A poller (a job that keeps checking the table) sends them out:
 
 **5. Async, reliably: the outbox.** Chapter 1 left a debt: `on_commit` loses the SMS if the process dies between commit and enqueue. Now every money transaction writes an `outbox_event` row in the same transaction, as you saw in `hold()` and `post_hold()`. A poller publishes them:
 
@@ -816,7 +832,9 @@ This section works out traffic, the replica delay and the money lost.
 
 **5. Availability.** 99.9% allows 0.1% of about 43,800 minutes a month = **43.8 minutes**.
 
-**6. Decisions made on old data.** Payouts run at 140 a second and the lag is 27.8 s. So the payouts in that window were decided on a replica missing at least 27.8 seconds of the primary's commits: 140 × 27.8 = **3,892**. Most did no harm, because there was enough money either way. The dangerous ones were second taps by the same rider inside that window.
+**6. Decisions made on old data.** Payouts run at 140 a second and the lag is 27.8 s. So the payouts in that window were decided on a replica missing at least 27.8 seconds of the primary's commits: 140 × 27.8 = **3,892**.
+
+Most did no harm, because there was enough money either way. The dangerous ones were second taps by the same rider inside that window.
 
 **7. The rider.**
 - Without a hold: ₹18,000 − ₹15,000 − ₹15,000 = **−₹12,000**.
@@ -857,7 +875,9 @@ In this comparison:
 - The withdrawal check is the umpire. It must look at the real scorebook, the primary, every time.
 - The CHECK constraint is the rule that no umpire, however hurried, can declare an impossible score.
 
-Where the comparison fails: the scoreboard boy's delay is easy to see and fairly steady. A replica's lag can jump from half a second to 29 seconds with no warning, when one long report query blocks replay. And the scoreboard never tells you how old its numbers are unless you ask. The LSN token is how you ask.
+Where the comparison fails: the scoreboard boy's delay is easy to see and fairly steady. A replica's lag can jump from half a second to 29 seconds with no warning, when one long report query blocks replay.
+
+And the scoreboard never tells you how old its numbers are unless you ask. The LSN token is how you ask.
 
 ## Edge cases and exceptions
 
@@ -930,7 +950,9 @@ Decisions per second × seconds of delay: 140 × 27.8 = **3,892** payouts were b
 
 Most did no harm, because the old data was still true for that rider. The salary credit had arrived, and the rider had made no other withdrawal in the last 27.8 seconds. So "₹18,000 available" was correct.
 
-The harmful ones were a rider's *second* withdrawal inside the lag time. The replica did not yet have the first withdrawal's debit. So it showed the old balance and approved a debit the primary could not cover. That is why every overdraft had a second tap 8–29 seconds after the first, fully inside the lag. Old data is dangerous only when it is missing your own recent write.
+The harmful ones were a rider's *second* withdrawal inside the lag time. The replica did not yet have the first withdrawal's debit. So it showed the old balance and approved a debit the primary could not cover.
+
+That is why every overdraft had a second tap 8–29 seconds after the first, fully inside the lag. Old data is dangerous only when it is missing your own recent write.
 
 </details>
 
@@ -978,7 +1000,9 @@ If it would take an account below its floor, the update to `account_balance` bre
 
 <details><summary>Answer</summary>
 
-Taps still create holds, so available balances go down correctly, and no second tap can overdraw. After 15 minutes the holds that were not posted expire, and the money becomes available again. Riders see cancelled withdrawals and retry, so many requests arrive at once when workers return. Nothing is lost, but set an alert on expired holds, not just on errors.
+Taps still create holds, so available balances go down correctly, and no second tap can overdraw. After 15 minutes the holds that were not posted expire, and the money becomes available again. Riders see cancelled withdrawals and retry, so many requests arrive at once when workers return.
+
+Nothing is lost, but set an alert on expired holds, not just on errors.
 
 </details>
 
@@ -986,7 +1010,9 @@ Taps still create holds, so available balances go down correctly, and no second 
 
 <details><summary>Answer</summary>
 
-`replica-app`, with the LSN token check. The home-screen balance is only shown, not used to decide anything, so one second of delay is fine. Also, polls are most of the read load. The token sends the read to the primary only when the rider's own recent write is not on the replica yet. This gives read-your-writes without loading the primary.
+`replica-app`, with the LSN token check. The home-screen balance is only shown, not used to decide anything, so one second of delay is fine. Also, polls are most of the read load.
+
+The token sends the read to the primary only when the rider's own recent write is not on the replica yet. This gives read-your-writes without loading the primary.
 
 </details>
 
@@ -994,7 +1020,9 @@ Taps still create holds, so available balances go down correctly, and no second 
 
 <details><summary>Answer</summary>
 
-A direct locked debit through `post_journal()`: lock both rows in id order, check the money, post and commit, all in a few milliseconds. No outside system is needed in between, so there is nothing to hold. Holds are worth the extra work when the movement depends on something slow or outside, like a bank rail or a card network.
+A direct locked debit through `post_journal()`: lock both rows in id order, check the money, post and commit, all in a few milliseconds. No outside system is needed in between, so there is nothing to hold.
+
+Holds are worth the extra work when the movement depends on something slow or outside, like a bank rail or a card network.
 
 </details>
 

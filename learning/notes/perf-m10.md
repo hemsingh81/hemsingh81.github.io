@@ -226,7 +226,9 @@ The load test missed it because it used a normal-day set of 200 rules. The team 
 | Rule index | Cost grows with basket size, not rules | You must build, version and test the index |
 | Peak tests with real data | Finds this before customers do | Test environments need settings like production |
 
-**Where this stops working:** some rules apply to the whole basket, such as "spend 100, get 20 off" or "any 3 for 2" across categories. If most rules are like this, the index returns most rules for every basket. Then you need limits on conflicting rules and on how many promotions can be combined. That is a business decision, not a code one.
+**Where this stops working:** some rules apply to the whole basket, such as "spend 100, get 20 off" or "any 3 for 2" across categories. If most rules are like this, the index returns most rules for every basket.
+
+Then you need limits on conflicting rules and on how many promotions can be combined. That is a business decision, not a code one.
 
 **Edge cases and exceptions:**
 
@@ -271,7 +273,9 @@ The read is expensive, and everyone asks for the same thing.
 - So each query either sorts a growing set, or reads an index on likes that changes with every like.
 - After four minutes the thread has about 300 × 240 = **72,000 comments**. Each sort costs more every second.
 
-At 9,000 views a second, the database runs about **9,000 almost identical queries a second** for one post. They all hit the same partition (slice of the data) and the same busy rows. Those rows also receive a stream of new comments and likes. This is a hot key (one item that gets far too much traffic), with reads and writes competing for the same data.
+At 9,000 views a second, the database runs about **9,000 almost identical queries a second** for one post. They all hit the same partition (slice of the data) and the same busy rows. Those rows also receive a stream of new comments and likes.
+
+This is a hot key (one item that gets far too much traffic), with reads and writes competing for the same data.
 
 Every other post shares that database. So the CPU used by one thread becomes waiting time for all of them. 120 ms becomes 3 s because the database is at 96% CPU, not because their own queries got harder.
 
@@ -1120,7 +1124,9 @@ Two separate settings combine into a loop that can never succeed.
   - To finish in nine minutes, all pods together need about 1,200 GB ÷ 540 s ≈ **2.2 GB a second**.
   - Because of the restarts, that amount is downloaded again and again.
 
-A note on the "one storage account" in the scenario. Microsoft Learn's scalability targets page (updated December 2026) says standard accounts have no design limit on data sent out or request rate. But the read targets apply **per blob** (file). One blob in the hot, cool and cold tiers can serve up to 5,500 requests a second. When one partition is overloaded, Azure Storage returns 503 Server Busy.
+A note on the "one storage account" in the scenario. Microsoft Learn's scalability targets page (updated December 2026) says standard accounts have no design limit on data sent out or request rate. But the read targets apply **per blob** (file).
+
+One blob in the hot, cool and cold tiers can serve up to 5,500 requests a second. When one partition is overloaded, Azure Storage returns 503 Server Busy.
 
 So the slowing here is most likely from the one busy blob, plus the node network speed. It is not a limit on the whole account. This matters for the fix: spreading reads over several copies helps. A bigger account does not.
 
@@ -1333,7 +1339,9 @@ Where the analogy stops: a CDN "shop" refills automatically at the next customer
 
 **1. Root cause / core challenge**
 
-The CDN (content delivery network, servers close to users) protects the origin only while it holds the content. Each edge site (local CDN location) keeps its **own** cache. Azure Front Door's caching documentation says so clearly. So a full purge (delete all) makes every site miss every file separately. The origin must then send each file to each site, all at once.
+The CDN (content delivery network, servers close to users) protects the origin only while it holds the content. Each edge site (local CDN location) keeps its **own** cache. Azure Front Door's caching documentation says so clearly.
+
+So a full purge (delete all) makes every site miss every file separately. The origin must then send each file to each site, all at once.
 
 **The maths of 30 times:**
 
@@ -1552,7 +1560,9 @@ It slows requests down, agents retry, the saved data stops draining, and new liv
 2. the pod's priority
 3. how much it uses compared with its request
 
-Agents usually have a high priority. The Kubernetes documentation suggests this for DaemonSets (one pod on every node) that you do not want removed. Also, saved data on a path of the host disk is not counted against the agent at all. So the kubelet sees a full disk on the node and removes user pods instead.
+Agents usually have a high priority. The Kubernetes documentation suggests this for DaemonSets (one pod on every node) that you do not want removed. Also, saved data on a path of the host disk is not counted against the agent at all.
+
+So the kubelet sees a full disk on the node and removes user pods instead.
 
 **How to prove it:**
 
@@ -1599,7 +1609,9 @@ exporters:
       max_elapsed_time: 3600s  # give up after an hour; don't retry forever
 ```
 
-**Guardrail:** only the platform's Helm chart (a standard install package) may install agent DaemonSets. An admission policy (a rule that blocks other installs), for example Azure Policy for AKS, enforces this. Twice a year, a practice exercise takes the log system down for an hour in one region. It measures user p99 (99% finish within it) the whole time.
+**Guardrail:** only the platform's Helm chart (a standard install package) may install agent DaemonSets. An admission policy (a rule that blocks other installs), for example Azure Policy for AKS, enforces this. Twice a year, a practice exercise takes the log system down for an hour in one region.
+
+It measures user p99 (99% finish within it) the whole time.
 
 The observability (monitoring) platform team owns the standard. The engineering leadership group approves exceptions. Success means:
 
@@ -1790,7 +1802,9 @@ Where the analogy stops: tearing up the ticket (ending the session) frees the ol
 
 **1. Root cause / core challenge**
 
-PostgreSQL uses MVCC (multi-version concurrency control). An update writes a new version of a row and leaves the old one as a **dead tuple** (dead row). Vacuum (the clean-up process) may only remove dead rows that no running transaction could still see. The oldest open snapshot (view of the data) sets that limit, called the **xmin horizon**.
+PostgreSQL uses MVCC (multi-version concurrency control). An update writes a new version of a row and leaves the old one as a **dead tuple** (dead row). Vacuum (the clean-up process) may only remove dead rows that no running transaction could still see.
+
+The oldest open snapshot (view of the data) sets that limit, called the **xmin horizon**.
 
 The reporting session has held this limit 41 days in the past. So every row version that became old since then must be kept. Autovacuum (automatic vacuum) scans, finds nothing it may remove, and starts again. Azure's autovacuum guide lists three things that block it: long-running transactions, prepared transactions never committed, and unused replication slots.
 
@@ -1853,7 +1867,9 @@ ALTER ROLE reporting SET statement_timeout = '30min';
 | `pg_repack` | Disk space back while running | Needs spare space. Brief full locks |
 | Strict idle time limits | Cannot happen again unnoticed | Real long sessions must be redesigned |
 
-**Where this stops working:** the business may really need reports on live data that run for hours and stay consistent. Any view held that long blocks clean-up. Such reports belong on a replica that does not send feedback to the main database. Or on an analysis copy fed by change data capture (a stream of data changes).
+**Where this stops working:** the business may really need reports on live data that run for hours and stay consistent. Any view held that long blocks clean-up. Such reports belong on a replica that does not send feedback to the main database.
+
+Or on an analysis copy fed by change data capture (a stream of data changes).
 
 **Edge cases and exceptions:**
 
@@ -2080,7 +2096,9 @@ The group data governance board and the chief data officer own data keeping. The
 | Archive to Parquet | Small busy tables | Old statements are slower to get. Data movement must be managed |
 | Move large databases out | Separation | More instances to run and pay for |
 
-**Where this stops working:** one database's recent data alone may be too big for the night. For example, a ledger (account record) table that must stay online for seven years. Archiving cannot help then. It needs its own instance with maintenance per partition. Or a design where old data sits in a store that only adds rows and needs no rebuilds.
+**Where this stops working:** one database's recent data alone may be too big for the night. For example, a ledger (account record) table that must stay online for seven years. Archiving cannot help then.
+
+It needs its own instance with maintenance per partition. Or a design where old data sits in a store that only adds rows and needs no rebuilds.
 
 **Edge cases and exceptions:**
 
@@ -2238,7 +2256,9 @@ Cache capacity planning usually counts **operations per second**. This failure i
 
 When the nodes' network is full, answers wait in send buffers. Redis handles commands with only a few threads in each shard (slice). So large answers also delay the small commands waiting behind them on the same connection. Waiting time rises for everyone.
 
-**The client pays too.** Each 600 KB value is downloaded and turned back into objects on every feed request. The app shows only about 20 entries. In .NET, objects over 85,000 bytes go on the large object heap (a separate memory area). So every read uses it, and causes more full garbage collections (memory clean-ups) in the feed service. That adds to p99 (99% finish within it).
+**The client pays too.** Each 600 KB value is downloaded and turned back into objects on every feed request. The app shows only about 20 entries. In .NET, objects over 85,000 bytes go on the large object heap (a separate memory area).
+
+So every read uses it, and causes more full garbage collections (memory clean-ups) in the feed service. That adds to p99 (99% finish within it).
 
 **How to prove it:**
 
@@ -2320,7 +2340,9 @@ Where the analogy stops: the extra sensors are not useless. But most of that det
 
 **1. Root cause / core challenge**
 
-In Prometheus (a monitoring tool), every different combination of label values is a separate time series (a stream of measurements). This number of series is called cardinality. Labels such as user ID and raw URL can have endless values. So the number of series grows with users and URLs, not with services. Growth from 20 to 140 million series is **seven times** in a year.
+In Prometheus (a monitoring tool), every different combination of label values is a separate time series (a stream of measurements). This number of series is called cardinality. Labels such as user ID and raw URL can have endless values.
+
+So the number of series grows with users and URLs, not with services. Growth from 20 to 140 million series is **seven times** in a year.
 
 **Why alerts arrive late:**
 
@@ -2924,7 +2946,9 @@ First, do the money maths.
 
 So most search visits are failing, not only slowing. A p99 of 5 s also means many users never see results, because timeouts in the web page and gateway happen first.
 
-The deeper cause is **concentration risk** (too much depends on one thing). Twenty brands share one supplier, one region and no backup. This design decision was made through purchasing. "High availability" in a contract is a promise about the supplier's service. It usually measures uptime, not speed. It pays back credits that are tiny compared with lost sales.
+The deeper cause is **concentration risk** (too much depends on one thing). Twenty brands share one supplier, one region and no backup. This design decision was made through purchasing.
+
+"High availability" in a contract is a promise about the supplier's service. It usually measures uptime, not speed. It pays back credits that are tiny compared with lost sales.
 
 **How to prove it:** for each brand, compare with last Saturday:
 
@@ -3016,7 +3040,9 @@ Do the maths.
 - There is also a limit for the whole subscription, five times the per-vault limit.
 - So even perfectly spread out, this needs about 12,600 ÷ 400 per second ≈ **32 seconds** of the vault's whole capacity.
 
-It is not spread out. Every pod starts at once. It gets 429 errors (too many requests), retries, times out, crashes and restarts. **Each restart reads all 30 secrets again**. The crash loops multiply the demand while healthy pods wait. Meanwhile the 80 old pods carry six times their planned load, so chat send p99 (99% finish within it) rises to 5 s.
+It is not spread out. Every pod starts at once. It gets 429 errors (too many requests), retries, times out, crashes and restarts.
+
+**Each restart reads all 30 secrets again**. The crash loops multiply the demand while healthy pods wait. Meanwhile the 80 old pods carry six times their planned load, so chat send p99 (99% finish within it) rises to 5 s.
 
 Reading a secret is a Key Vault **data-plane** call (working with data, not managing the vault), and Key Vault limits those per vault. When each pod needs a remote service at start-up, **how fast you can add pods depends on someone else's request limit**.
 
@@ -3318,7 +3344,9 @@ Where the analogy stops: on this road, modern "scraping" is almost instant. The 
 
 **1. Root cause / core challenge**
 
-The lock is documented behaviour. Microsoft Learn's `CREATE INDEX` page says this. An **offline** build of a **nonclustered** index (a separate look-up list) takes a **shared (S) lock** on the table for the whole operation. Reads continue, but inserts, updates and deletes wait. (An offline build of a clustered index, which orders the table itself, takes a schema lock that blocks reads too.) So every order insert waits behind the migration (database change), and checkouts fail when they time out.
+The lock is documented behaviour. Microsoft Learn's `CREATE INDEX` page says this. An **offline** build of a **nonclustered** index (a separate look-up list) takes a **shared (S) lock** on the table for the whole operation.
+
+Reads continue, but inserts, updates and deletes wait. (An offline build of a clustered index, which orders the table itself, takes a schema lock that blocks reads too.) So every order insert waits behind the migration (database change), and checkouts fail when they time out.
 
 Now the decision. It is 40% done after about 6 minutes. A straight-line guess says 9 more minutes. But index builds do not move in a straight line, and the sorting and final steps can take longer. Waiting means 30% of checkouts failing for 9 minutes or more.
 
@@ -3571,7 +3599,9 @@ Where the analogy stops: the bakery can see who is calling. In a system move, no
 
 **1. Root cause / core challenge**
 
-The move brought the **data** but not the **agreement on how others use it**. A nightly extract (data file) is one big read. Asking every minute (polling) turns it into non-stop load, and the cost depends on what each request does. As an illustration, say a typical user of the data pages through changed accounts or transactions, 1,000 per page, about 20 pages each time:
+The move brought the **data** but not the **agreement on how others use it**. A nightly extract (data file) is one big read. Asking every minute (polling) turns it into non-stop load, and the cost depends on what each request does.
+
+As an illustration, say a typical user of the data pages through changed accounts or transactions, 1,000 per page, about 20 pages each time:
 
 - 140 users × 20 calls = 2,800 calls a minute at the low end.
 - A few that page through **all 2 million accounts** each time make 2,000 calls per request each. They cause most of the load.
@@ -3773,7 +3803,9 @@ Where the analogy stops: diners can see the waiter coming. Shoppers on a slow ph
 
 **1. Root cause / core challenge**
 
-The programme measured the wrong thing. **Largest Contentful Paint** (LCP) is the time until the biggest item visible on screen, usually the main product picture, is drawn. web.dev rates 2.5 s or less as good and more than 4.0 s as poor, measured at the **75th percentile per device type** (75% of visits are faster). The brand went from good (1.9 s) to "needs improvement" (3.4 s).
+The programme measured the wrong thing. **Largest Contentful Paint** (LCP) is the time until the biggest item visible on screen, usually the main product picture, is drawn. web.dev rates 2.5 s or less as good and more than 4.0 s as poor, measured at the **75th percentile per device type** (75% of visits are faster).
+
+The brand went from good (1.9 s) to "needs improvement" (3.4 s).
 
 LCP has four parts:
 
@@ -3788,7 +3820,9 @@ Server response time is only the first part, and it improved. So the extra 1.5 s
 - the picture has no priority, or phones get files that are too big
 - third-party tags (outside scripts) added again compete for the browser's main thread (its main worker)
 
-**Did LCP cause the 7%?** "The same week last year" is a weak comparison, because campaigns and dates differ. Compare with brands not moved this week and with this brand's last four weeks. Then group its visits by LCP time using real-user monitoring (RUM, measurements from real visitors). If visits under 2.5 s still buy at the old rate, and the slow group grew, LCP explains most of the gap.
+**Did LCP cause the 7%?** "The same week last year" is a weak comparison, because campaigns and dates differ. Compare with brands not moved this week and with this brand's last four weeks. Then group its visits by LCP time using real-user monitoring (RUM, measurements from real visitors).
+
+If visits under 2.5 s still buy at the old rate, and the slow group grew, LCP explains most of the gap.
 
 **Worked example:**
 
@@ -3831,7 +3865,9 @@ The design authority owns the standard. The platform team owns template speed. E
 | Fix forward with a time limit | Fixes the platform for every brand | Some days of lower sales while you prove it |
 | Canary per brand | Real sales proof before the full move | Longer programme. Cost of running both |
 
-**Where this stops working:** the slowness may come from the platform's basic design. For example, a framework that draws everything in the browser and cannot build the main block on the server without a rewrite. Then a 72-hour fix will not work. Pause the other waves, move this brand back if practised, and pay for the template rewrite first.
+**Where this stops working:** the slowness may come from the platform's basic design. For example, a framework that draws everything in the browser and cannot build the main block on the server without a rewrite.
+
+Then a 72-hour fix will not work. Pause the other waves, move this brand back if practised, and pay for the template rewrite first.
 
 **Edge cases and exceptions:**
 
@@ -3872,7 +3908,9 @@ Where the analogy stops: a bus station cannot get more buses in minutes. An Even
 
 Two mistakes add up.
 
-**Sized on averages.** On the Standard tier, one throughput unit (TU) allows up to 1 MB/s or 1,000 events/s of ingress (data in). It allows 2 MB/s or 4,096 events/s of egress (data out), says Microsoft Learn. A namespace can have up to 40 TUs. Social traffic has sharp peaks. Say the daily average is 30 MB/s and the evening peak is three times that (illustrative).
+**Sized on averages.** On the Standard tier, one throughput unit (TU) allows up to 1 MB/s or 1,000 events/s of ingress (data in). It allows 2 MB/s or 4,096 events/s of egress (data out), says Microsoft Learn.
+
+A namespace can have up to 40 TUs. Social traffic has sharp peaks. Say the daily average is 30 MB/s and the evening peak is three times that (illustrative).
 
 | Basis | Ingress | TUs needed |
 |---|---|---|
@@ -4492,7 +4530,9 @@ Where the analogy stops: railways have a legal duty to report near-misses. Most 
 
 Near-miss reports are the group's early warning of speed risks. They fell from 30 to 4 a month, an 87% drop, just after the review named a person. The risk did not fall by 87%. The **willingness to report** did. The two incidents found by customers are the price of that silence.
 
-The first review answered "who ran it?" The useful question is "**why did running it seem safe?**" The engineer who ran the migration (database change) acted on what they knew, inside a process that approved it. If the process allowed a change that slows checkout for 50 minutes to run at 10:05 on a shopping day, the process failed first. Naming a person also ends the search too early. It stops at the last action, not at the conditions that made that action seem reasonable.
+The first review answered "who ran it?" The useful question is "**why did running it seem safe?**" The engineer who ran the migration (database change) acted on what they knew, inside a process that approved it.
+
+If the process allowed a change that slows checkout for 50 minutes to run at 10:05 on a shopping day, the process failed first. Naming a person also ends the search too early. It stops at the last action, not at the conditions that made that action seem reasonable.
 
 **How to prove the link:**
 
@@ -4533,7 +4573,9 @@ The first review answered "who ran it?" The useful question is "**why did runnin
 8. **Keep learning separate from performance reviews, in writing.** Incident and near-miss data never go into a person's appraisal. HR and engineering leaders sign this rule.
 9. **Fix the rewards.** Stop ranking teams by number of incidents, which rewards hiding. Track instead: near misses reported, time to detect, and share of incidents found by your own monitoring.
 
-**Guardrail.** The engineering-practices group checks three early signs each month: near-miss reports (aim back above 25 a month, illustrative) and the share of incidents found by your own monitoring. The third is a short quarterly survey: do people feel safe to speak (psychological safety)? The facilitators send back to its author any review that names a person.
+**Guardrail.** The engineering-practices group checks three early signs each month: near-miss reports (aim back above 25 a month, illustrative) and the share of incidents found by your own monitoring. The third is a short quarterly survey: do people feel safe to speak (psychological safety)?
+
+The facilitators send back to its author any review that names a person.
 
 **3. Key trade-offs**
 
@@ -4584,7 +4626,9 @@ Where the analogy stops: a hook can be seen and replaced. A change to a library 
 
 Generous default settings turn a slow dependency into an outage upstream (in the services that call it), in two ways.
 
-**Long timeouts hold resources.** Say a call may wait 10 or 30 seconds, while the caller's own time budget is 300 ms. Then every slow call holds a thread, a connection and memory long after the user gave up. Calls in progress = rate × time held. When the time held rises from 50 ms to 10 s, calls in progress rise 200 times, and pools empty.
+**Long timeouts hold resources.** Say a call may wait 10 or 30 seconds, while the caller's own time budget is 300 ms. Then every slow call holds a thread, a connection and memory long after the user gave up.
+
+Calls in progress = rate × time held. When the time held rises from 50 ms to 10 s, calls in progress rise 200 times, and pools empty.
 
 **Retries at every layer multiply load.** If each of three layers makes up to 4 tries (1 + 3 retries), one user request can cause 4 × 4 × 4 = 64 tries on the lowest dependency. This happens exactly when it is slowest.
 
@@ -4691,7 +4735,9 @@ Each fix may have moved the blockage to the next team's part.
 - Testing at an average of 300,000 a second over an hour is an easier, different test.
 - The real test is hitting 300,000 for 60 seconds, within a second of a goal.
 
-**Lag (backlog delay) shows how far behind you were.** Nine minutes of lag at 20:47 means delivery was slower than arrivals for a while. If arrivals were 20% over capacity for 45 minutes, the backlog is 0.2 × 45 = 9 minutes of work. So the fix must add more than 20% spare above last month's peak, before you even count the 1.5 times growth.
+**Lag (backlog delay) shows how far behind you were.** Nine minutes of lag at 20:47 means delivery was slower than arrivals for a while. If arrivals were 20% over capacity for 45 minutes, the backlog is 0.2 × 45 = 9 minutes of work.
+
+So the fix must add more than 20% spare above last month's peak, before you even count the 1.5 times growth.
 
 **2. Production architectural fix**
 
@@ -4850,7 +4896,9 @@ Waiting is the real risk. Index builds do not move at a steady speed. So "9 more
 
 Find the limit first. If the credential store is full, more pods only add more competition for it.
 
-Refresh requests are cheap: a customer with a valid refresh token needs no full password and device check. Serving them first lets most customers in at little cost. New full logins get a friendly "try again in a minute" screen with a retry delay set by the server. Grow the tier that keeps no data only if the store has spare capacity ([Q454](#perf-m10/h-q454-salary-arrived-pushes-trigger-a-self-made-login-surge)).
+Refresh requests are cheap: a customer with a valid refresh token needs no full password and device check. Serving them first lets most customers in at little cost. New full logins get a friendly "try again in a minute" screen with a retry delay set by the server.
+
+Grow the tier that keeps no data only if the store has spare capacity ([Q454](#perf-m10/h-q454-salary-arrived-pushes-trigger-a-self-made-login-surge)).
 
 </details>
 

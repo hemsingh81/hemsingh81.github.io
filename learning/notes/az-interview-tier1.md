@@ -359,7 +359,9 @@ In an interview, mention quota alerts. It shows that you have done this in real 
 
 > **The idea:** A resource group holds things that live and die together. Group by shared lifecycle, not by resource type.
 
-**Short answer:** A resource group is a **container for lifecycle and access**. Put things together if you deploy, manage and delete them together. The group has a location for its metadata (data about it), but its resources can be in any region. Do not group by resource type ("all-storage-rg"). Group by part of the workload and lifecycle.
+**Short answer:** A resource group is a **container for lifecycle and access**. Put things together if you deploy, manage and delete them together. The group has a location for its metadata (data about it), but its resources can be in any region.
+
+Do not group by resource type ("all-storage-rg"). Group by part of the workload and lifecycle.
 
 **Full answer:**
 
@@ -411,7 +413,9 @@ Q16 and [Chapter 2](#az-governance-policy) compare locks and stacks.
 
 **Interviewer / AZ-305 scenario follow-up:** *Can a VM in UK West live in a resource group whose location is UK South?*
 
-**Answer:** Yes. The location of the resource group only says where its metadata is stored. It is still good practice to use the same region. If the metadata region fails, you may not be able to manage (update or scale through ARM) the resources. They may be running fine in UK West. For DR (disaster recovery), put the second region's resources in a resource group in that second region.
+**Answer:** Yes. The location of the resource group only says where its metadata is stored. It is still good practice to use the same region.
+
+If the metadata region fails, you may not be able to manage (update or scale through ARM) the resources. They may be running fine in UK West. For DR (disaster recovery), put the second region's resources in a resource group in that second region.
 
 ---
 
@@ -519,7 +523,11 @@ Azure reserves **five addresses in every subnet**. The usual mistakes are overla
 
 **Full answer:**
 
-Month 2 at AetherCorp brought an IP crisis. Madhuri Sule, the network engineer, still talks about it. Every team had created `10.0.0.0/16`, because it is the portal default. Then the Leeds datacentre connected over VPN. Leeds also used `10.0.0.0/16`. You cannot route or peer overlapping ranges. So half of the systems could not talk to on-premises at all.
+Month 2 at AetherCorp brought an IP crisis. Madhuri Sule, the network engineer, still talks about it. Every team had created `10.0.0.0/16`, because it is the portal default.
+
+Then the Leeds datacentre connected over VPN. Leeds also used `10.0.0.0/16`. You cannot route or peer overlapping ranges.
+
+So half of the systems could not talk to on-premises at all.
 
 The fixed plan:
 
@@ -825,11 +833,17 @@ AetherCorp's choices:
 
 **Interviewer / AZ-305 scenario follow-up:** *The requirement says "data must stay available if one datacentre fails, and must stay in the UK South region for residency". Which redundancy?* (Residency means where the data is allowed to be.)
 
-**Answer:** **ZRS**. It survives the loss of a zone (datacentre) and keeps all copies in UK South. GRS or GZRS would copy to UK West. That is still in the UK, so it might be acceptable. But the requirement names the region, and geo options would break it. Read the limit carefully. It is the whole point of the question.
+**Answer:** **ZRS**. It survives the loss of a zone (datacentre) and keeps all copies in UK South. GRS or GZRS would copy to UK West.
+
+That is still in the UK, so it might be acceptable. But the requirement names the region, and geo options would break it. Read the limit carefully. It is the whole point of the question.
 
 **Interviewer / AZ-305 scenario follow-up:** *Can you change an LRS account to GZRS later?*
 
-**Answer:** Usually yes. Changing to geo-redundancy is a simple setting change. Changing to zone redundancy is different. It needs a **conversion**, which you start yourself or ask support to do. It is not instant. Some account types and features do not allow it. Plan for it to take time. Check the current conversion table, and do not promise "one click".
+**Answer:** Usually yes. Changing to geo-redundancy is a simple setting change. Changing to zone redundancy is different.
+
+It needs a **conversion**, which you start yourself or ask support to do. It is not instant. Some account types and features do not allow it.
+
+Plan for it to take time. Check the current conversion table, and do not promise "one click".
 
 ---
 
@@ -1160,7 +1174,9 @@ Store state safely:
 
 **Full answer:**
 
-In month 5, AetherCorp had the incident that every Terraform team has once. Two engineers ran `terraform apply` on the analytics spoke at the same time from their laptops. Each had a local state file. The second apply overwrote what the first one had recorded. The next plan then wanted to **recreate** the spoke's subnets. Payal Bakshi, the SRE (site reliability) lead, still keeps the screenshot.
+In month 5, AetherCorp had the incident that every Terraform team has once. Two engineers ran `terraform apply` on the analytics spoke at the same time from their laptops. Each had a local state file.
+
+The second apply overwrote what the first one had recorded. The next plan then wanted to **recreate** the spoke's subnets. Payal Bakshi, the SRE (site reliability) lead, still keeps the screenshot.
 
 What state is for:
 
@@ -1402,11 +1418,15 @@ How it works:
 
 **Interviewer / AZ-305 scenario follow-up:** *A team needs to give roles to their own app identities. They must not be able to make themselves Owner. How?*
 
-**Answer:** Give them **Role Based Access Control Administrator** at their scope, with a **condition**. The condition limits which roles they can give, for example only Storage Blob Data Reader and Key Vault Secrets User. It can also limit which types of principal get them. This is least privilege (only the access needed) for delegation. User Access Administrator would let them give any role, including Owner.
+**Answer:** Give them **Role Based Access Control Administrator** at their scope, with a **condition**. The condition limits which roles they can give, for example only Storage Blob Data Reader and Key Vault Secrets User. It can also limit which types of principal get them.
+
+This is least privilege (only the access needed) for delegation. User Access Administrator would let them give any role, including Owner.
 
 **Interviewer / AZ-305 scenario follow-up:** *Why are managed identities better than service principals with secrets?*
 
-**Answer:** There is no secret to store, change or leak. Azure gives tokens directly to the resource. Several resources can share one user-assigned managed identity, and it stays when you recreate them. For pipelines outside Azure, use **workload identity federation** (OIDC, a sign-in standard), covered in Tier 2, Q40. The goal is the same: no long-lived passwords or keys.
+**Answer:** There is no secret to store, change or leak. Azure gives tokens directly to the resource. Several resources can share one user-assigned managed identity, and it stays when you recreate them.
+
+For pipelines outside Azure, use **workload identity federation** (OIDC, a sign-in standard), covered in Tier 2, Q40. The goal is the same: no long-lived passwords or keys.
 
 ---
 
@@ -1611,7 +1631,9 @@ What pairs give you, and what they do not:
 - **Capacity is not reserved.** In a real regional disaster, everyone using that pair moves at the same time. If you must have capacity, consider **capacity reservations** (they cost money) or a warm standby (a copy already running). Check current options.
 - **Pairs do not fail over for you.** You must design the failover of your app, data and DNS.
 
-UK West is smaller than UK South. It has fewer services and SKUs. At the time of writing it has no availability zones (check the current status). AetherCorp checked that every service in the TMS design existed in UK West before choosing it for DR. The Application Gateway SKU and two database features had to change.
+UK West is smaller than UK South. It has fewer services and SKUs. At the time of writing it has no availability zones (check the current status).
+
+AetherCorp checked that every service in the TMS design existed in UK West before choosing it for DR. The Application Gateway SKU and two database features had to change.
 
 ```mermaid
 flowchart LR

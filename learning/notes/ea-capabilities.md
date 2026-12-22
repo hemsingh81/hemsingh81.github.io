@@ -23,7 +23,9 @@ A **business capability** is something the business does. You describe it withou
 
 A **value stream** is the list of stages that gives a customer something of value, such as *Get covered* or *Get paid*. Capabilities are the building blocks. Value streams show how the blocks line up for a customer.
 
-Put applications, teams and spend on top of both, and you get **heatmaps** (coloured maps of problems). They show where we pay twice, where the tech is getting worse, and where we spend too little. So you can answer a CEO's question, such as "why do we have two payment services?", in his words and not yours.
+Put applications, teams and spend on top of both, and you get **heatmaps** (coloured maps of problems). They show where we pay twice, where the tech is getting worse, and where we spend too little.
+
+So you can answer a CEO's question, such as "why do we have two payment services?", in his words and not yours.
 
 Last, **Conway's law** says your systems copy the way your teams talk to each other. So if you want one payments platform, you need a team structure that will build one. **Team Topologies** gives the words for this: four team types, three ways for teams to work together, and a hard limit called cognitive load (how much a team can hold in its head).
 
@@ -60,7 +62,9 @@ Then **Anirudh Bhalla**, the CEO, forwards an email from a board member. It is o
 
 Anirudh adds one line of his own: *"Can someone answer this in English by Monday? I'm cc'ing Kamini, Sushant, Nitin and Mohit."*
 
-You take your coat off again. Within four minutes, Nitin and Mohit have both replied to everyone. Each wrote a technical paragraph about why their service should stay. A board member would not understand a single word of either one. You have one weekend to give the CEO a sentence he can say to the board.
+You take your coat off again. Within four minutes, Nitin and Mohit have both replied to everyone. Each wrote a technical paragraph about why their service should stay.
+
+A board member would not understand a single word of either one. You have one weekend to give the CEO a sentence he can say to the board.
 
 ### Friday, 09:00: two languages in one room
 
@@ -78,7 +82,11 @@ Both take card payments for small-business insurance premiums. Both talk to the 
 
 Silence.
 
-You see that nobody in the room can answer. The company has no shared description of **what it does**. Engineering describes NexaCorp as services and clusters. Finance describes it as cost centres. The board describes it as getting customers, keeping them and making margin. Product describes it as features. These are four maps of the same place, and none of them match.
+You see that nobody in the room can answer. The company has no shared description of **what it does**. Engineering describes NexaCorp as services and clusters.
+
+Finance describes it as cost centres. The board describes it as getting customers, keeping them and making margin. Product describes it as features.
+
+These are four maps of the same place, and none of them match.
 
 ```mermaid
 flowchart LR
@@ -243,7 +251,9 @@ Separating the two is exactly what shows the duplication: two value streams use 
 
 </details>
 
-**Worked example: how big does the map get?** NexaCorp's full table has 10 L1 areas, 29 L2s and 81 L3s. The board sees 10. Planning uses 29. In month 1 you only needed L3 detail for one area, payments, which is 6 L2s and 19 L3s. That is a weekend's work, not three months of work.
+**Worked example: how big does the map get?** NexaCorp's full table has 10 L1 areas, 29 L2s and 81 L3s. The board sees 10. Planning uses 29.
+
+In month 1 you only needed L3 detail for one area, payments, which is 6 L2s and 19 L3s. That is a weekend's work, not three months of work.
 
 > **Boundary check:** levels are about who reads them, not about truth. A capability is not "really" L2 or L3. You put it where it is useful. If the board keeps asking about one L3 (say, *Tokenise card* during a PCI DSS worry), move it up into the board view for a while. You do not need to redraw the tree.
 
@@ -268,7 +278,9 @@ This classification drives the build vs buy decision in [Chapter 4](#ea-build-bu
 
 > 🔗 **Deep dive:** The technical side of this is core, supporting and generic subdomains, and how they map to bounded contexts in code. It is covered in [Services · Ch 2 · Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple) and [Design Patterns · Ch 2 · Pattern: Bounded contexts and context mapping](#dp-modular-monolith-ddd/h-pattern-bounded-contexts-and-context-mapping).
 
-A capability and a bounded context are not the same thing, though they often line up. A capability is a *business* view: what we do. A bounded context is a *software* view: the area where one model and one language apply. One L2 capability often maps to one or two bounded contexts. If one bounded context covers several unrelated L2 capabilities, you have probably found a "big ball of mud" (tangled code with no clear parts).
+A capability and a bounded context are not the same thing, though they often line up. A capability is a *business* view: what we do. A bounded context is a *software* view: the area where one model and one language apply.
+
+One L2 capability often maps to one or two bounded contexts. If one bounded context covers several unrelated L2 capabilities, you have probably found a "big ball of mud" (tangled code with no clear parts).
 
 **Worked example: classifying three capabilities with two questions.**
 
@@ -340,7 +352,11 @@ flowchart LR
     S6 -.-> C6
 ```
 
-And here is the moment when the meeting room understands. *Get covered* has a stage called **Bind and pay**, where the business owner pays the first premium. That stage needs **Collect payment** and **Process card payment**. These are exactly the same capabilities that *Get paid* needs in stage 4. Two value streams, one set of capabilities. Two teams each owned a value stream. Each built its own copy of the shared capability, because the capability had no owner.
+And here is the moment when the meeting room understands. *Get covered* has a stage called **Bind and pay**, where the business owner pays the first premium. That stage needs **Collect payment** and **Process card payment**.
+
+These are exactly the same capabilities that *Get paid* needs in stage 4. Two value streams, one set of capabilities. Two teams each owned a value stream.
+
+Each built its own copy of the shared capability, because the capability had no owner.
 
 > **Aha!** Value streams run *across* capabilities, and capabilities are *shared between* value streams. Duplication is most likely where one capability serves two value streams owned by two different leaders. Look there first.
 
@@ -351,7 +367,9 @@ Each stage can have simple measures. The two that matter most come from value st
 - **Lead time**: how long the stage takes, as the customer sees it, including waiting.
 - **Percent complete and accurate (%C&A)**: how often the stage passes on work that the next stage can use without fixing, chasing or redoing.
 
-For *Get paid*, your first rough numbers come from the support and product teams. Stage 2, *Verify business*, takes a median (middle value) of **3.5 days**, with a %C&A of **62%**. So more than a third of applications come back for more documents. This slows down winning merchants far more than anything in the payments code. The capability map tells you which capability to invest in: **Business verification and sanctions**.
+For *Get paid*, your first rough numbers come from the support and product teams. Stage 2, *Verify business*, takes a median (middle value) of **3.5 days**, with a %C&A of **62%**. So more than a third of applications come back for more documents.
+
+This slows down winning merchants far more than anything in the payments code. The capability map tells you which capability to invest in: **Business verification and sanctions**.
 
 > **Mini-challenge:** stage %C&A multiplies along the stream. Use the *Get paid* figures in Template 3. Roughly what share of merchants get from *Apply* to *Receive payout* with no rework at any stage? And what if automated KYB (checking a business's identity) raised stage 2 to 90%?
 
@@ -434,7 +452,9 @@ flowchart LR
     A8 --> K4
 ```
 
-Ask a question about any capability that has two arrows coming into it. Not every duplicate is wrong. Sometimes two implementations are needed because the requirements are very different. But every duplicate should be *chosen on purpose* and recorded in an ADR (architecture decision record). A board member should not be the one who finds it.
+Ask a question about any capability that has two arrows coming into it. Not every duplicate is wrong. Sometimes two implementations are needed because the requirements are very different.
+
+But every duplicate should be *chosen on purpose* and recorded in an ADR (architecture decision record). A board member should not be the one who finds it.
 
 > 🔗 **Deep dive:** When services share capabilities in such a tangled way, you may have a distributed monolith (services that must change together) and not true microservices. How to spot one, and when to join services again, is covered in [Services · Ch 2 · The distributed monolith: the worst of both worlds](#services-breaking-monolith/h-the-distributed-monolith-the-worst-of-both-worlds) and [Services · Principal interview · Q41 · diagnosing a distributed monolith](#services-interview-principal/h-q41-how-do-you-diagnose-a-distributed-monolith-and-when-would-you-merge-microservices-back-together).
 
@@ -531,7 +551,9 @@ Nobody argued with the colours, because each one came from a rule they had agree
 
 #### The spend heatmap, and why tagging comes first
 
-Kamini's question was about money, so the spend heatmap matters most to her. Here is the problem: in month 1 you cannot build it, because about a third of NexaCorp's Azure resources have no useful tags (labels on cloud resources). You and Ankita spend two weeks tagging resource groups by `capability` and `cost-centre` (the Azure section shows how). The first rough split of the £400K looks like this.
+Kamini's question was about money, so the spend heatmap matters most to her. Here is the problem: in month 1 you cannot build it, because about a third of NexaCorp's Azure resources have no useful tags (labels on cloud resources).
+
+You and Ankita spend two weeks tagging resource groups by `capability` and `cost-centre` (the Azure section shows how). The first rough split of the £400K looks like this.
 
 ```mermaid
 pie title Azure spend by value stream after first tagging pass, illustrative
@@ -543,7 +565,9 @@ pie title Azure spend by value stream after first tagging pass, illustrative
     "Still untagged" : 60
 ```
 
-The figures are in £K a month and illustrative. Two things are clear. *Get paid* is a third of the bill, and the payments duplication is inside it. And £60K still has no tags, which is the target for month 2. [Chapter 6](#ea-finops) turns this into proper unit economics (cost per unit of business), such as cost per policy and cost per payment.
+The figures are in £K a month and illustrative. Two things are clear. *Get paid* is a third of the bill, and the payments duplication is inside it.
+
+And £60K still has no tags, which is the target for month 2. [Chapter 6](#ea-finops) turns this into proper unit economics (cost per unit of business), such as cost per policy and cost per payment.
 
 > 🔗 **Deep dive:** Cost per unit of business, such as cost per order, is worked through in [Services · Principal interview · Q56 · cost per order and the FinOps operating model](#services-interview-principal/h-q56-what-s-swiftbite-s-cost-per-order-and-how-would-you-set-up-a-finops-operating-model).
 
@@ -608,7 +632,9 @@ sequenceDiagram
     CFO-->>EA: Bring a costed consolidation case with a payback period
 ```
 
-Notice who is missing: nobody asks which programming language either service uses. Those questions matter, and an RFC and an ADR will answer them in [Chapter 3](#ea-adr-rfc). But they are not the board's questions. Notice also what Kamini *does not* do: she does not release a big budget just because of a heatmap. The full consolidation needs a business case with costs, and getting it past her is a separate story in [Chapter 9](#ea-exec-communication).
+Notice who is missing: nobody asks which programming language either service uses. Those questions matter, and an RFC and an ADR will answer them in [Chapter 3](#ea-adr-rfc). But they are not the board's questions.
+
+Notice also what Kamini *does not* do: she does not release a big budget just because of a heatmap. The full consolidation needs a business case with costs, and getting it past her is a separate story in [Chapter 9](#ea-exec-communication).
 
 #### Answering the CEO in his language
 
@@ -677,7 +703,9 @@ flowchart TB
     S1 -. "no shared contract" .- S2
 ```
 
-The **inverse Conway manoeuvre** turns this around. Thoughtworks made the phrase popular, and *Team Topologies* develops it. If Conway's law will happen anyway, **design the team structure you want, and let the architecture follow**. Do you want one payments platform? Create one team that owns it, with a clear interface for the teams that use it. If you leave the two teams as they are, the two services will grow back, however many consolidation projects you run.
+The **inverse Conway manoeuvre** turns this around. Thoughtworks made the phrase popular, and *Team Topologies* develops it. If Conway's law will happen anyway, **design the team structure you want, and let the architecture follow**.
+
+Do you want one payments platform? Create one team that owns it, with a clear interface for the teams that use it. If you leave the two teams as they are, the two services will grow back, however many consolidation projects you run.
 
 > 🔗 **Deep dive:** Conway's law applied to service boundaries, with a worked example, is in [Services · Ch 2 · Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart). How a team actually finds the natural dividing lines in a business area is in [Services · Ch 2 · Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams).
 
@@ -702,7 +730,9 @@ Three steps, all about how teams talk, none about technology. The fix is not a b
 
 <details><summary>Answer</summary>
 
-The project joins some code. Then the two teams start adding features to "their" side again, because they still have separate leaders, plans and on-call rotas. Within a year there are two payment code paths behind one name. Without one team that owns the shared capability, the old communication structure grows the old architecture again. That is why the proposal creates Payments core instead.
+The project joins some code. Then the two teams start adding features to "their" side again, because they still have separate leaders, plans and on-call rotas. Within a year there are two payment code paths behind one name.
+
+Without one team that owns the shared capability, the old communication structure grows the old architecture again. That is why the proposal creates Payments core instead.
 
 </details>
 
@@ -741,7 +771,9 @@ The third idea is the one that changes minds: **a team can only own as much as i
 - **Extraneous**: distracting work that is not the job, such as fighting a deployment pipeline or working out which of two token vaults to use.
 - **Germane**: useful learning about the business area itself, such as how merchants really use payouts.
 
-The goal is to **make extraneous load as small as possible** (that is what the platform and paved road are for). Then teams have room for germane load. Today Mohit's team owns premium billing logic *and* card authorisation *and* a token vault *and* Direct Debit mandates *and* dunning *and* reconciliation. That is too much intrinsic load for one team of seven. It is one reason their incident rate is high.
+The goal is to **make extraneous load as small as possible** (that is what the platform and paved road are for). Then teams have room for germane load. Today Mohit's team owns premium billing logic *and* card authorisation *and* a token vault *and* Direct Debit mandates *and* dunning *and* reconciliation.
+
+That is too much intrinsic load for one team of seven. It is one reason their incident rate is high.
 
 > **Aha!** Cognitive load is the most convincing argument for team design you will ever make, because engineering managers *feel* it. "Your team owns too much to be good at any of it" works far better than "this breaks the capability model".
 
@@ -1113,7 +1145,9 @@ including retries, mandates and refunds of collected amounts.
 
 Payments are our business. *Payment processing*, *Payment methods* and *Disburse funds* are core, because merchants choose us for fast, reliable card acceptance and next-day payouts.
 
-*Collect payment* is about taking money **we are owed**, mostly premiums. Customers do not choose NexaCorp because we collect their insurance premium very well. But they would leave if we did it badly. So it is supporting: it must be reliable and cheap, not special. The classification changes how we invest: in reliability and cost, not in new features.
+*Collect payment* is about taking money **we are owed**, mostly premiums. Customers do not choose NexaCorp because we collect their insurance premium very well. But they would leave if we did it badly.
+
+So it is supporting: it must be reliable and cheap, not special. The classification changes how we invest: in reliability and cost, not in new features.
 
 </details>
 
@@ -1171,7 +1205,9 @@ Special EA tools such as **SAP LeanIX** and **Ardoq** are built to hold exactly 
 - import lists from other systems. These may include cloud resources and SaaS management tools, depending on the connections available;
 - share views with people who are not architects.
 
-Features, connections and licences change often. So check each vendor's current documentation before you choose, and run a short trial with your own capability map. At NexaCorp you start in a spreadsheet, prove the map in the board conversation, then move it into a tool in quarter 2. Whatever you choose, make sure the **capability IDs** in the tool are the same IDs used in Azure tags, so the two can be joined.
+Features, connections and licences change often. So check each vendor's current documentation before you choose, and run a short trial with your own capability map. At NexaCorp you start in a spreadsheet, prove the map in the board conversation, then move it into a tool in quarter 2.
+
+Whatever you choose, make sure the **capability IDs** in the tool are the same IDs used in Azure tags, so the two can be joined.
 
 ### Tagging Azure resources by capability and cost centre
 
@@ -1222,7 +1258,9 @@ Where possible, one resource group maps to one application and one capability. S
 }
 ```
 
-Use it together with Azure's built-in **inherit a tag from the resource group** policy definitions. These use the `modify` effect, so resources get their resource group's tags automatically. Check the exact built-in names in the Azure Policy built-in list. Assign both in an initiative (a group of policies) at the top of the management group hierarchy. Then every landing zone gets them, including the shadow (unofficial) subscriptions you brought in during Chapter 1.
+Use it together with Azure's built-in **inherit a tag from the resource group** policy definitions. These use the `modify` effect, so resources get their resource group's tags automatically. Check the exact built-in names in the Azure Policy built-in list.
+
+Assign both in an initiative (a group of policies) at the top of the management group hierarchy. Then every landing zone gets them, including the shadow (unofficial) subscriptions you brought in during Chapter 1.
 
 To find what still has no tag, a quick Azure Resource Graph query does the job:
 
@@ -1299,17 +1337,23 @@ These questions start with how a capability differs from a process or an applica
 
 **Q1. What is a business capability, and how is it different from a process or an application?**
 
-A capability is *what* the business does, such as "Collect payment". It does not say how, who or where. A process is *how* it is done: a list of steps. An application is *one implementation* that supports one or more capabilities. Capabilities stay stable through reorganisations and moves to new platforms. So they are the right layer to map spend, applications and teams onto. There is more in the [Tier 1 interview bank](#ea-interview-tier1).
+A capability is *what* the business does, such as "Collect payment". It does not say how, who or where. A process is *how* it is done: a list of steps.
+
+An application is *one implementation* that supports one or more capabilities. Capabilities stay stable through reorganisations and moves to new platforms. So they are the right layer to map spend, applications and teams onto. There is more in the [Tier 1 interview bank](#ea-interview-tier1).
 
 **Q2. How would you explain to a CEO why there are two payment services?**
 
 I would explain it in capability words, without technology names. Two products both need to take money. Nobody was made responsible for taking money, so each team built its own.
 
-Then I would give the impact in money, risk and speed: about double the running cost, double the card-security audit work, and every new payment method built twice. Then the link to strategy, the plan and an honest way to measure savings. I would support it with an application-to-capability table and a spend heatmap, but the CEO only needs the paragraph.
+Then I would give the impact in money, risk and speed: about double the running cost, double the card-security audit work, and every new payment method built twice. Then the link to strategy, the plan and an honest way to measure savings.
+
+I would support it with an application-to-capability table and a spend heatmap, but the CEO only needs the paragraph.
 
 **Q3. What is the difference between a capability map and a value stream, and why do you need both?**
 
-The capability map is the parts list: what the business can do. A value stream shows how those parts line up, stage by stage, to give a result to a stakeholder. You need both, because duplication and investment gaps often appear where one capability serves several value streams owned by different leaders. The map shows *what*. The value stream shows *for whom* and *in what order*.
+The capability map is the parts list: what the business can do. A value stream shows how those parts line up, stage by stage, to give a result to a stakeholder. You need both, because duplication and investment gaps often appear where one capability serves several value streams owned by different leaders.
+
+The map shows *what*. The value stream shows *for whom* and *in what order*.
 
 **Q4. Explain Conway's law and the inverse Conway manoeuvre with an example.**
 

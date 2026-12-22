@@ -299,7 +299,9 @@ kubectl auth can-i '*' '*' -A --as=someone@example.com                # is this 
 kubectl get clusterrolebindings -o wide | grep cluster-admin          # who holds it by binding
 ```
 
-`can-i` still works with Azure RBAC for Kubernetes authorisation turned on. The API server asks Azure through its authorisation webhook (a call to another service). Roles given in Azure don't appear as Kubernetes RoleBindings. So when you audit, check both `kubectl` and `az role assignment list`. In month 7, Shekhar found that every developer had cluster-admin (full access). One `can-i --list` proved it ([Chapter 8](#k8s-security)).
+`can-i` still works with Azure RBAC for Kubernetes authorisation turned on. The API server asks Azure through its authorisation webhook (a call to another service). Roles given in Azure don't appear as Kubernetes RoleBindings.
+
+So when you audit, check both `kubectl` and `az role assignment list`. In month 7, Shekhar found that every developer had cluster-admin (full access). One `can-i --list` proved it ([Chapter 8](#k8s-security)).
 
 ### Nodes: cordon, drain and taints
 

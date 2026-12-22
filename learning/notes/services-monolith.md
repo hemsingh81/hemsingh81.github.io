@@ -53,7 +53,11 @@ SwiftBite's first big failure happens at the busiest hour of the week. Read it a
 
 **Month 5. Friday. 7:31 p.m.**
 
-SwiftBite has 50,000 users. Friday dinner is the busiest hour of the week: about 40 orders a minute, and growing. Maya is at her sister's birthday dinner. Dev is on call (he must answer alerts). You are on the sofa, watching a film a little. Application Insights live metrics (Azure's live monitoring screen) is open on your laptop, from habit. The order counter goes up every second or two: 2,301, 2,302, 2,303. In the film, someone is stopping a bomb. Later, you will remember which of the two caused more stress.
+SwiftBite has 50,000 users. Friday dinner is the busiest hour of the week: about 40 orders a minute, and growing. Maya is at her sister's birthday dinner.
+
+Dev is on call (he must answer alerts). You are on the sofa, watching a film a little. Application Insights live metrics (Azure's live monitoring screen) is open on your laptop, from habit.
+
+The order counter goes up every second or two: 2,301, 2,302, 2,303. In the film, someone is stopping a bomb. Later, you will remember which of the two caused more stress.
 
 **7:31 p.m.** The live graph of "Server response time" jumps from a normal 180 milliseconds to 4 seconds. Then to 12 seconds.
 
@@ -134,9 +138,15 @@ The example is not perfect. The food truck team can see the smoke. The features 
 
 ### Monolith is not a dirty word
 
-Before we fix anything, one point must be clear: **choosing a monolith was right.** Martin Fowler gives well-known advice called "MonolithFirst". Almost every successful microservices story started as a monolith that became too big. Systems designed as microservices from the first day often had serious problems. Sam Newman says almost the same in *Monolith to Microservices*. You should have a good reason to choose microservices. They are not the normal first choice.
+Before we fix anything, one point must be clear: **choosing a monolith was right.** Martin Fowler gives well-known advice called "MonolithFirst". Almost every successful microservices story started as a monolith that became too big. Systems designed as microservices from the first day often had serious problems.
 
-Why? Because at launch you **do not know your boundaries yet** (where one part should end and another begin). You do not know if "delivery tracking" belongs with "orders" or with "riders". You do not know which feature will be very busy. You learn this by running the business. Splitting into services too early is like building walls in a house before you know where the rooms should be. Moving a wall inside one codebase is a refactor (a change to code structure). Moving a wall between two services is a migration (a large, risky move).
+Sam Newman says almost the same in *Monolith to Microservices*. You should have a good reason to choose microservices. They are not the normal first choice.
+
+Why? Because at launch you **do not know your boundaries yet** (where one part should end and another begin). You do not know if "delivery tracking" belongs with "orders" or with "riders".
+
+You do not know which feature will be very busy. You learn this by running the business. Splitting into services too early is like building walls in a house before you know where the rooms should be.
+
+Moving a wall inside one codebase is a refactor (a change to code structure). Moving a wall between two services is a migration (a large, risky move).
 
 **In plain English:** start with one app, because you do not know yet where the walls should be. Walls are expensive to move when a network is between the two sides.
 
@@ -178,7 +188,11 @@ Three problems happened together.
 
 **In plain English:** a slow report locked part of the orders table. New orders waited behind the lock. These waiting orders took every database connection the app had. Then all other requests waited for a connection.
 
-**The everyday example:** a supermarket with one car park. A driver stops at the entrance to check his receipt. The line of cars reaches the road. Even people who only want the pharmacy cannot get in. The car park is full of waiting, not shopping. The example is not perfect: a driver can turn around. A request that waits for a lock just waits until a timeout ends it.
+**The everyday example:** a supermarket with one car park. A driver stops at the entrance to check his receipt. The line of cars reaches the road.
+
+Even people who only want the pharmacy cannot get in. The car park is full of waiting, not shopping. The example is not perfect: a driver can turn around.
+
+A request that waits for a lock just waits until a timeout ends it.
 
 **1. A transaction held locks that it did not need.** The report code put its query inside a `TransactionScope`:
 
@@ -193,13 +207,19 @@ var rows = await _db.Orders
 scope.Complete();
 ```
 
-Here is the trap: **`new TransactionScope()` uses the `Serializable` isolation level by default**. Serializable is the strictest level. It must make sure that nobody can add a row that would change the report's result. So SQL Server puts **range locks** on the rows that the query reads, and on the gaps between them. There was no index on `(RestaurantId, CreatedAt)`. So the query read a large part of the Orders table and locked ranges as it went.
+Here is the trap: **`new TransactionScope()` uses the `Serializable` isolation level by default**. Serializable is the strictest level. It must make sure that nobody can add a row that would change the report's result.
+
+So SQL Server puts **range locks** on the rows that the query reads, and on the gaps between them. There was no index on `(RestaurantId, CreatedAt)`. So the query read a large part of the Orders table and locked ranges as it went.
 
 A new order must **insert** (add) a row into the Orders table. An insert into a locked range must wait. So every checkout waited.
 
 > **Aha!** Azure SQL Database turns on **Read Committed Snapshot Isolation (RCSI)** by default. With RCSI, readers normally do not block writers. That is why the team never saw blocking before. But RCSI only changes the default `READ COMMITTED` level. The report asked for `Serializable`, so the database used the old locking way. One line of code turned off the protection.
 
-**2. Waiting requests used up the whole web server.** Each blocked checkout held an ASP.NET Core request and a **database connection** from the pool. On some synchronous code paths, it also held a thread while it waited. The default SqlClient pool allows 100 connections for each connection string. In two minutes, blocked checkouts held all 100. Now **every** request that needed the database waited for a connection, including login. That is why CPU was only 35%. The server was not busy. It was **stuck waiting**.
+**2. Waiting requests used up the whole web server.** Each blocked checkout held an ASP.NET Core request and a **database connection** from the pool. On some synchronous code paths, it also held a thread while it waited.
+
+The default SqlClient pool allows 100 connections for each connection string. In two minutes, blocked checkouts held all 100. Now **every** request that needed the database waited for a connection, including login.
+
+That is why CPU was only 35%. The server was not busy. It was **stuck waiting**.
 
 **3. Everything was shared, so everything failed together.** The report, checkout and login were in the same process, used the same connection pool and used the same database. There was no wall between them. A bad day for one feature became a bad day for all.
 
@@ -435,7 +455,9 @@ Friday's outage raises a fair question: would microservices have stopped it? Par
 
 **In plain English:** microservices solve the problems of sharing by not sharing. The price is that everything that was easy *because* you shared becomes harder: transactions, debugging, refactoring.
 
-**The everyday example:** one family house compared with a row of flats. A broken water pipe in one flat does not flood the others. But there is no shared fridge, and a family dinner needs everyone to agree on a date. The example is not perfect: in software you decide where the walls go, and a wall in the wrong place is worse than no wall.
+**The everyday example:** one family house compared with a row of flats. A broken water pipe in one flat does not flood the others. But there is no shared fridge, and a family dinner needs everyone to agree on a date.
+
+The example is not perfect: in software you decide where the walls go, and a wall in the wrong place is worse than no wall.
 
 > **Boundary check:** microservices keep failures separate only if you **build** that protection: timeouts, circuit breakers, bulkheads (separate resource limits) and asynchronous messaging (send and do not wait). If checkout calls a slow Reporting service and waits, it fails just like the monolith did, only across a network.
 
@@ -492,7 +514,9 @@ Here are the parts, and why each one is there:
 
 **The everyday example:** a ready-made food stall in a food hall. The owner of the hall looks after electricity and fire alarms. You bring the menu and the chefs. You cannot knock down walls, but you can open on Monday.
 
-**A worked example: Ananya's 7:15 p.m. order.** App Service sends her request to either healthy instance (no affinity). Checkout signs in to Azure SQL with the managed identity's token (a short-lived proof of identity). It saves the order, promo and payment in one transaction on the primary. Application Insights records the request, the SQL call and the PayFlow call under one operation ID. Later, Spice Route's earnings page reads the replica, so it never competes with her new order.
+**A worked example: Ananya's 7:15 p.m. order.** App Service sends her request to either healthy instance (no affinity). Checkout signs in to Azure SQL with the managed identity's token (a short-lived proof of identity). It saves the order, promo and payment in one transaction on the primary.
+
+Application Insights records the request, the SQL call and the PayFlow call under one operation ID. Later, Spice Route's earnings page reads the replica, so it never competes with her new order.
 
 > **Boundary check:** this design is in **one region**. Two instances can survive a bad VM or the loss of one datacentre (if the plan supports spreading across zones). They cannot survive the loss of a whole region. That is a sensible risk with 50,000 users. [Chapter 11](#services-scale) looks at it again.
 
@@ -503,7 +527,9 @@ Here are the parts, and why each one is there:
 
 ### A tidy monolith: folder structure
 
-The most useful thing you can do on the first day is to sort code **by business feature, not by technical layer**. A "Controllers / Services / Repositories" layout puts Ordering's code in three different places and mixes it with everyone else's. A feature layout keeps each business area together. This makes the boundaries visible, and makes the split in Chapter 2 much cheaper.
+The most useful thing you can do on the first day is to sort code **by business feature, not by technical layer**. A "Controllers / Services / Repositories" layout puts Ordering's code in three different places and mixes it with everyone else's.
+
+A feature layout keeps each business area together. This makes the boundaries visible, and makes the split in Chapter 2 much cheaper.
 
 ```text
 SwiftBite/
@@ -594,7 +620,9 @@ One transaction covers the order, the promo code use and the payment record. If 
 
 **In plain English:** a transaction is a promise of "all or nothing". Inside one database you get it almost for free.
 
-**The everyday example:** a bank cashier takes your cheque. She stamps it, adds the money to your account and files the paper. If the printer breaks, she cancels all of it. The example is not perfect: she does not phone another bank in the middle. SwiftBite's checkout calls PayFlow inside the transaction, and PayFlow is not part of the "all or nothing". If the last save fails after PayFlow has answered:
+**The everyday example:** a bank cashier takes your cheque. She stamps it, adds the money to your account and files the paper. If the printer breaks, she cancels all of it.
+
+The example is not perfect: she does not phone another bank in the middle. SwiftBite's checkout calls PayFlow inside the transaction, and PayFlow is not part of the "all or nothing". If the last save fails after PayFlow has answered:
 
 | Effect | After the rollback |
 |---|---|
@@ -699,7 +727,9 @@ builder.Services.AddDbContext<ReportsDbContext>(o =>
      .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
 ```
 
-`ApplicationIntent=ReadOnly` sends the connection to a readable copy, on tiers that support read scale-out. The trade-off: replicas can be a short time behind the primary, so a report may miss the newest order. For an earnings report that is perfectly fine. For "show me the order I just placed" it is not, so that still reads the primary.
+`ApplicationIntent=ReadOnly` sends the connection to a readable copy, on tiers that support read scale-out. The trade-off: replicas can be a short time behind the primary, so a report may miss the newest order. For an earnings report that is perfectly fine.
+
+For "show me the order I just placed" it is not, so that still reads the primary.
 
 **Fix 4 (next week): timeouts (time limits) everywhere.** A request that waits forever also holds resources forever. SwiftBite adds:
 
@@ -894,7 +924,9 @@ ALTER ROLE db_datawriter ADD MEMBER [app-swiftbite-prod];
 
 **In plain English:** a few switches change "it runs" into "it keeps running while you sleep". **The everyday example:** a pilot's checklist before a flight. No item is clever, but if you skip one, there may be a serious accident report later.
 
-**A worked example:** at 2 a.m. instance B has a memory leak (it uses more and more memory) and starts to time out. With a health check path, App Service stops sending requests to B after a set number of failures, and customers on A see nothing. Without it, B keeps half the traffic until someone wakes up.
+**A worked example:** at 2 a.m. instance B has a memory leak (it uses more and more memory) and starts to time out. With a health check path, App Service stops sending requests to B after a set number of failures, and customers on A see nothing.
+
+Without it, B keeps half the traffic until someone wakes up.
 
 > **Boundary check:** the `/health` endpoint below checks SQL. So a short database problem makes **every** instance fail the check at once. App Service limits how many instances it removes together (check the current docs). Still, keep the check cheap and fast. With only one instance, there is no other place to send traffic.
 

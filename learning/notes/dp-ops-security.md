@@ -58,7 +58,9 @@ This section shows a big new customer and a security test with serious findings.
 
 **Year 3, month 7. Monday, 08:30.**
 
-Lavanya Kamath forwards an email with one line on top: *"This is the big one."* A national home-and-garden retailer with **640 stores** wants to move all of its buying from suppliers onto NexusCommerce. It would be the largest contract in the company's history. It comes with a **212-question security questionnaire**. It also has a sentence that makes Vaibhav Kulshreshtha put his coffee down: *"Our appointed testers will begin a penetration test of your production platform on Wednesday."*
+Lavanya Kamath forwards an email with one line on top: *"This is the big one."* A national home-and-garden retailer with **640 stores** wants to move all of its buying from suppliers onto NexusCommerce. It would be the largest contract in the company's history.
+
+It comes with a **212-question security questionnaire**. It also has a sentence that makes Vaibhav Kulshreshtha put his coffee down: *"Our appointed testers will begin a penetration test of your production platform on Wednesday."*
 
 **The following Monday, 17:05.** The report arrives. There are six findings, and two of them are serious:
 
@@ -1297,7 +1299,9 @@ az appconfig kv set --name "$STORE" --auth-mode login \
 
 <details><summary>Answer</summary>
 
-Not always, and that is the trap. `ValidateOnStart` runs when the app **starts**. When a running replica refreshes, the options system builds `PricingOptions` again from the new value and checks it then. So the bad value shows up as an `OptionsValidationException` while the app runs. It appears in change callbacks or wherever code reads `CurrentValue`. (Exactly where depends on your versions, so test it.) Meanwhile any **new** replica refuses to start. In both cases, a bad value has reached production.
+Not always, and that is the trap. `ValidateOnStart` runs when the app **starts**. When a running replica refreshes, the options system builds `PricingOptions` again from the new value and checks it then.
+
+So the bad value shows up as an `OptionsValidationException` while the app runs. It appears in change callbacks or wherever code reads `CurrentValue`. (Exactly where depends on your versions, so test it.) Meanwhile any **new** replica refuses to start. In both cases, a bad value has reached production.
 
 That is why NexusCommerce also checks settings **in the pipeline** before importing them. It releases settings to a **canary** label first (and, from year 4, stamp by stamp). It keeps the previous **snapshot** ready to restore. Checking inside the app is the last line of defence, not the first.
 
@@ -1381,7 +1385,11 @@ stateDiagram-v2
 
 `UnderReview` is not a punishment. It alerts NexusCommerce's support team to call the tenant. A client that is throttled for 15 minutes without stopping almost always has a bug, just like Trisha's retry loop.
 
-**Trisha's loop again, with throttling in place.** At 10:14 the ERP starts looping. APIM limits the chain to 400 requests per second. The service limits it to 60 price calculations at once. The cost budget is used up within two minutes. The ERP gets `429`s. Every other buyer's p95 stays at 300 ms. At 10:29 the tenant moves to `UnderReview`. Support calls Trisha's integration team, and they find that their retry code ignores `Retry-After`.
+**Trisha's loop again, with throttling in place.** At 10:14 the ERP starts looping. APIM limits the chain to 400 requests per second. The service limits it to 60 price calculations at once.
+
+The cost budget is used up within two minutes. The ERP gets `429`s. Every other buyer's p95 stays at 300 ms.
+
+At 10:29 the tenant moves to `UnderReview`. Support calls Trisha's integration team, and they find that their retry code ignores `Retry-After`.
 
 > **Aha!** The throttle did not fix Trisha's bug. It **kept it inside** Trisha. That is the whole job: one consumer's problem stays that consumer's problem.
 

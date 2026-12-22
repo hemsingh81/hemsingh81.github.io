@@ -283,7 +283,9 @@ That is 10 + 1 + 201 + 1,200 = **1,412**. Only 4 components really show a viewer
 
 **The everyday analogy:** a noticeboard that rings a bell for every new sheet of paper, even with the same words. Where the analogy stops working: React does not read the sheet at all. It only checks whether it is the **same sheet**. So even an exact copy rings the bell.
 
-**The default value** is what consumers get when there is **no provider above them**. It is not a backup for a provider whose `value` is `undefined`. Use a real default when one makes sense (a light theme in tests). For values that **must** be given, like the session, use `null` plus a hook that throws a helpful error.
+**The default value** is what consumers get when there is **no provider above them**. It is not a backup for a provider whose `value` is `undefined`. Use a real default when one makes sense (a light theme in tests).
+
+For values that **must** be given, like the session, use `null` plus a hook that throws a helpful error.
 
 > **Boundary check:** Context promises that every reader sees the newest value in the end. It does not promise **cheap** updates. It cannot skip a reader whose part did not change. It works only inside the React tree, so code outside React (a socket handler, a test helper) cannot read it.
 
@@ -389,7 +391,9 @@ export function Avatar({ user, showRing }: AvatarProps) {
 
 A consumer cannot say "wake me only when `value.theme` changes". Each context is **all or nothing**. The React team has discussed context selectors for years, but no selector API has been released.
 
-Every serious store library uses the same method: **put a store object that never changes into Context, and watch parts of it with selectors.** The store is always the same object, so the context never tells anyone anything. Each component subscribes through `useSyncExternalStore` ([Chapter 5](#react-effects)) with a **selector** (a function that picks its part). On every change, each subscriber runs its selector again. It renders again only if the result is different from last time (`Object.is`).
+Every serious store library uses the same method: **put a store object that never changes into Context, and watch parts of it with selectors.** The store is always the same object, so the context never tells anyone anything.
+
+Each component subscribes through `useSyncExternalStore` ([Chapter 5](#react-effects)) with a **selector** (a function that picks its part). On every change, each subscriber runs its selector again. It renders again only if the result is different from last time (`Object.is`).
 
 ```mermaid
 sequenceDiagram
@@ -430,7 +434,11 @@ The work depends on what changed, not on how many components exist.
 
 Context is not "global". It only reaches the part of the tree under its provider. So `useReducer` plus Context is ideal for state that belongs to one **feature**.
 
-PulseBoard's widget layout editor is an example. Creators drag, rename and hide widgets, then press Save. The state matters only while the editor is open. Put the provider at the top of the editor. Give state and `dispatch` separate contexts. Type the actions as a discriminated union (a set of action types, each with its own name). The cart in the production code is built exactly like this, following react.dev's "Scaling Up with Reducer and Context".
+PulseBoard's widget layout editor is an example. Creators drag, rename and hide widgets, then press Save. The state matters only while the editor is open.
+
+Put the provider at the top of the editor. Give state and `dispatch` separate contexts. Type the actions as a discriminated union (a set of action types, each with its own name).
+
+The cart in the production code is built exactly like this, following react.dev's "Scaling Up with Reducer and Context".
 
 > **Boundary check:** the state dies with the provider. If a creator expects a half-arranged layout to stay after a page change or refresh, the state belongs in a saved store or in the URL. It does not belong in a feature provider.
 
@@ -487,7 +495,9 @@ The double call, `create<CounterState>()(...)`, is a special form that lets Type
 
 <details><summary>Answer</summary>
 
-Each call returns a **new** backup object for the missing stream. So the selected value is never the same as last time (`Object.is`). In Zustand v5 that can loop until React throws "Maximum update depth exceeded". Three fixes: select a simple value (`s.counters[streamId]?.viewers ?? 0`), move the backup object to a constant at module level, or wrap the selector in `useShallow`.
+Each call returns a **new** backup object for the missing stream. So the selected value is never the same as last time (`Object.is`). In Zustand v5 that can loop until React throws "Maximum update depth exceeded".
+
+Three fixes: select a simple value (`s.counters[streamId]?.viewers ?? 0`), move the backup object to a constant at module level, or wrap the selector in `useShallow`.
 
 </details>
 
@@ -495,7 +505,9 @@ Each call returns a **new** backup object for the missing stream. So the selecte
 
 #### Server rendering: one store per request
 
-In a Vite SPA, a module-level store is fine: each tab has its own copy of the file. On a **Node.js server** (Next.js, [Chapter 12](#react-server-components)), a file is loaded once per process and shared by **every request**. So a module-level store can hold one viewer's data while the server builds another viewer's page. The fix uses everything above: **create a new store for each request and pass it down with Context.**
+In a Vite SPA, a module-level store is fine: each tab has its own copy of the file. On a **Node.js server** (Next.js, [Chapter 12](#react-server-components)), a file is loaded once per process and shared by **every request**.
+
+So a module-level store can hold one viewer's data while the server builds another viewer's page. The fix uses everything above: **create a new store for each request and pass it down with Context.**
 
 What goes wrong with a module-level store on a server:
 
@@ -594,7 +606,9 @@ PulseBoard had all four. Three teams build its widgets. Aarav wanted "undo my la
 
 ### 12. Jotai and signals, briefly
 
-**Jotai** builds state **from the bottom up** from **atoms** (small pieces of state): `const compactAtom = atom(true)`, with calculated atoms like `atom((get) => get(priceAtom) * get(qtyAtom))`. A component renders again only when an atom it reads changes. This suits **many small, separate** pieces, like settings for each widget. Recoil, an earlier atom library from Meta, is no longer maintained.
+**Jotai** builds state **from the bottom up** from **atoms** (small pieces of state): `const compactAtom = atom(true)`, with calculated atoms like `atom((get) => get(priceAtom) * get(qtyAtom))`. A component renders again only when an atom it reads changes.
+
+This suits **many small, separate** pieces, like settings for each widget. Recoil, an earlier atom library from Meta, is no longer maintained.
 
 **Signals** (Solid, Preact Signals, Angular) are very small reactive values: only the exact places that read one update, often without running a component again. React runs components again and compares results, on purpose. Signal add-ons for React work around that, so check their notes on concurrent rendering and the React Compiler.
 

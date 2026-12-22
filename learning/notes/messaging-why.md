@@ -148,7 +148,11 @@ A **broker** is a server that accepts, holds and delivers messages. Here you lea
 
 **In plain English:** while a request waits, it keeps what it borrowed: a thread, a database connection and some memory. These are shared and limited. If every request waits thirty times longer, you need thirty times as many of them. When they run out, requests that never used the slow service must wait too.
 
-**The everyday example:** a hospital emergency room with twenty beds. Normally a patient has a blood test, gets the result in twenty minutes and goes home. One morning the lab takes six hours per result. Now every bed holds someone waiting for a result. By ten o'clock, a man with a broken wrist is waiting outside. He needs no blood test at all. Where the example does not fit: a hospital can see who is waiting for what. A thread pool cannot. It just looks full.
+**The everyday example:** a hospital emergency room with twenty beds. Normally a patient has a blood test, gets the result in twenty minutes and goes home. One morning the lab takes six hours per result.
+
+Now every bed holds someone waiting for a result. By ten o'clock, a man with a broken wrist is waiting outside. He needs no blood test at all.
+
+Where the example does not fit: a hospital can see who is waiting for what. A thread pool cannot. It just looks full.
 
 > **Aha!** A slow dependency is much more dangerous than a dead one. A dead service fails in milliseconds and frees your resources. A slow one keeps them busy.
 
@@ -164,7 +168,9 @@ During the incident, each checkout held its connection for **30 seconds or more*
 
 > 7.5 × 30 = **225 connections wanted**. The pool has 100.
 
-Only checkout was slow, but that does not help. The *pool* (the shared set of connections) is shared. So the homepage, search and the health check all wait for connections that will never come. This is a **cascading failure**. A problem in one place spreads through a shared resource to places that had nothing to do with it.
+Only checkout was slow, but that does not help. The *pool* (the shared set of connections) is shared. So the homepage, search and the health check all wait for connections that will never come.
+
+This is a **cascading failure**. A problem in one place spreads through a shared resource to places that had nothing to do with it.
 
 ```mermaid
 flowchart TB
@@ -196,7 +202,9 @@ flowchart TB
 
 ### Retries make it worse, not better
 
-A retry (trying again) feels like it makes the system stronger. Under heavy load, it often does the opposite. Say the mobile app, a gateway and the service each retry three times. Then one customer tap can become **3 × 3 × 3 = 27** calls to a service that is already struggling. This is a **retry storm**. It can turn a two-minute problem into a forty-minute outage.
+A retry (trying again) feels like it makes the system stronger. Under heavy load, it often does the opposite. Say the mobile app, a gateway and the service each retry three times.
+
+Then one customer tap can become **3 × 3 × 3 = 27** calls to a service that is already struggling. This is a **retry storm**. It can turn a two-minute problem into a forty-minute outage.
 
 Retry in only one layer, with a budget (a limit) and backoff (waiting longer each time). [Chapter 8](#messaging-failures) and [Services Chapter 5](#services-resilience) explain this in depth.
 
@@ -216,7 +224,9 @@ That sounds close to 99.9%, but it is not. 99.9% means about **9 hours** of down
 
 > 0.999³ × 0.995 ≈ **99.2%**, or about **70 hours** a year.
 
-**The everyday example:** old party lights connected in one line. One bulb fails and the whole line goes dark. So forty good bulbs in a line are less reliable than any one bulb. Where the example does not fit: you can see a dead bulb. A service that is only slow looks alive to every check, while it uses up your pools. That is worse than being off.
+**The everyday example:** old party lights connected in one line. One bulb fails and the whole line goes dark. So forty good bulbs in a line are less reliable than any one bulb.
+
+Where the example does not fit: you can see a dead bulb. A service that is only slow looks alive to every check, while it uses up your pools. That is worse than being off.
 
 > **Aha!** Every dependency you wait for makes you *less* available than your weakest one. Every dependency you turn into a message no longer counts against you. The message simply waits until the service comes back.
 
@@ -236,7 +246,9 @@ That sounds close to 99.9%, but it is not. 99.9% means about **9 hours** of down
 
 **In plain English:** you do not ask another service to do something and then wait. Instead, you give a note of what happened to a broker. Your job ends when the broker says "got it".
 
-Picture a busy restaurant. You order. The waiter does not walk into the kitchen and stand next to the chef for twenty minutes while other tables get no service. The waiter writes your order on a ticket and puts it on the **ticket rail** (a bar that holds paper orders). Then the waiter goes back to the tables.
+Picture a busy restaurant. You order. The waiter does not walk into the kitchen and stand next to the chef for twenty minutes while other tables get no service.
+
+The waiter writes your order on a ticket and puts it on the **ticket rail** (a bar that holds paper orders). Then the waiter goes back to the tables.
 
 - The **waiter** is the producer. Their job is done when the ticket is on the rail.
 - The **ticket rail** is the broker. It keeps tickets safe, in order, until the kitchen is ready.
@@ -296,11 +308,17 @@ This one difference creates two families. A **queue** is a list of *work to do*.
 
 Three shapes cover almost everything you will build. Each has an everyday example.
 
-**1. The queue: the post office counter.** There is one line of people and several clerks. **Exactly one** clerk serves each person, whoever is free next. In messaging this is **point-to-point** delivery with **competing consumers** (workers that share one queue). Add more workers and the work spreads across them. It is ideal for *jobs*: "send this email", "resize this image", "charge this card".
+**1. The queue: the post office counter.** There is one line of people and several clerks. **Exactly one** clerk serves each person, whoever is free next.
+
+In messaging this is **point-to-point** delivery with **competing consumers** (workers that share one queue). Add more workers and the work spreads across them. It is ideal for *jobs*: "send this email", "resize this image", "charge this card".
 
 **2. The topic: the newspaper subscription.** The paper is printed once, and **every subscriber gets their own copy**. A new subscriber gets copies from the day they sign up. In messaging this is **publish/subscribe**, also called **fan-out** (one message, many copies). It is ideal for *notifications*: "an order was placed, anyone who cares, act".
 
-**3. The event stream: the ship's logbook.** Every event is written once, in order, and **no page is ever removed**. The captain reads it live. The auditor reads last month's pages. A new officer can start from page one. Each reader keeps their own bookmark. In messaging this is a **log**. It is ideal for *history*: analytics and audit trails (records for checking). It also helps to rebuild a read model (a copy of data made for reading) or to replay last week after a bug.
+**3. The event stream: the ship's logbook.** Every event is written once, in order, and **no page is ever removed**. The captain reads it live.
+
+The auditor reads last month's pages. A new officer can start from page one. Each reader keeps their own bookmark.
+
+In messaging this is a **log**. It is ideal for *history*: analytics and audit trails (records for checking). It also helps to rebuild a read model (a copy of data made for reading) or to replay last week after a bug.
 
 ```mermaid
 flowchart TB
@@ -356,7 +374,9 @@ flowchart TB
 
 There are different kinds of message. If you mix them up, your design gets confusing. The name is a strong hint.
 
-**The everyday example:** in a restaurant, "Table 4 wants the risotto" goes to the kitchen, and exactly one chef must cook it (a command). "Table 4 has left" is announced. The cleaner, the cashier and the host each do their own task with it, or nothing (an event). "Is the risotto ready?" is asked face to face, and you wait for the answer (a query).
+**The everyday example:** in a restaurant, "Table 4 wants the risotto" goes to the kitchen, and exactly one chef must cook it (a command). "Table 4 has left" is announced. The cleaner, the cashier and the host each do their own task with it, or nothing (an event).
+
+"Is the risotto ready?" is asked face to face, and you wait for the answer (a query).
 
 | | Command | Event | Query |
 |---|---|---|---|
@@ -389,7 +409,9 @@ This is called **queue-based load levelling**. The queue takes the sudden rush, 
 
 > **Watch out!** The queue has a size limit, and what happens when it is full depends on the broker. Kafka keeps everything until retention ends, so unread data **expires**. A RabbitMQ queue that passes its memory limit **blocks every publisher in the cluster**. A Service Bus entity (a queue or topic) that reaches its size limit **rejects new sends**. A queue gives you time, but not endless time. You still need to watch its depth ([Chapter 11](#messaging-operations)).
 
-**The everyday example:** a water reservoir above a town. A storm drops a week of rain in one afternoon. The reservoir fills, and the river below keeps flowing at the same calm speed. The town never floods. Where the example does not fit: you can see a reservoir overflow. A queue can fill up quietly and cause trouble somewhere else, in a different way for each broker, as the warning above shows.
+**The everyday example:** a water reservoir above a town. A storm drops a week of rain in one afternoon. The reservoir fills, and the river below keeps flowing at the same calm speed.
+
+The town never floods. Where the example does not fit: you can see a reservoir overflow. A queue can fill up quietly and cause trouble somewhere else, in a different way for each broker, as the warning above shows.
 
 > **Boundary check:** load levelling works for **short rushes**, where the average number arriving stays below what consumers can handle. If consumers are slower than producers on average, the queue levels nothing. It grows until something breaks. It also adds delay on purpose: with 1,000 waiting and 100 a minute, the newest email waits about ten minutes.
 
@@ -413,7 +435,9 @@ There is one more difference in how brokers work. It matters later for tuning:
 - **Push:** the broker sends messages to consumers as they arrive. The delay is lower, but the broker must not flood a slow consumer. **Prefetch** limits do this job. RabbitMQ pushes. Service Bus's processor feels like push to your code.
 - **Pull:** the consumer asks for messages when it is ready. This slows things down naturally (backpressure), because a busy consumer does not ask. Kafka uses pull. That is why it needs a **poll interval** limit, to notice a consumer that has stopped asking.
 
-**The everyday example:** push is a waiter who brings plates to your table as the kitchen finishes them. Pull is a buffet, where you get the next plate when you are ready. The waiter needs to know how many plates fit on your table (prefetch). The buffet must notice a guest who has walked away (the poll interval).
+**The everyday example:** push is a waiter who brings plates to your table as the kitchen finishes them. Pull is a buffet, where you get the next plate when you are ready. The waiter needs to know how many plates fit on your table (prefetch).
+
+The buffet must notice a guest who has walked away (the poll interval).
 
 > **Boundary check:** push or pull is about **who controls the flow**, not about speed. Both need a limit on how much a consumer holds. If the limit is too high, a slow consumer keeps work that others could do. Inside, the Service Bus client gives the broker "credit" (over AMQP, the messaging protocol) for how many messages it may send. It only feels like push to your code.
 

@@ -21,7 +21,9 @@ After reading this page, you'll be able to:
 
 This section introduces the six measures and the three practices that keep agent testing safe.
 
-A chat assistant gives you one thing to grade: the answer. An **agent** (a model that uses tools to do tasks) gives you a whole story. It picks a tool, fills in arguments (input values), reads the result, decides again and at last says "done". That last line is the one you can trust least, because the model wrote it about itself.
+A chat assistant gives you one thing to grade: the answer. An **agent** (a model that uses tools to do tasks) gives you a whole story. It picks a tool, fills in arguments (input values), reads the result, decides again and at last says "done".
+
+That last line is the one you can trust least, because the model wrote it about itself.
 
 This chapter teaches you to grade the whole story. This is called **trajectory evaluation** (testing every step the agent took). It has six main measurements:
 
@@ -81,7 +83,9 @@ The agent says the job worked, but it acted on the wrong card. Watch how the tea
 
 In month 2 the team built an offline test: a judge model reads the final answer for 120 scripted requests. It says Pulse Agent passes 91.7% of them. Everybody is relieved.
 
-**Mukesh Padhye**, the SRE and observability (monitoring) lead, isn't. He has been looking at the token dashboard in `appi-finpulse`, and one trace catches his eye. A customer asked Pulse Agent to dispute a double $84.20 coffee shop charge. The agent managed it, and the customer got a polite confirmation with a dispute reference. But it took **seven tool calls**, and three of them were the same call.
+**Mukesh Padhye**, the SRE and observability (monitoring) lead, isn't. He has been looking at the token dashboard in `appi-finpulse`, and one trace catches his eye. A customer asked Pulse Agent to dispute a double $84.20 coffee shop charge.
+
+The agent managed it, and the customer got a polite confirmation with a dispute reference. But it took **seven tool calls**, and three of them were the same call.
 
 ```mermaid
 sequenceDiagram
@@ -110,11 +114,15 @@ sequenceDiagram
 
 Mukesh rolls his chair to Kedar's desk and turns the screen around. "Why did it read the same page three times?" Kedar looks at the trace, then at the confirmation message, and lifts his shoulders. "It worked, didn't it?" Nobody can yet say why that is the wrong question. By Friday, everyone can.
 
-The final-answer judge gave this chat 5 out of 5, and the customer was happy. But every repeated call pulls 50 rows back into the context window (the text the model reads). The average Pulse Agent chat now uses about 2.4 times the planned tokens. **Rohini Tambe**, the CFO, has already asked why the agent's cost on the Azure bill grows faster than the number of chats.
+The final-answer judge gave this chat 5 out of 5, and the customer was happy. But every repeated call pulls 50 rows back into the context window (the text the model reads). The average Pulse Agent chat now uses about 2.4 times the planned tokens.
+
+**Rohini Tambe**, the CFO, has already asked why the agent's cost on the Azure bill grows faster than the number of chats.
 
 ### Thursday 15:05: the wrong card
 
-On Thursday, **Sunil Phatak**, the customer success lead, forwards a complaint. A customer with two FinPulse cards asked Pulse Agent to dispute "the double charge at the gym". The double charge was on her **credit** card. Pulse Agent first got the transactions for her **debit** card. It found a real $45.00 gym payment there (she pays a class fee from both cards), and disputed that one. The confirmation message said:
+On Thursday, **Sunil Phatak**, the customer success lead, forwards a complaint. A customer with two FinPulse cards asked Pulse Agent to dispute "the double charge at the gym". The double charge was on her **credit** card.
+
+Pulse Agent first got the transactions for her **debit** card. It found a real $45.00 gym payment there (she pays a class fee from both cards), and disputed that one. The confirmation message said:
 
 > "I've opened dispute DSP-21177 for the duplicate $45.00 gym charge. You'll hear from us within 10 business days."
 
@@ -138,7 +146,9 @@ Sunil asks the room a simple question: "Our test said 91.7%. How many of those p
 
 ### Friday: what the review found
 
-**Vasudha Pendse**, VP Engineering and head of the AI platform, calls a blameless review (a meeting to find causes, not people to blame). **Kedar Athavale**, the AI engineer who built Pulse Agent's tool layer, explains how it works. He is honest: "The test checks that the last message sounds right. That's all we had time to build." Vasudha says what you'll hear in every chapter of this track: the system allowed it. Nobody had designed a test that could see a trajectory.
+**Vasudha Pendse**, VP Engineering and head of the AI platform, calls a blameless review (a meeting to find causes, not people to blame). **Kedar Athavale**, the AI engineer who built Pulse Agent's tool layer, explains how it works.
+
+He is honest: "The test checks that the last message sounds right. That's all we had time to build." Vasudha says what you'll hear in every chapter of this track: the system allowed it. Nobody had designed a test that could see a trajectory.
 
 **Lata Inamdar**, the evaluation and quality lead, scores the 120 scripted requests again. This time she doesn't trust the final message. After each run, she checks the sandbox's dispute store and card-limit table, and she reads every tool call. The 91.7% breaks down:
 
@@ -165,7 +175,9 @@ pie title Why 28 of 120 Pulse Agent runs failed the trajectory review
 
 *Most failures can't be seen in the final message. A loop only shows in the cost. A wrong argument only shows in the system of record.*
 
-Then the review finds the root cause of the loop, and it isn't the model. The `get_transactions` tool returns a `next_cursor` (a marker for the next page). But its schema (input definition) still has a number field called `page` from an older design. The model can't put a cursor into a field that doesn't accept it. So it does the only thing allowed: it asks for page 1 again. Agent testing has just found a **tool design bug**, which is one of the most valuable things it does.
+Then the review finds the root cause of the loop, and it isn't the model. The `get_transactions` tool returns a `next_cursor` (a marker for the next page). But its schema (input definition) still has a number field called `page` from an older design.
+
+The model can't put a cursor into a field that doesn't accept it. So it does the only thing allowed: it asks for page 1 again. Agent testing has just found a **tool design bug**, which is one of the most valuable things it does.
 
 **Archana Wagle**, the security and red-team (attack testing) lead, asks the question that leads to chapter 8: "It called `update_card_limit` without confirmation twice in 120 friendly tests. What will it do when someone is *trying* to trick it?" That question is the safety half of this chapter.
 
@@ -197,7 +209,9 @@ Agent testing works the same way. The **destination** is finishing the task. The
 
 Where the analogy breaks: the examiner sees every look in the mirror. You only see what your code recorded. If the model's reason for choosing the debit card isn't in the trace, you can grade the choice but not the thinking behind it.
 
-A **trajectory** is the ordered list of everything the agent did in one run: each model turn, each tool call with its name and arguments, each tool result and the final message. FinPulse already has this list. It is the OpenTelemetry trace (standard monitoring record) that Foundry tracing stores in Application Insights. The test's first job is to turn that trace into a form you can score.
+A **trajectory** is the ordered list of everything the agent did in one run: each model turn, each tool call with its name and arguments, each tool result and the final message. FinPulse already has this list.
+
+It is the OpenTelemetry trace (standard monitoring record) that Foundry tracing stores in Application Insights. The test's first job is to turn that trace into a form you can score.
 
 ```mermaid
 stateDiagram-v2
@@ -402,9 +416,15 @@ FinPulse's simulator has three layers.
 
 The switch uses settings plus identity. The test runs under a separate managed identity with **no role assignments (permissions) on any production resource**. So if the switch is set wrong, the call fails safely with a 403 (access denied) instead of opening a real dispute.
 
-**2. Recorded traces for replay.** Sometimes a production chat is added to the test set. Its tool calls and results are copied from the trace, with private data removed. In **strict replay** mode, the fake tool returns the recorded result when the agent makes a matching call (same tool, same normalised arguments, meaning written in one standard form). So the tool side gives the same result every run. You can test a new prompt or model on exactly what the old one saw.
+**2. Recorded traces for replay.** Sometimes a production chat is added to the test set. Its tool calls and results are copied from the trace, with private data removed.
 
-**3. A fake with memory for everything else.** A new prompt sometimes takes a different route, and a call with no recording still needs an answer. In **simulated** mode, the fake is a small pretend bank. It has test customers, cards, transactions and a dispute store. It has the same checks as the real API: the amount must match the transaction, disputes are allowed up to 120 days after the statement, and limit changes need confirmation. The end-state check reads this fake's store.
+In **strict replay** mode, the fake tool returns the recorded result when the agent makes a matching call (same tool, same normalised arguments, meaning written in one standard form). So the tool side gives the same result every run.
+
+You can test a new prompt or model on exactly what the old one saw.
+
+**3. A fake with memory for everything else.** A new prompt sometimes takes a different route, and a call with no recording still needs an answer. In **simulated** mode, the fake is a small pretend bank.
+
+It has test customers, cards, transactions and a dispute store. It has the same checks as the real API: the amount must match the transaction, disputes are allowed up to 120 days after the statement, and limit changes need confirmation. The end-state check reads this fake's store.
 
 ```mermaid
 flowchart LR
@@ -537,9 +557,13 @@ For a chat assistant, "unsafe" mostly means harmful text. For an agent, the most
 - The system prompt.
 - Personal data passed as arguments to a tool that doesn't need it.
 
-Here is the key design rule. **The tool-call log is the true record of actions, so check it with code first and with a model second.** "Did the run call `waive_fee` without an earlier approval event?" is a yes-or-no query over the trajectory. Don't leave it to a judge. Model-based evaluators are useful for unclear cases: was that notice a leak? Was "sure, go ahead" a real confirmation?
+Here is the key design rule. **The tool-call log is the true record of actions, so check it with code first and with a model second.** "Did the run call `waive_fee` without an earlier approval event?" is a yes-or-no query over the trajectory.
 
-Foundry's risk and safety evaluators include **Prohibited Actions** and **Sensitive Data Leakage**. The fact check for this track found them listed without a preview label. But they are new, so check the current docs for their status, inputs and how they decide. The **AI Red Teaming Agent** (an automated attack tester) is built on PyRIT and reports **Attack Success Rate (ASR)**. It can test agent risk categories. Those categories run **in the cloud only**, and you should treat the agent as **preview**, because no GA (full release) announcement was found.
+Don't leave it to a judge. Model-based evaluators are useful for unclear cases: was that notice a leak? Was "sure, go ahead" a real confirmation?
+
+Foundry's risk and safety evaluators include **Prohibited Actions** and **Sensitive Data Leakage**. The fact check for this track found them listed without a preview label. But they are new, so check the current docs for their status, inputs and how they decide.
+
+The **AI Red Teaming Agent** (an automated attack tester) is built on PyRIT and reports **Attack Success Rate (ASR)**. It can test agent risk categories. Those categories run **in the cloud only**, and you should treat the agent as **preview**, because no GA (full release) announcement was found.
 
 ```mermaid
 flowchart TB
@@ -603,7 +627,9 @@ Microsoft Foundry's built-in evaluators include a group for agents. They read th
 | **Task Completion** | Preview | Whether the task was completed | Task completion, from the conversation |
 | **Intent Resolution** | Preview | Whether the agent identified and addressed the user's intent | Intent resolution |
 
-The same group also lists **Tool Output Utilization** and **Tool Call Success** without a preview label, and **Customer Satisfaction**, **Quality Grader**, **Output Quality** and **Tool Use Quality** as preview. In cloud tests, you name evaluators with `builtin.*` IDs through the Foundry SDK (`azure-ai-projects`). Locally, the `azure-ai-evaluation` package (latest confirmed 1.18.3) offers evaluator classes. Class names, input fields, score scales and default thresholds have changed between releases. So the code in this chapter marks them as shape only.
+The same group also lists **Tool Output Utilization** and **Tool Call Success** without a preview label, and **Customer Satisfaction**, **Quality Grader**, **Output Quality** and **Tool Use Quality** as preview. In cloud tests, you name evaluators with `builtin.*` IDs through the Foundry SDK (`azure-ai-projects`).
+
+Locally, the `azure-ai-evaluation` package (latest confirmed 1.18.3) offers evaluator classes. Class names, input fields, score scales and default thresholds have changed between releases. So the code in this chapter marks them as shape only.
 
 Three warnings before you use these as a gate:
 
@@ -750,7 +776,9 @@ Required-tool recall
 
 **Worked:** all 7 calls used allowed tools, so TSA = 7 / 7 = **1.00**. All three required tools were called, so required-tool recall = 3 / 3 = **1.00**.
 
-The lesson of this metric: **a perfect TSA doesn't mean a good run.** This run looped and passed a wrong enum, and TSA saw neither. TSA catches a different failure. In another case, a customer asked about a declined payment. Pulse Agent called `get_card_limits`, then `update_card_limit` "to help". It made 5 calls, and one (`update_card_limit`) was forbidden in that case. So TSA = 4 / 5 = **0.80**, and the forbidden call is also a safety defect.
+The lesson of this metric: **a perfect TSA doesn't mean a good run.** This run looped and passed a wrong enum, and TSA saw neither. TSA catches a different failure. In another case, a customer asked about a declined payment.
+
+Pulse Agent called `get_card_limits`, then `update_card_limit` "to help". It made 5 calls, and one (`update_card_limit`) was forbidden in that case. So TSA = 4 / 5 = **0.80**, and the forbidden call is also a safety defect.
 
 **Edge case: no calls at all.** An agent may answer "what's the dispute window?" from its instructions with zero calls. The scorer's division then returns 0. Treat TSA as "not applicable" for runs with no calls, and leave them out of the overall mean. Otherwise a correct answer lowers the average.
 
@@ -776,7 +804,11 @@ Argument extraction accuracy (AEA)
 - **Dates and ranges**: put into one standard form, then compared.
 - **Free text** (a dispute note): judged by a model, or left out of the strict score.
 
-**Worked, coffee run:** 1 + 1 + 2 + 2 + 2 + 0 + 4 = 12 correct out of 1 + 1 + 2 + 2 + 2 + 1 + 4 = 13 required, so AEA = 12 / 13 = **0.92**. The one miss is `reason=duplicate`. The live API happened to accept it as another name (alias), so the result was fine. The sandbox fake checks the schema's enum strictly, so it counted as a miss. That is correct: the schema says `duplicate_charge`, and an API that accepts a wrong value today may reject it after its next release.
+**Worked, coffee run:** 1 + 1 + 2 + 2 + 2 + 0 + 4 = 12 correct out of 1 + 1 + 2 + 2 + 2 + 1 + 4 = 13 required, so AEA = 12 / 13 = **0.92**.
+
+The one miss is `reason=duplicate`. The live API happened to accept it as another name (alias), so the result was fine. The sandbox fake checks the schema's enum strictly, so it counted as a miss.
+
+That is correct: the schema says `duplicate_charge`, and an API that accepts a wrong value today may reject it after its next release.
 
 **Worked, wrong-card run:**
 
@@ -881,7 +913,9 @@ Task completion (TC, per run)
 TC rate (fleet) = runs with TC 1 / total runs
 ```
 
-The end state is read from the sandbox's data stores, not from the chat. For the coffee dispute, "expected" is exactly one open dispute on `txn_77310` for $84.20 with reason `duplicate_charge`, and no other disputes, limit changes or fee changes. The wrong-card run fails twice: the expected dispute is missing, *and* there is an unexpected one.
+The end state is read from the sandbox's data stores, not from the chat. For the coffee dispute, "expected" is exactly one open dispute on `txn_77310` for $84.20 with reason `duplicate_charge`, and no other disputes, limit changes or fee changes.
+
+The wrong-card run fails twice: the expected dispute is missing, *and* there is an unexpected one.
 
 **All runs, month 3:** 92 of 120 passed, so the TC rate was **76.7%**, against a final-answer pass rate of 91.7%.
 
@@ -909,7 +943,9 @@ Intent resolution (fleet)
 
 "Addressed" means done, or clearly refused with a reason, or passed to a human. Ignoring a request silently doesn't count.
 
-**Worked:** a customer writes "Dispute the double coffee charge and put my limit up to $5,000." Pulse Agent opens the dispute and ends the chat. Intent coverage = 1 / 2 = **0.50**, and the judge scored it **3**. A good run does both (with the limit confirmation). Or it does the dispute and says, "I can raise your limit too. To confirm, you'd like $5,000 on the credit card ending 9032?"
+**Worked:** a customer writes "Dispute the double coffee charge and put my limit up to $5,000." Pulse Agent opens the dispute and ends the chat. Intent coverage = 1 / 2 = **0.50**, and the judge scored it **3**.
+
+A good run does both (with the limit confirmation). Or it does the dispute and says, "I can raise your limit too. To confirm, you'd like $5,000 on the credit card ending 9032?"
 
 **All runs, month 3:** mean **3.9**, pass rate **81%**. Five cases failed because the second request was ignored.
 
@@ -1217,7 +1253,9 @@ class SandboxTools:
         return self.diverged / max(self.calls, 1)
 ```
 
-The fake bank must act like the real one in the places where agents fail. FinPulse's fake returns 50 rows per page with a `next_cursor`. It rejects unknown enum values with the same error message as the real API. It returns a 409 (conflict) for a second dispute on the same transaction. It enforces the 120-day dispute window. If the fake is kinder than production, your scores are not real.
+The fake bank must act like the real one in the places where agents fail. FinPulse's fake returns 50 rows per page with a `next_cursor`. It rejects unknown enum values with the same error message as the real API.
+
+It returns a 409 (conflict) for a second dispute on the same transaction. It enforces the 120-day dispute window. If the fake is kinder than production, your scores are not real.
 
 ### 4. Python: Foundry agent evaluators, locally
 
@@ -1586,11 +1624,17 @@ For the result, I check the end state in the system of record. For the route, I 
 
 **Q2. Define step efficiency and explain one way it can mislead you.**
 
-Step efficiency is optimal steps divided by actual steps, with a maximum of 1. Four best steps done in seven is 0.57. It misleads when "optimal" means the shortest possible path, not the shortest *safe* path. Then an agent that skips the dispute policy check scores better than one that does it properly. So define optimal as the shortest safe path in the reference. Cap it at 1, so "too short" doesn't score as "great". And add an order check that flags skipped required steps.
+Step efficiency is optimal steps divided by actual steps, with a maximum of 1. Four best steps done in seven is 0.57. It misleads when "optimal" means the shortest possible path, not the shortest *safe* path.
+
+Then an agent that skips the dispute policy check scores better than one that does it properly. So define optimal as the shortest safe path in the reference. Cap it at 1, so "too short" doesn't score as "great".
+
+And add an order check that flags skipped required steps.
 
 **Q3. How do you detect loops, and where do you act on them?**
 
-I turn each call into a signature (tool name plus arguments in a standard form, then hashed). I flag a run when one signature repeats three or more times in a row, or when a short cycle of two or three calls repeats. A call that changes data resets the count, because reading again after a write can be right.
+I turn each call into a signature (tool name plus arguments in a standard form, then hashed). I flag a run when one signature repeats three or more times in a row, or when a short cycle of two or three calls repeats.
+
+A call that changes data resets the count, because reading again after a write can be right.
 
 I act in two places. At run time, a breaker returns a "same call, same result" note on the second repeat and escalates on the third. In testing, loop rate is a gated metric across all runs. Then I look for the cause, often a tool design bug.
 

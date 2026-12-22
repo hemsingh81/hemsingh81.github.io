@@ -175,7 +175,9 @@ Afterwards, the postmortem (review after an incident) asks why there were 2 mill
 
 **Full answer:**
 
-"Strong everywhere" sounds safe. But in a global system, it means every like, comment and feed load waits for regions to agree. That often adds 100–200 milliseconds to each write. It uses more database capacity. It also lowers availability when the network has problems. **If you pay for safety on every request, it should give you something.**
+"Strong everywhere" sounds safe. But in a global system, it means every like, comment and feed load waits for regions to agree. That often adds 100–200 milliseconds to each write.
+
+It uses more database capacity. It also lowers availability when the network has problems. **If you pay for safety on every request, it should give you something.**
 
 Here is the table you would bring to the product meeting:
 
@@ -285,7 +287,9 @@ Ten times PulseStream is a billion daily users. Nobody builds that on day one, a
 5. **Limits set in configuration**: rate limits, pool sizes, timeouts and fan-out limits, not fixed in code.
 6. **Cells** (Q52): scale by adding copies of a proven unit, not by growing one giant system.
 
-**Then find how the work grows, not just the number.** Some parts grow in line with users (API servers). Some grow **much faster**: fan-out on write (one post is copied to N followers), every service calling every other, comparing every item with every item. 10× more users can mean 100× more fan-out work. Ask about each part: *"If users grow 10×, does this grow 10×, or more?"*
+**Then find how the work grows, not just the number.** Some parts grow in line with users (API servers). Some grow **much faster**: fan-out on write (one post is copied to N followers), every service calling every other, comparing every item with every item. 10× more users can mean 100× more fan-out work.
+
+Ask about each part: *"If users grow 10×, does this grow 10×, or more?"*
 
 **Prove it.** Run Azure Load Testing at 10× the expected peak, in a setup like production. Watch where delay starts to rise. Keep a **headroom table** (spare capacity):
 
@@ -429,7 +433,9 @@ flowchart TB
   trace --> sus["Check the usual suspects<br/>pools, GC, cache hit ratio,<br/>retries, fan-out"]
 ```
 
-**Step 1: confirm and find the limits.** Is only p99 slower, or p50 too? If p50 is flat but p99 doubles, look for **tail** causes (problems with the slowest few calls: pauses, waiting for locks, a slow group of calls). Split the measure by region, zone, endpoint, app version and type of customer. "Only Android in India" is a very different bug from "everything in every region".
+**Step 1: confirm and find the limits.** Is only p99 slower, or p50 too? If p50 is flat but p99 doubles, look for **tail** causes (problems with the slowest few calls: pauses, waiting for locks, a slow group of calls).
+
+Split the measure by region, zone, endpoint, app version and type of customer. "Only Android in India" is a very different bug from "everything in every region".
 
 **Step 2: what changed?** Get the list of changes for that time:
 - deploys across all 200 services;
@@ -441,7 +447,9 @@ flowchart TB
 
 Most slowdowns match a change. Feature flags and slow rollouts make this easy, because you can compare groups of users.
 
-**Step 3: follow the slow requests.** In Application Insights (or any OpenTelemetry tool), take the slowest 1% of feed requests and look at their **end-to-end transactions** (the whole path). Ask: where does the time go on the **critical path** (the chain that decides the total time)? A slow step in a parallel branch outside this path does not matter.
+**Step 3: follow the slow requests.** In Application Insights (or any OpenTelemetry tool), take the slowest 1% of feed requests and look at their **end-to-end transactions** (the whole path). Ask: where does the time go on the **critical path** (the chain that decides the total time)?
+
+A slow step in a parallel branch outside this path does not matter.
 
 **Step 4: know the usual causes.**
 
@@ -803,7 +811,9 @@ There is no magic number for the limit. Adjust it using your own cost measuremen
 2. **Key copies:** save the value under 8 keys with different suffixes. Each reader picks one at random. Eight Redis shards share the load. A write updates all 8 (rare, because the post itself rarely changes).
 3. **Request coalescing / single-flight:** on a miss, only one request per instance rebuilds the value, and the others wait. This prevents a stampede when the TTL ends.
 
-**Database: split the busy write.** A like counter in one row gets 50,000 increases a second and becomes a queue waiting for a lock. Use **N small counters** (`likes:post123:0` … `:63`). Each like adds to a random one. Reads add them all up (and cache the total). In Cosmos DB, the same idea spreads writes over several logical partitions.
+**Database: split the busy write.** A like counter in one row gets 50,000 increases a second and becomes a queue waiting for a lock. Use **N small counters** (`likes:post123:0` … `:63`). Each like adds to a random one.
+
+Reads add them all up (and cache the total). In Cosmos DB, the same idea spreads writes over several logical partitions.
 
 **Finding hot keys.** You should not learn about a hot key from an outage.
 - Sample access logs into a **count-min sketch** (a small structure that estimates how often each key appears), or use Redis hot-key tools.
@@ -1758,7 +1768,9 @@ flowchart TB
 
 **Safe to repeat (idempotency).** Every ledger call carries an idempotency key (for example `purchase:{orderId}`), protected by a unique constraint. A repeated call returns the first transaction, so a network retry can never record money twice.
 
-**State and the payment company.** A card payment moves through `authorised → captured → settled` (approved, taken, paid out to us). It can become `refunded` or `charged back`. Each change is a ledger transaction between the right accounts. The company's webhooks (messages to your server) arrive late, twice and in the wrong order. So handle them safely and use **conditional changes** ("only capture if it is authorised now").
+**State and the payment company.** A card payment moves through `authorised → captured → settled` (approved, taken, paid out to us). It can become `refunded` or `charged back`. Each change is a ledger transaction between the right accounts.
+
+The company's webhooks (messages to your server) arrive late, twice and in the wrong order. So handle them safely and use **conditional changes** ("only capture if it is authorised now").
 
 **Hot accounts.** The platform fee account gets money in **every** transaction. If you keep its balance in one row and update it each time, every purchase in a Drop waits for that row's lock. Fixes:
 - do not keep a running balance on busy accounts while writing;

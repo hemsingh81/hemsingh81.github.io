@@ -52,7 +52,9 @@ This section shows checkout waiting on a slow delivery company API. Watch how wa
 
 By year 3, NexusCommerce is no longer one process. Darshan Rane's Orders team runs checkout as its own service on Azure Container Apps. Sagas (chains of steps with undo steps) handle credit, payment and stock together ([Chapter 3](#dp-saga)). The API gateway stands in front of everything ([Chapter 7](#dp-gateway-bff)).
 
-But one part of checkout never changed. Before a buyer confirms an order, they want to see the **delivered** cost. So the Orders service asks **ShipWise** (the delivery company's API) for a freight price, `POST /v2/rates`, for every supplier parcel group in the basket. Trisha's chain of hardware stores refills 400 stores every Monday. A typical basket of hers has six suppliers. That is six price calls per checkout.
+But one part of checkout never changed. Before a buyer confirms an order, they want to see the **delivered** cost. So the Orders service asks **ShipWise** (the delivery company's API) for a freight price, `POST /v2/rates`, for every supplier parcel group in the basket.
+
+Trisha's chain of hardware stores refills 400 stores every Monday. A typical basket of hers has six suppliers. That is six price calls per checkout.
 
 On a normal day, the numbers are dull:
 
@@ -93,11 +95,15 @@ Those lines hide three small decisions. The call blocks a thread while it waits 
 
 **10:02.** ShipWise's p99 jumps from 450 ms to **30 seconds**. Many calls just hang until ShipWise's own gateway gives up and returns `504` at 30 seconds.
 
-**10:03.** Every hanging call holds a thread. The .NET thread pool sees that it has no free threads and adds more. It does this slowly on purpose, so it does not react too much to a short burst. Charu Bedi, the SRE lead, watches the counters on one replica. The thread count rises from 40 to 260, and the **thread pool queue length reaches 11,000**.
+**10:03.** Every hanging call holds a thread. The .NET thread pool sees that it has no free threads and adds more. It does this slowly on purpose, so it does not react too much to a short burst.
+
+Charu Bedi, the SRE lead, watches the counters on one replica. The thread count rises from 40 to 260, and the **thread pool queue length reaches 11,000**.
 
 **10:04.** `GET /orders/history` and `GET /catalogue/search` slow to 14 seconds. Neither one calls ShipWise. But they run on the same replicas, so they also wait for threads.
 
-**10:05.** The Container Apps liveness probe (a health check that asks "are you alive?") calls `/healthz`, which only returns `200 OK`. It still times out, because the probe request cannot get a thread either. Container Apps decides the replicas are dead and **restarts them**. Every checkout in progress on them is lost. The new replicas start cold, straight into the same storm.
+**10:05.** The Container Apps liveness probe (a health check that asks "are you alive?") calls `/healthz`, which only returns `200 OK`. It still times out, because the probe request cannot get a thread either. Container Apps decides the replicas are dead and **restarts them**.
+
+Every checkout in progress on them is lost. The new replicas start cold, straight into the same storm.
 
 **10:07.** The retry loop starts everywhere. Every time-out or error becomes two more tries at once. So ShipWise now gets about **540 calls per second** instead of 180. NexusCommerce's contract with ShipWise allows 300 per second, so ShipWise's rate limiter starts to return `429`. The loop retries those too.
 
@@ -115,7 +121,9 @@ Those lines hide three small decisions. The call blocks a thread while it waits 
 
 **11:05.** Charu turns the feature flag `Checkout.ShippingQuotes.Mode` to `Deferred`. Checkout now shows "freight confirmed at dispatch" and does not call ShipWise. She restarts the replicas one group at a time, and checkout recovers.
 
-**The cost:** 63 minutes of broken checkout, 2,140 baskets left behind, and about 1,300 of Trisha's store orders one day late. Himani Ranade, the CFO, wants one number for the board: "How much of that was ShipWise, and how much was us?" The honest answer is not comfortable. ShipWise was slow for 39 minutes, and NexusCommerce turned that into 63 minutes of total outage.
+**The cost:** 63 minutes of broken checkout, 2,140 baskets left behind, and about 1,300 of Trisha's store orders one day late. Himani Ranade, the CFO, wants one number for the board: "How much of that was ShipWise, and how much was us?" The honest answer is not comfortable.
+
+ShipWise was slow for 39 minutes, and NexusCommerce turned that into 63 minutes of total outage.
 
 ```mermaid
 timeline
@@ -205,7 +213,9 @@ A **timeout** is the longest time you are willing to wait. Set it first, because
 
 **In plain English:** a timeout is a promise to yourself: "I will wait this long, and not a millisecond more. Then I will free what I am holding and decide what to do next."
 
-**An everyday example:** you are at a bus stop. A sensible person decides at the start: "If bus 42 is not here in ten minutes, I will take a taxi." Without that decision, you may stand there all afternoon, and everyone waiting behind you stands there too. The timeout is the ten minutes. The taxi is your fallback.
+**An everyday example:** you are at a bus stop. A sensible person decides at the start: "If bus 42 is not here in ten minutes, I will take a taxi." Without that decision, you may stand there all afternoon, and everyone waiting behind you stands there too.
+
+The timeout is the ten minutes. The taxi is your fallback.
 
 One call path has several different timeouts. Mixing them up causes most timeout bugs:
 
@@ -289,7 +299,9 @@ If the calling thread is **blocked** on `.GetResult()`, it stays blocked until t
 | **What a timeout means** | Usually "the work did not happen" (the transaction is rolled back) | "Unknown": the other side may have finished |
 | **Who else has a clock** | Nobody | Browser, Front Door, API Management, ingress, sidecar, vendor gateway |
 
-In the year-1 monolith, the shipping module was a call inside the process. There was no network step and nothing to time out. The split in year 2 put a network between checkout and ShipWise's adapter, and the code did not notice. Most timeout incidents start like that: a call that used to be local becomes remote.
+In the year-1 monolith, the shipping module was a call inside the process. There was no network step and nothing to time out. The split in year 2 put a network between checkout and ShipWise's adapter, and the code did not notice.
+
+Most timeout incidents start like that: a call that used to be local becomes remote.
 
 ### Azure and C# implementation
 
@@ -333,7 +345,9 @@ app.MapPost("/checkout/{basketId}/quote",
 
 > **Watch out!** The request timeouts middleware only sends a cancel signal. Code that ignores the token keeps running. It also does not work while a debugger is attached, which confuses people who test on their own machine. Check the docs for the current behaviour.
 
-Next, the connection settings of the ShipWise client. The connect timeout is set on the handler. `HttpClient.Timeout` is set to infinite, because the resilience pipeline (added later) controls the total and attempt timeouts. If you leave the default 100 seconds, it does no harm. If someone "tightens" it to 3 seconds, it cuts across your retries without any message.
+Next, the connection settings of the ShipWise client. The connect timeout is set on the handler. `HttpClient.Timeout` is set to infinite, because the resilience pipeline (added later) controls the total and attempt timeouts.
+
+If you leave the default 100 seconds, it does no harm. If someone "tightens" it to 3 seconds, it cuts across your retries without any message.
 
 ```csharp
 // Program.cs (Orders API): ShipWise transport
@@ -427,7 +441,9 @@ For ShipWise, the three operations are of three different kinds:
 
 This puzzled Himani: ShipWise recovered at 10:41, so why was checkout down until 11:05?
 
-Retries had pushed NexusCommerce into a **metastable failure**: a bad state that keeps itself going after the first cause has gone. Researchers (Bronson and others, "Metastable Failures in Distributed Systems", HotOS 2021) describe the pattern. A trigger (ShipWise slows down) pushes the system into overload. A **sustaining effect** (here, retries plus queued zombie work plus restarts) keeps it overloaded even after the trigger is gone.
+Retries had pushed NexusCommerce into a **metastable failure**: a bad state that keeps itself going after the first cause has gone. Researchers (Bronson and others, "Metastable Failures in Distributed Systems", HotOS 2021) describe the pattern.
+
+A trigger (ShipWise slows down) pushes the system into overload. A **sustaining effect** (here, retries plus queued zombie work plus restarts) keeps it overloaded even after the trigger is gone.
 
 The fix is never "wait for the dependency". The fix is to remove the sustaining effect: stop retrying, throw away the queue, or switch off the feature.
 
@@ -685,7 +701,11 @@ builder.Services.AddAzureClients(clients =>
 
 <details><summary>Answer</summary>
 
-Each delivery makes up to 3 calls (1 + 2 retries), and the message is delivered up to 10 times. That is up to **30 calls per message**, all within the lock periods, with no real wait between deliveries. Choose one layer. Either keep the HTTP retries small and make the broker side use a delayed retry (schedule the message again with a growing delay and a lower delivery count). Or remove the HTTP retry completely and let the broker's delayed delivery be the only retry. Also add a consumer circuit breaker that **pauses** the processor while TaxCalc is down. Then messages wait in the queue and do not use up their delivery count.
+Each delivery makes up to 3 calls (1 + 2 retries), and the message is delivered up to 10 times. That is up to **30 calls per message**, all within the lock periods, with no real wait between deliveries.
+
+Choose one layer. Either keep the HTTP retries small and make the broker side use a delayed retry (schedule the message again with a growing delay and a lower delivery count). Or remove the HTTP retry completely and let the broker's delayed delivery be the only retry.
+
+Also add a consumer circuit breaker that **pauses** the processor while TaxCalc is down. Then messages wait in the queue and do not use up their delivery count.
 
 </details>
 
@@ -701,7 +721,9 @@ A circuit breaker stops calls to a dependency that keeps failing. It gives that 
 
 **In plain English:** a circuit breaker watches the calls to one dependency. When too many of them fail, it **stops making the calls** for a while and fails them at once. Then it carefully lets one test call through, to see if the dependency has recovered.
 
-**An everyday example:** a road closed sign. When a bridge ahead is blocked, the road authority does not let every car drive twenty kilometres to find out. It puts a sign at the junction, and drivers take the other route at once (fail fast, use the fallback). After a while, a patrol car goes to check the bridge (half-open). If it is clear, the sign is removed (closed). If not, the sign stays for another while (open again).
+**An everyday example:** a road closed sign. When a bridge ahead is blocked, the road authority does not let every car drive twenty kilometres to find out. It puts a sign at the junction, and drivers take the other route at once (fail fast, use the fallback).
+
+After a while, a patrol car goes to check the bridge (half-open). If it is clear, the sign is removed (closed). If not, the sign stays for another while (open again).
 
 Why does failing fast help, if the call would fail anyway?
 
@@ -827,7 +849,9 @@ These are the classic ways a breaker behaves badly:
 | **Where the state lives** | One object, so the breaker sees all traffic | One per replica, each with part of the evidence |
 | **What "open" protects** | The process's threads | Threads, connections, bulkhead slots, and the dependency itself |
 
-The year-1 monolith called LedgerPro, the old accounting system, through a SOAP client in the same process. Even there, Kailash Gupta put a breaker around it, because LedgerPro was always a remote system. The monolith just reached it directly. The lesson: the question is not "monolith or microservices?". It is "is there a network and a separate failure domain on the other side?"
+The year-1 monolith called LedgerPro, the old accounting system, through a SOAP client in the same process. Even there, Kailash Gupta put a breaker around it, because LedgerPro was always a remote system. The monolith just reached it directly.
+
+The lesson: the question is not "monolith or microservices?". It is "is there a network and a separate failure domain on the other side?"
 
 ### Azure and C# implementation
 
@@ -928,7 +952,9 @@ builder.Services.AddHttpClient<SupplierStockClient>()
 
 <details><summary>Answer</summary>
 
-At 09:00 on Monday, traffic jumps and new replicas start. There are two likely causes. **Cold connections:** the first calls from new replicas pay for DNS, TCP and TLS set-up, and some go over the 1.2-second attempt timeout. Or a **burst** that for a moment goes over ShipWise's agreed rate limit, returning `429`s that the breaker counts. Compare the times the breaker opened with replica start times and with `429` counts. Fixes: open connections before they are needed at start-up, keep `PooledConnectionLifetime` reasonable, give new replicas a slightly longer attempt timeout, and decide whether `429` should count for the breaker or be handled only by the retry with `Retry-After`.
+At 09:00 on Monday, traffic jumps and new replicas start. There are two likely causes. **Cold connections:** the first calls from new replicas pay for DNS, TCP and TLS set-up, and some go over the 1.2-second attempt timeout.
+
+Or a **burst** that for a moment goes over ShipWise's agreed rate limit, returning `429`s that the breaker counts. Compare the times the breaker opened with replica start times and with `429` counts. Fixes: open connections before they are needed at start-up, keep `PooledConnectionLifetime` reasonable, give new replicas a slightly longer attempt timeout, and decide whether `429` should count for the breaker or be handled only by the retry with `Retry-After`.
 
 </details>
 
@@ -940,7 +966,9 @@ A **bulkhead** limits how many resources one dependency can use. If it goes slow
 
 **In plain English:** a bulkhead gives each dependency, workload or customer its **own limited share** of your resources. So one of them can only use up its own share. When the share is full, extra work is rejected **at once**, and does not queue until everything drowns.
 
-**An everyday example:** a supermarket with separate tills. If the card reader at one till dies and its queue reaches the door, the other tills keep serving. The **express lane** for ten items or fewer is also a bulkhead: one customer with three full trolleys cannot block everyone who is buying milk. NexusCommerce has its own trolley customer: Trisha's refill order for 400 stores.
+**An everyday example:** a supermarket with separate tills. If the card reader at one till dies and its queue reaches the door, the other tills keep serving. The **express lane** for ten items or fewer is also a bulkhead: one customer with three full trolleys cannot block everyone who is buying milk.
+
+NexusCommerce has its own trolley customer: Trisha's refill order for 400 stores.
 
 At 10:03, every request on a replica used one thread pool. So ShipWise's slowness took capacity from search and order history too. A bulkhead would have limited ShipWise's share: "at most 24 ShipWise price calls in progress per replica. The 25th fails at once and gets the fallback."
 
@@ -991,7 +1019,9 @@ flowchart TB
 
 #### Per-tenant bulkheads
 
-Not every noisy neighbour (someone who takes too much of a shared thing) is a dependency. On Monday mornings, Trisha's buying team sends **EDI bulk orders** (orders sent as electronic files): hundreds of store orders in one file, each with dozens of lines. Before year 3, those orders used the same queue and workers as everyone else's. So a small buyer's single order could wait 20 minutes behind Trisha's batch.
+Not every noisy neighbour (someone who takes too much of a shared thing) is a dependency. On Monday mornings, Trisha's buying team sends **EDI bulk orders** (orders sent as electronic files): hundreds of store orders in one file, each with dozens of lines.
+
+Before year 3, those orders used the same queue and workers as everyone else's. So a small buyer's single order could wait 20 minutes behind Trisha's batch.
 
 Two bulkheads fix this, at two levels:
 
@@ -1033,7 +1063,9 @@ Two bulkheads fix this, at two levels:
 | **Strongest option** | Separate hosted services with separate limits | Separate deployments that scale on their own |
 | **Per customer** | Limiters split by customer | Limiters split by customer, own queues for large customers, stamps |
 
-In the year-1 monolith, the only real bulkhead was a semaphore (a counter of free slots) around each remote client. In year 3, NexusCommerce can move order history into its own container app. It then has its own replicas, threads and connection pools. That is the strongest compartment short of a separate stamp. So order history kept working during the next ShipWise slowdown.
+In the year-1 monolith, the only real bulkhead was a semaphore (a counter of free slots) around each remote client. In year 3, NexusCommerce can move order history into its own container app. It then has its own replicas, threads and connection pools.
+
+That is the strongest compartment short of a separate stamp. So order history kept working during the next ShipWise slowdown.
 
 ### Azure and C# implementation
 

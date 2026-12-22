@@ -69,7 +69,9 @@ This section tells what you found in your first week: a high bill, a subnet with
 
 You join HorizonCloud at the start of its second month. Your badge works, but your laptop does not. Jeevan Pawaskar, the FinOps analyst (he looks after cloud costs), is already at your desk. He has the first full month's Azure bill.
 
-It is £6,100. About £2,400 of that is one GPU virtual machine (a computer with a graphics processor). Manasi Gore, the data and AI lead, borrowed it for a Horizon Insights demo three weeks ago. It has been running ever since, doing nothing. Every number in this story is illustrative (an example), but the pattern is real.
+It is £6,100. About £2,400 of that is one GPU virtual machine (a computer with a graphics processor). Manasi Gore, the data and AI lead, borrowed it for a Horizon Insights demo three weeks ago.
+
+It has been running ever since, doing nothing. Every number in this story is illustrative (an example), but the pattern is real.
 
 ```mermaid
 pie showData
@@ -207,7 +209,9 @@ HorizonCloud's numbers, all illustrative:
 
 ### Why a service catalogue
 
-Azure has hundreds of services, and many of them do similar jobs. There are four ways to balance load, at least five ways to run a container, three message brokers and several places to store a vector. Each choice has tiers. The tiers differ in things that matter in production: zone redundancy, private networking, SLAs (promised uptime) and scale limits.
+Azure has hundreds of services, and many of them do similar jobs. There are four ways to balance load, at least five ways to run a container, three message brokers and several places to store a vector.
+
+Each choice has tiers. The tiers differ in things that matter in production: zone redundancy, private networking, SLAs (promised uptime) and scale limits.
 
 At HorizonCloud, that freedom caused what you would expect. There are seven prototypes in seven different places. Each one handles secrets, networking and logs in its own way. The fix is a **catalogue that makes recommendations**. For each service, it says:
 
@@ -1037,7 +1041,9 @@ These are the main words of the track, explained simply.
 
 This section says what the track won't claim. No single service is right for everything.
 
-This track will not say that one service is right for everything. HorizonCloud runs App Service *and* Container Apps, SQL *and* Cosmos DB, Service Bus *and* Event Hubs. Each one is the best for a different job. You do not need to know every service. You need to know which question decides between two of them.
+This track will not say that one service is right for everything. HorizonCloud runs App Service *and* Container Apps, SQL *and* Cosmos DB, Service Bus *and* Event Hubs. Each one is the best for a different job.
+
+You do not need to know every service. You need to know which question decides between two of them.
 
 HorizonCloud also does not get everything right after week 1:
 

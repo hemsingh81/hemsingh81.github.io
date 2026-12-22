@@ -57,17 +57,31 @@ These facts changed recently, and interviewers now expect you to know them:
 
 This story shows a team that couldn't tell which service was slow. It explains why you need good data before an incident.
 
-Thursday, 21:40, in the Manchester office. The load test (a test with a lot of fake traffic) graph on the big screen shows checkout at 6.1 seconds and still rising. Kaustubh has eleven people on a call. "Which service is slow?" he asks. Four people answer, and they name four different services. Nobody is exactly wrong. Each one is reading a different log in a different portal page, and no log mentions the others.
+Thursday, 21:40, in the Manchester office. The load test (a test with a lot of fake traffic) graph on the big screen shows checkout at 6.1 seconds and still rising. Kaustubh has eleven people on a call.
+
+"Which service is slow?" he asks. Four people answer, and they name four different services. Nobody is exactly wrong.
+
+Each one is reading a different log in a different portal page, and no log mentions the others.
 
 It is month 9 at HorizonCloud. Horizon Shop takes real money in the UK and the EU. Horizon Learn streams video courses. Horizon Insights has just released its first AI assistant. Then three things happen in two weeks.
 
-**The Black Friday practice.** Kaustubh Dhavale, the CTO, runs a load test on Horizon Shop. Checkout latency (waiting time) rises from about 400 ms to 6 seconds, and nobody can say why. The API on Azure Container Apps writes many logs, but the logs have no trace IDs (an ID that links one request's records). The payment call, the stock call and the Service Bus step each have their own logs, and nobody can join them. After four hours the team finds the cause by guessing: a limit on the number of open database connections in the stock service.
+**The Black Friday practice.** Kaustubh Dhavale, the CTO, runs a load test on Horizon Shop. Checkout latency (waiting time) rises from about 400 ms to 6 seconds, and nobody can say why. The API on Azure Container Apps writes many logs, but the logs have no trace IDs (an ID that links one request's records).
 
-**The log bill.** Two weeks later, Jeevan Pawaskar, the FinOps analyst, points to the monitoring line on the bill. The monthly log cost (illustrative) has risen from about £900 to about £7,400. The cause is well-meant work. In month 3, Mangesh Ingle turned on **every diagnostic setting on every resource**. He sent everything to one workspace on the Analytics plan, and turned on detailed container logs "so we never miss anything". There were no standards yet. Mangesh did exactly what the portal suggested, and the platform allowed it.
+The payment call, the stock call and the Service Bus step each have their own logs, and nobody can join them. After four hours the team finds the cause by guessing: a limit on the number of open database connections in the stock service.
 
-**The Friday release.** On the Friday before Black Friday, a release changes the Horizon Shop basket service. A bug in the new discount code breaks checkout for 7% of users. Rolling back (returning to the old version) takes 40 minutes, because the only way to turn off the code is to deploy again. The deploy pipeline signs in with a **service principal secret** (a password for an app identity), stored in three places. One copy had expired, so the first rollback attempt failed.
+**The log bill.** Two weeks later, Jeevan Pawaskar, the FinOps analyst, points to the monitoring line on the bill. The monthly log cost (illustrative) has risen from about £900 to about £7,400. The cause is well-meant work.
 
-Pushpa Hardikar, the CEO, asks you one question: "Can we see what's happening, change it safely and ship it safely, before the real Black Friday?" Rasika Patwardhan, the cloud platform lead, gives you two weeks and one rule. **Every service in this chapter goes in through the landing zone standards, with private networking, managed identity and a cost guard** (a limit that stops surprise costs).
+In month 3, Mangesh Ingle turned on **every diagnostic setting on every resource**. He sent everything to one workspace on the Analytics plan, and turned on detailed container logs "so we never miss anything". There were no standards yet.
+
+Mangesh did exactly what the portal suggested, and the platform allowed it.
+
+**The Friday release.** On the Friday before Black Friday, a release changes the Horizon Shop basket service. A bug in the new discount code breaks checkout for 7% of users. Rolling back (returning to the old version) takes 40 minutes, because the only way to turn off the code is to deploy again.
+
+The deploy pipeline signs in with a **service principal secret** (a password for an app identity), stored in three places. One copy had expired, so the first rollback attempt failed.
+
+Pushpa Hardikar, the CEO, asks you one question: "Can we see what's happening, change it safely and ship it safely, before the real Black Friday?" Rasika Patwardhan, the cloud platform lead, gives you two weeks and one rule.
+
+**Every service in this chapter goes in through the landing zone standards, with private networking, managed identity and a cost guard** (a limit that stops surprise costs).
 
 This is the design you agree on:
 
@@ -169,7 +183,11 @@ How it compares with related services:
 | Security analysis | Microsoft Sentinel on the workspace | Sentinel *uses* Log Analytics. It does not replace it. |
 | Sending a stream of events to other tools | Event Hubs via diagnostic settings | Log Analytics stores data. It does not pass it on like a message broker. |
 
-One newer related tool is worth knowing by name. The **Azure SRE Agent** went GA in March 2026. It is an AI helper that investigates alerts and resources for you. It reads the same Azure Monitor and Log Analytics data that your engineers search. You pay for it in **Azure Agent Units**, and a 30-day trial was added in August 2026. Some Learn FAQ pages still call it a preview, but that text is out of date. It does not replace a good workspace design. An AI that searches badly planned tables is still searching badly planned tables.
+One newer related tool is worth knowing by name. The **Azure SRE Agent** went GA in March 2026. It is an AI helper that investigates alerts and resources for you.
+
+It reads the same Azure Monitor and Log Analytics data that your engineers search. You pay for it in **Azure Agent Units**, and a 30-day trial was added in August 2026. Some Learn FAQ pages still call it a preview, but that text is out of date.
+
+It does not replace a good workspace design. An AI that searches badly planned tables is still searching badly planned tables.
 
 > **Interview tip:** Someone says "we'll send everything to Log Analytics". Ask two questions: "Which plan is each table on?" and "Where is the DCR transformation that drops what we don't need?" The answers predict the bill better than any price calculator.
 
@@ -261,7 +279,9 @@ Jeevan runs the `Usage` query from the "Try this yourself" box below on producti
 | `AppRequests` | 3 | Yes | Daily | Stays on Analytics | 3 |
 | Entra audit and sign-in tables | 1 | Yes, two alerts | Monthly | Stays on Analytics. Tables with alerts never move to Auxiliary / Lake. | 1 |
 
-Daily data falls from about 71 GB to about 15, and only 6 of those 15 are on the Analytics plan. That is how the illustrative bill fell from about £7,400 to about £1,600. One decision needed a second look: the audit tables. By volume they fit Auxiliary / Lake perfectly. But Sanika has alerts on two of them, so they stay where alerts work.
+Daily data falls from about 71 GB to about 15, and only 6 of those 15 are on the Analytics plan. That is how the illustrative bill fell from about £7,400 to about £1,600. One decision needed a second look: the audit tables.
+
+By volume they fit Auxiliary / Lake perfectly. But Sanika has alerts on two of them, so they stay where alerts work.
 
 #### Configure it
 
@@ -353,7 +373,11 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
 - `AzureDiagnostics` held "all categories" from every SQL database, including query details that nobody read.
 - `AppServiceHTTPLogs` from an old staging app held every health check request.
 
-Rasika's fix took one afternoon. A DCR on container logs drops `Debug` and health checks. Container logs moved to Basic. SQL log categories were reduced to errors, timeouts and blocks. A Policy applies these choices to every new resource. The illustrative bill fell to about £1,600. Nobody blamed Mangesh. The standard did not exist when he made the choice, and now it does.
+Rasika's fix took one afternoon. A DCR on container logs drops `Debug` and health checks. Container logs moved to Basic.
+
+SQL log categories were reduced to errors, timeouts and blocks. A Policy applies these choices to every new resource. The illustrative bill fell to about £1,600.
+
+Nobody blamed Mangesh. The standard did not exist when he made the choice, and now it does.
 
 > **Interview check:** A team moves its noisiest table to the Auxiliary / Lake plan to save money. A week later, nobody notices an outage. What happened? **Answer:** Tables on Auxiliary / Lake do not support alerts, so the log alert on that table stopped working without any warning. Keep tables with alerts on Analytics, or change the alert to a metric alert.
 
@@ -385,7 +409,11 @@ Rasika's fix took one afternoon. A DCR on container logs drops `Debug` and healt
 
 It joins them with one shared **operation ID**, so you can follow one user's checkout through six services. From this data it gives you the application map, transaction search, failure and performance views, availability tests and live metrics.
 
-**An everyday comparison:** a parcel tracking system. Every parcel (a request) gets a tracking number (the trace ID). Every depot (a service) scans it in and out (spans, the timed steps of a trace). A customer says "my parcel is late". You do not phone every depot. You type the tracking number and see the whole journey, with the slow depot in red. In the Black Friday practice, HorizonCloud hunted for four hours because it was like a parcel company with no tracking numbers.
+**An everyday comparison:** a parcel tracking system. Every parcel (a request) gets a tracking number (the trace ID). Every depot (a service) scans it in and out (spans, the timed steps of a trace).
+
+A customer says "my parcel is late". You do not phone every depot. You type the tracking number and see the whole journey, with the slow depot in red.
+
+In the Black Friday practice, HorizonCloud hunted for four hours because it was like a parcel company with no tracking numbers.
 
 The comparison is not perfect. A courier scans every parcel. Application Insights usually **samples** (keeps only some journeys, each one whole or not at all). So "No trace found" can mean "not sampled", not "it never happened".
 
@@ -509,7 +537,9 @@ The team runs the practice again a week later, with monitoring in all three serv
 | SQL dependency | stock-api | 40 ms | The database is fast. So the 5.8 s before this call is the clue. |
 | Service Bus send | basket-api | 15 ms | The message step is not the problem |
 
-The gap before the SQL call is the connection pool (a set of reusable database connections). Requests wait in line for a connection, because the stock service allows too few. In month 9 it took four hours of guessing. Now it takes about ten minutes of reading. The fix is a bigger pool and a shorter command timeout. You still need a load test to prove it works.
+The gap before the SQL call is the connection pool (a set of reusable database connections). Requests wait in line for a connection, because the stock service allows too few. In month 9 it took four hours of guessing.
+
+Now it takes about ten minutes of reading. The fix is a bigger pool and a shorter command timeout. You still need a load test to prove it works.
 
 #### Configure it
 
@@ -580,7 +610,9 @@ configure_azure_monitor(credential=ManagedIdentityCredential())
 
 **War story.** After the practice, Mangesh added monitoring to basket-api, stock-api and order-worker in one afternoon. The application map still showed three separate parts with no links.
 
-The cause was the message step. order-worker started a new trace for every Service Bus message. The team's own helper library lost the `Diagnostic-Id` property when it rebuilt messages. When the library passed the property through, the map joined up. The next load test pointed straight at the stock service's connection pool. The lesson: tracing breaks at the joins you built yourself, not at the ones Azure built.
+The cause was the message step. order-worker started a new trace for every Service Bus message. The team's own helper library lost the `Diagnostic-Id` property when it rebuilt messages. When the library passed the property through, the map joined up.
+
+The next load test pointed straight at the stock service's connection pool. The lesson: tracing breaks at the joins you built yourself, not at the ones Azure built.
 
 > **Interview check:** A team uses the classic .NET Application Insights SDK 2.x. They ask if they must rewrite all their `TelemetryClient` calls. What do you tell them? **Answer:** No. Upgrade to SDK 3.x, which uses OpenTelemetry and keeps `TelemetryClient`. Do not add a distro next to it.
 
@@ -610,7 +642,11 @@ The cause was the message step. order-worker started a new trace for every Servi
 
 Since March 2026 you can choose **Grafana 12** for a new instance, or upgrade an old one.
 
-**An everyday comparison:** a shared operations room with one wall of screens. Before, each team had its own dashboards. The platform team used Azure Monitor workbooks. The Shop API team ran its own Grafana on a VM. Horizon Insights used a notebook. In the Black Friday practice, they compared screenshots on a call. Managed Grafana is the shared wall. Every screen reads from the real data sources, and everyone sees the same numbers.
+**An everyday comparison:** a shared operations room with one wall of screens. Before, each team had its own dashboards. The platform team used Azure Monitor workbooks.
+
+The Shop API team ran its own Grafana on a VM. Horizon Insights used a notebook. In the Black Friday practice, they compared screenshots on a call.
+
+Managed Grafana is the shared wall. Every screen reads from the real data sources, and everyone sees the same numbers.
 
 The comparison is not perfect. The screens store nothing. Every panel is a live query against Log Analytics or an Azure Monitor workspace. So a wall of busy screens sends many queries, which can cost money.
 
@@ -781,9 +817,13 @@ Moving to Managed Grafana with a managed identity removed the secret completely.
 
 Running Prometheus yourself at large scale is hard. Storage fills up. High availability needs extra tools. Keeping data for a long time needs another system.
 
-**Azure Monitor managed service for Prometheus** keeps the Prometheus model, but you do not run it. A managed collector in your cluster scrapes (reads) the targets. The samples go into an **Azure Monitor workspace**. This is a store built for Prometheus metrics that keeps data for **18 months**. You pay for **data sent in and queries**. It went GA on 2023-05-23.
+**Azure Monitor managed service for Prometheus** keeps the Prometheus model, but you do not run it. A managed collector in your cluster scrapes (reads) the targets. The samples go into an **Azure Monitor workspace**.
 
-**An everyday comparison:** running Prometheus yourself is like keeping weather records in notebooks on a shelf. It works until the shelf is full, a fire destroys the books, or you want to compare this December with last December. The managed service is a national weather archive. You take readings the same way. The archive keeps them safe for longer, and answers questions in the same language.
+This is a store built for Prometheus metrics that keeps data for **18 months**. You pay for **data sent in and queries**. It went GA on 2023-05-23.
+
+**An everyday comparison:** running Prometheus yourself is like keeping weather records in notebooks on a shelf. It works until the shelf is full, a fire destroys the books, or you want to compare this December with last December.
+
+The managed service is a national weather archive. You take readings the same way. The archive keeps them safe for longer, and answers questions in the same language.
 
 The comparison is not perfect. This archive charges for every reading it stores. Adding a new label (a tag on a metric) is like adding new weather stations. You pay for every one, whether anyone looks or not.
 
@@ -975,7 +1015,9 @@ This section covers testing failure on purpose and keeping settings in one place
 
 Then you watch whether your retries, health checks, autoscalers and alerts really do their jobs.
 
-**An everyday comparison:** a fire drill. You do not wait for a real fire to find out that the fire door is stuck and nobody knows where to meet. You pick a quiet Tuesday, tell everyone it is a drill, ring the alarm and time how long it takes to leave. Chaos Studio is the alarm button. Its rule is that the drill stops as soon as anything goes worse than expected.
+**An everyday comparison:** a fire drill. You do not wait for a real fire to find out that the fire door is stuck and nobody knows where to meet. You pick a quiet Tuesday, tell everyone it is a drill, ring the alarm and time how long it takes to leave.
+
+Chaos Studio is the alarm button. Its rule is that the drill stops as soon as anything goes worse than expected.
 
 The comparison is not perfect. A fire drill uses a pretend fire. Chaos Studio starts a real one. A VM you shut down really shuts down, and a Cosmos DB failover really happens. So the stop rule and the identity's RBAC scope (what it may touch) really matter.
 
@@ -1100,7 +1142,9 @@ The hypothesis was right. The finding was the alert. It fired nine minutes after
 
 #### Configure it
 
-HorizonCloud's year-one targets are only what it really runs: the transcoding scale set, Cosmos DB and Key Vault. At the time of writing, Chaos Studio has **no Container Apps target** in its fault list. So on game day, the Shop's Container Apps are tested by restarting copies from a script (see the war story). Check the current fault list before you assume this is still true.
+HorizonCloud's year-one targets are only what it really runs: the transcoding scale set, Cosmos DB and Key Vault. At the time of writing, Chaos Studio has **no Container Apps target** in its fault list. So on game day, the Shop's Container Apps are tested by restarting copies from a script (see the war story).
+
+Check the current fault list before you assume this is still true.
 
 Register the staging scale set as a target, turn on one capability, and give the experiment identity access. This shows the **shape only, so check the current API version and capability names**:
 
@@ -1176,13 +1220,17 @@ resource zoneDown 'Microsoft.Chaos/experiments@2024-01-01' = {
 }
 ```
 
-The hypothesis for this one: losing a third of the servers slows the transcode queue but loses no jobs. That is because work is saved at checkpoints and the scale set refills the other two zones. In year two, when the first cluster arrives, the same pattern extends to AKS through the Chaos Mesh target. Then the experiment itself can stop `stock-api` copies.
+The hypothesis for this one: losing a third of the servers slows the transcode queue but loses no jobs. That is because work is saved at checkpoints and the scale set refills the other two zones.
+
+In year two, when the first cluster arrives, the same pattern extends to AKS through the Chaos Mesh target. Then the experiment itself can stop `stock-api` copies.
 
 #### Field notes
 
 **War story.** HorizonCloud's first game day was in staging. A script restarted one stock-api copy every two minutes for ten minutes, because Chaos Studio had no Container Apps fault for this. The hypothesis was "no visible errors, because there are three copies behind a readiness probe (a check that a copy can take traffic)".
 
-The result was a 4% error rate for the whole ten minutes. The probe only checked that the program was running, not that its database connections were ready. So new copies got traffic before they could handle it. The fix was one line in the probe. Finding it in staging on a Tuesday cost nothing. Finding it on Black Friday would have cost real orders.
+The result was a 4% error rate for the whole ten minutes. The probe only checked that the program was running, not that its database connections were ready. So new copies got traffic before they could handle it.
+
+The fix was one line in the probe. Finding it in staging on a Tuesday cost nothing. Finding it on Black Friday would have cost real orders.
 
 > **Interview check:** What limits the damage a Chaos Studio experiment can do? **Answer:** You must register targets and capabilities yourself. The experiment's managed identity can only fault resources it has RBAC on. Removing that role is the emergency brake.
 
@@ -1206,14 +1254,18 @@ The result was a 4% error rate for the whole ten minutes. The probe only checked
 
 **In plain English:** App Configuration is one central list of settings and on/off switches that all your services read. Change a value there, and the apps see it within seconds, without a new deploy.
 
-**Azure App Configuration** is a managed store for **application settings and feature flags**. Without it, settings are built into each container image or spread over many app settings pages. With it, every service reads from one place. It filters by **key prefix** (the start of the name) and **label** (HorizonCloud uses labels for environments: `dev`, `stg`, `prod`). It adds four things that plain app settings do not have:
+**Azure App Configuration** is a managed store for **application settings and feature flags**. Without it, settings are built into each container image or spread over many app settings pages. With it, every service reads from one place.
+
+It filters by **key prefix** (the start of the name) and **label** (HorizonCloud uses labels for environments: `dev`, `stg`, `prod`). It adds four things that plain app settings do not have:
 
 - **Feature flags.** They have filters for a percentage rollout, time windows and chosen users or groups. Apps read them with the Microsoft Feature Management libraries.
 - **Key Vault references.** A setting can hold a *pointer* to a Key Vault secret, not the secret itself. The app follows the pointer with **its own identity**. App Configuration never sees the secret value.
 - **Dynamic refresh.** Apps can pick up changes without a restart. They either check one "sentinel key" (a signal value) regularly, or react to change events through Event Grid.
 - **Snapshots.** These freeze a chosen set of settings as a named version that cannot change. You can release it and roll back to it.
 
-**An everyday comparison:** a building's central control panel. Before, each room (service) had its own heating control, light switches and door codes on a sticky note (settings built into the image). App Configuration is the panel in the building office. It is one place to change the temperature, with a main switch for each floor (feature flags). Next to it is a locked key cabinet (Key Vault) that the panel can point to but never opens itself.
+**An everyday comparison:** a building's central control panel. Before, each room (service) had its own heating control, light switches and door codes on a sticky note (settings built into the image). App Configuration is the panel in the building office.
+
+It is one place to change the temperature, with a main switch for each floor (feature flags). Next to it is a locked key cabinet (Key Vault) that the panel can point to but never opens itself.
 
 The comparison is not perfect. A building panel switches the lights off at once. An app only notices at its next refresh. So "off" really means "off within one refresh interval, one app copy at a time".
 
@@ -1764,7 +1816,9 @@ timeline
 
 Send a player error **counter** as an OpenTelemetry metric through Application Insights. Alert on the rate with an Azure Monitor metric alert. Metrics can alert, and they are cheap. (In year two, when managed Prometheus runs, a Prometheus rule group does the same job, with 18 months of storage built in.)
 
-Send the raw error **log lines** to a Log Analytics table on the **Auxiliary / Lake** plan, with long-term retention for disputes. The alert does not use that table, so it does not matter that the plan cannot alert. Use a DCR to drop debug-level player logs completely. Write down that the error-rate alert is on the metric. Then nobody later "fixes" the plan and breaks the alert.
+Send the raw error **log lines** to a Log Analytics table on the **Auxiliary / Lake** plan, with long-term retention for disputes. The alert does not use that table, so it does not matter that the plan cannot alert.
+
+Use a DCR to drop debug-level player logs completely. Write down that the error-rate alert is on the metric. Then nobody later "fixes" the plan and breaks the alert.
 
 </details>
 

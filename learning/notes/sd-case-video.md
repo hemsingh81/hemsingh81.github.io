@@ -809,7 +809,9 @@ The compression figures are typical claims from public codec tests. Real savings
 
 > **Aha!** Choosing a codec is a **money** decision. You pay for encoding **once per video**. You pay for delivery **once per view**. A video watched 50 million times saves a lot of egress in AV1. A video watched 40 times never pays back the AV1 encode. So PulseStream encodes everything in H.264. Later, in a background queue, it **encodes popular videos again** in better codecs. View counts start this "popular video upgrade" job.
 
-**Per-title encoding** means choosing settings for each video. A person talking to the camera needs far fewer bits than fireworks over a stadium. So do not use one fixed ladder. Study how complex each video is, and pick bitrates for each title (or each scene). Netflix's engineering blog made this idea popular. It saves bandwidth at the same visible quality. The cost is an extra analysis step.
+**Per-title encoding** means choosing settings for each video. A person talking to the camera needs far fewer bits than fireworks over a stadium. So do not use one fixed ladder.
+
+Study how complex each video is, and pick bitrates for each title (or each scene). Netflix's engineering blog made this idea popular. It saves bandwidth at the same visible quality. The cost is an extra analysis step.
 
 **Packaging with CMAF.** In the past, HLS used MPEG-TS segments and DASH used fragmented MP4. So you stored everything **twice**. **CMAF** (Common Media Application Format) is a standard fragmented-MP4 segment that **both** HLS and DASH can use. You store one set of segments and write two small manifests.
 

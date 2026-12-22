@@ -212,7 +212,9 @@ A **stateless** server keeps nothing between requests that a user would miss if 
 
 The state (saved data) does not disappear. It moves to a **shared and durable** place (one that keeps data safely). This can be a cache, a database, blob storage, or a signed token that the client carries.
 
-Think of a hotel front desk. Any receptionist can help any guest, because the **booking book** is shared. If the bookings were only in one receptionist's head, every guest would have to wait for that person. If that person went home sick, every booking would be lost. Stateless servers are the receptionists. The shared store is the booking book.
+Think of a hotel front desk. Any receptionist can help any guest, because the **booking book** is shared. If the bookings were only in one receptionist's head, every guest would have to wait for that person.
+
+If that person went home sick, every booking would be lost. Stateless servers are the receptionists. The shared store is the booking book.
 
 Where the analogy breaks: reading a book on the desk costs nothing. A shared store is one network step away. If it stops, **every** receptionist is stuck at once. You have swapped many small single points of failure for one shared one. So that one must be highly available (almost always running).
 
@@ -1264,7 +1266,9 @@ This example story shows what happens when a timer runs on every copy of your ap
 
 **Lesson:** encryption keys are state too.
 
-**The autoscale that flapped all night.** A team set scale-out at CPU above 50% and scale-in below 45%, both using 1-minute windows. Each new instance pushed CPU below 45%. That removed the instance again, which pushed CPU back above 50%. All night, instances kept starting and stopping. There were warm-up costs, dropped WebSocket connections, and a bill for instances that never served a full minute.
+**The autoscale that flapped all night.** A team set scale-out at CPU above 50% and scale-in below 45%, both using 1-minute windows. Each new instance pushed CPU below 45%. That removed the instance again, which pushed CPU back above 50%.
+
+All night, instances kept starting and stopping. There were warm-up costs, dropped WebSocket connections, and a bill for instances that never served a full minute.
 
 **Fix:** a wide gap between the limits (60% / 30%), a 15-minute window for scale-in, and longer cooldowns.
 

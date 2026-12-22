@@ -460,7 +460,9 @@ query_string: ignore
 4. Fallbacks go sideways (to another Pathway), never down (to the origin or storage).
 5. The game day happens on a regular calendar, not just once.
 
-**1. `dl.chitra.app` behind all three CDNs.** It joins the steering plan like any other delivery path. Access uses signed cookies limited to a path, the same method Chapter 2 used for HLS. CloudFront's documents suggest signed cookies when you want to give access to many files under one path without changing URLs. The cache key is the path only. Range requests are answered from cached pieces.
+**1. `dl.chitra.app` behind all three CDNs.** It joins the steering plan like any other delivery path. Access uses signed cookies limited to a path, the same method Chapter 2 used for HLS.
+
+CloudFront's documents suggest signed cookies when you want to give access to many files under one path without changing URLs. The cache key is the path only. Range requests are answered from cached pieces.
 
 **2. Storage per workload.** (one storage account for each kind of work)
 
@@ -690,7 +692,9 @@ The costs are real:
 
 *Asked by Damini, who has to explain the timing to the league's board.*
 
-**Reasoning and trade-offs:** The failure you want to find only shows with real traffic. At 3 a.m. on a Tuesday, `chitra-media` runs at about 20% of its target. An extra 31 Gbit/s would cause no throttling at all. The drill would pass, and the forgotten path would wait for a real CDN failure during a match.
+**Reasoning and trade-offs:** The failure you want to find only shows with real traffic. At 3 a.m. on a Tuesday, `chitra-media` runs at about 20% of its target. An extra 31 Gbit/s would cause no throttling at all.
+
+The drill would pass, and the forgotten path would wait for a real CDN failure during a match.
 
 Peak traffic also gives the real mix: partner players on news sites, TV apps, VOD and live together, and the afternoon conversion backfill.
 
@@ -732,7 +736,11 @@ Game day 2 · Sunday 19:00 · blast radius 25%
 
 Gokul's phone buzzes. It is a screenshot from Amma: a kabaddi highlight, playing perfectly, with a thumbs-up. He holds it up for the room like a prize cup.
 
-Pavitra is looking at the last line. There is one new row with no owner, three days old: a server name called `preview.chitra.app`, made for the league's new season trailer. Nothing is wrong with it. Yet. She writes on page 214, the last page: *"Systems add doors by themselves. Who checks the new ones every week?"* Then she closes the notebook, and Raghunath gives her a new one. On the first page he has written: *"Why, though? Volume 2."*
+Pavitra is looking at the last line. There is one new row with no owner, three days old: a server name called `preview.chitra.app`, made for the league's new season trailer. Nothing is wrong with it.
+
+Yet. She writes on page 214, the last page: *"Systems add doors by themselves. Who checks the new ones every week?"* Then she closes the notebook, and Raghunath gives her a new one.
+
+On the first page he has written: *"Why, though? Volume 2."*
 
 That night, driving home from the team dinner that the debt jars paid for, Murali's phone buzzes. It is a friend who is on call at **Sangam**, a fast-growing social network for photos and text.
 
@@ -988,7 +996,9 @@ Much less harm. At a 96.4% hit rate, 31 Gbit/s at the edge becomes about 1.1 Gbi
 
 <details><summary>Answer</summary>
 
-To test the system: 5% at peak. The failure only exists with real traffic, and 5% limits the harm. At 3 a.m. the storage account would have had lots of spare room, and the drill would have passed. Use a quiet hour only to test the test tools first: the switch, the cohort choice and the automatic stop.
+To test the system: 5% at peak. The failure only exists with real traffic, and 5% limits the harm. At 3 a.m. the storage account would have had lots of spare room, and the drill would have passed.
+
+Use a quiet hour only to test the test tools first: the switch, the cohort choice and the automatic stop.
 
 </details>
 

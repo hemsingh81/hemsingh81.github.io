@@ -59,7 +59,11 @@ The big danger is that the gateway slowly collects business rules until it becom
 
 This story shows the problem first. A phone on a weak signal has to make many calls before it can show one screen.
 
-It is Monday, 09:30. Rupali puts her phone in the middle of the meeting table, screen up, and starts a stopwatch. The event home screen shows a loading circle. Somebody coughs. Somebody checks their own phone. At eight seconds, the page finally appears. "That," she says, "is what a fan sees at the gate of the Holi Colour Run. Most of them have given up after four seconds."
+It is Monday, 09:30. Rupali puts her phone in the middle of the meeting table, screen up, and starts a stopwatch. The event home screen shows a loading circle.
+
+Somebody coughs. Somebody checks their own phone. At eight seconds, the page finally appears.
+
+"That," she says, "is what a fan sees at the gate of the Holi Colour Run. Most of them have given up after four seconds."
 
 It is **month 16**. The event page is fast now, thanks to [Chapter 5](#arch-cqrs). But three different kinds of client now need different things from MelaPass.
 
@@ -72,7 +76,11 @@ It is **month 16**. The event page is fast now, thanks to [Chapter 5](#arch-cqrs
 
 "The web site wants the full event document," Rupali says. "My phone wants a title, a time, four numbers and a button. I am downloading a whole book to read one postcard."
 
-**The scanners almost stopped a sale.** At the Holi Colour Run gate opening the week before, one venue's handheld ticket scanners got a software update with a retry bug. Every failed scan was retried at once, again and again, without end. The scanners called `booking-api` directly, with an API key that had been in a config file since month 4. For twenty minutes they sent about **1,200 requests a second**. `booking-api` became slow for everyone, and an evening ticket sale for another event had trouble. **Rajendra Vaidya**, on call, had no way to slow down only that one venue. He could only block all scanners or none.
+**The scanners almost stopped a sale.** At the Holi Colour Run gate opening the week before, one venue's handheld ticket scanners got a software update with a retry bug. Every failed scan was retried at once, again and again, without end.
+
+The scanners called `booking-api` directly, with an API key that had been in a config file since month 4. For twenty minutes they sent about **1,200 requests a second**. `booking-api` became slow for everyone, and an evening ticket sale for another event had trouble.
+
+**Rajendra Vaidya**, on call, had no way to slow down only that one venue. He could only block all scanners or none.
 
 **Every service is its own front door.** You write the public addresses on the whiteboard.
 
@@ -166,7 +174,9 @@ An **API gateway** is that gate for your APIs. It is one address that every clie
 - answers some common questions from a cache (saved copy);
 - keeps old versions of the API working while the services behind it change.
 
-Where the analogy does not fit: a steward checks your wristband once, and then you walk freely. A gateway checks **every** request, thousands a second. So each check must be cheap. That is why API Management checks a token's digital signature using signing keys it has already downloaded. It does not ask Entra ID about each call.
+Where the analogy does not fit: a steward checks your wristband once, and then you walk freely. A gateway checks **every** request, thousands a second. So each check must be cheap.
+
+That is why API Management checks a token's digital signature using signing keys it has already downloaded. It does not ask Entra ID about each call.
 
 | At the festival gate | In MelaPass |
 |---|---|
@@ -292,7 +302,9 @@ The three kinds of client prove who they are in different ways. The gateway hand
 | Web site | A secure session cookie. The tokens stay inside `web-bff`. | Nothing about identity. It passes the cookie on and applies a limit by IP address. | `web-bff` checks the cookie and keeps the tokens |
 | Venue scanner | A subscription key for its venue, plus a client certificate (a digital ID file) on the scanner. Check the current docs for client certificate support in your tier. | The key, the certificate and the venue's quota | `booking-api` checks the ticket belongs to that venue's event |
 
-The phone and the web site differ because a browser is a risky place to keep tokens. RFC 10017, published in August 2026, is the current best advice for browser apps. Its first choice is a BFF that keeps tokens on the server. So the web site gets a cookie, and `web-bff` does the token work. You will see this again in the BFF section.
+The phone and the web site differ because a browser is a risky place to keep tokens. RFC 10017, published in August 2026, is the current best advice for browser apps. Its first choice is a BFF that keeps tokens on the server.
+
+So the web site gets a cookie, and `web-bff` does the token work. You will see this again in the BFF section.
 
 > **Watch out!** Auth offload means the gateway **authenticates** the caller (who are you?). It does not mean services can skip **authorisation** (what are you allowed to do?). `booking-api` must still check that fan 1001 cannot get fan 1002's tickets. The gateway checks the wristband. The food stall still checks that you ordered the food you are collecting.
 
@@ -311,9 +323,13 @@ The phone and the web site differ because a browser is a risky place to keep tok
 - The other eleven venues, and every fan, continue as normal.
 - Rajendra gets an alert naming the venue, and Milind calls the venue's IT team.
 
-**A backend is slow.** If `mobile-bff` takes too long, API Management stops waiting after a set time (timeout). It returns an error quickly, instead of keeping thousands of connections open. API Management backends can also have a circuit breaker rule. It stops traffic to a failing backend for a short time (check the current docs for the options in your tier). [Chapter 7](#arch-resilience) explains timeouts and circuit breakers properly.
+**A backend is slow.** If `mobile-bff` takes too long, API Management stops waiting after a set time (timeout). It returns an error quickly, instead of keeping thousands of connections open. API Management backends can also have a circuit breaker rule.
 
-**The gateway itself has trouble.** This is the real risk of one front door: if API Management is down, everything is down. MelaPass runs it with more than one **unit** (one slice of gateway capacity), so one failing unit does not stop traffic. Front Door health probes (regular test calls) report trouble at once. In year two, the second deployment stamp (a full second copy of the system) in West Europe brings a second gateway. [Chapter 9](#arch-change-scale-patterns) covers this.
+It stops traffic to a failing backend for a short time (check the current docs for the options in your tier). [Chapter 7](#arch-resilience) explains timeouts and circuit breakers properly.
+
+**The gateway itself has trouble.** This is the real risk of one front door: if API Management is down, everything is down. MelaPass runs it with more than one **unit** (one slice of gateway capacity), so one failing unit does not stop traffic.
+
+Front Door health probes (regular test calls) report trouble at once. In year two, the second deployment stamp (a full second copy of the system) in West Europe brings a second gateway. [Chapter 9](#arch-change-scale-patterns) covers this.
 
 **A token is expired or fake.** API Management rejects it with **401 Unauthorized** at the door. The request never reaches a service, never uses a database connection and never appears in a service log.
 
@@ -340,7 +356,11 @@ The limit changes "one caller behaving badly" into "one caller waiting". Everybo
 
 <details><summary>Answer</summary>
 
-There are about 30 scans a second against a limit of 20. So a third of scans get 429. Scanners retry, the retries also count, and the queue at the gate grows. The limit is right for the venues it was designed for, and wrong for this one. Set each venue's limit from its number of scanners and scan rate, with extra room. For example, use separate products or subscriptions for small and large venues. Also count calls per scanner certificate, so one faulty scanner cannot use up the whole venue's allowance.
+There are about 30 scans a second against a limit of 20. So a third of scans get 429. Scanners retry, the retries also count, and the queue at the gate grows.
+
+The limit is right for the venues it was designed for, and wrong for this one. Set each venue's limit from its number of scanners and scan rate, with extra room. For example, use separate products or subscriptions for small and large venues.
+
+Also count calls per scanner certificate, so one faulty scanner cannot use up the whole venue's allowance.
 
 </details>
 
@@ -658,7 +678,9 @@ Where the analogy does not fit: an assistant can wait all morning for finance. A
 | "Finance figures to follow" | A **partial response** when one service is slow |
 | An outside supplier with their own contract with the company | The **venue scanners**, which use a partner API product, not a BFF |
 
-The last row is important. A BFF is for **your own** front ends (the screens you design and release). You change the BFF whenever the app changes, often in the same pull request (code change sent for review). An outside party, like a venue's scanner software, needs the opposite. It needs a stable, written contract that does not change every time your app does. The "Venue Partners" product in API Management gives them that.
+The last row is important. A BFF is for **your own** front ends (the screens you design and release). You change the BFF whenever the app changes, often in the same pull request (code change sent for review).
+
+An outside party, like a venue's scanner software, needs the opposite. It needs a stable, written contract that does not change every time your app does. The "Venue Partners" product in API Management gives them that.
 
 > **In plain English:** a BFF is like a waiter who knows your table. You order once, and the waiter brings everything from different kitchens on one tray, served the way you like it.
 
@@ -741,7 +763,9 @@ The surprise is the second row. On a weak signal, the **payload** (amount of dat
 
 The web site does the same thing through `web-bff`, but with a different shape. The web page shows a seat map, the full description, the line-up and related events. So `web-bff` returns more data and calls more services.
 
-`web-bff` also does one job that `mobile-bff` does not: it handles **sign-in for the browser**. The browser gets only a secure, HTTP-only session cookie (one that page scripts cannot read). `web-bff` keeps the tokens on the server and adds them when it calls services. This is the BFF method that RFC 10017 ranks first for browser apps. A token that never reaches the browser cannot be stolen by a bad script on the page.
+`web-bff` also does one job that `mobile-bff` does not: it handles **sign-in for the browser**. The browser gets only a secure, HTTP-only session cookie (one that page scripts cannot read). `web-bff` keeps the tokens on the server and adds them when it calls services.
+
+This is the BFF method that RFC 10017 ranks first for browser apps. A token that never reaches the browser cannot be stolen by a bad script on the page.
 
 #### Browser sign-in through `web-bff`, step by step
 
@@ -770,14 +794,18 @@ sequenceDiagram
   W-->>BR: Two tickets
 ```
 
-The browser only ever holds a session ID, in a cookie that its scripts cannot read. The tokens live in Redis, and `web-bff` adds them to each service call. A bad script on the page can still make requests while the fan is on the page. But it cannot steal a token and use it somewhere else.
+The browser only ever holds a session ID, in a cookie that its scripts cannot read. The tokens live in Redis, and `web-bff` adds them to each service call. A bad script on the page can still make requests while the fan is on the page.
+
+But it cannot steal a token and use it somewhere else.
 
 **Edge cases and exceptions:**
 
 - **Cookies are sent automatically.** A browser sends the cookie with every request to `web-bff`, including requests started by another web site. Use `SameSite` cookies and anti-forgery checks (checks against fake requests) on anything that changes data, such as "hold this seat".
 - **Refresh in one place.** When an access token expires, `web-bff` uses the refresh token (which gets a new access token) and updates the session. Two replicas (running copies) refreshing the same session at once can clash. So make the refresh safe to repeat.
 
-And the venue scanners? They do not get a BFF. Each scanner calls the **Venue Partners** product: `POST /partners/v1/scans`, with the ticket code and its venue key. API Management checks the key and the venue's limits. Then it sends the request straight to `booking-api`, which marks the ticket as used. The contract is small and stable, and it is written down in the developer portal.
+And the venue scanners? They do not get a BFF. Each scanner calls the **Venue Partners** product: `POST /partners/v1/scans`, with the ticket code and its venue key.
+
+API Management checks the key and the venue's limits. Then it sends the request straight to `booking-api`, which marks the ticket as used. The contract is small and stable, and it is written down in the developer portal.
 
 ```text
   Web browser      Phone app       Venue scanner
@@ -808,7 +836,9 @@ This is the whole edge in one picture.
 
 #### When a BFF call goes wrong
 
-**One service is slow.** This is the usual risk of combining calls. The response is only as fast as the slowest call, and only as reliable as the least reliable one. `mobile-bff` treats the event details and availability as **required**, and the fan's tickets as **optional**. If the tickets call does not answer within its short time limit, the BFF sends a partial response.
+**One service is slow.** This is the usual risk of combining calls. The response is only as fast as the slowest call, and only as reliable as the least reliable one. `mobile-bff` treats the event details and availability as **required**, and the fan's tickets as **optional**.
+
+If the tickets call does not answer within its short time limit, the BFF sends a partial response.
 
 ```mermaid
 sequenceDiagram
@@ -841,7 +871,9 @@ The fan sees the event immediately and the tickets shortly after, instead of a l
 
 **A required call fails.** If `catalogue-api` or the availability call fails, there is nothing useful to show. So `mobile-bff` returns an error quickly, and the app shows a friendly "try again" message. A BFF should never keep waiting without a limit. [Chapter 7](#arch-resilience) adds timeouts, retries and circuit breakers to these calls.
 
-**The BFF itself has too much load.** During a drop, every phone's home screen calls `mobile-bff`. It runs on Container Apps with an HTTP scale rule, so it adds replicas as requests increase. It holds no data, so it grows easily. This is also a reason to keep the BFF small: no database, no heavy work, just calls and shaping.
+**The BFF itself has too much load.** During a drop, every phone's home screen calls `mobile-bff`. It runs on Container Apps with an HTTP scale rule, so it adds replicas as requests increase. It holds no data, so it grows easily.
+
+This is also a reason to keep the BFF small: no database, no heavy work, just calls and shaping.
 
 > **Boundary check:** a partial response works only when the screen was designed for it. `ticketsPending` is an agreement between `mobile-bff` and the app. An old app version that does not know this flag shows "You have no tickets", which is worse than a loading circle. Add flags only together with an app release that understands them.
 
@@ -855,7 +887,9 @@ The fan sees the event immediately and the tickets shortly after, instead of a l
 
 <details><summary>Answer</summary>
 
-Treat it as **optional**, like the tickets: a short time limit, no retries, and a `friendsPending` flag (or just leave the panel out). Never let a social extra delay the event page. Older apps are fine as long as the panel is an **added** field, because they ignore what they do not know. Renaming or removing an existing field is what would break them.
+Treat it as **optional**, like the tickets: a short time limit, no retries, and a `friendsPending` flag (or just leave the panel out). Never let a social extra delay the event page. Older apps are fine as long as the panel is an **added** field, because they ignore what they do not know.
+
+Renaming or removing an existing field is what would break them.
 
 </details>
 
@@ -971,9 +1005,13 @@ What each part does:
 
 **The feature:** the event home screen in the phone app, and the matching page on the web site.
 
-**The problem.** On a weak festival signal, Rupali's event home screen made six calls, downloaded about 180 KB and took 8 seconds. The web site wanted more data on the same screen. So every change to the shared services for one client could break the other. Two weeks earlier, the web team had renamed a field for the web site and crashed older phones.
+**The problem.** On a weak festival signal, Rupali's event home screen made six calls, downloaded about 180 KB and took 8 seconds. The web site wanted more data on the same screen. So every change to the shared services for one client could break the other.
 
-**The choice.** Rupali built `mobile-bff` herself, with Ganesh working beside her on the first endpoint. Sudhir set one ownership rule: **the team that builds the app owns its BFF**. Rupali's mobile team owns `mobile-bff`, and the web team owns `web-bff`. A screen change and its BFF change are released together, often in the same pull request. So nobody waits for another team.
+Two weeks earlier, the web team had renamed a field for the web site and crashed older phones.
+
+**The choice.** Rupali built `mobile-bff` herself, with Ganesh working beside her on the first endpoint. Sudhir set one ownership rule: **the team that builds the app owns its BFF**. Rupali's mobile team owns `mobile-bff`, and the web team owns `web-bff`.
+
+A screen change and its BFF change are released together, often in the same pull request. So nobody waits for another team.
 
 Pournima asked the obvious question. "Why two BFFs? Couldn't we have one, with `?client=mobile` on the URL?"
 
@@ -1091,7 +1129,9 @@ Here is Milind's discount built in the two places it could live (line counts are
 | Undoing it | Release the shared gateway setup again | Turn off the feature flag (an on/off switch) |
 | The receipt and refund | Do not know the discount happened | Use the same price the fan paid |
 
-The last row is the hidden danger. The code that writes receipts and calculates refunds cannot see a discount applied at the gateway. So it uses the full price, unless someone copies the rule there too. Then there are two copies to keep the same. The booking team spent four days and gave one price, used everywhere.
+The last row is the hidden danger. The code that writes receipts and calculates refunds cannot see a discount applied at the gateway. So it uses the full price, unless someone copies the rule there too.
+
+Then there are two copies to keep the same. The booking team spent four days and gave one price, used everywhere.
 
 **How to spot the trap early:**
 
@@ -1133,7 +1173,9 @@ The last row is the hidden danger. The code that writes receipts and calculates 
 
 <details><summary>Answer</summary>
 
-(a) and (c) stay. One is about where traffic came from, the other about where it goes. (b) and (d) go to services. The six-ticket rule needs to know what a ticket is and how many this fan holds, so it belongs in `booking-api`. The head start is a business decision about who may buy when. So it belongs in the booking or waiting-room code, behind a feature flag.
+(a) and (c) stay. One is about where traffic came from, the other about where it goes. (b) and (d) go to services. The six-ticket rule needs to know what a ticket is and how many this fan holds, so it belongs in `booking-api`.
+
+The head start is a business decision about who may buy when. So it belongs in the booking or waiting-room code, behind a feature flag.
 
 </details>
 
@@ -1178,7 +1220,9 @@ Routing, auth offload (checking who is calling), rate limiting, caching and vers
 
 <details><summary>Answer</summary>
 
-Front Door is a global web edge. It blocks attacks, handles TLS near the user, saves files and picks a healthy region. It does not know who the caller is or what plan they are on. API Management understands APIs and callers. It checks tokens and keys, applies limits per fan or per venue, manages versions and products, and gives partners a developer portal. They do different jobs and work well together.
+Front Door is a global web edge. It blocks attacks, handles TLS near the user, saves files and picks a healthy region. It does not know who the caller is or what plan they are on.
+
+API Management understands APIs and callers. It checks tokens and keys, applies limits per fan or per venue, manages versions and products, and gives partners a developer portal. They do different jobs and work well together.
 
 </details>
 
@@ -1194,7 +1238,9 @@ A BFF serves your own front end and changes whenever that app's screens change. 
 
 <details><summary>Answer</summary>
 
-`mobile-bff` treats the event data as required and the fan's tickets as optional. It waits only 300 ms for `booking-api`. Then it returns the event without tickets, with `ticketsPending: true`. The app shows the event at once and fetches the tickets a moment later. So one slow service makes only part of the screen late, not the whole screen.
+`mobile-bff` treats the event data as required and the fan's tickets as optional. It waits only 300 ms for `booking-api`. Then it returns the event without tickets, with `ticketsPending: true`.
+
+The app shows the event at once and fetches the tickets a moment later. So one slow service makes only part of the screen late, not the whole screen.
 
 </details>
 

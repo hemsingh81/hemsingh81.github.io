@@ -55,9 +55,15 @@ This case study designs PulseStream's DMs (direct messages) and creator chats fo
 
 This short story shows the problem from the user's side. A weak network turns one message into three orders.
 
-It is 21:40 on a Tuesday, on a crowded local train leaving Pune. Kunal types "Yes, I'll take it" to a seller and presses send. Just then the train goes through a deep cut in the hills, and the signal drops. The message shows a clock, then a red "!". He taps retry. Twice. The next morning, three identical parcels are at his door. Ira also gets a refund complaint with the subject "Your chat sold me three sneakers".
+It is 21:40 on a Tuesday, on a crowded local train leaving Pune. Kunal types "Yes, I'll take it" to a seller and presses send. Just then the train goes through a deep cut in the hills, and the signal drops.
 
-It is year 5. PulseStream launched DMs as a "small feature" in year 2. Sid Nair built it in one sprint. Messages were HTTP POSTs into SQL, and the app asked for new ones every 3 seconds. It worked for 50,000 people. Now 40 million people use chat every day, and creators want group chats with their fans.
+The message shows a clock, then a red "!". He taps retry. Twice.
+
+The next morning, three identical parcels are at his door. Ira also gets a refund complaint with the subject "Your chat sold me three sneakers".
+
+It is year 5. PulseStream launched DMs as a "small feature" in year 2. Sid Nair built it in one sprint.
+
+Messages were HTTP POSTs into SQL, and the app asked for new ones every 3 seconds. It worked for 50,000 people. Now 40 million people use chat every day, and creators want group chats with their fans.
 
 The last month was difficult:
 
@@ -209,7 +215,9 @@ First the assumptions, then the maths. The method is in [Numbers every engineer 
 
 <details><summary>Answer</summary>
 
-Heartbeats become three times more: 15,000,000 ÷ 10 = **1.5 million a second**. Every phone's radio also wakes three times as often, which drains the battery. Presence does not need this. Node liveness and the grace period (Deep dive 6) already mark a crashed gateway's users offline within 30 seconds. Suggest a shorter grace period instead, which costs nothing.
+Heartbeats become three times more: 15,000,000 ÷ 10 = **1.5 million a second**. Every phone's radio also wakes three times as often, which drains the battery. Presence does not need this.
+
+Node liveness and the grace period (Deep dive 6) already mark a crashed gateway's users offline within 30 seconds. Suggest a shorter grace period instead, which costs nothing.
 
 </details>
 
@@ -651,7 +659,9 @@ This is **at-least-once on the network** and **exactly-once as the user sees it*
 
 <details><summary>Answer</summary>
 
-The retry builds its document ID in the **new** month's partition, where `m_{clientMsgId}` does not exist yet. So the dedup check passes and the message is saved again as seq 184. Dedup must look where the first copy was written. Either check the previous bucket for retries near a new month, or keep a short-lived dedup record with key `{senderId}:{clientMsgId}` that works across buckets.
+The retry builds its document ID in the **new** month's partition, where `m_{clientMsgId}` does not exist yet. So the dedup check passes and the message is saved again as seq 184. Dedup must look where the first copy was written.
+
+Either check the previous bucket for retries near a new month, or keep a short-lived dedup record with key `{senderId}:{clientMsgId}` that works across buckets.
 
 </details>
 
@@ -727,7 +737,9 @@ sequenceDiagram
 
 **Finding gaps during live use:** a device has cursor `186` and receives `seq 190`. So it knows it missed 187–189 (a lost live packet), and it fetches them with `afterSeq=186`. Sequence numbers make missing messages **visible**. That is why losing a live packet is acceptable.
 
-**Worked example: the numbers when the tablet returns.** 40 conversations have missing messages. 39 are small and need one `afterSeq` page each. One busy group has 3,000 new messages. The app gets only the newest 200, and loads older pages as Kunal scrolls. In total about 41 requests and a few hundred KB, instead of 3,000+ messages at once.
+**Worked example: the numbers when the tablet returns.** 40 conversations have missing messages. 39 are small and need one `afterSeq` page each. One busy group has 3,000 new messages. The app gets only the newest 200, and loads older pages as Kunal scrolls.
+
+In total about 41 requests and a few hundred KB, instead of 3,000+ messages at once.
 
 > **Boundary check:** push notifications are **best effort** (not guaranteed). Phone platforms may delay, combine or drop them, and users can turn them off. Never use a push to deliver messages. It is only a signal to open the app and sync.
 
@@ -928,7 +940,9 @@ flowchart LR
 
 > **Real-world note:** large chat companies have written publicly about moving message storage between wide-column databases, as they grew from billions to trillions of messages. The pattern is always the same: **partition by conversation, order by a sequence or time-sortable ID, keep hot data small**.
 
-**Worked example: Kunal scrolls back a year.** The first 90 days come from Cosmos DB, in tens of milliseconds per page. Then the History service gets the archive file for that month from Blob Storage, maybe a few hundred KB compressed. It decompresses it and caches it. The first older page takes clearly longer. The rest of that month is instant.
+**Worked example: Kunal scrolls back a year.** The first 90 days come from Cosmos DB, in tens of milliseconds per page. Then the History service gets the archive file for that month from Blob Storage, maybe a few hundred KB compressed.
+
+It decompresses it and caches it. The first older page takes clearly longer. The rest of that month is instant.
 
 > **Boundary check:** archiving changes **where** data is stored, not who may see it. Deletes, blocks and legal holds (data you must keep by law) must apply to the archive too. That is why the tombstone index exists.
 
@@ -1171,7 +1185,9 @@ timeline
 
 **Follow-up 2: "Why not use a message broker like Kafka between the Message service and the gateways for guaranteed delivery?"**
 
-Because the unreliable step is delivery to a **device**, not to a gateway. A durable broker can make sure a gateway gets the packet. But the gateway's connection to a phone in a tunnel can still drop it. You still need acks from devices and sync with cursors. Once you have them, the broker only adds delay and cost, with no extra guarantee. Brokers do belong in the side work (search indexing, moderation, analytics), where replay and separation help.
+Because the unreliable step is delivery to a **device**, not to a gateway. A durable broker can make sure a gateway gets the packet. But the gateway's connection to a phone in a tunnel can still drop it.
+
+You still need acks from devices and sync with cursors. Once you have them, the broker only adds delay and cost, with no extra guarantee. Brokers do belong in the side work (search indexing, moderation, analytics), where replay and separation help.
 
 **Follow-up 3: "Two people send a message in the same 1:1 chat at the same millisecond. What happens?"**
 
@@ -1184,7 +1200,9 @@ Both clients get their `sent` packets. Both messages are ordered 183 then 184 ev
 
 **Follow-up 4: "How do you show an unread badge across 300 conversations quickly when the app opens?"**
 
-Read the user's `inbox` partition. Each conversation entry has `lastSeq`, and the device's cursor tells how many are unread (`lastSeq` minus `readUpTo`), shown up to "99+". One partition query returns the list, sorted by latest activity. For small conversations, the Message service updates the inbox entry. For large channels, it is calculated only when needed, from the channel's `lastSeq`.
+Read the user's `inbox` partition. Each conversation entry has `lastSeq`, and the device's cursor tells how many are unread (`lastSeq` minus `readUpTo`), shown up to "99+". One partition query returns the list, sorted by latest activity.
+
+For small conversations, the Message service updates the inbox entry. For large channels, it is calculated only when needed, from the channel's `lastSeq`.
 
 **Follow-up 5: "A user deletes a message 'for everyone' after it was delivered. How does that work, including offline devices and E2EE?"**
 
@@ -1195,7 +1213,9 @@ Read the user's `inbox` partition. Each conversation entry has `lastSeq`, and th
 
 **Follow-up 6: "How would you add message reactions without exploding writes in large channels?"**
 
-In 1:1 and small groups, reactions are small events with their own `seq` (so they sync like messages). In creator channels, reactions are **counted together** per message (sharded counters in Redis, saved to Cosmos DB from time to time). Only the counts are pushed to viewers every few seconds. You never send each single reaction to 100,000 viewers.
+In 1:1 and small groups, reactions are small events with their own `seq` (so they sync like messages). In creator channels, reactions are **counted together** per message (sharded counters in Redis, saved to Cosmos DB from time to time).
+
+Only the counts are pushed to viewers every few seconds. You never send each single reaction to 100,000 viewers.
 
 **Follow-up 7: "Kunal is in India and the seller is in Germany. Where is the conversation stored, and what latency does each see?"**
 

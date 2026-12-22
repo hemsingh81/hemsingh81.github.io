@@ -212,7 +212,9 @@ There were two decisions. Both were sensible. Both were made to meet Bhavesh's s
 
 > **War story:** In October 2020, the Tokyo Stock Exchange had a memory error on the No. 1 shared disk device of its trading system. The automatic switch to the No. 2 device also failed. The exchange stopped trading for the whole day. If you have never tested a failover against the kind of failure you really get, you do not know that it works.
 
-Together, the two decisions allowed this: a primary that was **paused**, not dead, could come back and keep acting. Nothing told it that another server had taken over. So two engines could both believe they led the same books. The Raft log would have stopped this. It was running in shadow, one quarter away from real use.
+Together, the two decisions allowed this: a primary that was **paused**, not dead, could come back and keep acting. Nothing told it that another server had taken over. So two engines could both believe they led the same books.
+
+The Raft log would have stopped this. It was running in shadow, one quarter away from real use.
 
 ### Live incident timeline
 
@@ -388,7 +390,9 @@ Every packet missing on B arrived on A. That is exactly why there are two feeds.
 
 ### Red herring 2: clock skew
 
-(Clock skew means server clocks show different times.) Tvara no longer uses `chronyc`. It uses PTP (a very exact clock-sync method) with hardware timestamps. All clocks in DC1 were within 80 ns. More important, nothing in the engine sorts by time. Both engines gave the same `seq` numbers to different inputs. "It's never the clocks," Naveen said, for the fifth chapter in a row. It was not the clocks.
+(Clock skew means server clocks show different times.) Tvara no longer uses `chronyc`. It uses PTP (a very exact clock-sync method) with hardware timestamps. All clocks in DC1 were within 80 ns.
+
+More important, nothing in the engine sorts by time. Both engines gave the same `seq` numbers to different inputs. "It's never the clocks," Naveen said, for the fifth chapter in a row. It was not the clocks.
 
 ### The root cause
 
@@ -472,7 +476,9 @@ stateDiagram-v2
     Leader --> Leader: appends commit only with a majority
 ```
 
-**2. Terms as fencing tokens, everywhere.** Every input, output, market data packet and gateway message carries `term`. Gateways, `tvara-md`, `tvara-bridge` and colocated customers remember the highest term they have seen for each group. They **reject anything lower**. This is the fencing token rule: the server remembers the highest number, and after it has seen 34, it refuses a write with 33.
+**2. Terms as fencing tokens, everywhere.** Every input, output, market data packet and gateway message carries `term`. Gateways, `tvara-md`, `tvara-bridge` and colocated customers remember the highest term they have seen for each group.
+
+They **reject anything lower**. This is the fencing token rule: the server remembers the highest number, and after it has seen 34, it refuses a write with 33.
 
 ```java
 // shared by tvara-gw, tvara-md, tvara-bridge (and published in the TBX client SDK)
@@ -507,7 +513,9 @@ It never had a majority for those inputs. So they were never committed, never ma
 > - **RPO 0 becomes true.** With asynchronous copying, "effectively zero" meant about 156 inputs at risk in G7 at p99 delay. With a majority commit, a confirmed order is on two disks.
 > - **When another choice is better:** asynchronous copying is right when you can accept losing the last few milliseconds of confirmed work. Examples: analytics, caches, or a read-only view of a crypto wallet held elsewhere. For an exchange's confirmed orders, it is not acceptable.
 
-**4. DR, stated honestly.** (DR means disaster recovery.) DC2 in Chennai stays **asynchronous** (RPO up to 20 ms, a figure for this story). A person must switch to it by hand and must also raise the term. Then nothing from DC1's old term can be accepted later. Nirmala made the team write "RPO up to 20 ms for a site loss" in the report to the regulator, in exactly those words.
+**4. DR, stated honestly.** (DR means disaster recovery.) DC2 in Chennai stays **asynchronous** (RPO up to 20 ms, a figure for this story). A person must switch to it by hand and must also raise the term.
+
+Then nothing from DC1's old term can be accepted later. Nirmala made the team write "RPO up to 20 ms for a site loss" in the report to the regulator, in exactly those words.
 
 **5. Market data with sequence numbers and terms.** `tvara-md` sends **TVX-MD** on two multicast groups, A and B.
 
@@ -546,7 +554,11 @@ Multicast works inside the exchange because Tvara controls the network. The publ
 
 The 429 code with `Retry-After` is a common public method. For example, Binance's REST API returns 429 when you break a rate limit, and bans the IP address for a time after repeated breaks.
 
-**7. One book, one place.** Every book is only in DC1. Access points handle the secure connection (TLS), check the user, limit the rate and forward over Tvara's private links. They never match orders. Fairness is by the order of arrival at the sequencer. Tvara publishes the typical access delay for each region on its website, so a trader in Frankfurt knows they are 128 ms away. [Multi-region edge and CDN topologies](#perf-m03/h-multi-region-edge-and-cdn-topologies-q105-q113) covers the access point pattern.
+**7. One book, one place.** Every book is only in DC1. Access points handle the secure connection (TLS), check the user, limit the rate and forward over Tvara's private links.
+
+They never match orders. Fairness is by the order of arrival at the sequencer. Tvara publishes the typical access delay for each region on its website, so a trader in Frankfurt knows they are 128 ms away.
+
+[Multi-region edge and CDN topologies](#perf-m03/h-multi-region-edge-and-cdn-topologies-q105-q113) covers the access point pattern.
 
 **8. Zero-downtime engine upgrade by replay.** Match v5 itself was released this way, one group at a time:
 
@@ -557,7 +569,9 @@ The 429 code with `Retry-After` is a common public method. For example, Binance'
 
 **Setting changes travel the same way**, as sequenced `CONFIG` inputs in the log. So every copy and every replay sees them.
 
-Remember NYSE's outage in July 2015. After a software release, gateways did not get the settings that the release needed, and trading stopped for 3 hours and 38 minutes. Code and settings are one release, or the copies are not really the same machine. The team added a new dashboard panel to watch this: the config version of each copy, for each group.
+Remember NYSE's outage in July 2015. After a software release, gateways did not get the settings that the release needed, and trading stopped for 3 hours and 38 minutes. Code and settings are one release, or the copies are not really the same machine.
+
+The team added a new dashboard panel to watch this: the config version of each copy, for each group.
 
 ### The architecture after the fix
 
@@ -627,7 +641,9 @@ The team asks about timeouts, multicast and multi-region databases.
 - The host server can freeze a virtual machine.
 - A network can stop working in one direction only.
 
-Set the watchdog to 5 seconds, and a 6-second freeze gives you the same two leaders, after a longer outage. A timeout only decides **when** to start an election. It helps the system keep working. Safety means never two leaders acting at once. That must come from terms and a majority, and no amount of waiting can give it.
+Set the watchdog to 5 seconds, and a 6-second freeze gives you the same two leaders, after a longer outage. A timeout only decides **when** to start an election. It helps the system keep working.
+
+Safety means never two leaders acting at once. That must come from terms and a majority, and no amount of waiting can give it.
 
 **Another choice is better:** never for safety. If you only care about keeping the system running, longer timeouts are a fair way to get fewer false elections.
 
@@ -658,7 +674,9 @@ The public internet does not carry multicast. And normal users need combined upd
 
 *Asked by Sahana, because a board member asked her.*
 
-**Reasoning and trade-offs:** A multi-writer database (many places can write) fixes conflicts after they happen, usually by "last write wins" or a custom rule. Price-time priority cannot be combined like that. If two engines both filled the same waiting sell order, there is no one valid history. You can only cancel trades. And agreeing on each order across regions costs a round trip, 128 ms to Frankfurt, on every order.
+**Reasoning and trade-offs:** A multi-writer database (many places can write) fixes conflicts after they happen, usually by "last write wins" or a custom rule. Price-time priority cannot be combined like that. If two engines both filled the same waiting sell order, there is no one valid history.
+
+You can only cancel trades. And agreeing on each order across regions costs a round trip, 128 ms to Frankfurt, on every order.
 
 **Another choice is better** for data where combining is fine: account profiles, watch lists, notification settings, and anything where "the last edit wins" is an acceptable answer.
 
@@ -668,7 +686,9 @@ Weeks later the upgrade is finished. One red row is still on a screen.
 
 **Four weeks later. A Tuesday, 10:05.**
 
-All 32 shard groups now run Match v5. Each was upgraded using a learner, a shadow run and a leadership move, with no downtime. The `kill -STOP` drill runs every week in staging. Automatic failover is on again. Kumud's Why Book has a page titled *Things that can still make two of something*. It has only one line: a question mark.
+All 32 shard groups now run Match v5. Each was upgraded using a learner, a shadow run and a leadership move, with no downtime. The `kill -STOP` drill runs every week in staging.
+
+Automatic failover is on again. Kumud's Why Book has a page titled *Things that can still make two of something*. It has only one line: a question mark.
 
 Naveen's new config version panel has been running for nine days. He built it because Match v5 made settings a sequenced input, and he wanted proof. Kumud notices it first.
 
@@ -683,7 +703,9 @@ G3 is LDOO's group. The leader and both followers have had different settings fo
 
 Kumud opens a ticket and gives it to the engine team. The engine team moves it to operations ("config is ops"). Operations moves it back ("the engine reports it"). By lunchtime nobody owns it.
 
-At 14:00 Nirmala walks in with a printed letter and puts it on the table without a word. It is from the regulator. Before Tvara Global may offer shares (equities) at its access points outside India, Tvara must run a **chaos game day in production** (break things on purpose on the live system) with a live failover. A market supervision officer will watch. The rules for stopping the test must be published.
+At 14:00 Nirmala walks in with a printed letter and puts it on the table without a word. It is from the regulator. Before Tvara Global may offer shares (equities) at its access points outside India, Tvara must run a **chaos game day in production** (break things on purpose on the live system) with a live failover.
+
+A market supervision officer will watch. The rules for stopping the test must be published.
 
 Shankar reads it twice. Then he books the resort in Lonavala for a team meeting away from the office to review what happened. "We'll do it properly," he says. "Everything we've learned. On one whiteboard."
 
@@ -770,7 +792,9 @@ The fix is an armband with a number on it:
 - As soon as he sees armband 42 on the field, he walks off.
 - The referee cannot give out a new armband alone: two of the three officials must agree.
 
-Where the comparison stops working: in cricket you would notice two umpires on the field. In a data centre, both look healthy from the inside, and a paused process cannot tell that it was paused. That is why the rule is checked by the scorer, the gateways and every receiver, and not left to the umpire.
+Where the comparison stops working: in cricket you would notice two umpires on the field. In a data centre, both look healthy from the inside, and a paused process cannot tell that it was paused.
+
+That is why the rule is checked by the scorer, the gateways and every receiver, and not left to the umpire.
 
 ## Edge cases and exceptions
 
@@ -808,7 +832,9 @@ Failover for a leader that holds data is the key deep question for an exchange, 
 
 **Bar-raiser follow-up:** *"Your quorum is three replicas in one building. The regulator asks for RPO 0 across a site loss. What changes, and what does it cost?"*
 
-**Answer:** RPO 0 for a lost site means you reply only after a copy in another site has the input safely on disk. So the commit needs a voting copy in DC2. Mumbai to Chennai is well over 1,000 km of fibre cable. So the round trip takes milliseconds, not microseconds. Every reply would wait for it, and the engine's p99 would go from about 128 µs to several milliseconds. There are three options:
+**Answer:** RPO 0 for a lost site means you reply only after a copy in another site has the input safely on disk. So the commit needs a voting copy in DC2. Mumbai to Chennai is well over 1,000 km of fibre cable.
+
+So the round trip takes milliseconds, not microseconds. Every reply would wait for it, and the engine's p99 would go from about 128 µs to several milliseconds. There are three options:
 
 - a group of five copies with two voters in DC2 (higher delay on every order);
 - waiting for DC2 only for some kinds of requests;
@@ -826,7 +852,9 @@ Practise with these problems, then compare your answers.
 
 Normal quorum cost: 30 + 6 = **36 µs**. So the engine p99 goes from 92 to **128 µs**, inside the 150 µs target.
 
-With the standby down, the only other voter is the witness: 70 + 6 = **76 µs** per commit. The p99 becomes 92 + 76 = **168 µs**, which is 18 µs over the 150 µs target. This is acceptable for a short repair time, but not all the time. So a failed standby should wake someone up, not just create a ticket.
+With the standby down, the only other voter is the witness: 70 + 6 = **76 µs** per commit. The p99 becomes 92 + 76 = **168 µs**, which is 18 µs over the 150 µs target.
+
+This is acceptable for a short repair time, but not all the time. So a failed standby should wake someone up, not just create a ticket.
 
 It also shows why the witness is in another hall. It adds delay only when something has already gone wrong, and it keeps a majority alive when one hall goes down.
 
@@ -838,7 +866,9 @@ It also shows why the witness is in another hall. It adds delay only when someth
 
 Packets per feed: 2,400,000 ÷ 35 = **68,571/s**. Both feeds: 68,571 × 2 = **137,142/s**. Data bandwidth: 2.4M × 40 B = 96 MB/s × 8 = **768 Mbit/s** per feed, not counting UDP, IP and Ethernet headers.
 
-At 3.1M messages a second: 3,100,000 ÷ 35 = **88,571 packets/s** per feed, and 177,142 for both. 3.1M × 40 × 8 = **992 Mbit/s** of data per feed. That is close to 1 Gbit/s. So any colocated customer with a 1 Gbit/s port would start losing packets on a busy day. The exchange should publish peak rates and require 10 Gbit/s ports for the full feeds.
+At 3.1M messages a second: 3,100,000 ÷ 35 = **88,571 packets/s** per feed, and 177,142 for both. 3.1M × 40 × 8 = **992 Mbit/s** of data per feed. That is close to 1 Gbit/s.
+
+So any colocated customer with a 1 Gbit/s port would start losing packets on a busy day. The exchange should publish peak rates and require 10 Gbit/s ports for the full feeds.
 
 </details>
 
@@ -862,7 +892,9 @@ People cannot read 30 updates a second. Combining exists because the extra 8 a s
 
 <details><summary>Answer</summary>
 
-A term is a counter that numbers each period of leadership. Every message carries it, so servers can spot old leaders. A leader, or a server asking for votes, that sees a higher term becomes a follower at once. Any server rejects a request with an old term. In Tvara's design, gateways, `tvara-md`, the bridge and customers also reject outputs with a lower term. That is what makes a removed leader harmless.
+A term is a counter that numbers each period of leadership. Every message carries it, so servers can spot old leaders. A leader, or a server asking for votes, that sees a higher term becomes a follower at once.
+
+Any server rejects a request with an old term. In Tvara's design, gateways, `tvara-md`, the bridge and customers also reject outputs with a lower term. That is what makes a removed leader harmless.
 
 </details>
 
@@ -870,7 +902,9 @@ A term is a counter that numbers each period of leadership. Every message carrie
 
 <details><summary>Answer</summary>
 
-A count of zero marks a heartbeat: a packet with a sequence number but no messages. A feed with no data sends heartbeats. Then receivers can tell the difference between "nothing is happening" and "I have lost the feed". They can also spot a gap as soon as the next sequence number arrives. Without heartbeats, a quiet feed and a broken feed look the same.
+A count of zero marks a heartbeat: a packet with a sequence number but no messages. A feed with no data sends heartbeats. Then receivers can tell the difference between "nothing is happening" and "I have lost the feed".
+
+They can also spot a gap as soon as the next sequence number arrives. Without heartbeats, a quiet feed and a broken feed look the same.
 
 </details>
 
@@ -878,7 +912,9 @@ A count of zero marks a heartbeat: a packet with a sequence number but no messag
 
 <details><summary>Answer</summary>
 
-The followers' election timer runs out (400–800 ms). The standby wins a vote with the witness and becomes leader in a higher term. When the old leader's disk recovers, its writes carry the old term and are rejected. It learns the new term and becomes a follower. Its uncommitted inputs were never matched or confirmed, and any late output is blocked. Gateways send again, and the sequencer drops repeats by gateway message ID.
+The followers' election timer runs out (400–800 ms). The standby wins a vote with the witness and becomes leader in a higher term. When the old leader's disk recovers, its writes carry the old term and are rejected.
+
+It learns the new term and becomes a follower. Its uncommitted inputs were never matched or confirmed, and any late output is blocked. Gateways send again, and the sequencer drops repeats by gateway message ID.
 
 </details>
 
@@ -886,7 +922,9 @@ The followers' election timer runs out (400–800 ms). The standby wins a vote w
 
 <details><summary>Answer</summary>
 
-Customers see nothing. The leader and the hot standby are still a majority (2 of 3), so inputs keep committing at the normal 36 µs cost. But there is less safety. If the leader or standby now fails, there is no majority, and the group stops until a copy returns. So a lost witness is an urgent repair, and game days should test it.
+Customers see nothing. The leader and the hot standby are still a majority (2 of 3), so inputs keep committing at the normal 36 µs cost. But there is less safety.
+
+If the leader or standby now fails, there is no majority, and the group stops until a copy returns. So a lost witness is an urgent repair, and game days should test it.
 
 </details>
 
@@ -894,7 +932,9 @@ Customers see nothing. The leader and the hot standby are still a majority (2 of
 
 <details><summary>Answer</summary>
 
-No. Every order on a book affects every other order, so you cannot copy only part of a book. Suppose an uncommitted Dhara order fills a committed normal user's order. That creates a trade that might disappear in a failover. Either the whole log commits by majority, or none of it does. Offer other things instead: colocation, the TBX binary format, and a published, steady 128 µs p99.
+No. Every order on a book affects every other order, so you cannot copy only part of a book. Suppose an uncommitted Dhara order fills a committed normal user's order.
+
+That creates a trade that might disappear in a failover. Either the whole log commits by majority, or none of it does. Offer other things instead: colocation, the TBX binary format, and a published, steady 128 µs p99.
 
 </details>
 
@@ -902,7 +942,9 @@ No. Every order on a book affects every other order, so you cannot copy only par
 
 <details><summary>Answer</summary>
 
-If most of its traders are in Europe, and it does not need to trade with Indian orders, a Frankfurt book is sensible: one book, one place, closer to its users. It then becomes a separate market with its own sequencer, copies and disaster recovery. If it must share buyers and sellers with DC1's books, it stays in DC1. Europeans then have the 128 ms delay, published honestly.
+If most of its traders are in Europe, and it does not need to trade with Indian orders, a Frankfurt book is sensible: one book, one place, closer to its users. It then becomes a separate market with its own sequencer, copies and disaster recovery.
+
+If it must share buyers and sellers with DC1's books, it stays in DC1. Europeans then have the 128 ms delay, published honestly.
 
 </details>
 

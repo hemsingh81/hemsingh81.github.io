@@ -1352,7 +1352,9 @@ TPOT had not changed. That pointed straight at prefill and queueing, not at the 
 
 **Interviewer follow-up:** *What SLO would you set for TTFT?*
 
-**Answer:** Set it from user research and the baseline, not a guess. An SLO (service level objective) is a target for service quality. FinPulse set p95 TTFT under 1.5 s for Pulse Assist on the web, measured at the gateway. An alert fires when the burn rate (how fast the allowed failures are used up) is high. The [Observability and SRE track](#sre-story) covers how to design SLOs and burn-rate alerts.
+**Answer:** Set it from user research and the baseline, not a guess. An SLO (service level objective) is a target for service quality. FinPulse set p95 TTFT under 1.5 s for Pulse Assist on the web, measured at the gateway.
+
+An alert fires when the burn rate (how fast the allowed failures are used up) is high. The [Observability and SRE track](#sre-story) covers how to design SLOs and burn-rate alerts.
 
 **Interviewer follow-up:** *How would TTFT and TPOT change if you routed easy questions to a smaller model?*
 

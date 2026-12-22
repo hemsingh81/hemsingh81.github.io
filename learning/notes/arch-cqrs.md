@@ -52,7 +52,9 @@ This story shows the problem first. So many people look at one page that paying 
 
 It is 10:03 on the day of a ticket drop. The room is very quiet and tense.
 
-Rajendra's left screen shows **database CPU, 100%**. The line stays flat at the top of the chart. His right screen shows the support inbox. It is filling with the same message, written many ways: "It took my money and then said something went wrong." Milind is reading them aloud without noticing. No seat has been sold twice. Everybody is waiting.
+Rajendra's left screen shows **database CPU, 100%**. The line stays flat at the top of the chart. His right screen shows the support inbox.
+
+It is filling with the same message, written many ways: "It took my money and then said something went wrong." Milind is reading them aloud without noticing. No seat has been sold twice. Everybody is waiting.
 
 Now go back five minutes.
 
@@ -73,7 +75,9 @@ Each page load makes two calls:
 1. It asks `catalogue-api` for the event details (title, times, prices). This is cheap.
 2. It asks `booking-api` for seat availability.
 
-Since [Chapter 3](#arch-event-driven), `booking-api`'s projector has kept a **seat map view** up to date. This is a table in `sqldb-booking` with one row per seat, next to the orders. The availability call runs **five SQL queries** against it. One of them counts the free seats in every block of a 20,000-seat arena. That is about **250,000 queries a minute**. All of them hit the database that also stores every paid order.
+Since [Chapter 3](#arch-event-driven), `booking-api`'s projector has kept a **seat map view** up to date. This is a table in `sqldb-booking` with one row per seat, next to the orders. The availability call runs **five SQL queries** against it.
+
+One of them counts the free seats in every block of a 20,000-seat arena. That is about **250,000 queries a minute**. All of them hit the database that also stores every paid order.
 
 By 10:03 the database CPU is stuck at 100%.
 
@@ -134,7 +138,9 @@ Look at what happened that morning. Bookings did not cause the problem. They suf
 
 <details><summary>Answer</summary>
 
-Holds are added to `seat-events` in Cosmos DB, which the crowd never touched. Orders go to `sqldb-booking`, which was answering 250,000 availability queries a minute. A bigger database does nothing for holds. It only gives orders a few more minutes, as Rajendra saw, because the crowd grows and the database does not. So move the crowd away. Do not just make the database bigger.
+Holds are added to `seat-events` in Cosmos DB, which the crowd never touched. Orders go to `sqldb-booking`, which was answering 250,000 availability queries a minute. A bigger database does nothing for holds.
+
+It only gives orders a few more minutes, as Rajendra saw, because the crowd grows and the database does not. So move the crowd away. Do not just make the database bigger.
 
 </details>
 
@@ -228,7 +234,11 @@ Most teams should start with **simple CQRS**. Move to **full CQRS** only for the
 
 <details><summary>Answer</summary>
 
-It secretly turns the busiest query into a command. That means 830 writes a second to the booking database, all on the **same row**, each waiting for that row's lock. That is the 10:03 problem again. Keep the query read-only. Send a click event from the app (MelaPass already has Event Hubs for clicks). Count the views somewhere else. Let the projector write `badge` into the read model like any other field.
+It secretly turns the busiest query into a command. That means 830 writes a second to the booking database, all on the **same row**, each waiting for that row's lock. That is the 10:03 problem again.
+
+Keep the query read-only. Send a click event from the app (MelaPass already has Event Hubs for clicks). Count the views somewhere else.
+
+Let the projector write `badge` into the read model like any other field.
 
 </details>
 
@@ -430,7 +440,9 @@ The read side must hear about every change. MelaPass had two good options.
 | Who may read it | Only the owning service, because it shows private data | Any service that subscribes to a public event |
 | MelaPass uses it for | The event page read model, because seat events already go into `seat-events` | Sending `OrderPlaced` to tickets, email, loyalty and analytics (Chapter 3) |
 
-MelaPass reads seat events from the **change feed**. They are already in `seat-events`, and the read model belongs to the same service. Suppose another service, such as `catalogue-api`, owned the event page. Then it would subscribe to a public event on Service Bus, because it must never read booking's ledger. Both ways work. Pick **one** source for each field on the page. Otherwise two sources will keep overwriting the same number.
+MelaPass reads seat events from the **change feed**. They are already in `seat-events`, and the read model belongs to the same service. Suppose another service, such as `catalogue-api`, owned the event page.
+
+Then it would subscribe to a public event on Service Bus, because it must never read booking's ledger. Both ways work. Pick **one** source for each field on the page. Otherwise two sources will keep overwriting the same number.
 
 #### One `SeatSold`, carried both ways
 
@@ -440,7 +452,9 @@ MelaPass reads seat events from the **change feed**. They are already in `seat-e
 | 2 | Nothing else. Cosmos DB records the change itself. | `booking-api` must **also** send a message to a topic |
 | 3 | A crash between steps? The change is already in the feed. Nothing is lost. | A crash between steps 1 and 2? The seat is sold but the message is never sent. The page shows F12 free until something else changes Block F. |
 
-Row 3 is the main point. Saving and then sending are two actions, and a crash can happen between them. This is called the **dual-write problem**. The fix is the transactional outbox (save the message with the data, send it later) in [Chapter 8](#arch-data-workflow-patterns/h-transactional-outbox). The change feed avoids the problem because the write **is** the news.
+Row 3 is the main point. Saving and then sending are two actions, and a crash can happen between them. This is called the **dual-write problem**.
+
+The fix is the transactional outbox (save the message with the data, send it later) in [Chapter 8](#arch-data-workflow-patterns/h-transactional-outbox). The change feed avoids the problem because the write **is** the news.
 
 > **Boundary check:** by default, the change feed uses **latest version** mode. It may show only the last of several quick updates to an item, and it never shows deletes. That is harmless for `seat-events`, where events are only ever added. (The snapshot documents do change, and the projector skips them.) For items that are edited, this would be a real gap. The **all versions and deletes** mode solves it but needs continuous backup (check the current docs).
 
@@ -453,7 +467,9 @@ Row 3 is the main point. Saving and then sending are two actions, and a crash ca
 
 <details><summary>Answer</summary>
 
-Say no, politely. If they read booking's private store, booking could never change its internal event format. It also breaks Chapter 3's rule that seat events stay private. Offer a small public event instead, such as `EventSoldOut`, sent on Service Bus through the outbox. The catalogue team keeps its own very small read model. Booking stays free to change its ledger.
+Say no, politely. If they read booking's private store, booking could never change its internal event format. It also breaks Chapter 3's rule that seat events stay private.
+
+Offer a small public event instead, such as `EventSoldOut`, sent on Service Bus through the outbox. The catalogue team keeps its own very small read model. Booking stays free to change its ledger.
 
 </details>
 
@@ -536,7 +552,9 @@ Rajendra's alert watches the **whole** gap: from the event's time to the moment 
 
 <details><summary>Answer</summary>
 
-It is not a correctness bug. There are two possible reasons. The counts really changed (two holds expired, then two new holds started). Or the refreshes reached replicas that took their one-second copies at different moments. Every number was true very recently, but it looks broken. Send each block's `seq` and let the app keep the newest one. Ranges ("fewer than 10 left") hide the rest.
+It is not a correctness bug. There are two possible reasons. The counts really changed (two holds expired, then two new holds started).
+
+Or the refreshes reached replicas that took their one-second copies at different moments. Every number was true very recently, but it looks broken. Send each block's `seq` and let the app keep the newest one. Ranges ("fewer than 10 left") hide the rest.
 
 </details>
 
@@ -548,11 +566,21 @@ It is not a correctness bug. There are two possible reasons. The counts really c
 
 **The everyday analogy:** the runner takes a tea break. The board outside stops changing, but the order window keeps selling correctly. When he comes back, he works through the waiting notes. Where the analogy does not fit: a runner knows when he drops a note. A projector that skips an event does not know. So alarms matter more than careful work.
 
-**The projector stops.** One evening, a bad release makes the projector fail on every batch. The availability panel stays at its old numbers. Bookings continue without any problem, because they never touch the read side. Rajendra's alert fires when the change feed lag (how far behind the projector is) passes 30 seconds. He goes back to the previous version. The projector continues from its last saved position. The Functions trigger stores this position in a small **lease** container. It catches up in under a minute and no data is lost. That is the great benefit of a change feed: progress is saved, so a stopped reader continues from where it was. It does not start again.
+**The projector stops.** One evening, a bad release makes the projector fail on every batch. The availability panel stays at its old numbers. Bookings continue without any problem, because they never touch the read side.
 
-**Redis is unavailable.** The query endpoint uses point reads on `event-page-view` instead. Pages get a little slower and Cosmos DB does more work, but they still load. To stop a flood of these reads, `booking-api` also keeps a one-second copy in its own memory. [Chapter 7](#arch-resilience) adds a circuit breaker (stop calling for a while after failures) around this call.
+Rajendra's alert fires when the change feed lag (how far behind the projector is) passes 30 seconds. He goes back to the previous version. The projector continues from its last saved position.
 
-**An event arrives twice, or late.** The change feed and Service Bus both deliver **at least once**. So the projector will sometimes see the same event twice, or an older event after a newer one. The projector is **idempotent**: doing the same update twice has the same effect as doing it once. It is like pressing a lift button twice. It does this with the `seq` number. It writes a block's count only if the event's number is newer than the stored one.
+The Functions trigger stores this position in a small **lease** container. It catches up in under a minute and no data is lost. That is the great benefit of a change feed: progress is saved, so a stopped reader continues from where it was. It does not start again.
+
+**Redis is unavailable.** The query endpoint uses point reads on `event-page-view` instead. Pages get a little slower and Cosmos DB does more work, but they still load. To stop a flood of these reads, `booking-api` also keeps a one-second copy in its own memory.
+
+[Chapter 7](#arch-resilience) adds a circuit breaker (stop calling for a while after failures) around this call.
+
+**An event arrives twice, or late.** The change feed and Service Bus both deliver **at least once**. So the projector will sometimes see the same event twice, or an older event after a newer one.
+
+The projector is **idempotent**: doing the same update twice has the same effect as doing it once. It is like pressing a lift button twice. It does this with the `seq` number.
+
+It writes a block's count only if the event's number is newer than the stored one.
 
 **The read model is wrong.** A bug in a new projector version writes wrong counts for an hour. The seat ledger is fine, because the read model is only a copy. Pournima:
 
@@ -587,7 +615,9 @@ Here is Pournima's rebuild, step by step (times are illustrative):
 
 <details><summary>Answer</summary>
 
-Nothing happens to them. The buggy projector wrote wrong **counts** with correct `seq` values. During the replay, no event is newer than what is stored. So every patch is refused with 412, and the wrong numbers stay exactly as they were. That is why Pournima rebuilds into a new container, where every block starts at `seq` 0. The check that blocks duplicates also blocks the repair.
+Nothing happens to them. The buggy projector wrote wrong **counts** with correct `seq` values. During the replay, no event is newer than what is stored.
+
+So every patch is refused with 412, and the wrong numbers stay exactly as they were. That is why Pournima rebuilds into a new container, where every block starts at `seq` 0. The check that blocks duplicates also blocks the repair.
 
 </details>
 
@@ -757,7 +787,9 @@ What each part does:
 - The **filter predicate** (condition) means the patch happens only if the condition is true. If the stored `seq` is already newer, Cosmos DB refuses with status 412 (precondition failed). The function simply skips it. This is what makes the projector idempotent.
 - The **Redis write** puts the whole updated page in the cache. So readers do not all miss at once after an update.
 
-The `CosmosClient` and Redis connection are set up once in `Program.cs` with `DefaultAzureCredential`. So the same code works on your laptop (with your own sign-in) and in Azure (with the managed identity). For Redis, the `Microsoft.Azure.StackExchangeRedis` package adds Entra sign-in to the normal StackExchange.Redis client (shape only: check the current docs). `booking-api` itself creates the read-model document, with every block at `seq` 0, when an event goes on sale.
+The `CosmosClient` and Redis connection are set up once in `Program.cs` with `DefaultAzureCredential`. So the same code works on your laptop (with your own sign-in) and in Azure (with the managed identity). For Redis, the `Microsoft.Azure.StackExchangeRedis` package adds Entra sign-in to the normal StackExchange.Redis client (shape only: check the current docs).
+
+`booking-api` itself creates the read-model document, with every block at `seq` 0, when an event goes on sale.
 
 > **Try this yourself:** run the projector on your computer against the Cosmos DB emulator (a local copy for testing). Insert two `SeatEvent` items for the same block, with `Seq` 5 and then `Seq` 3. Watch the second one get skipped. Then insert the `Seq` 5 event again. Nothing changes. You have just tested idempotency.
 
@@ -765,7 +797,9 @@ The `CosmosClient` and Redis connection are set up once in `Program.cs` with `De
 
 <details><summary>Answer</summary>
 
-He is right about that risk: deleting cannot put an old page back. But this page changes several times a second. So every change would cause a burst of misses on one logical partition. That is a small stampede, again and again. Delete-on-change suits pages that change rarely. A middle way: keep writing, but only if the page's version is newer than the one in Redis (a tiny compare inside the cache).
+He is right about that risk: deleting cannot put an old page back. But this page changes several times a second. So every change would cause a burst of misses on one logical partition.
+
+That is a small stampede, again and again. Delete-on-change suits pages that change rarely. A middle way: keep writing, but only if the page's version is newer than the one in Redis (a tiny compare inside the cache).
 
 </details>
 
@@ -810,13 +844,19 @@ They practised with a load test at 70,000 views a minute. Once, they stopped the
 
 The last row matters most. Being correct never depended on the read side, before or after. CQRS gave the booking database back to bookings.
 
-Ujwala asked about cost. The team made `sqldb-booking` its normal size again, because it no longer had to handle the page crowd. The new Redis cache and Cosmos DB container added to the monthly bill. But they cost less than keeping the database too big all month. "We stopped paying a bank vault to work as a noticeboard," Sudhir said.
+Ujwala asked about cost. The team made `sqldb-booking` its normal size again, because it no longer had to handle the page crowd. The new Redis cache and Cosmos DB container added to the monthly bill.
 
-**Elsewhere in the industry.** Most large online shops work this way. Product pages and search results come from stores built for fast reading and from search indexes. The checkout writes to a transactional database that checks stock and payment. Many banking apps do the same. They show your balance from a read copy, while every payment is checked against the main ledger.
+But they cost less than keeping the database too big all month. "We stopped paying a bank vault to work as a noticeboard," Sudhir said.
+
+**Elsewhere in the industry.** Most large online shops work this way. Product pages and search results come from stores built for fast reading and from search indexes. The checkout writes to a transactional database that checks stock and payment.
+
+Many banking apps do the same. They show your balance from a read copy, while every payment is checked against the main ledger.
 
 #### What CQRS did not fix
 
-In the review after the sale, Rajendra showed a graph nobody had watched during the sale: the seat ledger. At 10:00:30, Block F, nearest the stage, got several hundred hold attempts in a few seconds. For each sequence number in a stream, only one attempt can win. So the others read again and retried, and some fans waited noticeably.
+In the review after the sale, Rajendra showed a graph nobody had watched during the sale: the seat ledger. At 10:00:30, Block F, nearest the stage, got several hundred hold attempts in a few seconds.
+
+For each sequence number in a stream, only one attempt can win. So the others read again and retried, and some fans waited noticeably.
 
 "That is the next problem," Sudhir said, "and it is not a read problem. CQRS gave reads their own path. It cannot help many writes that all want the same seat." Making writers wait in a fair queue is the waiting room in [Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling).
 
@@ -901,7 +941,9 @@ Three MelaPass screens that failed the test:
 
 <details><summary>Answer</summary>
 
-40 people every 5 seconds is 8 reads a second. That is far fewer than the writes during a drop, so question 1 says stop. But each read adds up every order of the event on `sqldb-booking`, in the busiest minute of the year. So use the trick from step one. Keep a small sales summary per block, updated in the same transaction as each order, and point the dashboard at it. If it later becomes a public "sold so far" counter for thousands of fans, run the test again. It would pass.
+40 people every 5 seconds is 8 reads a second. That is far fewer than the writes during a drop, so question 1 says stop. But each read adds up every order of the event on `sqldb-booking`, in the busiest minute of the year.
+
+So use the trick from step one. Keep a small sales summary per block, updated in the same transaction as each order, and point the dashboard at it. If it later becomes a public "sold so far" counter for thousands of fans, run the test again. It would pass.
 
 </details>
 
@@ -961,7 +1003,9 @@ Simple CQRS separates command code and query code but keeps one database, so rea
 
 <details><summary>Answer</summary>
 
-No. It is a stale read: the page was a moment behind the truth. The write side checked the seat again and refused the hold, which is exactly how it was designed. The fix is good wording ("just taken, here are nearby seats") and showing ranges like "fewer than 10 left". Do not try to make the page always exact.
+No. It is a stale read: the page was a moment behind the truth. The write side checked the seat again and refused the hold, which is exactly how it was designed.
+
+The fix is good wording ("just taken, here are nearby seats") and showing ranges like "fewer than 10 left". Do not try to make the page always exact.
 
 </details>
 
@@ -985,7 +1029,9 @@ Redis is fast, but it is a cache: it can restart empty or remove keys. Cosmos DB
 
 <details><summary>Answer</summary>
 
-Every request misses Redis and uses point reads on `event-page-view`. Each replica's one-second in-memory copy reduces the load. The projector and the readers refill the keys within seconds. `sqldb-booking` is never touched, because the query side has no path to it. The risk is throttling (429s) on that event's logical partition if the crowd is big enough, which makes pages slow. Bookings continue anyway.
+Every request misses Redis and uses point reads on `event-page-view`. Each replica's one-second in-memory copy reduces the load. The projector and the readers refill the keys within seconds.
+
+`sqldb-booking` is never touched, because the query side has no path to it. The risk is throttling (429s) on that event's logical partition if the crowd is big enough, which makes pages slow. Bookings continue anyway.
 
 </details>
 

@@ -274,7 +274,9 @@ flowchart TB
   q5 -->|"no"| comp
 ```
 
-**Column order in a multi-column index, in one rule:** equality columns first, then the range column, then the sort column. Then `INCLUDE` all other columns the query returns. `(MerchantId, OrderDate)` works well for "merchant 40017's orders this month". `(OrderDate, MerchantId)` works badly, because the range on the first column stops the seek from using the second.
+**Column order in a multi-column index, in one rule:** equality columns first, then the range column, then the sort column. Then `INCLUDE` all other columns the query returns. `(MerchantId, OrderDate)` works well for "merchant 40017's orders this month".
+
+`(OrderDate, MerchantId)` works badly, because the range on the first column stops the seek from using the second.
 
 **SARGability (can the query use the index?), in one rule:** never put the indexed column inside a function or a type conversion. `WHERE YEAR(OrderDate) = 2026` scans. `WHERE OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01'` seeks. Comparing an `nvarchar` parameter with a `varchar` column can do the same harm without showing it. That is Vasant's month-2 incident in [Chapter 3](#db-execution-plans).
 
@@ -385,7 +387,11 @@ sequenceDiagram
 
 These settings control how PostgreSQL cleans up old row versions.
 
-In PostgreSQL, every `UPDATE` writes a new copy (version) of the row. The old one stays behind as a "dead tuple". `DELETE` also leaves dead tuples. VACUUM is the cleanup. It marks that space as reusable. It also "freezes" old rows, so transaction IDs can safely start again from the beginning. Autovacuum runs VACUUM for you when a table passes a limit. The full story, including Kamala's 400 GB ledger, is in [Chapter 5](#db-postgres-mvcc).
+In PostgreSQL, every `UPDATE` writes a new copy (version) of the row. The old one stays behind as a "dead tuple". `DELETE` also leaves dead tuples.
+
+VACUUM is the cleanup. It marks that space as reusable. It also "freezes" old rows, so transaction IDs can safely start again from the beginning.
+
+Autovacuum runs VACUUM for you when a table passes a limit. The full story, including Kamala's 400 GB ledger, is in [Chapter 5](#db-postgres-mvcc).
 
 **When it starts, in one formula:** autovacuum cleans a table when the number of dead tuples is more than:
 
@@ -463,7 +469,9 @@ Use this list before you choose a partition key.
 > [!IMPORTANT]
 > Changing a partition key later moves your data. Treat it as a migration.
 
-The partition key is the one Cosmos DB decision that tuning cannot fix later. Changing a partition key is now generally available (announced 2 June 2026). But it still moves your data. It is not a simple setting. For the theory, see [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) and [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem) on the System Design track. The full method is in [Chapter 7](#db-cosmos-partitioning).
+The partition key is the one Cosmos DB decision that tuning cannot fix later. Changing a partition key is now generally available (announced 2 June 2026). But it still moves your data.
+
+It is not a simple setting. For the theory, see [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) and [Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem) on the System Design track. The full method is in [Chapter 7](#db-cosmos-partitioning).
 
 ### The checklist
 
@@ -530,7 +538,9 @@ pie showData
 
 Cosmos DB offers five levels of freshness. Session is the default.
 
-Cosmos DB has five consistency levels (how fresh a read must be), from strongest to weakest. Session is the default. For the theory, CAP and PACELC, see [Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels) and [PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day) on the System Design track. ShopScale's argument about the missing cart update is in [Chapter 8](#db-cosmos-modeling).
+Cosmos DB has five consistency levels (how fresh a read must be), from strongest to weakest. Session is the default. For the theory, CAP and PACELC, see [Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels) and [PACELC: the trade-off you pay every single day](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day) on the System Design track.
+
+ShopScale's argument about the missing cart update is in [Chapter 8](#db-cosmos-modeling).
 
 | Level | What a read guarantees | Read cost | Write latency across regions | Multi-region writes | Fits |
 |---|---|---|---|---|---|

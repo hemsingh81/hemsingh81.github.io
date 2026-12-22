@@ -61,7 +61,11 @@ The bot did say it. It had no way to do it. "It didn't lie," Nandini tells Samee
 
 Think of two support assistants.
 
-The first one writes very well. Priya writes about her AirPure 300, which makes a rattling noise. She gets a kind, warm reply: *"I'm so sorry! A replacement is on its way!"* It sounds great. But nothing is on its way. The assistant cannot see orders and cannot create anything. It only *said* it did. Priya waits a week, then writes again, more angry than before.
+The first one writes very well. Priya writes about her AirPure 300, which makes a rattling noise. She gets a kind, warm reply: *"I'm so sorry! A replacement is on its way!"* It sounds great.
+
+But nothing is on its way. The assistant cannot see orders and cannot create anything. It only *said* it did.
+
+Priya waits a week, then writes again, more angry than before.
 
 The second assistant writes a simpler reply. But first it:
 1. looks up order **#A-55821** and confirms it belongs to Priya,
@@ -233,7 +237,9 @@ A **cascade** sends work to a small, cheap model first. It uses the big model on
 - **Router:** a small model labels the ticket `spam / urgent / normal`. Only `normal` goes to the big model.
 - **Escalation:** try the small model. If its answer fails a check (schema, evidence), try again with the big model.
 
-**Fail open to the safe path:** if the router itself breaks, send everything to the big model. It costs more, but the answers stay correct. Then **measure** both designs on the same test cases (accuracy *and* cost) before you decide. A router that saves 40% of cost but loses 5 points of accuracy might be a bad deal.
+**Fail open to the safe path:** if the router itself breaks, send everything to the big model. It costs more, but the answers stay correct. Then **measure** both designs on the same test cases (accuracy *and* cost) before you decide.
+
+A router that saves 40% of cost but loses 5 points of accuracy might be a bad deal.
 
 **A worked example, with illustrative numbers:**
 

@@ -21,7 +21,11 @@ After reading this page, you'll be able to:
 
 This is part 1 of the interview questions for the Azure Services Field Guide. It has **Q1–Q16, one core service per question**. Each question asks two things. Do you know **what the service is for**? And do you know **how to set it up for production** (real live use), not only for a demo?
 
-Every answer follows HorizonCloud. This is a UK and EU company, and you joined it as principal (most senior) Azure architect. It is building three products from nothing: Horizon Shop (online shop), Horizon Learn (video learning) and Horizon Insights (data analysis with an AI assistant). Mangesh Ingle, a developer, built the first versions. He chose whatever worked first in the portal (the Azure website). There were no standards yet, so nobody blames him. Rasika Patwardhan, the cloud platform lead, now owns the service standards. She uses these sixteen questions to check that new hires can write those standards.
+Every answer follows HorizonCloud. This is a UK and EU company, and you joined it as principal (most senior) Azure architect. It is building three products from nothing: Horizon Shop (online shop), Horizon Learn (video learning) and Horizon Insights (data analysis with an AI assistant).
+
+Mangesh Ingle, a developer, built the first versions. He chose whatever worked first in the portal (the Azure website). There were no standards yet, so nobody blames him.
+
+Rasika Patwardhan, the cloud platform lead, now owns the service standards. She uses these sixteen questions to check that new hires can write those standards.
 
 The questions cover:
 
@@ -98,7 +102,9 @@ quadrantChart
 
 > **The idea:** The less you manage, the less work you have. Move to a virtual machine only when you need control that App Service can't give.
 
-**Short answer:** Use **App Service** for a standard web app or API (.NET, Node.js, Python, Java, PHP or a container). Then Microsoft runs the OS (operating system), patching (software updates), scaling, TLS (encryption in transit) and deployment slots (extra copies of the app for releases). Use a **virtual machine** (a computer you manage in the cloud) only when App Service cannot give you what you need. For example: control of the OS, unusual software or drivers, a licensed product that you must install, or an old app you move as it is and cannot change yet. For App Service in production, use:
+**Short answer:** Use **App Service** for a standard web app or API (.NET, Node.js, Python, Java, PHP or a container). Then Microsoft runs the OS (operating system), patching (software updates), scaling, TLS (encryption in transit) and deployment slots (extra copies of the app for releases).
+
+Use a **virtual machine** (a computer you manage in the cloud) only when App Service cannot give you what you need. For example: control of the OS, unusual software or drivers, a licensed product that you must install, or an old app you move as it is and cannot change yet. For App Service in production, use:
 
 - a Premium tier (Premium v4 is GA, generally available);
 - at least two instances (running copies), spread across zones (separate datacentres);
@@ -112,7 +118,9 @@ For a VM, use an availability zone or a scale set (a group of VMs), and no publi
 
 Here is a simple comparison. App Service is a **hotel room**. You bring your bags (your code), and the hotel handles the water, cleaning and security. A VM is **renting an empty flat**. You can break down walls, but you must also repair the boiler.
 
-**HorizonCloud's month-1 story.** Mangesh needed the Horizon Shop storefront API to be live in one week. He created a Windows VM and installed IIS (the Windows web server). He copied the build (the compiled app) over RDP (remote desktop) and opened port 3389 to the internet "just for now". It worked. Then three things happened in the same two weeks:
+**HorizonCloud's month-1 story.** Mangesh needed the Horizon Shop storefront API to be live in one week. He created a Windows VM and installed IIS (the Windows web server). He copied the build (the compiled app) over RDP (remote desktop) and opened port 3389 to the internet "just for now".
+
+It worked. Then three things happened in the same two weeks:
 
 - a monthly patch restart took the shop offline for eleven minutes, because there was only one VM;
 - Sanika Barve, the security engineer, found 40,000 failed RDP logins in one week;
@@ -219,11 +227,17 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
 
 **Interviewer follow-up:** *Mangesh asks: "Why can't I keep the VM's public IP, and add an NSG rule that allows RDP only from my home IP?" What do you say?*
 
-**Answer:** It is better than open to everyone. But home IPs change. Then someone makes the rule wider "for a short time" and never makes it narrow again. Also, attackers can still see the VM from the internet. Azure Bastion gives RDP and SSH in the browser, over TLS, with Entra (Microsoft's login service) sign-in. The VM needs no public IP, and there is a record of who connected. Add just-in-time access too. Then even a Bastion session needs an approved request with a time limit.
+**Answer:** It is better than open to everyone. But home IPs change. Then someone makes the rule wider "for a short time" and never makes it narrow again.
+
+Also, attackers can still see the VM from the internet. Azure Bastion gives RDP and SSH in the browser, over TLS, with Entra (Microsoft's login service) sign-in. The VM needs no public IP, and there is a record of who connected.
+
+Add just-in-time access too. Then even a Bastion session needs an approved request with a time limit.
 
 **Interviewer follow-up:** *When is ASE v3 or a VM still the right answer for a web app?*
 
-**Answer:** Use ASE v3 when a regulator or security policy requires machines used only by you, inside your own network. Also use it when the app needs more instances than a shared (multi-tenant) plan allows. Use a VM when the app needs something App Service does not support. For example: a COM component (old Windows library), a kernel driver, a GPU library with no container image, or a vendor product that installs only on a full OS.
+**Answer:** Use ASE v3 when a regulator or security policy requires machines used only by you, inside your own network. Also use it when the app needs more instances than a shared (multi-tenant) plan allows.
+
+Use a VM when the app needs something App Service does not support. For example: a COM component (old Windows library), a kernel driver, a GPU library with no container image, or a vendor product that installs only on a full OS.
 
 ---
 
@@ -242,7 +256,9 @@ Functions can also run in **Container Apps**. For HorizonCloud's order processin
 
 **Full answer:**
 
-Here is a simple comparison. Functions are **taxis**. Consumption is like stopping a taxi on the street: cheap, but you may have to wait. Premium is a taxi company that keeps two cars waiting at your door. Dedicated is owning the car. Flex Consumption is a ride app: you can pay to keep one car near you, and still get many cars when needed.
+Here is a simple comparison. Functions are **taxis**. Consumption is like stopping a taxi on the street: cheap, but you may have to wait.
+
+Premium is a taxi company that keeps two cars waiting at your door. Dedicated is owning the car. Flex Consumption is a ride app: you can pay to keep one car near you, and still get many cars when needed.
 
 **HorizonCloud's month-2 story.** Mangesh built the "order placed" function on Linux Consumption, because an old tutorial used it as the default. It worked for a few weeks. Then two problems appeared:
 
@@ -343,7 +359,9 @@ resource orders 'Microsoft.Web/sites@2024-04-01' = {
 
 **Interviewer follow-up:** *Kaustubh asks: "Why not use Premium everywhere to stop cold starts?"*
 
-**Answer:** Premium always bills for at least one instance per plan, even at 3 a.m. With many small functions, you pay for capacity that does nothing. Use Flex Consumption with always-ready instances only on the busy trigger. You get most of the speed benefit, and everything else still scales to zero. Premium is still better for Windows apps that need a VNet. It is also better for steady load, where the warm instances are busy anyway.
+**Answer:** Premium always bills for at least one instance per plan, even at 3 a.m. With many small functions, you pay for capacity that does nothing. Use Flex Consumption with always-ready instances only on the busy trigger.
+
+You get most of the speed benefit, and everything else still scales to zero. Premium is still better for Windows apps that need a VNet. It is also better for steady load, where the warm instances are busy anyway.
 
 **Interviewer follow-up:** *A function triggered by Service Bus suddenly scales to its maximum, and the database fails. What happened, and what do you change?*
 
@@ -378,7 +396,9 @@ A workload-profiles environment has two styles of plan: **Consumption** (pay for
 
 Here is a simple comparison. ACA is a **serviced apartment**. The building, lifts and cleaning are done for you (the Kubernetes cluster). You choose the furniture (your containers) and how many rooms you need tonight (replicas).
 
-**HorizonCloud's month-4 story.** Horizon Shop's catalogue API and its order worker (background program) already ran in containers. Mangesh asked for an AKS cluster (Azure's managed Kubernetes). Rasika asked one question: "Who will upgrade the cluster every few months?" Nobody had the time. So both went on ACA, in the shared environment `cae-horizon-prod-uks`. The order worker scales on the length of the Service Bus queue. The API scales on HTTP requests and keeps two replicas warm (running and ready).
+**HorizonCloud's month-4 story.** Horizon Shop's catalogue API and its order worker (background program) already ran in containers. Mangesh asked for an AKS cluster (Azure's managed Kubernetes). Rasika asked one question: "Who will upgrade the cluster every few months?" Nobody had the time.
+
+So both went on ACA, in the shared environment `cae-horizon-prod-uks`. The order worker scales on the length of the Service Bus queue. The API scales on HTTP requests and keeps two replicas warm (running and ready).
 
 ```mermaid
 flowchart TB
@@ -466,11 +486,17 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {   // shape only: ch
 
 **Interviewer follow-up:** *Manasi wants to run a small open-weight model (a model you can download) for Horizon Insights on a GPU, but only in working hours. Is ACA a good fit?*
 
-**Answer:** Yes, it fits uneven AI request load (inference) well. Serverless GPUs on a Consumption GPU profile scale to zero and bill per second. So nights and weekends cost nothing. Check the model's cold start time, because loading the weights (the model files) onto the GPU can take a while. Keep the weights somewhere fast to load from. Think about a minimum of one replica in office hours. Check that GPUs are available in your region before you promise anything.
+**Answer:** Yes, it fits uneven AI request load (inference) well. Serverless GPUs on a Consumption GPU profile scale to zero and bill per second. So nights and weekends cost nothing.
+
+Check the model's cold start time, because loading the weights (the model files) onto the GPU can take a while. Keep the weights somewhere fast to load from. Think about a minimum of one replica in office hours.
+
+Check that GPUs are available in your region before you promise anything.
 
 **Interviewer follow-up:** *Why must you decide on zone redundancy and the VNet when you create the environment?*
 
-**Answer:** These choices shape the infrastructure under the environment. Azure does not change a running environment from one shape to another. If you start with a public environment without zones, the fix later is a new environment and a new deployment. That is why Rasika's standard says: from day one, every production environment is connected to a VNet and zone redundant.
+**Answer:** These choices shape the infrastructure under the environment. Azure does not change a running environment from one shape to another. If you start with a public environment without zones, the fix later is a new environment and a new deployment.
+
+That is why Rasika's standard says: from day one, every production environment is connected to a VNet and zone redundant.
 
 ---
 
@@ -480,7 +506,11 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {   // shape only: ch
 
 > **The idea:** A VNet is your private network in Azure. An NSG is the filter that says which traffic may pass.
 
-**Short answer:** A **virtual network (VNet)** is your own private range of IP addresses in an Azure region, split into **subnets** (smaller ranges). Resources in a VNet talk to each other privately. You connect VNets with peering (a direct link) or through a hub (a central network). A **network security group (NSG)** is a filter that allows or blocks network traffic. It works on layers 3 and 4: source, destination, port and protocol. It is stateful (it remembers connections) and is attached to a subnet or a NIC (network card). Rules are checked by **priority** (lowest number first). Every NSG has default rules. They allow traffic inside the VNet and from the Azure load balancer, and block all other incoming traffic. For production:
+**Short answer:** A **virtual network (VNet)** is your own private range of IP addresses in an Azure region, split into **subnets** (smaller ranges). Resources in a VNet talk to each other privately. You connect VNets with peering (a direct link) or through a hub (a central network).
+
+A **network security group (NSG)** is a filter that allows or blocks network traffic. It works on layers 3 and 4: source, destination, port and protocol. It is stateful (it remembers connections) and is attached to a subnet or a NIC (network card).
+
+Rules are checked by **priority** (lowest number first). Every NSG has default rules. They allow traffic inside the VNet and from the Azure load balancer, and block all other incoming traffic. For production:
 
 - plan an IP range (CIDR) for each spoke (branch network) that does not overlap any other;
 - use one subnet for each tier or delegated service (a subnet handed to one Azure service);
@@ -492,7 +522,9 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {   // shape only: ch
 
 Here is a simple comparison. A VNet is the **private phone network of an office building**. Subnets are floors. NSGs are the **receptionists on each floor** with a list: "deliveries from the post room are fine, nobody from the street goes to finance".
 
-**HorizonCloud's month-1 story.** Mangesh created a VNet with the portal's default range `10.0.0.0/16` and one subnet, `default`, which held everything. In month 2, your first week, Rasika needed to peer it with Horizon Learn's VNet, which was also `10.0.0.0/16`. Peering does not allow ranges that overlap, so one VNet had to be built again. That is why IP planning is a decision you cannot undo.
+**HorizonCloud's month-1 story.** Mangesh created a VNet with the portal's default range `10.0.0.0/16` and one subnet, `default`, which held everything. In month 2, your first week, Rasika needed to peer it with Horizon Learn's VNet, which was also `10.0.0.0/16`.
+
+Peering does not allow ranges that overlap, so one VNet had to be built again. That is why IP planning is a decision you cannot undo.
 
 ```mermaid
 flowchart TB
@@ -586,11 +618,15 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
 
 **Interviewer follow-up:** *A new VM in a brand new subnet cannot reach a public package store. But the NSG allows all outgoing traffic. Why?*
 
-**Answer:** Since 31 March 2026, new VNets create private subnets by default. So VMs do not get a hidden public IP for outgoing traffic. The NSG allows the traffic, but there is no route out. Add a NAT Gateway to the subnet. Other choices are a route through a hub firewall or a load balancer outbound rule. You can also give the VM its own public IP, but that is the worst choice.
+**Answer:** Since 31 March 2026, new VNets create private subnets by default. So VMs do not get a hidden public IP for outgoing traffic. The NSG allows the traffic, but there is no route out.
+
+Add a NAT Gateway to the subnet. Other choices are a route through a hub firewall or a load balancer outbound rule. You can also give the VM its own public IP, but that is the worst choice.
 
 **Interviewer follow-up:** *Why use application security groups in NSG rules, and not IP ranges?*
 
-**Answer:** ASGs group NICs (network cards) by role, such as "workers" or "web". So the rules show what you mean. They keep working when VMs are added or change IP. Rules based on IPs slowly become wrong. Someone adds a VM in a new range. Then it is blocked, or someone makes the rule as wide as `/16`.
+**Answer:** ASGs group NICs (network cards) by role, such as "workers" or "web". So the rules show what you mean. They keep working when VMs are added or change IP.
+
+Rules based on IPs slowly become wrong. Someone adds a VM in a new range. Then it is blocked, or someone makes the rule as wide as `/16`.
 
 ---
 
@@ -598,7 +634,9 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
 
 > **The idea:** A private endpoint gives a managed service a private address in your network. Names must also point to that address.
 
-**Short answer:** A **Private Endpoint** is a network card with a **private IP in your subnet**. It connects to one specific PaaS (managed service) resource over **Azure Private Link**. Examples are an Azure SQL server, the blob service of a storage account, or a Key Vault. Traffic stays on the Microsoft network. Then you can **turn off public network access** on the resource. Three things must be correct:
+**Short answer:** A **Private Endpoint** is a network card with a **private IP in your subnet**. It connects to one specific PaaS (managed service) resource over **Azure Private Link**. Examples are an Azure SQL server, the blob service of a storage account, or a Key Vault.
+
+Traffic stays on the Microsoft network. Then you can **turn off public network access** on the resource. Three things must be correct:
 
 - the **endpoint**: the right sub-resource (the part of the service), such as `blob` or `sqlServer`;
 - **DNS** (the system that turns names into IPs): a `privatelink.*` private DNS zone, linked to every VNet that looks up the name, and filled by a DNS zone group;
@@ -606,9 +644,17 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
 
 **Full answer:**
 
-Here is a simple comparison. A PaaS service normally has a **front door on the main street** (a public endpoint). A Private Endpoint builds a **private corridor** from your office straight into the back room of the service. Everyone still uses the same street address. So the **receptionist (DNS)** must send your staff to the corridor and not out to the street.
+Here is a simple comparison. A PaaS service normally has a **front door on the main street** (a public endpoint). A Private Endpoint builds a **private corridor** from your office straight into the back room of the service.
 
-**HorizonCloud's month-2 story.** Sanika told Mangesh to put the Horizon Shop database behind a Private Endpoint. He did the right things in the wrong order. First he set "Public network access: Disabled". Then he created the endpoint. The storefront kept working, because the Shop spoke network was already linked to the `privatelink.database.windows.net` zone. But the month-end report job in the Milton Keynes warehouse centre failed. The company's own DNS server there (on-premises) still turned `sql-horizon-shop-prod-uks.database.windows.net` into the **public** IP. So the job used the front door, which was now locked. The reports failed until someone added a conditional forwarder (a DNS rule for one domain). It sent `database.windows.net` to the inbound endpoint of the DNS Private Resolver in the hub, `10.40.3.4`. The diagram shows the path that works: a VNet linked to the zone.
+Everyone still uses the same street address. So the **receptionist (DNS)** must send your staff to the corridor and not out to the street.
+
+**HorizonCloud's month-2 story.** Sanika told Mangesh to put the Horizon Shop database behind a Private Endpoint. He did the right things in the wrong order. First he set "Public network access: Disabled".
+
+Then he created the endpoint. The storefront kept working, because the Shop spoke network was already linked to the `privatelink.database.windows.net` zone. But the month-end report job in the Milton Keynes warehouse centre failed.
+
+The company's own DNS server there (on-premises) still turned `sql-horizon-shop-prod-uks.database.windows.net` into the **public** IP. So the job used the front door, which was now locked. The reports failed until someone added a conditional forwarder (a DNS rule for one domain).
+
+It sent `database.windows.net` to the inbound endpoint of the DNS Private Resolver in the hub, `10.40.3.4`. The diagram shows the path that works: a VNet linked to the zone.
 
 ```mermaid
 sequenceDiagram
@@ -698,11 +744,15 @@ resource zoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024
 
 **Interviewer follow-up:** *Why does the client still connect to the public host name, not the private IP?*
 
-**Answer:** The server's TLS certificate is made for the public name (for example `*.database.windows.net`). Some services also use the host name to route the request, from SNI (the name sent in TLS) or the HTTP host header. The CNAME chain lets the public name point to the private IP inside your network. TLS still checks the public name.
+**Answer:** The server's TLS certificate is made for the public name (for example `*.database.windows.net`). Some services also use the host name to route the request, from SNI (the name sent in TLS) or the HTTP host header.
+
+The CNAME chain lets the public name point to the private IP inside your network. TLS still checks the public name.
 
 **Interviewer follow-up:** *Horizon Learn's VNet in West Europe has its own `privatelink.blob.core.windows.net` zone, separate from the hub's zone. What breaks?*
 
-**Answer:** A VNet only sees the zones linked to it. A linked zone with the same name hides the other zone. So from Horizon Learn, a storage account whose record is in the hub zone gets its public IP. If public access is off, those calls fail. Keep one central zone for each `privatelink` name and link it everywhere. Or look up all names through the hub.
+**Answer:** A VNet only sees the zones linked to it. A linked zone with the same name hides the other zone. So from Horizon Learn, a storage account whose record is in the hub zone gets its public IP.
+
+If public access is off, those calls fail. Keep one central zone for each `privatelink` name and link it everywhere. Or look up all names through the hub.
 
 ---
 ## Storage and data
@@ -728,9 +778,15 @@ If you delete or move a blob before its minimum time, you pay an early deletion 
 
 **Full answer:**
 
-Here is a simple comparison. Hot is your **desk drawer**. Cool is the **cabinet down the hall**. Cold is the **basement**. Archive is a **warehouse far away**. Each step is cheaper for keeping things, and slower or more expensive for getting them back. The warehouse also charges you if you take a box back too soon.
+Here is a simple comparison. Hot is your **desk drawer**. Cool is the **cabinet down the hall**.
 
-**HorizonCloud's month-3 story.** Jeevan Pawaskar, the FinOps (cloud cost) analyst, found that Horizon Learn's storage bill had doubled in one month. Everything was in Hot: every uploaded lecture, every converted video copy and every raw camera file. This included raw uploads that the video converter had finished with in their first hour. A single clean-up was not the fix. The fix was a lifecycle policy, so that next year's videos would move between tiers automatically.
+Cold is the **basement**. Archive is a **warehouse far away**. Each step is cheaper for keeping things, and slower or more expensive for getting them back.
+
+The warehouse also charges you if you take a box back too soon.
+
+**HorizonCloud's month-3 story.** Jeevan Pawaskar, the FinOps (cloud cost) analyst, found that Horizon Learn's storage bill had doubled in one month. Everything was in Hot: every uploaded lecture, every converted video copy and every raw camera file.
+
+This included raw uploads that the video converter had finished with in their first hour. A single clean-up was not the fix. The fix was a lifecycle policy, so that next year's videos would move between tiers automatically.
 
 ```mermaid
 stateDiagram-v2
@@ -812,7 +868,9 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05
 
 **Interviewer follow-up:** *A student asks to watch a course again, but it is in Archive. What happens?*
 
-**Answer:** You cannot play the video until you rehydrate it to an online tier. That takes hours. So content for users should go no lower than Cold. Only raw master files go to Archive. If a closed course must be restored on request, show a "being restored" message. Then copy the blob to Hot with high priority rehydration.
+**Answer:** You cannot play the video until you rehydrate it to an online tier. That takes hours. So content for users should go no lower than Cold.
+
+Only raw master files go to Archive. If a closed course must be restored on request, show a "being restored" message. Then copy the blob to Hot with high priority rehydration.
 
 **Interviewer follow-up:** *Why does the lifecycle rule use last access time and not creation time?*
 
@@ -829,13 +887,17 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05
 - **DTU** puts CPU, memory and IO (disk reads and writes) into one number (Basic, Standard, Premium).
 - **vCore** (virtual processor cores) is the one Microsoft recommends. You choose compute and storage separately. You can use Azure Hybrid Benefit (reuse licences you own) and reservations, and you pick a tier.
 
-The vCore tiers are **General Purpose** (storage on a separate system, the default) and **Business Critical** (fast local SSD disks, a built-in copy you can read, lowest delay). The third is **Hyperscale** (storage spread over page servers and a log service, fast to scale, up to 30 named replicas). Compute can be **provisioned** (fixed size) or **serverless** (scales by itself, and on some tiers pauses itself). For Horizon Shop's orders, use vCore, **Business Critical or Hyperscale** with zone redundancy. Also use Entra-only login, Private Endpoint and a failover group (automatic switch to a copy) to West Europe.
+The vCore tiers are **General Purpose** (storage on a separate system, the default) and **Business Critical** (fast local SSD disks, a built-in copy you can read, lowest delay). The third is **Hyperscale** (storage spread over page servers and a log service, fast to scale, up to 30 named replicas).
+
+Compute can be **provisioned** (fixed size) or **serverless** (scales by itself, and on some tiers pauses itself). For Horizon Shop's orders, use vCore, **Business Critical or Hyperscale** with zone redundancy. Also use Entra-only login, Private Endpoint and a failover group (automatic switch to a copy) to West Europe.
 
 **Full answer:**
 
 Here is a simple comparison. DTU is a **set meal**: one price, one size, no changes. vCore is **ordering from the menu**: you choose the main dish (compute), the side dish (storage) and how fast it is served (tier).
 
-**HorizonCloud's month-5 story.** Mangesh created the orders database on DTU Standard S3, because it was the first option in the portal. During a sale, the database reached 100% DTU. But nobody could tell whether the limit was CPU, log writes or reads. Rasika moved it to vCore, where she could see each one separately. The limit was the speed of writing the log. So the fix was a tier with faster log storage, not only more CPU.
+**HorizonCloud's month-5 story.** Mangesh created the orders database on DTU Standard S3, because it was the first option in the portal. During a sale, the database reached 100% DTU. But nobody could tell whether the limit was CPU, log writes or reads.
+
+Rasika moved it to vCore, where she could see each one separately. The limit was the speed of writing the log. So the fix was a tier with faster log storage, not only more CPU.
 
 | Tier (vCore) | Storage | HA design | Best for |
 |---|---|---|---|
@@ -905,11 +967,15 @@ resource orders 'Microsoft.Sql/servers/databases@2023-08-01' = {
 
 **Interviewer follow-up:** *When would you choose serverless compute?*
 
-**Answer:** For databases that are often idle or very uneven: development and test, internal tools, or a report database used in office hours. Serverless scales vCores between a minimum and a maximum, and bills for each second of use. For a busy, steady OLTP database, provisioned compute is cheaper and has no delay while scaling. Auto-pause adds a wait on the first connection after a pause. So do not use it where users are waiting.
+**Answer:** For databases that are often idle or very uneven: development and test, internal tools, or a report database used in office hours. Serverless scales vCores between a minimum and a maximum, and bills for each second of use.
+
+For a busy, steady OLTP database, provisioned compute is cheaper and has no delay while scaling. Auto-pause adds a wait on the first connection after a pause. So do not use it where users are waiting.
 
 **Interviewer follow-up:** *What is the difference between zone redundancy and a failover group?*
 
-**Answer:** Zone redundancy keeps copies in different availability zones of **one region**. Copying is synchronous (at the same time) and failover is automatic. So users hardly notice the loss of a zone. A failover group copies **later (asynchronously) to another region**. So a disaster in a whole region can lose the last few seconds of writes (the RPO, data you can lose, is not zero). Usually you want both.
+**Answer:** Zone redundancy keeps copies in different availability zones of **one region**. Copying is synchronous (at the same time) and failover is automatic. So users hardly notice the loss of a zone.
+
+A failover group copies **later (asynchronously) to another region**. So a disaster in a whole region can lose the last few seconds of writes (the RPO, data you can lose, is not zero). Usually you want both.
 
 ---
 
@@ -917,7 +983,9 @@ resource orders 'Microsoft.Sql/servers/databases@2023-08-01' = {
 
 > **The idea:** Cosmos DB spreads items by a partition key. A good key spreads the work evenly, and you can't think of it as an afterthought.
 
-**Short answer:** Azure Cosmos DB is a NoSQL (not table-based) database. It can spread data around the world and supports several data models. You store JSON items in **containers**, split by a **partition key** (the field that decides where an item goes). You pay for speed in **request units (RU/s)**, either **provisioned** (manual or autoscale) or **serverless**. Limits to remember:
+**Short answer:** Azure Cosmos DB is a NoSQL (not table-based) database. It can spread data around the world and supports several data models. You store JSON items in **containers**, split by a **partition key** (the field that decides where an item goes).
+
+You pay for speed in **request units (RU/s)**, either **provisioned** (manual or autoscale) or **serverless**. Limits to remember:
 
 - a **logical partition** (all items with one key value) holds up to 20 GB and in practice 10,000 RU/s;
 - a **physical partition** (a real server slice) serves up to 10,000 RU/s and 50 GB.
@@ -934,7 +1002,13 @@ There are **five consistency levels** (how fresh reads are): Strong, Bounded sta
 
 Here is a simple comparison. Cosmos DB is a **warehouse with numbered aisles**. The partition key decides which aisle each box goes to. If every box goes to aisle 7, then aisle 7 is blocked and the other aisles stay empty. It does not matter how many staff (RUs) you pay for.
 
-**HorizonCloud's month-5 story.** The first design of the Insights assistant's store used `/tenantId` as the partition key for learner activity and chat history. It seemed to make sense, because most reports are for one business customer. In the design review, Rasika pointed at the largest customer. It has 40,000 learners. That is enough history to pass the 20 GB limit of a logical partition. It is also enough writers to make one partition hot (overloaded, with HTTP 429 "too many requests"). Meanwhile the rest of the container's RU/s would sit unused. The store went live with a hierarchical key, `/tenantId` then `/learnerId`. Writes spread across many partitions. "This learner's recent history" reads only one partition. A report for one tenant touches only that tenant's partitions.
+**HorizonCloud's month-5 story.** The first design of the Insights assistant's store used `/tenantId` as the partition key for learner activity and chat history. It seemed to make sense, because most reports are for one business customer.
+
+In the design review, Rasika pointed at the largest customer. It has 40,000 learners. That is enough history to pass the 20 GB limit of a logical partition.
+
+It is also enough writers to make one partition hot (overloaded, with HTTP 429 "too many requests"). Meanwhile the rest of the container's RU/s would sit unused. The store went live with a hierarchical key, `/tenantId` then `/learnerId`.
+
+Writes spread across many partitions. "This learner's recent history" reads only one partition. A report for one tenant touches only that tenant's partitions.
 
 ```mermaid
 flowchart TB
@@ -1014,7 +1088,9 @@ resource history 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@
 
 **Interviewer follow-up:** *Serverless or autoscale for the production Insights activity store?*
 
-**Answer:** Autoscale. Serverless suits low, uneven traffic. But it does not support burst capacity or priority-based execution, and it is made for accounts in one region (check the current docs for its limits). Learner activity and chat have steady load in the day, with peaks, across two write regions. Autoscale is made for exactly this. It scales between 10% and 100% of the maximum.
+**Answer:** Autoscale. Serverless suits low, uneven traffic. But it does not support burst capacity or priority-based execution, and it is made for accounts in one region (check the current docs for its limits).
+
+Learner activity and chat have steady load in the day, with peaks, across two write regions. Autoscale is made for exactly this. It scales between 10% and 100% of the maximum.
 
 ---
 
@@ -1024,7 +1100,9 @@ resource history 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@
 
 > **The idea:** Both hold messages until something processes them. The choice depends on how much the business cares about each message.
 
-**Short answer:** **Queue Storage** is a simple, cheap and very large queue inside a storage account. Messages are small (64 KB, check the current docs). Each message is delivered at least once. There is no guaranteed order, no dead-letter queue and no topics. **Service Bus** is a message broker (a service that passes messages between apps) for business use. It has:
+**Short answer:** **Queue Storage** is a simple, cheap and very large queue inside a storage account. Messages are small (64 KB, check the current docs). Each message is delivered at least once.
+
+There is no guaranteed order, no dead-letter queue and no topics. **Service Bus** is a message broker (a service that passes messages between apps) for business use. It has:
 
 - queues, and **topics with subscriptions** (one message to many receivers);
 - **sessions** for processing in order;
@@ -1038,7 +1116,11 @@ Use Queue Storage for simple background jobs where order and extra features do n
 
 Here is a simple comparison. Queue Storage is a **mail box on the wall**. Service Bus is a **post office**. It has signed delivery, a desk for returned post (dead-letter queue), sorting by customer (sessions) and mailing lists (topics).
 
-**HorizonCloud's month-1 story.** Before you joined, Mangesh used a storage queue for Horizon Shop's "payment captured" messages. A new release of the receiving app made the visibility timeout (how long a taken message stays hidden) shorter. At the same time, the payment provider was slow. So messages appeared again and a second receiver processed them again. 14 customers got two confirmation emails. Also, one badly formed message kept failing and coming back, and there was no dead-letter queue to catch it. Payment events moved to Service Bus, with duplicate detection, sessions and `maxDeliveryCount` set to 10. Making small preview images stayed on Queue Storage, which is the right place for it.
+**HorizonCloud's month-1 story.** Before you joined, Mangesh used a storage queue for Horizon Shop's "payment captured" messages. A new release of the receiving app made the visibility timeout (how long a taken message stays hidden) shorter.
+
+At the same time, the payment provider was slow. So messages appeared again and a second receiver processed them again. 14 customers got two confirmation emails. Also, one badly formed message kept failing and coming back, and there was no dead-letter queue to catch it.
+
+Payment events moved to Service Bus, with duplicate detection, sessions and `maxDeliveryCount` set to 10. Making small preview images stayed on Queue Storage, which is the right place for it.
 
 | Need | Queue Storage | Service Bus |
 |---|---|---|
@@ -1110,7 +1192,9 @@ resource ns 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
 
 **Interviewer follow-up:** *Why might you still choose Queue Storage today?*
 
-**Answer:** It is cheap and simple at very large volume, when you do not need dead-letters, order or many receivers. Examples are preview image jobs, filling a cache in advance, and tasks where a repeat does no harm. It also lives in a storage account you already have, with the same Private Endpoint and RBAC setup.
+**Answer:** It is cheap and simple at very large volume, when you do not need dead-letters, order or many receivers. Examples are preview image jobs, filling a cache in advance, and tasks where a repeat does no harm.
+
+It also lives in a storage account you already have, with the same Private Endpoint and RBAC setup.
 
 **Interviewer follow-up:** *An old .NET Framework service stopped sending messages in October 2026. What do you check first?*
 
@@ -1137,9 +1221,13 @@ Use the **Premium** tier when keys must be protected by an HSM (a special securi
 
 **Full answer:**
 
-Here is a simple comparison. Key Vault is the **safe box room in a bank**. RBAC is the list at the door that says who can open which box. Soft delete means the bank keeps emptied boxes for 90 days. Purge protection means that even the bank manager cannot destroy a box before that time ends.
+Here is a simple comparison. Key Vault is the **safe box room in a bank**. RBAC is the list at the door that says who can open which box.
 
-**HorizonCloud's month-2 story.** Mangesh had one vault, `kv-hzn-shared-prod-uks`, shared by every app and every environment. It used access policies (the older permission model) that gave "Get, List, Set, Delete" on secrets to everyone. So development code could read the production secrets for payment partners. Rasika split it into one vault for each app and environment, and changed to RBAC. Now access is one more role assignment, shown in the same place as every other permission.
+Soft delete means the bank keeps emptied boxes for 90 days. Purge protection means that even the bank manager cannot destroy a box before that time ends.
+
+**HorizonCloud's month-2 story.** Mangesh had one vault, `kv-hzn-shared-prod-uks`, shared by every app and every environment. It used access policies (the older permission model) that gave "Get, List, Set, Delete" on secrets to everyone. So development code could read the production secrets for payment partners.
+
+Rasika split it into one vault for each app and environment, and changed to RBAC. Now access is one more role assignment, shown in the same place as every other permission.
 
 ```mermaid
 flowchart LR
@@ -1209,11 +1297,15 @@ resource kv 'Microsoft.KeyVault/vaults@2026-02-01' = {   // shape only: check th
 
 **Interviewer follow-up:** *An old Bicep module creates vaults with an API version from 2023. What happens after 27 February 2027?*
 
-**Answer:** Control-plane calls with API versions before 2026-02-01 stop working, so the deployment fails. Update the module to 2026-02-01 or later. Be careful: the newer API sets `enableRbacAuthorization` to true by default. If the module used access policies and did not set this flag, the permission model of new vaults changes. So set the property yourself in both cases. Data-plane calls (reading secrets) are not affected.
+**Answer:** Control-plane calls with API versions before 2026-02-01 stop working, so the deployment fails. Update the module to 2026-02-01 or later. Be careful: the newer API sets `enableRbacAuthorization` to true by default.
+
+If the module used access policies and did not set this flag, the permission model of new vaults changes. So set the property yourself in both cases. Data-plane calls (reading secrets) are not affected.
 
 **Interviewer follow-up:** *When would you choose Managed HSM and not Key Vault Premium?*
 
-**Answer:** Both now protect keys in HSMs that passed FIPS 140-3 Level 3 checks. Choose Managed HSM when you need a **single-tenant** HSM group with its own security domain that you control. Also choose it for RBAC on single keys, or for more key operations per second. This is usually for regulated encryption keys (customer-managed keys for many services). Key Vault Premium is shared (multi-tenant) and cheaper. It is fine for most HSM-backed keys.
+**Answer:** Both now protect keys in HSMs that passed FIPS 140-3 Level 3 checks. Choose Managed HSM when you need a **single-tenant** HSM group with its own security domain that you control. Also choose it for RBAC on single keys, or for more key operations per second.
+
+This is usually for regulated encryption keys (customer-managed keys for many services). Key Vault Premium is shared (multi-tenant) and cheaper. It is fine for most HSM-backed keys.
 
 ---
 
@@ -1221,7 +1313,9 @@ resource kv 'Microsoft.KeyVault/vaults@2026-02-01' = {   // shape only: check th
 
 > **The idea:** A managed identity is an account that Azure looks after for your resource. There's no password for you to leak.
 
-**Short answer:** A **managed identity** is a login for an Azure resource. Azure creates and manages it (in Entra ID it is a service principal, an app account). The resource gets tokens (short-lived proof of login) from a local address. On VMs this is IMDS at `169.254.169.254`. App Service, Functions and Container Apps have an identity endpoint. So there is **no secret to store or change**. There are two kinds:
+**Short answer:** A **managed identity** is a login for an Azure resource. Azure creates and manages it (in Entra ID it is a service principal, an app account). The resource gets tokens (short-lived proof of login) from a local address.
+
+On VMs this is IMDS at `169.254.169.254`. App Service, Functions and Container Apps have an identity endpoint. So there is **no secret to store or change**. There are two kinds:
 
 - a **system-assigned** identity belongs to one resource and is deleted with it;
 - a **user-assigned** identity is a separate resource. You can attach it to several resources, create it before them, and use it with **federated identity credentials** (trust in a token from another system).
@@ -1230,9 +1324,13 @@ You give it data-plane roles (for example Storage Blob Data Reader). In code you
 
 **Full answer:**
 
-Here is a simple comparison. A managed identity is a **staff card printed by the building**. You never type a password. The card reader (Entra) trusts it because the building made it. A system-assigned card is destroyed when that employee leaves. A user-assigned card belongs to a job, like "night security", and you give it to whoever does the job.
+Here is a simple comparison. A managed identity is a **staff card printed by the building**. You never type a password.
 
-**HorizonCloud's month-2 story.** Mangesh's apps used storage account keys and a SQL password saved in app settings. One key ended up in a public code example. Changing it broke three apps at once, because nobody knew which apps used it. After the move to managed identities, there was nothing to leak and nothing to change. Every permission could be seen as a role assignment.
+The card reader (Entra) trusts it because the building made it. A system-assigned card is destroyed when that employee leaves. A user-assigned card belongs to a job, like "night security", and you give it to whoever does the job.
+
+**HorizonCloud's month-2 story.** Mangesh's apps used storage account keys and a SQL password saved in app settings. One key ended up in a public code example. Changing it broke three apps at once, because nobody knew which apps used it.
+
+After the move to managed identities, there was nothing to leak and nothing to change. Every permission could be seen as a role assignment.
 
 ```mermaid
 sequenceDiagram
@@ -1306,7 +1404,9 @@ var blobs = new BlobServiceClient(new Uri("https://sthorizonshopproduks.blob.cor
 
 **Interviewer follow-up:** *You removed an app's role on a storage account. Ten minutes later it can still read blobs. Is RBAC broken?*
 
-**Answer:** No. The app has a cached access token from before the change, and the token works until it expires. Role changes also need a little time to reach everywhere. If you must stop access urgently, block it another way too: network rules, turning off the identity, or restarting the app to clear the token cache. Also accept that token lifetime is part of your design for removing access.
+**Answer:** No. The app has a cached access token from before the change, and the token works until it expires. Role changes also need a little time to reach everywhere.
+
+If you must stop access urgently, block it another way too: network rules, turning off the identity, or restarting the app to clear the token cache. Also accept that token lifetime is part of your design for removing access.
 
 ---
 ## Operations and governance
@@ -1315,7 +1415,11 @@ var blobs = new BlobServiceClient(new Uri("https://sthorizonshopproduks.blob.cor
 
 > **The idea:** Metrics tell you quickly that something changed. Logs help you find out why.
 
-**Short answer:** Azure Monitor collects two main kinds of data. **Metrics** are small numbers over time. They are kept for a short time and are very good for fast alerts. **Logs** are detailed records in a **Log Analytics workspace** (a log store), searched with KQL (its query language). **Application Insights** is the part for your app (requests, calls to other services, errors, traces). It now always uses a workspace (classic resources were retired in February 2024). For new .NET, Node.js and Python apps, Microsoft now recommends the **Microsoft OpenTelemetry Distro** (a package based on the open standard for app monitoring). Java stays on the Azure Monitor OpenTelemetry Distro. The minimum for a new app is:
+**Short answer:** Azure Monitor collects two main kinds of data. **Metrics** are small numbers over time. They are kept for a short time and are very good for fast alerts.
+
+**Logs** are detailed records in a **Log Analytics workspace** (a log store), searched with KQL (its query language). **Application Insights** is the part for your app (requests, calls to other services, errors, traces). It now always uses a workspace (classic resources were retired in February 2024).
+
+For new .NET, Node.js and Python apps, Microsoft now recommends the **Microsoft OpenTelemetry Distro** (a package based on the open standard for app monitoring). Java stays on the Azure Monitor OpenTelemetry Distro. The minimum for a new app is:
 
 - a shared workspace for each environment;
 - **diagnostic settings** (send this resource's logs) on every resource;
@@ -1327,7 +1431,9 @@ var blobs = new BlobServiceClient(new Uri("https://sthorizonshopproduks.blob.cor
 
 Here is a simple comparison. Metrics are the **dials in your car**. Logs are the **black box recorder**. You look at the dials all the time. You open the recorder when something goes wrong.
 
-**HorizonCloud's month-4 story.** Horizon Shop's checkout was broken for 40 minutes before a customer posted about it on Twitter. There were no alerts. Half the resources had no diagnostic settings, so the logs that could explain the problem did not exist. Rasika's standard now says: no resource goes to production without diagnostic settings. Every app that users see has alerts for availability and failure rate.
+**HorizonCloud's month-4 story.** Horizon Shop's checkout was broken for 40 minutes before a customer posted about it on Twitter. There were no alerts. Half the resources had no diagnostic settings, so the logs that could explain the problem did not exist.
+
+Rasika's standard now says: no resource goes to production without diagnostic settings. Every app that users see has alerts for availability and failure rate.
 
 ```mermaid
 flowchart LR
@@ -1371,7 +1477,9 @@ az monitor diagnostic-settings create -n to-log --resource "$KV_ID" --workspace 
 
 **Interviewer follow-up:** *Jeevan says the Log Analytics bill has doubled. Where do you look first?*
 
-**Answer:** Look at the `Usage` table, grouped by `DataType`, to find which tables grew. Then find what writes to them. Usually it is very detailed app traces, container console output or a noisy diagnostic category. Fix it with sampling, data collection rule transformations that drop useless data before it is taken in, and cheaper table plans for logs you rarely search.
+**Answer:** Look at the `Usage` table, grouped by `DataType`, to find which tables grew. Then find what writes to them. Usually it is very detailed app traces, container console output or a noisy diagnostic category.
+
+Fix it with sampling, data collection rule transformations that drop useless data before it is taken in, and cheaper table plans for logs you rarely search.
 
 **Interviewer follow-up:** *Metric alert or log search alert for "checkout failure rate above 2%"?*
 
@@ -1383,13 +1491,19 @@ az monitor diagnostic-settings create -n to-log --resource "$KV_ID" --workspace 
 
 > **The idea:** App Configuration holds settings and switches. Secrets stay in Key Vault, and the two work together.
 
-**Short answer:** App Configuration is a managed, central store for **settings and feature flags** (switches that turn a feature on or off). Apps read key-values, with **labels** for environments or versions. They can refresh them while running, without a new deployment. They check feature flags to release a feature step by step. Secrets stay in Key Vault. App Configuration holds **Key Vault references** (links), and the client reads the real secret with the app's identity. The tiers are **Free, Developer, Standard and Premium**. Free and Developer have **no SLA** (no promised uptime). So production uses Standard or Premium, which also add Private Link, your own encryption keys, soft delete and geo-replication (copies in other regions). Every tier has feature flags and snapshots.
+**Short answer:** App Configuration is a managed, central store for **settings and feature flags** (switches that turn a feature on or off). Apps read key-values, with **labels** for environments or versions. They can refresh them while running, without a new deployment.
+
+They check feature flags to release a feature step by step. Secrets stay in Key Vault. App Configuration holds **Key Vault references** (links), and the client reads the real secret with the app's identity.
+
+The tiers are **Free, Developer, Standard and Premium**. Free and Developer have **no SLA** (no promised uptime). So production uses Standard or Premium, which also add Private Link, your own encryption keys, soft delete and geo-replication (copies in other regions). Every tier has feature flags and snapshots.
 
 **Full answer:**
 
 Here is a simple comparison. App Configuration is the **notice board** that everyone checks for today's rules. Key Vault is the **safe** next to it. The notice board can say "the payment partner's key is in safe box 12", but it never shows the key.
 
-**HorizonCloud's month-9 story.** On the Friday before Black Friday, a new discount code feature in Horizon Shop's basket service went to everyone at once. It broke checkout for 7% of users. Going back needed a new deployment that took 40 minutes. With App Configuration, the next release went out behind a feature flag to 5% of users, then 25%, then 100%. Turning it off took seconds.
+**HorizonCloud's month-9 story.** On the Friday before Black Friday, a new discount code feature in Horizon Shop's basket service went to everyone at once. It broke checkout for 7% of users. Going back needed a new deployment that took 40 minutes.
+
+With App Configuration, the next release went out behind a feature flag to 5% of users, then 25%, then 100%. Turning it off took seconds.
 
 ```mermaid
 flowchart LR
@@ -1435,7 +1549,9 @@ az appconfig kv set-keyvault -n appcs-horizon-prod-uks --key Shop:PaymentPartner
 
 **Interviewer follow-up:** *Why not put all settings in App Service app settings?*
 
-**Answer:** App settings belong to one app, and you change them by deploying or restarting. App Configuration shares settings between many apps. It supports labels and snapshots, reloads while the app runs, and adds feature flags for chosen groups of users. Use app settings for the few values needed at startup, such as the App Configuration address.
+**Answer:** App settings belong to one app, and you change them by deploying or restarting. App Configuration shares settings between many apps. It supports labels and snapshots, reloads while the app runs, and adds feature flags for chosen groups of users.
+
+Use app settings for the few values needed at startup, such as the App Configuration address.
 
 ---
 
@@ -1443,7 +1559,11 @@ az appconfig kv set-keyvault -n appcs-horizon-prod-uks --key Shop:PaymentPartner
 
 > **The idea:** A policy is a rule that Azure checks for you. Its effect decides whether it only reports, blocks or fixes.
 
-**Short answer:** Azure Policy checks resources against **rules** (policy definitions). Rules are grouped into **initiatives** (sets of policies). You **assign** them to a management group (a folder of subscriptions), a subscription or a resource group. Each rule has an **effect** (what it does). There are 11: `addToNetworkGroup`, `append`, `audit`, `auditIfNotExists`, `deny`, `denyAction`, `deployIfNotExists`, `disabled`, `manual`, `modify` and `mutate`. `deny` blocks deployments that break the rule, and `audit` reports them. `deployIfNotExists` and `modify` fix them, using a managed identity and **remediation tasks** (repair jobs). HorizonCloud assigns initiatives at management group level: allowed regions (UK South and West Europe), no public network access on data services, diagnostic settings everywhere, local login off, and Private DNS zone groups for Private Endpoints.
+**Short answer:** Azure Policy checks resources against **rules** (policy definitions). Rules are grouped into **initiatives** (sets of policies). You **assign** them to a management group (a folder of subscriptions), a subscription or a resource group.
+
+Each rule has an **effect** (what it does). There are 11: `addToNetworkGroup`, `append`, `audit`, `auditIfNotExists`, `deny`, `denyAction`, `deployIfNotExists`, `disabled`, `manual`, `modify` and `mutate`. `deny` blocks deployments that break the rule, and `audit` reports them.
+
+`deployIfNotExists` and `modify` fix them, using a managed identity and **remediation tasks** (repair jobs). HorizonCloud assigns initiatives at management group level: allowed regions (UK South and West Europe), no public network access on data services, diagnostic settings everywhere, local login off, and Private DNS zone groups for Private Endpoints.
 
 **Full answer:**
 
@@ -1585,13 +1705,21 @@ az afd origin-group create -g rg-horizon-edge-prod --profile-name afd-horizon-pr
 - **Compute Optimized** (2:1);
 - **Flash Optimized** (RAM plus NVMe disk, in preview).
 
-Redis 7.4 is the default, and 8.2 is in preview. It matters now because **Azure Cache for Redis is retiring**. Enterprise and Enterprise Flash retire on **31 March 2027**. Basic, Standard and Premium retire on **30 September 2028**. For Horizon Shop's cache of sessions and the product catalogue, use **Balanced**, high availability on, Entra login, Private Endpoint and TLS only. Do you need vector search (search by meaning)? An example is the semantic cache in APIM (API Management). Then do not use Flash Optimized. It has no Search module (it is in preview, so check the current docs).
+Redis 7.4 is the default, and 8.2 is in preview. It matters now because **Azure Cache for Redis is retiring**. Enterprise and Enterprise Flash retire on **31 March 2027**.
+
+Basic, Standard and Premium retire on **30 September 2028**. For Horizon Shop's cache of sessions and the product catalogue, use **Balanced**, high availability on, Entra login, Private Endpoint and TLS only. Do you need vector search (search by meaning)?
+
+An example is the semantic cache in APIM (API Management). Then do not use Flash Optimized. It has no Search module (it is in preview, so check the current docs).
 
 **Full answer:**
 
 Here is a simple comparison. Redis is the **sticky note pad on your screen**. It is faster than opening the filing cabinet (the database), but it is small and not the official record.
 
-**HorizonCloud's month-5 story.** In month 1, Mangesh had created an Azure Cache for Redis Premium instance for each product, for sessions and the product catalogue. In month 5, Rasika sent on the retirement notice. She decided that every new cache is Azure Managed Redis. The first one is the semantic cache that Manasi needed. The three Premium caches move into one shared Azure Managed Redis cache in month 6. None was on Enterprise, so nothing had to move before 2028. But waiting would only mean building new caches on the old service and moving twice. Tier 2 [Q27](#azs-interview-tier2) tells the full story of the move.
+**HorizonCloud's month-5 story.** In month 1, Mangesh had created an Azure Cache for Redis Premium instance for each product, for sessions and the product catalogue. In month 5, Rasika sent on the retirement notice. She decided that every new cache is Azure Managed Redis.
+
+The first one is the semantic cache that Manasi needed. The three Premium caches move into one shared Azure Managed Redis cache in month 6. None was on Enterprise, so nothing had to move before 2028.
+
+But waiting would only mean building new caches on the old service and moving twice. Tier 2 [Q27](#azs-interview-tier2) tells the full story of the move.
 
 ```mermaid
 flowchart LR
@@ -1640,7 +1768,9 @@ az redisenterprise create -g rg-horizon-shared-prod-uks -n amr-horizon-cache-pro
 
 **Interviewer follow-up:** *How do you choose the size of the cache?*
 
-**Answer:** Measure, do not guess. Estimate the working set (the data in active use): number of busy keys times average value size, plus overhead. Then load test with real access patterns to find operations per second and delay at peak. Choose the tier by the ratio you need (more memory or more compute). Leave spare room for replication and fragmentation (memory lost in small gaps).
+**Answer:** Measure, do not guess. Estimate the working set (the data in active use): number of busy keys times average value size, plus overhead. Then load test with real access patterns to find operations per second and delay at peak.
+
+Choose the tier by the ratio you need (more memory or more compute). Leave spare room for replication and fragmentation (memory lost in small gaps).
 
 ---
 

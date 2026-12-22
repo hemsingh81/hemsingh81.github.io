@@ -19,7 +19,11 @@ After reading this page, you'll be able to:
 
 This is the master index for Modules 11–15 of the book of 1,000 Solution Architect questions: the data layer. As in [Part 1](#sa-index-1) and [Part 2](#sa-index-2), every entry is a real production problem with numbers, never a textbook definition.
 
-This part lists the **titles only** for Q501–Q750. Every title has a full answer on its module's answer page. A question number shown as a link goes straight to its answer. [Module 11 answers](#sa-m11) covers Q501–Q550, [Module 12 answers](#sa-m12) covers Q551–Q600 and [Module 13 answers](#sa-m13) covers Q601–Q650. [Module 14 answers](#sa-m14) covers Q651–Q700 and [Module 15 answers](#sa-m15) covers Q701–Q750. Each answer gives (1) the root cause, (2) the production architectural fix and (3) the key trade-offs. Then comes a follow-up question from a strict senior interviewer (bar-raiser), with a quick answer.
+This part lists the **titles only** for Q501–Q750. Every title has a full answer on its module's answer page. A question number shown as a link goes straight to its answer.
+
+[Module 11 answers](#sa-m11) covers Q501–Q550, [Module 12 answers](#sa-m12) covers Q551–Q600 and [Module 13 answers](#sa-m13) covers Q601–Q650. [Module 14 answers](#sa-m14) covers Q651–Q700 and [Module 15 answers](#sa-m15) covers Q701–Q750. Each answer gives (1) the root cause, (2) the production architectural fix and (3) the key trade-offs.
+
+Then comes a follow-up question from a strict senior interviewer (bar-raiser), with a quick answer.
 
 All companies, workloads and numbers are made up as examples. Product details are as of December 2026, so check the current docs before you rely on one. Several questions depend on recent changes:
 
@@ -44,7 +48,9 @@ All companies, workloads and numbers are made up as examples. Product details ar
 
 ## Module 11 · Caching and Distributed State Management (Q501–Q550)
 
-This module tests whether you treat a cache as a weak copy of the truth, not as a database you forgot to back up. A bar-raiser listens for failure cases first. What happens when the cache is cold, slow, wrong, evicted, emptied or copied somewhere it should not be? They also check that your fix puts correctness in a system that can really guarantee it.
+This module tests whether you treat a cache as a weak copy of the truth, not as a database you forgot to back up. A bar-raiser listens for failure cases first. What happens when the cache is cold, slow, wrong, evicted, emptied or copied somewhere it should not be?
+
+They also check that your fix puts correctness in a system that can really guarantee it.
 
 
 > 🔗 **Study first:** [Distributed caching](#sd-caching), [Services: who owns the data, and caching](#services-data), [Field Guide: databases and caching](#azs-databases), [Networking, DNS, CDNs and the edge](#sd-networking).
@@ -119,7 +125,9 @@ This module tests whether you treat a cache as a weak copy of the truth, not as 
 
 ## Module 12 · Relational Databases — Azure SQL & SQL Server at Scale (Q551–Q600)
 
-This module tests whether you understand Azure SQL Database, SQL Managed Instance and SQL Server, and do not treat them as a black box. It covers service tiers and pools, where Hyperscale really keeps its pages, stable plans, indexes and statistics. It also covers locking, partitioning and high availability. A bar-raiser listens for how the symptom happens, the order you would apply fixes, and the hidden cost each fix moves elsewhere.
+This module tests whether you understand Azure SQL Database, SQL Managed Instance and SQL Server, and do not treat them as a black box. It covers service tiers and pools, where Hyperscale really keeps its pages, stable plans, indexes and statistics.
+
+It also covers locking, partitioning and high availability. A bar-raiser listens for how the symptom happens, the order you would apply fixes, and the hidden cost each fix moves elsewhere.
 
 
 > 🔗 **Study first:** [Indexing mastery](#db-indexing), [Reading execution plans](#db-execution-plans), [Concurrency, locking and deadlocks](#db-concurrency), [Cross-engine and cloud migrations](#db-cloud-migrations).
@@ -194,7 +202,11 @@ This module tests whether you understand Azure SQL Database, SQL Managed Instanc
 
 ## Module 13 · Open-Source Relational Databases — PostgreSQL at Scale (Q601–Q650)
 
-This module tests whether you can run PostgreSQL on Azure Database for PostgreSQL flexible server as a real production system, not a black box. It covers what MVCC leaves behind on every update and what holds vacuum back. It covers how pooling and locks fail under load, and how replication, CDC and sharding behave when something breaks. A bar-raiser listens for someone who traces a symptom (bloat, lag, a stuck migration, growing storage) back to its cause. They also want you to know which fix only moves the problem elsewhere.
+This module tests whether you can run PostgreSQL on Azure Database for PostgreSQL flexible server as a real production system, not a black box. It covers what MVCC leaves behind on every update and what holds vacuum back.
+
+It covers how pooling and locks fail under load, and how replication, CDC and sharding behave when something breaks. A bar-raiser listens for someone who traces a symptom (bloat, lag, a stuck migration, growing storage) back to its cause.
+
+They also want you to know which fix only moves the problem elsewhere.
 
 
 > 🔗 **Study first:** [PostgreSQL MVCC and vacuuming](#db-postgres-mvcc), [PostgreSQL indexes, partitioning and pooling](#db-postgres-scale), [Zero-downtime schema changes](#db-schema-migrations).
@@ -269,7 +281,9 @@ This module tests whether you can run PostgreSQL on Azure Database for PostgreSQ
 
 ## Module 14 · NoSQL & Globally Distributed Databases (Q651–Q700)
 
-This module tests whether you can design a NoSQL store around how data is read and written, and the limits of its speed. It covers partition keys, RU/s budgets, consistency promises, change feed behaviour and what really happens across regions, restores and migrations. A bar-raiser listens for people who think in physical and logical partitions, not account averages. They know exactly what each consistency level, conflict rule and capacity model promises. They can say what is lost or duplicated during a failover, a key change or a point-in-time restore.
+This module tests whether you can design a NoSQL store around how data is read and written, and the limits of its speed. It covers partition keys, RU/s budgets, consistency promises, change feed behaviour and what really happens across regions, restores and migrations.
+
+A bar-raiser listens for people who think in physical and logical partitions, not account averages. They know exactly what each consistency level, conflict rule and capacity model promises. They can say what is lost or duplicated during a failover, a key change or a point-in-time restore.
 
 
 > 🔗 **Study first:** [Cosmos DB partitioning and RU economics](#db-cosmos-partitioning), [Cosmos DB modelling and consistency](#db-cosmos-modeling), [CAP, PACELC and consistency models](#sd-consistency).
@@ -344,7 +358,9 @@ This module tests whether you can design a NoSQL store around how data is read a
 
 ## Module 15 · Cloud Data Warehouses — Snowflake & Analytics (Q701–Q750)
 
-This module tests whether you can run an analytics platform on Azure where compute, storage and cost are set separately. It covers Snowflake warehouses and micro-partitions, its loading and change pipelines, its private networking and Entra identity. It also covers open Iceberg tables, sharing with OneLake and the move from Azure Synapse to Fabric. A bar-raiser listens for someone who reads the query profile before buying a bigger warehouse. They know which features are billed outside the warehouse, and exactly where data, credentials and control cross a border.
+This module tests whether you can run an analytics platform on Azure where compute, storage and cost are set separately. It covers Snowflake warehouses and micro-partitions, its loading and change pipelines, its private networking and Entra identity.
+
+It also covers open Iceberg tables, sharing with OneLake and the move from Azure Synapse to Fabric. A bar-raiser listens for someone who reads the query profile before buying a bigger warehouse. They know which features are billed outside the warehouse, and exactly where data, credentials and control cross a border.
 
 
 > 🔗 **Study first:** [Snowflake, Databricks SQL and Fabric](#de-warehouse-showdown), [ETL vs ELT and the medallion architecture](#de-elt-medallion), [Data contracts, quality, governance and FinOps](#de-quality-governance).

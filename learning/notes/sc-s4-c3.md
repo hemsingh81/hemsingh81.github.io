@@ -76,7 +76,9 @@ The fix:
 
 Start with a short reminder of where the last chapter ended.
 
-Chapter 2 ended with Hari reading an engine panel that worried him. Shard-2 was creating 1.1 GB of objects a second, with short pauses up to 180 ms. Dhara's CHAKRAEV desk account was waiting 31 ms at p99 for its own row lock. Then Shankar, standing on a chair, launched **Tvara Shunya**: zero brokerage for the first million accounts. He also mentioned a small electric-vehicle maker called CHAKRAEV that was "all over social media".
+Chapter 2 ended with Hari reading an engine panel that worried him. Shard-2 was creating 1.1 GB of objects a second, with short pauses up to 180 ms. Dhara's CHAKRAEV desk account was waiting 31 ms at p99 for its own row lock.
+
+Then Shankar, standing on a chair, launched **Tvara Shunya**: zero brokerage for the first million accounts. He also mentioned a small electric-vehicle maker called CHAKRAEV that was "all over social media".
 
 It is now six months later.
 
@@ -93,7 +95,9 @@ It's a Monday morning rush for one small company's shares. Look at the order rat
 
 **Year 2, Month 4. Monday, 10:28 IST. Lower Parel, Mumbai.**
 
-One wall is full of screens. The biggest shows CHAKRAEV's price chart: up 22% in forty minutes, a very steep line upwards. Another screen shows social-media posts about it, too fast for anyone to read. Bhavesh Mehta has phoned Shankar twice this morning. Once to say trading volumes were wonderful, and once to ask why his order confirmations were "a little uneven".
+One wall is full of screens. The biggest shows CHAKRAEV's price chart: up 22% in forty minutes, a very steep line upwards. Another screen shows social-media posts about it, too fast for anyone to read.
+
+Bhavesh Mehta has phoned Shankar twice this morning. Once to say trading volumes were wonderful, and once to ask why his order confirmations were "a little uneven".
 
 Hari is watching shard-3, which holds CHAKRAEV and 49 other stocks. Its confirmation delay is a flat line at 2 ms, with a spike every few seconds, as regular as breathing.
 
@@ -119,7 +123,9 @@ Hari is watching shard-3, which holds CHAKRAEV and 49 other stocks. Its confirma
 | Team | 46 engineers |
 | Monthly cost | $210,000 (illustrative) |
 
-What has changed since Chapter 2: then there were many more reads than writes, 11.5 to 1. Now there are four times more order messages than REST requests. This is because market makers cancel and replace orders all the time: 17,000 cancels a second against 14,000 new orders. Market data, on Chapter 2's gateways, is coping. The engine is now under pressure.
+What has changed since Chapter 2: then there were many more reads than writes, 11.5 to 1. Now there are four times more order messages than REST requests. This is because market makers cancel and replace orders all the time: 17,000 cancels a second against 14,000 new orders.
+
+Market data, on Chapter 2's gateways, is coping. The engine is now under pressure.
 
 > **War story:** The US SEC (stock market regulator) wrote a staff report on January 2021. GameStop shares rose from about 20 US dollars to a high of 483 dollars in one day. Average daily volume from 13 to 29 January was about 100 million shares, against about 6.7 million in 2020. On 27 January the US equity clearing house (which guarantees trades) asked 36 members for 6.9 billion dollars of extra collateral during the day (margin calls). A trading rush stresses collateral and after-trade work as well as matching. Tvara's rush starts with matching.
 
@@ -295,7 +301,9 @@ Read it from the bottom up.
 
 Oracle's G1 tuning guide describes exactly these steps. It says that creating fewer long-living objects can work better than changing Java settings.
 
-Why was there no space for older objects? Because objects that should have been thrown away quickly lived a little too long. At 38,000 messages a second, an order's `BigDecimal`s, events and book nodes waited behind other work. So they survived one or two quick cleans and were moved to the old area. The memory in use rose from about 19 GB to 24 GB in nine seconds.
+Why was there no space for older objects? Because objects that should have been thrown away quickly lived a little too long. At 38,000 messages a second, an order's `BigDecimal`s, events and book nodes waited behind other work.
+
+So they survived one or two quick cleans and were moved to the old area. The memory in use rose from about 19 GB to 24 GB in nine seconds.
 
 Now the timing of the spikes. The area for new objects (young generation) is about 5 GB. It fills at 1.4 GB a second. So a quick clean happens every 5 ÷ 1.4 ≈ **3.6 s**.
 
@@ -353,7 +361,9 @@ WHERE NOT l.granted LIMIT 3;
 
 Four hundred and twelve database sessions were waiting, all for one row: **account 7700412**, Dhara's CHAKRAEV desk. Each order holds the row lock for about 1.2 ms (read, check, reserve, insert, commit). So one row can handle at most 1 ÷ 0.0012 = **833 orders a second**. The desk wanted to send 5,400.
 
-So why didn't the queue grow forever? Because Dhara's own systems allow at most 1,600 unanswered orders per account. By Little's law, with 1,600 waiting and 833 finishing each second, each order waits 1,600 ÷ 833 ≈ **1.9 s**. That is exactly the p99 that Bhavesh complained about. It is also why he widened the gap between his prices. A market maker who can't cancel an old price for two seconds must use a wider gap to stay safe.
+So why didn't the queue grow forever? Because Dhara's own systems allow at most 1,600 unanswered orders per account. By Little's law, with 1,600 waiting and 833 finishing each second, each order waits 1,600 ÷ 833 ≈ **1.9 s**.
+
+That is exactly the p99 that Bhavesh complained about. It is also why he widened the gap between his prices. A market maker who can't cancel an old price for two seconds must use a wider gap to stay safe.
 
 ### Step 6 · Did anyone get a stale fill?
 
@@ -502,7 +512,9 @@ Hari asked to own Match v3 himself. Nobody disagreed.
 - The **matcher** waits for both. It processes slot *n* only after the journaler and replicator have both passed *n*. LMAX described the same order: journal and copy before the business logic sees an input.
 - The matcher **busy-spins** (keeps checking in a loop) on its own CPU core. It uses a whole CPU to get low delay. The archiver, which copies old journal files to cloud storage, **blocks** (sleeps until woken) instead, because a millisecond of delay doesn't matter there. The Disruptor paper describes exactly this choice.
 
-Ring slots are used again and never freed. So the garbage collector has no work for them. Because the size is a power of two, the slot for sequence *s* is `s & (size − 1)`, a fast bit operation instead of a division. LMAX's paper measured a three-step pipeline at an average of 52 ns per step, against 32,757 ns for Java's `ArrayBlockingQueue`. Tvara's own numbers are below.
+Ring slots are used again and never freed. So the garbage collector has no work for them. Because the size is a power of two, the slot for sequence *s* is `s & (size − 1)`, a fast bit operation instead of a division.
+
+LMAX's paper measured a three-step pipeline at an average of 52 ns per step, against 32,757 ns for Java's `ArrayBlockingQueue`. Tvara's own numbers are below.
 
 The journal record grows from 64 to **128 bytes** (two CPU cache lines). It adds four fields needed this season: **term** (which leader wrote this), **config epoch** (which version of settings), the **gateway receive time** (for measuring delay, never for ordering), and the **risk reservation ID**.
 
@@ -666,9 +678,13 @@ So the team keeps Java and changes the design. A systems language is better when
 
 *Asked by Nirmala, for the record.*
 
-**Reasoning and trade-offs:** No. Every fill matched the true book at its sequence number. The replay proved no fill was worse than its limit, and none was outside the book. The screen was out of date, frozen during the pause. Market orders accept any price, so they filled at the prices in the book when they reached it.
+**Reasoning and trade-offs:** No. Every fill matched the true book at its sequence number. The replay proved no fill was worse than its limit, and none was outside the book.
 
-That is the honest answer. The honest product fix is: collar market orders at ±5%, show how old every price is, and grey prices older than a second. The second half of "Not a paisa worse" (no fill from a stale book) was kept. The first half (no fill worse than your limit) needs a limit. That is why a market order now gets one.
+The screen was out of date, frozen during the pause. Market orders accept any price, so they filled at the prices in the book when they reached it.
+
+That is the honest answer. The honest product fix is: collar market orders at ±5%, show how old every price is, and grey prices older than a second. The second half of "Not a paisa worse" (no fill from a stale book) was kept.
+
+The first half (no fill worse than your limit) needs a limit. That is why a market order now gets one.
 
 ### Q3. Why a ring buffer instead of a queue?
 
@@ -691,7 +707,9 @@ The cost: a fixed size that you must choose in advance, and code that is harder 
 
 **Reasoning and trade-offs:** For extra safety. The matcher creates 6 MB a second, but the gateways read JSON, risk keeps account objects, and every process has code that nobody has measured during a rush. ZGC keeps any pauses under a millisecond, whatever the heap size.
 
-The cost is real: about 20% more CPU and much more spare memory, because objects are still created while ZGC cleans. If the engine's heap is small and it creates almost nothing, G1 or a simpler collector might work just as well for less cost. That is worth measuring. But when your p99 is someone's money, the team pays for this safety.
+The cost is real: about 20% more CPU and much more spare memory, because objects are still created while ZGC cleans. If the engine's heap is small and it creates almost nothing, G1 or a simpler collector might work just as well for less cost.
+
+That is worth measuring. But when your p99 is someone's money, the team pays for this safety.
 
 ## 7 · The cliffhanger
 
@@ -709,7 +727,9 @@ ENGINE · Match v3 · shard busy time (peak minute)
   shard-4  11%   shard-5  14%   shard-6  10%   shard-7 9%   shard-8 13%
 ```
 
-Seven shards are doing very little, and one is at 71%. CHAKRAEV is still the busiest stock on Tvara. It still shares a thread with 49 others, because stocks were placed on shards by count. She writes on a new page: *"Equal symbols per shard isn't equal work per shard. Why do we place by count?"*
+Seven shards are doing very little, and one is at 71%. CHAKRAEV is still the busiest stock on Tvara. It still shares a thread with 49 others, because stocks were placed on shards by count.
+
+She writes on a new page: *"Equal symbols per shard isn't equal work per shard. Why do we place by count?"*
 
 Then the brass bell rings, twice.
 
@@ -780,11 +800,17 @@ This section works out memory use, the pause and the row lock.
 
 The same problem is told as a wedding kitchen with a full sink.
 
-Think of a wedding caterer's kitchen on a big night. Dirty plates come back and collect by the sink. Now and then the sink is full, and the head cook shouts "Stop!" Every cook stops cooking and washes until the sink is empty. Guests wait. When cooking starts again, there is a line of orders, and the food goes out all at once. A guest who asked for "whatever is hot" gets whatever is left when their turn comes. It may not be what they saw on the food table when they ordered.
+Think of a wedding caterer's kitchen on a big night. Dirty plates come back and collect by the sink. Now and then the sink is full, and the head cook shouts "Stop!" Every cook stops cooking and washes until the sink is empty.
+
+Guests wait. When cooking starts again, there is a line of orders, and the food goes out all at once. A guest who asked for "whatever is hot" gets whatever is left when their turn comes.
+
+It may not be what they saw on the food table when they ordered.
 
 In the Match v3 kitchen, plates never leave the moving belt. Each plate is washed and used again where it is. So the sink never fills, and nobody shouts "Stop!" Also, "whatever is hot" now has a limit: nothing more than 5% above the menu price.
 
-**Where the comparison stops working:** a kitchen can't know how many guests will come, so it can't prepare exactly the right number of plates. A matching engine can. It creates a fixed ring and a pool of four million orders at start, and refuses new work instead of creating more. Also, a real cook can wash while others cook. ZGC does the same, which is why it needs spare plates (spare memory) to work.
+**Where the comparison stops working:** a kitchen can't know how many guests will come, so it can't prepare exactly the right number of plates. A matching engine can. It creates a fixed ring and a pool of four million orders at start, and refuses new work instead of creating more.
+
+Also, a real cook can wash while others cook. ZGC does the same, which is why it needs spare plates (spare memory) to work.
 
 ## Edge cases and exceptions
 
@@ -851,9 +877,13 @@ See that emptying takes longer than the pause. The engine is normally 63% busy (
 
 <details><summary>Answer</summary>
 
-One row handles at most 1 ÷ 0.0008 = **1,250 orders a second**. Dhara's desk at 5,400 a second needs 5,400 × 0.0008 = **4.3 times** the full capacity. That is still more than four times too much. The queue would still grow until Dhara's limit of unanswered orders stopped it: 1,600 ÷ 1,250 ≈ 1.3 s per order instead of 1.9 s.
+One row handles at most 1 ÷ 0.0008 = **1,250 orders a second**. Dhara's desk at 5,400 a second needs 5,400 × 0.0008 = **4.3 times** the full capacity. That is still more than four times too much.
 
-Faster SQL helps a little and solves nothing. If every order from one account must wait for one lock, the limit is 1 ÷ (time the lock is held). To reach 5,400 a second, the lock time would need to be under 0.185 ms, including the network trip to the database. Risk partitions in memory, with one thread, no lock and a 9 µs check, remove this limit.
+The queue would still grow until Dhara's limit of unanswered orders stopped it: 1,600 ÷ 1,250 ≈ 1.3 s per order instead of 1.9 s.
+
+Faster SQL helps a little and solves nothing. If every order from one account must wait for one lock, the limit is 1 ÷ (time the lock is held). To reach 5,400 a second, the lock time would need to be under 0.185 ms, including the network trip to the database.
+
+Risk partitions in memory, with one thread, no lock and a 9 µs check, remove this limit.
 
 </details>
 
@@ -863,7 +893,9 @@ Faster SQL helps a little and solves nothing. If every order from one account mu
 
 Ring: 2^20 × 128 B = 1,048,576 × 128 = 134,217,728 bytes = **128 MiB** per shard. It is created once at start-up and used forever.
 
-Heap fill: 16 GB at 6 MB a second is 16,000 ÷ 6 ≈ 2,667 s, **about 45 minutes** (or about 45.5 minutes if you count 16 GiB as 16,384 MiB). Compare Match v2: at 1.4 GB a second, the same 16 GB would fill in about 11 seconds. The collector now has about 230 times less work. That is why ZGC's pauses on the engine almost disappeared: there is very little to clean.
+Heap fill: 16 GB at 6 MB a second is 16,000 ÷ 6 ≈ 2,667 s, **about 45 minutes** (or about 45.5 minutes if you count 16 GiB as 16,384 MiB). Compare Match v2: at 1.4 GB a second, the same 16 GB would fill in about 11 seconds.
+
+The collector now has about 230 times less work. That is why ZGC's pauses on the engine almost disappeared: there is very little to clean.
 
 </details>
 
@@ -873,7 +905,9 @@ Heap fill: 16 GB at 6 MB a second is 16,000 ÷ 6 ≈ 2,667 s, **about 45 minutes
 
 <details><summary>Answer</summary>
 
-G1 cleans memory by copying objects that are still in use out of some areas into free areas. An evacuation failure means it could not find enough free space to copy into. Usually a Full GC follows, logged as `Pause Full (G1 Compaction Pause)`. It tidies the whole heap at once, while every program thread is stopped. On Tvara's 24 GB heap, that took 2,914 ms.
+G1 cleans memory by copying objects that are still in use out of some areas into free areas. An evacuation failure means it could not find enough free space to copy into. Usually a Full GC follows, logged as `Pause Full (G1 Compaction Pause)`.
+
+It tidies the whole heap at once, while every program thread is stopped. On Tvara's 24 GB heap, that took 2,914 ms.
 
 </details>
 
@@ -881,7 +915,9 @@ G1 cleans memory by copying objects that are still in use out of some areas into
 
 <details><summary>Answer</summary>
 
-The two halves are: no fill worse than the order's limit, and no fill from a stale book. A market order has no limit, so the first half can't apply to it; it accepts any price. It filled against the true book at its sequence number, which the replay proved, so the second half was kept. That is why Tvara now gives market orders a limit: a 5% collar.
+The two halves are: no fill worse than the order's limit, and no fill from a stale book. A market order has no limit, so the first half can't apply to it; it accepts any price.
+
+It filled against the true book at its sequence number, which the replay proved, so the second half was kept. That is why Tvara now gives market orders a limit: a 5% collar.
 
 </details>
 
@@ -889,7 +925,9 @@ The two halves are: no fill worse than the order's limit, and no fill from a sta
 
 <details><summary>Answer</summary>
 
-Its hot standby has applied every journaled input. It takes over in about a second with the same state. If the standby were also lost, the partition would restart from its last 10-minute snapshot and replay its journal after that. It would reach exactly the same balances and reservations. Orders for accounts in that partition wait during the switch. No reservation is lost or counted twice.
+Its hot standby has applied every journaled input. It takes over in about a second with the same state. If the standby were also lost, the partition would restart from its last 10-minute snapshot and replay its journal after that.
+
+It would reach exactly the same balances and reservations. Orders for accounts in that partition wait during the switch. No reservation is lost or counted twice.
 
 </details>
 
@@ -897,7 +935,9 @@ Its hot standby has applied every journaled input. It takes over in about a seco
 
 <details><summary>Answer</summary>
 
-The sequencer can't get a free slot, so it stops taking new input for that shard. The gateway must reject or hold orders and reply "busy". Nothing is lost, and nothing grows without limit. It is a limited queue doing its job. But it means the shard's matcher is far behind. Every order already in the ring waits about (ring length ÷ matcher speed).
+The sequencer can't get a free slot, so it stops taking new input for that shard. The gateway must reject or hold orders and reply "busy". Nothing is lost, and nothing grows without limit.
+
+It is a limited queue doing its job. But it means the shard's matcher is far behind. Every order already in the ring waits about (ring length ÷ matcher speed).
 
 </details>
 
@@ -905,7 +945,9 @@ The sequencer can't get a free slot, so it stops taking new input for that shard
 
 <details><summary>Answer</summary>
 
-Keep PostgreSQL. With a few orders an hour per account, nobody notices a 1.2 ms row lock. The database gives you transactions, safe storage and SQL for free. Partitions in memory need a service that holds data, journals, snapshots and replay checks. That is a lot of work for no benefit at this volume. Move risk into memory only when one account's order rate comes close to the row lock's limit.
+Keep PostgreSQL. With a few orders an hour per account, nobody notices a 1.2 ms row lock. The database gives you transactions, safe storage and SQL for free.
+
+Partitions in memory need a service that holds data, journals, snapshots and replay checks. That is a lot of work for no benefit at this volume. Move risk into memory only when one account's order rate comes close to the row lock's limit.
 
 </details>
 
@@ -913,7 +955,9 @@ Keep PostgreSQL. With a few orders an hour per account, nobody notices a 1.2 ms 
 
 <details><summary>Answer</summary>
 
-The garbage-free engine. G1's pause target is only a soft goal. A bigger area for new objects makes pauses less frequent but longer. The 1.4 GB/s allocation rate grows with the number of orders, so tuning only delays the next Full GC. Cutting allocation to about 6 MB/s makes every collector's job very easy. Tune G1 instead for services where 100 ms pauses don't matter, such as reports.
+The garbage-free engine. G1's pause target is only a soft goal. A bigger area for new objects makes pauses less frequent but longer.
+
+The 1.4 GB/s allocation rate grows with the number of orders, so tuning only delays the next Full GC. Cutting allocation to about 6 MB/s makes every collector's job very easy. Tune G1 instead for services where 100 ms pauses don't matter, such as reports.
 
 </details>
 

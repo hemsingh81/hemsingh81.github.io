@@ -322,9 +322,13 @@ The skill is to give each pattern **one job at one seam**, and then check where 
 
 ### Composition 1: Hexagonal + Outbox + Saga orchestration + Claim check
 
-**The problem.** Trisha's chain places quarterly "planogram" (store shelf layout) orders: 4,000 lines across 600 stores, plus a **PO pack**. The pack holds a signed purchase order PDF, store layout drawings and a spreadsheet that shares items between stores. Packs are from 20 MB to 140 MB. Checkout must hold credit, reserve stock and authorise payment through PayRail. Then each supplier gets their own pages of the pack.
+**The problem.** Trisha's chain places quarterly "planogram" (store shelf layout) orders: 4,000 lines across 600 stores, plus a **PO pack**. The pack holds a signed purchase order PDF, store layout drawings and a spreadsheet that shares items between stores.
 
-The first try put the pack, base64 encoded, inside the `OrderPlaced` message. Service Bus rejected it. The Standard tier limits messages to 256 KB. Even Premium's large-message support has a limit, and it slows every consumer (check the current limits). The second try saved the bytes in the outbox table. The SQL transaction log grew by 9 GB in one morning.
+Packs are from 20 MB to 140 MB. Checkout must hold credit, reserve stock and authorise payment through PayRail. Then each supplier gets their own pages of the pack.
+
+The first try put the pack, base64 encoded, inside the `OrderPlaced` message. Service Bus rejected it. The Standard tier limits messages to 256 KB.
+
+Even Premium's large-message support has a limit, and it slows every consumer (check the current limits). The second try saved the bytes in the outbox table. The SQL transaction log grew by 9 GB in one morning.
 
 **The combination.** Each pattern takes one seam:
 
@@ -580,7 +584,9 @@ Third, it must be impossible to go around the gatekeeper. The Container Apps env
 
 **The problem.** In year 4 the company grew into the EU and APAC. Trisha's promotion made every buyer slow. A region outage took everyone down.
 
-**The combination.** Tenants are **split across stamps**. Each buyer has a home stamp, recorded in a small global stamp directory. Inside a stamp, Cosmos DB partitions by buyer with hierarchical keys (keys in levels). The catalogue is mostly read and has no personal data. It is copied, **geode style**, into every stamp as a read-only copy. Writes to orders, credit and payments never leave the home stamp.
+**The combination.** Tenants are **split across stamps**. Each buyer has a home stamp, recorded in a small global stamp directory. Inside a stamp, Cosmos DB partitions by buyer with hierarchical keys (keys in levels).
+
+The catalogue is mostly read and has no personal data. It is copied, **geode style**, into every stamp as a read-only copy. Writes to orders, credit and payments never leave the home stamp.
 
 ```mermaid
 flowchart TB

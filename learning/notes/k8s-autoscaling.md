@@ -95,7 +95,9 @@ At 19:00:00 the push goes out. Within 90 seconds, requests to `catalog-api` go f
 - **19:06:00.** New pods start passing readiness. The HPA now sees pain that is six minutes old, and keeps doubling.
 - **19:09:00.** The front end becomes stable. Most of the people who tapped the notification have gone.
 
-Meanwhile, behind the scenes, the `orders` queue in Service Bus is filling up. Every successful checkout puts a message there for `order-worker` to process (stock reservation, payment capture, warehouse picking). Ten fixed replicas, each waiting on slow payment calls, clear about 25 messages a second. At 19:12 the queue holds 30,000 messages and is still growing. Customers get "order received" e-mails, then nothing for **47 minutes**.
+Meanwhile, behind the scenes, the `orders` queue in Service Bus is filling up. Every successful checkout puts a message there for `order-worker` to process (stock reservation, payment capture, warehouse picking). Ten fixed replicas, each waiting on slow payment calls, clear about 25 messages a second.
+
+At 19:12 the queue holds 30,000 messages and is still growing. Customers get "order received" e-mails, then nothing for **47 minutes**.
 
 ```mermaid
 timeline
@@ -117,7 +119,9 @@ timeline
 
 ### Monday: the review
 
-On Monday, **Mahesh Ranganathan**, the CTO, asks for a blameless review (the aim is to learn, not to blame). The numbers are bad. In the first ten minutes, far fewer visitors bought something than on a normal evening. The support team answered hundreds of "where's my order?" messages. Finance's illustrative estimate of lost gross margin (profit before other costs) is around **£120,000**.
+On Monday, **Mahesh Ranganathan**, the CTO, asks for a blameless review (the aim is to learn, not to blame). The numbers are bad. In the first ten minutes, far fewer visitors bought something than on a normal evening.
+
+The support team answered hundreds of "where's my order?" messages. Finance's illustrative estimate of lost gross margin (profit before other costs) is around **£120,000**.
 
 Indira shows the timeline. Then you ask the question that changes the review: **"Which of these delays could any setting have removed?"**
 
@@ -199,7 +203,9 @@ flowchart LR
 
 *Signals feed the pod loop. The pod loop creates pods. Pods that do not fit become `Pending`, and only `Pending` pods start the node loop. Nothing in the node loop looks at CPU.*
 
-That last point is the most important one in this chapter. **To scale up, the cluster autoscaler and NAP never look at how busy the machines are.** They react to one thing only: a pod that the scheduler (the part that picks a node for each pod) could not place. So if your HPA is slow, your nodes are even slower. They cannot start until the HPA has created pods that do not fit.
+That last point is the most important one in this chapter. **To scale up, the cluster autoscaler and NAP never look at how busy the machines are.** They react to one thing only: a pod that the scheduler (the part that picks a node for each pod) could not place.
+
+So if your HPA is slow, your nodes are even slower. They cannot start until the HPA has created pods that do not fit.
 
 **In plain English:** three separate automatic systems change the cluster. One changes pod size, one adds pods, one adds machines. Each waits for the one before it, and the machine one is by far the slowest.
 
@@ -272,7 +278,9 @@ sequenceDiagram
 
 **In plain English:** the HPA is a loop that checks a number every 15 seconds. It sets the replica count so that the number ends up near your target.
 
-**An everyday example:** a restaurant manager counts tables per waiter. If each waiter has 14 tables and the target is 7, she calls in twice as many waiters. She never asks how big the tables are, only how many each waiter has. The example is not exact: the HPA judges "busy" against what each pod *asked for*, not against how much work it can really do.
+**An everyday example:** a restaurant manager counts tables per waiter. If each waiter has 14 tables and the target is 7, she calls in twice as many waiters. She never asks how big the tables are, only how many each waiter has.
+
+The example is not exact: the HPA judges "busy" against what each pod *asked for*, not against how much work it can really do.
 
 > **Boundary check:** the HPA sets a replica count and nothing else. It cannot make a pod start faster, find nodes, or tell you that the target is wrong. It also works on an **average**. So one overloaded pod among twenty idle ones never causes anything to happen.
 
@@ -440,7 +448,9 @@ stateDiagram-v2
   Evict --> AdmitNew: PDB allows, controller recreates pod
 ```
 
-On AKS, you do not install the VPA yourself. The **VPA add-on** runs the three parts for you. Its version follows the cluster version: **v1.6 on AKS 1.36 and v1.7.1 on AKS 1.37**. Turn it on with `az aks update --enable-vpa`. Do not quote the exact date the add-on became GA in an interview. Check the current docs if you need it.
+On AKS, you do not install the VPA yourself. The **VPA add-on** runs the three parts for you. Its version follows the cluster version: **v1.6 on AKS 1.36 and v1.7.1 on AKS 1.37**.
+
+Turn it on with `az aks update --enable-vpa`. Do not quote the exact date the add-on became GA in an interview. Check the current docs if you need it.
 
 **Never let the HPA and VPA fight over the same resource.** Say the HPA scales on CPU utilisation and the VPA raises the CPU request. Then this happens:
 
@@ -455,7 +465,9 @@ The two loops chase each other. The safe combinations are:
 - HPA on an external or custom metric (requests per second, queue depth), and VPA managing CPU and memory;
 - VPA controlling **memory only** (`controlledResources: ["memory"]`) while the HPA scales on CPU.
 
-Before the month 9 sale, CloudCart ran every service with a VPA in `Off` mode for two weeks. For `catalog-api`, the target came back at about 350m CPU and 700 MiB of memory. The requests were 1000m and 2 GiB. Lowering the requests nearly tripled the number of pods on each node. It also made the HPA's utilisation numbers correct.
+Before the month 9 sale, CloudCart ran every service with a VPA in `Off` mode for two weeks. For `catalog-api`, the target came back at about 350m CPU and 700 MiB of memory. The requests were 1000m and 2 GiB.
+
+Lowering the requests nearly tripled the number of pods on each node. It also made the HPA's utilisation numbers correct.
 
 > **Boundary check:** VPA advice comes from past data, with more weight on recent days. It describes normal weeks, not the next flash sale. It cannot size anything that has never run under real load.
 
@@ -485,7 +497,9 @@ Until recently, to change a pod's CPU or memory you had to delete the pod and cr
 
 **An everyday example:** making your trousers' waist a bit wider instead of buying new ones. It is quick and easy, but only if there is spare cloth. The example is not exact: for memory, many runtimes measure themselves only once, at start-up. So they do not notice the extra room until they restart.
 
-**In-place pod resize** removes that limit. It became **GA in Kubernetes 1.35**. (Resizing at the *pod* level, using pod-level resources, is Beta in 1.36.) You now change a running container's requests and limits through the pod's `resize` subresource. The kubelet changes the container's **cgroup** (the Linux control that limits CPU and memory) directly. The process keeps running. Nothing restarts unless you ask for it.
+**In-place pod resize** removes that limit. It became **GA in Kubernetes 1.35**. (Resizing at the *pod* level, using pod-level resources, is Beta in 1.36.) You now change a running container's requests and limits through the pod's `resize` subresource.
+
+The kubelet changes the container's **cgroup** (the Linux control that limits CPU and memory) directly. The process keeps running. Nothing restarts unless you ask for it.
 
 This is what really happens on the node:
 
@@ -537,7 +551,9 @@ If the node had been full, the pod would have shown `PodResizePending` with reas
 
 <details><summary>Answer</summary>
 
-The cgroup limit changed. But the .NET GC set its heap limit from the 1 GiB it saw at start-up. So the app behaves as if nothing changed, and the extra room is not used. For .NET and JVM apps, use `RestartContainer` for memory, so the runtime reads the limit again. Or set the heap limit yourself.
+The cgroup limit changed. But the .NET GC set its heap limit from the 1 GiB it saw at start-up. So the app behaves as if nothing changed, and the extra room is not used.
+
+For .NET and JVM apps, use `RestartContainer` for memory, so the runtime reads the limit again. Or set the heap limit yourself.
 
 </details>
 
@@ -554,7 +570,9 @@ kubectl -n catalog get pod catalog-api-7c9f8d-abcde -o jsonpath='{.status.condit
 
 ### KEDA: 0 to 500 order workers on queue depth
 
-A short reminder, because the basics are covered elsewhere. **KEDA** (Kubernetes Event-Driven Autoscaling) watches an event source through a **scaler** (a connector for Service Bus, Kafka, Event Hubs, Prometheus, cron and many more). It turns the reading into a metric that the HPA understands. It also makes the one move the HPA cannot: from **zero** replicas to one, and back. The full story, including activation thresholds and why your database is the real limit, is in [KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and [The real ceilings](#messaging-dapr-keda/h-the-real-ceilings-partitions-sessions-brokers-and-databases).
+A short reminder, because the basics are covered elsewhere. **KEDA** (Kubernetes Event-Driven Autoscaling) watches an event source through a **scaler** (a connector for Service Bus, Kafka, Event Hubs, Prometheus, cron and many more). It turns the reading into a metric that the HPA understands.
+
+It also makes the one move the HPA cannot: from **zero** replicas to one, and back. The full story, including activation thresholds and why your database is the real limit, is in [KEDA: a thermostat that reads the queue](#messaging-dapr-keda/h-keda-a-thermostat-that-reads-the-queue) and [The real ceilings](#messaging-dapr-keda/h-the-real-ceilings-partitions-sessions-brokers-and-databases).
 
 What matters here is how it works on AKS. With the add-on, KEDA is two deployments in `kube-system`:
 
@@ -720,7 +738,9 @@ The HPA asks for 500 workers, but the scheduler can place only 60. The other 440
 
 **In plain English:** when pods have nowhere to run, something must get more machines. The cluster autoscaler gets more of the machine types you already chose. NAP chooses the machines for you.
 
-**An everyday example:** the cluster autoscaler is a bus company that can only add more of the same 50-seat bus. NAP is a taxi office that looks at the waiting group and sends a van, two small cars or a coach. The example is not exact: neither vehicle arrives faster. NAP's benefit is fewer empty seats, not a shorter wait.
+**An everyday example:** the cluster autoscaler is a bus company that can only add more of the same 50-seat bus. NAP is a taxi office that looks at the waiting group and sends a van, two small cars or a coach.
+
+The example is not exact: neither vehicle arrives faster. NAP's benefit is fewer empty seats, not a shorter wait.
 
 #### The cluster autoscaler
 
@@ -732,11 +752,15 @@ The **cluster autoscaler** (CA) works on **node pools that you define**. Each AK
 4. increases that scale set's size, up to the pool's `max-count`;
 5. for scale-down, looks for nodes where the requested share stays below `scale-down-utilization-threshold` (0.5 by default) for `scale-down-unneeded-time` (10 minutes). It checks that every pod on them can move. Then it drains (empties) and removes them.
 
-These profile values are the AKS defaults at the time of writing. Check `az aks show --query autoScalerProfile` on your cluster. The CA has a built-in limit: it can only add the VM size that each pool already has. If a pod needs 64 GiB and every pool has 16 GiB nodes, the CA cannot help. Teams then create many pools "just in case". Each has its own minimum size, which costs money.
+These profile values are the AKS defaults at the time of writing. Check `az aks show --query autoScalerProfile` on your cluster. The CA has a built-in limit: it can only add the VM size that each pool already has.
+
+If a pod needs 64 GiB and every pool has 16 GiB nodes, the CA cannot help. Teams then create many pools "just in case". Each has its own minimum size, which costs money.
 
 #### Node Auto Provisioning
 
-**NAP** is **Karpenter**, installed and managed by AKS. It became **GA on 2025-07-17**. It does not grow pools that you defined. Instead, it looks at the *waiting pods themselves*: their requests, node selectors, affinities, tolerations and topology spreads (rules about where a pod may run). Then it chooses a VM size from a set you allow, and creates that VM directly. You describe what is allowed with two resources:
+**NAP** is **Karpenter**, installed and managed by AKS. It became **GA on 2025-07-17**. It does not grow pools that you defined.
+
+Instead, it looks at the *waiting pods themselves*: their requests, node selectors, affinities, tolerations and topology spreads (rules about where a pod may run). Then it chooses a VM size from a set you allow, and creates that VM directly. You describe what is allowed with two resources:
 
 - a **`NodePool`** (from the Karpenter API) with requirements (VM families, spot or on-demand, processor type, zones), limits on total CPU and memory, and **disruption** settings for consolidation (packing pods onto fewer nodes);
 - an **`AKSNodeClass`** with Azure settings such as the operating system image family and the OS disk size.
@@ -1107,7 +1131,9 @@ For CloudCart's flash sale front end, that control was worth having. For the loy
 
 <details><summary>Answer</summary>
 
-There are no nodes to keep ready, so pause pods do not apply. The matching tool is a minimum replica count above zero during the sale. The pipeline raises it before the event and lowers it after. Then the first messages do not wait for a cold start. The machines behind the replicas are the platform's job.
+There are no nodes to keep ready, so pause pods do not apply. The matching tool is a minimum replica count above zero during the sale. The pipeline raises it before the event and lowers it after.
+
+Then the first messages do not wait for a cold start. The machines behind the replicas are the platform's job.
 
 </details>
 
@@ -1461,9 +1487,13 @@ Start with why a CPU-based autoscaler reacts slowly. The other questions build o
 
 Add an early metric, make the `scaleUp` policies less strict, and fix start-up time. More in [Tier 2](#k8s-interview-tier2).
 
-**Q2. How does KEDA scale from zero, and who scales from one to N?** The KEDA operator checks the scaler. When the activation threshold is passed, it starts the Deployment from 0. From there, an HPA that KEDA created scales from 1 to N, using KEDA's external metric. KEDA signs in with workload identity, through a federated credential on the `keda-operator` service account.
+**Q2. How does KEDA scale from zero, and who scales from one to N?** The KEDA operator checks the scaler. When the activation threshold is passed, it starts the Deployment from 0.
 
-**Q3. Cluster autoscaler or NAP?** The CA grows node pools that you defined before. NAP (based on Karpenter, GA 2025-07-17) chooses VM sizes for each group of waiting pods, and packs them tightly. Use NAP for Linux apps of different sizes. Use the CA where you need Windows or IPv6, which NAP does not support. Neither removes the node gap. Headroom does.
+From there, an HPA that KEDA created scales from 1 to N, using KEDA's external metric. KEDA signs in with workload identity, through a federated credential on the `keda-operator` service account.
+
+**Q3. Cluster autoscaler or NAP?** The CA grows node pools that you defined before. NAP (based on Karpenter, GA 2025-07-17) chooses VM sizes for each group of waiting pods, and packs them tightly.
+
+Use NAP for Linux apps of different sizes. Use the CA where you need Windows or IPv6, which NAP does not support. Neither removes the node gap. Headroom does.
 
 **Q4. After a sale, scale-down drops orders. What do you check?**
 
@@ -1475,7 +1505,9 @@ Add an early metric, make the `scaleUp` policies less strict, and fix start-up t
 
 See [Tier 3](#k8s-interview-tier3).
 
-**Q5. When would you use in-place resize?** For apps that cannot add copies quickly, such as an indexer that keeps state or a process with a single leader. It adds CPU while the app runs, without losing state. It is GA since 1.35. It cannot change the QoS class, and the kubelet refuses a resize that does not fit on the node.
+**Q5. When would you use in-place resize?** For apps that cannot add copies quickly, such as an indexer that keeps state or a process with a single leader. It adds CPU while the app runs, without losing state.
+
+It is GA since 1.35. It cannot change the QoS class, and the kubelet refuses a resize that does not fit on the node.
 
 ## Check your understanding
 

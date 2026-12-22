@@ -458,7 +458,9 @@ Use it for **commands**: play, pause, seek, focus, scroll to item. Do not use it
 
 **The everyday analogy:** a teacher counts the children in the playground without asking them to stand in a line first. Where the analogy is not true: only the children in the playground are counted. A Fragment ref works on its top-level DOM children, not on everything inside them.
 
-You want to record impressions (did a viewer really see the "Upcoming Drops" row?). For this, you need an IntersectionObserver (it tells you when something is visible) on the cards in the row. The old way was to add a wrapper `div` only to hold a ref. That breaks CSS grid and flex layouts, which need the cards as direct children.
+You want to record impressions (did a viewer really see the "Upcoming Drops" row?). For this, you need an IntersectionObserver (it tells you when something is visible) on the cards in the row. The old way was to add a wrapper `div` only to hold a ref.
+
+That breaks CSS grid and flex layouts, which need the cards as direct children.
 
 **React 19.3** made **Fragment refs** stable (ready to use). A `ref` on `<Fragment>` gives you a **FragmentInstance**. This object works on the DOM children of the fragment. It adds no node. The code below shows the general shape only. Check the `Fragment` page on react.dev for the exact methods:
 
@@ -1113,7 +1115,9 @@ The panel is mounted only while chat is open. So focus on mount means focus **be
 
 <details><summary>Answer</summary>
 
-Each render makes a new callback ref. So on each key press, React runs the old cleanup (sets the refs to `null`) and then the new callback (sets them again). This does no harm for object refs. It costs a lot if a parent passes a callback ref that creates an observer. Keep the `useMemo`, or let React Compiler memoise it.
+Each render makes a new callback ref. So on each key press, React runs the old cleanup (sets the refs to `null`) and then the new callback (sets them again). This does no harm for object refs.
+
+It costs a lot if a parent passes a callback ref that creates an observer. Keep the `useMemo`, or let React Compiler memoise it.
 
 </details>
 
@@ -1210,7 +1214,9 @@ export function WatchLayout({ video, comments }: WatchLayoutProps) {
 
 ### A modal with a portal and focus return
 
-The modal renders into `#modal-root`, which sits next to the app root. So no `overflow` or stacking rule can cut it off. While it is open, the app root is `inert`. That means it cannot be focused or clicked, and screen readers do not read it. This keeps focus inside the modal without a hand-written focus loop. On close, focus goes back to the element that opened it.
+The modal renders into `#modal-root`, which sits next to the app root. So no `overflow` or stacking rule can cut it off. While it is open, the app root is `inert`.
+
+That means it cannot be focused or clicked, and screen readers do not read it. This keeps focus inside the modal without a hand-written focus loop. On close, focus goes back to the element that opened it.
 
 **`index.html`** (body)
 

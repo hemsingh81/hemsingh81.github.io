@@ -66,7 +66,11 @@ In the studio, Anushka shows pair #0001 to the camera. On a million phones, fire
 
 **20:00:20.** Kunal, in Pune, types "size 9 left??" into chat. Each key press takes most of a second to appear. He cannot see what he types. He presses Enter and sends "sie 9 lft".
 
-**20:01:05.** Savita lives in a small town. She has a budget Android phone with weak mobile data. She taps the **Size 7** filter chip (a small button) on the product grid. Nothing happens for 2.3 seconds. She thinks the tap failed, so she taps again. Then she taps **Under ₹5,000**. Chrome shows "Page unresponsive". When the page works again, size 7 is sold out.
+**20:01:05.** Savita lives in a small town. She has a budget Android phone with weak mobile data. She taps the **Size 7** filter chip (a small button) on the product grid.
+
+Nothing happens for 2.3 seconds. She thinks the tap failed, so she taps again. Then she taps **Under ₹5,000**.
+
+Chrome shows "Page unresponsive". When the page works again, size 7 is sold out.
 
 **20:03.** Nikhil Bose is the SRE (site reliability engineer) lead. He shares the real-user monitoring dashboard on the incident call.
 
@@ -275,7 +279,9 @@ None of them shows the count. Instead, move the counter into a small `ViewerBadg
 
 <details><summary>Answer</summary>
 
-Yes. It has no props, but its parent rendered, and that is reason 2. React cannot know that `ProductGrid` does not care about `likes`. You have to do one of these: skip it with `memo`, let the compiler cache the element, or change the structure so `ProductGrid` is not a child of the component that owns `likes` (section 5).
+Yes. It has no props, but its parent rendered, and that is reason 2. React cannot know that `ProductGrid` does not care about `likes`.
+
+You have to do one of these: skip it with `memo`, let the compiler cache the element, or change the structure so `ProductGrid` is not a child of the component that owns `likes` (section 5).
 
 </details>
 
@@ -440,7 +446,9 @@ When a component breaks a rule, the compiler **skips that component** (this is c
 
 #### The lint preset tells you where it bails out
 
-`eslint-plugin-react-hooks` **v6** includes the compiler's rules in its `recommended` preset (flat config: `reactHooks.configs.flat.recommended`). A lint preset is a ready set of code checks. You no longer need the separate `eslint-plugin-react-compiler`. The rules find problems such as changing props, reading refs during render and calling `setState` during render. Turn the preset on **before** the compiler. Fix what it finds, then turn on the compiler.
+`eslint-plugin-react-hooks` **v6** includes the compiler's rules in its `recommended` preset (flat config: `reactHooks.configs.flat.recommended`). A lint preset is a ready set of code checks. You no longer need the separate `eslint-plugin-react-compiler`.
+
+The rules find problems such as changing props, reading refs during render and calling `setState` during render. Turn the preset on **before** the compiler. Fix what it finds, then turn on the compiler.
 
 #### The escape hatch and incremental adoption
 
@@ -868,7 +876,9 @@ sequenceDiagram
 
 #### Web Workers
 
-A **Web Worker** runs JavaScript on a **separate thread**. It cannot change the DOM. It can do heavy calculations without blocking taps. During the Mega Drop, Anushka's PulseBoard grouped 300,000 order events into sales totals per minute for the ChartKit chart, on every refresh. That was a 900 ms long task. With a worker, the main thread only sends a message and receives the result.
+A **Web Worker** runs JavaScript on a **separate thread**. It cannot change the DOM. It can do heavy calculations without blocking taps.
+
+During the Mega Drop, Anushka's PulseBoard grouped 300,000 order events into sales totals per minute for the ChartKit chart, on every refresh. That was a 900 ms long task. With a worker, the main thread only sends a message and receives the result.
 
 Use workers for **CPU-heavy, pure** work: adding up, reading data, searching, compressing, image processing. The cost is copying data between threads (the structured clone algorithm). For very large data, **transfer** `ArrayBuffer`s (hand over the memory) instead of copying.
 
@@ -1606,7 +1616,9 @@ export function DropShop({ products }: DropShopProps) {
 
 <details><summary>Answer</summary>
 
-`const category = useDeferredValue(selected);`. A deferred copy of the urgent state behaves the same way. The chip updates at once, and the grid follows in a background render that can be interrupted. Use `useTransition` when you also want `isPending`, or when the update is not a simple copy of another value. Use `useDeferredValue` when it is a simple copy.
+`const category = useDeferredValue(selected);`. A deferred copy of the urgent state behaves the same way. The chip updates at once, and the grid follows in a background render that can be interrupted.
+
+Use `useTransition` when you also want `isPending`, or when the update is not a simple copy of another value. Use `useDeferredValue` when it is a simple copy.
 
 </details>
 

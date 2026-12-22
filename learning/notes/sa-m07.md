@@ -36,7 +36,9 @@ This page has the full answers to Module 7 of the [Solution Architect Interview 
 - [Module 5 answers](#sa-m05) (microservices and distributed patterns).
 - [Module 6 answers](#sa-m06) (messaging and event streaming).
 
-Model names, API behaviour, retirement dates and limits were checked against Microsoft Learn in December 2026. The pages used are listed under Sources. Models and APIs change fast in this area. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the questions are made up.
+Model names, API behaviour, retirement dates and limits were checked against Microsoft Learn in December 2026. The pages used are listed under Sources. Models and APIs change fast in this area.
+
+Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the questions are made up.
 
 ## How each answer is built
 
@@ -69,7 +71,9 @@ The model now reads its own hidden thinking again. Learn's retirement schedule l
 - **The chain itself.** With `previous_response_id`, the service rebuilds every earlier input and output item. OpenAI's conversation-state guide says you pay for all earlier input tokens (small pieces of text) in the chain as input. That was also true on o3. So it does not explain the jump.
 - **Reasoning items from earlier turns.** This is new. Reasoning items hold the model's hidden thinking. The `reasoning.context` parameter controls which stored reasoning items are put into the next request. GPT-5.6 models default to `all_turns`. Earlier models support only `auto` and `current_turn`. Learn warns that after you upgrade to GPT-5.6 you should "expect higher token consumption on multi-turn conversations even when your code doesn't change".
 
-A maths tutor thinks hard. Learn says one request can use from a few hundred to tens of thousands of reasoning tokens. By turn 12, eleven turns of reasoning are placed before the student's question. None of it is visible. If the tutor uses code interpreter or functions, their call and output items also build up in the chain.
+A maths tutor thinks hard. Learn says one request can use from a few hundred to tens of thousands of reasoning tokens. By turn 12, eleven turns of reasoning are placed before the student's question.
+
+None of it is visible. If the tutor uses code interpreter or functions, their call and output items also build up in the chain.
 
 To prove it:
 
@@ -137,9 +141,15 @@ log(turn, u.input_tokens, u.input_tokens_details.cached_tokens,
 
 **1. Root cause / core challenge**
 
-The token cap (limit) now means something different. gpt-5.6-terra is a reasoning model (it thinks before it answers). Learn lists `max_tokens` as not supported for reasoning models, so the 400 errors were correct. The new name is `max_completion_tokens` (Chat Completions) or `max_output_tokens` (Responses), and it has a new meaning. Learn says both limits cover reasoning tokens, visible output tokens and formatting tokens.
+The token cap (limit) now means something different. gpt-5.6-terra is a reasoning model (it thinks before it answers). Learn lists `max_tokens` as not supported for reasoning models, so the 400 errors were correct. The new name is `max_completion_tokens` (Chat Completions) or `max_output_tokens` (Responses), and it has a new meaning.
 
-On GPT-4.1, 1,500 tokens gave 1,500 tokens of summary. Now the model thinks first, inside the same budget. On a long or confusing claim file it can use all 1,500 before it writes a word. Learn says this can happen before any visible output exists. You pay for input and reasoning tokens and get no answer. Chat Completions reports `finish_reason: "length"`. The Responses API reports `status: "incomplete"` with reason `max_output_tokens`. The 18% are your hardest claims, where the model thinks the most.
+Learn says both limits cover reasoning tokens, visible output tokens and formatting tokens.
+
+On GPT-4.1, 1,500 tokens gave 1,500 tokens of summary. Now the model thinks first, inside the same budget. On a long or confusing claim file it can use all 1,500 before it writes a word.
+
+Learn says this can happen before any visible output exists. You pay for input and reasoning tokens and get no answer. Chat Completions reports `finish_reason: "length"`.
+
+The Responses API reports `status: "incomplete"` with reason `max_output_tokens`. The 18% are your hardest claims, where the model thinks the most.
 
 The second failure is in the code. It treated an empty string as a summary and did not check the status.
 
@@ -201,7 +211,9 @@ if resp.status != "completed" or not resp.output_text.strip():
 
 **1. Root cause / core challenge**
 
-The automatic safety net is a different product. Learn's schedule retires gpt-4o 2024-05-13 on 14 January 2027, and 2024-08-06 and 2024-11-20 on 14 April 2027. Its replacement is gpt-5.1. Global Standard and Data Zone Standard deployments upgrade automatically at retirement. Provisioned (reserved capacity) ones do not. Learn's migration guide calls auto-upgrade a safety net, not a migration plan.
+The automatic safety net is a different product. Learn's schedule retires gpt-4o 2024-05-13 on 14 January 2027, and 2024-08-06 and 2024-11-20 on 14 April 2027. Its replacement is gpt-5.1.
+
+Global Standard and Data Zone Standard deployments upgrade automatically at retirement. Provisioned (reserved capacity) ones do not. Learn's migration guide calls auto-upgrade a safety net, not a migration plan.
 
 The 22% comes from a jump between model families. It has three layers.
 
@@ -211,7 +223,9 @@ The 22% comes from a jump between model families. It has three layers.
 
 There is also a trap in the dates. The schedule lists gpt-5.1's own retirement as 13 July 2027. An automatic upgrade in January or April gives you only three to six months before the next forced move.
 
-To prove it, group the failing cases: HTTP 400 errors by parameter, schema or format failures, lengths that are far from normal, and style or judge failures. (A judge is a model that scores answers.) Learn advises you to first replay the workload with no changes. Then you can separate what the model changed from what you changed.
+To prove it, group the failing cases: HTTP 400 errors by parameter, schema or format failures, lengths that are far from normal, and style or judge failures. (A judge is a model that scores answers.) Learn advises you to first replay the workload with no changes.
+
+Then you can separate what the model changed from what you changed.
 
 **2. Production architectural fix**
 
@@ -275,7 +289,11 @@ The Assistants API hid three subsystems (parts) behind one SDK, and now each par
 - **Search.** File search over vector stores (search by meaning) read the files, cut them into chunks, made embeddings (number lists for meaning), rewrote queries and re-ordered results.
 - **Orchestration.** (Running the steps.) Runs worked in the background and you checked them again and again.
 
-Learn's mapping is this. Threads become **conversations**, runs become **responses**, and assistants become versioned **agents**. A conversation stores items: messages, tool calls and tool outputs. Search moves to a **Foundry IQ knowledge base**. Learn now presents Azure AI Search as Foundry IQ. Agents call it through the `knowledge_base_retrieve` MCP tool. It returns citations (links to sources) and checks permissions at query time.
+Learn's mapping is this. Threads become **conversations**, runs become **responses**, and assistants become versioned **agents**. A conversation stores items: messages, tool calls and tool outputs.
+
+Search moves to a **Foundry IQ knowledge base**. Learn now presents Azure AI Search as Foundry IQ. Agents call it through the `knowledge_base_retrieve` MCP tool.
+
+It returns citations (links to sources) and checks permissions at query time.
 
 The hard part is keeping the private material of 9,000 tenants (customers) apart. The old vector store per workspace did this without any work from you.
 
@@ -476,7 +494,9 @@ def make_client(resource: str, preview_headers: dict | None = None) -> OpenAI:
 
 **1. Root cause / core challenge**
 
-A resource key is a bearer secret (anyone who holds it can use it) for the whole resource. Learn says API keys "grant full access to the resource". They are hard to limit to certain users or actions, and you must change them by hand. Putting the key in a desktop config file sent it to every laptop, and from there to the stranger.
+A resource key is a bearer secret (anyone who holds it can use it) for the whole resource. Learn says API keys "grant full access to the resource". They are hard to limit to certain users or actions, and you must change them by hand.
+
+Putting the key in a desktop config file sent it to every laptop, and from there to the stranger.
 
 Three things made it worse:
 
@@ -550,7 +570,9 @@ To prove how big it was and when it happened:
 
 **1. Root cause / core challenge**
 
-The compliance team read Learn correctly: "By default, response data is retained for 30 days." The Responses API saves message history so that `previous_response_id` can rebuild a chain. Learn says that store is kept in the Foundry resource's geography (world area), encrypted, and the customer can delete it. But it does not follow the bank's retention schedule, legal holds or proof of deletion.
+The compliance team read Learn correctly: "By default, response data is retained for 30 days." The Responses API saves message history so that `previous_response_id` can rebuild a chain. Learn says that store is kept in the Foundry resource's geography (world area), encrypted, and the customer can delete it.
+
+But it does not follow the bank's retention schedule, legal holds or proof of deletion.
 
 So the bank's real problem is who controls the data, not where it is. The bank must own the conversation record, and the service must stop keeping a copy.
 
@@ -695,7 +717,9 @@ Learn's launch order is Global, then Data Zone, then geography-based. Every step
 
 **1. Root cause / core challenge**
 
-Both sides are pricing an average, and the average tells you nothing useful for this workload. A PTU (a reserved unit of model capacity) is billed every hour, used or not. Learn's own GPT-6 Sol example, with no discounts, shows PTU and pay-as-you-go cost about the same per token *at 100% utilisation* (fully busy). A PTU wins only when it is busy most of the time and has a reservation discount.
+Both sides are pricing an average, and the average tells you nothing useful for this workload. A PTU (a reserved unit of model capacity) is billed every hour, used or not. Learn's own GPT-6 Sol example, with no discounts, shows PTU and pay-as-you-go cost about the same per token *at 100% utilisation* (fully busy).
+
+A PTU wins only when it is busy most of the time and has a reservation discount.
 
 With a sixfold spike (six times more traffic), a deployment sized for the peak is mostly idle.
 
@@ -768,7 +792,9 @@ So an 80% hit rate now adds load. Take an illustrative prompt of 20,000 tokens w
 | 400 output | 2,400 | 2,000 |
 | Normalised tokens | 6,400 | 8,600, about 1.34 times |
 
-With 12-hour writes the total is 13,600, about 2.1 times. The other number in the sum changed too. Learn lists 1,200 normalised TPM per PTU for gpt-5.5, but 600 for gpt-6-astra and 3,000 for gpt-6-sol. The jump from 55% to 85% comes from both changes together. So work out the size again from the start. Do not just scale the old number.
+With 12-hour writes the total is 13,600, about 2.1 times. The other number in the sum changed too. Learn lists 1,200 normalised TPM per PTU for gpt-5.5, but 600 for gpt-6-astra and 3,000 for gpt-6-sol.
+
+The jump from 55% to 85% comes from both changes together. So work out the size again from the start. Do not just scale the old number.
 
 To prove it:
 
@@ -952,7 +978,11 @@ The idea is right for one deployment type and wrong for the other. So first find
 - **On a provisioned deployment, the 16,000 limit is the cause.** Learn's PTU admission estimate is prompt tokens minus cached tokens, plus `max_tokens`. With an illustrative prompt of 1,500 tokens, each call is counted at the start as about 17,500 tokens, but really uses about 1,800. The number is corrected after the call. But calls that arrive at the same time see a bucket full of reserved tokens. So 429s start when real use is still very low.
 - **On Standard, Learn now says the opposite.** The quota guide (both new and classic versions) states that rate limits use the real input and generated tokens: "Setting a higher output-token limit doesn't reserve that number of tokens against the TPM limit." Older versions of the guidance counted `max_tokens`, and many teams still believe it. APIM's `llm-token-limit` also counts real use.
 
-On Standard, the likely cause is **RPM** (requests per minute). RPM is set in proportion to TPM. The tier tables show 1 RPM per 1,000 TPM for current models such as gpt-5.5 and the GPT-6 family. Older chat models get 6. At 1 per 1,000, if a request averages under 1,000 tokens, you hit RPM before TPM. Take an illustrative exception record of 100 tokens and a reply of 300 tokens, so each call is about 400 tokens. A 100,000 TPM deployment allows 100 RPM, and 100 × 400 = 40,000 tokens: exactly 40%. RPM is also checked over windows of 1 to 10 seconds. So bursts of courier scans hit it even sooner.
+On Standard, the likely cause is **RPM** (requests per minute). RPM is set in proportion to TPM. The tier tables show 1 RPM per 1,000 TPM for current models such as gpt-5.5 and the GPT-6 family.
+
+Older chat models get 6. At 1 per 1,000, if a request averages under 1,000 tokens, you hit RPM before TPM. Take an illustrative exception record of 100 tokens and a reply of 300 tokens, so each call is about 400 tokens.
+
+A 100,000 TPM deployment allows 100 RPM, and 100 × 400 = 40,000 tokens: exactly 40%. RPM is also checked over windows of 1 to 10 seconds. So bursts of courier scans hit it even sooner.
 
 To prove it:
 
@@ -1088,7 +1118,11 @@ resource ptu 'Microsoft.ApiManagement/service/backends@2023-09-01-preview' = {
 
 **1. Root cause / core challenge**
 
-The pool can only see failures, and a successful answer after 20 seconds is not a failure. Learn lists three routing modes for an API Management backend pool: round-robin, weighted and priority-based. Learn says lower priority groups are used only when all backends in the higher groups are not available because their circuit breaker rules have tripped. A breaker rule counts responses that match its `statusCodeRanges` or `errorReasons` within an `interval`. A slow 200 matches neither. So, as far as the gateway knows, the slow region is healthy. It keeps its third of priority-one traffic, and the Standard group never gets a request.
+The pool can only see failures, and a successful answer after 20 seconds is not a failure. Learn lists three routing modes for an API Management backend pool: round-robin, weighted and priority-based. Learn says lower priority groups are used only when all backends in the higher groups are not available because their circuit breaker rules have tripped.
+
+A breaker rule counts responses that match its `statusCodeRanges` or `errorReasons` within an `interval`. A slow 200 matches neither. So, as far as the gateway knows, the slow region is healthy.
+
+It keeps its third of priority-one traffic, and the Standard group never gets a request.
 
 Two defaults make it worse:
 
@@ -1212,7 +1246,9 @@ To prove it, log the value from the policy's `tokens-consumed-variable-name` for
 
 The conversation state lives in one resource, but the router treats all four resources as equal. Learn's data-privacy page says data stored for the Responses API is kept in the Foundry resource, within the resource's geography. A response ID points into that resource's store. When the follow-up's `previous_response_id` reaches another resource, nothing is found.
 
-The 25% figure is itself a clue. Plain round-robin over four resources would send a follow-up back to the same resource only one time in four, so about three in four would fail. Only a quarter fail, so routing already keeps users on the same resource part of the time. For example, the gateway's session cookie works for browsers, but the mobile app or a server-side caller drops it. Or a `retry` policy sends failed calls again to the next pool member.
+The 25% figure is itself a clue. Plain round-robin over four resources would send a follow-up back to the same resource only one time in four, so about three in four would fail. Only a quarter fail, so routing already keeps users on the same resource part of the time.
+
+For example, the gateway's session cookie works for browsers, but the mobile app or a server-side caller drops it. Or a `retry` policy sends failed calls again to the next pool member.
 
 The silent losses usually come from an error handler that means well. On "not found", it tries the turn again without `previous_response_id`. The call succeeds, and the model answers with no history.
 
@@ -1269,7 +1305,9 @@ Choose the home region, with your own transcript. Choose state held by the clien
 
 **1. Root cause / core challenge**
 
-The assistant has two single points of failure (one failure stops everything) behind one gateway: fine-tuned model weights (the trained numbers) served in one region, and PTU capacity in one region. A five-minute RTO (recovery time target) leaves no time to create a deployment during the outage. At that moment you need quota and capacity in the target region while everyone else is failing over too. Learn's cross-region deployment also names the source resource in the request. Learn does not say whether that works while the source region is down, so assume it does not.
+The assistant has two single points of failure (one failure stops everything) behind one gateway: fine-tuned model weights (the trained numbers) served in one region, and PTU capacity in one region. A five-minute RTO (recovery time target) leaves no time to create a deployment during the outage.
+
+At that moment you need quota and capacity in the target region while everyone else is failing over too. Learn's cross-region deployment also names the source resource in the request. Learn does not say whether that works while the source region is down, so assume it does not.
 
 Learn adds three traps:
 
@@ -1329,7 +1367,9 @@ Both proxies (servers in the middle) buffer by default, which means they collect
 
 Six seconds is just how long the model takes to create the whole answer.
 
-To prove it, stream the same request at each hop (step on the path) and record the time of every event. A smooth hop spreads the `data:` lines over about six seconds. A buffering hop delivers them all in the last few milliseconds. Do not use the time in Application Gateway's access log for this. Learn notes that for SSE it records how long the connection stayed open.
+To prove it, stream the same request at each hop (step on the path) and record the time of every event. A smooth hop spreads the `data:` lines over about six seconds. A buffering hop delivers them all in the last few milliseconds.
+
+Do not use the time in Application Gateway's access log for this. Learn notes that for SSE it records how long the connection stayed open.
 
 ```mermaid
 flowchart LR
@@ -1384,7 +1424,11 @@ done
 
 **1. Root cause / core challenge**
 
-A streamed call sends its status code before the answer exists. The service sends HTTP 200 and the first event as soon as the model starts writing. So every gateway, load balancer and Application Insights dependency records a success. Anything that goes wrong later happens inside a response that has already "succeeded". Learn says this directly for the Responses API. If an unrecoverable error occurs in the middle of the stream, "the HTTP response code is 200 (success), but the error event in the stream includes details". It matches those error types to 500, 429, 403 and 400.
+A streamed call sends its status code before the answer exists. The service sends HTTP 200 and the first event as soon as the model starts writing. So every gateway, load balancer and Application Insights dependency records a success.
+
+Anything that goes wrong later happens inside a response that has already "succeeded". Learn says this directly for the Responses API. If an unrecoverable error occurs in the middle of the stream, "the HTTP response code is 200 (success), but the error event in the stream includes details".
+
+It matches those error types to 500, 429, 403 and 400.
 
 Four kinds of failure all look like 200:
 
@@ -1447,7 +1491,9 @@ span.set_attribute("stream.outcome", outcome)   # alert on this, not on 200
 
 **1. Root cause / core challenge**
 
-The model now thinks before it speaks. gpt-5.6-terra is a reasoning model. Learn's support table says that if you do not send `reasoning_effort` on a gpt-5.6 model, "the model still reasons". Reasoning tokens are created before the first visible token. So time to first token now includes the thinking time. The old 400 ms came from a model that started writing at once. Two smaller effects add to it:
+The model now thinks before it speaks. gpt-5.6-terra is a reasoning model. Learn's support table says that if you do not send `reasoning_effort` on a gpt-5.6 model, "the model still reasons". Reasoning tokens are created before the first visible token.
+
+So time to first token now includes the thinking time. The old 400 ms came from a model that started writing at once. Two smaller effects add to it:
 
 - GPT-5.6 models set `reasoning.context` to `all_turns` by default. So reasoning from earlier turns is fed back in, and prefill (the model reading the input) grows over a long order.
 - Text-to-speech cannot start until the first words arrive, so the delay is heard as silence.
@@ -1505,7 +1551,9 @@ Combine them: a router with `none` by default, and `low` with a filler phrase on
 
 **1. Root cause / core challenge**
 
-The files are the same, but whatever comes before them is not. Prompt caching matches the prefix (the start of the prompt) from the first token. Learn requires at least 1,024 tokens, and says "the first 1,024 tokens in the prompt must be identical". It adds that "a single character difference in the first 1,024 tokens results in a cache miss", which shows as `cached_tokens` = 0.
+The files are the same, but whatever comes before them is not. Prompt caching matches the prefix (the start of the prompt) from the first token. Learn requires at least 1,024 tokens, and says "the first 1,024 tokens in the prompt must be identical".
+
+It adds that "a single character difference in the first 1,024 tokens results in a cache miss", which shows as `cached_tokens` = 0.
 
 That detail is the clue. A difference deep inside the repository (code base) block would still give a partial hit, in steps of 128 tokens on GPT-5.5 and earlier. Zero on every turn means something changes in the first 1,024 tokens, before the files start. Common causes:
 
@@ -1579,7 +1627,9 @@ log(r.usage.input_tokens, r.usage.input_tokens_details.cached_tokens)
 
 **1. Root cause / core challenge**
 
-The request is valid for one model family and not valid for the other. The gateway made a routing choice that the client never saw. Learn's prompt-caching page is clear: "Models before the GPT-5.6 family don't support `prompt_cache_options` or `prompt_cache_breakpoint`. Requests that include these parameters return a `400` error." The library change was tested against gpt-5.6, the only model the primary pool serves. So the fallback path never saw the new request until the outage forced traffic onto it.
+The request is valid for one model family and not valid for the other. The gateway made a routing choice that the client never saw. Learn's prompt-caching page is clear: "Models before the GPT-5.6 family don't support `prompt_cache_options` or `prompt_cache_breakpoint`. Requests that include these parameters return a `400` error." The library change was tested against gpt-5.6, the only model the primary pool serves.
+
+So the fallback path never saw the new request until the outage forced traffic onto it.
 
 This is a general risk, not a single case. Other fields also differ across the pool:
 
@@ -1644,7 +1694,9 @@ To prove it:
 
 **1. Root cause / core challenge**
 
-A prompt cache is work saved on the server that runs the model, not a shared store. Learn describes it as a temporary cache of the work done on input tokens. Extended retention moves key/value tensors (the saved work) to storage next to the GPU. The `prompt_cache_key` parameter exists to "route related requests", to improve the hit rate. Learn does not document that deployments share caches, and says caches are never shared across subscriptions. So treat each deployment as its own cache. The drop in hit rate is itself the proof.
+A prompt cache is work saved on the server that runs the model, not a shared store. Learn describes it as a temporary cache of the work done on input tokens. Extended retention moves key/value tensors (the saved work) to storage next to the GPU.
+
+The `prompt_cache_key` parameter exists to "route related requests", to improve the hit rate. Learn does not document that deployments share caches, and says caches are never shared across subscriptions. So treat each deployment as its own cache. The drop in hit rate is itself the proof.
 
 Round-robin breaks this in two ways:
 
@@ -1699,7 +1751,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A semantic cache is a vector search (search by closeness of meaning), not a key lookup. `llm-semantic-cache-lookup` turns the prompt into an embedding and looks for a similar cached prompt in the external cache. Learn's requirements ask for Azure Managed Redis with the **RediSearch** module, and RediSearch provides the vector search. Learn's module table is clear: RediSearch is available on Memory Optimized, Balanced and Compute Optimized, and **not on Flash Optimized**. Only RedisJSON runs there. The team bought a cache that can store entries but can never search them.
+A semantic cache is a vector search (search by closeness of meaning), not a key lookup. `llm-semantic-cache-lookup` turns the prompt into an embedding and looks for a similar cached prompt in the external cache. Learn's requirements ask for Azure Managed Redis with the **RediSearch** module, and RediSearch provides the vector search.
+
+Learn's module table is clear: RediSearch is available on Memory Optimized, Balanced and Compute Optimized, and **not on Flash Optimized**. Only RedisJSON runs there. The team bought a cache that can store entries but can never search them.
 
 Two more facts explain why "nobody can explain why":
 
@@ -1906,7 +1960,9 @@ To prove it, log a fingerprint (short code) of the found chunk IDs on every miss
 
 **1. Root cause / core challenge**
 
-The cache and the index live their own separate lives, and nothing connects them. Re-indexing updated the chunks in Azure AI Search. But the gateway cache in Azure Managed Redis knew nothing about it. Each entry lives for its `duration` (the TTL in seconds), which was probably set to days to get a good hit rate. Matching by similarity makes it worse. "What's the threshold this year?" matches last week's "what's the 2026/27 threshold?", even when the data below has changed.
+The cache and the index live their own separate lives, and nothing connects them. Re-indexing updated the chunks in Azure AI Search. But the gateway cache in Azure Managed Redis knew nothing about it.
+
+Each entry lives for its `duration` (the TTL in seconds), which was probably set to days to get a good hit rate. Matching by similarity makes it worse. "What's the threshold this year?" matches last week's "what's the 2026/27 threshold?", even when the data below has changed.
 
 Learn's Redis guidance names this risk. It says to give cache entries versions and not to cache content that changes with time. APIM has no documented way to delete chosen semantic entries by key.
 
@@ -1982,7 +2038,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A table's meaning is in its header row. Plain text extraction from a PDF turns a table into a line of numbers. A fixed splitter of 512 tokens then cuts wherever the count ends. So a chunk ends up as "2,500 50,000 1,000" (illustrative values) with no column names, product or section. Two things go wrong:
+A table's meaning is in its header row. Plain text extraction from a PDF turns a table into a line of numbers. A fixed splitter of 512 tokens then cuts wherever the count ends.
+
+So a chunk ends up as "2,500 50,000 1,000" (illustrative values) with no column names, product or section. Two things go wrong:
 
 - **Search suffers.** A question about the contents limit on the Gold policy has nothing to match.
 - **Answering suffers.** Even when the right chunk arrives, the model has to guess which column each value belongs to.
@@ -2108,7 +2166,11 @@ To prove it, log the top 10 chunks and their booklets for 50 failing questions. 
 
 **1. Root cause / core challenge**
 
-The limit is processing time, not the number of pages. The Document Layout skill calls the Document Intelligence layout model. That model accepts up to 2,000 PDF pages and 500 MB on the paid tier, so 1,800 pages is allowed. But Learn says the skill "isn't suitable for large documents requiring more than five minutes of processing". It times out, and "charges still apply" to the attached Foundry resource. Document Intelligence bills per page analysed. So each attempt that times out pays for a large part of 1,800 pages and gets nothing back. If a nightly schedule meets the same file again, you pay again each time.
+The limit is processing time, not the number of pages. The Document Layout skill calls the Document Intelligence layout model. That model accepts up to 2,000 PDF pages and 500 MB on the paid tier, so 1,800 pages is allowed.
+
+But Learn says the skill "isn't suitable for large documents requiring more than five minutes of processing". It times out, and "charges still apply" to the attached Foundry resource. Document Intelligence bills per page analysed.
+
+So each attempt that times out pays for a large part of 1,800 pages and gets nothing back. If a nightly schedule meets the same file again, you pay again each time.
 
 There are two indexer limits underneath:
 
@@ -2157,7 +2219,9 @@ To prove it:
 
 **1. Root cause / core challenge**
 
-The index is a copy of the source, and in this pipeline nothing told the copy about a withdrawal. Learn says the SharePoint in Microsoft 365 indexer, now generally available in API `2026-10-01`, finds deleted files, list items and pages on its next run. So first find out which path you really run. Three common gaps explain weeks of old content:
+The index is a copy of the source, and in this pipeline nothing told the copy about a withdrawal. Learn says the SharePoint in Microsoft 365 indexer, now generally available in API `2026-10-01`, finds deleted files, list items and pages on its next run.
+
+So first find out which path you really run. Three common gaps explain weeks of old content:
 
 - **Your own copy with no deletion policy.** Many teams export SharePoint to Blob through Microsoft Graph and index the blobs. Learn is clear that a blob indexer tracks changes but not deletions. It needs a soft delete policy (items are marked as deleted first), and that policy must exist from the first run. Documents deleted before that stay in the index even after a reset. Native blob soft delete detection is not supported when blob versioning is on, which records teams often turn on. With index projections, child chunks are removed only when a deletion policy notices that the parent was deleted.
 - **"Withdrawn" was not a delete.** The files were moved to an archive library that the indexer still reads, or a status column changed to "Superseded" (replaced). The index knows nothing about status, so the old version can be found as easily as the new one.
@@ -2229,7 +2293,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The permissions stayed on the parent document, and the parent is no longer what gets searched. With `projectionMode` set to `skipIndexingParentDocuments`, only chunks are indexed. Learn says index projections need every child field mapped one by one. Its SharePoint troubleshooting table says it clearly: in this mode the indexer skips field mappings for ACL (access list) fields. So the old `metadata_group_ids → GroupIds` field mapping did nothing. The ACL values had to be mapped from `/document/metadata_group_ids` in `indexProjections.selectors[].mappings`.
+The permissions stayed on the parent document, and the parent is no longer what gets searched. With `projectionMode` set to `skipIndexingParentDocuments`, only chunks are indexed. Learn says index projections need every child field mapped one by one.
+
+Its SharePoint troubleshooting table says it clearly: in this mode the indexer skips field mappings for ACL (access list) fields. So the old `metadata_group_ids → GroupIds` field mapping did nothing. The ACL values had to be mapped from `/document/metadata_group_ids` in `indexProjections.selectors[].mappings`.
 
 But the leak needs a second fault. In the generally available version, an empty `userIds` or `groupIds` field gives nobody access. If only the ACL values were lost, salary chunks would be invisible to everyone, HR included. If every employee sees them, the chunks are completely outside the built-in enforcement:
 
@@ -2424,7 +2490,9 @@ for h in hits:
 
 **1. Root cause / core challenge**
 
-Relevance ranking does not care about variety. Fourteen copies that differ only by a phone number or one regional step get almost the same BM25, vector and semantic ranker scores. So the top results just return the same article five times. The passage that really answers the question is often a regional step or a different article. It lands at rank 6 or lower and never reaches the model. The context window fills with repeats, so tokens per answer double while useful evidence goes down.
+Relevance ranking does not care about variety. Fourteen copies that differ only by a phone number or one regional step get almost the same BM25, vector and semantic ranker scores. So the top results just return the same article five times.
+
+The passage that really answers the question is often a regional step or a different article. It lands at rank 6 or lower and never reaches the model. The context window fills with repeats, so tokens per answer double while useful evidence goes down.
 
 The built-in duplicate removal does not help. In agentic retrieval, Learn says duplicates do not use up the `maxOutputDocuments` limit, but that counts different documents. Fourteen regional copies are fourteen different documents with different keys.
 
@@ -2499,7 +2567,9 @@ Medium effort adds model steps, one after another, in front of a search that use
 
 Planning tokens are on the Azure OpenAI bill. Search and reranking tokens are billed separately by Foundry IQ. Answer synthesis (writing the answer) is a separate choice with its own cost.
 
-The gain of 12 points is an average. It almost certainly comes from questions with several parts that depend on the conversation. An example is "waterproof boots in a wide fit that arrive by Friday and suit muddy walks". Questions like "store hours in Leeds" gain nothing, but they still pay the full medium cost. The p95 is set by requests that take the second round.
+The gain of 12 points is an average. It almost certainly comes from questions with several parts that depend on the conversation. An example is "waterproof boots in a wide fit that arrive by Friday and suit muddy walks".
+
+Questions like "store hours in Leeds" gain nothing, but they still pay the full medium cost. The p95 is set by requests that take the second round.
 
 To prove it:
 
@@ -2566,7 +2636,9 @@ The slow point is how many requests the semantic ranker can run at once, not the
 
 Both limits are **per search unit (SU)**: on S1, 3 running and 6 waiting; on S2 and S3, 4 and 8. Serverless gets 4 and 8 per service. Learn adds that the ranker capacity of the region also limits throughput. The `2026-10-01` API applies these ranker limits to agentic retrieval over search indexes.
 
-The maths (illustrative): S1 with 2 replicas × 1 partition is 2 SU, which gives 6 running and 12 waiting ranker calls. One question at `minimal` with two intents across five sources is about 10 subqueries to rerank. So one user question almost fills the service, and one goal in a match produces thousands of questions. CPU and storage look idle because the ranker is full, not the index. Then retries at fixed times turn a peak into a storm.
+The maths (illustrative): S1 with 2 replicas × 1 partition is 2 SU, which gives 6 running and 12 waiting ranker calls. One question at `minimal` with two intents across five sources is about 10 subqueries to rerank.
+
+So one user question almost fills the service, and one goal in a match produces thousands of questions. CPU and storage look idle because the ranker is full, not the index. Then retries at fixed times turn a peak into a storm.
 
 To prove it:
 
@@ -2620,9 +2692,15 @@ az search service show --name sb-search --resource-group rg-live \
 
 **1. Root cause / core challenge**
 
-The planner never queries the treasury source, so it has nothing to find. At `low` and `medium` effort, an LLM chooses some of the sources. In the generally available `2026-10-01` API, Learn says the planner picks **up to 3 sources by default at `low` and up to 5 at `medium`**. These are planner defaults, not fixed limits, and sources marked as required can raise them.
+The planner never queries the treasury source, so it has nothing to find. At `low` and `medium` effort, an LLM chooses some of the sources. In the generally available `2026-10-01` API, Learn says the planner picks **up to 3 sources by default at `low` and up to 5 at `medium`**.
 
-With eight sources, treasury policy must compete for three or five places. Learn lists what the planner sees: the knowledge source **name**, its **description**, and the knowledge base's **`retrievalInstructions`**. Suppose the treasury source is called `ks-fin-03` and described as "finance policy documents". The sources for investments, funding and governance have similar unclear descriptions. Then a question about "the liquidity buffer for LDI collateral calls" is like tossing a coin. That matches the 50% miss rate. A direct search works because it skips the choosing step.
+These are planner defaults, not fixed limits, and sources marked as required can raise them.
+
+With eight sources, treasury policy must compete for three or five places. Learn lists what the planner sees: the knowledge source **name**, its **description**, and the knowledge base's **`retrievalInstructions`**. Suppose the treasury source is called `ks-fin-03` and described as "finance policy documents".
+
+The sources for investments, funding and governance have similar unclear descriptions. Then a question about "the liquidity buffer for LDI collateral calls" is like tossing a coin. That matches the 50% miss rate.
+
+A direct search works because it skips the choosing step.
 
 To prove it:
 
@@ -2691,7 +2769,11 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-The search has no memory, but the question depends on memory. "And for part-time students?" has no subject. The subject, say "when is the second tuition instalment due", is two turns back. On its own, the question's vector lands near every chunk about part-time study: timetables, visa rules, library hours. BM25 matches only "part-time". The model then answers the right question from the wrong chunks. Or it answers for full-time students from chunks that look right.
+The search has no memory, but the question depends on memory. "And for part-time students?" has no subject. The subject, say "when is the second tuition instalment due", is two turns back.
+
+On its own, the question's vector lands near every chunk about part-time study: timetables, visa rules, library hours. BM25 matches only "part-time". The model then answers the right question from the wrong chunks.
+
+Or it answers for full-time students from chunks that look right.
 
 First turns are complete on their own. Every turn that depends on context fails, whether through pronouns ("it"), left-out words or corrections.
 
@@ -2796,14 +2878,18 @@ Choose differently if the set is small, has one audience and is rarely edited. T
 
 **1. Root cause / core challenge**
 
-A top-k search returns k passages, not all the data. To count late October deliveries you need every October shipment, a filter, a definition of "late" and a count. Search gives the model perhaps 10 to 50 chunks. The model then counts what it sees, guesses the rest, or copies a number from a report about a different period or region. A similarity score cannot express "every row where the delivery date is after the promised date and the month is October".
+A top-k search returns k passages, not all the data. To count late October deliveries you need every October shipment, a filter, a definition of "late" and a count. Search gives the model perhaps 10 to 50 chunks.
+
+The model then counts what it sees, guesses the rest, or copies a number from a report about a different period or region. A similarity score cannot express "every row where the delivery date is after the promised date and the month is October".
 
 Two more problems make it worse:
 
 - **Definitions.** "Late" is a business rule. Is it measured against the promised date or the route's SLA? Does it leave out delays that the customer caused? The reports may use different rules from the data warehouse.
 - **False confidence.** The answering model does not know that its evidence is incomplete. So a count of part of the data reads exactly like a full count.
 
-To prove it, take 30 total or count questions whose answers you work out in the warehouse, and score the assistant's answers against them. For each answer, count the different shipments in the found context and compare with the true number. Then sort a month of logs to see what share of traffic is this kind of (aggregate) question.
+To prove it, take 30 total or count questions whose answers you work out in the warehouse, and score the assistant's answers against them. For each answer, count the different shipments in the found context and compare with the true number.
+
+Then sort a month of logs to see what share of traffic is this kind of (aggregate) question.
 
 **2. Production architectural fix**
 
@@ -2861,9 +2947,15 @@ A **hallucination** is an answer the model made up. These cases cover refusing, 
 
 **1. Root cause / core challenge**
 
-The threshold of 2.37 is a point on a scale that the platform does not promise to keep still. Learn says `@search.rerankerScore` runs from 0 to 4. Here 2 means "somewhat relevant" and 3 means relevant but incomplete. Learn also warns that score distributions "can exhibit slight variations due to conditions at the infrastructure level", and that updates to the ranking model can move them. It advises not to make thresholds too fine. A cut-off with two decimals is exactly in that sensitive area. When the scores moved a little lower, a large share of good answers fell below the line.
+The threshold of 2.37 is a point on a scale that the platform does not promise to keep still. Learn says `@search.rerankerScore` runs from 0 to 4. Here 2 means "somewhat relevant" and 3 means relevant but incomplete.
 
-There was also a design mistake before the drift (slow change). One top score measures how related a passage is, not whether the passage answers the question. Chunks about winter and chunks about discounts each score as related. A prompt that does not force the model to refuse lets it join them into a "winter discount".
+Learn also warns that score distributions "can exhibit slight variations due to conditions at the infrastructure level", and that updates to the ranking model can move them. It advises not to make thresholds too fine.
+
+A cut-off with two decimals is exactly in that sensitive area. When the scores moved a little lower, a large share of good answers fell below the line.
+
+There was also a design mistake before the drift (slow change). One top score measures how related a passage is, not whether the passage answers the question. Chunks about winter and chunks about discounts each score as related.
+
+A prompt that does not force the model to refuse lets it join them into a "winter discount".
 
 To prove it:
 
@@ -3064,7 +3156,9 @@ def gate(inv, ocr_text, tol=Decimal("0.01")):
 
 **1. Root cause / core challenge**
 
-The ruler changed, not the app. A score from an AI evaluator depends on the app's output, the judge model, the judge prompt, the scale and the threshold. Learn's Groundedness evaluator scores from 1 to 5 using the judge deployment that you name, and by default it passes at 3 or above. Learn's retirement schedule lists o3 as retired on 19 November 2026, with gpt-5.6-sol as its replacement. If you change the judge, every score moves, even though the app has not changed.
+The ruler changed, not the app. A score from an AI evaluator depends on the app's output, the judge model, the judge prompt, the scale and the threshold. Learn's Groundedness evaluator scores from 1 to 5 using the judge deployment that you name, and by default it passes at 3 or above.
+
+Learn's retirement schedule lists o3 as retired on 19 November 2026, with gpt-5.6-sol as its replacement. If you change the judge, every score moves, even though the app has not changed.
 
 The jump is not good news. A new judge may accept rewording or partial support more easily. Two things make it worse:
 
@@ -3194,7 +3288,9 @@ assert all(s in allowed for s in skus_in(answer)), "unretrieved SKU in answer"
 
 **1. Root cause / core challenge**
 
-The model reads the same 3,000 tokens again on every request. It cannot produce the first token until it has processed that start of the prompt. Learn says prompt caching "reduces overall request latency and cost" when the start of the prompt is identical. It needs at least 1,024 tokens, and is on by default for supported models. So the first question is why caching is not already removing this cost. The usual causes are:
+The model reads the same 3,000 tokens again on every request. It cannot produce the first token until it has processed that start of the prompt. Learn says prompt caching "reduces overall request latency and cost" when the start of the prompt is identical.
+
+It needs at least 1,024 tokens, and is on by default for supported models. So the first question is why caching is not already removing this cost. The usual causes are:
 
 - **Something that changes sits early in the prompt.** A timestamp, the user's name or the found chunks placed before the style rules break the shared start (see [Q323](#sa-m07/h-q323-dynamic-prefix-breaks-the-prompt-cache)).
 - **The cache goes cold.** On older models, in-memory caches are usually cleared after 5 to 10 minutes without use. Quiet hours and regions with little traffic miss.
@@ -3266,9 +3362,15 @@ Choose caching and shortening first. Distil only if the time to first token targ
 
 **1. Root cause / core challenge**
 
-A fine-tuned model has no rows that you can delete. Training changes shared weights a little for every example, so no single number belongs to one person. The model can still memorise rare strings, such as a name next to a diagnosis, and repeat them. "Unlearning" methods are still research. They give no guarantee that you can check that a person is gone.
+A fine-tuned model has no rows that you can delete. Training changes shared weights a little for every example, so no single number belongs to one person. The model can still memorise rare strings, such as a name next to a diagnosis, and repeat them.
 
-The ICO (the UK data protection regulator) has a guidance page, *How do we ensure individual rights in our AI systems?*, part of its *Guidance on AI and data protection*. It makes the same split. Erasing training data does not always require deleting the models built from it, "unless the models themselves contain that data or can be used to infer it". If a model does contain personal data, erasure may not be possible without training again, and the other option is to delete the model. With 2 million tickets full of names and health details, you cannot show that this model contains neither. Health data also has a higher legal bar. Get legal advice on your duties, the time limits and the customer's role as data controller (the party that decides how data is used).
+"Unlearning" methods are still research. They give no guarantee that you can check that a person is gone.
+
+The ICO (the UK data protection regulator) has a guidance page, *How do we ensure individual rights in our AI systems?*, part of its *Guidance on AI and data protection*. It makes the same split.
+
+Erasing training data does not always require deleting the models built from it, "unless the models themselves contain that data or can be used to infer it". If a model does contain personal data, erasure may not be possible without training again, and the other option is to delete the model.
+
+With 2 million tickets full of names and health details, you cannot show that this model contains neither. Health data also has a higher legal bar. Get legal advice on your duties, the time limits and the customer's role as data controller (the party that decides how data is used).
 
 The data also sits in more places than the weights:
 
@@ -3278,7 +3380,9 @@ The data also sits in more places than the weights:
 - exports;
 - with Global training, copies in the training region. Learn says data and weights are copied to the region where training runs.
 
-To prove what is exposed, run extraction tests for a sample of the 400: prompt the model with part of a ticket's context. A hit confirms the risk, but a miss proves nothing. Then ask which models were trained on these people's tickets. Without a training manifest (a list of what went in), the answer is all of them.
+To prove what is exposed, run extraction tests for a sample of the 400: prompt the model with part of a ticket's context. A hit confirms the risk, but a miss proves nothing. Then ask which models were trained on these people's tickets.
+
+Without a training manifest (a list of what went in), the answer is all of them.
 
 **2. Production architectural fix**
 

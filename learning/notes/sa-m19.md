@@ -67,7 +67,9 @@ Product behaviour, defaults, limits, versions and dates were checked in December
 
 **1. Root cause / core challenge**
 
-The team uses Key Vault as a database. Learn says clearly that its limits are not designed for that. For secret reads, the limit is **4,000 transactions per 10 seconds, per vault, per region**. That is about 400 a second. There is also a cap for the whole subscription: five times the per-vault limit, across all transaction types.
+The team uses Key Vault as a database. Learn says clearly that its limits are not designed for that. For secret reads, the limit is **4,000 transactions per 10 seconds, per vault, per region**.
+
+That is about 400 a second. There is also a cap for the whole subscription: five times the per-vault limit, across all transaction types.
 
 Do the maths:
 
@@ -110,7 +112,9 @@ builder.Configuration.AddAzureKeyVault(
 // swaps values without a restart.
 ```
 
-**Caching versus fresh values.** The cache TTL (time to live) is the longest time a pod can use an old value. That is safe only if the old value still works. So do not solve freshness with a short TTL. Solve it with rotation where old and new passwords both work for a while (see [Q902](#sa-m19/h-q902-two-alternating-credentials-for-zero-downtime-rotation)). Then a 5-minute or even 1-hour cache does no harm.
+**Caching versus fresh values.** The cache TTL (time to live) is the longest time a pod can use an old value. That is safe only if the old value still works. So do not solve freshness with a short TTL.
+
+Solve it with rotation where old and new passwords both work for a while (see [Q902](#sa-m19/h-q902-two-alternating-credentials-for-zero-downtime-rotation)). Then a 5-minute or even 1-hour cache does no harm.
 
 **3. Key trade-offs**
 
@@ -229,7 +233,9 @@ Make the function idempotent (running it twice does no harm). Filter on the even
 
 **1. Root cause / core challenge**
 
-Azure has two ways to control vault access. In the access-policy model, the list of who can read data is a setting on the vault itself. Anyone who can change the vault can change that list. Learn says it directly. Users with Contributor, Key Vault Contributor, or any role that includes `Microsoft.KeyVault/vaults/write` "can grant themselves data plane access by configuring a Key Vault access policy". (Data plane means the secrets and keys themselves.) The tester did nothing clever. The model allows it.
+Azure has two ways to control vault access. In the access-policy model, the list of who can read data is a setting on the vault itself. Anyone who can change the vault can change that list.
+
+Learn says it directly. Users with Contributor, Key Vault Contributor, or any role that includes `Microsoft.KeyVault/vaults/write` "can grant themselves data plane access by configuring a Key Vault access policy". (Data plane means the secrets and keys themselves.) The tester did nothing clever. The model allows it.
 
 Azure RBAC (role-based access control) is the other model. Here, giving data access needs `Microsoft.Authorization/roleAssignments/write`. Owner and User Access Administrator have it. Contributor does not.
 
@@ -301,7 +307,9 @@ resources
 
 **1. Root cause / core challenge**
 
-The scenario is correct. Learn says all control-plane API versions before `2026-02-01` stop working on **27 February 2027**, with "no exception or extension". (The control plane is where you manage the vault itself.) After that date, vaults keep working. But you can manage them only with `2026-02-01` or later. Learn now marks `2026-05-15` as the recommended stable version.
+The scenario is correct. Learn says all control-plane API versions before `2026-02-01` stop working on **27 February 2027**, with "no exception or extension". (The control plane is where you manage the vault itself.) After that date, vaults keep working.
+
+But you can manage them only with `2026-02-01` or later. Learn now marks `2026-05-15` as the recommended stable version.
 
 Two separate changes are hidden here:
 
@@ -310,7 +318,9 @@ Two separate changes are hidden here:
 
 So changing the version can itself cause the outage that the deadline was meant to prevent.
 
-**How to find the callers.** The Activity Log does not record API versions. Key Vault `AuditEvent` logs do. But they only include requests made while a diagnostic setting (log export) was switched on. There is no backfill, and they can be up to 90 minutes late. A quarterly disaster recovery script that has not run since you turned logging on is invisible. So the logs are evidence, not proof. You must also search the code.
+**How to find the callers.** The Activity Log does not record API versions. Key Vault `AuditEvent` logs do. But they only include requests made while a diagnostic setting (log export) was switched on.
+
+There is no backfill, and they can be up to 90 minutes late. A quarterly disaster recovery script that has not run since you turned logging on is invisible. So the logs are evidence, not proof. You must also search the code.
 
 **2. Production architectural fix**
 
@@ -877,7 +887,11 @@ flowchart TB
 
 The data is safe. What is gone is the key that unlocks each service's data encryption key. Storage's account encryption key and SQL's database encryption key are both protected by it. Microsoft cannot help. Learn calls a purge "immediate and irrecoverable".
 
-There is a contradiction to notice first. Both services **require** soft delete and purge protection on the vault. Azure SQL refuses to set the TDE protector without them. Once purge protection is on, nobody can turn it off, not even Microsoft. But the purge worked. That proves protection was off at that moment. So the key was connected through a path, or at a time, that skipped the check. Nothing checked it again later. That is an audit finding by itself.
+There is a contradiction to notice first. Both services **require** soft delete and purge protection on the vault. Azure SQL refuses to set the TDE protector without them.
+
+Once purge protection is on, nobody can turn it off, not even Microsoft. But the purge worked. That proves protection was off at that moment.
+
+So the key was connected through a path, or at a time, that skipped the check. Nothing checked it again later. That is an audit finding by itself.
 
 The cleanup identity needed only `Microsoft.KeyVault/locations/deletedVaults/purge/action`. Broad roles such as Contributor include it.
 
@@ -1111,7 +1125,11 @@ resource des 'Microsoft.Compute/diskEncryptionSets@2026-03-02' = {
 
 **1. Root cause / core challenge**
 
-A VM never talks to the CMK vault. **Azure Disk Storage** does. It uses the disk encryption set's managed identity to lock and unlock (wrap and unwrap) each disk's data encryption key. That call comes from the Azure platform. It never uses your private endpoint. It uses the **trusted-services bypass** (a firewall exception for some Microsoft services). Azure Disk Storage is on that list when it is set up with a disk encryption set.
+A VM never talks to the CMK vault. **Azure Disk Storage** does. It uses the disk encryption set's managed identity to lock and unlock (wrap and unwrap) each disk's data encryption key.
+
+That call comes from the Azure platform. It never uses your private endpoint. It uses the **trusted-services bypass** (a firewall exception for some Microsoft services).
+
+Azure Disk Storage is on that list when it is set up with a disk encryption set.
 
 One detail matters. Current Learn says `publicNetworkAccess: Disabled` **does not** turn off the bypass. So the change did more than the ticket said. The likely causes are:
 
@@ -1263,7 +1281,9 @@ The evidence sits in each member's own tenant. So no regulator has to trust the 
 
 **1. Root cause / core challenge**
 
-The release policy demands an exact match between the key and one specific boot. The batch job proves what it is (attests) and gets a Microsoft Azure Attestation (MAA) token. Then it calls `release` on an **exportable** key. Managed HSM checks the token against the key's release policy. It returns the key only if every claim (fact in the token) matches.
+The release policy demands an exact match between the key and one specific boot. The batch job proves what it is (attests) and gets a Microsoft Azure Attestation (MAA) token. Then it calls `release` on an **exportable** key.
+
+Managed HSM checks the token against the key's release policy. It returns the key only if every claim (fact in the token) matches.
 
 There are two kinds of claim:
 
@@ -1364,9 +1384,13 @@ The team chose a security control before they named the attacker. Each control a
 | Microsoft support engineers | Customer Lockbox, which needs your approval for data access on supported services |
 | Host or hypervisor reading memory during processing | **Only** confidential computing |
 
-Learn says confidential computing protects data **in use**, including from the cloud operator. It does this with a hardware root of trust (the chip itself proves what runs). It does nothing against an analyst with proper access, a leaky notebook or a public endpoint. Customer Lockbox has documented exceptions, such as emergency "break glass" events and data seen by accident during troubleshooting. That gap is the real reason for confidential computing.
+Learn says confidential computing protects data **in use**, including from the cloud operator. It does this with a hardware root of trust (the chip itself proves what runs). It does nothing against an analyst with proper access, a leaky notebook or a public endpoint.
 
-Also test the 15% before it decides anything. `DCasv5` sizes have **no local temporary disk**. They list **Accelerated Networking as not supported**. Spark shuffle (moving data between nodes) spills to remote disks and sends a lot of data over the network. So part of the slowdown may come from the VM size, not from memory encryption.
+Customer Lockbox has documented exceptions, such as emergency "break glass" events and data seen by accident during troubleshooting. That gap is the real reason for confidential computing.
+
+Also test the 15% before it decides anything. `DCasv5` sizes have **no local temporary disk**. They list **Accelerated Networking as not supported**.
+
+Spark shuffle (moving data between nodes) spills to remote disks and sends a lot of data over the network. So part of the slowdown may come from the VM size, not from memory encryption.
 
 **How to prove it:**
 
@@ -1431,7 +1455,9 @@ A **web application firewall** checks requests for attacks, and **DDoS protectio
 
 A WAF (web application firewall) checks web requests for attacks. From DRS 2.0 (Default Rule Set) onwards, the Front Door WAF reads and checks **JSON request bodies**. So the SQL injection (SQLi) rules now see a free-text field such as `selection.teamName`.
 
-DRS 2.x uses anomaly scoring (points added up) with a limit of 5. A **Critical** rule adds 5. So one critical match blocks the request by itself. At PL1 (paranoia level 1, the least strict), DRS 2.2's SQLi group includes critical rules such as 942100, which uses libinjection. To these rules, a quote mark in a name can look like the start of an injection.
+DRS 2.x uses anomaly scoring (points added up) with a limit of 5. A **Critical** rule adds 5. So one critical match blocks the request by itself.
+
+At PL1 (paranoia level 1, the least strict), DRS 2.2's SQLi group includes critical rules such as 942100, which uses libinjection. To these rules, a quote mark in a name can look like the start of an injection.
 
 There is also a design problem underneath. A bet API should send selection IDs, not display names. The 6% are bets on matches whose team names include an apostrophe.
 
@@ -1699,7 +1725,9 @@ Start with the exact date. Learn's rule set support policy (updated 2026-11-24) 
 - Front Door DRS 1.x stopped accepting **new** policies on 1 June 2026.
 - Existing policies are supported until **26 March 2027**.
 
-The 26 February 2027 date in the same table is for Application Gateway CRS 3.0 and 3.1. Do not plan from the wrong row. In this last year, DRS 1.x gets **only critical security updates**. So the policies already run on a rule set that no longer changes. Plan to finish by the end of February, which leaves a month spare.
+The 26 February 2027 date in the same table is for Application Gateway CRS 3.0 and 3.1. Do not plan from the wrong row. In this last year, DRS 1.x gets **only critical security updates**.
+
+So the policies already run on a rule set that no longer changes. Plan to finish by the end of February, which leaves a month spare.
 
 The hard part is not the version number. Three things change at the same time:
 
@@ -1782,7 +1810,11 @@ On Application Gateway WAF v2 with CRS 3.2 or later, or any DRS version, **body 
 
 On CRS 3.1 and older, both are capped at 128 KB.
 
-A 3 MB body cannot pass while size enforcement is on, because the largest allowed is 2 MB. So someone turned enforcement **off** to let large quotes through. The inspection limit stayed at 128 KB, or at most 2 MB. Learn says clearly that the inspection limit "tells the Web Application Firewall how deep into a request it should inspect". A lower value "might allow for uninspected malicious content to pass through". Everything after that point reaches the API without being checked. The padding (filler) field simply pushes the dangerous part past the limit.
+A 3 MB body cannot pass while size enforcement is on, because the largest allowed is 2 MB. So someone turned enforcement **off** to let large quotes through. The inspection limit stayed at 128 KB, or at most 2 MB.
+
+Learn says clearly that the inspection limit "tells the Web Application Firewall how deep into a request it should inspect". A lower value "might allow for uninspected malicious content to pass through". Everything after that point reaches the API without being checked.
+
+The padding (filler) field simply pushes the dangerous part past the limit.
 
 Two more points:
 
@@ -1849,7 +1881,11 @@ az network application-gateway waf-policy update \
 
 "Mitigation succeeded" means the public IP stayed reachable. It does not mean every good packet arrived.
 
-During mitigation, Learn says DDoS Protection checks that packets are well-formed. It tries to tell real clients from fake (spoofed) ones, for example with SYN authentication (a TCP connection check). It rate-limits packets "if no other enforcement method can be performed". UDP has no handshake (connection set-up) to check. When attack packets use the game's port and packet size, the service cannot separate them. So it limits all UDP to that IP. Players share the limit with the botnet (attacking machines), lose packets and time out.
+During mitigation, Learn says DDoS Protection checks that packets are well-formed. It tries to tell real clients from fake (spoofed) ones, for example with SYN authentication (a TCP connection check). It rate-limits packets "if no other enforcement method can be performed".
+
+UDP has no handshake (connection set-up) to check. When attack packets use the game's port and packet size, the service cannot separate them. So it limits all UDP to that IP.
+
+Players share the limit with the botnet (attacking machines), lose packets and time out.
 
 Three design choices made it worse:
 
@@ -2193,7 +2229,9 @@ stages:
 
 **1. Root cause / core challenge**
 
-A scheduled `apply` with no human watching puts the real system back to match the code, without any judgement. It treats every difference as an error and "fixes" it. The hot-fix was right, but it existed only in Azure, not in Git. So at 02:00 Terraform restored the code's version of the rule, and the outage came back. The engineer did what the incident needed. The system gave that change no way to reach the code.
+A scheduled `apply` with no human watching puts the real system back to match the code, without any judgement. It treats every difference as an error and "fixes" it. The hot-fix was right, but it existed only in Azure, not in Git.
+
+So at 02:00 Terraform restored the code's version of the rule, and the outage came back. The engineer did what the incident needed. The system gave that change no way to reach the code.
 
 Three gaps:
 
@@ -2207,7 +2245,9 @@ How the NSG (network security group, a set of firewall rules) is written in code
 - With **separate `azurerm_network_security_rule` resources**, a rule added in the portal is not in state, so Terraform ignores it. An existing rule that was *changed* is still undone.
 - **Never mix the two.** The provider documents warn that this "will overwrite rules".
 
-**How to prove it:** query the Resource Graph change history for the NSG. It records who made each change, from which tool (for example "Azure Portal") and which properties changed. Then match the 02:00 write in the Activity Log to the pipeline's identity. Match the `~ security_rule` changes in the apply log to the same properties.
+**How to prove it:** query the Resource Graph change history for the NSG. It records who made each change, from which tool (for example "Azure Portal") and which properties changed. Then match the 02:00 write in the Activity Log to the pipeline's identity.
+
+Match the `~ security_rule` changes in the apply log to the same properties.
 
 ```kusto
 // shape only - check the current Resource Graph docs
@@ -2276,7 +2316,9 @@ What-if is a preview of what a Bicep or ARM deployment would change. Review fail
 - **Values it cannot work out.** `reference()`, `utcNow()`, `newGuid()`, `listKeys()` and secure parameters cannot be calculated outside a deployment. So what-if shows them as changes. One `lastDeployed: utcNow()` tag in a shared module makes every resource show as Modify on every run.
 - **Hidden parts.** Nested deployments through `templateLink`, including template specs, are not opened at all. Opening stops after 500 nested templates, 800 resource groups or 5 minutes. The rest is marked Ignore.
 
-The deletion itself tells you something. In what-if for a standard deployment, **Delete appears only in complete mode**. An incremental deployment never deletes a resource just because the template leaves it out. So this pipeline was deploying in complete mode (or as a stack whose `actionOnUnmanage` deletes). The one-line edit set a module condition to false for production, and the endpoint left the template. In the readable output, the `-` line for the whole resource looked just like the hundreds of `-` property lines around it.
+The deletion itself tells you something. In what-if for a standard deployment, **Delete appears only in complete mode**. An incremental deployment never deletes a resource just because the template leaves it out.
+
+So this pipeline was deploying in complete mode (or as a stack whose `actionOnUnmanage` deletes). The one-line edit set a module condition to false for production, and the endpoint left the template. In the readable output, the `-` line for the whole resource looked just like the hundreds of `-` property lines around it.
 
 **How to prove it:**
 
@@ -2867,7 +2909,9 @@ The **supply chain** is everything that goes into building your software. These 
 
 **1. Root cause / core challenge**
 
-A VM's managed identity belongs to the **machine**, not to a pipeline. Any process on the build agent (the machine that runs pipeline jobs) can ask the local identity endpoint for a token. That includes the job, its build script, or a library's install script. Learn says it directly: anyone who can run code on a resource has every permission of the identities assigned to it.
+A VM's managed identity belongs to the **machine**, not to a pipeline. Any process on the build agent (the machine that runs pipeline jobs) can ask the local identity endpoint for a token. That includes the job, its build script, or a library's install script.
+
+Learn says it directly: anyone who can run code on a resource has every permission of the identities assigned to it.
 
 So the Azure DevOps controls were never used. Approvals, pipeline permissions and checks protect **service connections**, and the harmful package did not need one.
 
@@ -3131,7 +3175,9 @@ A CVE is a public ID for a security hole. An SBOM (software bill of materials, a
 - **digest to running workload:** where those images run;
 - **workload to exposure:** which of those face the internet.
 
-The retailer created the documents and then lost them. They stayed in build folders, or as pipeline files (artefacts). Azure DevOps deletes pipeline artefacts with the run when the keeping time ends, so many are gone. Even the ones that remain are filed by build number, not by image digest. So nothing answers "where does this library run?".
+The retailer created the documents and then lost them. They stayed in build folders, or as pipeline files (artefacts). Azure DevOps deletes pipeline artefacts with the run when the keeping time ends, so many are gone.
+
+Even the ones that remain are filed by build number, not by image digest. So nothing answers "where does this library run?".
 
 The scanner does not fill the gap either:
 
@@ -3208,7 +3254,9 @@ SbomComponents
 
 **1. Root cause / core challenge**
 
-The gate measures the **total backlog**, not **what each release changes**. "Zero criticals" counts every critical CVSS (severity score) finding anywhere. That includes images that no longer run, operating system packages with no fix yet, and libraries the code never loads. Teams cannot bring that to zero with any change they control. So the gate blocks everything, **including the releases that would deliver the fixes**. A freeze adds risk.
+The gate measures the **total backlog**, not **what each release changes**. "Zero criticals" counts every critical CVSS (severity score) finding anywhere. That includes images that no longer run, operating system packages with no fix yet, and libraries the code never loads.
+
+Teams cannot bring that to zero with any change they control. So the gate blocks everything, **including the releases that would deliver the fixes**. A freeze adds risk.
 
 Severity is also not the same as risk. Defender CSPM (cloud security posture management) calculates a separate **risk level** from:
 
@@ -3885,7 +3933,9 @@ Choose blue-green for platform changes, such as a node image or the ingress (ent
 
 Expand-contract means: first add the new structure (expand), and remove the old one later (contract). It works only because each phase goes out in its **own** release. Each release leaves a database structure (schema) that the previous app version can still use.
 
-Here one migration (database change script) added `PostalCode`, copied `Postcode` into it, and dropped `Postcode`. All of this happened before the canary started. The pipeline's rollback deployed only the old app again. Database changes only go forward. So the old code found a table with no `Postcode`, and every query failed with "Invalid column name" (error 207).
+Here one migration (database change script) added `PostalCode`, copied `Postcode` into it, and dropped `Postcode`. All of this happened before the canary started. The pipeline's rollback deployed only the old app again.
+
+Database changes only go forward. So the old code found a table with no `Postcode`, and every query failed with "Invalid column name" (error 207).
 
 The deeper fault is a missing rule that must always be true: **the version you roll back to must work with the current database structure and data.** Nothing checked it. The 50 minutes went on adding the column again and copying data back under pressure.
 
@@ -3897,7 +3947,9 @@ The deeper fault is a missing rule that must always be true: **the version you r
 
 **2. Production architectural fix**
 
-**During the incident:** decide quickly whether to fix forward (fix the canary bug) or restore the column. To restore, add `Postcode` back as nullable (empty values allowed), which changes only metadata. Then copy it from `PostalCode` in keyset batches (small groups, ordered by key). Never restore the database to an earlier time while it is taking live orders.
+**During the incident:** decide quickly whether to fix forward (fix the canary bug) or restore the column. To restore, add `Postcode` back as nullable (empty values allowed), which changes only metadata. Then copy it from `PostalCode` in keyset batches (small groups, ordered by key).
+
+Never restore the database to an earlier time while it is taking live orders.
 
 **Then spread the phases across releases:**
 
@@ -4038,7 +4090,9 @@ If the trigger wins, the batch skips the row. If the batch wins, the trigger's u
 
 **1. Root cause / core challenge**
 
-A schemaless database (no fixed structure) does not remove the schema. Every program that reads the data must know it. Green did in one release what SQL expand-contract would spread over three. It changed data shapes in place, for example `total` from a number to `{ amount, currency }`. It also started publishing the new `OrderPlaced` message shape. Blue was never built to read either.
+A schemaless database (no fixed structure) does not remove the schema. Every program that reads the data must know it. Green did in one release what SQL expand-contract would spread over three.
+
+It changed data shapes in place, for example `total` from a number to `{ amount, currency }`. It also started publishing the new `OrderPlaced` message shape. Blue was never built to read either.
 
 New unknown fields are not the problem. System.Text.Json ignores them by default. So does Newtonsoft (the default converter in the Cosmos DB v3 SDK). Things break because of:
 

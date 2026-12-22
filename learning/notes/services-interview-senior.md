@@ -65,7 +65,9 @@ flowchart TB
 
 > **The idea:** A boundary should keep things that change together in one place. Look for business areas with their own words and rules.
 
-**Short answer:** Draw borders around **business capabilities and bounded contexts**. A bounded context is an area with its own words, rules, data and speed of change, owned by one team. Do not cut by data object (a CustomerService) or by technical layer (a "data service"). Check a border like this: most transactions stay inside it, and calls across it are few and large rather than many and small.
+**Short answer:** Draw borders around **business capabilities and bounded contexts**. A bounded context is an area with its own words, rules, data and speed of change, owned by one team. Do not cut by data object (a CustomerService) or by technical layer (a "data service").
+
+Check a border like this: most transactions stay inside it, and calls across it are few and large rather than many and small.
 
 **Full answer:**
 
@@ -108,7 +110,9 @@ flowchart TB
 
 **Follow-up:** *"Two contexts both need 'Restaurant' data. Do you duplicate it or share it?"*
 
-Each context keeps its **own model** of a restaurant, with only the fields it needs. Catalog owns the master record and publishes `RestaurantUpdated`. Delivery keeps a local copy of the pickup address and opening hours. Ordering keeps the name and minimum order. Copying *data* is fine; sharing *ownership* is not. Only Catalog writes facts about restaurants.
+Each context keeps its **own model** of a restaurant, with only the fields it needs. Catalog owns the master record and publishes `RestaurantUpdated`. Delivery keeps a local copy of the pickup address and opening hours.
+
+Ordering keeps the name and minimum order. Copying *data* is fine; sharing *ownership* is not. Only Catalog writes facts about restaurants.
 
 **Follow-up:** *"How do you know you've cut in the wrong place?"*
 
@@ -138,7 +142,9 @@ Too many. Every service has a fixed cost (pipeline, dashboards, alerts, identity
 
 > **The idea:** You replace an old system piece by piece while it keeps running. A layer in front decides whether the old or new code handles each request.
 
-**Short answer:** Put a routing layer (facade) in front of the monolith. Take out one capability at a time into a new service, and send only that part of the traffic to it. Prove it works, then delete the old code. Repeat until the monolith disappears. The hard parts are choosing the order, moving the data, and really finishing.
+**Short answer:** Put a routing layer (facade) in front of the monolith. Take out one capability at a time into a new service, and send only that part of the traffic to it. Prove it works, then delete the old code.
+
+Repeat until the monolith disappears. The hard parts are choosing the order, moving the data, and really finishing.
 
 **Full answer:**
 
@@ -412,7 +418,9 @@ Rarely, and only for data you can afford to lose or rebuild: counters, view coun
 
 > **The idea:** Keeping every trace costs too much, so you keep some. The choice is whether to decide before or after you know how the request ended.
 
-**Short answer:** **Head-based** sampling decides at the start of a request (keep 10%, for example). It is cheap and the same in all services, but it may throw away the rare failing request. **Tail-based** sampling decides after the trace ends (keep all errors and slow traces, and only some of the rest). It gives much more useful data, but it needs a collector that holds spans. In both cases, every service must make the same decision for one trace (parent-based sampling).
+**Short answer:** **Head-based** sampling decides at the start of a request (keep 10%, for example). It is cheap and the same in all services, but it may throw away the rare failing request. **Tail-based** sampling decides after the trace ends (keep all errors and slow traces, and only some of the rest).
+
+It gives much more useful data, but it needs a collector that holds spans. In both cases, every service must make the same decision for one trace (parent-based sampling).
 
 **Full answer:**
 
@@ -466,7 +474,9 @@ Connect logs to traces with the trace ID. Then either sample logs with the same 
 
 > **The idea:** No single transaction covers several services. A saga runs local steps, and if one fails it undoes the earlier ones with new actions.
 
-**Short answer:** A saga is a series of **local transactions** in several services. If a step fails, **compensating actions** undo the earlier steps in business terms (cancel the payment, cancel the order). In **choreography**, services react to each other's events, with nobody in charge: loosely tied, but hard to follow. In **orchestration**, a coordinator (orchestrator) tells each service what to do and keeps the state: clear and easy to watch, but central.
+**Short answer:** A saga is a series of **local transactions** in several services. If a step fails, **compensating actions** undo the earlier steps in business terms (cancel the payment, cancel the order). In **choreography**, services react to each other's events, with nobody in charge: loosely tied, but hard to follow.
+
+In **orchestration**, a coordinator (orchestrator) tells each service what to do and keeps the state: clear and easy to watch, but central.
 
 **Full answer:**
 
@@ -557,7 +567,9 @@ Durable orchestrators save their history. Durable Functions runs the orchestrati
 
 > **The idea:** Saving data and sending a message are two separate writes, and one can fail. Both patterns record messages in the same database as the data.
 
-**Short answer:** **Outbox:** save the business change *and* the message to send in the same local database, in one transaction. A separate relay (sender) then publishes the outbox rows to the broker. This fixes the dual-write problem: "database saved, but message lost". **Inbox:** the receiver records the IDs of messages it has processed in its own database, in the same transaction as its effects, so copies are ignored. Together they give "effectively once" processing on top of at-least-once delivery (a message may arrive more than once).
+**Short answer:** **Outbox:** save the business change *and* the message to send in the same local database, in one transaction. A separate relay (sender) then publishes the outbox rows to the broker. This fixes the dual-write problem: "database saved, but message lost".
+
+**Inbox:** the receiver records the IDs of messages it has processed in its own database, in the same transaction as its effects, so copies are ignored. Together they give "effectively once" processing on top of at-least-once delivery (a message may arrive more than once).
 
 **Full answer:**
 
@@ -614,7 +626,9 @@ It publishes again after restart: **at-least-once**. So consumers need an **inbo
 
 **Follow-up:** *"What if the message broker itself is down for 30 minutes?"*
 
-Orders still succeed, because they are only written to the outbox. The relay retries with backoff, and when Service Bus comes back, the waiting messages are sent. Alert on **outbox age** (the oldest unsent row), so you know messages are waiting. Make sure the catch-up does not flood consumers (limit the publish rate). Surviving a broker outage is exactly why the outbox exists.
+Orders still succeed, because they are only written to the outbox. The relay retries with backoff, and when Service Bus comes back, the waiting messages are sent. Alert on **outbox age** (the oldest unsent row), so you know messages are waiting.
+
+Make sure the catch-up does not flood consumers (limit the publish rate). Surviving a broker outage is exactly why the outbox exists.
 
 **Follow-up:** *"Does the outbox preserve ordering?"*
 
@@ -687,11 +701,15 @@ await SaveCompletedAsync(customerId, key, payment, ct);
 
 **Follow-up:** *"The server charged PayFlow, then crashed before saving `Completed`. The client retries. What happens?"*
 
-The record says `InProgress` with a lease (a time-limited claim). When the lease expires, the retry takes over and **asks PayFlow first**. We sent PayFlow the same idempotency key. So repeating the charge call returns the first result instead of charging again, or we look up the payment by our reference. Then we save `Completed`. During recovery we never call "charge" with a new key.
+The record says `InProgress` with a lease (a time-limited claim). When the lease expires, the retry takes over and **asks PayFlow first**. We sent PayFlow the same idempotency key.
+
+So repeating the charge call returns the first result instead of charging again, or we look up the payment by our reference. Then we save `Completed`. During recovery we never call "charge" with a new key.
 
 **Follow-up:** *"Why not keep idempotency records in Redis? It's faster."*
 
-Redis `SET key value NX EX` claims a key in one step, and for low-risk APIs that is fine. For payments it is not. A cache can remove data or lose it during failover. A lost key then means a double charge. Keep payment idempotency records in the **same database and transaction** as the payment record.
+Redis `SET key value NX EX` claims a key in one step, and for low-risk APIs that is fine. For payments it is not. A cache can remove data or lose it during failover.
+
+A lost key then means a double charge. Keep payment idempotency records in the **same database and transaction** as the payment record.
 
 **Follow-up:** *"How long do you keep the keys?"*
 
@@ -750,7 +768,9 @@ builder.Services.AddHttpClient<PayFlowClient>()
     });
 ```
 
-The **order** of these strategies matters: total timeout on the outside, then retry, then circuit breaker, then the timeout for each attempt. Then the breaker sees every attempt, and retries stop as soon as it opens. The standard resilience handler uses this order with sensible default values. Check the documentation for the current values before you depend on them.
+The **order** of these strategies matters: total timeout on the outside, then retry, then circuit breaker, then the timeout for each attempt. Then the breaker sees every attempt, and retries stop as soon as it opens.
+
+The standard resilience handler uses this order with sensible default values. Check the documentation for the current values before you depend on them.
 
 | Setting | Too low | Too high |
 |---|---|---|
@@ -761,11 +781,15 @@ The **order** of these strategies matters: total timeout on the outside, then re
 
 **Follow-up:** *"The breaker is flapping open and closed every few seconds. Why?"*
 
-Possible causes: the threshold is too sensitive (minimum throughput too low or window too short). Or the break is too short for the system to recover. Or the half-open state lets too much traffic through at once. Make the break longer, raise the minimum throughput, and add jitter so copies do not all test at the same moment.
+Possible causes: the threshold is too sensitive (minimum throughput too low or window too short). Or the break is too short for the system to recover. Or the half-open state lets too much traffic through at once.
+
+Make the break longer, raise the minimum throughput, and add jitter so copies do not all test at the same moment.
 
 **Follow-up:** *"You have 40 instances, each with its own breaker state. Is that a problem?"*
 
-Usually not. Each copy learns how healthy the system is within one time window, and this independence makes it strong. A shared breaker state (in Redis) adds a new dependency and delay for little gain. The exception is very low traffic per copy, when no copy sees enough calls to open. Then choose the scope carefully, or rely on protection at the gateway.
+Usually not. Each copy learns how healthy the system is within one time window, and this independence makes it strong. A shared breaker state (in Redis) adds a new dependency and delay for little gain.
+
+The exception is very low traffic per copy, when no copy sees enough calls to open. Then choose the scope carefully, or rely on protection at the gateway.
 
 **Follow-up:** *"What do you do while the breaker is open?"*
 
@@ -836,7 +860,9 @@ flowchart TB
 
 **Follow-up:** *"Could you use Event Hubs for order events instead of Service Bus?"*
 
-You could (Kafka-style systems work this way), and replay is a real benefit. But you lose control of each message (settling), built-in dead-lettering and scheduled delivery. One poison message also blocks its partition unless you build your own parking logic. For business flows such as orders, Service Bus fits better. Event Hubs wins when you need replay, very high volume or Kafka compatibility.
+You could (Kafka-style systems work this way), and replay is a real benefit. But you lose control of each message (settling), built-in dead-lettering and scheduled delivery. One poison message also blocks its partition unless you build your own parking logic.
+
+For business flows such as orders, Service Bus fits better. Event Hubs wins when you need replay, very high volume or Kafka compatibility.
 
 **Follow-up:** *"Can Event Grid deliver the same event twice?"*
 
@@ -858,7 +884,9 @@ Use Event Hubs with enough partitions and capacity. Use the rider ID as partitio
 
 > **The idea:** Other teams read your events, often without telling you. So a change must not break a reader that still expects the old shape.
 
-**Short answer:** Prefer changes that **only add** and still work with old code. Add optional fields. Never remove, rename or change the meaning of existing fields. Make consumers **tolerant readers** that ignore what they do not know. Put a version in the event type or schema (data shape). For a change that really breaks things, publish **v2 next to v1** until every consumer has moved, then remove v1.
+**Short answer:** Prefer changes that **only add** and still work with old code. Add optional fields. Never remove, rename or change the meaning of existing fields.
+
+Make consumers **tolerant readers** that ignore what they do not know. Put a version in the event type or schema (data shape). For a change that really breaks things, publish **v2 next to v1** until every consumer has moved, then remove v1.
 
 **Full answer:**
 
@@ -930,7 +958,9 @@ SwiftBite uses fat events for main facts that consumers need (order totals, rest
 
 > **The idea:** A mobile app and a website need different data. A small backend for each one shapes the answer to fit its screens.
 
-**Short answer:** One backend for each **client experience** (mobile app, web, maybe partners), owned by the team that builds that client. It collects and shapes calls to the services behind it, so the screen needs one round trip instead of nine. It also handles things that are special to that client, such as sessions. Business rules stay in the domain services.
+**Short answer:** One backend for each **client experience** (mobile app, web, maybe partners), owned by the team that builds that client. It collects and shapes calls to the services behind it, so the screen needs one round trip instead of nine.
+
+It also handles things that are special to that client, such as sessions. Business rules stay in the domain services.
 
 **Full answer:**
 
@@ -960,7 +990,9 @@ The **partner API** for restaurants is *not* a BFF. It's a public product with v
 
 **Follow-up:** *"Version 3.2 of the mobile app is still used by 20% of customers. How does the BFF cope?"*
 
-The BFF supports several client versions at once. The app sends its version in a header, the BFF changes the answer for each version where needed, and feature flags hide features from old versions. Set a lowest supported version, and show a "you must update" screen when old versions cost too much. The BFF is exactly the right place for this mess, so domain services stay clean.
+The BFF supports several client versions at once. The app sends its version in a header, the BFF changes the answer for each version where needed, and feature flags hide features from old versions. Set a lowest supported version, and show a "you must update" screen when old versions cost too much.
+
+The BFF is exactly the right place for this mess, so domain services stay clean.
 
 **Follow-up:** *"Two BFFs both implement the same discount calculation. What's wrong?"*
 
@@ -1039,7 +1071,9 @@ flowchart LR
 
 **Follow-up:** *"The scraper rotates IP addresses. Now what?"*
 
-Limits by IP alone will not work. Require an API key or sign-in for the full menu API. Turn on WAF bot protection and managed rule sets. Limit by behaviour (requests for each key or device). Make scraping cheap for you by caching menus at the edge. You also have your terms of service and legal options.
+Limits by IP alone will not work. Require an API key or sign-in for the full menu API. Turn on WAF bot protection and managed rule sets.
+
+Limit by behaviour (requests for each key or device). Make scraping cheap for you by caching menus at the edge. You also have your terms of service and legal options.
 
 **Follow-up:** *"How do you rate limit across regions?"*
 
@@ -1170,7 +1204,9 @@ It *can* with `send-request`, but keep it very small. Anything with logic, branc
 
 > **The idea:** Both run containers. The question is whether you need full Kubernetes control, or only want your containers hosted.
 
-**Short answer:** **Container Apps** is serverless container hosting built on Kubernetes. It has revisions, traffic splitting, KEDA autoscaling (also to zero), Dapr and managed ingress, and there is no cluster to run. **AKS** gives the full Kubernetes API and control: custom operators, service mesh, settings for each node, special hardware. Start with Container Apps. Choose AKS when you need Kubernetes itself, or when a platform team can run it.
+**Short answer:** **Container Apps** is serverless container hosting built on Kubernetes. It has revisions, traffic splitting, KEDA autoscaling (also to zero), Dapr and managed ingress, and there is no cluster to run. **AKS** gives the full Kubernetes API and control: custom operators, service mesh, settings for each node, special hardware.
+
+Start with Container Apps. Choose AKS when you need Kubernetes itself, or when a platform team can run it.
 
 **Full answer:**
 
@@ -1208,7 +1244,9 @@ When you hit a hard limit. Examples: a Kubernetes tool you must run (an operator
 
 **Follow-up:** *"At six million users, which is cheaper?"*
 
-It depends on the load pattern. Services with sudden peaks or long quiet times are cheaper on Container Apps consumption (scale to zero, billing per second). Steady, busy services can be cheaper on dedicated workload profiles or AKS nodes with reservations. Measure the cost of each service per month ([Chapter 11](#services-scale)) instead of arguing in general.
+It depends on the load pattern. Services with sudden peaks or long quiet times are cheaper on Container Apps consumption (scale to zero, billing per second). Steady, busy services can be cheaper on dedicated workload profiles or AKS nodes with reservations.
+
+Measure the cost of each service per month ([Chapter 11](#services-scale)) instead of arguing in general.
 
 **What great candidates add:**
 - The real cost of AKS is **people**: upgrades, security patches, add-on care and on-call.
@@ -1385,7 +1423,9 @@ Not easily: the old column is gone. So contract only after the new way has run i
 
 > **The idea:** Each service should check who is calling, even for internal calls. A check at the front door alone is not enough.
 
-**Short answer:** Check tokens at the **gateway** (signature, issuer, audience, expiry) and again in **every service**. This is zero trust: never believe the internal network is safe. Each service checks its own audience and the scopes or roles needed for each action. For calls between services, use the calling service's own identity (managed identity tokens) or an on-behalf-of exchange. Do not just pass user tokens everywhere.
+**Short answer:** Check tokens at the **gateway** (signature, issuer, audience, expiry) and again in **every service**. This is zero trust: never believe the internal network is safe. Each service checks its own audience and the scopes or roles needed for each action.
+
+For calls between services, use the calling service's own identity (managed identity tokens) or an on-behalf-of exchange. Do not just pass user tokens everywhere.
 
 **Full answer:**
 
@@ -1420,7 +1460,9 @@ Traffic can reach the service **without** going through APIM: a wrong route, an 
 
 **Follow-up:** *"Delivery needs to call Payments in the context of a user. How?"*
 
-Use the **on-behalf-of** flow. Delivery exchanges the user's token for a token made for Payments that still carries the user's identity. Another way: Delivery calls with its own app-only token and sends the user ID, and Payments trusts Delivery's app role for that one action. OBO lets you prove who the user is; app-only is simpler. Choose for each action, with least privilege.
+Use the **on-behalf-of** flow. Delivery exchanges the user's token for a token made for Payments that still carries the user's identity. Another way: Delivery calls with its own app-only token and sends the user ID, and Payments trusts Delivery's app role for that one action.
+
+OBO lets you prove who the user is; app-only is simpler. Choose for each action, with least privilege.
 
 **Follow-up:** *"How do you revoke a token before it expires?"*
 
@@ -1479,7 +1521,9 @@ SwiftBite's choices:
 
 **Follow-up:** *"Two regions accept writes, and the same order is updated in both. What happens?"*
 
-A conflict. Cosmos DB solves it by "last writer wins" (by default, using a time stamp) or your own procedure. One update may be silently thrown away. It is better to **design conflicts away**. Give each order a **home region** (where it was placed) that owns its writes. Or use actions whose order does not matter (adding to a set instead of overwriting).
+A conflict. Cosmos DB solves it by "last writer wins" (by default, using a time stamp) or your own procedure. One update may be silently thrown away.
+
+It is better to **design conflicts away**. Give each order a **home region** (where it was placed) that owns its writes. Or use actions whose order does not matter (adding to a set instead of overwriting).
 
 **Follow-up:** *"Azure SQL fails over to the secondary region with asynchronous replication. What's lost, and how do you recover?"*
 
@@ -1493,7 +1537,9 @@ Measure replication lag all the time, so you know how big the window is.
 
 **Follow-up:** *"What exactly does session consistency guarantee?"*
 
-Inside one session (the client sends a session token): you read your own writes, reads never go back in time, and writes are applied in order. Other sessions get eventual consistency. It is the best middle choice for data that users see. Ananya always sees her own new address, while others may see it a moment later.
+Inside one session (the client sends a session token): you read your own writes, reads never go back in time, and writes are applied in order. Other sessions get eventual consistency. It is the best middle choice for data that users see.
+
+Ananya always sees her own new address, while others may see it a moment later.
 
 **What great candidates add:**
 - Agree **RPO and RTO for each type of data** with the business, then choose the technology.

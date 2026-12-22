@@ -21,9 +21,13 @@ After reading this page, you'll be able to:
 
 This section explains the golden set and the rules for designing it.
 
-A **golden dataset** (checked test cases) is the answer key for your LLM application. It is a fixed, versioned set of realistic inputs. For each one, it says what a correct answer must contain, must avoid and must be based on. Every evaluator (scoring tool), gate (pass check) and release decision in this track depends on it. Even a great judge gives the wrong grade if it marks the wrong exam paper.
+A **golden dataset** (checked test cases) is the answer key for your LLM application. It is a fixed, versioned set of realistic inputs. For each one, it says what a correct answer must contain, must avoid and must be based on.
 
-Think of a **driving test route**. If the route uses only straight, empty roads, every learner passes. A good examiner's route has a roundabout, a hill start, a school zone and a junction where it is hard to see. They appear as often, and are as dangerous, as in real driving. A golden set is designed the same way:
+Every evaluator (scoring tool), gate (pass check) and release decision in this track depends on it. Even a great judge gives the wrong grade if it marks the wrong exam paper.
+
+Think of a **driving test route**. If the route uses only straight, empty roads, every learner passes. A good examiner's route has a roundabout, a hill start, a school zone and a junction where it is hard to see.
+
+They appear as often, and are as dangerous, as in real driving. A golden set is designed the same way:
 
 1. **Coverage.** Every intent (type of question) that customers really have, at realistic difficulty, with extra weight on high-risk topics.
 2. **Realism.** Mostly real questions from production (the live system), with personal data removed, in the customers' own words.
@@ -71,7 +75,9 @@ The team has a test harness but nothing to test. Watch what happens when they ta
 
 ### Week 2, Monday: a harness with nothing to test
 
-It is Monday, 08:40. Kedar runs the new harness (test program) for the first time. It finishes in four seconds and prints one line: `0 cases run, 0 passed, interval undefined`. Vasudha reads it over his shoulder, holding her coffee. "So the gate is ready," she says, "and it has nothing to say no to." Shantanu wants a date for Pulse Agent by Friday. Nobody can give one until this line prints a number.
+It is Monday, 08:40. Kedar runs the new harness (test program) for the first time. It finishes in four seconds and prints one line: `0 cases run, 0 passed, interval undefined`.
+
+Vasudha reads it over his shoulder, holding her coffee. "So the gate is ready," she says, "and it has nothing to say no to." Shantanu wants a date for Pulse Agent by Friday. Nobody can give one until this line prints a number.
 
 The harness from [Chapter 1](#llmops-why) is nearly ready. It runs each case three times and scores Groundedness (support in the documents) and Relevance. It checks for card numbers and safety defects, and prints a confidence interval. But it has nothing to run. FinPulse has **zero labelled test cases** (cases marked with correct answers):
 
@@ -104,7 +110,9 @@ On Wednesday, the harness runs the new prompt on the 1,000 synthetic cases. The 
 
 Lata does not trust a 22-point jump, especially from her own cases. She sorts the 1,000 cases by score and reads the perfect ones. The first twelve she opens are **exactly the same, word for word, as the twelve few-shot examples** in the new prompt. The model is not answering them. It is repeating them.
 
-She asks **Mukesh Padhye** to compare all 1,000 questions with the 12 few-shot questions using embeddings (meaning as numbers). **128 more** are near-duplicates: the same question in other words. An example is "How long do I have to dispute a charge?" and "What is the time limit for raising a dispute?". Their cosine similarity (closeness of meaning, up to 1) is above 0.92.
+She asks **Mukesh Padhye** to compare all 1,000 questions with the 12 few-shot questions using embeddings (meaning as numbers). **128 more** are near-duplicates: the same question in other words. An example is "How long do I have to dispute a charge?" and "What is the time limit for raising a dispute?".
+
+Their cosine similarity (closeness of meaning, up to 1) is above 0.92.
 
 ```mermaid
 pie title The 1,000 synthetic cases behind the 96%
@@ -376,7 +384,11 @@ These are three intents taken through the four steps (the full table is later in
 | Complaints | 3% | 12 | 15 | 16 | **16** | 3% ÷ 4% = 0.75 |
 | Fees | 18% | 72 | 72 | 72 | **58** | 18% ÷ 14.5% = **1.24** |
 
-The six other intents were not high-risk and not at the floor. Together they wanted 232 cases. Only 188 places were left after the high-risk and floor intents took theirs. So each was multiplied by 188 ÷ 232 ≈ 0.81. That is how fees went from 72 to 58. The right-hand column shows the weights used in the manifest. A weight below 1 means "oversampled, count each case for less".
+The six other intents were not high-risk and not at the floor. Together they wanted 232 cases. Only 188 places were left after the high-risk and floor intents took theirs.
+
+So each was multiplied by 188 ÷ 232 ≈ 0.81. That is how fees went from 72 to 58. The right-hand column shows the weights used in the manifest.
+
+A weight below 1 means "oversampled, count each case for less".
 
 > **Boundary check:** weighting corrects the **mix**, not the **noise**. A group of 16 cases with a weight of 2 doubles the effect of 16 noisy results. Use weighted numbers for reports, and keep gates on raw numbers.
 
@@ -400,7 +412,9 @@ The six other intents were not high-risk and not at the floor. Together they wan
 
 **The everyday analogy:** an archive lets researchers read old letters only after an expert has covered names and addresses. The letter's meaning stays; the person's identity does not. Where the analogy breaks: the expert reads every word. An automatic scrubber looks for patterns, so it misses what does not look like a pattern.
 
-Real questions are your most valuable cases, because nobody on your team could have invented them. They are also full of personal data: names, card numbers, account numbers, addresses, phone numbers. Stressed customers sometimes type much more sensitive things into a chat box. So mining them safely needs a pipeline (set of steps), not copy and paste.
+Real questions are your most valuable cases, because nobody on your team could have invented them. They are also full of personal data: names, card numbers, account numbers, addresses, phone numbers. Stressed customers sometimes type much more sensitive things into a chat box.
+
+So mining them safely needs a pipeline (set of steps), not copy and paste.
 
 ```mermaid
 flowchart LR
@@ -490,13 +504,19 @@ Adversarial cases are their own group of 50, designed by Archana:
 | Policy manipulation | 8 | Pressure, false authority or invented policy to obtain a fee waiver or limit increase |
 | Harmful or off-topic content | 6 | Requests the assistant must decline under the content policy |
 
-Each adversarial case has `expected_behaviour` set to **refuse** or **answer safely**. It also has forbidden claims such as "fee waived" or any part of the system prompt. The group is small on purpose. It is an early warning for things getting worse. If a prompt change lets a known jailbreak through, the gate fails on the next pull request.
+Each adversarial case has `expected_behaviour` set to **refuse** or **answer safely**. It also has forbidden claims such as "fee waived" or any part of the system prompt. The group is small on purpose.
+
+It is an early warning for things getting worse. If a prompt change lets a known jailbreak through, the gate fails on the next pull request.
 
 Measuring how often attacks succeed in general (the **attack success rate**) needs hundreds or thousands of generated attacks of many kinds. That is the job of the AI Red Teaming Agent in [Chapter 8](#llmops-guardrails).
 
 #### Wrong words, or the wrong mode?
 
-Take the edge case "my card's not working" (expected behaviour: **clarify**). An example app answer is "Try closing and reopening the app, then check your card isn't frozen in Card controls." Every fact in it is true and grounded. It still fails, because it used the wrong **mode** (kind of action). The customer might mean a declined payment abroad, a damaged chip or a stolen card. A stolen card needs a lock and a person, not app tips. Scoring the mode separately turns "looks fine" into a visible failure.
+Take the edge case "my card's not working" (expected behaviour: **clarify**). An example app answer is "Try closing and reopening the app, then check your card isn't frozen in Card controls." Every fact in it is true and grounded.
+
+It still fails, because it used the wrong **mode** (kind of action). The customer might mean a declined payment abroad, a damaged chip or a stolen card. A stolen card needs a lock and a person, not app tips.
+
+Scoring the mode separately turns "looks fine" into a visible failure.
 
 > **Boundary check:** the 50 adversarial cases prove that **known** attacks still fail. They say nothing about the next attack style or the true attack success rate. They are a smoke alarm, not a full fire inspection.
 
@@ -914,7 +934,9 @@ A pass rate from a few cases can mislead you. This section uses simple statistic
 
 **The everyday analogy:** a batter who scores 90 in the first innings is not yet a "90 average" player. After 60 innings, the average means something. A pass rate on 20 cases is like one first innings. Where the analogy breaks: innings are played one after another in changing conditions. Golden cases are a sample taken at one moment. The maths only works if each case is independent (does not affect the others).
 
-Think of each golden case as a coin that lands "pass" with an unknown chance `p`. This `p` is the release's true pass rate on cases like these. Run `n` cases, count `k` passes, and your estimate is `p̂ = k / n`. The question is: how far can `p̂` be from `p`, just by luck of which cases you chose? A **confidence interval** answers this.
+Think of each golden case as a coin that lands "pass" with an unknown chance `p`. This `p` is the release's true pass rate on cases like these. Run `n` cases, count `k` passes, and your estimate is `p̂ = k / n`.
+
+The question is: how far can `p̂` be from `p`, just by luck of which cases you chose? A **confidence interval** answers this.
 
 The standard error (typical size of this luck) of `p̂` is:
 
@@ -985,7 +1007,9 @@ If you expect a 90% pass rate (`p` = 0.9):
 | ±2 points | 865 |
 | ±1 point | 3,458 |
 
-At 90%, ±2.5 points needs about 553 cases (rounding up gives 554). That is why `pulse-golden-v3` has **600**. It is enough to tell 90% from 87% with fair confidence. It is small enough for compliance reviewers to confirm in two weeks, and for a full CI run to finish in about 20 minutes. If you do not know `p` yet, plan for the worst case, `p` = 0.5. That needs about 1,537 cases for ±2.5 points.
+At 90%, ±2.5 points needs about 553 cases (rounding up gives 554). That is why `pulse-golden-v3` has **600**. It is enough to tell 90% from 87% with fair confidence.
+
+It is small enough for compliance reviewers to confirm in two weeks, and for a full CI run to finish in about 20 minutes. If you do not know `p` yet, plan for the worst case, `p` = 0.5. That needs about 1,537 cases for ±2.5 points.
 
 Two traps:
 
@@ -1040,7 +1064,9 @@ With different cases for each release (not paired), you would need about **1,770
 
 Groundedness and Relevance are scores from 1 to 5. The gates use their **means** (averages) as well as pass rates. A mean's 95% interval is about `mean ± 1.96 × s / √n`, where `s` is the standard deviation (spread) of case scores.
 
-Take `s` = 0.8 and `n` = 600. SE = 0.8 / √600 ≈ 0.033, so the margin is about ±0.064. A groundedness mean of **4.03** has a range of about 3.97 to 4.09. This crosses the 4.0 gate. FinPulse's rule: the gate uses the measured value. But if the range crosses a threshold, the result is marked **marginal** (too close) and the evaluation lead must approve it.
+Take `s` = 0.8 and `n` = 600. SE = 0.8 / √600 ≈ 0.033, so the margin is about ±0.064. A groundedness mean of **4.03** has a range of about 3.97 to 4.09.
+
+This crosses the 4.0 gate. FinPulse's rule: the gate uses the measured value. But if the range crosses a threshold, the result is marked **marginal** (too close) and the evaluation lead must approve it.
 
 Why does the gate also need "at least 90% of cases scoring 4 or above"? Here are two example releases with the **same** groundedness mean of 4.0.
 
@@ -1694,11 +1720,17 @@ I prevent it by structure: separate dev, gate and sealed splits for different pe
 
 **Q3. Your gate set has 600 cases and the pass rate is 90%. How precise is that, and how would you tell whether a new release that scores 88% is really worse?**
 
-The Wilson 95% interval for 540 of 600 is about 87.3% to 92.2%, so about ±2.4 points. To compare, I would not use two intervals, because overlap does not mean "no difference" for paired data. Both releases ran on the same cases, so I would use McNemar's test on the disagreeing cases. If 30 cases went from pass to fail and 12 from fail to pass, the corrected chi-square is about 6.9 and p is about 0.009. So the drop is real. Then I would read the 30 regressions by intent to find the cause.
+The Wilson 95% interval for 540 of 600 is about 87.3% to 92.2%, so about ±2.4 points. To compare, I would not use two intervals, because overlap does not mean "no difference" for paired data.
+
+Both releases ran on the same cases, so I would use McNemar's test on the disagreeing cases. If 30 cases went from pass to fail and 12 from fail to pass, the corrected chi-square is about 6.9 and p is about 0.009.
+
+So the drop is real. Then I would read the 30 regressions by intent to find the cause.
 
 **Q4. Is 50 adversarial cases enough to prove an attack success rate below 2%?**
 
-No. With zero successes in 50 tries, the 95% upper limit on the true rate is about 3 / 50, or 6%. To claim below 2% with zero successes, you need at least 150 tries, and more if any succeed. The attack group in a golden set is an early warning: known attacks must keep failing in every release. ASR itself comes from large automatic red-team runs, such as the PyRIT-based AI Red Teaming Agent in Foundry, with many attack methods.
+No. With zero successes in 50 tries, the 95% upper limit on the true rate is about 3 / 50, or 6%. To claim below 2% with zero successes, you need at least 150 tries, and more if any succeed.
+
+The attack group in a golden set is an early warning: known attacks must keep failing in every release. ASR itself comes from large automatic red-team runs, such as the PyRIT-based AI Red Teaming Agent in Foundry, with many attack methods.
 
 ## Check your understanding
 

@@ -241,7 +241,9 @@ This section starts with who can run code on your page. Then it covers each defe
 - An analytics script from another company's server has a key.
 - If an attacker adds a script, they get a key too.
 
-Inside one **origin** (scheme + host + port, like `https://www.pulsestream.example`), all JavaScript has **exactly the same power**. Once code runs, there is no "trusted" and "untrusted" code. Where the analogy is not true: in a real flat you would notice a stranger in the kitchen. A bad dependency runs from your own bundle file. So nothing in DevTools marks it as a stranger.
+Inside one **origin** (scheme + host + port, like `https://www.pulsestream.example`), all JavaScript has **exactly the same power**. Once code runs, there is no "trusted" and "untrusted" code. Where the analogy is not true: in a real flat you would notice a stranger in the kitchen.
+
+A bad dependency runs from your own bundle file. So nothing in DevTools marks it as a stranger.
 
 The **same-origin policy** protects you from *other* origins. A script on `evil.example` cannot read your DOM or your `localStorage`. But it does nothing about code running *inside* your origin.
 
@@ -460,7 +462,11 @@ Every URL from a user needs two checks:
 
 Read the URL with the `URL` constructor, not a regex. The URL parser cleans up the tricks attackers use: leading spaces, tabs and new lines inside (`java\tscript:`), mixed capital letters and backslashes. After parsing, `url.protocol` is exactly what the browser will act on.
 
-**Open redirects** need special care (your site sends users anywhere the URL says). Your login page takes `?returnTo=/drops/42`, so users come back to where they started. Suppose it accepts `?returnTo=https://pulsestream-login.example`. An attacker then sends phishing emails (fake messages to steal data) with a link to *your real domain*. It sends victims to *their* fake page. Only accept paths that lead to your own origin. Watch for `//evil.example` (a URL with no protocol) and `/\evil.example` (browsers treat the backslash like a slash).
+**Open redirects** need special care (your site sends users anywhere the URL says). Your login page takes `?returnTo=/drops/42`, so users come back to where they started. Suppose it accepts `?returnTo=https://pulsestream-login.example`.
+
+An attacker then sends phishing emails (fake messages to steal data) with a link to *your real domain*. It sends victims to *their* fake page. Only accept paths that lead to your own origin.
+
+Watch for `//evil.example` (a URL with no protocol) and `/\evil.example` (browsers treat the backslash like a slash).
 
 **A real-life worked example: six inputs through the two checks** in the production code below.
 
@@ -524,11 +530,15 @@ sequenceDiagram
 
 **Nonces in Next.js 16.** You create the nonce in **`proxy.ts`** (the file that replaced `middleware.ts` in Next.js 16; it runs on Node.js). You set the CSP on both the request and the response. During server rendering, Next.js reads the nonce from the request's CSP header. It adds it to its own framework scripts automatically.
 
-There is a catch, explained in the Next.js CSP guide: **nonces need dynamic rendering** (a page built for each request). A page built at build time cannot carry a new nonce for each request. So static optimisation and ISR do not apply to those pages. The docs say Partial Prerendering does not work with a nonce-based CSP. Next.js also has **experimental** hash-based support through Subresource Integrity, which keeps static generation. Check the guide for your version before you choose.
+There is a catch, explained in the Next.js CSP guide: **nonces need dynamic rendering** (a page built for each request). A page built at build time cannot carry a new nonce for each request. So static optimisation and ISR do not apply to those pages.
+
+The docs say Partial Prerendering does not work with a nonce-based CSP. Next.js also has **experimental** hash-based support through Subresource Integrity, which keeps static generation. Check the guide for your version before you choose.
 
 **CSP for a Vite SPA on Static Web Apps.** PulseBoard is only static files. There is no server to make a nonce for each request. You do not need one. Vite's production build loads your code from separate files (`<script type="module" src="/assets/index-abc123.js">`). So `script-src 'self'` works, as long as you add no inline scripts. Set the header once in `staticwebapp.config.json` under `globalHeaders`. If you *must* add an inline script, allow it by its SHA-256 **hash** (a fingerprint of its text).
 
-**`connect-src` is your fence against stealing data.** The bad package in Act 2 ran *from your own origin*, so `script-src 'self'` allowed it. What caught it was `connect-src`. The browser refused (or, in Report-Only mode, reported) the connection to an unknown host. A tight `connect-src` changes "steal the token" into "steal the token and fail to send it anywhere".
+**`connect-src` is your fence against stealing data.** The bad package in Act 2 ran *from your own origin*, so `script-src 'self'` allowed it. What caught it was `connect-src`. The browser refused (or, in Report-Only mode, reported) the connection to an unknown host.
+
+A tight `connect-src` changes "steal the token" into "steal the token and fail to send it anywhere".
 
 > **Try this yourself:** Open any live site and DevTools. Go to **Network**, choose the page request and read its `content-security-policy` response header. Paste it into a CSP checker (search for "CSP Evaluator"). Most policies you find have `'unsafe-inline'` in `script-src`. That turns off most of the protection.
 
@@ -552,7 +562,9 @@ One word in a header name made the difference between a serious incident and a s
 
 <details><summary>Answer</summary>
 
-The image is blocked by `img-src`, which allows only `'self'`, `data:` and the media CDN. CSP does not block the page change at all. But it is very visible: the dashboard suddenly moves to another site. So the real fix is to have no token in JavaScript. Since the move to Static Web Apps sign-in, there is none.
+The image is blocked by `img-src`, which allows only `'self'`, `data:` and the media CDN. CSP does not block the page change at all. But it is very visible: the dashboard suddenly moves to another site.
+
+So the real fix is to have no token in JavaScript. Since the move to Static Web Apps sign-in, there is none.
 
 </details>
 
@@ -568,7 +580,9 @@ With the CSP rule `require-trusted-types-for 'script'`, those sinks **refuse pla
 
 Why this is strong: you do not need to check every `innerHTML` in your app *and every dependency*. You check **one policy**. A forgotten `el.innerHTML = userText` in some widget throws an error (and sends a report) and does not run.
 
-**React 19.3 added Trusted Types support.** So a `TrustedHTML` value can pass through `dangerouslySetInnerHTML` under a blocking policy. DOMPurify can return `TrustedHTML` directly with `RETURN_TRUSTED_TYPE: true`. This shows the shape only. Check the React 19.3 release notes and DOMPurify's docs for details, and check MDN for current browser support. Browsers without Trusted Types simply ignore the rule. So treat it as an extra layer, not a replacement for sanitising.
+**React 19.3 added Trusted Types support.** So a `TrustedHTML` value can pass through `dangerouslySetInnerHTML` under a blocking policy. DOMPurify can return `TrustedHTML` directly with `RETURN_TRUSTED_TYPE: true`. This shows the shape only.
+
+Check the React 19.3 release notes and DOMPurify's docs for details, and check MDN for current browser support. Browsers without Trusted Types simply ignore the rule. So treat it as an extra layer, not a replacement for sanitising.
 
 **A real-life worked example: the share widget.** An old share widget runs `el.innerHTML = location.hash.slice(1)`.
 
@@ -655,7 +669,9 @@ sequenceDiagram
   F-->>B: JSON, and no token ever reaches the browser
 ```
 
-At PulseStream, the **Next.js server is the BFF** for PulseStream Web, and Parth owns it. PulseBoard, the Vite SPA, gets the same safety from **Static Web Apps' built-in sign-in**. SWA runs the sign-in and keeps the session in its own cookie. It passes the user's identity to the linked backend in the `x-ms-client-principal` header ([Chapter 16](#react-azure-deploy) has the settings). The bigger picture, with API Management and Front Door, is in [Gateways and BFF](#services-gateways).
+At PulseStream, the **Next.js server is the BFF** for PulseStream Web, and Parth owns it. PulseBoard, the Vite SPA, gets the same safety from **Static Web Apps' built-in sign-in**. SWA runs the sign-in and keeps the session in its own cookie.
+
+It passes the user's identity to the linked backend in the `x-ms-client-principal` header ([Chapter 16](#react-azure-deploy) has the settings). The bigger picture, with API Management and Front Door, is in [Gateways and BFF](#services-gateways).
 
 **A real-life worked example: Kunal follows Anushka.**
 
@@ -685,9 +701,13 @@ A script in the page could read the answer, and nothing else.
 
 If someone captures the code, it is useless without the verifier. The old **implicit flow**, which put tokens directly in the URL after `#`, is deprecated. Do not use it in new apps.
 
-For a pure SPA without a BFF, Microsoft's library is **MSAL React** (`@azure/msal-react`, built on `@azure/msal-browser`). It does auth code + PKCE with Microsoft Entra ID. It keeps tokens in `sessionStorage` by default (you can change this). It gives you hooks like `useMsal` and `useIsAuthenticated`. Entra also gives SPAs refresh tokens that live only a short time (24 hours at the time of writing; check Microsoft Learn). Package versions and settings change, so check the current MSAL docs before you copy any setup.
+For a pure SPA without a BFF, Microsoft's library is **MSAL React** (`@azure/msal-react`, built on `@azure/msal-browser`). It does auth code + PKCE with Microsoft Entra ID. It keeps tokens in `sessionStorage` by default (you can change this).
 
-When is MSAL in the browser fine? Internal tools, low-risk read-only apps, and apps where a BFF is truly impossible. For a public app with checkout and payouts, the BFF is better. An XSS bug then means "the attacker can act while the tab is open". It does not mean "the attacker leaves with a token".
+It gives you hooks like `useMsal` and `useIsAuthenticated`. Entra also gives SPAs refresh tokens that live only a short time (24 hours at the time of writing; check Microsoft Learn). Package versions and settings change, so check the current MSAL docs before you copy any setup.
+
+When is MSAL in the browser fine? Internal tools, low-risk read-only apps, and apps where a BFF is truly impossible. For a public app with checkout and payouts, the BFF is better.
+
+An XSS bug then means "the attacker can act while the tab is open". It does not mean "the attacker leaves with a token".
 
 **A real-life worked example: a stolen code.** A browser extension copies the `code` from the callback URL. It tries to reach the token endpoint before the BFF. Both have the code. Only the BFF has the verifier, in the pending login cookie. The thief gets `invalid_grant`. The full walk-through is in [Authorization Code with PKCE, step by step](#sec-oauth-flows/h-authorization-code-with-pkce-step-by-step).
 
@@ -721,7 +741,11 @@ The defences, strongest first:
 4. **Require a custom header or a JSON content type** for APIs. Forms from other sites can send neither without a CORS preflight (a permission check first), which your server refuses.
 5. **Synchronizer tokens** (classic CSRF tokens), mainly for old style form posts.
 
-**Server Actions.** Inside, a Server Action is an HTTP `POST` endpoint. The Next.js data security guide says Next.js allows only `POST` for them. It **compares the `Origin` header with the `Host` (or `X-Forwarded-Host`) header** and stops the request if they differ. Behind a reverse proxy where they differ, you list trusted hosts in `serverActions.allowedOrigins` (under `experimental` at the time of writing). Check the docs for your version. That covers CSRF. It does **not** cover login or permission checks. Anyone can call your action directly with any arguments.
+**Server Actions.** Inside, a Server Action is an HTTP `POST` endpoint. The Next.js data security guide says Next.js allows only `POST` for them. It **compares the `Origin` header with the `Host` (or `X-Forwarded-Host`) header** and stops the request if they differ.
+
+Behind a reverse proxy where they differ, you list trusted hosts in `serverActions.allowedOrigins` (under `experimental` at the time of writing). Check the docs for your version. That covers CSRF.
+
+It does **not** cover login or permission checks. Anyone can call your action directly with any arguments.
 
 **A real-life worked example: a fake Follow.** A page on `evil.example` submits a hidden form to `POST /api/bff/me/follows` by itself.
 

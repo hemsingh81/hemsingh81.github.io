@@ -130,7 +130,9 @@ flowchart LR
 | **Different model family** | The judge comes from a different family than Pulse Assist's model, chosen from the Foundry catalogue | Reduces self-preference bias (favouring its own style) (Q19) |
 | **Versioned** | `pulse-judge-groundedness@3` = prompt + model + version | A changed judge means a changed scale |
 
-**Running it on Azure:** the `azure-ai-evaluation` SDK (code library; 1.18.3 at the last check) runs built-in evaluators such as Groundedness and Relevance. It also runs your own evaluators, written as code or as prompts. Cloud evaluations run through the Foundry SDK (`azure-ai-projects`) with `builtin.*` evaluator IDs. Foundry lists a **Rubric** evaluator in preview. Check the current docs for exact class names.
+**Running it on Azure:** the `azure-ai-evaluation` SDK (code library; 1.18.3 at the last check) runs built-in evaluators such as Groundedness and Relevance. It also runs your own evaluators, written as code or as prompts. Cloud evaluations run through the Foundry SDK (`azure-ai-projects`) with `builtin.*` evaluator IDs.
+
+Foundry lists a **Rubric** evaluator in preview. Check the current docs for exact class names.
 
 > 🔗 **Deep dive:** [Chapter 4 · LLM-as-a-judge, rubrics and human calibration](#llmops-llm-judge) builds the judges from start to end. The Agentic SDLC track's [LLM-as-judge rubric](#agentic-evals/h-4-the-llm-as-judge-rubric) uses the same idea for coding agents.
 
@@ -317,7 +319,9 @@ Then you need structure: a checklist where each required fact is a yes/no item. 
 
 **Interviewer follow-up:** *Can you just normalise scores by length?*
 
-**Answer:** You can do it roughly, but it is risky. Some questions really need longer answers, such as a dispute explanation with several steps. It is better to compare answers of similar length. You can also use statistics to remove the effect of length from the score (regression), and report the adjusted difference. Always keep human calibration as the true reference.
+**Answer:** You can do it roughly, but it is risky. Some questions really need longer answers, such as a dispute explanation with several steps. It is better to compare answers of similar length.
+
+You can also use statistics to remove the effect of length from the score (regression), and report the adjusted difference. Always keep human calibration as the true reference.
 
 ---
 
@@ -646,7 +650,9 @@ stateDiagram-v2
 
 **Interviewer follow-up:** *Doesn't averaging three runs triple the cost?*
 
-**Answer:** For release runs, yes, and it is worth it. A false block costs a team a day. A false pass can cost a 30% drop in quality. For pull request smoke runs, FinPulse runs once with a wider tolerance. The 600-case release run with three repeats costs a few hundred dollars of judge tokens in FinPulse's illustrative numbers. That is small next to one incident.
+**Answer:** For release runs, yes, and it is worth it. A false block costs a team a day. A false pass can cost a 30% drop in quality.
+
+For pull request smoke runs, FinPulse runs once with a wider tolerance. The 600-case release run with three repeats costs a few hundred dollars of judge tokens in FinPulse's illustrative numbers. That is small next to one incident.
 
 **Interviewer follow-up:** *How do you tell a flaky case from a genuinely hard case?*
 
@@ -799,7 +805,9 @@ flowchart LR
 
    A breach sets the canary's share to zero automatically.
 
-**On Azure:** APIM backend pools support round-robin, **weighted** and priority-based load balancing. Cookie-based session affinity is optional and keeps a whole conversation on one model. Shadowing needs your own code or gateway logic to copy the request. APIM's built-in pools share out traffic; they do not copy it. So check the current docs for any copying feature before you assume one.
+**On Azure:** APIM backend pools support round-robin, **weighted** and priority-based load balancing. Cookie-based session affinity is optional and keeps a whole conversation on one model. Shadowing needs your own code or gateway logic to copy the request.
+
+APIM's built-in pools share out traffic; they do not copy it. So check the current docs for any copying feature before you assume one.
 
 > 🔗 **Deep dive:** canary and shadow basics for ordinary services are in the Services track's [canary releases](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting) and [dark launches and shadow traffic](#services-deployments/h-dark-launches-and-shadow-traffic). [Chapter 6](#llmops-cicd-gates) applies them to models and prompts.
 
@@ -906,7 +914,9 @@ Six weeks is enough if you start today.
 
 **Interviewer follow-up:** *How did the 30% regression stay silent?*
 
-**Answer:** Because nothing checked meaning in production. Latency and error rates were normal. The new model answered quickly and returned HTTP 200 (success). The answers were just wrong or missing disclosures. With online evaluation on a 2% sample, groundedness and compliance scores would have shown the drop within hours. That is why Chapter 7's online evaluation and Chapter 6's gates were built together.
+**Answer:** Because nothing checked meaning in production. Latency and error rates were normal. The new model answered quickly and returned HTTP 200 (success).
+
+The answers were just wrong or missing disclosures. With online evaluation on a 2% sample, groundedness and compliance scores would have shown the drop within hours. That is why Chapter 7's online evaluation and Chapter 6's gates were built together.
 
 ---
 
@@ -993,7 +1003,9 @@ dependencies
 
 **Interviewer follow-up:** *Why record both the request model and the response model?*
 
-**Answer:** Because they can differ. A model router picks a model for each request and reports it in the response's `model` field. A deployment can be upgraded without you doing anything. If you record both, you can group quality and cost by the model that **really** answered. You can also alert when it is not the one in the release manifest.
+**Answer:** Because they can differ. A model router picks a model for each request and reports it in the response's `model` field. A deployment can be upgraded without you doing anything.
+
+If you record both, you can group quality and cost by the model that **really** answered. You can also alert when it is not the one in the release manifest.
 
 **Interviewer follow-up:** *Where do evaluation scores live relative to traces?*
 
@@ -1073,7 +1085,9 @@ Most debugging needs the **structure** (which chunks, which version), not the cu
 
 **Interviewer follow-up:** *Why is a regex not enough on its own?*
 
-**Answer:** A regex is a text-pattern rule. Card numbers come with spaces or dashes, split across messages, or written as words. Also, many 16-digit numbers are not cards, which is why the Luhn check is there. Regex catches the common format cheaply. Add a dedicated detection service for names and addresses, the no-content default, and the nightly leak test that proves the whole chain works.
+**Answer:** A regex is a text-pattern rule. Card numbers come with spaces or dashes, split across messages, or written as words. Also, many 16-digit numbers are not cards, which is why the Luhn check is there.
+
+Regex catches the common format cheaply. Add a dedicated detection service for names and addresses, the no-content default, and the nightly leak test that proves the whole chain works.
 
 ---
 
@@ -1121,7 +1135,9 @@ flowchart LR
 
 Both numbers are useful. Use the weighted one for trends and targets (SLOs). Use the group ones to find problems. Never put the unweighted one on a dashboard for executives.
 
-**How precise is it?** For the ordinary group, 459 judged conversations at 92% gives a 95% margin of about ±2.5 points per day. Over a week, with about 3,200 judged, it is about ±0.9 points. Mukesh alerts on the **7-day** rolling value for slow drift (slow change). He alerts on the **daily** high-risk group for sharp drops.
+**How precise is it?** For the ordinary group, 459 judged conversations at 92% gives a 95% margin of about ±2.5 points per day. Over a week, with about 3,200 judged, it is about ±0.9 points.
+
+Mukesh alerts on the **7-day** rolling value for slow drift (slow change). He alerts on the **daily** high-risk group for sharp drops.
 
 **On Azure:** Foundry's monitoring after release includes **continuous evaluation** on sampled production traffic, scheduled evaluation, scheduled red teaming and Azure Monitor alerts; check the current docs for sampling settings and cost. For custom groups like FinPulse's, a small job reads traces from Application Insights and submits evaluation runs.
 
@@ -1241,7 +1257,9 @@ Check how fresh the documents are. Compare `gen_ai.response.model` with the mani
 
 **Interviewer follow-up:** *How do you set the cluster baseline?*
 
-**Answer:** From a stable period of real traffic. Freeze it and version it with the embedding model and the clustering. FinPulse sets a new baseline every three months, or after a product launch once the new topics are in the golden set. It is never done quietly. It is a recorded change, because it resets every drift alarm.
+**Answer:** From a stable period of real traffic. Freeze it and version it with the embedding model and the clustering. FinPulse sets a new baseline every three months, or after a product launch once the new topics are in the golden set.
+
+It is never done quietly. It is a recorded change, because it resets every drift alarm.
 
 ---
 
@@ -1421,7 +1439,9 @@ Even at 0.05, 0.4% of matched pairs had different correct answers. Most of those
 <llm-semantic-cache-store duration="3600" />
 ```
 
-**Platform facts:** the APIM semantic cache needs Azure Managed Redis (a managed memory store) or another RediSearch-compatible cache. On Azure Managed Redis, vector search is available on the Memory Optimized, Balanced and Compute Optimized tiers, **not** on Flash Optimized. The lookup needs an embeddings backend (service that makes embeddings). The gateway signs in to it with its managed identity.
+**Platform facts:** the APIM semantic cache needs Azure Managed Redis (a managed memory store) or another RediSearch-compatible cache. On Azure Managed Redis, vector search is available on the Memory Optimized, Balanced and Compute Optimized tiers, **not** on Flash Optimized.
+
+The lookup needs an embeddings backend (service that makes embeddings). The gateway signs in to it with its managed identity.
 
 > 🔗 **Deep dive:** TTLs and invalidation in general are in the System Design track's [TTLs](#sd-caching/h-4-ttls-how-long-is-fresh-enough) and [invalidation](#sd-caching/h-5-invalidation-the-hard-part) sections. [Chapter 9 · AI FinOps, latency engineering and semantic caching](#llmops-finops) covers the full design.
 
@@ -1614,7 +1634,11 @@ There was no semantic cache, no per-tenant limit and no alert on spend per tenan
 
 **Interviewer follow-up:** *A premium partner hits its quota on the last day of the month. What happens?*
 
-**Answer:** They get 403 errors. So quota design includes **alerts before it runs out**. At 80% and 95%, the partner's admin and Sunil's team are told. The contract says how to buy more. The gateway enforces the limit. The business process decides what happens next. Blocking a premium partner with no warning works technically and fails commercially.
+**Answer:** They get 403 errors. So quota design includes **alerts before it runs out**. At 80% and 95%, the partner's admin and Sunil's team are told.
+
+The contract says how to buy more. The gateway enforces the limit. The business process decides what happens next.
+
+Blocking a premium partner with no warning works technically and fails commercially.
 
 ---
 
@@ -1696,7 +1720,9 @@ FinPulse uses its own classifier to **fix** fees, limits and disputes to the str
 
 **Interviewer follow-up:** *How do you measure the misroute rate in production?*
 
-**Answer:** Sample routed conversations (Q29). Have the strong-model judge, or a human, label if the question needed the strong model. FinPulse also tracks the **escalation rate** from the small model (how often it passes a question up). If it climbs from 5% to 15%, either traffic changed or the classifier drifted. Both mean you should check the routing slices again.
+**Answer:** Sample routed conversations (Q29). Have the strong-model judge, or a human, label if the question needed the strong model. FinPulse also tracks the **escalation rate** from the small model (how often it passes a question up).
+
+If it climbs from 5% to 15%, either traffic changed or the classifier drifted. Both mean you should check the routing slices again.
 
 **Interviewer follow-up:** *Isn't this what the managed router's Balanced mode already does?*
 
@@ -1849,7 +1875,9 @@ The standalone API (called on its own) takes one `userPrompt` and up to **five**
 | Gateway layer | `llm-content-safety` on `apim-finpulse` for a second, central check | Returns 403 on detection, so the app must handle it politely |
 | Spotlighting (marking untrusted text) | Considered, not default | Preview in Azure. It encodes documents in base64, works only on Chat Completions, adds tokens, and models may mention the encoding |
 
-**The design change mattered more.** The model can no longer reach the fee waiver tool. Waivers now go through a policy service in code that checks who is eligible. So a successful jailbreak can only **ask** for a waiver, never grant one. Uploaded documents are treated only as data. The agent cannot change anything because of instructions found in them.
+**The design change mattered more.** The model can no longer reach the fee waiver tool. Waivers now go through a policy service in code that checks who is eligible. So a successful jailbreak can only **ask** for a waiver, never grant one.
+
+Uploaded documents are treated only as data. The agent cannot change anything because of instructions found in them.
 
 > 🔗 **Deep dive:** how direct and indirect injection work is in the Security track's [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) and the Agentic SDLC track's [prompt injection: when data becomes instructions](#agentic-security/h-prompt-injection-when-data-becomes-instructions). The beginner set-up is in the Azure AI Playbook's [Prompt Shields guard](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer). [Chapter 8](#llmops-guardrails) covers the production design.
 
@@ -1872,7 +1900,9 @@ Read the safe messages that were flagged and find the patterns (often role-play 
 
 **Interviewer follow-up:** *Why add the gateway policy if the app already calls Prompt Shields?*
 
-**Answer:** For defence in depth (several layers) and one central place to enforce it. New apps and partner integrations that call models through `apim-finpulse` get a basic check, even if their developers forget. Archana's team can change it in one place. The call inside the app stays, because the app knows things the gateway does not, such as which parts of the prompt are uploaded documents.
+**Answer:** For defence in depth (several layers) and one central place to enforce it. New apps and partner integrations that call models through `apim-finpulse` get a basic check, even if their developers forget. Archana's team can change it in one place.
+
+The call inside the app stays, because the app knows things the gateway does not, such as which parts of the prompt are uploaded documents.
 
 ---
 
@@ -1937,7 +1967,9 @@ flowchart LR
 - **It depends on the attack set.** ASR on 700 easy attacks and on 700 adaptive multi-turn attacks are different numbers. Version the attack set like the golden set. Keep some attacks that the defenders have never seen.
 - **Judge errors.** An evaluator decides "success" and can be wrong both ways. Humans check every judged success and a sample of judged failures.
 
-**On Azure:** the AI Red Teaming Agent reports ASR. It supports methods including Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak. It runs agent risk categories in the cloud only. It is offered in a few regions (East US 2, France Central, North Central US and Sweden Central at the last check). No GA announcement was found, so treat it as preview.
+**On Azure:** the AI Red Teaming Agent reports ASR. It supports methods including Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak. It runs agent risk categories in the cloud only.
+
+It is offered in a few regions (East US 2, France Central, North Central US and Sweden Central at the last check). No GA announcement was found, so treat it as preview.
 
 > 🔗 **Deep dive:** the Azure AI Playbook introduces [red teaming](#azure-production/h-red-teaming). The Agentic SDLC track has a [red-team test plan](#agentic-security/h-6-red-team-test-plan) for coding agents. [Chapter 8](#llmops-guardrails) and [Tier 3](#llmops-interview-tier3) go deeper on attack testing programmes.
 

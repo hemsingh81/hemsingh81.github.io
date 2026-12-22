@@ -154,7 +154,9 @@ This section explains why apps age, how to assess one and how each upgrade step 
 
 Think of Angular versions as stairs. Each step (each major version) is small and easy to see. The Angular team gives each step a **handrail**. This is automatic code changes (migrations) that `ng update` runs for you. There is also an update guide that lists anything it cannot fix.
 
-If you go up one step at a time, you hold the handrail all the way. If you jump fourteen steps, there is no handrail. This is because each migration expects code **from the version just before it**. The v9 migrations expect v8 code. The v15 migrations expect v14 code. If you skip the middle, nobody changes your code into the form that the next migration expects.
+If you go up one step at a time, you hold the handrail all the way. If you jump fourteen steps, there is no handrail. This is because each migration expects code **from the version just before it**.
+
+The v9 migrations expect v8 code. The v15 migrations expect v14 code. If you skip the middle, nobody changes your code into the form that the next migration expects.
 
 The example is not perfect: real stairs do not move. Angular adds new steps at the top (one new major a year from v22). The bottom steps break as Node versions and build images move on. So if you stand still, you slowly fall behind. Jayant's build machine showed this at 03:05.
 
@@ -176,7 +178,9 @@ The first two fail with clear errors at build time. The third fails without any 
 
 ### Step zero: assess before you touch anything
 
-**An everyday example:** a surveyor (building inspector) checks an old house before you buy it. They do not fix anything. They check the walls and floors and give you a list: damp here, bad wiring there, roof fine. The example is not perfect: a house is checked once. You check an upgrade again at every hop, because each step shows new problems.
+**An everyday example:** a surveyor (building inspector) checks an old house before you buy it. They do not fix anything. They check the walls and floors and give you a list: damp here, bad wiring there, roof fine.
+
+The example is not perfect: a house is checked once. You check an upgrade again at every hop, because each step shows new problems.
 
 You cannot plan a climb if you do not know how high the stairs are and which steps are broken. A good assessment (check) answers five questions:
 
@@ -206,13 +210,17 @@ You cannot plan a climb if you do not know how high the stairs are and which ste
 
 > **Aha!** The most useful safety net for an upgrade is **end-to-end tests in a tool that does not care which Angular version is below**. A Playwright test clicks through "pick, pack, label" on the Angular 8 portal. The same test runs, without changes, on the Angular 22 portal. It is the one test set that stays useful at every hop.
 
-So before the first `ng update`, Aditi Menon (QA, quality testing) and Jayant write **25 Playwright smoke tests**. They cover the main warehouse tasks: log in, open a pick list, scan, confirm, print a label, load a truck. They run on the current Angular 8 portal and they pass. Now every hop must keep them passing.
+So before the first `ng update`, Aditi Menon (QA, quality testing) and Jayant write **25 Playwright smoke tests**. They cover the main warehouse tasks: log in, open a pick list, scan, confirm, print a label, load a truck.
+
+They run on the current Angular 8 portal and they pass. Now every hop must keep them passing.
 
 ### What `ng update` does underneath
 
 **In plain English:** `ng update` upgrades packages and also edits your code. It changes the version numbers. Then it runs small programs, written for exactly this hop. They edit your files so that they still compile and behave the same.
 
-**An everyday example:** a car's yearly service with the maker's recall list (known faults). The mechanic does not only add oil. They check every recall for your exact model and year, and fix each one. The example is not perfect: recalls only cover the maker's parts. Your third-party libraries (made by others) get no recalls. The next section is about that.
+**An everyday example:** a car's yearly service with the maker's recall list (known faults). The mechanic does not only add oil. They check every recall for your exact model and year, and fix each one.
+
+The example is not perfect: recalls only cover the maker's parts. Your third-party libraries (made by others) get no recalls. The next section is about that.
 
 When you run `ng update @angular/core@9 @angular/cli@9`, the CLI:
 
@@ -255,7 +263,9 @@ Three habits keep each hop boring. That is exactly what you want:
 
 <details><summary>Answer</summary>
 
-First check if it really works on v9. It is a View Engine-only library, so it runs through `ngcc` until v16. The peer range is only out of date. That is rung 6 below. Add an `overrides` entry for that one package, with a reason, a removal date and Playwright scan tests. A general `--force` would hide all other conflicts too.
+First check if it really works on v9. It is a View Engine-only library, so it runs through `ngcc` until v16. The peer range is only out of date.
+
+That is rung 6 below. Add an `overrides` entry for that one package, with a reason, a removal date and Playwright scan tests. A general `--force` would hide all other conflicts too.
 
 </details>
 
@@ -272,7 +282,9 @@ Your own code is rarely the problem. The problem is a library that nobody has up
 5. **Delete the feature** if analytics say nobody uses it.
 6. **Force it temporarily** with npm `overrides` only if the peer range is just stale and tests prove it works. Write down why, with a removal date.
 
-The portal's barcode wrapper was the worrying one. It was compiled for **View Engine**, Angular's old rendering engine. From v9 to v15, Angular ran such libraries through a helper compiler called `ngcc`. In **v16, `ngcc` was removed**, so that library cannot go past v16. You know this on day one, so it goes on the plan: wrap it at v9, and replace it before v16.
+The portal's barcode wrapper was the worrying one. It was compiled for **View Engine**, Angular's old rendering engine. From v9 to v15, Angular ran such libraries through a helper compiler called `ngcc`.
+
+In **v16, `ngcc` was removed**, so that library cannot go past v16. You know this on day one, so it goes on the plan: wrap it at v9, and replace it before v16.
 
 **A worked example: the ladder used on the portal's three risky libraries.**
 
@@ -390,9 +402,13 @@ The pack screen waits forever. `lastValueFrom` waits for the stream to **complet
 
 An upgrade is not only about `@angular/core`. Three tools in the portal are dead or dying, and each has a clear replacement.
 
-**TSLint → ESLint.** The TSLint authors deprecated it, and Angular did the same. The replacement is **angular-eslint**. It has Angular rules for TypeScript and templates, including accessibility checks. Older angular-eslint versions could convert TSLint config; current ones cannot. So on a modern app you add it new (`ng add angular-eslint`) and move your own rules by hand. Check its README for the current command.
+**TSLint → ESLint.** The TSLint authors deprecated it, and Angular did the same. The replacement is **angular-eslint**. It has Angular rules for TypeScript and templates, including accessibility checks.
 
-**Protractor → Playwright.** Protractor was deprecated in v12 and nobody maintains it now. Playwright controls Chromium, Firefox and WebKit. It waits for elements automatically. It finds them by role and label, as users do. A test with `getByRole('button', { name: 'Confirm pick' })` still works after you rewrite the component. That is why Playwright goes **first**.
+Older angular-eslint versions could convert TSLint config; current ones cannot. So on a modern app you add it new (`ng add angular-eslint`) and move your own rules by hand. Check its README for the current command.
+
+**Protractor → Playwright.** Protractor was deprecated in v12 and nobody maintains it now. Playwright controls Chromium, Firefox and WebKit. It waits for elements automatically.
+
+It finds them by role and label, as users do. A test with `getByRole('button', { name: 'Confirm pick' })` still works after you rewrite the component. That is why Playwright goes **first**.
 
 **Karma → Vitest.** **Vitest** is the default test runner for new CLI projects (the `@angular/build:unit-test` builder). **Karma is still supported**, so this change is not urgent. Do it when you go zoneless, because Jasmine's `fakeAsync` and `tick` need Zone.js. Recent CLIs help to move Jasmine-style tests; check `ng generate @schematics/angular:` for your version.
 
@@ -410,9 +426,13 @@ An upgrade is not only about `@angular/core`. Three tools in the portal are dead
 
 **In plain English:** a schematic is a careful robot editor. It reads your code as the compiler does, not as plain text. So it can change `@Input()` to `input()` and also fix every place that reads it.
 
-**An everyday example:** find-and-replace versus a human editor. Find-and-replace changes "colour" everywhere, even inside a quote that should not change. A human editor reads each sentence and leaves the quote alone. The example is not perfect: an editor asks when not sure. A schematic skips without telling you, unless you ask it to leave a note.
+**An everyday example:** find-and-replace versus a human editor. Find-and-replace changes "colour" everywhere, even inside a quote that should not change. A human editor reads each sentence and leaves the quote alone.
 
-When you are on a recent version, the Angular team gives you **migration schematics**. These programs change your code from the old style to the new one, safely and in large amounts. Run each one on its own branch, read the changes, run the tests and merge. Each release adds more, so run `ng generate @angular/core:` to see what your version has.
+The example is not perfect: an editor asks when not sure. A schematic skips without telling you, unless you ask it to leave a note.
+
+When you are on a recent version, the Angular team gives you **migration schematics**. These programs change your code from the old style to the new one, safely and in large amounts. Run each one on its own branch, read the changes, run the tests and merge.
+
+Each release adds more, so run `ng generate @angular/core:` to see what your version has.
 
 | Schematic | Command | What it does |
 |---|---|---|
@@ -450,7 +470,11 @@ When you are on a recent version, the Angular team gives you **migration schemat
 
 **In plain English:** before, Angular checked every component on every event, just in case. From v22 it checks a component again only when it has a reason. Old components get a label that says "keep checking me the old way". So nothing changes on upgrade day.
 
-**An everyday example:** hotel cleaning. `Eager` cleans every room every day. OnPush cleans only rooms with a "please clean" sign on the door. That is much less work, if people put the sign up. The example is not perfect: in Angular, inputs, events and signals put up the sign for you. Only code that changes data without telling Angular forgets it. An example is a `setInterval` that writes a plain field.
+**An everyday example:** hotel cleaning. `Eager` cleans every room every day. OnPush cleans only rooms with a "please clean" sign on the door.
+
+That is much less work, if people put the sign up. The example is not perfect: in Angular, inputs, events and signals put up the sign for you. Only code that changes data without telling Angular forgets it.
+
+An example is a `setInterval` that writes a plain field.
 
 Before v22, a component with no `changeDetection` setting was checked in every change detection run ("check always"). In v22, **OnPush is the default**. A component is refreshed only when:
 
@@ -510,7 +534,9 @@ A board that is stuck on its first view. Without Zone.js, the `setInterval` does
 
 **An everyday example:** you remove the building's main smoke alarm because every room now has its own sprinkler. Before you remove it, check every room. The example is not perfect: a missing sprinkler means a fire. A missing signal means a screen that does not update, with no error. That is much harder to notice.
 
-Zone.js is a library that changes the browser's async functions (work that finishes later). So Angular knows "something may have changed". Zoneless Angular removes it. It relies on clear signals: template listeners, signal changes, `markForCheck`, `ComponentRef.setInput`, attaching a dirty view and the `async` pipe. It is the default for new apps since v21. An app that comes from v8 uses Zone, and stays that way until you choose otherwise.
+Zone.js is a library that changes the browser's async functions (work that finishes later). So Angular knows "something may have changed". Zoneless Angular removes it.
+
+It relies on clear signals: template listeners, signal changes, `markForCheck`, `ComponentRef.setInput`, attaching a dirty view and the `async` pipe. It is the default for new apps since v21. An app that comes from v8 uses Zone, and stays that way until you choose otherwise.
 
 A component is ready for zoneless if it would also work correctly as OnPush. So this checklist is mostly an OnPush checklist, plus a few Zone traps:
 
@@ -557,7 +583,9 @@ There are three ways to get from an old app to a modern one.
 
 **Incremental upgrade in place.** Upgrade one app version by version, and improve the code as you go. Every hop ships. This is the right default when the app is healthy and only old.
 
-**Strangler fig.** Martin Fowler named it after a fig plant that grows around a tree until the tree is gone. You put a router in front of the old app. You build new features in the **new** app. You move old features one route at a time. The old app gets smaller until you switch it off. The [Services track](#services-breaking-monolith) shows the same pattern for backends.
+**Strangler fig.** Martin Fowler named it after a fig plant that grows around a tree until the tree is gone. You put a router in front of the old app. You build new features in the **new** app.
+
+You move old features one route at a time. The old app gets smaller until you switch it off. The [Services track](#services-breaking-monolith) shows the same pattern for backends.
 
 **An everyday example:** a restaurant needs a new kitchen. It can close for a year and rebuild (big-bang). It can replace one cooking station at a time between meals (incremental). Or it can open a new dining room next door and move tables there each week, while the old room keeps serving (strangler).
 
@@ -567,7 +595,11 @@ For a frontend, the "router in front" can be three different things:
 - **Angular Elements.** Wrap a component as a standard **custom element** (your own HTML tag that browsers understand) and put it into the other app. It is good for a small widget, such as QuickCart's order status, inside the old portal.
 - **Native Federation.** Load another app's routes at runtime into the main app (shell), as in [Chapter 15](#ng-micro-frontends). It is powerful, but both sides need compatible Angular versions. So use it after the upgrade, not as a bridge from v8.
 
-NorthStar's portal gets **both** methods: incremental and strangler. It upgrades in place, because it is healthy enough. Meanwhile, **new features stop going into it**. Dock scheduling is built directly in QuickCart Admin on v22. Admin's router and Front Door join the two apps. When the portal reaches v22, its features move into Admin's monorepo (one shared code repository) one route at a time. Each move is behind a flag that you can switch back.
+NorthStar's portal gets **both** methods: incremental and strangler. It upgrades in place, because it is healthy enough. Meanwhile, **new features stop going into it**.
+
+Dock scheduling is built directly in QuickCart Admin on v22. Admin's router and Front Door join the two apps. When the portal reaches v22, its features move into Admin's monorepo (one shared code repository) one route at a time.
+
+Each move is behind a flag that you can switch back.
 
 **A worked example: the answer to Hema's question**, using the numbers from the post-mortem:
 
@@ -622,7 +654,9 @@ In both cases, start with the same Playwright safety net. It does not care which
 
 Fourteen hops with no feature freeze is a **programme** (a large planned project). It needs several teams and months of work, and it has real risk. Manage it like one.
 
-**An everyday example:** you renovate a hotel while guests keep arriving. You do one floor at a time, the lifts always work, every door has a notice, and there is no drilling at night. The example is not perfect: a hotel can close a floor, but a warehouse cannot stop for an afternoon. So every hop is first practised at one site on a quiet shift.
+**An everyday example:** you renovate a hotel while guests keep arriving. You do one floor at a time, the lifts always work, every door has a notice, and there is no drilling at night. The example is not perfect: a hotel can close a floor, but a warehouse cannot stop for an afternoon.
+
+So every hop is first practised at one site on a quiet shift.
 
 **Order of work.** You split the work into five phases. Each has a clear end condition.
 
@@ -1183,7 +1217,11 @@ export class LegacyHandoff {
 }
 ```
 
-At the edge, Azure Front Door sends `/warehouse-legacy/*` to the portal's own origin (server). The portal is built with `ng build --base-href /warehouse-legacy/`. Everything else goes to Admin. Both use one host name, so the BFF session cookie from [Chapter 9](#ng-http) works for both apps. This is the only sign-in change in the portal during the whole upgrade, and nobody logs in twice. Links in the portal to features now in Admin are plain `href`s, so they are also full page loads.
+At the edge, Azure Front Door sends `/warehouse-legacy/*` to the portal's own origin (server). The portal is built with `ng build --base-href /warehouse-legacy/`. Everything else goes to Admin.
+
+Both use one host name, so the BFF session cookie from [Chapter 9](#ng-http) works for both apps. This is the only sign-in change in the portal during the whole upgrade, and nobody logs in twice.
+
+Links in the portal to features now in Admin are plain `href`s, so they are also full page loads.
 
 This is one request for pick lists, with the flag on and with it off:
 

@@ -93,7 +93,9 @@ Do the maths (illustrative; measure the real cost of each request).
 
 Also, the follower count is probably a `COUNT` over the same partition. Each one reads millions of follow records in the very partition that the writes need. The 2.4 s p99 comes from the SDK (client library) retrying again and again after 429 (too many requests) errors.
 
-One trap: **hierarchical partition keys alone do not fix this.** Hierarchical partition keys (HPK) are keys with levels. Learn says HPK keeps all items with the same first-level key on one physical partition, until size forces a split at 50 GB. Forty-eight million records of about 300 bytes are about 14 GB. So `/creatorId` then `/followerId` would still be on one 10,000 RU/s partition.
+One trap: **hierarchical partition keys alone do not fix this.** Hierarchical partition keys (HPK) are keys with levels. Learn says HPK keeps all items with the same first-level key on one physical partition, until size forces a split at 50 GB.
+
+Forty-eight million records of about 300 bytes are about 14 GB. So `/creatorId` then `/followerId` would still be on one 10,000 RU/s partition.
 
 **How to prove it:** split the `NormalizedRUConsumption` metric by `PartitionKeyRangeId`. One range is at 100% and the rest are near zero. `CDBPartitionKeyRUConsumption` names the busy key.
 
@@ -428,7 +430,9 @@ Where the comparison stops working: a hospital can copy a folder. A ledger canno
 
 **1. Root cause / core challenge**
 
-A shard key decides **which rule can be enforced inside one database transaction**. In a core ledger, the rules that must never break are for each **account**. An entry and its balance change are saved together, and the account does not go below its overdraft limit. Everything else, such as customer views and branch reports, can be a read model (a copy built for reading).
+A shard key decides **which rule can be enforced inside one database transaction**. In a core ledger, the rules that must never break are for each **account**. An entry and its balance change are saved together, and the account does not go below its overdraft limit.
+
+Everything else, such as customer views and branch reports, can be a read model (a copy built for reading).
 
 Test each choice against that:
 
@@ -597,7 +601,9 @@ Where the comparison stops working: real tents come down in an afternoon. Cosmos
 
 Two Cosmos DB rules, both on Learn, explain both halves.
 
-**Scaling up is not always instant.** A container can jump at once to `physical partitions × 10,000 RU/s`. Above that, Cosmos DB must split partitions until there are `ROUNDUP(600,000 ÷ 10,000) = 60` of them. Learn says this background scale-up **typically takes 4 to 6 hours**. A request in the morning for a noon sale was a gamble. Until the splits finished, the container could not serve 600,000 RU/s. So 30% of checkouts were throttled.
+**Scaling up is not always instant.** A container can jump at once to `physical partitions × 10,000 RU/s`. Above that, Cosmos DB must split partitions until there are `ROUNDUP(600,000 ÷ 10,000) = 60` of them.
+
+Learn says this background scale-up **typically takes 4 to 6 hours**. A request in the morning for a noon sale was a gamble. Until the splits finished, the container could not serve 600,000 RU/s. So 30% of checkouts were throttled.
 
 **Splits do not undo themselves.** Scaling down is instant. But partitions are not merged, and throughput is divided equally between them.
 
@@ -675,7 +681,9 @@ Where the comparison stops working: a driver can see that a map looks old. A cli
 
 **1. Root cause / core challenge**
 
-The directory is on the **request path** when it should be on the **management path**. The routing table for 14 shards is tiny and changes a few times a year. Yet it is read 900,000 times a second. So it can only be as available as one service, with the delay of a step between clouds.
+The directory is on the **request path** when it should be on the **management path**. The routing table for 14 shards is tiny and changes a few times a year. Yet it is read 900,000 times a second.
+
+So it can only be as available as one service, with the delay of a step between clouds.
 
 Two results:
 
@@ -724,7 +732,9 @@ flowchart LR
 | Version checks at shards | Safe even with old clients | Change to every shard's write path |
 | Route at the edge by home | Less traffic between clouds | Edge must know each user's home; cross-shard features still cross |
 
-**Where this stops working:** the map may need to change per user all the time (for example, moving millions of users a day based on behaviour). Then a bucket map cannot describe it. You need a real directory per key. It must be a copied store that is read locally, with its own target, never one single service.
+**Where this stops working:** the map may need to change per user all the time (for example, moving millions of users a day based on behaviour). Then a bucket map cannot describe it. You need a real directory per key.
+
+It must be a copied store that is read locally, with its own target, never one single service.
 
 **Edge cases and exceptions:**
 
@@ -828,7 +838,9 @@ The regulator's need is about **keeping data and being able to get it back**. It
 
 The launch needs 3,000 × 12 = 36,000 RU/s on one logical partition. A logical partition is limited to 10,000 RU/s, however big the container is ([Q1](#perf-m01/h-q1-celebrity-go-live-melts-one-follower-partition)). So **Plan A gains nothing for the phone**.
 
-It is also worse. 400,000 RU/s needs 40 physical partitions, and splits typically take 4 to 6 hours, so launch morning is too late. If you scale back to 100,000 RU/s afterwards, the 40 partitions stay. Each gets 2,500 RU/s instead of 10,000. So every other busy product is throttled at a quarter of its old load ([Q7](#perf-m01/h-q7-sale-morning-ru-scale-up-still-splitting-at-noon)).
+It is also worse. 400,000 RU/s needs 40 physical partitions, and splits typically take 4 to 6 hours, so launch morning is too late. If you scale back to 100,000 RU/s afterwards, the 40 partitions stay.
+
+Each gets 2,500 RU/s instead of 10,000. So every other busy product is throttled at a quarter of its old load ([Q7](#perf-m01/h-q7-sale-morning-ru-scale-up-still-splitting-at-noon)).
 
 **Plan B fixes writes** (36,000 ÷ 32 = 1,125 RU/s per bucket). But every read pays for it: 0.99^32 is about 0.72. So about 28% of page views wait for some bucket's p99 ([Q4](#perf-m01/h-q4-scatter-gather-across-64-shards-inflates-feed-p99)).
 
@@ -939,7 +951,9 @@ Where the comparison stops working: a locker holds one parcel. A replica that ha
 
 **1. Root cause / core challenge**
 
-The alert travels faster than the data. It leaves within 200 ms. The post reaches a copy in another region only after 1.5 to 3 seconds at peak. Learn says read replicas are updated **asynchronously** (later, in the background) by physical replication, with lag that "typically ranges from a few seconds to minutes". A follower who taps quickly reads a copy that does not have the post yet.
+The alert travels faster than the data. It leaves within 200 ms. The post reaches a copy in another region only after 1.5 to 3 seconds at peak.
+
+Learn says read replicas are updated **asynchronously** (later, in the background) by physical replication, with lag that "typically ranges from a few seconds to minutes". A follower who taps quickly reads a copy that does not have the post yet.
 
 This breaks **causality** (cause and effect). The post caused the alert, so any read caused by the alert must see the post. The two services share no value that says "at least up to this point".
 
@@ -1168,7 +1182,9 @@ Reads also cost double. A Bounded staleness read asks two copies (a local minori
 | Read balances from the write region | Not affected | Southeast Asia users wait about 170 ms | Slower for far users |
 | Conditional write as the check | Not affected | Nothing extra | Retries when two writes clash |
 
-**Where this stops working:** the business may need every region to show the exact balance at all times. Then no weak level works. You need Strong consistency (every region always agrees). Each write then costs about two round trips to the farthest region. Learn blocks this by default beyond 8,000 km. In practice, you keep the important balance reads in the write region.
+**Where this stops working:** the business may need every region to show the exact balance at all times. Then no weak level works. You need Strong consistency (every region always agrees).
+
+Each write then costs about two round trips to the farthest region. Learn blocks this by default beyond 8,000 km. In practice, you keep the important balance reads in the write region.
 
 **Edge cases and exceptions:**
 
@@ -1209,7 +1225,9 @@ Do the maths. Three datacentres with three copies each gives **nine copies** of 
 - LOCAL_QUORUM needs 2 of the 3 local copies, all a millisecond or two away.
 - QUORUM needs 5 of the 9. The local datacentre has only 3. So **every** request must wait for at least two answers from another region.
 
-So the change made every timeline read and write cross regions. The jump from 9 ms to 160 ms is the travel time between regions, plus the delay of the slowest of five copies. Travel times depend on which regions you use, so measure yours. The change also tied the regions together: one slow region now slows all three.
+So the change made every timeline read and write cross regions. The jump from 9 ms to 160 ms is the travel time between regions, plus the delay of the slowest of five copies. Travel times depend on which regions you use, so measure yours.
+
+The change also tied the regions together: one slow region now slows all three.
 
 And it gained almost nothing. A timeline belongs to one user, and mostly new items are added to it. If someone else's post is one second late in another region, the reader does not notice.
 
@@ -1464,7 +1482,9 @@ Where the comparison stops working: a shop can phone the printing press for the 
 
 **1. Root cause / core challenge**
 
-The Azure replicas use **data-in replication**. This means binlog replication (copying MySQL's change log) from an outside source into flexible server, by file position or GTID (a unique ID for each transaction). Learn notes that it works with private access (VNet integration). It does not work when the server can be reached only through a private endpoint.
+The Azure replicas use **data-in replication**. This means binlog replication (copying MySQL's change log) from an outside source into flexible server, by file position or GTID (a unique ID for each transaction). Learn notes that it works with private access (VNet integration).
+
+It does not work when the server can be reached only through a private endpoint.
 
 Like every asynchronous (background) replica, lag has three possible sources. Each needs a different fix:
 
@@ -1611,7 +1631,9 @@ The design mistake comes earlier. **Stock reservation does not need one consensu
 | Multi-Raft | Keeps the store you know | More clusters to run; does not fix one busy SKU |
 | Waiting room | Protects every layer | Shoppers wait, and the queue needs fair ordering rules |
 
-**Where this stops working:** block leasing fails when stock is very small compared with the number of nodes. An example is 500 units across 200 checkout pods (app instances). Blocks of 2 or 3 leave too much stock stuck. Use one conditional decrease in one main store for each unit. Put it behind a waiting room that lets in only slightly more people than the stock count.
+**Where this stops working:** block leasing fails when stock is very small compared with the number of nodes. An example is 500 units across 200 checkout pods (app instances). Blocks of 2 or 3 leave too much stock stuck.
+
+Use one conditional decrease in one main store for each unit. Put it behind a waiting room that lets in only slightly more people than the stock count.
 
 **Edge cases and exceptions:**
 
@@ -1630,9 +1652,15 @@ The design mistake comes earlier. **Stock reservation does not need one consensu
 
 <details><summary>Answer</summary>
 
-**Standard 1 makes every request cross regions.** Three regions with three copies each is nine replicas. QUORUM needs 5 of 9, and the local region holds only 3. So every read and write waits for at least two answers from far away. That is how a timeline went from 9 ms to 160 ms ([Q14](#perf-m01/h-q14-cross-region-quorum-reads-wreck-timeline-latency)). This standard would spread that problem to every system. Approve LOCAL_QUORUM (2 of 3 local copies) as the default. Use EACH_QUORUM only for the small class of data that must be visible in every region, such as blocks.
+**Standard 1 makes every request cross regions.** Three regions with three copies each is nine replicas. QUORUM needs 5 of 9, and the local region holds only 3. So every read and write waits for at least two answers from far away.
 
-**Standard 2 is a timer, and timers fail with no warning at peak.** With lag at 25 seconds, any read between 10 and 25 seconds after a write can return old data. Approve a fence instead: keep the write's LSN (its position in the log), and read a replica only after it has replayed past that position ([Q11](#perf-m01/h-q11-notification-opens-a-post-the-replica-lacks), [Q15](#perf-m01/h-q15-enterprise-staleness-budget-for-60-teams)). Then make each platform publish a lag target for each class of data, with an alert.
+That is how a timeline went from 9 ms to 160 ms ([Q14](#perf-m01/h-q14-cross-region-quorum-reads-wreck-timeline-latency)). This standard would spread that problem to every system. Approve LOCAL_QUORUM (2 of 3 local copies) as the default.
+
+Use EACH_QUORUM only for the small class of data that must be visible in every region, such as blocks.
+
+**Standard 2 is a timer, and timers fail with no warning at peak.** With lag at 25 seconds, any read between 10 and 25 seconds after a write can return old data. Approve a fence instead: keep the write's LSN (its position in the log), and read a replica only after it has replayed past that position ([Q11](#perf-m01/h-q11-notification-opens-a-post-the-replica-lacks), [Q15](#perf-m01/h-q15-enterprise-staleness-budget-for-60-teams)).
+
+Then make each platform publish a lag target for each class of data, with an alert.
 
 </details>
 
@@ -1855,7 +1883,9 @@ Each posting is a balanced journal entry (two sides that add to zero) in one tra
 
 No product team caused this. The platform offered "post to GL 4010" (general ledger account 4010) as one row, and 14 teams did the sensible thing.
 
-**How to prove it:** in the load test, rank lock wait time by account. Expect the top five internal accounts to hold most of it, and customer accounts to show almost none. Then run the test again with the internal sides replaced by dummies. Throughput should rise towards the target. That proves the limit is the internal accounts, not the platform in general.
+**How to prove it:** in the load test, rank lock wait time by account. Expect the top five internal accounts to hold most of it, and customer accounts to show almost none. Then run the test again with the internal sides replaced by dummies.
+
+Throughput should rise towards the target. That proves the limit is the internal accounts, not the platform in general.
 
 **2. Production architectural fix**
 
@@ -1978,7 +2008,9 @@ flowchart LR
 | Merge leftovers at 5% | No stuck pairs | A short single-row stage, fine when demand is low |
 | Giving out extra tokens | Fewer unsold pairs | Some token holders find it sold out |
 
-**Where this stops working:** one release may have many busy SKUs (product codes), such as 15 sizes of a shoe. Then you have more buckets, and one bitmap for each SKU. That is still fine. But if stock is in millions and demand is spread out, buckets are extra work you do not need. One conditional decrease for each SKU, spread across partitions, is simpler.
+**Where this stops working:** one release may have many busy SKUs (product codes), such as 15 sizes of a shoe. Then you have more buckets, and one bitmap for each SKU. That is still fine.
+
+But if stock is in millions and demand is spread out, buckets are extra work you do not need. One conditional decrease for each SKU, spread across partitions, is simpler.
 
 **Edge cases and exceptions:**
 
@@ -2407,7 +2439,9 @@ Two separate faults cause one visible problem.
 - That is **25 times the limit**, however much the whole container has.
 - Many writes to one document at once also cause HTTP 449 ("retry with"). Learn says this means too many concurrent operations on the same object.
 
-**The split write.** The code takes coins from the viewer, then adds them to the streamer, as two writes in two partitions. The credit may be throttled (HTTP 429) more times than the SDK retries. Then the app gets an error, but the debit is already saved. Learn also notes that the SDKs do **not** retry write timeouts, because writes are not safe to repeat. Nothing records what is owed, so the gift disappears.
+**The split write.** The code takes coins from the viewer, then adds them to the streamer, as two writes in two partitions. The credit may be throttled (HTTP 429) more times than the SDK retries.
+
+Then the app gets an error, but the debit is already saved. Learn also notes that the SDKs do **not** retry write timeouts, because writes are not safe to repeat. Nothing records what is owed, so the gift disappears.
 
 **How to prove it:**
 
@@ -2485,9 +2519,17 @@ flowchart LR
 
 <details><summary>Answer</summary>
 
-One row handles at most 1 ÷ 0.0005 = 2,000 updates a second. With 4,000 arriving, the row has twice the work it can do (utilisation 2), and the queue grows by 2,000 a second without end. Every waiting donation holds a pool connection. So 400 connections are full of blocked donations in 0.2 seconds, and card payments queue behind a row they never touch ([Q20](#perf-m01/h-q20-payroll-funding-account-locks-up-salary-day)). With 1,600, the pool fills in 0.8 seconds instead. You have gained 0.6 seconds, and four times as many sessions are stuck on one lock. More connections never raise a row's limit.
+One row handles at most 1 ÷ 0.0005 = 2,000 updates a second. With 4,000 arriving, the row has twice the work it can do (utilisation 2), and the queue grows by 2,000 a second without end.
 
-Start from the rule that must stay true. Donations are **credits** (money in), and a credit can never overdraw ([Q19](#perf-m01/h-q19-marketplace-merchant-balance-row-serialises-captures)). So stop updating a balance. Insert each donation as an add-only record, with no busy row, and total them every second for the on-screen figure. Give the appeal its own small pool, so it cannot take connections from card payments. Keep the balance-checked debit path only for the single transfer out to the charity.
+Every waiting donation holds a pool connection. So 400 connections are full of blocked donations in 0.2 seconds, and card payments queue behind a row they never touch ([Q20](#perf-m01/h-q20-payroll-funding-account-locks-up-salary-day)). With 1,600, the pool fills in 0.8 seconds instead.
+
+You have gained 0.6 seconds, and four times as many sessions are stuck on one lock. More connections never raise a row's limit.
+
+Start from the rule that must stay true. Donations are **credits** (money in), and a credit can never overdraw ([Q19](#perf-m01/h-q19-marketplace-merchant-balance-row-serialises-captures)). So stop updating a balance.
+
+Insert each donation as an add-only record, with no busy row, and total them every second for the on-screen figure. Give the appeal its own small pool, so it cannot take connections from card payments.
+
+Keep the balance-checked debit path only for the single transfer out to the charity.
 
 </details>
 
@@ -2589,7 +2631,9 @@ Where the comparison stops working: fans do not care about entry order. But an e
 
 **1. Root cause / core challenge**
 
-The partition key sends every event about the celebrity's post to one partition, through a fixed hash. Learn is clear about consumers: within a consumer group, **one epoch consumer (an exclusive reader) owns a partition at a time**. Processor instances beyond the number of partitions do nothing. So the limit for that celebrity is the speed of one projector, whatever you deploy.
+The partition key sends every event about the celebrity's post to one partition, through a fixed hash. Learn is clear about consumers: within a consumer group, **one epoch consumer (an exclusive reader) owns a partition at a time**.
+
+Processor instances beyond the number of partitions do nothing. So the limit for that celebrity is the speed of one projector, whatever you deploy.
 
 Two kinds of work pile onto that one owner:
 
@@ -2733,7 +2777,9 @@ Where the comparison stops working: a courier would notice the gap. A projector 
 
 One column is doing two jobs, and fails at both.
 
-**Throughput.** An identity clustered key sends every insert to the same last page. Learn calls this last-page insert contention. Threads queue for a page latch (a short internal lock), seen as `PAGELATCH_EX` waits. The CPU stays at 40% because threads are waiting, not working. If each insert holds the latch for about 50 µs (illustrative), the page can take about 20,000 inserts a second. That is where you are.
+**Throughput.** An identity clustered key sends every insert to the same last page. Learn calls this last-page insert contention. Threads queue for a page latch (a short internal lock), seen as `PAGELATCH_EX` waits.
+
+The CPU stays at 40% because threads are waiting, not working. If each insert holds the latch for about 50 µs (illustrative), the page can take about 20,000 inserts a second. That is where you are.
 
 **Correctness.** Identity numbers are given out at insert time, but rows become visible at commit time. So:
 
@@ -3171,7 +3217,9 @@ flowchart LR
 
 <details><summary>Answer</summary>
 
-**To the feed team:** within a consumer group, one consumer owns a partition at a time. So instances beyond 32 do nothing, and the busy partition clears no faster ([Q29](#perf-m01/h-q29-celebrity-post-stalls-one-projector-partition)). The removal waits behind 600,000 events at 2,500 a second: 240 seconds, four minutes, before it even reaches the read models. The backlog itself takes 10 minutes to clear, at a net 1,000 a second.
+**To the feed team:** within a consumer group, one consumer owns a partition at a time. So instances beyond 32 do nothing, and the busy partition clears no faster ([Q29](#perf-m01/h-q29-celebrity-post-stalls-one-projector-partition)). The removal waits behind 600,000 events at 2,500 a second: 240 seconds, four minutes, before it even reaches the read models.
+
+The backlog itself takes 10 minutes to clear, at a net 1,000 a second.
 
 **To the data team:** a replay competes for the same brokers, outgoing capacity and cache as live consumers ([Q32](#perf-m01/h-q32-simultaneous-replays-starve-live-payment-projections)). If it halves the clearing rate to 1,250 a second, that is below the 1,500 arriving. So the backlog keeps growing, and the removal waits 600,000 ÷ 1,250 = 480 seconds, and rising.
 
@@ -3286,7 +3334,9 @@ Where the comparison stops working: the crew knows which car is coming. Fraud sc
 
 **1. Root cause / core challenge**
 
-The slow tail comes from three tails combined. If the three calls run in parallel, the request is fast only when **all three** are fast. For the combined call to meet a p99.9, each store must meet about its p99.97. That is because 0.999 to the power of one-third is about 0.99967. If any call runs one after another, the delays also add up.
+The slow tail comes from three tails combined. If the three calls run in parallel, the request is fast only when **all three** are fast. For the combined call to meet a p99.9, each store must meet about its p99.97.
+
+That is because 0.999 to the power of one-third is about 0.99967. If any call runs one after another, the delays also add up.
 
 41 ms against a 25 ms limit usually means both:
 
@@ -3377,7 +3427,9 @@ The cost of following connections grows very fast with each step (degree to the 
 - Three steps touch about 3.4 million.
 - The numbers are also uneven. One "super-connector" with 30,000 connections in the first step adds 30,000 rows alone. So the slowest users are far worse than the average.
 
-On the primary, each recursive step is a join that jumps around the index. The middle results spill into `tempdb` or work memory. The pages it loads push busy profile pages out of the buffer pool (memory cache). So profile writes slow down because they now miss the cache and compete for disk. This is not lock contention.
+On the primary, each recursive step is a join that jumps around the index. The middle results spill into `tempdb` or work memory. The pages it loads push busy profile pages out of the buffer pool (memory cache).
+
+So profile writes slow down because they now miss the cache and compete for disk. This is not lock contention.
 
 The real problem is where the work runs: a batch-style calculation runs on the request path, on the main database.
 
@@ -3799,9 +3851,13 @@ Where the comparison stops working: you cannot copy a cupboard in seconds, but d
 
 **1. Root cause / core challenge**
 
-Analytics queries and transactions want opposite things from the same database. A report reads millions of rows, fills the memory cache with old pages, spills to temporary storage and uses up CPU and disk. A payment or checkout reads ten rows and wants them in milliseconds. When both share a primary, the big read wins the resources, and the transaction pays in p99.
+Analytics queries and transactions want opposite things from the same database. A report reads millions of rows, fills the memory cache with old pages, spills to temporary storage and uses up CPU and disk. A payment or checkout reads ten rows and wants them in milliseconds.
 
-Queue theory shows that how busy the server is drives the slow tail. If analytics takes the primary from 50% to 85% busy at peak, the queue delay for every short query rises several times, though no transaction query changed. In MVCC engines (which keep old row versions), long reads also hold on to old versions. That slows clean-up and grows the version store or bloat (wasted space).
+When both share a primary, the big read wins the resources, and the transaction pays in p99.
+
+Queue theory shows that how busy the server is drives the slow tail. If analytics takes the primary from 50% to 85% busy at peak, the queue delay for every short query rises several times, though no transaction query changed.
+
+In MVCC engines (which keep old row versions), long reads also hold on to old versions. That slows clean-up and grows the version store or bloat (wasted space).
 
 **How to prove it:** tag every connection with an application name. Then group load by type of user with Query Store (Azure SQL) or `pg_stat_statements` (PostgreSQL), and lay it over the periods when p99 targets were missed. If the misses match report schedules and export jobs, you have the evidence.
 
@@ -3839,7 +3895,9 @@ Queue theory shows that how busy the server is drives the slow tail. If analytic
 - **Streams** give the freshest data and the most freedom, but cost the most engineering, and data format changes become events.
 - **Chargeback** changes behaviour but causes arguments. Start with showback for a quarter.
 
-**Where this stops working:** some regulatory reports need an exact cut-off time (for example "all balances as at 23:59:59"). A copy that is behind cannot serve them, unless it records the source position it reflects. For these, take a consistent snapshot, use a replica with a known log position, or run the query on a database copy from a fixed point in time.
+**Where this stops working:** some regulatory reports need an exact cut-off time (for example "all balances as at 23:59:59"). A copy that is behind cannot serve them, unless it records the source position it reflects.
+
+For these, take a consistent snapshot, use a replica with a known log position, or run the query on a database copy from a fixed point in time.
 
 **Edge cases and exceptions:**
 
@@ -3862,7 +3920,9 @@ Queue theory shows that how busy the server is drives the slow tail. If analytic
 
 **Plan B picks the right store but the wrong way to feed it.** Writing the index from the payment code is a dual write ([Q41](#perf-m01/h-q41-dual-writes-to-four-stores-in-one-handler)). 0.05% of 2 million is about 1,000 payments a day missing from search. And the index's slow tail now sits on the payment path.
 
-The real gain is shorter queues on the primary. Waiting time follows ρ ÷ (1 − ρ), where ρ is how busy it is. At 90% busy that is 9. Move half the load away and you are at 45%: 0.45 ÷ 0.55 is about 0.8. That is roughly an eleventh of the queue delay for every payment ([Q43](#perf-m01/h-q43-analytics-reads-breach-transactional-latency)).
+The real gain is shorter queues on the primary. Waiting time follows ρ ÷ (1 − ρ), where ρ is how busy it is. At 90% busy that is 9.
+
+Move half the load away and you are at 45%: 0.45 ÷ 0.55 is about 0.8. That is roughly an eleventh of the queue delay for every payment ([Q43](#perf-m01/h-q43-analytics-reads-breach-transactional-latency)).
 
 Ship Plan B's store with a background feed. Change tracking or an outbox drives the indexer, freshness is a few seconds, and a nightly matching check catches any gap.
 
@@ -3895,7 +3955,9 @@ The design gives a home to the wrong thing. A message does not belong to its sen
 
 So the real question is: **where is each conversation put in order, and how fast can a sender get a safe "saved" reply?**
 
-**How to prove it:** trace a send from start to end. Split it into client to entry point, entry point to sequencer (the part that gives order numbers), sequencer save, and delivery to receivers. Tag each with the sender's current region, home region and the conversation's home. The 18% that cross regions should show almost all their time in the entry point to sequencer step.
+**How to prove it:** trace a send from start to end. Split it into client to entry point, entry point to sequencer (the part that gives order numbers), sequencer save, and delivery to receivers. Tag each with the sender's current region, home region and the conversation's home.
+
+The 18% that cross regions should show almost all their time in the entry point to sequencer step.
 
 **Worked example:** take 1,000 sends.
 
@@ -3983,7 +4045,9 @@ Where the comparison stops working: a real branch holds only some books. A read 
 
 Adding a region to the account moves no traffic. The **client** (the calling code) chooses where to read. Learn is clear: if the preferred regions list is not set, the SDK sends all requests to the current write region. So the Sydney app servers still read from North Europe.
 
-The numbers agree. Learn's typical round trip between Australia East and North Europe is about 263 ms. Add processing and slow cases, and each catalogue call takes around 300 ms. So 310 ms at p99 per call is what you would expect. With three calls **one after another**, a page pays that three times, around 900 ms, before it can be drawn.
+The numbers agree. Learn's typical round trip between Australia East and North Europe is about 263 ms. Add processing and slow cases, and each catalogue call takes around 300 ms.
+
+So 310 ms at p99 per call is what you would expect. With three calls **one after another**, a page pays that three times, around 900 ms, before it can be drawn.
 
 Check three other suspects too, because fixing one may leave another:
 
@@ -4063,7 +4127,9 @@ The credit check is a **global rule that must always hold, enforced by one far-a
 
 Learn's typical round trip between UK South and East US is about 78 ms, which matches the 75 ms you see. In fast markets, 75 ms is long enough for the price to move and the trade to go elsewhere.
 
-The check itself is not optional. For US market access, SEC Rule 15c3-5 requires checks before trading that stop orders going over set credit limits, added up per customer. European and UK algorithmic trading rules also expect limits checked before trading. So the real problem is: **how do you check locally and still keep the total guarantee?**
+The check itself is not optional. For US market access, SEC Rule 15c3-5 requires checks before trading that stop orders going over set credit limits, added up per customer. European and UK algorithmic trading rules also expect limits checked before trading.
+
+So the real problem is: **how do you check locally and still keep the total guarantee?**
 
 **How to prove it:** trace the New York order path (router decision, credit check, send to market) and compare missed trades with the time from signal to market.
 
@@ -4141,9 +4207,13 @@ Where the comparison stops working: sweets sit physically in one shop, but data 
 
 **1. Root cause / core challenge**
 
-The compute is active-active, but the **data is active-passive** (one side writes, the other waits). Every stock write from North Europe crosses to West Europe. Learn's typical round trip between the two is about 17 ms. With connection work and slow cases, 30 ms per call is believable. Six calls one after another add about 180 ms to every North Europe checkout.
+The compute is active-active, but the **data is active-passive** (one side writes, the other waits). Every stock write from North Europe crosses to West Europe. Learn's typical round trip between the two is about 17 ms.
 
-The bigger issue is surviving failure. If West Europe fails, **both** regions lose stock writes until a failover (switch to another region). Learn says a failover managed by the service can take an hour or more. A forced failover may lose writes not yet copied (Learn gives an RPO, meaning possible data loss window, under 15 minutes for Session and weaker consistency). So the "active-active" name hides a single point of failure.
+With connection work and slow cases, 30 ms per call is believable. Six calls one after another add about 180 ms to every North Europe checkout.
+
+The bigger issue is surviving failure. If West Europe fails, **both** regions lose stock writes until a failover (switch to another region). Learn says a failover managed by the service can take an hour or more.
+
+A forced failover may lose writes not yet copied (Learn gives an RPO, meaning possible data loss window, under 15 minutes for Session and weaker consistency). So the "active-active" name hides a single point of failure.
 
 **How to prove it:** trace a North Europe checkout and count the remote Cosmos DB calls. Then run a game day (a planned failure drill) that blocks West Europe, and watch what checkout does.
 
@@ -4290,7 +4360,9 @@ Where the comparison stops working: a newspaper is the same for every reader, bu
 
 **1. Root cause / core challenge**
 
-Building a feed crosses the Atlantic several times, one step after another: graph links in one region, US creators' posts in another, media details in a third. Learn's typical round trip between West Europe and East US is about 85 ms. Three or four remote reads one after another, with their slow cases, reach 900 ms at p99.
+Building a feed crosses the Atlantic several times, one step after another: graph links in one region, US creators' posts in another, media details in a third. Learn's typical round trip between West Europe and East US is about 85 ms.
+
+Three or four remote reads one after another, with their slow cases, reach 900 ms at p99.
 
 The design mistake is treating "the graph" as one kind of data for residency. Split it by **whose personal data each item is**:
 
@@ -4546,7 +4618,9 @@ Where the comparison stops working: widening a film release takes weeks, but pro
 
 **1. Root cause / core challenge**
 
-In Cosmos DB, the throughput you buy (provision) is reserved **in every region**. Learn's cost guide gives total provisioned throughput as T × N, where N is the number of regions. Storage is billed in each region too. Throughput with writes in many regions also has a different price from single-write throughput (check the pricing page). So with seven regions, every clip's details and every like and comment is stored seven times and written seven times.
+In Cosmos DB, the throughput you buy (provision) is reserved **in every region**. Learn's cost guide gives total provisioned throughput as T × N, where N is the number of regions. Storage is billed in each region too.
+
+Throughput with writes in many regions also has a different price from single-write throughput (check the pricing page). So with seven regions, every clip's details and every like and comment is stored seven times and written seven times.
 
 Now use the usage figure. If 85% of content is watched only where it was made, then about 85% of the six remote copies serve nobody. The account pays global prices for local data.
 
@@ -4604,7 +4678,9 @@ Check it with a cost model on real traffic.
 
 <details><summary>Answer</summary>
 
-Learn's typical round trip from West Europe to Southeast Asia is about 169 ms. So four reads one after another cost about 676 ms: the 700 ms is almost all distance. Adding regions moves no traffic by itself. The SDK reads from the write region unless the app sets its preferred regions ([Q45](#perf-m01/h-q45-new-read-regions-leave-sydney-at-310-ms)). So the screen may well stay at 700 ms.
+Learn's typical round trip from West Europe to Southeast Asia is about 169 ms. So four reads one after another cost about 676 ms: the 700 ms is almost all distance. Adding regions moves no traffic by itself.
+
+The SDK reads from the write region unless the app sets its preferred regions ([Q45](#perf-m01/h-q45-new-read-regions-leave-sydney-at-310-ms)). So the screen may well stay at 700 ms.
 
 The bill changes at once. Provisioned throughput is reserved in every region, T × N ([Q52](#perf-m01/h-q52-writing-every-clip-to-seven-regions)). That is 200,000 × 3 = 600,000 RU/s today, and 200,000 × 7 = 1.4 million afterwards, about 2.3 times as much, plus storage in seven places.
 
@@ -4625,7 +4701,9 @@ Before card data is copied into Asia, have the data protection officer confirm w
 
 <details><summary>Answer</summary>
 
-The one logical partition (all items with the same key) that holds that creator's follower links. A logical partition, like a physical one, is limited to 10,000 RU/s. Provisioned throughput is split evenly across physical partitions, so the other 180 cannot lend even one RU. At about 10 RU a write, that is about 1,000 follows a second. Prove it with `NormalizedRUConsumption` split by `PartitionKeyRangeId`: one range is at 100% and the rest are idle. See [Q1](#perf-m01/h-q1-celebrity-go-live-melts-one-follower-partition).
+The one logical partition (all items with the same key) that holds that creator's follower links. A logical partition, like a physical one, is limited to 10,000 RU/s. Provisioned throughput is split evenly across physical partitions, so the other 180 cannot lend even one RU.
+
+At about 10 RU a write, that is about 1,000 follows a second. Prove it with `NormalizedRUConsumption` split by `PartitionKeyRangeId`: one range is at 100% and the rest are idle. See [Q1](#perf-m01/h-q1-celebrity-go-live-melts-one-follower-partition).
 
 </details>
 
@@ -4633,7 +4711,9 @@ The one logical partition (all items with the same key) that holds that creator'
 
 <details><summary>Answer</summary>
 
-The last page of the clustered index. Every insert goes to it, so threads queue for its latch (short lock), shown as `PAGELATCH_EX` waits. They are waiting, not working, which is why the CPU looks idle. At about 50 µs per latch hold (illustrative), the page takes about 20,000 inserts a second. The same column also breaks correctness: identity numbers are given out at insert but become visible at commit, so projectors skip events. See [Q31](#perf-m01/h-q31-global-sequence-column-caps-event-appends).
+The last page of the clustered index. Every insert goes to it, so threads queue for its latch (short lock), shown as `PAGELATCH_EX` waits. They are waiting, not working, which is why the CPU looks idle.
+
+At about 50 µs per latch hold (illustrative), the page takes about 20,000 inserts a second. The same column also breaks correctness: identity numbers are given out at insert but become visible at commit, so projectors skip events. See [Q31](#perf-m01/h-q31-global-sequence-column-caps-event-appends).
 
 </details>
 
@@ -4641,7 +4721,9 @@ The last page of the clustered index. Every insert goes to it, so threads queue 
 
 <details><summary>Answer</summary>
 
-Above the limit for instant scaling, Cosmos DB must split to 60 physical partitions, which usually takes 4 to 6 hours. Scaling down is instant, but partitions do not merge. So 60,000 RU/s over 60 partitions leaves 1,000 RU/s each. A busy seller that could use up to 10,000 RU/s is now throttled at a tenth of that load. The lowest value you can set also becomes 600,000 ÷ 100 = 6,000 RU/s. See [Q7](#perf-m01/h-q7-sale-morning-ru-scale-up-still-splitting-at-noon).
+Above the limit for instant scaling, Cosmos DB must split to 60 physical partitions, which usually takes 4 to 6 hours. Scaling down is instant, but partitions do not merge. So 60,000 RU/s over 60 partitions leaves 1,000 RU/s each.
+
+A busy seller that could use up to 10,000 RU/s is now throttled at a tenth of that load. The lowest value you can set also becomes 600,000 ÷ 100 = 6,000 RU/s. See [Q7](#perf-m01/h-q7-sale-morning-ru-scale-up-still-splitting-at-noon).
 
 </details>
 
@@ -4649,7 +4731,9 @@ Above the limit for instant scaling, Cosmos DB must split to 60 physical partiti
 
 <details><summary>Answer</summary>
 
-Throughput falls. Every write still goes through one leader, which now sends six copies instead of two. The majority rises from 2 of 3 to 4 of 7, so each commit waits for a slower node, the fourth-fastest. etcd's own advice limits clusters to seven members and warns that larger ones write more slowly. Take the work away from consensus instead: lease blocks of stock, or use a conditional decrease in a partitioned store. See [Q18](#perf-m01/h-q18-consensus-store-caps-flash-sale-reservations).
+Throughput falls. Every write still goes through one leader, which now sends six copies instead of two. The majority rises from 2 of 3 to 4 of 7, so each commit waits for a slower node, the fourth-fastest. etcd's own advice limits clusters to seven members and warns that larger ones write more slowly.
+
+Take the work away from consensus instead: lease blocks of stock, or use a conditional decrease in a partitioned store. See [Q18](#perf-m01/h-q18-consensus-store-caps-flash-sale-reservations).
 
 </details>
 
@@ -4657,7 +4741,9 @@ Throughput falls. Every write still goes through one leader, which now sends six
 
 <details><summary>Answer</summary>
 
-LOCAL_QUORUM for timelines: 2 of the 3 local copies, a millisecond or two away. QUORUM needs 5 of all 9, so every request waits for answers from far away. That is how p99 went from 9 ms to 160 ms. A second of old data between regions on a timeline is not noticed by the reader. Blocks are different: write them with EACH_QUORUM, the only level that guarantees a majority in every region. See [Q14](#perf-m01/h-q14-cross-region-quorum-reads-wreck-timeline-latency).
+LOCAL_QUORUM for timelines: 2 of the 3 local copies, a millisecond or two away. QUORUM needs 5 of all 9, so every request waits for answers from far away. That is how p99 went from 9 ms to 160 ms.
+
+A second of old data between regions on a timeline is not noticed by the reader. Blocks are different: write them with EACH_QUORUM, the only level that guarantees a majority in every region. See [Q14](#perf-m01/h-q14-cross-region-quorum-reads-wreck-timeline-latency).
 
 </details>
 
@@ -4665,7 +4751,11 @@ LOCAL_QUORUM for timelines: 2 of the 3 local copies, a millisecond or two away. 
 
 <details><summary>Answer</summary>
 
-Delay the notification. Put the post's WAL LSN (its position in the database log) in the event. Release each region's notifications once that region's replica (copy) has replayed past it. Checking four replicas every 100 ms costs 40 queries a second. Notifications arrive 1.5 to 3 seconds later, nobody notices, and load on the primary does not change. Sending reads to the primary adds more load with every follower. Keep a check when reading, with a short wait, as a safety net. See [Q11](#perf-m01/h-q11-notification-opens-a-post-the-replica-lacks).
+Delay the notification. Put the post's WAL LSN (its position in the database log) in the event. Release each region's notifications once that region's replica (copy) has replayed past it.
+
+Checking four replicas every 100 ms costs 40 queries a second. Notifications arrive 1.5 to 3 seconds later, nobody notices, and load on the primary does not change. Sending reads to the primary adds more load with every follower.
+
+Keep a check when reading, with a short wait, as a safety net. See [Q11](#perf-m01/h-q11-notification-opens-a-post-the-replica-lacks).
 
 </details>
 
@@ -4673,7 +4763,9 @@ Delay the notification. Put the post's WAL LSN (its position in the database log
 
 <details><summary>Answer</summary>
 
-A request is fast only if all 32 calls are fast, and 0.99^32 is about 0.725. So about 27.5% of requests, more than one in four, wait for at least one shard's slow 1%. So 10 ms is only about the feed's p72. With half as many shards (16), 0.99^16 is about 0.85. The tools are fewer calls, hedged requests with a limit, or partial results. See [Q4](#perf-m01/h-q4-scatter-gather-across-64-shards-inflates-feed-p99).
+A request is fast only if all 32 calls are fast, and 0.99^32 is about 0.725. So about 27.5% of requests, more than one in four, wait for at least one shard's slow 1%. So 10 ms is only about the feed's p72.
+
+With half as many shards (16), 0.99^16 is about 0.85. The tools are fewer calls, hedged requests with a limit, or partial results. See [Q4](#perf-m01/h-q4-scatter-gather-across-64-shards-inflates-feed-p99).
 
 </details>
 

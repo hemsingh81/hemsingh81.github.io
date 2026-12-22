@@ -56,7 +56,11 @@ This section shows the night when too many kinds of work land on one database.
 
 **Year 2, spring. 1.8 million users.**
 
-Since [Chapter 4](#sd-replication-sharding), PulseStream's data has been in Azure SQL. User and post data is split across shards. Read replicas (read-only copies) handle the browsing traffic. It works. Tanvi Reddy, PulseStream's database and data engineer, even took a weekend off. On Sunday evening, she is at her cousin's wedding reception with a plate of biryani. Then her phone shows a graph going straight up, faster than she has ever seen.
+Since [Chapter 4](#sd-replication-sharding), PulseStream's data has been in Azure SQL. User and post data is split across shards. Read replicas (read-only copies) handle the browsing traffic.
+
+It works. Tanvi Reddy, PulseStream's database and data engineer, even took a weekend off. On Sunday evening, she is at her cousin's wedding reception with a plate of biryani.
+
+Then her phone shows a graph going straight up, faster than she has ever seen.
 
 **Anushka Rathore** had just posted a 14-second preview video for her first Drop (a timed limited sale).
 
@@ -71,11 +75,17 @@ UPDATE Posts SET LikeCount = LikeCount + 1 WHERE PostId = @postId;
 
 The `INSERT` is fine. The `UPDATE` is not. Every like for this one post wants to lock **the same row**. Only one can have the lock at a time. So they wait in a queue, like cars at one toll booth.
 
-**19:02:15.** The problem spreads. The same database also has the `ClientEvents` table. The mobile app saves every view, scroll and tap there for analytics. At this hour that is about 40,000 inserts a second. The table has **six secondary indexes** that the growth team added "just in case". The transaction log is now the busiest part of the system. The time to write to the log disk goes from 1 ms to 25 ms.
+**19:02:15.** The problem spreads. The same database also has the `ClientEvents` table. The mobile app saves every view, scroll and tap there for analytics.
+
+At this hour that is about 40,000 inserts a second. The table has **six secondary indexes** that the growth team added "just in case". The transaction log is now the busiest part of the system.
+
+The time to write to the log disk goes from 1 ms to 25 ms.
 
 **19:03:30.** Checkout for the next Drop starts to time out. It runs on the same group of shards, to keep things "simple". Orders wait behind likes. Likes wait behind analytics events. Analytics events wait behind the log.
 
-**19:06.** Sid (Siddharth Nair, backend engineer #1) turns off the analytics writes with a feature flag (an on/off switch in the app). The log recovers. Checkout works again. But the like count on Anushka's post is wrong by about 40,000 for the rest of the evening. The app's retry logic had given up on thousands of updates.
+**19:06.** Sid (Siddharth Nair, backend engineer #1) turns off the analytics writes with a feature flag (an on/off switch in the app). The log recovers. Checkout works again.
+
+But the like count on Anushka's post is wrong by about 40,000 for the rest of the evening. The app's retry logic had given up on thousands of updates.
 
 The next morning, the review after the incident is short. Tanvi draws three boxes on the whiteboard.
 
@@ -386,7 +396,9 @@ The rule: **add a new database only when some work clearly suffers in the curren
 
 This question sounds simple: how does a database promise that a saved write survives a power cut?
 
-Writing the change straight into the data files is slow and dangerous. It is slow because the files are big and the changes are in random places. It is dangerous because a crash half way through a page leaves broken data. So almost every serious database uses a **write-ahead log (WAL)**. It is also called the transaction log or redo log.
+Writing the change straight into the data files is slow and dangerous. It is slow because the files are big and the changes are in random places. It is dangerous because a crash half way through a page leaves broken data.
+
+So almost every serious database uses a **write-ahead log (WAL)**. It is also called the transaction log or redo log.
 
 **In plain English:** before you change anything, write what you are going to change in a notebook. You only ever add to the end of it. If the power fails, the notebook tells you how to finish or undo the work.
 
@@ -596,7 +608,9 @@ Engineers compare storage engines with three numbers. "Amplification" means how 
 - **Read amplification**: disk reads for one request. A B-tree reads 3–4 pages (mostly from memory). An LSM-tree may check several SSTables. Bloom filters reduce this.
 - **Space amplification**: bytes on disk ÷ bytes of live data. B-tree pages are partly empty after splits. LSM-trees keep old versions and tombstones until compaction catches up.
 
-**A worked example (illustrative):** one like updates a 100-byte counter row. A B-tree writes a log record (about 150 bytes). At the next checkpoint, it writes the whole 8 KB page. That is about 80 times the data that changed. But if 50 updates hit the same page before the checkpoint, they share one page write. So amplification depends on your work. It is not a fixed number for each engine.
+**A worked example (illustrative):** one like updates a 100-byte counter row. A B-tree writes a log record (about 150 bytes). At the next checkpoint, it writes the whole 8 KB page.
+
+That is about 80 times the data that changed. But if 50 updates hit the same page before the checkpoint, they share one page write. So amplification depends on your work. It is not a fixed number for each engine.
 
 | | B-tree | LSM-tree, size-tiered | LSM-tree, levelled |
 |---|---|---|---|
@@ -646,7 +660,9 @@ ON dbo.Comments (PostId, CreatedAt DESC)
 INCLUDE (AuthorId, Body);
 ```
 
-**Composite indexes and column order:** an index on `(PostId, CreatedAt)` is sorted by `PostId` first, then by `CreatedAt` inside each post. It is perfect for "comments on post X, newest first". It is useless for "all comments created today" (that needs `CreatedAt` first). This is the **leftmost-prefix rule**. An index helps queries that filter on its first column, or its first two, and so on. It does not help a filter on a later column alone.
+**Composite indexes and column order:** an index on `(PostId, CreatedAt)` is sorted by `PostId` first, then by `CreatedAt` inside each post. It is perfect for "comments on post X, newest first". It is useless for "all comments created today" (that needs `CreatedAt` first).
+
+This is the **leftmost-prefix rule**. An index helps queries that filter on its first column, or its first two, and so on. It does not help a filter on a later column alone.
 
 Simple rule for column order: **first the equals filters, then the range filters, then the sort columns.**
 
@@ -880,7 +896,9 @@ A long report reads a table while thousands of likes are changing it. How can ne
 
 **The everyday analogy:** a museum gives each visitor a printed map with the date of the morning they arrived. The museum can move things all day. Each visitor's map stays the same and makes sense. The limit of the example: the museum must keep every old item in place until the last visitor with an old map leaves. In a database, this is the version store, and it can grow.
 
-The database does not overwrite a row and make readers wait. It keeps **versions**. The old version stays readable for transactions that started earlier, while the new version is being written. Readers see a consistent **snapshot** (the data as it was at one moment). Writers do not block readers, and readers do not block writers. (Writers still block other writers on the same row. This is exactly what hurt PulseStream's like counter.)
+The database does not overwrite a row and make readers wait. It keeps **versions**. The old version stays readable for transactions that started earlier, while the new version is being written.
+
+Readers see a consistent **snapshot** (the data as it was at one moment). Writers do not block readers, and readers do not block writers. (Writers still block other writers on the same row. This is exactly what hurt PulseStream's like counter.)
 
 PostgreSQL keeps old row versions in the table and removes them later with `VACUUM`. Azure SQL keeps them in a version store when **read committed snapshot isolation (RCSI)** or **snapshot isolation** is on. RCSI is on by default in Azure SQL Database.
 
@@ -1143,7 +1161,9 @@ public sealed class LikeCounter(IConnectionMultiplexer redis, Container posts)
 
 Cosmos DB's **partial document update** (change part of a document) has a safe `Increment` operation. The server does it, so your code has no "read, change, write" race. It is the simplest option.
 
-Its limit comes from how the data is stored. All increments to one document go to one **logical partition**, which has a maximum speed (check the current limits per partition). For a normal post, that is plenty. For Anushka's post at 5,000 likes a second, add sharding. Spread the count over several documents (`post42#0` … `post42#9`) and add them up on read.
+Its limit comes from how the data is stored. All increments to one document go to one **logical partition**, which has a maximum speed (check the current limits per partition). For a normal post, that is plenty.
+
+For Anushka's post at 5,000 likes a second, add sharding. Spread the count over several documents (`post42#0` … `post42#9`) and add them up on read.
 
 | Option | Write speed on one hot post | Read cost | Accuracy | Moving parts |
 |---|---|---|---|---|

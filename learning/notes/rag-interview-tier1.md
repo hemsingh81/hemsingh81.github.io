@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the RAG and LLM Applications interview bank: **Q1–Q16**. (RAG means retrieval-augmented generation: search your documents first, then let an LLM, a large language model, answer.) Tier 1 asks one question under every topic. **Do you know what the model and the retriever (search part) really do, well enough to say how they will fail?**
+This is part 1 of the RAG and LLM Applications interview bank: **Q1–Q16**. (RAG means retrieval-augmented generation: search your documents first, then let an LLM, a large language model, answer.) Tier 1 asks one question under every topic.
+
+**Do you know what the model and the retriever (search part) really do, well enough to say how they will fail?**
 
 These are not quiz questions. Each one matches a problem that Nilesh's weekend test version hit in DocuMind's first month:
 
@@ -109,7 +111,13 @@ Keep the [cheat sheet](#rag-cheatsheet) open next to this page. Read [the DocuMi
 
 > **The idea:** A model reads small pieces of text, not words or letters. Those pieces decide your cost and your limits.
 
-**Short answer:** A token is the unit a language model reads and writes. It is usually a common word, part of a rare word, part of a number or a punctuation mark. **Byte-pair encoding (BPE)** builds the vocabulary (list of tokens). It starts from bytes. Then it joins the most common neighbouring pair into a new symbol, again and again, until the list is the target size. Common text becomes one token. Rare text, codes and non-English text split into many. You care because **tokens are the unit of cost, speed, size limits and caching**. Also, the model never sees single letters. So it finds it hard to spell, count letters or copy unusual codes exactly.
+**Short answer:** A token is the unit a language model reads and writes. It is usually a common word, part of a rare word, part of a number or a punctuation mark. **Byte-pair encoding (BPE)** builds the vocabulary (list of tokens).
+
+It starts from bytes. Then it joins the most common neighbouring pair into a new symbol, again and again, until the list is the target size. Common text becomes one token.
+
+Rare text, codes and non-English text split into many. You care because **tokens are the unit of cost, speed, size limits and caching**. Also, the model never sees single letters.
+
+So it finds it hard to spell, count letters or copy unusual codes exactly.
 
 **Full answer:**
 
@@ -127,7 +135,9 @@ flowchart LR
   E -->|"Yes"| F["Fixed merge list<br/>used for every request"]
 ```
 
-When the model is used, the tokenizer (the splitting tool) applies the same merge list to your text. A common rule for English is **about four characters, or three-quarters of a word, per token**. Use it only for planning. It is not a measurement, because the ratio depends on the tokenizer and the language. Check the exact tokenizer for your model family in the current docs. Count with a tokenizer library, not by dividing characters.
+When the model is used, the tokenizer (the splitting tool) applies the same merge list to your text. A common rule for English is **about four characters, or three-quarters of a word, per token**. Use it only for planning.
+
+It is not a measurement, because the ratio depends on the tokenizer and the language. Check the exact tokenizer for your model family in the current docs. Count with a tokenizer library, not by dividing characters.
 
 **What DocuMind saw in week 1:**
 
@@ -179,11 +189,17 @@ Do not translate everything to English first, unless your tests show it helps. T
 
 **Interviewer follow-up:** *A user pastes `ERR-9042B` and the bot answers about `ERR-9042`. Is that a tokenizer problem?*
 
-**Answer:** Partly. The model sees `ERR-9042B` as pieces. These pieces plus "B" look very like the more common `ERR-9042`, which it saw in training or in the found text. But the bigger cause is usually search. Vector search ranks `ERR-9042` documents as almost the same in meaning. Fix search first with hybrid search (keywords plus meaning), so BM25 matches the exact text ([Q17](#rag-interview-tier2)). Then make the answer copy codes **from the found chunk**. Check in code that every code in the answer appears in a quoted source.
+**Answer:** Partly. The model sees `ERR-9042B` as pieces. These pieces plus "B" look very like the more common `ERR-9042`, which it saw in training or in the found text.
+
+But the bigger cause is usually search. Vector search ranks `ERR-9042` documents as almost the same in meaning. Fix search first with hybrid search (keywords plus meaning), so BM25 matches the exact text ([Q17](#rag-interview-tier2)).
+
+Then make the answer copy codes **from the found chunk**. Check in code that every code in the answer appears in a quoted source.
 
 **Interviewer follow-up:** *Why does the tokenizer matter for prompt caching?*
 
-**Answer:** The cache matches identical token starts, not the same meaning. Do not put a time, a user name or this request's search results before the fixed system prompt and tool definitions. If you do, every request starts differently and the cache misses. Put fixed content first and changing content last. Watch `cached_tokens` in the usage block to prove it works.
+**Answer:** The cache matches identical token starts, not the same meaning. Do not put a time, a user name or this request's search results before the fixed system prompt and tool definitions. If you do, every request starts differently and the cache misses.
+
+Put fixed content first and changing content last. Watch `cached_tokens` in the usage block to prove it works.
 
 ---
 
@@ -191,11 +207,17 @@ Do not translate everything to English first, unless your tests show it helps. T
 
 > **The idea:** The model guesses likely text and does not run sums. So let the model read the numbers and let code calculate.
 
-**Short answer:** An LLM guesses the next token from patterns. It doesn't run a maths method. Numbers split into uneven token pieces. Carrying digits needs exact step-by-step memory, which the model doesn't keep reliably. Counting items in a long list means tracking the position over many tokens. Reasoning models do much better, but they are still not a calculator, and they are slower and cost more. **The fix is to never let the model do the maths.** Take out the numbers as structured data (fields), calculate in code, and let the model explain the result.
+**Short answer:** An LLM guesses the next token from patterns. It doesn't run a maths method. Numbers split into uneven token pieces.
+
+Carrying digits needs exact step-by-step memory, which the model doesn't keep reliably. Counting items in a long list means tracking the position over many tokens. Reasoning models do much better, but they are still not a calculator, and they are slower and cost more.
+
+**The fix is to never let the model do the maths.** Take out the numbers as structured data (fields), calculate in code, and let the model explain the result.
 
 **Full answer:**
 
-**DocuMind's week-1 crisis:** in the demo, the possible customer's finance lead asked "How many line items are on invoice 4471, and what's the total?". The bot said 21 line items and £48,317.50. The invoice has 23 line items and a total of £48,371.50. Two rows were lost and two digits were swapped. The PDF had the correct total printed at the bottom, but the model added the lines itself.
+**DocuMind's week-1 crisis:** in the demo, the possible customer's finance lead asked "How many line items are on invoice 4471, and what's the total?". The bot said 21 line items and £48,317.50. The invoice has 23 line items and a total of £48,371.50.
+
+Two rows were lost and two digits were swapped. The PDF had the correct total printed at the bottom, but the model added the lines itself.
 
 Why it happened:
 
@@ -261,7 +283,11 @@ Mark contracts where extraction confidence is low. Also mark those where the cap
 
 **Interviewer follow-up:** *The extraction model sometimes returns "1.247,50" for a German invoice. What breaks?*
 
-**Answer:** Locale (country format). German uses a comma for decimals. So simple code reads 1.247 or fails. Ask the schema for one clear format: a string of digits with a dot for decimals, and a separate currency field. Write that rule in the field description. In code, convert it, using the document's language as a backup. The sum check against the printed total then catches anything that was missed.
+**Answer:** Locale (country format). German uses a comma for decimals. So simple code reads 1.247 or fails.
+
+Ask the schema for one clear format: a string of digits with a dot for decimals, and a separate currency field. Write that rule in the field description. In code, convert it, using the document's language as a backup.
+
+The sum check against the printed total then catches anything that was missed.
 
 ---
 
@@ -269,7 +295,13 @@ Mark contracts where extraction confidence is low. Also mark those where the cap
 
 > **The idea:** The window is one shared space for everything in a request. The cache saves the model from working out the same text again.
 
-**Short answer:** The **context window** is the most tokens the model can look at in one request. The system prompt, chat history, found chunks, tool definitions, the output and, on reasoning models, reasoning tokens all share it. Current top models such as GPT-6.x and GPT-5.6 list about **1.05 million tokens** in total, with separate input and output limits. The **KV cache** stores working values (attention keys and values) for every token already read. So the model doesn't calculate them again for each new output token. Its memory grows with length, so long prompts are slow and costly. Going over the window makes the request fail. Worse, your own code or framework may **cut the text without telling you**.
+**Short answer:** The **context window** is the most tokens the model can look at in one request. The system prompt, chat history, found chunks, tool definitions, the output and, on reasoning models, reasoning tokens all share it.
+
+Current top models such as GPT-6.x and GPT-5.6 list about **1.05 million tokens** in total, with separate input and output limits. The **KV cache** stores working values (attention keys and values) for every token already read.
+
+So the model doesn't calculate them again for each new output token. Its memory grows with length, so long prompts are slow and costly. Going over the window makes the request fail.
+
+Worse, your own code or framework may **cut the text without telling you**.
 
 **Full answer:**
 
@@ -311,9 +343,13 @@ So long inputs make the **first word** slow, and long outputs make the **total t
 | Reserved for output | 1,500 |
 | **Total** | **10,000** |
 
-That is 1% of a 1.05M window. A big window is the **most** you can use, not a **goal**. Filling it costs money on every call and delays the first word. It also makes the model more likely to miss facts in the middle. This is the "lost in the middle" effect (Liu et al., arXiv 2307.03172), which Tier 3 explains fully.
+That is 1% of a 1.05M window. A big window is the **most** you can use, not a **goal**. Filling it costs money on every call and delays the first word.
 
-**DocuMind's silent cut:** Nilesh's test version shortened the prompt to fit a token budget, from the **end**. It was asked to summarise the ending section of a master services agreement (main service contract). It cut the 40-chunk prompt in the middle of a clause, because that section was near the end. There was no error and no warning. The summary left out clause 14.4 (ending the contract if a company goes bankrupt) completely, and still looked complete.
+It also makes the model more likely to miss facts in the middle. This is the "lost in the middle" effect (Liu et al., arXiv 2307.03172), which Tier 3 explains fully.
+
+**DocuMind's silent cut:** Nilesh's test version shortened the prompt to fit a token budget, from the **end**. It was asked to summarise the ending section of a master services agreement (main service contract). It cut the 40-chunk prompt in the middle of a clause, because that section was near the end.
+
+There was no error and no warning. The summary left out clause 14.4 (ending the contract if a company goes bankrupt) completely, and still looked complete.
 
 ```mermaid
 flowchart LR
@@ -348,7 +384,9 @@ flowchart LR
 
 **Interviewer follow-up:** *Can the KV cache leak one user's data to another?*
 
-**Answer:** Inside one request, the KV cache belongs only to that request. Between requests, prompt caching reuses work on the same start, but Azure OpenAI caches are not shared between subscriptions. In an app with many tenants (customer companies), the real risk is in **your** caches. An example is a semantic answer cache (old answers matched by meaning) without a tenant key ([Q37](#rag-interview-tier2)). The model server's KV cache is not the risk.
+**Answer:** Inside one request, the KV cache belongs only to that request. Between requests, prompt caching reuses work on the same start, but Azure OpenAI caches are not shared between subscriptions. In an app with many tenants (customer companies), the real risk is in **your** caches.
+
+An example is a semantic answer cache (old answers matched by meaning) without a tenant key ([Q37](#rag-interview-tier2)). The model server's KV cache is not the risk.
 
 ---
 
@@ -356,7 +394,11 @@ flowchart LR
 
 > **The idea:** Both settings control how freely the next word piece is picked. For facts from sources, keep the choice narrow.
 
-**Short answer:** At each step, the model gives a probability to every token it knows. **Temperature** changes these probabilities before one is picked. Low values favour the top token. High values make unlikely tokens come up more often. **Top-p** (nucleus sampling) keeps only the smallest group of top tokens whose probabilities add up to p, then picks from that group. For factual work based on sources, such as contract Q&A, use a **low temperature** (about 0 to 0.3). Change one of the two settings, not both. Neither makes output fully the same every time (deterministic), and **many reasoning models don't accept them at all**.
+**Short answer:** At each step, the model gives a probability to every token it knows. **Temperature** changes these probabilities before one is picked. Low values favour the top token.
+
+High values make unlikely tokens come up more often. **Top-p** (nucleus sampling) keeps only the smallest group of top tokens whose probabilities add up to p, then picks from that group. For factual work based on sources, such as contract Q&A, use a **low temperature** (about 0 to 0.3).
+
+Change one of the two settings, not both. Neither makes output fully the same every time (deterministic), and **many reasoning models don't accept them at all**.
 
 **Full answer:**
 
@@ -381,7 +423,9 @@ A tiny example. Suppose the next token after "The notice period is" has these pr
 
 At temperature 1.0, about one answer in three says "60" or "90". That is DocuMind's week-1 problem. In the demo, the same notice-period question got "not specified", then "30 days", then "90 days" on three tries.
 
-**Temperature was not the only fix.** The right answer, 90 days, was in the prompt. But it was chunk 19 of 40, among other clauses about notice periods. The model was unsure because the proof was buried in the middle of a long, messy context. A lower temperature alone would make it pick the most likely token **every time**: "30" every time, always the same and always wrong. The real fix was fewer, better-ranked chunks (top 5 after reranking, a second sort, with the best at the start and end). We also set a low temperature.
+**Temperature was not the only fix.** The right answer, 90 days, was in the prompt. But it was chunk 19 of 40, among other clauses about notice periods. The model was unsure because the proof was buried in the middle of a long, messy context.
+
+A lower temperature alone would make it pick the most likely token **every time**: "30" every time, always the same and always wrong. The real fix was fewer, better-ranked chunks (top 5 after reranking, a second sort, with the best at the start and end). We also set a low temperature.
 
 **DocuMind's settings, by task:**
 
@@ -408,11 +452,15 @@ At temperature 1.0, about one answer in three says "60" or "90". That is DocuMin
 
 **Interviewer follow-up:** *Satish's support agents want the bot to sound less like a robot. Can you raise the temperature safely?*
 
-**Answer:** Raise it only in the writing step, not when choosing facts. Split the pipeline. First, a grounded step at low temperature picks facts and sources into a structured object. Then a writing step at medium temperature writes the reply from that object. The facts can't change, because the second step only rewords the fields it got. A check confirms that every source ID is among the found ones.
+**Answer:** Raise it only in the writing step, not when choosing facts. Split the pipeline. First, a grounded step at low temperature picks facts and sources into a structured object.
+
+Then a writing step at medium temperature writes the reply from that object. The facts can't change, because the second step only rewords the fields it got. A check confirms that every source ID is among the found ones.
 
 **Interviewer follow-up:** *You set temperature 0 and still see two different answers to the same question on the same day. Why?*
 
-**Answer:** There are several possible causes. The found chunks were different (an index update, equal scores, or approximate search returning slightly different results). The model version behind the deployment changed. Or the server is not exactly repeatable. Log the found chunk IDs and the model version with every answer. Then you can tell a search change from a model change.
+**Answer:** There are several possible causes. The found chunks were different (an index update, equal scores, or approximate search returning slightly different results). The model version behind the deployment changed.
+
+Or the server is not exactly repeatable. Log the found chunk IDs and the model version with every answer. Then you can tell a search change from a model change.
 
 ---
 ## Embeddings and similarity
@@ -421,7 +469,11 @@ At temperature 1.0, about one answer in three says "60" or "90". That is DocuMin
 
 > **The idea:** An embedding places text by its meaning, so similar ideas sit close together. It is weak where one exact character or a "not" matters.
 
-**Short answer:** An embedding is a fixed-length list of numbers. It places a text (or an image) as a point in a space with many dimensions. The model is trained so that texts with similar **meaning** land close together. DocuMind uses `text-embedding-3-large`, which gives 3,072 dimensions (numbers). DocuMind shortens them to **1,024 dimensions** with Matryoshka (MRL) truncation. Embeddings are good with different wording and topics. They are weak with **exact strings, "not", numbers and rare codes**. And you can't compare a query and a document embedded by **different models**.
+**Short answer:** An embedding is a fixed-length list of numbers. It places a text (or an image) as a point in a space with many dimensions. The model is trained so that texts with similar **meaning** land close together.
+
+DocuMind uses `text-embedding-3-large`, which gives 3,072 dimensions (numbers). DocuMind shortens them to **1,024 dimensions** with Matryoshka (MRL) truncation. Embeddings are good with different wording and topics.
+
+They are weak with **exact strings, "not", numbers and rare codes**. And you can't compare a query and a document embedded by **different models**.
 
 **Full answer:**
 
@@ -444,7 +496,11 @@ flowchart LR
 
 **What the numbers mean.** No single dimension means "legal" or "German". Meaning is spread over all of them. You can't read a vector. You can only compare it with other vectors from the **same model**.
 
-**Matryoshka truncation, in short.** MRL (Kusupati et al., arXiv 2205.13147) trains the model so the first numbers carry the most information, like dolls inside dolls. You can keep the first 1,024 of 3,072 numbers. You lose a little quality and need a third of the storage. On Azure OpenAI, pass the `dimensions` setting on the -3 models. `ada-002` doesn't support it. DocuMind tested recall@10 on its golden set at 3,072, 1,536, 1,024 and 512 dimensions. At 1,024, quality fell only a little, and the memory saving at 40 million chunks was large.
+**Matryoshka truncation, in short.** MRL (Kusupati et al., arXiv 2205.13147) trains the model so the first numbers carry the most information, like dolls inside dolls. You can keep the first 1,024 of 3,072 numbers. You lose a little quality and need a third of the storage.
+
+On Azure OpenAI, pass the `dimensions` setting on the -3 models. `ada-002` doesn't support it. DocuMind tested recall@10 on its golden set at 3,072, 1,536, 1,024 and 512 dimensions.
+
+At 1,024, quality fell only a little, and the memory saving at 40 million chunks was large.
 
 **What embeddings capture and miss:**
 
@@ -480,15 +536,23 @@ The right-hand column is why DocuMind moved to **hybrid search** in month 6 ([Q1
 
 **Interviewer follow-up:** *Jayashree asks why you didn't keep all 3,072 dimensions "for quality". What do you show her?*
 
-**Answer:** I show her measurements, not an opinion. These are recall@10 and MRR (how high the first right result ranks) on the golden set at each dimension count. Next to them I show the vector index memory at 40 million chunks. With float32 numbers, each dimension costs 4 bytes. So 3,072 dimensions is about 12 KB per chunk before index extras, against about 4 KB at 1,024. If the recall difference is too small to matter, the saving pays for a reranker. That improves quality far more than the extra dimensions would.
+**Answer:** I show her measurements, not an opinion. These are recall@10 and MRR (how high the first right result ranks) on the golden set at each dimension count. Next to them I show the vector index memory at 40 million chunks.
+
+With float32 numbers, each dimension costs 4 bytes. So 3,072 dimensions is about 12 KB per chunk before index extras, against about 4 KB at 1,024. If the recall difference is too small to matter, the saving pays for a reranker.
+
+That improves quality far more than the extra dimensions would.
 
 **Interviewer follow-up:** *A Polish user asks a question about an English policy. Does vector search work?*
 
-**Answer:** With a multilingual embedding model, often yes, because the model puts similar meanings in different languages close together. But check it. Write golden-set questions in each of DocuMind's 6 languages against documents in other languages. Measure recall for each language pair. BM25 doesn't help across languages. So these questions depend only on vectors and on the reranker's language support.
+**Answer:** With a multilingual embedding model, often yes, because the model puts similar meanings in different languages close together. But check it. Write golden-set questions in each of DocuMind's 6 languages against documents in other languages.
+
+Measure recall for each language pair. BM25 doesn't help across languages. So these questions depend only on vectors and on the reranker's language support.
 
 **Interviewer follow-up:** *You cut 3,072-dimension vectors to 1,024 in your own code, not with the `dimensions` parameter. What can go wrong?*
 
-**Answer:** The cut vectors no longer have length 1 (unit length). So cosine and dot product rank results differently, and a dot-product index gives worse results with no warning. Normalise again after cutting (scale back to length 1). Or let the API or the index's `truncationDimension` do it. Also cut the query vector in exactly the same way.
+**Answer:** The cut vectors no longer have length 1 (unit length). So cosine and dot product rank results differently, and a dot-product index gives worse results with no warning. Normalise again after cutting (scale back to length 1).
+
+Or let the API or the index's `truncationDimension` do it. Also cut the query vector in exactly the same way.
 
 ---
 
@@ -496,7 +560,11 @@ The right-hand column is why DocuMind moved to **hybrid search** in month 6 ([Q1
 
 > **The idea:** These are three ways to measure how close two vectors are. When all vectors have the same length, they rank results the same way.
 
-**Short answer:** **Cosine similarity** measures the angle between two vectors and ignores their length. **Dot product** multiplies matching numbers and adds the results, so it rewards both direction and length. **Euclidean distance** measures straight-line distance. For **unit-length (normalised) vectors**, all three give the **same ranking**. Dot product equals cosine, and Euclidean distance follows directly from it. The choice matters when vectors are **not** normalised. It also matters when you compare scores from systems that use different scales. For Azure OpenAI embeddings, use `cosine`.
+**Short answer:** **Cosine similarity** measures the angle between two vectors and ignores their length. **Dot product** multiplies matching numbers and adds the results, so it rewards both direction and length. **Euclidean distance** measures straight-line distance.
+
+For **unit-length (normalised) vectors**, all three give the **same ranking**. Dot product equals cosine, and Euclidean distance follows directly from it. The choice matters when vectors are **not** normalised.
+
+It also matters when you compare scores from systems that use different scales. For Azure OpenAI embeddings, use `cosine`.
 
 **Full answer:**
 
@@ -523,11 +591,15 @@ flowchart TB
 - Cosine(q, A) = 0.8 and Cosine(q, B) = 0.8. A tie, because they point the same way.
 - Dot(q, A) = 0.8 but Dot(q, B) = 1.6. B wins only because it is longer.
 
-That was one of DocuMind's month-5 bugs. An AI Search test wanted to avoid the cost of embedding again. It cut existing 3,072-dimension vectors to the first 1,024 numbers, **without normalising again**. It set the metric to `dotProduct` "because OpenAI vectors are normalised". The cut vectors no longer had length 1. So chunks whose first 1,024 numbers held more of the old length ranked higher, whatever their meaning.
+That was one of DocuMind's month-5 bugs. An AI Search test wanted to avoid the cost of embedding again. It cut existing 3,072-dimension vectors to the first 1,024 numbers, **without normalising again**.
+
+It set the metric to `dotProduct` "because OpenAI vectors are normalised". The cut vectors no longer had length 1. So chunks whose first 1,024 numbers held more of the old length ranked higher, whatever their meaning.
 
 In the same week, a pgvector test sorted the `<#>` operator `DESC` (largest first) and returned the least useful articles first. Month 5 had another vector bug too. German chunks were embedded again in place with `embed-v-4-0`, while queries still used `text-embedding-3-large`. That is a mixed-vector-space problem: [Tier 2 Q28](#rag-interview-tier2).
 
-**Scores are not the metric.** In Azure AI Search, a cosine field reports `@search.score` = 1 / (1 + cosine_distance). It runs from about 0.333 to 1.00. It is not the raw cosine value. So a limit copied from a blog about raw cosine will be wrong. Hybrid queries and the semantic ranker (Azure's reranker) report other scores again ([Q18](#rag-interview-tier2)).
+**Scores are not the metric.** In Azure AI Search, a cosine field reports `@search.score` = 1 / (1 + cosine_distance). It runs from about 0.333 to 1.00. It is not the raw cosine value.
+
+So a limit copied from a blog about raw cosine will be wrong. Hybrid queries and the semantic ranker (Azure's reranker) report other scores again ([Q18](#rag-interview-tier2)).
 
 > 🔗 **Deep dive:** [Similarity: three ways to say "close"](#azure-embeddings/h-4-similarity-three-ways-to-say-close) has the beginner's worked example. [Normalisation](#azure-embeddings/h-normalisation) explains unit length.
 
@@ -552,11 +624,17 @@ In the same week, a pgvector test sorted the `<#>` operator `DESC` (largest firs
 
 **Interviewer follow-up:** *Gitanjali wants to drop all results with a vector score below 0.8. Good idea?*
 
-**Answer:** Not as a fixed rule. Scores depend on the metric, how the store converts scores, the model and even the query. Short queries often score differently from long ones. Set limits using the golden set: plot score against usefulness for each query type. Prefer a limit on the **reranker score**, which is designed to be comparable between queries. Even then, Microsoft warns that semantic ranker scores can change with model updates. So don't set very exact limits, and check them again after updates.
+**Answer:** Not as a fixed rule. Scores depend on the metric, how the store converts scores, the model and even the query. Short queries often score differently from long ones.
+
+Set limits using the golden set: plot score against usefulness for each query type. Prefer a limit on the **reranker score**, which is designed to be comparable between queries. Even then, Microsoft warns that semantic ranker scores can change with model updates.
+
+So don't set very exact limits, and check them again after updates.
 
 **Interviewer follow-up:** *How would you find vectors that aren't normalised in a 40-million-chunk index?*
 
-**Answer:** Take sample vectors from each ingestion batch and calculate their lengths. Anything not very close to 1.0 is a fault. Add this check to the ingestion pipeline as a gate (a batch can't pass if it fails). Store the embedding model and dimension count on each chunk, and alert if a batch fails. A test query with a known top result, run after every batch, also catches the problem.
+**Answer:** Take sample vectors from each ingestion batch and calculate their lengths. Anything not very close to 1.0 is a fault. Add this check to the ingestion pipeline as a gate (a batch can't pass if it fails).
+
+Store the embedding model and dimension count on each chunk, and alert if a batch fails. A test query with a known top result, run after every batch, also catches the problem.
 
 ---
 
@@ -639,7 +717,9 @@ Long context is right for "compare these two contracts fully", not for "search 3
 
 **Interviewer follow-up:** *When would you really fine-tune at DocuMind?*
 
-**Answer:** For a small, stable behaviour with many examples, that prompting can't do cheaply. For example, a fixed set of clause labels or a company summary format. And only after tests show that prompting with a few examples is not enough. Even then, the facts still come from retrieval. Fine-tuning is a long-term cost: every time the base model retires, you train and test again.
+**Answer:** For a small, stable behaviour with many examples, that prompting can't do cheaply. For example, a fixed set of clause labels or a company summary format. And only after tests show that prompting with a few examples is not enough.
+
+Even then, the facts still come from retrieval. Fine-tuning is a long-term cost: every time the base model retires, you train and test again.
 
 ---
 
@@ -647,11 +727,19 @@ Long context is right for "compare these two contracts fully", not for "search 3
 
 > **The idea:** A chunk should be about one thing, yet make sense on its own. Start with a sensible size, then test it on real questions.
 
-**Short answer:** A chunk must be **small enough to be specific**, so its embedding means one thing and it doesn't waste context. It must be **large enough to stand alone**, so it holds the facts and conditions needed to answer. A good start is a few hundred tokens per chunk, with **about 10–20% overlap** (shared text between neighbours). Split on **structure** (headings, clauses, paragraphs), not at a fixed number of characters. Then **measure** recall@k on a golden set at two or three sizes. The right size depends on the documents and the questions.
+**Short answer:** A chunk must be **small enough to be specific**, so its embedding means one thing and it doesn't waste context. It must be **large enough to stand alone**, so it holds the facts and conditions needed to answer.
+
+A good start is a few hundred tokens per chunk, with **about 10–20% overlap** (shared text between neighbours). Split on **structure** (headings, clauses, paragraphs), not at a fixed number of characters. Then **measure** recall@k on a golden set at two or three sizes.
+
+The right size depends on the documents and the questions.
 
 **Full answer:**
 
-**DocuMind's month-4 crisis:** Nilesh's test version cut every PDF into 1,000-character chunks with no overlap. Halden Freight had an MSA with its supplier, Brightwater Systems. Clause 12.1 limits liability and starts "Except as provided in clause 12.3". Clause 12.3 says the limit doesn't apply to data-protection breaches. The cut put 12.1 and 12.2 in one chunk and 12.3 in the next. Search returned 12.1 and never 12.3. So the bot told Halden Freight's general counsel (top lawyer) that a data leak was capped. Mrunal found it in her weekly check of sample answers.
+**DocuMind's month-4 crisis:** Nilesh's test version cut every PDF into 1,000-character chunks with no overlap. Halden Freight had an MSA with its supplier, Brightwater Systems. Clause 12.1 limits liability and starts "Except as provided in clause 12.3".
+
+Clause 12.3 says the limit doesn't apply to data-protection breaches. The cut put 12.1 and 12.2 in one chunk and 12.3 in the next. Search returned 12.1 and never 12.3.
+
+So the bot told Halden Freight's general counsel (top lawyer) that a data leak was capped. Mrunal found it in her weekly check of sample answers.
 
 ```mermaid
 flowchart TB
@@ -674,7 +762,9 @@ flowchart TB
 | Finds keywords well, meaning badly | The right fact is hidden in other text. Reranker input gets cut. |
 | More vectors to store | Higher cost per answer |
 
-**Overlap** repeats the end of one chunk at the start of the next. Then a sentence crossing the edge appears whole in at least one chunk. It's a cheap patch for fixed-size splitting. It does **not** fix a clause whose exception is three paragraphs away. That needs splitting by structure. Or use parent-child retrieval (find a small piece, give the model its larger section, [Q23](#rag-interview-tier2)) or contextual headers (a title line on each chunk, [Q24](#rag-interview-tier2)).
+**Overlap** repeats the end of one chunk at the start of the next. Then a sentence crossing the edge appears whole in at least one chunk. It's a cheap patch for fixed-size splitting.
+
+It does **not** fix a clause whose exception is three paragraphs away. That needs splitting by structure. Or use parent-child retrieval (find a small piece, give the model its larger section, [Q23](#rag-interview-tier2)) or contextual headers (a title line on each chunk, [Q24](#rag-interview-tier2)).
 
 **How DocuMind chose, in four steps:**
 
@@ -698,7 +788,9 @@ flowchart TB
 
 **Interviewer follow-up:** *Overlap is 20%. What does that cost at DocuMind's size?*
 
-**Answer:** About 20% more chunks. So about 20% more embedding calls at ingestion and 20% more vectors in the index. At 40 million chunks, that's about 8 million extra vectors in memory. It also gives almost-identical results, so the top 5 can hold two chunks with mostly the same text. After search, remove overlapping neighbours, or join them into one piece before sending them to the model.
+**Answer:** About 20% more chunks. So about 20% more embedding calls at ingestion and 20% more vectors in the index. At 40 million chunks, that's about 8 million extra vectors in memory.
+
+It also gives almost-identical results, so the top 5 can hold two chunks with mostly the same text. After search, remove overlapping neighbours, or join them into one piece before sending them to the model.
 
 **Interviewer follow-up:** *A support article is 150 tokens long. Do you still chunk it?*
 
@@ -725,7 +817,11 @@ Metadata lets you **filter** (tenant, ACL, current version, language) and **cite
 
 **Full answer:**
 
-**DocuMind's month-4 failure:** a customer asked how quickly a security incident must be reported. The index held version 4.2 of their Information Security Policy (72 hours). It also held version 5.0, in force from 1 June (24 hours). The two share 95% of their words, so they scored almost the same. Search returned two chunks from 4.2 and one from 5.0. The bot answered "within 72 hours". There was no `effective_from` field, so search couldn't prefer the current version.
+**DocuMind's month-4 failure:** a customer asked how quickly a security incident must be reported. The index held version 4.2 of their Information Security Policy (72 hours). It also held version 5.0, in force from 1 June (24 hours).
+
+The two share 95% of their words, so they scored almost the same. Search returned two chunks from 4.2 and one from 5.0. The bot answered "within 72 hours".
+
+There was no `effective_from` field, so search couldn't prefer the current version.
 
 ```mermaid
 erDiagram
@@ -784,11 +880,15 @@ erDiagram
 
 **Interviewer follow-up:** *A contract amendment (later change) changes clause 7 but nothing else. How do you handle versions?*
 
-**Answer:** Keep both documents. Link the amendment to its parent contract. Give each clause chunk a date range for when it is in force. When the amendment replaces clause 7, set `effective_to` on the old clause 7 chunk to the amendment date. Queries keep only clauses in force on the question's date (today, by default). So the answer uses the original's other clauses with the new clause 7, and quotes both documents.
+**Answer:** Keep both documents. Link the amendment to its parent contract. Give each clause chunk a date range for when it is in force.
+
+When the amendment replaces clause 7, set `effective_to` on the old clause 7 chunk to the amendment date. Queries keep only clauses in force on the question's date (today, by default). So the answer uses the original's other clauses with the new clause 7, and quotes both documents.
 
 **Interviewer follow-up:** *Ketaki gets a GDPR request to delete one customer's uploaded file. What must metadata support?*
 
-**Answer:** Finding and deleting **everything made from the file**. That means all chunks by `doc_id` and their vectors. It also means cached answers, summaries and long-term memory that quoted them. Without a `doc_id` on every chunk, and a record of which caches used it, you can't prove deletion. Make deletion one job keyed on `doc_id`, with an audit log entry (a record of who did what).
+**Answer:** Finding and deleting **everything made from the file**. That means all chunks by `doc_id` and their vectors. It also means cached answers, summaries and long-term memory that quoted them.
+
+Without a `doc_id` on every chunk, and a record of which caches used it, you can't prove deletion. Make deletion one job keyed on `doc_id`, with an audit log entry (a record of who did what).
 
 ---
 ## Prompts and outputs
@@ -804,7 +904,9 @@ erDiagram
 - **Assistant** messages hold earlier replies.
 - **Tool** messages carry tool results.
 
-Models are trained to give system instructions more weight than user text. But this is **a strong preference, not a guaranteed rule**. A system prompt is **not** a security wall. Assume it can leak. Assume found documents and user text can try to change it. Enforce what matters, such as permissions, tenants and tool access, in **code**.
+Models are trained to give system instructions more weight than user text. But this is **a strong preference, not a guaranteed rule**. A system prompt is **not** a security wall.
+
+Assume it can leak. Assume found documents and user text can try to change it. Enforce what matters, such as permissions, tenants and tool access, in **code**.
 
 **Full answer:**
 
@@ -874,7 +976,9 @@ Output checks can also block answers that ask for passwords.
 
 **Interviewer follow-up:** *Can you prove the system prompt is followed?*
 
-**Answer:** You can't prove it, but you can measure it. For each rule, keep a test set of attack and unusual questions: include off-topic requests, injection attempts and requests for legal advice. Add questions with no answer in the documents. Track the pass rate for each prompt version. The testing tools are covered in the [LLMOps and AI Evaluation track](#llmops-story).
+**Answer:** You can't prove it, but you can measure it. For each rule, keep a test set of attack and unusual questions: include off-topic requests, injection attempts and requests for legal advice. Add questions with no answer in the documents.
+
+Track the pass rate for each prompt version. The testing tools are covered in the [LLMOps and AI Evaluation track](#llmops-story).
 
 ---
 
@@ -922,7 +1026,9 @@ Label:
 | Tone for writing replies | Many long examples: more tokens on every call |
 | Making label definitions clear | Examples that disagree with the instructions |
 
-**Dynamic few-shot** (examples chosen per input). Don't use fixed examples. For each input, search an example store for the 3 most similar **labelled** examples. So a German liability clause or an English payment clause gets fitting examples. The cost: the examples now change each time. So they must come **after** the fixed start, to keep prompt caching working.
+**Dynamic few-shot** (examples chosen per input). Don't use fixed examples. For each input, search an example store for the 3 most similar **labelled** examples.
+
+So a German liability clause or an English payment clause gets fitting examples. The cost: the examples now change each time. So they must come **after** the fixed start, to keep prompt caching working.
 
 ```mermaid
 flowchart LR
@@ -948,7 +1054,9 @@ flowchart LR
 
 **Interviewer follow-up:** *After adding examples, the classifier labelled 40% of clauses "termination". Why?*
 
-**Answer:** Probably unbalanced labels or order. If there are too many termination examples, or they come last, the model leans to that label. Check the confusion matrix (a table of right and wrong labels) on the golden set. Balance examples across labels, add a hard "other" example, and test a shuffled order. Also check that the label definitions in the instructions agree with the examples.
+**Answer:** Probably unbalanced labels or order. If there are too many termination examples, or they come last, the model leans to that label. Check the confusion matrix (a table of right and wrong labels) on the golden set.
+
+Balance examples across labels, add a hard "other" example, and test a shuffled order. Also check that the label definitions in the instructions agree with the examples.
 
 **Interviewer follow-up:** *Dynamic few-shot takes examples from a shared store. What's the risk with many tenants?*
 
@@ -960,7 +1068,9 @@ flowchart LR
 
 > **The idea:** Let the service enforce the shape instead of asking politely. A correct shape can still hold wrong values, so check in code.
 
-**Short answer:** Use **structured outputs** (the API forces a set answer shape) with a **strict JSON schema**, not "please answer in JSON". On the Responses API the schema goes in `text.format` (with `type`, `name`, `schema` and `strict`). On Chat Completions it goes in `response_format` with `type: "json_schema"`. Strict mode makes the output match the schema's shape. You still have to **check it in code**, for these reasons:
+**Short answer:** Use **structured outputs** (the API forces a set answer shape) with a **strict JSON schema**, not "please answer in JSON". On the Responses API the schema goes in `text.format` (with `type`, `name`, `schema` and `strict`).
+
+On Chat Completions it goes in `response_format` with `type: "json_schema"`. Strict mode makes the output match the schema's shape. You still have to **check it in code**, for these reasons:
 
 - strict mode has rules and limits (all fields required, `additionalProperties: false`, unsupported keywords such as `pattern`);
 - it doesn't work with **parallel tool calls** (several tool calls at once);
@@ -969,7 +1079,9 @@ flowchart LR
 
 **Full answer:**
 
-**DocuMind's month-2 crisis:** the contract-extraction job asked for JSON in the prompt. About one response in fifty had an extra comment, a Markdown code mark or a missing bracket. The program reading it crashed the nightly batch. Nilesh added a regex (text pattern) to remove the code marks. It then failed on a clause that contained the word "json".
+**DocuMind's month-2 crisis:** the contract-extraction job asked for JSON in the prompt. About one response in fifty had an extra comment, a Markdown code mark or a missing bracket. The program reading it crashed the nightly batch.
+
+Nilesh added a regex (text pattern) to remove the code marks. It then failed on a clause that contained the word "json".
 
 The three levels:
 
@@ -1040,7 +1152,9 @@ flowchart LR
 
 **Interviewer follow-up:** *Can you use structured outputs and tools in the same agent?*
 
-**Answer:** Yes, with care. Tools can use `"strict": true` in their own definitions, and the final answer can use a schema. But structured outputs don't work with parallel function calls. So set `parallel_tool_calls: false` on those requests and accept some extra delay. Or use the strict schema only on the last answer step, which has no tools.
+**Answer:** Yes, with care. Tools can use `"strict": true` in their own definitions, and the final answer can use a schema. But structured outputs don't work with parallel function calls.
+
+So set `parallel_tool_calls: false` on those requests and accept some extra delay. Or use the strict schema only on the last answer step, which has no tools.
 
 ---
 
@@ -1058,7 +1172,9 @@ flowchart LR
 
 **Full answer:**
 
-**DocuMind's month-2 crisis:** in a test customer's review, the bot answered "Is our liability to the supplier capped?" and quoted "clause 14.2 (Limitation of Liability)" of the Harbourline MSA. The agreement has thirteen clauses. There is no clause 14.2. The real cap is in clause 11.4, with an exception for data-protection breaches. Mrunal saw it in seconds. The model had made up a believable clause number in a believable format. Nothing in the pipeline checked it.
+**DocuMind's month-2 crisis:** in a test customer's review, the bot answered "Is our liability to the supplier capped?" and quoted "clause 14.2 (Limitation of Liability)" of the Harbourline MSA. The agreement has thirteen clauses. There is no clause 14.2.
+
+The real cap is in clause 11.4, with an exception for data-protection breaches. Mrunal saw it in seconds. The model had made up a believable clause number in a believable format. Nothing in the pipeline checked it.
 
 ```mermaid
 sequenceDiagram
@@ -1117,7 +1233,11 @@ Choose it from data. On the golden set, compare the best chunk's reranker score 
 
 **Interviewer follow-up:** *The citation check passes, but Mrunal still finds an answer that gets the clause wrong. How?*
 
-**Answer:** The citation was real, but the sentence didn't say what the source says. For example, it dropped "except as provided in clause 12.3". An ID check proves the source exists, not that it supports the claim. Add the quote check, so the model must copy the supporting words. Also check a sample of answers with a judge model or a person, to see whether the source really leads to the claim. For important contract answers, show the quoted clause next to the summary, so the user can check.
+**Answer:** The citation was real, but the sentence didn't say what the source says. For example, it dropped "except as provided in clause 12.3". An ID check proves the source exists, not that it supports the claim.
+
+Add the quote check, so the model must copy the supporting words. Also check a sample of answers with a judge model or a person, to see whether the source really leads to the claim.
+
+For important contract answers, show the quoted clause next to the summary, so the user can check.
 
 **Interviewer follow-up:** *Satish says the bot now says "I don't know" too often. What do you look at first?*
 
@@ -1134,7 +1254,9 @@ Lower the limit only if the proof was found and was strong.
 
 > **The idea:** The answer arrives piece by piece, so the user sees words sooner. Any step on the way that holds data back spoils this.
 
-**Short answer:** With streaming, the model sends output **token by token** as server-sent events (SSE, small messages on one open connection). It doesn't wait to send one response at the end. So the user sees words in a second or two. It improves the delay the user **feels** (time to first token), not total time. In production, streams break or freeze because of:
+**Short answer:** With streaming, the model sends output **token by token** as server-sent events (SSE, small messages on one open connection). It doesn't wait to send one response at the end. So the user sees words in a second or two.
+
+It improves the delay the user **feels** (time to first token), not total time. In production, streams break or freeze because of:
 
 - **proxies and gateways that buffer** (hold back) responses;
 - **compression**;
@@ -1145,7 +1267,9 @@ Streaming also makes **checking** harder: you can't check citations or JSON unti
 
 **Full answer:**
 
-**DocuMind's week-1 crisis:** streaming worked on Nilesh's laptop and froze in the customer demo. The model sent its first tokens after about 1.2 seconds. But the browser showed a spinner, then the whole answer at once after 62 seconds. A reverse proxy (a server in front) on the demo VM had buffering on by default. It held the whole response before sending it on, and its quiet-connection time limit was close to ending it.
+**DocuMind's week-1 crisis:** streaming worked on Nilesh's laptop and froze in the customer demo. The model sent its first tokens after about 1.2 seconds. But the browser showed a spinner, then the whole answer at once after 62 seconds.
+
+A reverse proxy (a server in front) on the demo VM had buffering on by default. It held the whole response before sending it on, and its quiet-connection time limit was close to ending it.
 
 ```mermaid
 sequenceDiagram
@@ -1175,7 +1299,9 @@ sequenceDiagram
 | Content filter stops mid-sentence | Safety filtering on streamed output | Handle the filter event. Replace the part text with a safe message. |
 | Bills for answers nobody saw | User closed the tab, but the backend kept writing | Cancel the model request when the client disconnects |
 
-**Citations and streaming.** DocuMind streams the answer text, but marks citations "pending" until the stream ends and the checker has run ([Q13](#rag-interview-tier1)). Then unsupported sentences are crossed out or replaced. For important contract answers there is another way. Stream a progress message such as "searching… found 5 clauses", then send the checked answer all at once.
+**Citations and streaming.** DocuMind streams the answer text, but marks citations "pending" until the stream ends and the checker has run ([Q13](#rag-interview-tier1)). Then unsupported sentences are crossed out or replaced. For important contract answers there is another way.
+
+Stream a progress message such as "searching… found 5 clauses", then send the checked answer all at once.
 
 > 🔗 **Deep dive:** [Streaming to the browser](#azure-api-calls/h-streaming-to-the-browser) and [Streaming the Responses API](#azure-api-calls/h-streaming-the-responses-api) cover the event types. [Chapter 11](#rag-multimodal-latency) covers time budgets.
 
@@ -1192,11 +1318,15 @@ sequenceDiagram
 
 **Interviewer follow-up:** *Can you stream a structured JSON response to the screen?*
 
-**Answer:** You can stream it, but you can't trust it until it is complete. Part of a JSON document can't be read without a forgiving reader, and checks need the whole object. Common patterns: stream only the text field for people, using a forgiving step-by-step reader. Or stream progress events and send the checked object at the end.
+**Answer:** You can stream it, but you can't trust it until it is complete. Part of a JSON document can't be read without a forgiving reader, and checks need the whole object. Common patterns: stream only the text field for people, using a forgiving step-by-step reader.
+
+Or stream progress events and send the checked object at the end.
 
 **Interviewer follow-up:** *Pradyumna sees 2% of streams end without a `completed` event. Where do you look?*
 
-**Answer:** Follow one request ID through the browser, the proxy, the API and the model call. If the model sent `completed` but the browser didn't get it, a proxy time limit or a client disconnect cut it. If the model stream ended with an error event or incomplete status, the cause is earlier: output limit, content filter or a service error. Log the last event type received at each step.
+**Answer:** Follow one request ID through the browser, the proxy, the API and the model call. If the model sent `completed` but the browser didn't get it, a proxy time limit or a client disconnect cut it.
+
+If the model stream ended with an error event or incomplete status, the cause is earlier: output limit, content filter or a service error. Log the last event type received at each step.
 
 ---
 ## Retrieval and failure basics
@@ -1215,7 +1345,9 @@ They give up a little **recall** (share of right results found) for a lot of **s
 
 **Full answer:**
 
-Think of HNSW as finding a house in a new city. You take the motorway to the right region (top layer, few long links). Then main roads to the right area, then side streets to the right door (bottom layer, every point). You never visit most of the city. Very rarely you end up next door, not at the exact house.
+Think of HNSW as finding a house in a new city. You take the motorway to the right region (top layer, few long links). Then main roads to the right area, then side streets to the right door (bottom layer, every point).
+
+You never visit most of the city. Very rarely you end up next door, not at the exact house.
 
 ```mermaid
 flowchart TB
@@ -1251,7 +1383,9 @@ flowchart TB
 | Azure Database for PostgreSQL | pgvector HNSW and IVFFlat. `pg_diskann` is GA. |
 | Azure SQL Database | `CREATE VECTOR INDEX … TYPE = 'DiskANN'` is GA |
 
-**The filter trap.** DocuMind's test version searched for the nearest 50 chunks, **then** filtered by tenant. A small tenant had 2,000 chunks among 40 million. The top 50 often held none of theirs, and the bot said "I don't know". The filter must work **inside** the search (pre-filtering). Azure AI Search supports this through its vector filter mode (check the current docs for the default in your API version). pgvector 0.8.0 and later add iterative index scans, so filtered HNSW queries keep looking until they find enough matches.
+**The filter trap.** DocuMind's test version searched for the nearest 50 chunks, **then** filtered by tenant. A small tenant had 2,000 chunks among 40 million. The top 50 often held none of theirs, and the bot said "I don't know".
+
+The filter must work **inside** the search (pre-filtering). Azure AI Search supports this through its vector filter mode (check the current docs for the default in your API version). pgvector 0.8.0 and later add iterative index scans, so filtered HNSW queries keep looking until they find enough matches.
 
 ```mermaid
 flowchart LR
@@ -1282,7 +1416,9 @@ flowchart LR
 
 **Interviewer follow-up:** *Why not use exact search everywhere for perfect recall?*
 
-**Answer:** Cost and delay grow with the number of vectors checked. Over one tenant's 2,000 chunks, exact search is fine and often the best choice. Over 40 million chunks on every query, it's too slow and expensive. A useful pattern is exact search for small, filtered sets and HNSW for large ones. Also run exact searches offline to get the true answers for testing.
+**Answer:** Cost and delay grow with the number of vectors checked. Over one tenant's 2,000 chunks, exact search is fine and often the best choice. Over 40 million chunks on every query, it's too slow and expensive.
+
+A useful pattern is exact search for small, filtered sets and HNSW for large ones. Also run exact searches offline to get the true answers for testing.
 
 ---
 
@@ -1369,11 +1505,17 @@ I also promise a feedback loop. Every reported error gets a cause from the decis
 
 **Interviewer follow-up:** *The answer quotes a real clause correctly, but from the wrong customer's contract. Is it hallucination or something worse?*
 
-**Answer:** Worse. It is a **data leak**, not a hallucination. The model used what it was given, faithfully. Search gave it another tenant's chunk. Treat it as a security incident. Check that the tenant filter is required, built from the user's token, applied **inside** the query, and copied onto every chunk. Tier 2 [Q35](#rag-interview-tier2) and [Chapter 10](#rag-memory-security) cover security trimming.
+**Answer:** Worse. It is a **data leak**, not a hallucination. The model used what it was given, faithfully.
+
+Search gave it another tenant's chunk. Treat it as a security incident. Check that the tenant filter is required, built from the user's token, applied **inside** the query, and copied onto every chunk. Tier 2 [Q35](#rag-interview-tier2) and [Chapter 10](#rag-memory-security) cover security trimming.
 
 **Interviewer follow-up:** *How would you catch hallucinations automatically in production, not only in reviews?*
 
-**Answer:** Run cheap checks on every answer. Are the citation IDs among the found chunks? Are the quotes in those chunks? Are the numbers and codes in the sources? Send a sample of answers to a judge model for a faithfulness score. Alert when the score moves. Send low-confidence answers to a queue for a person. User feedback ("this is wrong") goes into the same pipeline.
+**Answer:** Run cheap checks on every answer. Are the citation IDs among the found chunks? Are the quotes in those chunks?
+
+Are the numbers and codes in the sources? Send a sample of answers to a judge model for a faithfulness score. Alert when the score moves.
+
+Send low-confidence answers to a queue for a person. User feedback ("this is wrong") goes into the same pipeline.
 
 ---
 

@@ -96,7 +96,9 @@ Every answer links to the chapter that teaches it fully. If the words are new to
 
 > **The idea:** The key is that the tool acts and then sees the result. A goal, real tools and a loop let the model choose its own next step.
 
-**Short answer:** A tool is agentic when a model gets three things. It gets a goal. It gets tools that act on a real system: read files, edit code, run commands, call APIs. It gets a loop that sends each result back to it. So the model chooses its own next step until it meets the goal or a limit stops it. Autocomplete only predicts text. An agent takes actions and reacts to the results.
+**Short answer:** A tool is agentic when a model gets three things. It gets a goal. It gets tools that act on a real system: read files, edit code, run commands, call APIs.
+
+It gets a loop that sends each result back to it. So the model chooses its own next step until it meets the goal or a limit stops it. Autocomplete only predicts text. An agent takes actions and reacts to the results.
 
 **Full answer:**
 
@@ -165,7 +167,9 @@ You still review at the end. But now the change is small and you expected it.
 
 > **The idea:** The model never runs anything itself. It asks, the harness checks and runs the request, and the result goes back to the model.
 
-**Short answer:** The harness sends the model four things: the system prompt, the loaded context (CLAUDE.md files, tool definitions, conversation) and your request. The model replies with text, requests to use tools, or both. The harness runs hooks (your own scripts) and permission checks on each request. It runs the allowed ones, adds the results to the conversation and calls the model again. This repeats until the model replies without asking for a tool, or a limit stops it. A limit can be turns, budget or you stopping it.
+**Short answer:** The harness sends the model four things: the system prompt, the loaded context (CLAUDE.md files, tool definitions, conversation) and your request. The model replies with text, requests to use tools, or both. The harness runs hooks (your own scripts) and permission checks on each request.
+
+It runs the allowed ones, adds the results to the conversation and calls the model again. This repeats until the model replies without asking for a tool, or a limit stops it. A limit can be turns, budget or you stopping it.
 
 **Full answer:**
 
@@ -322,7 +326,9 @@ Ask which tasks she means. Measure cycle time (start to finish) on similar work.
 
 > **The idea:** Autonomy is how much the agent does before a person approves. Give more of it slowly, and keep people at choices that are hard to undo.
 
-**Short answer:** Think of a ladder. At the bottom the agent only suggests. At the top it acts and merges inside set rules. Each step up removes one human approval. So move up one task type at a time, based on evidence and on how easy the action is to undo. Keep people where judgement and responsibility are needed: the spec, the plan for large changes, the merge, the production deploy and anything you cannot undo. Do not ask them to approve every command.
+**Short answer:** Think of a ladder. At the bottom the agent only suggests. At the top it acts and merges inside set rules.
+
+Each step up removes one human approval. So move up one task type at a time, based on evidence and on how easy the action is to undo. Keep people where judgement and responsibility are needed: the spec, the plan for large changes, the merge, the production deploy and anything you cannot undo. Do not ask them to approve every command.
 
 **Full answer:**
 
@@ -416,7 +422,9 @@ What we can do is make human approval quick for low-risk changes. Use small diff
 
 > **The idea:** The window is all the model can see at once. When it fills with old or mixed-up text, the answers get worse.
 
-**Short answer:** The context window is everything the model can see in one call: system prompt, instructions, tool definitions, conversation, file text and tool results. Its size is measured in tokens. The Claude 5-family models have a 1M-token window and can produce up to 128K output tokens. **Context rot** means quality falls as the window fills with old, unrelated or conflicting material. The agent forgets limits, repeats old mistakes and follows instructions that are no longer true.
+**Short answer:** The context window is everything the model can see in one call: system prompt, instructions, tool definitions, conversation, file text and tool results. Its size is measured in tokens. The Claude 5-family models have a 1M-token window and can produce up to 128K output tokens.
+
+**Context rot** means quality falls as the window fills with old, unrelated or conflicting material. The agent forgets limits, repeats old mistakes and follows instructions that are no longer true.
 
 **Full answer:**
 
@@ -430,7 +438,9 @@ Think of the window as your work desk, not a storage room. A bigger desk helps. 
 - dozens of MCP tool definitions;
 - instructions that changed halfway ("actually, use the other approach").
 
-**What rot looks like:** in month 1 at SwiftLaunch, Nupur saw this. Three hours into one session, the agent started to import the old payments client again. She had told it not to at the start. The instruction was still in the window. But it was hidden under 400,000 tokens of searching and failed tries. A new session plus a rule in `CLAUDE.md` fixed it at once.
+**What rot looks like:** in month 1 at SwiftLaunch, Nupur saw this. Three hours into one session, the agent started to import the old payments client again. She had told it not to at the start.
+
+The instruction was still in the window. But it was hidden under 400,000 tokens of searching and failed tries. A new session plus a rule in `CLAUDE.md` fixed it at once.
 
 **How to fix it in Claude Code:**
 
@@ -440,7 +450,9 @@ Think of the window as your work desk, not a storage room. A bigger desk helps. 
 - **Write progress into files.** A `plans/refunds.md` file is still there after `/clear`. A conversation is not.
 - **Keep permanent instructions short.** Move step-by-step methods into skills that load only when needed.
 
-At ApexBank, Hemant Arora's problem is the opposite. His core system is 20 years old and written in .NET Framework. The repository is far bigger than 1M tokens. A bigger window is not the answer. The answer is to read only what matters, search, and split the work of understanding it into pieces ([Chapter 13](#agentic-legacy)). The main ideas are in [Chapter 4](#agentic-context).
+At ApexBank, Hemant Arora's problem is the opposite. His core system is 20 years old and written in .NET Framework. The repository is far bigger than 1M tokens.
+
+A bigger window is not the answer. The answer is to read only what matters, search, and split the work of understanding it into pieces ([Chapter 13](#agentic-legacy)). The main ideas are in [Chapter 4](#agentic-context).
 
 **What great candidates add:**
 - Cost grows with context. Every turn sends the whole window again. So a session with rot is also an expensive one.
@@ -479,7 +491,11 @@ Good habits prevent most of this. Do one task per session. Write plans and progr
 
 > **The idea:** Your typed request is only a tiny part of what the model reads. Context engineering designs all the rest.
 
-**Short answer:** Prompt engineering means writing the instruction you type. Context engineering means designing everything the model sees during the whole loop. You decide which instructions are always loaded and what is fetched only when needed. You decide which tools exist, how they are described and what their results look like. You also decide what is left out. For agents, context engineering matters more. Your typed prompt is only a very small part of the tokens in the window.
+**Short answer:** Prompt engineering means writing the instruction you type. Context engineering means designing everything the model sees during the whole loop. You decide which instructions are always loaded and what is fetched only when needed.
+
+You decide which tools exist, how they are described and what their results look like. You also decide what is left out. For agents, context engineering matters more.
+
+Your typed prompt is only a very small part of the tokens in the window.
 
 **Full answer:**
 
@@ -775,7 +791,9 @@ A skill with `context: fork` is in between. It runs the skill's instructions in 
 
 > **The idea:** Plan mode lets the agent look but not change anything. You check the plan while a mistake is still cheap to fix.
 
-**Short answer:** Plan mode is a read-only permission mode. Claude can read, search and think. It cannot edit files or run commands that change anything. It writes a plan. You review and approve it before any change happens. Use it for changes in many files, code you do not know and unclear requirements. Skip it for one-line fixes.
+**Short answer:** Plan mode is a read-only permission mode. Claude can read, search and think. It cannot edit files or run commands that change anything.
+
+It writes a plan. You review and approve it before any change happens. Use it for changes in many files, code you do not know and unclear requirements. Skip it for one-line fixes.
 
 **Full answer:**
 
@@ -1335,7 +1353,9 @@ That is why the prompt asks for assumptions and questions before any edit. Fix t
 
 > **The idea:** Separate copies of the code stop file clashes. You still have to separate shared things such as ports and databases.
 
-**Short answer:** Give each agent its own copy of the code and its own area of work. **Git worktrees** give each agent a separate folder and branch on the same repository, so their edits cannot clash. Then separate the things that worktrees do not separate: ports, databases, caches and migration numbers. Split the work along module borders, so the branches merge easily.
+**Short answer:** Give each agent its own copy of the code and its own area of work. **Git worktrees** give each agent a separate folder and branch on the same repository, so their edits cannot clash.
+
+Then separate the things that worktrees do not separate: ports, databases, caches and migration numbers. Split the work along module borders, so the branches merge easily.
 
 **Full answer:**
 
@@ -1366,7 +1386,9 @@ They do not fix everything else:
 | Lockfile and dependencies | Installs at the same time | One lane owns library changes |
 | Caches and build output | Old or overwritten files | Keep them inside each worktree |
 
-Subagents can work the same way. The `isolation` setting in the file's frontmatter can run a subagent in its own worktree (check the docs for the supported values). For stronger separation, each agent can run in its own container. One example is Azure Container Apps dynamic sessions, which ApexBank uses for agents that run in the background ([Chapter 9](#agentic-enterprise)).
+Subagents can work the same way. The `isolation` setting in the file's frontmatter can run a subagent in its own worktree (check the docs for the supported values). For stronger separation, each agent can run in its own container.
+
+One example is Azure Container Apps dynamic sessions, which ApexBank uses for agents that run in the background ([Chapter 9](#agentic-enterprise)).
 
 The team rules matter as much as the tools:
 
@@ -1417,7 +1439,9 @@ flowchart TB
 
 > **The idea:** The model may obey instructions hidden in text it only meant to read. With tools, that can turn into real actions, so limit the harm.
 
-**Short answer:** Prompt injection is when text that the model reads, not text from its user, contains instructions and the model follows them. For a chatbot this is embarrassing. For an agent with tools it is dangerous. The hidden instructions can cause real actions: reading secrets, changing code, sending data out. You cannot fully stop it inside the model. So design the system so that a successful attack cannot do much harm.
+**Short answer:** Prompt injection is when text that the model reads, not text from its user, contains instructions and the model follows them. For a chatbot this is embarrassing. For an agent with tools it is dangerous.
+
+The hidden instructions can cause real actions: reading secrets, changing code, sending data out. You cannot fully stop it inside the model. So design the system so that a successful attack cannot do much harm.
 
 **Full answer:**
 
@@ -1676,7 +1700,9 @@ Any one of these means stop. Clear the context and define the task again, or do 
 
 **Interviewer / CTO follow-up:** *Pranav asks: "So should SwiftLaunch hold off on agents until they fix these?"*
 
-**Answer:** No. Most of SwiftLaunch's work is exactly what agents are good at: CRUD endpoints (create, read, update, delete), screen states, moving call sites and missing tests. The condition is that there is a test suite and typed code. Use agents there now. Keep people on payment logic and architecture. Check the boundary again with evals every quarter.
+**Answer:** No. Most of SwiftLaunch's work is exactly what agents are good at: CRUD endpoints (create, read, update, delete), screen states, moving call sites and missing tests. The condition is that there is a test suite and typed code.
+
+Use agents there now. Keep people on payment logic and architecture. Check the boundary again with evals every quarter.
 
 ---
 

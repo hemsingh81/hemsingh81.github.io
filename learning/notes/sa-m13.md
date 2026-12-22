@@ -43,7 +43,13 @@ This page has the full answers to Module 13 of the [Solution Architect Interview
 - [Module 11 answers](#sa-m11) (caching and distributed state).
 - [Module 12 answers](#sa-m12) (Azure SQL and SQL Server).
 
-Product behaviour, tiers, limits, versions and support dates were checked against Microsoft Learn and the PostgreSQL documentation in December 2026. The pages used are listed under Sources. PostgreSQL 19 was released on 19 November 2026. It is in preview on flexible server in a few regions. So each feature is tied to the version that added it. Some questions assume something the documentation does not confirm. The answer says so. Anything that could not be confirmed is marked "check the current docs". SQL or C# code marked "shape only" shows the idea, not a tested script. All companies and numbers in the questions are made up.
+Product behaviour, tiers, limits, versions and support dates were checked against Microsoft Learn and the PostgreSQL documentation in December 2026. The pages used are listed under Sources. PostgreSQL 19 was released on 19 November 2026.
+
+It is in preview on flexible server in a few regions. So each feature is tied to the version that added it. Some questions assume something the documentation does not confirm.
+
+The answer says so. Anything that could not be confirmed is marked "check the current docs". SQL or C# code marked "shape only" shows the idea, not a tested script.
+
+All companies and numbers in the questions are made up.
 
 ## How each answer is built
 
@@ -78,7 +84,9 @@ The row count is flat, but the table is not small.
 
 Each job is inserted, claimed (an update) and finished (a delete). So each job leaves about two dead versions behind. At 3,000 jobs a second that is about 6,000 dead versions a second. That is over 20 million an hour (illustrative maths). They also leave dead entries in every index.
 
-The claim query reads the ready index, starting from the oldest job. The dead entries collect at exactly that oldest end, because those jobs were claimed first. For each dead entry, the scan reads the heap (the main table data) to check if it is visible. Then it skips it. So the delay grows with the amount of dead data, not with live rows.
+The claim query reads the ready index, starting from the oldest job. The dead entries collect at exactly that oldest end, because those jobs were claimed first. For each dead entry, the scan reads the heap (the main table data) to check if it is visible.
+
+Then it skips it. So the delay grows with the amount of dead data, not with live rows.
 
 Why does vacuum not clean up? VACUUM can only remove versions older than the **xmin horizon**. This is the oldest snapshot (view of the data) that anyone still needs. The same limit applies when index scans try to mark entries as dead. The usual things that hold the horizon back are:
 
@@ -235,7 +243,9 @@ Every stock update sets `updated_at`. So every update now changes an indexed col
 - writes a new heap (table) version, often on another page;
 - adds a new entry to **every** index on stock, not just the new one.
 
-Say there are five indexes (illustrative). Then one heap record in the WAL (change log) becomes six records. Each one touches a different page. After each checkpoint (a regular save of changes to disk), the first change to a page writes a **full-page image** to WAL. That is a copy of the whole page. Flexible server keeps `full_page_writes` on and read-only. Its default `wal_compression` only makes those images smaller.
+Say there are five indexes (illustrative). Then one heap record in the WAL (change log) becomes six records. Each one touches a different page.
+
+After each checkpoint (a regular save of changes to disk), the first change to a page writes a **full-page image** to WAL. That is a copy of the whole page. Flexible server keeps `full_page_writes` on and read-only. Its default `wal_compression` only makes those images smaller.
 
 The index inserts are spread over many pages, so many pages are touched for the first time. So it is not surprising that WAL triples.
 
@@ -389,7 +399,11 @@ CREATE TABLE application_step (
 
 **1. Root cause / core challenge**
 
-In PostgreSQL, a read can cause a write. A newly loaded row only carries the ID of the transaction that inserted it. The first query that looks at the row checks the commit log (the record of which transactions committed). Then it sets **hint bits** on the tuple (row version). Later readers can skip that check. Setting the bits makes the page "dirty" (changed, so it must be written to disk). The 08:00 reports are the first to read the night's 200 million rows. So they rewrite most of those pages.
+In PostgreSQL, a read can cause a write. A newly loaded row only carries the ID of the transaction that inserted it. The first query that looks at the row checks the commit log (the record of which transactions committed).
+
+Then it sets **hint bits** on the tuple (row version). Later readers can skip that check. Setting the bits makes the page "dirty" (changed, so it must be written to disk).
+
+The 08:00 reports are the first to read the night's 200 million rows. So they rewrite most of those pages.
 
 This becomes WAL (change log) because of checksums (a check value that detects damaged pages). Flexible server shows `data_checksums` as on and read-only for every version. With checksums on, hint bit changes are written to WAL. After a checkpoint, the first change to a page writes a copy of the whole page.
 
@@ -401,7 +415,11 @@ Illustrative maths:
 
 The replica must receive and replay it all, so it falls behind.
 
-Autovacuum (automatic clean-up) adds more work. Since PostgreSQL 13, enough inserts start an "insert vacuum". It sets bits in the visibility map (a note of which pages everyone can see) and freezes rows (marks them as permanently old). At default cost settings, Learn estimates that autovacuum changes at most about 4 MB a second. So a 20 GB table takes well over an hour. Autoanalyze (automatic statistics update) also runs. If you do nothing, a later anti-wraparound vacuum rewrites the same pages again to freeze them.
+Autovacuum (automatic clean-up) adds more work. Since PostgreSQL 13, enough inserts start an "insert vacuum". It sets bits in the visibility map (a note of which pages everyone can see) and freezes rows (marks them as permanently old).
+
+At default cost settings, Learn estimates that autovacuum changes at most about 4 MB a second. So a 20 GB table takes well over an hour. Autoanalyze (automatic statistics update) also runs.
+
+If you do nothing, a later anti-wraparound vacuum rewrites the same pages again to freeze them.
 
 How to prove it:
 
@@ -484,7 +502,9 @@ await tx.CommitAsync();   // then: indexes, CHECK, ANALYZE, ATTACH PARTITION
 
 **1. Root cause / core challenge**
 
-A UUID version 4 (v4) key is random. So each insert goes to a random leaf page (bottom page) of the primary key B-tree index. The same happens in every child table whose foreign key index holds `appointment_id`. On a 2 TB table, those indexes are much bigger than shared buffers (the database's memory cache). So there are three costs:
+A UUID version 4 (v4) key is random. So each insert goes to a random leaf page (bottom page) of the primary key B-tree index. The same happens in every child table whose foreign key index holds `appointment_id`.
+
+On a 2 TB table, those indexes are much bigger than shared buffers (the database's memory cache). So there are three costs:
 
 - **Cache misses.** Almost every insert has to read a leaf page from disk.
 - **Full-page images.** With `full_page_writes` on (the default), the first change to a page after each checkpoint writes the whole 8 KB page to WAL. Random inserts touch thousands of different pages in each checkpoint cycle. So most of the WAL is page copies, not row data.
@@ -498,7 +518,11 @@ How to prove it:
 - For the whole server in `pg_stat_wal`: `wal_fpi` compared with `wal_records`.
 - `avg_leaf_density` (how full the leaf pages are) from `pgstatindex`. The pgstattuple extension is supported on flexible server.
 
-The security point is correct but small. PostgreSQL 18's `uuidv7()` contains a Unix time stamp in milliseconds. `uuid_extract_timestamp()` can read it back. So a public appointment URL would show when the booking was made. With many links, it would also show how fast bookings come in. The optional `shift` argument only moves the time by a fixed amount. That only hides the time a little. It does not keep it secret.
+The security point is correct but small. PostgreSQL 18's `uuidv7()` contains a Unix time stamp in milliseconds. `uuid_extract_timestamp()` can read it back.
+
+So a public appointment URL would show when the booking was made. With many links, it would also show how fast bookings come in. The optional `shift` argument only moves the time by a fixed amount.
+
+That only hides the time a little. It does not keep it secret.
 
 **2. Production architectural fix**
 
@@ -556,7 +580,9 @@ CREATE UNIQUE INDEX CONCURRENTLY appointments_public_ref_uq ON appointments (pub
 
 **1. Root cause / core challenge**
 
-Normal VACUUM has already turned the dead rows into free space. But that space stays inside the table's files. Only a rewrite copies the roughly 0.5 TB of live rows into new files and gives back the rest. Every rewrite must handle three things: the lock, the disk space and the swap to the new files.
+Normal VACUUM has already turned the dead rows into free space. But that space stays inside the table's files. Only a rewrite copies the roughly 0.5 TB of live rows into new files and gives back the rest.
+
+Every rewrite must handle three things: the lock, the disk space and the swap to the new files.
 
 - **VACUUM FULL** holds an `ACCESS EXCLUSIVE` lock (it blocks everything) for the whole rewrite. A card approval system would have no reads and no writes for hours. So this option is out.
 - **pg_repack** is supported on flexible server for PostgreSQL 18 (version 1.5.3).
@@ -892,7 +918,11 @@ The replica waits up to `max_standby_streaming_delay` before it cancels the quer
 
 `hot_standby_feedback` stops this. The replica sends its oldest xmin (oldest needed transaction) to the primary. The PostgreSQL docs say it "prevents VACUUM from removing recently-dead rows". They warn that it "can cause database bloat on the primary".
 
-So every report query on the replica now counts as an open transaction on the primary. Analysts run these queries one after another. So the primary's vacuum horizon is always hours behind. On the busiest tables, every update in those hours leaves a dead version. Vacuum and HOT pruning (clean-up inside one page) are not allowed to remove it. Autovacuum runs, finds little to remove, and the files grow. When the horizon moves forward, the space can be reused. But the files never get smaller. That is why they are five times the size.
+So every report query on the replica now counts as an open transaction on the primary. Analysts run these queries one after another. So the primary's vacuum horizon is always hours behind.
+
+On the busiest tables, every update in those hours leaves a dead version. Vacuum and HOT pruning (clean-up inside one page) are not allowed to remove it. Autovacuum runs, finds little to remove, and the files grow.
+
+When the horizon moves forward, the space can be reused. But the files never get smaller. That is why they are five times the size.
 
 ```mermaid
 flowchart LR
@@ -960,7 +990,9 @@ After `PREPARE TRANSACTION`, a transaction belongs to no session. The docs say i
 
 Two-phase commit has a coordinator (a service that tells each part to prepare, then commit). Sometimes the coordinator crashes, loses its log or times out between phase one and phase two. Then the branch (this database's part) is orphaned: prepared, and never finished.
 
-It keeps its XID (transaction ID), so vacuum cannot freeze anything newer than it. Autovacuum does run, so it looks "healthy". But `relfrozenxid` (the oldest unfrozen ID) on every table stops moving. `age(datfrozenxid)` rises towards the warning point. The docs warn that leaving transactions prepared "could cause the database to shut down to prevent transaction ID wraparound".
+It keeps its XID (transaction ID), so vacuum cannot freeze anything newer than it. Autovacuum does run, so it looks "healthy". But `relfrozenxid` (the oldest unfrozen ID) on every table stops moving.
+
+`age(datfrozenxid)` rises towards the warning point. The docs warn that leaving transactions prepared "could cause the database to shut down to prevent transaction ID wraparound".
 
 The team was misled by "no session older than ten minutes". `pg_stat_activity` lists backends (connection processes), and a prepared transaction has no backend.
 
@@ -1188,9 +1220,13 @@ ALTER TABLE merchants SET (
 
 **1. Root cause / core challenge**
 
-In the docs' words, a database's `datfrozenxid` is "the minimum of the per-table relfrozenxid values within the database". So it is set by the table that was frozen longest ago. That includes temporary tables. The docs say clearly: "Temporary tables cannot be accessed by autovacuum". Only the session that owns them can vacuum or drop them.
+In the docs' words, a database's `datfrozenxid` is "the minimum of the per-table relfrozenxid values within the database". So it is set by the table that was frozen longest ago. That includes temporary tables.
 
-The report code creates its temp tables once for each connection, with `IF NOT EXISTS`. On each run it empties them with DELETE. They are never dropped and never vacuumed. So their `relfrozenxid` stays at the XID (transaction ID) from the day the connection opened. Permanent tables can be perfectly frozen, and `age(datfrozenxid)` still rises with the oldest connection.
+The docs say clearly: "Temporary tables cannot be accessed by autovacuum". Only the session that owns them can vacuum or drop them.
+
+The report code creates its temp tables once for each connection, with `IF NOT EXISTS`. On each run it empties them with DELETE. They are never dropped and never vacuumed.
+
+So their `relfrozenxid` stays at the XID (transaction ID) from the day the connection opened. Permanent tables can be perfectly frozen, and `age(datfrozenxid)` still rises with the oldest connection.
 
 The pool is the reason the connections live for weeks:
 
@@ -1384,7 +1420,9 @@ Every PostgreSQL connection is a separate server process. These cases cover pool
 
 The server ran out of connection slots, not out of work. Sixty pods, each with a pool of 50, can open 60 × 50 = 3,000 backends (server processes, one for each connection). Scale-out adds pods, and each new pod brings 50 more.
 
-The question does not name the server size (SKU). Take an 8 vCore General Purpose server as an example. Learn gives it a default `max_connections` of 3,437. After 15 reserved slots, 3,422 are for users. At 70 pods (70 × 50 = 3,500), logins fail with "sorry, too many clients already". The same happens during a rolling update with extra (surge) pods.
+The question does not name the server size (SKU). Take an 8 vCore General Purpose server as an example. Learn gives it a default `max_connections` of 3,437.
+
+After 15 reserved slots, 3,422 are for users. At 70 pods (70 × 50 = 3,500), logins fail with "sorry, too many clients already". The same happens during a rolling update with extra (surge) pods.
 
 Each backend is a process with its own memory. So memory use rises even while most connections do nothing. CPU at 35% shows that the database needed only a few dozen of those connections at any moment.
 
@@ -1646,9 +1684,13 @@ Start with how much runs at once. At the default 2,048 MB, Learn's default HTTP 
 - a SCRAM exchange (the password check);
 - for direct connections, a new backend process that must fill its caches from empty.
 
-Learn's limits page warns that many short connections at the same time cause high CPU. The built-in PgBouncer runs on the same virtual machine and uses one thread. Learn says that is a limit for applications that create many short connections. So handshakes fill PgBouncer's one CPU core. Its queue grows, callers time out and retry, and the retries add more handshakes.
+Learn's limits page warns that many short connections at the same time cause high CPU. The built-in PgBouncer runs on the same virtual machine and uses one thread. Learn says that is a limit for applications that create many short connections.
 
-One point needs a correction. The costly part of SCRAM is hashing the password with the default 4,096 `scram_iterations`. The **client** does that work. In the standard (RFC 5802), the server checks with only a few HMAC and hash operations. So those iterations slow down the function instances. The database machine pays mainly for TLS, PgBouncer's one thread and starting processes.
+So handshakes fill PgBouncer's one CPU core. Its queue grows, callers time out and retry, and the retries add more handshakes.
+
+One point needs a correction. The costly part of SCRAM is hashing the password with the default 4,096 `scram_iterations`. The **client** does that work.
+
+In the standard (RFC 5802), the server checks with only a few HMAC and hash operations. So those iterations slow down the function instances. The database machine pays mainly for TLS, PgBouncer's one thread and starting processes.
 
 Also check why the connections are new. Usually it is one of these:
 
@@ -1916,7 +1958,9 @@ How to prove it:
 - The client sees SQLSTATE 28P01.
 - Read the token's `exp` (expiry) claim in a debugger. The time matches the failure. Never log the token itself.
 
-The fear about emergency (break-glass) access is real, but it points to the wrong place. Entra-only turns off the local admin password. So a broken Entra admin group could lock the database administrators out of the *data plane* (access to the data). But recovery is in the *control plane* (Azure management). Someone with the right Azure role can switch the sign-in mode back and reset the admin password.
+The fear about emergency (break-glass) access is real, but it points to the wrong place. Entra-only turns off the local admin password. So a broken Entra admin group could lock the database administrators out of the *data plane* (access to the data).
+
+But recovery is in the *control plane* (Azure management). Someone with the right Azure role can switch the sign-in mode back and reset the admin password.
 
 One planning fact from Learn: turning on Entra authentication enables the PGAadAuth extension and **restarts the server**.
 
@@ -2068,7 +2112,9 @@ CREATE POLICY tenant_isolation ON docs.document
 
 **1. Root cause / core challenge**
 
-The checkbox sounds like it means "my Azure services". Learn says it allows "all connections from Azure, including connections from the subscriptions of other customers". So the real protection is only a password. Anyone who can rent a virtual machine in Azure can try. Port 5432 is open to that whole range. So is port 6432 if PgBouncer is on.
+The checkbox sounds like it means "my Azure services". Learn says it allows "all connections from Azure, including connections from the subscriptions of other customers". So the real protection is only a password.
+
+Anyone who can rent a virtual machine in Azure can try. Port 5432 is open to that whole range. So is port 6432 if PgBouncer is on.
 
 Learn adds two more facts:
 
@@ -2163,7 +2209,9 @@ A small schema change can need a strong lock. These cases show how to change bus
 
 **1. Root cause / core challenge**
 
-The work really does take only milliseconds. A nullable column with no default is stored only in the catalogue (the list of table definitions). The PostgreSQL docs say no rewrite is needed. The danger is the lock, not the work. `ALTER TABLE` takes an ACCESS EXCLUSIVE lock (blocks everything), unless the docs say otherwise for that form. ADD COLUMN is no exception.
+The work really does take only milliseconds. A nullable column with no default is stored only in the catalogue (the list of table definitions). The PostgreSQL docs say no rewrite is needed.
+
+The danger is the lock, not the work. `ALTER TABLE` takes an ACCESS EXCLUSIVE lock (blocks everything), unless the docs say otherwise for that form. ADD COLUMN is no exception.
 
 1. The report query holds an ACCESS SHARE lock on the table until its transaction ends, after 20 minutes.
 2. ACCESS EXCLUSIVE conflicts with every lock mode, so the migration waits.
@@ -2260,7 +2308,9 @@ So the three hours were one of two things:
 
 You can tell which in seconds. `pg_stat_progress_create_index` shows the `phase`. If it says "waiting for old snapshots" or "waiting for writers before build", `current_locker_pid` names the cause. If it says "building index", the block counters show real progress.
 
-Cancelling the build does not undo step 1. The docs say a failed CIC leaves an INVALID index. The query planner ignores it, but it "will still consume update overhead". Every insert and update keeps it up to date. That is your 15% slower writes. If it was a unique index that failed in the second scan, it also keeps enforcing uniqueness.
+Cancelling the build does not undo step 1. The docs say a failed CIC leaves an INVALID index. The query planner ignores it, but it "will still consume update overhead".
+
+Every insert and update keeps it up to date. That is your 15% slower writes. If it was a unique index that failed in the second scan, it also keeps enforcing uniqueness.
 
 The next run fails because the name is already used. `IF NOT EXISTS` would be worse. It "succeeds" with only a notice. The docs warn there is "no guarantee that the existing index is anything like the one that would have been created".
 
@@ -2412,7 +2462,9 @@ So it is never the plan.
 
 A DEFAULT partition takes the rows that fit no other partition. So it has a hidden rule: "not in any other partition's range". Creating an April partition makes that rule stricter. So PostgreSQL must prove that the default holds no April rows.
 
-The docs say it scans the default to check this, with an ACCESS EXCLUSIVE lock (blocks everything) on the default. If April rows are there, the command fails. Since 1 April, every call record has gone to the default. So the error is certain. Moving 400 GB with `INSERT ... SELECT` and `DELETE` would take hours of disk work and write a very large amount of WAL (change log).
+The docs say it scans the default to check this, with an ACCESS EXCLUSIVE lock (blocks everything) on the default. If April rows are there, the command fails. Since 1 April, every call record has gone to the default.
+
+So the error is certain. Moving 400 GB with `INSERT ... SELECT` and `DELETE` would take hours of disk work and write a very large amount of WAL (change log).
 
 The 400 GB scans are caused by pruning (skipping partitions). The query planner can skip the default only when named partitions cover the whole range of a query. So every April query must now read the default. So must every billing report with an open end, such as "since date X".
 
@@ -2497,7 +2549,11 @@ COMMIT;
 
 So every run locks every partition in the plan, plus their indexes. That is tens of thousands of locks.
 
-Each backend (connection process) has only a few fast-path lock slots (quick private lock slots). Up to PostgreSQL 17 there were always 16. PostgreSQL 18 started to size them from `max_locks_per_transaction`. Every other lock goes to the shared lock table. LockManager LWLocks (small internal locks) protect the parts of that table. Sessions wait for those internal locks, so the CPU is idle while delay rises fast. If you push harder, the lock table itself runs out of shared memory.
+Each backend (connection process) has only a few fast-path lock slots (quick private lock slots). Up to PostgreSQL 17 there were always 16. PostgreSQL 18 started to size them from `max_locks_per_transaction`.
+
+Every other lock goes to the shared lock table. LockManager LWLocks (small internal locks) protect the parts of that table. Sessions wait for those internal locks, so the CPU is idle while delay rises fast.
+
+If you push harder, the lock table itself runs out of shared memory.
 
 How to prove it:
 
@@ -2647,7 +2703,9 @@ pgaudit is the audit logging extension. `pgaudit.log = ALL` logs all of this:
 - every SET from pooled connections;
 - the catalogue queries of drivers and tools (`pgaudit.log_catalog` is on by default).
 
-The backend (connection process) writes each log line while it runs the statement. So logging is part of the write path. Learn warns that a large log volume adds a big performance cost. That is the 25%. Diagnostic settings then send it all to Log Analytics, where you pay for each GB received. A few ROLE events a week are lost among billions of READ lines.
+The backend (connection process) writes each log line while it runs the statement. So logging is part of the write path. Learn warns that a large log volume adds a big performance cost.
+
+That is the 25%. Diagnostic settings then send it all to Log Analytics, where you pay for each GB received. A few ROLE events a week are lost among billions of READ lines.
 
 Know the limits of pgaudit before you promise anything:
 
@@ -3367,7 +3425,9 @@ resources
 
 **1. Root cause / core challenge**
 
-Logical replication copies **rows**, not the **state of sequences** (number generators). The PostgreSQL 18 docs say it clearly: sequence data is not replicated. The values in identity and serial columns arrive as part of each row. But the sequence itself on the subscriber (the receiving server) still shows its start value. The docs add that before you switch to the subscriber, you must move the sequences forward yourself.
+Logical replication copies **rows**, not the **state of sequences** (number generators). The PostgreSQL 18 docs say it clearly: sequence data is not replicated. The values in identity and serial columns arrive as part of each row.
+
+But the sequence itself on the subscriber (the receiving server) still shows its start value. The docs add that before you switch to the subscriber, you must move the sequences forward yourself.
 
 So at 03:00 every identity sequence on the version 18 server was still at 1. The first insert asked for `nextval()`, got 1, and clashed with the primary key. Row counts matched because all the rows were there. A row count cannot see a sequence.
 
@@ -3376,7 +3436,9 @@ PostgreSQL 19 changes this. It was released on 19 November 2026 and is in previe
 - A publication (the list of what to send) can now publish `ALL SEQUENCES`.
 - `ALTER SUBSCRIPTION ... REFRESH SEQUENCES` updates the subscriber's values to match the publisher's (the sending server).
 
-The 19 docs say the publisher must run 19 or later. They also say the sync runs only when you run a command. So the values differ again as the publisher moves on. A move from 14 to 18 cannot use it at all. Even on 19, it would be a step in the switch, not a background feature.
+The 19 docs say the publisher must run 19 or later. They also say the sync runs only when you run a command. So the values differ again as the publisher moves on.
+
+A move from 14 to 18 cannot use it at all. Even on 19, it would be a step in the switch, not a background feature.
 
 How to prove it:
 
@@ -3532,7 +3594,9 @@ Three Azure facts turned slow growth into an outage.
 2. **Autogrow reaches a wall.** On Premium SSD, autogrow always doubles the disk: 1 TiB, then 2, then 4. Learn says autogrow does not start when the disk would pass the 4,096 GiB limit. Passing it is a manual change that takes the server offline.
 3. **Read-only at 95%.** The server becomes read-only at 95% used, or when less than 5 GiB is free.
 
-Learn also says the service may drop an unused logical slot when storage passes a limit that it does not state. It did not save this server. So treat it as a last chance, not as a control. Learn also warns that slots that nobody reads raise the risk of transaction ID wraparound (running out of IDs).
+Learn also says the service may drop an unused logical slot when storage passes a limit that it does not state. It did not save this server. So treat it as a last chance, not as a control.
+
+Learn also warns that slots that nobody reads raise the risk of transaction ID wraparound (running out of IDs).
 
 ```mermaid
 flowchart LR
@@ -3607,7 +3671,9 @@ DROP PUBLICATION IF EXISTS dbz_publication;
 
 **1. Root cause / core challenge**
 
-HA (high availability) keeps your **data**, not your **slots**. (A slot is a saved read position for a change stream.) The standby replays WAL synchronously, so no committed ledger row was lost. Learn says a zone-redundant failover finishes in 60–120 seconds with no data loss. But a logical slot is state that lives on one server: a position plus the kept WAL. Learn's HA page is clear:
+HA (high availability) keeps your **data**, not your **slots**. (A slot is a saved read position for a change stream.) The standby replays WAL synchronously, so no committed ledger row was lost. Learn says a zone-redundant failover finishes in 60–120 seconds with no data loss.
+
+But a logical slot is state that lives on one server: a position plus the kept WAL. Learn's HA page is clear:
 
 - **PostgreSQL 16 and earlier:** slots are not kept after a failover unless you load **pg_failover_slots** and set `hot_standby_feedback = on`.
 - **PostgreSQL 17 and later:** slot sync is built in. It needs `sync_replication_slots = on` and `hot_standby_feedback = on`. Only slots created with the **failover** option are copied to the standby.
@@ -4111,7 +4177,9 @@ SELECT citus_move_shard_placement(102399, '10.7.0.254', 7001, '10.7.0.254', 7004
 2. **Reports across tenants.** "Parallel cross-tenant queries" is *No* for schema-based and *Yes* for row-based. A report over 9,000 schemas is 9,000 separate reads, each on one shard, joined together afterwards. Schema-based also does not allow foreign keys across distributed schemas. So shared data must be in a separate schema as reference tables (copied to every node).
 3. **The largest tenants.** Both models keep one tenant on one node. Schema-based gives every tenant its own shard group by design. Row-based can do the same for chosen tenants with `isolate_tenant_to_new_shard`. So the question is whether your largest school or school group (trust) fits on one node, not which model you use.
 
-A fourth fact is the size of the catalogue (the list of all tables). At an illustrative 150 tables per school, that is 1.35 million distributed tables of one shard each, with information about them on the nodes. And every migration runs 9,000 times through the coordinator (main node). This is the catalogue bloat of one schema per customer, spread across nodes.
+A fourth fact is the size of the catalogue (the list of all tables). At an illustrative 150 tables per school, that is 1.35 million distributed tables of one shard each, with information about them on the nodes.
+
+And every migration runs 9,000 times through the coordinator (main node). This is the catalogue bloat of one schema per customer, spread across nodes.
 
 How to prove it:
 

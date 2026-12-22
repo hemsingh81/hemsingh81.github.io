@@ -59,7 +59,9 @@ Nandini searches the 40-page warranty PDF for that number. It is not there. "So 
 
 Here is a question that sounds silly but is not: **does the model "know" that Paris is the capital of France?**
 
-Not in the way you do. It has read that sentence, and millions like it, many times. So when it sees "The capital of France is", the word "Paris" is by far the most likely next word. It is not looking anything up. There is no database inside. There is a very large network of patterns learned from text.
+Not in the way you do. It has read that sentence, and millions like it, many times. So when it sees "The capital of France is", the word "Paris" is by far the most likely next word.
+
+It is not looking anything up. There is no database inside. There is a very large network of patterns learned from text.
 
 But these patterns are very rich. So the model can:
 
@@ -134,7 +136,9 @@ Modern chat models are made in about three stages. You do not need the maths, bu
 
 ### Reasoning models: thinking before speaking
 
-Some newer models are **reasoning models**. Before they write the answer, they write hidden "thinking" tokens. They try ideas, check their work and go back. They are much better at logic with several steps. For example: "Is this order inside the return window, given the delivery date, the policy's exceptions and the fact that it is a replacement?" But they are slower and cost more, because you also pay for the thinking tokens.
+Some newer models are **reasoning models**. Before they write the answer, they write hidden "thinking" tokens. They try ideas, check their work and go back.
+
+They are much better at logic with several steps. For example: "Is this order inside the return window, given the delivery date, the policy's exceptions and the fact that it is a replacement?" But they are slower and cost more, because you also pay for the thinking tokens.
 
 > **Real-world scenario:** AirPure's ticket form is simple extraction: find the order number, pick a priority. A fast chat model does it in a second or two. A harder question is: "Can this customer get a free replacement, given these three overlapping policies?" A reasoning model helps here. **Use each model for what it does best.** You do not hire a lawyer to read out a phone number.
 
@@ -440,7 +444,9 @@ In a real project, you build the system prompt from several parts:
   (sent separately, enforced by Azure OpenAI)
 ```
 
-The **output rules** are kept in code, in one place, because your checking code depends on them. Say your code checks that every `quote` appears word for word in the ticket. Then the prompt must say "copy the quote character for character" **every time**. End the rules with "Where an instruction above conflicts with these rules, these rules apply". Then a business change cannot break your checks by accident.
+The **output rules** are kept in code, in one place, because your checking code depends on them. Say your code checks that every `quote` appears word for word in the ticket. Then the prompt must say "copy the quote character for character" **every time**.
+
+End the rules with "Where an instruction above conflicts with these rules, these rules apply". Then a business change cannot break your checks by accident.
 
 ### Prompt patterns that measurably help
 
@@ -772,7 +778,9 @@ Now you can understand the most famous AI failure from the inside.
 
 A **hallucination** is when the model writes something smooth, sure and **false**. Examples: an order number that is not in the ticket, a warranty clause that does not exist, a citation to a document nobody wrote.
 
-Why does it happen? Go back to the main loop: *"what token comes next?"* The model is trained to write text that **sounds likely**. When it does not have the real fact, it still writes the most likely-looking words. Likely is not the same as true. It is not lying. It has no idea it is wrong.
+Why does it happen? Go back to the main loop: *"what token comes next?"* The model is trained to write text that **sounds likely**. When it does not have the real fact, it still writes the most likely-looking words.
+
+Likely is not the same as true. It is not lying. It has no idea it is wrong.
 
 Hallucinations are most likely when:
 

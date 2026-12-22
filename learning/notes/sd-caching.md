@@ -70,7 +70,9 @@ The hit ratio was 97%. Everyone was happy.
 
 Then Thursday came.
 
-**19:58.** The big screen in the Pune office shows the Redis dashboard. The hit ratio is **97.1%**. Cosmos DB is using only a fifth of its throughput (the work it can do). Ishaan says from the door: "She posts at eight. The push notification goes to eight million phones." Sid does not look up. "The cache is warm (already full of data). We're fine." Ira has heard that before. She moves her chair closer.
+**19:58.** The big screen in the Pune office shows the Redis dashboard. The hit ratio is **97.1%**. Cosmos DB is using only a fifth of its throughput (the work it can do).
+
+Ishaan says from the door: "She posts at eight. The push notification goes to eight million phones." Sid does not look up. "The cache is warm (already full of data). We're fine." Ira has heard that before. She moves her chair closer.
 
 **20:00:00.** Anushka Rathore now has 8 million followers. She posts the trailer (a short preview video) for her biggest Drop. Push notifications go out. Within ten seconds, her post page gets **180,000 requests a second**.
 
@@ -84,11 +86,15 @@ Then Thursday came.
 
 > **Tanvi Reddy (database engineer), on the incident call:** "We don't have more traffic than a minute ago. We have the *same* traffic, but now the cache is not in front of it. For one key."
 
-**20:03.** Gauri Patil (network and edge engineer) finds a second problem. There are **30,000 requests a second** for post IDs that do not exist, such as `/posts/9999999999` and `/posts/abc123`. They come from a few thousand IP addresses. These are scrapers (programs that copy data from a site), and they are guessing IDs. Every one misses the cache, because there is nothing to cache. So every one reaches the database.
+**20:03.** Gauri Patil (network and edge engineer) finds a second problem. There are **30,000 requests a second** for post IDs that do not exist, such as `/posts/9999999999` and `/posts/abc123`. They come from a few thousand IP addresses.
+
+These are scrapers (programs that copy data from a site), and they are guessing IDs. Every one misses the cache, because there is nothing to cache. So every one reaches the database.
 
 **20:09.** Sid pins Anushka's post in the cache, so it never expires. The database recovers. The team blocks the bots at the edge (the servers closest to users).
 
-**00:00:00, that night.** An old nightly "cache warm-up" job (it fills the cache in advance) had loaded **2 million** popular posts at midnight the day before. Each had a **24-hour TTL**. At midnight they **all expire in the same second**. A smaller wave of misses hits the database. The person on night duty gets an alert.
+**00:00:00, that night.** An old nightly "cache warm-up" job (it fills the cache in advance) had loaded **2 million** popular posts at midnight the day before. Each had a **24-hour TTL**. At midnight they **all expire in the same second**.
+
+A smaller wave of misses hits the database. The person on night duty gets an alert.
 
 **Friday, 10:00.** The team meets to review what happened.
 
@@ -426,7 +432,9 @@ There are five fixes. They work well together.
 
 This changes "180,000 database reads" into "one per app instance". With 60 instances, that is 60 reads. .NET's **HybridCache** does this for you inside the process.
 
-**Fix 2: a distributed lock (a lock shared by all servers).** You want one load in total, not one per instance. The first instance takes a short Redis lock (`SET lock:K token NX PX 5000`), rebuilds the value, and frees the lock. Others do not wait for the lock. They **return the old value** if they have one. If not, they wait a little and check the cache again. (Locks are tricky. See [Chapter 9](#sd-coordination).)
+**Fix 2: a distributed lock (a lock shared by all servers).** You want one load in total, not one per instance. The first instance takes a short Redis lock (`SET lock:K token NX PX 5000`), rebuilds the value, and frees the lock.
+
+Others do not wait for the lock. They **return the old value** if they have one. If not, they wait a little and check the cache again. (Locks are tricky. See [Chapter 9](#sd-coordination).)
 
 **Fix 3: stale-while-revalidate (return old data while loading new data).** Keep two times on each entry:
 
@@ -448,7 +456,9 @@ stateDiagram-v2
   Fresh --> Missing: deleted after a write
 ```
 
-**Fix 4: probabilistic early expiration ("XFetch", reload early by chance).** Each reader makes a random choice. A reader is more likely to reload **early** when the entry is close to expiry, or when reloading takes a long time. One lucky request reloads the key a little before it expires. So the key never expires while traffic is high.
+**Fix 4: probabilistic early expiration ("XFetch", reload early by chance).** Each reader makes a random choice. A reader is more likely to reload **early** when the entry is close to expiry, or when reloading takes a long time.
+
+One lucky request reloads the key a little before it expires. So the key never expires while traffic is high.
 
 ```text
 delta  = how long the last reload took (seconds)
@@ -483,7 +493,9 @@ reload early if:
 
 <details><summary>Answer</summary>
 
-Up to 400, one per instance. The system will probably survive that. The hidden cost is that the **340 new instances start with empty L1 caches**. So every hot key misses L1 on each of them at once. That load goes to the busiest Redis shard. Add a lock or stale-while-revalidate for the hottest keys. Fill L1 before a new instance takes traffic.
+Up to 400, one per instance. The system will probably survive that. The hidden cost is that the **340 new instances start with empty L1 caches**.
+
+So every hot key misses L1 on each of them at once. That load goes to the busiest Redis shard. Add a lock or stale-while-revalidate for the hottest keys. Fill L1 before a new instance takes traffic.
 
 </details>
 
@@ -565,7 +577,9 @@ L1 takes the hottest keys, and a circuit breaker returns old data. So users see 
 
 **The everyday analogy:** a stadium has twenty entry gates, but every fan waits at Gate 7, because the ticket says Gate 7. You fix this by printing other gate numbers on the tickets, not by making Gate 7 bigger.
 
-One key can be too popular even if it never expires. In a Redis cluster, every key lives on **one** shard. Say Anushka's post gets 180,000 reads a second. That one shard (and its network card) takes all of them, while the other shards do nothing. This is the cache version of the celebrity problem from [Chapter 4](#sd-replication-sharding).
+One key can be too popular even if it never expires. In a Redis cluster, every key lives on **one** shard. Say Anushka's post gets 180,000 reads a second.
+
+That one shard (and its network card) takes all of them, while the other shards do nothing. This is the cache version of the celebrity problem from [Chapter 4](#sd-replication-sharding).
 
 Fixes:
 
@@ -684,13 +698,19 @@ One Redis node has a limit on memory, CPU and network. To go past it, you need m
 
 **Replication (copies).** Each shard has a **primary** (main node) and one or more **replicas**. Writes go to the primary. They are copied to replicas a little later (asynchronously). A replica takes over if the primary fails, and may also answer reads. Replication keeps the service up and adds read capacity. It does not add memory.
 
-**Sharding (splitting).** Keys are divided between shards. Redis Cluster does this with **16,384 hash slots** (numbered groups). Each key goes to a slot with `CRC16(key) mod 16384`, and each shard owns a range of slots. A cluster grows by moving slots between shards. Some commands use several keys and need them on the same shard. For this, you wrap part of the key in a **hash tag**. `{post:42}:likes` and `{post:42}:meta` both hash only `post:42`.
+**Sharding (splitting).** Keys are divided between shards. Redis Cluster does this with **16,384 hash slots** (numbered groups). Each key goes to a slot with `CRC16(key) mod 16384`, and each shard owns a range of slots.
 
-**Consistent hashing.** Before Redis Cluster, many teams (and memcached clients) spread keys with **consistent hashing**. Nodes and keys sit on a circle (a ring). Each key belongs to the next node going clockwise. Adding a node moves only about 1/N of the keys. You saw the ring in [Chapter 4](#sd-replication-sharding). Fixed hash slots are a similar idea that is easier to manage.
+A cluster grows by moving slots between shards. Some commands use several keys and need them on the same shard. For this, you wrap part of the key in a **hash tag**. `{post:42}:likes` and `{post:42}:meta` both hash only `post:42`.
+
+**Consistent hashing.** Before Redis Cluster, many teams (and memcached clients) spread keys with **consistent hashing**. Nodes and keys sit on a circle (a ring). Each key belongs to the next node going clockwise.
+
+Adding a node moves only about 1/N of the keys. You saw the ring in [Chapter 4](#sd-replication-sharding). Fixed hash slots are a similar idea that is easier to manage.
 
 **Client-side caching.** Newer Redis versions can *track* which keys a client has read. When those keys change, Redis sends an **invalidation message**. So the client can safely keep a local L1 copy. It is powerful, but not all client libraries support it yet. Check yours before you depend on it.
 
-**Worked example: three shards to four.** Each shard owns about 5,461 slots. Adding a fourth shard moves about 4,096 slots, a quarter of all keys. The cluster stays online, and clients follow the redirects. Note that `MGET post:41 post:42` fails with a `CROSSSLOT` error in cluster mode. To avoid this, the keys must share a hash tag, or the client must split the call.
+**Worked example: three shards to four.** Each shard owns about 5,461 slots. Adding a fourth shard moves about 4,096 slots, a quarter of all keys. The cluster stays online, and clients follow the redirects.
+
+Note that `MGET post:41 post:42` fails with a `CROSSSLOT` error in cluster mode. To avoid this, the keys must share a hash tag, or the client must split the call.
 
 > **Boundary check:** replication is not instant. So a failover can lose the last writes that the old primary had confirmed. For a cache, you lose a few keys. For a lock or a counter, the result can be wrong ([Chapter 9](#sd-coordination)).
 
@@ -873,7 +893,9 @@ flowchart TB
 
 ### Azure Managed Redis
 
-**Azure Managed Redis** is Microsoft's current managed Redis service (Microsoft runs it for you). It is built on Redis Enterprise software. It replaces Azure Cache for Redis, including its Enterprise tiers. Azure Cache for Redis is being retired (shut down over time). So check the current dates and migration guidance before you choose it for anything new. These features matter here:
+**Azure Managed Redis** is Microsoft's current managed Redis service (Microsoft runs it for you). It is built on Redis Enterprise software. It replaces Azure Cache for Redis, including its Enterprise tiers.
+
+Azure Cache for Redis is being retired (shut down over time). So check the current dates and migration guidance before you choose it for anything new. These features matter here:
 
 - **Tiers** (service levels) with different amounts of memory compared to compute. One option also keeps some data on flash storage for very large caches. Check the current tier names and limits.
 - **Clustering policies.** One shows the cluster layout, so cluster-aware clients connect to each shard directly. The other hides it behind one address. Check which one your client supports.

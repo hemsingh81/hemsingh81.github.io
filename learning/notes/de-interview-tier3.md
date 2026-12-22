@@ -19,9 +19,13 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Tier 1 checked that you know what ELT, a medallion layer and an SCD2 dimension are. Tier 2 checked that you can drive ADF from metadata (control data in a table), fix a skewed Spark join and choose a warehouse. Tier 3 checks whether **a company can trust you with its whole data platform**: its change streams, its choice of vendors, the data its AI reads, its bill and its worst morning.
+Tier 1 checked that you know what ELT, a medallion layer and an SCD2 dimension are. Tier 2 checked that you can drive ADF from metadata (control data in a table), fix a skewed Spark join and choose a warehouse.
 
-These 18 questions (Q39 to Q56) come in the final round for a principal data platform architect, a staff data engineer or a head of data engineering. The Chief Data Officer or a finance partner is often in the room. They are scenario questions. There is no single right answer, but some answers are clearly better than others. The difference is almost always **judgement**:
+Tier 3 checks whether **a company can trust you with its whole data platform**: its change streams, its choice of vendors, the data its AI reads, its bill and its worst morning.
+
+These 18 questions (Q39 to Q56) come in the final round for a principal data platform architect, a staff data engineer or a head of data engineering. The Chief Data Officer or a finance partner is often in the room.
+
+They are scenario questions. There is no single right answer, but some answers are clearly better than others. The difference is almost always **judgement**:
 
 - which tables need real-time CDC and which do not,
 - which platform you would *not* add,
@@ -108,7 +112,9 @@ Every lane loads raw change events into bronze. It applies them to silver with a
 
 Start where Umesh Bendre, the DBA, starts: what will this do to my production databases? In [Chapter 2](#de-oltp-ingestion) the hourly `SELECT * FROM Orders` locked production and still missed deleted rows. Log-based CDC fixes both. It reads the transaction log, not the tables, and the log records deletes.
 
-But CDC is not free. SQL Server CDC writes every change a second time into change tables. PostgreSQL logical replication keeps WAL (the log) on disk until the reader confirms it. A stopped reader on PostgreSQL can fill the disk. The Databases track explains why in depth, in [the xmin horizon section](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back) and [the CDC step of a migration](#db-cloud-migrations/h-step-4-change-capture-and-replication).
+But CDC is not free. SQL Server CDC writes every change a second time into change tables. PostgreSQL logical replication keeps WAL (the log) on disk until the reader confirms it.
+
+A stopped reader on PostgreSQL can fill the disk. The Databases track explains why in depth, in [the xmin horizon section](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back) and [the CDC step of a migration](#db-cloud-migrations/h-step-4-change-capture-and-replication).
 
 So the first thing to deliver is not a pipeline. [Chapter 2](#de-oltp-ingestion) started from the method each table can support today (140 watermark, 120 Change Tracking, 90 CDC, 85 full, 40 logical replication, 25 files and SaaS). A principal adds how fresh the business needs each one, as **tiers for the 500 rows in `etl.ingestion_control`**:
 
@@ -158,13 +164,17 @@ flowchart LR
 - **PostgreSQL flexible server.** Set `wal_level = logical`. Use the built-in `pgoutput` plugin, and set `plugin.name=pgoutput` in Debezium yourself (do not rely on the default). Set up a Debezium **heartbeat** (a regular small signal), so the slot's position moves forward even when the captured tables are quiet.
 - **On-premises ERP.** Debezium runs on a VM (virtual machine) *inside* the distribution centre. It sends data outward to Event Hubs over a private network path (see [private endpoints and DNS](#az-private-endpoints-dns)), so no inbound firewall opening is needed. Debezium 3.7 is tested against SQL Server 2017, 2019 and 2022; check the ERP's version first.
 
-**Transport.** Event Hubs offers a Kafka endpoint on Standard, Premium and Dedicated (not Basic), so Kafka Connect writes to it without changes. Use one topic per table, split into partitions by **primary key**, so each order's changes stay in order. Delivery is at-least-once (an event may arrive twice); Q40 handles that. Choose the number of partitions for peak load, because it is hard to change later ([the Messaging track explains why](#messaging-kafka/h-partition-count-the-number-you-can-t-take-back)).
+**Transport.** Event Hubs offers a Kafka endpoint on Standard, Premium and Dedicated (not Basic), so Kafka Connect writes to it without changes. Use one topic per table, split into partitions by **primary key**, so each order's changes stay in order.
+
+Delivery is at-least-once (an event may arrive twice); Q40 handles that. Choose the number of partitions for peak load, because it is hard to change later ([the Messaging track explains why](#messaging-kafka/h-partition-count-the-number-you-can-t-take-back)).
 
 **Bronze** stores the **raw Debezium envelope** (the full message: `before`, `after`, `op`, log position, `ts_ms`). Rows are only added, one table per source table. A Lakeflow pipeline (earlier called Delta Live Tables) driven by metadata creates them by looping over the control table. When silver goes wrong, you replay from bronze, not from the source.
 
 **Silver** applies changes by primary key, **ordered by the position in the source log**, not by a timestamp. It uses the Lakeflow AUTO CDC flow (the replacement for `APPLY CHANGES`). Most tables are SCD Type 1 (keep the latest value only). `silver.dim_customer` is SCD Type 2 (keep history).
 
-**Moving from snapshot to stream.** Every CDC table starts with a first full copy (snapshot), then streams changes. Debezium records the log position when the snapshot starts and streams from there. So there can be overlap but no gaps. Silver's version check (Q40) makes the overlap harmless. For the biggest tables, Debezium's **incremental snapshots** mix pieces of the snapshot with live streaming.
+**Moving from snapshot to stream.** Every CDC table starts with a first full copy (snapshot), then streams changes. Debezium records the log position when the snapshot starts and streams from there. So there can be overlap but no gaps.
+
+Silver's version check (Q40) makes the overlap harmless. For the biggest tables, Debezium's **incremental snapshots** mix pieces of the snapshot with live streaming.
 
 Each table moves through stages that the control table records:
 
@@ -205,11 +215,17 @@ SQL Server's CDC cleanup job deletes change rows after a set time (about three d
 
 **Interviewer follow-up:** *Umesh says CDC will slow down order processing. How do you answer him?*
 
-**Answer:** With a test, not an opinion. On a copy the size of production, run the peak order load with CDC on and off. Measure transaction delay, how fast the log is written and storage growth. SQL Server CDC does add writes. Change Tracking is lighter where we only need keys. On PostgreSQL the cost is mostly keeping WAL. Then agree a rule: if slot lag passes a limit that Umesh sets, the platform drops the slot and takes a new snapshot later, and production wins. A DBA who holds the off switch stops being against you.
+**Answer:** With a test, not an opinion. On a copy the size of production, run the peak order load with CDC on and off. Measure transaction delay, how fast the log is written and storage growth.
+
+SQL Server CDC does add writes. Change Tracking is lighter where we only need keys. On PostgreSQL the cost is mostly keeping WAL.
+
+Then agree a rule: if slot lag passes a limit that Umesh sets, the platform drops the slot and takes a new snapshot later, and production wins. A DBA who holds the off switch stops being against you.
 
 **Interviewer follow-up:** *A hot table has 2 billion rows. How do you take its initial snapshot without a 20-hour lock or a 20-hour gap?*
 
-**Answer:** Two ways. Use Debezium incremental snapshots: they read the table in primary-key pieces while streaming continues, and a change that happens at the same time wins over the piece. Or copy the data in bulk from a fixed point (a database snapshot or restored copy), and start the CDC stream from that point's log position. Either way the version check makes overlap harmless. Nothing locks the table for hours, which was the whole reason to stop using `SELECT *`.
+**Answer:** Two ways. Use Debezium incremental snapshots: they read the table in primary-key pieces while streaming continues, and a change that happens at the same time wins over the piece. Or copy the data in bulk from a fixed point (a database snapshot or restored copy), and start the CDC stream from that point's log position.
+
+Either way the version check makes overlap harmless. Nothing locks the table for hours, which was the whole reason to stop using `SELECT *`.
 
 ---
 
@@ -302,7 +318,9 @@ def apply_orders(batch_df, batch_id):
      .start())
 ```
 
-`src_lsn` must be a value that can be **compared**. SQL Server's commit LSN is 10 bytes of binary data, so store it as a fixed-width hex text or a decimal. PostgreSQL's LSN can be changed into a 64-bit number. The exact field names in the Debezium `source` block differ by connector (shape only — check the current docs).
+`src_lsn` must be a value that can be **compared**. SQL Server's commit LSN is 10 bytes of binary data, so store it as a fixed-width hex text or a decimal. PostgreSQL's LSN can be changed into a 64-bit number.
+
+The exact field names in the Debezium `source` block differ by connector (shape only — check the current docs).
 
 > **Watch out!** The **return-from-the-dead bug**: you delete a row completely in silver. Later an older update for the same key arrives (a replay, or snapshot overlap). The MERGE finds no match and **inserts the old row again**. Keeping a tombstone with its log position makes the version check work for deletes too. A separate clean-up job removes tombstones older than the replay time window.
 
@@ -353,7 +371,9 @@ A nightly job writes order counts and amount totals per date from the source, si
 
 **Interviewer follow-up:** *Two different jobs write to `silver.orders`. Does your design still hold?*
 
-**Answer:** The version check still prevents wrong results. But MERGEs that run at the same time can conflict, and one will fail and retry. I prefer **one writer per table**, which is also a rule about ownership. If you must have two writers, liquid clustering turns on deletion vectors and row tracking. This gives row-level concurrency, so writers that touch different rows do not conflict. Writers that touch the same rows still conflict, and the retry is safe because the MERGE can be repeated.
+**Answer:** The version check still prevents wrong results. But MERGEs that run at the same time can conflict, and one will fail and retry. I prefer **one writer per table**, which is also a rule about ownership.
+
+If you must have two writers, liquid clustering turns on deletion vectors and row tracking. This gives row-level concurrency, so writers that touch different rows do not conflict. Writers that touch the same rows still conflict, and the retry is safe because the MERGE can be repeated.
 
 **Interviewer follow-up:** *How would you convince an auditor that no sale was counted twice last quarter?*
 
@@ -408,7 +428,9 @@ flowchart TB
   Q1 --> V1
 ```
 
-**Bronze: accept everything.** Store the raw message with the schema it arrived in. For file feeds with Auto Loader, use the rescued-data column, so unexpected fields are kept, not dropped. With Debezium, the schema travels with the event or through a schema registry (a central store of schemas). Fabric Eventstreams has a GA schema registry, and Event Hubs offers one; check the details for your setup. Bronze should never fail because of a new column.
+**Bronze: accept everything.** Store the raw message with the schema it arrived in. For file feeds with Auto Loader, use the rescued-data column, so unexpected fields are kept, not dropped. With Debezium, the schema travels with the event or through a schema registry (a central store of schemas).
+
+Fabric Eventstreams has a GA schema registry, and Event Hubs offers one; check the details for your setup. Bronze should never fail because of a new column.
 
 **The SQL Server capture-instance trap.** A SQL Server table can have at most two capture instances. When the ERP team adds a column, the existing instance keeps capturing the old column list. The steps are:
 
@@ -418,9 +440,13 @@ flowchart TB
 
 Debezium supports this switch, but someone has to start it. Put "source DDL" (table structure changes) into the ERP team's change process, with a step that tells the platform team. Even better, let the contract check in their CI do it.
 
-**Silver: change within rules.** Turn on Delta **column mapping by name** (`delta.columnMapping.mode = 'name'`), so renames and drops do not rewrite files. Show both the old and new names through a view for one release. Delta **type widening** has been out of preview since Delta 4.0 and handles int-to-bigint safely. It cannot tell dollars from cents.
+**Silver: change within rules.** Turn on Delta **column mapping by name** (`delta.columnMapping.mode = 'name'`), so renames and drops do not rewrite files. Show both the old and new names through a view for one release.
 
-**Meaning changes need a contract.** The data contract for `Prices` declares `price` with its type, **its unit** and allowed range, and names the owner. It is written in the Bitol Open Data Contract Standard (ODCS v3.2 at the time of writing). A change in units is a **new contract version** with a **new column** (`price_cents`). Never silently give an old column a new meaning. The silver pipeline checks the values:
+Delta **type widening** has been out of preview since Delta 4.0 and handles int-to-bigint safely. It cannot tell dollars from cents.
+
+**Meaning changes need a contract.** The data contract for `Prices` declares `price` with its type, **its unit** and allowed range, and names the owner. It is written in the Bitol Open Data Contract Standard (ODCS v3.2 at the time of writing).
+
+A change in units is a **new contract version** with a **new column** (`price_cents`). Never silently give an old column a new meaning. The silver pipeline checks the values:
 
 ```python
 from pyspark import pipelines as dp
@@ -452,11 +478,15 @@ def prices_clean():
 
 **Interviewer follow-up:** *Who is accountable when the ERP team breaks the contract?*
 
-**Answer:** The sender (producer) owns the contract and its versions. The platform team owns enforcement and quarantine. The ERP team's change cannot merge if it fails the contract check. If something gets through, the pipeline quarantines the data, pages the sender's on-call person and marks the affected gold tables as stale (out of date). Kalpana Bhonsle's governance council decides disagreements about ownership.
+**Answer:** The sender (producer) owns the contract and its versions. The platform team owns enforcement and quarantine. The ERP team's change cannot merge if it fails the contract check.
+
+If something gets through, the pipeline quarantines the data, pages the sender's on-call person and marks the affected gold tables as stale (out of date). Kalpana Bhonsle's governance council decides disagreements about ownership.
 
 **Interviewer follow-up:** *Upstream drops a column that gold depends on. What does your pipeline do?*
 
-**Answer:** Silver keeps the column, now null for new rows, and marks it as deprecated (to be removed later) rather than dropping it. A completeness check on that column fails. The contract check shows that the sender removed a contracted field. If the business agrees, gold keeps publishing the last good values with a "stale" flag, or it stops publishing that column. A column is only dropped from gold in a new version, with notice.
+**Answer:** Silver keeps the column, now null for new rows, and marks it as deprecated (to be removed later) rather than dropping it. A completeness check on that column fails. The contract check shows that the sender removed a contracted field.
+
+If the business agrees, gold keeps publishing the last good values with a "stale" flag, or it stops publishing that column. A column is only dropped from gold in a new version, with notice.
 
 ---
 
@@ -581,15 +611,23 @@ sequenceDiagram
 
 **Interviewer follow-up:** *Finance needs seven years of sales history for audit. Does erasure break that?*
 
-**Answer:** No, because `gold.fact_sales` holds `customer_key`, not identity. After erasure the key points to an anonymised dimension row. Revenue, margin and tax facts stay complete and can still be checked against totals. If a regulator says even the key must not be linkable, we can give the erased customer a shared "erased customer" key. This keeps totals and breaks the link.
+**Answer:** No, because `gold.fact_sales` holds `customer_key`, not identity. After erasure the key points to an anonymised dimension row. Revenue, margin and tax facts stay complete and can still be checked against totals.
+
+If a regulator says even the key must not be linkable, we can give the erased customer a shared "erased customer" key. This keeps totals and breaks the link.
 
 **Interviewer follow-up:** *A legal hold applies to this customer because of a dispute. What happens to the request?*
 
-**Answer:** The process checks a register of legal holds before it acts. A hold pauses erasure for the held data, records the reason and the legal basis, and tells the person asking as the law requires. Kalpana and the legal team decide this, not the pipeline. When the hold ends, the request continues automatically from the queue.
+**Answer:** The process checks a register of legal holds before it acts. A hold pauses erasure for the held data, records the reason and the legal basis, and tells the person asking as the law requires.
+
+Kalpana and the legal team decide this, not the pipeline. When the hold ends, the request continues automatically from the queue.
 
 **Interviewer follow-up:** *Why not just encrypt each customer's data with their own key and delete the key?*
 
-**Answer:** Crypto-shredding (deleting the key so the data cannot be read) is a valid method. It works well for files or documents. In a column-based lakehouse it is awkward. A key per row stops compression, predicate pushdown (early filtering) and joins on the encrypted columns. You also still need to manage keys for millions of customers. Pseudonymisation with one identity table gives most of the benefit at far less cost. I would use a key per customer only for unstructured items such as uploaded documents.
+**Answer:** Crypto-shredding (deleting the key so the data cannot be read) is a valid method. It works well for files or documents. In a column-based lakehouse it is awkward.
+
+A key per row stops compression, predicate pushdown (early filtering) and joins on the encrypted columns. You also still need to manage keys for millions of customers. Pseudonymisation with one identity table gives most of the benefit at far less cost.
+
+I would use a key per customer only for unstructured items such as uploaded documents.
 
 ---
 
@@ -655,9 +693,13 @@ flowchart TB
   Q3 -->|"no"| DBSQL["Databricks SQL<br/>for BI"]
 ```
 
-**Why not Fabric alone?** It is a good single platform for a team that mostly uses T-SQL. For OmniRetail the risk is the capacity model under heavy engineering. Background jobs are smoothed over 24 hours. So a few very large Spark backfills can use up future capacity and push it into throttling. Throttling then delays or rejects the **interactive** dashboard queries that Shubhangi cares about. You can manage this with separate capacities, on-demand billing for Spark (preview at the time of writing) or surge protection, but it is extra design work.
+**Why not Fabric alone?** It is a good single platform for a team that mostly uses T-SQL. For OmniRetail the risk is the capacity model under heavy engineering. Background jobs are smoothed over 24 hours.
 
-**Why not Snowflake?** Nothing is wrong with it, and OmniRetail already runs it: the UK finance team closes the month on it. Moving that close is a risk with no gain this year, so it stays, and is reviewed at month 17. But OmniRetail already has Spark code, a Databricks team and many Power BI reports. Making Snowflake a third engineering platform would add a third governance model and a third set of skills.
+So a few very large Spark backfills can use up future capacity and push it into throttling. Throttling then delays or rejects the **interactive** dashboard queries that Shubhangi cares about. You can manage this with separate capacities, on-demand billing for Spark (preview at the time of writing) or surge protection, but it is extra design work.
+
+**Why not Snowflake?** Nothing is wrong with it, and OmniRetail already runs it: the UK finance team closes the month on it. Moving that close is a risk with no gain this year, so it stays, and is reviewed at month 17.
+
+But OmniRetail already has Spark code, a Databricks team and many Power BI reports. Making Snowflake a third engineering platform would add a third governance model and a third set of skills.
 
 **The bake-off.** Pick three workloads:
 
@@ -682,11 +724,15 @@ Run each on the candidates for two weeks, with each vendor's best-practice setti
 
 **Interviewer follow-up:** *The CFO wants one TCO number. What do you give him?*
 
-**Answer:** A range for each workload from the bake-off, plus the costs that vendors do not show: migration work, retraining, running two platforms during the move, and doing governance twice. I would show cost per 1,000 orders processed and cost per dashboard refresh. Finance can compare these with revenue. This is better than one yearly number that only looks exact.
+**Answer:** A range for each workload from the bake-off, plus the costs that vendors do not show: migration work, retraining, running two platforms during the move, and doing governance twice. I would show cost per 1,000 orders processed and cost per dashboard refresh.
+
+Finance can compare these with revenue. This is better than one yearly number that only looks exact.
 
 **Interviewer follow-up:** *Isn't Databricks plus Fabric just two platforms by another name?*
 
-**Answer:** Partly, yes, and I would say so. The difference is that they share the **same copy** of the data. Fabric reads Unity Catalog tables through a mirrored catalog and shortcuts. So there is one engineering platform and one layer for users, not two pipelines. If people start building ELT in both, I would treat it as a drift from the plan and correct it.
+**Answer:** Partly, yes, and I would say so. The difference is that they share the **same copy** of the data. Fabric reads Unity Catalog tables through a mirrored catalog and shortcuts.
+
+So there is one engineering platform and one layer for users, not two pipelines. If people start building ELT in both, I would treat it as a drift from the plan and correct it.
 
 ---
 
@@ -694,7 +740,11 @@ Run each on the candidates for two weeks, with each vendor's best-practice setti
 
 > **The idea:** Sharing doesn't have to mean copying. One platform writes the table, and others read the same files through a catalog.
 
-**Short answer:** One **writer** per table, many **readers**, through open catalogs. Databricks writes gold as Unity Catalog managed tables that can be read as Iceberg (UniForm with IcebergCompatV3, or managed Iceberg tables, both GA). Snowflake reads them as externally managed Iceberg tables. It uses a catalog-linked database on Unity Catalog's Iceberg REST catalog, with credential vending (short-lived keys); the Snowflake-side setup is shape only — check the current docs. Tables that UK finance owns stay in Snowflake. Databricks reads them as foreign Iceberg tables through Snowflake Horizon's Iceberg REST endpoint. Set access rules where each table is written, keep one definition of each metric, and watch data transfer costs (egress).
+**Short answer:** One **writer** per table, many **readers**, through open catalogs. Databricks writes gold as Unity Catalog managed tables that can be read as Iceberg (UniForm with IcebergCompatV3, or managed Iceberg tables, both GA). Snowflake reads them as externally managed Iceberg tables.
+
+It uses a catalog-linked database on Unity Catalog's Iceberg REST catalog, with credential vending (short-lived keys); the Snowflake-side setup is shape only — check the current docs. Tables that UK finance owns stay in Snowflake.
+
+Databricks reads them as foreign Iceberg tables through Snowflake Horizon's Iceberg REST endpoint. Set access rules where each table is written, keep one definition of each metric, and watch data transfer costs (egress).
 
 **Full answer:**
 
@@ -742,11 +792,15 @@ flowchart LR
 
 **Interviewer follow-up:** *UK finance insists on writing to `gold.fact_sales` to add close adjustments. What do you do?*
 
-**Answer:** Offer them a table they own, `ukfin.close_adjustments`, with one key per order line, and let the gold model join it. Unity Catalog catalog commits (GA May 2026) do allow safe multi-table and outside writes through the Unity REST API, so it is technically possible. But two owners of one fact table is a people problem, and technology makes it worse. The join keeps ownership clear.
+**Answer:** Offer them a table they own, `ukfin.close_adjustments`, with one key per order line, and let the gold model join it. Unity Catalog catalog commits (GA May 2026) do allow safe multi-table and outside writes through the Unity REST API, so it is technically possible.
+
+But two owners of one fact table is a people problem, and technology makes it worse. The join keeps ownership clear.
 
 **Interviewer follow-up:** *When would you consolidate onto one platform instead?*
 
-**Answer:** When having two costs more than moving: two sets of skills, two governance models, business logic defined twice, and data transfer costs. If after a year the UK team's Snowflake work is mostly reading OmniRetail gold, moving them to Databricks SQL or Fabric is cheaper. If they have built a lot of their own value there, keep both and invest in the open-catalog link between them.
+**Answer:** When having two costs more than moving: two sets of skills, two governance models, business logic defined twice, and data transfer costs. If after a year the UK team's Snowflake work is mostly reading OmniRetail gold, moving them to Databricks SQL or Fabric is cheaper.
+
+If they have built a lot of their own value there, keep both and invest in the open-catalog link between them.
 
 ---
 
@@ -754,7 +808,9 @@ flowchart LR
 
 > **The idea:** A frozen product can still work, but an unsupported runtime is a risk. Move the riskiest parts first.
 
-**Short answer:** Synapse is not retired and has no announced retirement date, but it is **frozen** (no new development). Spark 3.5 is the newest runtime, and Microsoft calls Fabric its main platform for the future. The urgent part: **Spark 3.4 support ended on 2026-03-31**, so those pools already have no support. Move in waves, by risk:
+**Short answer:** Synapse is not retired and has no announced retirement date, but it is **frozen** (no new development). Spark 3.5 is the newest runtime, and Microsoft calls Fabric its main platform for the future.
+
+The urgent part: **Spark 3.4 support ended on 2026-03-31**, so those pools already have no support. Move in waves, by risk:
 
 1. The Spark 3.4 pools (to Databricks, which already runs the rest of the engineering, or at least to Synapse Spark 3.5 for a short time).
 2. The dedicated pool, to Fabric Warehouse with the Migration Assistant, or to Databricks SQL if finance's users are already there.
@@ -789,7 +845,9 @@ timeline
     Decommission : Freeze writes : Archive : Delete workspace
 ```
 
-**Spark 4 traps.** ANSI mode has been on by default since Spark 4.0. So a type conversion that silently gave `NULL` in 3.4 now **fails**. That is good for data quality and bad for a quick weekend move. Run the jobs on Spark 4 against a copy of production data, collect the errors, and fix each one on purpose (with `try_cast` where null is really wanted).
+**Spark 4 traps.** ANSI mode has been on by default since Spark 4.0. So a type conversion that silently gave `NULL` in 3.4 now **fails**. That is good for data quality and bad for a quick weekend move.
+
+Run the jobs on Spark 4 against a copy of production data, collect the errors, and fix each one on purpose (with `try_cast` where null is really wanted).
 
 **Fabric Warehouse gaps** to plan for:
 
@@ -815,7 +873,9 @@ The Migration Assistant marks these and suggests new code, but someone who knows
 
 **Interviewer follow-up:** *Why not just upgrade the Spark pools to 3.5 and stop?*
 
-**Answer:** For a short time, yes, and I would do it in week 1 if wave 1 is late. But 3.5 is the last Synapse version: no Spark 4 features, no liquid clustering, no real-time mode, no Lakeflow pipelines. OmniRetail's engineering already runs on Databricks. A second Spark platform costs skills and governance work with no benefit.
+**Answer:** For a short time, yes, and I would do it in week 1 if wave 1 is late. But 3.5 is the last Synapse version: no Spark 4 features, no liquid clustering, no real-time mode, no Lakeflow pipelines.
+
+OmniRetail's engineering already runs on Databricks. A second Spark platform costs skills and governance work with no benefit.
 
 **Interviewer follow-up:** *Finance's month-end close falls in the middle of wave 2. What do you do?*
 
@@ -832,7 +892,9 @@ The Migration Assistant marks these and suggests new code, but someone who knows
 - **Airflow 2 reached end of life on 2026-04-22.** ADF's Managed Airflow has taken no new instances since 2026-01-01. So those DAGs (job graphs) must move now, to Airflow 3 (3.4 is current) or to another orchestrator.
 - **ADF is still supported.** Moving it is a choice, based on where the work is going.
 
-If your systems are moving to Fabric, use Fabric Data Factory and its upgrade tools. If they are mainly Databricks, Lakeflow Jobs can do most scheduling. If you need code-based scheduling across Databricks, dbt and Snowflake, Airflow 3 fits. But do not assume Fabric's Apache Airflow job runs it: in mid-2026 its documentation still listed only Airflow 2.10.5 (check the current docs).
+If your systems are moving to Fabric, use Fabric Data Factory and its upgrade tools. If they are mainly Databricks, Lakeflow Jobs can do most scheduling. If you need code-based scheduling across Databricks, dbt and Snowflake, Airflow 3 fits.
+
+But do not assume Fabric's Apache Airflow job runs it: in mid-2026 its documentation still listed only Airflow 2.10.5 (check the current docs).
 
 **Full answer:**
 
@@ -903,7 +965,9 @@ For OmniRetail, the metadata-driven design from [Chapter 3](#de-adf-orchestratio
 
 **Interviewer follow-up:** *How do you stop both orchestrators loading the same table during migration?*
 
-**Answer:** The control table has an `orchestrator` column, and both systems read it. Each table has exactly one value. To switch, you update that column, between batches, after the watermark is recorded. To go back, you make the reverse update. A daily check sends an alert if any table has loads from both systems on the same day.
+**Answer:** The control table has an `orchestrator` column, and both systems read it. Each table has exactly one value. To switch, you update that column, between batches, after the watermark is recorded.
+
+To go back, you make the reverse update. A daily check sends an alert if any table has loads from both systems on the same day.
 
 **Interviewer follow-up:** *Why not Dagster?*
 
@@ -991,7 +1055,9 @@ The contract for `gold.fact_sales` names the earlier sources, so the chain is wr
 
 > **The idea:** Rebuilding everything wastes work when little changes. Feed only the changes, and embed only text that is new.
 
-**Short answer:** Treat the index as a **copy built from a gold table**, kept up to date from change data, not rebuilt. Build `gold.product_search_doc` (one row per product: the text to embed, the filter fields, a `doc_version`). Turn on Delta **Change Data Feed** (a list of row changes) on it. Then send each change one of three ways:
+**Short answer:** Treat the index as a **copy built from a gold table**, kept up to date from change data, not rebuilt. Build `gold.product_search_doc` (one row per product: the text to embed, the filter fields, a `doc_version`).
+
+Turn on Delta **Change Data Feed** (a list of row changes) on it. Then send each change one of three ways:
 
 - The **text to embed** changed (found with a content hash): embed it again and upsert.
 - Only **fields that are not embedded** changed (price, stock, availability): send a partial `merge` with no embedding call.
@@ -1012,7 +1078,9 @@ First, measure the change. Illustrative numbers for a typical OmniRetail day, fr
 | Delisted, deleted or recalled | every chunk of each such product | `delete` | 0 |
 | Unchanged | \~2.42M chunks | Nothing | 0 |
 
-This is roughly 6,100 embedding calls and about 2.1 million tokens a day, instead of 2.43 million calls and about 840 million tokens. That is about $400 a month instead of $6,500 (illustrative). One table shows both the cost fix and the 429 fix. At 50 million products the design is the same. Only batch sizes, the number of parallel writers and the quota change.
+This is roughly 6,100 embedding calls and about 2.1 million tokens a day, instead of 2.43 million calls and about 840 million tokens. That is about $400 a month instead of $6,500 (illustrative). One table shows both the cost fix and the 429 fix.
+
+At 50 million products the design is the same. Only batch sizes, the number of parallel writers and the quota change.
 
 ```mermaid
 flowchart LR
@@ -1104,11 +1172,15 @@ The outbox table (a to-send list) lets the sender restart. It records each docum
 
 **Interviewer follow-up:** *Black Friday: every one of the 400,000 products changes price within an hour. What happens?*
 
-**Answer:** About 2.4 million field updates on chunks, and none need embeddings, so they are partial merges. The limit becomes how fast the index can write, not the model. Use batches of 1,000 documents, with as many parallel writers as the search service can handle, and a measure of the backlog in the outbox. If the backlog goes past the 5-minute SLA, price filters are behind for a while. But quoted prices are still correct, because (see Q49) the chatbot checks the price with a live tool, not from the index.
+**Answer:** About 2.4 million field updates on chunks, and none need embeddings, so they are partial merges. The limit becomes how fast the index can write, not the model. Use batches of 1,000 documents, with as many parallel writers as the search service can handle, and a measure of the backlog in the outbox.
+
+If the backlog goes past the 5-minute SLA, price filters are behind for a while. But quoted prices are still correct, because (see Q49) the chatbot checks the price with a live tool, not from the index.
 
 **Interviewer follow-up:** *Why not use AI Search's indexer with integrated vectorization instead?*
 
-**Answer:** For collections of documents in Blob or ADLS, integrated vectorization with an indexer and change detection is the simplest option, and I would use it. Here we have about 400,000 structured products in 2.4 million chunks, with three different update paths and strict delete rules. A pipeline that pushes from Delta lets us control what triggers embedding, and that is where the cost is.
+**Answer:** For collections of documents in Blob or ADLS, integrated vectorization with an indexer and change detection is the simplest option, and I would use it. Here we have about 400,000 structured products in 2.4 million chunks, with three different update paths and strict delete rules.
+
+A pipeline that pushes from Delta lets us control what triggers embedding, and that is where the cost is.
 
 ---
 
@@ -1146,7 +1218,9 @@ sequenceDiagram
   Bot-->>U: 39.99, 4 left in size 9, price checked just now
 ```
 
-The fast data store can be a Lakebase synced table (a Unity Catalog table copied into managed Postgres for fast reads; Lakebase is GA on Azure Databricks), the pricing API itself, or a cache in front of it that expires quickly. The rule: the model is told, in its instructions and its tool definition, that the **tool result is the only valid source for price and stock**.
+The fast data store can be a Lakebase synced table (a Unity Catalog table copied into managed Postgres for fast reads; Lakebase is GA on Azure Databricks), the pricing API itself, or a cache in front of it that expires quickly.
+
+The rule: the model is told, in its instructions and its tool definition, that the **tool result is the only valid source for price and stock**.
 
 Now set the SLOs (targets) for each type of field:
 
@@ -1158,7 +1232,9 @@ Now set the SLOs (targets) for each type of field:
 | Deletes | Delisted and recalled products | Index `delete` of every chunk | Gone within 15 minutes, 5 minutes for safety recalls |
 | Policy | Returns, warranty | Separate policy index | Updated within 1 hour of publication, with a version shown |
 
-**How to measure freshness.** Delay measures inside each step are useful, but they can all be green while the answer is old. So measure **from outside**. A hidden test product (a canary, `product_id` 999999001) gets a price change every 5 minutes and a description change every hour. A test program queries the index until each change can be found, and records the time. It also asks the chatbot for the canary's price after a price change. This measures freshness from start to end, as the user sees it.
+**How to measure freshness.** Delay measures inside each step are useful, but they can all be green while the answer is old. So measure **from outside**. A hidden test product (a canary, `product_id` 999999001) gets a price change every 5 minutes and a description change every hour.
+
+A test program queries the index until each change can be found, and records the time. It also asks the chatbot for the canary's price after a price change. This measures freshness from start to end, as the user sees it.
 
 ```mermaid
 flowchart LR
@@ -1186,7 +1262,9 @@ flowchart LR
 
 **Interviewer follow-up:** *A promotion starts at midnight. How do you make sure the bot quotes it at 00:00:01?*
 
-**Answer:** Prices have **start dates**. The promotion is loaded days early with a start time, and the price service works out "price at this moment". Nothing needs to sync at midnight. The index can hold the promotion as a flag with its own start time for ranking search results, but the quoted price comes from the service.
+**Answer:** Prices have **start dates**. The promotion is loaded days early with a start time, and the price service works out "price at this moment". Nothing needs to sync at midnight.
+
+The index can hold the promotion as a flag with its own start time for ranking search results, but the quoted price comes from the service.
 
 **Interviewer follow-up:** *Who owns the freshness SLO?*
 
@@ -1318,7 +1396,9 @@ erDiagram
   }
 ```
 
-**What Unity Catalog gives you for free:** column-level lineage for Spark DataFrame and SQL work across workspaces, plus links to jobs, notebooks, dashboards and models. Lineage for UDFs is at table level only. It is not recorded for RDDs, and it is not kept after renames. The system tables `system.access.table_lineage` and `system.access.column_lineage` keep the last 395 days.
+**What Unity Catalog gives you for free:** column-level lineage for Spark DataFrame and SQL work across workspaces, plus links to jobs, notebooks, dashboards and models. Lineage for UDFs is at table level only. It is not recorded for RDDs, and it is not kept after renames.
+
+The system tables `system.access.table_lineage` and `system.access.column_lineage` keep the last 395 days.
 
 **What you add:**
 
@@ -1360,7 +1440,9 @@ If the receipts were written, each step is a simple lookup, not an investigation
 
 > **The idea:** You can't cut a cost you can't explain. First link each cost to a job and an owner.
 
-**Short answer:** **Share out the cost before you cut it.** Get usage data at the most detailed level the platform gives you (Databricks billing system tables, Azure Cost Management exports, the Fabric Capacity Metrics app). Link every line to a workload and an owner using tags, job IDs and warehouse IDs, and sort by spend. Then find **how** each top item wastes money. At OmniRetail, six lines explained all of it:
+**Short answer:** **Share out the cost before you cut it.** Get usage data at the most detailed level the platform gives you (Databricks billing system tables, Azure Cost Management exports, the Fabric Capacity Metrics app).
+
+Link every line to a workload and an owner using tags, job IDs and warehouse IDs, and sort by spend. Then find **how** each top item wastes money. At OmniRetail, six lines explained all of it:
 
 - 31 scheduled jobs on all-purpose clusters,
 - a Snowflake X-Large warehouse with auto-suspend off for two months,
@@ -1425,7 +1507,9 @@ pie showData
 | Idle dev SQL warehouses ($5K) | Auto-stop at the maximum; classic warehouses warm all weekend | Warehouses idle over 2 hours | Auto-stop limits in policy, serverless, statement timeouts (warehouse-level timeouts went GA in November 2026) |
 | Planned work ($7K) | Includes $6.5K of nightly re-embedding of 2.4 million chunks | Embedding calls per day | Incremental sync (Q48), about $400 a month |
 
-**Step 4, fix in order.** First, move the jobs to job clusters: low risk, simple and the biggest line. The Snowflake change needs the UK finance team's agreement, because the first query after auto-suspend is slower, which is why the analyst turned it off. The pruning fixes need testing, because they change how queries run. The full details are in [Chapter 4](#de-spark-internals) and [Chapter 6](#de-warehouse-showdown).
+**Step 4, fix in order.** First, move the jobs to job clusters: low risk, simple and the biggest line. The Snowflake change needs the UK finance team's agreement, because the first query after auto-suspend is slower, which is why the analyst turned it off.
+
+The pruning fixes need testing, because they change how queries run. The full details are in [Chapter 4](#de-spark-internals) and [Chapter 6](#de-warehouse-showdown).
 
 **Step 5, automatic limits.** Cluster policies that require tags and auto-termination and block all-purpose compute for jobs. Budgets with alerts for each cost centre. Alerts for unusual daily spend. A weekly review of the top 10. The FinOps "why" is in [Budgets, anomaly alerts and tagging](#az-cost/h-budgets-anomaly-alerts-and-tagging-making-cost-visible).
 
@@ -1442,7 +1526,9 @@ pie showData
 
 **Interviewer follow-up:** *Engineers say the new cluster policies slow them down. What do you do?*
 
-**Answer:** Make the normal way the cheap way: job templates and Declarative Automation Bundles (earlier Databricks Asset Bundles) that already use job compute with the right tags, so following the rules takes no effort. Offer a quick process for exceptions, with an end date. If a rule causes real trouble for a good reason, change the rule. Rules that everyone gets around are worse than none.
+**Answer:** Make the normal way the cheap way: job templates and Declarative Automation Bundles (earlier Databricks Asset Bundles) that already use job compute with the right tags, so following the rules takes no effort. Offer a quick process for exceptions, with an end date.
+
+If a rule causes real trouble for a good reason, change the rule. Rules that everyone gets around are worse than none.
 
 **Interviewer follow-up:** *Three months later the bill creeps up again. How would you have caught it earlier?*
 
@@ -1491,7 +1577,9 @@ flowchart LR
 | Platform team and network | Allocated by share of direct spend, shown as a separate line |
 | Untagged spend | Shown as the platform lead's line until fixed, which gets it fixed |
 
-**Fabric capacities are the hard part.** You pay for a shared F SKU whether you use it or not. Smoothing spreads a job's use over up to 24 hours, so a team's "usage" at 10:00 may come from a job at 02:00. Split by use over the whole month, and charge the unused part as shared. If one domain uses most of it, give it its own capacity. That also keeps throttling separate.
+**Fabric capacities are the hard part.** You pay for a shared F SKU whether you use it or not. Smoothing spreads a job's use over up to 24 hours, so a team's "usage" at 10:00 may come from a job at 02:00.
+
+Split by use over the whole month, and charge the unused part as shared. If one domain uses most of it, give it its own capacity. That also keeps throttling separate.
 
 **Why showback first.** In the first two months some numbers will be wrong. Charging real money on wrong numbers starts the "chargeback wars". The EA track covers this pattern in [showback vs chargeback](#ea-finops/h-showback-vs-chargeback-and-the-chargeback-wars), and the unit cost argument in [unit economics](#ea-finops/h-unit-economics-the-number-that-ends-arguments).
 
@@ -1526,7 +1614,9 @@ flowchart LR
 - **correctness** (does it pass the checks that matter),
 - **availability** (can they query it).
 
-Start with the **few data products that matter most** (`gold.fact_sales` for the 7:00 AM dashboard, the product search index, the loyalty points balance). Agree targets with their users and measure from the user side. Give each one an error budget (the allowed amount of failure), and decide early what happens when it is used up. Write targets in the data contract, so they have versions and owners.
+Start with the **few data products that matter most** (`gold.fact_sales` for the 7:00 AM dashboard, the product search index, the loyalty points balance). Agree targets with their users and measure from the user side. Give each one an error budget (the allowed amount of failure), and decide early what happens when it is used up.
+
+Write targets in the data contract, so they have versions and owners.
 
 **Full answer:**
 
@@ -1551,11 +1641,15 @@ The first three products:
 | `products-v2` index | Abhay's chatbot | End-to-end searchable lag from the canary (Q49) | 99% of price and stock changes within 5 minutes; description edits within 60 minutes |
 | Loyalty points balance | App and stores | Balance lag after a purchase | 99% within 5 minutes |
 
-**Measure from the user side.** Freshness means the table was **ready for users**, shown by a ready flag that the pipeline writes after its checks pass. It is not the time the job started. Completeness compares with control totals from the source (Q40). Correctness counts only **blocking** checks. All of these feed one `ops.slo_events` table: Lakeflow pipeline expectations (`expect_or_fail`), Fabric materialized lake view constraints (`ON MISMATCH FAIL`), dbt tests and Databricks data quality monitoring (finds unusual freshness and completeness).
+**Measure from the user side.** Freshness means the table was **ready for users**, shown by a ready flag that the pipeline writes after its checks pass. It is not the time the job started. Completeness compares with control totals from the source (Q40).
+
+Correctness counts only **blocking** checks. All of these feed one `ops.slo_events` table: Lakeflow pipeline expectations (`expect_or_fail`), Fabric materialized lake view constraints (`ON MISMATCH FAIL`), dbt tests and Databricks data quality monitoring (finds unusual freshness and completeness).
 
 **Alert on deadlines, not failures.** Airflow 3 replaced SLAs with Deadline Alerts. Lakeflow Jobs and ADF have their own alerts for long runs. The alert that matters is "fact_sales will not be checked by 06:30", sent early enough to act. It is not "a task failed", because a retry may succeed.
 
-**Error budget rule.** If a product uses up its budget in a quarter, new feature work on its pipeline stops until the reliability fixes are done. Bharat signs this rule, because it is a choice between features and reliability that only the business can make. The wider SLO method is covered in the [Observability and SRE track](#sre-story).
+**Error budget rule.** If a product uses up its budget in a quarter, new feature work on its pipeline stops until the reliability fixes are done. Bharat signs this rule, because it is a choice between features and reliability that only the business can make.
+
+The wider SLO method is covered in the [Observability and SRE track](#sre-story).
 
 **What great candidates add:**
 
@@ -1705,7 +1799,11 @@ Run it once or five times; the day's result is the same.
 2. Keep **event time** (when it happened) and **processing time** (when you handle it) apart everywhere.
 3. Never drop late records silently.
 
-In streaming, use **watermarks** set to how long you will wait, and send anything later to a **late-arrivals table**. In batch, calculate a **restatement window** (for example the last 7 days) again on every run, safe to repeat. Then a shop that uploads three days late fixes its days automatically. Mark how **complete** each period is (which shops have reported). Show numbers as **provisional** (not final) until a period is closed. After that, late data becomes an **adjustment** in the current period. For dimensions, use **inferred members** (placeholder rows), so a sale for an unknown customer or product still loads.
+In streaming, use **watermarks** set to how long you will wait, and send anything later to a **late-arrivals table**. In batch, calculate a **restatement window** (for example the last 7 days) again on every run, safe to repeat.
+
+Then a shop that uploads three days late fixes its days automatically. Mark how **complete** each period is (which shops have reported). Show numbers as **provisional** (not final) until a period is closed.
+
+After that, late data becomes an **adjustment** in the current period. For dimensions, use **inferred members** (placeholder rows), so a sale for an unknown customer or product still loads.
 
 **Full answer:**
 
@@ -1736,7 +1834,9 @@ per_15m = (orders.groupBy(F.window("event_time", "15 minutes"), "channel")
 
 Records within the 30-minute limit are always processed. Later ones may be dropped by the total. That is why the raw stream is also loaded into silver unfiltered, so the batch layer can catch up. With several input streams, the shared watermark follows the slowest by default, which is what you want for correct results.
 
-**Batch side.** The daily gold build calculates the last 7 business days again on every run, with `REPLACE WHERE sale_date >= current_date() - 7`. A shop that comes back online on day 3 uploads its sales, and the next run corrects those days. That window is a **promise**: Shubhangi's dashboard labels the last 7 days "provisional".
+**Batch side.** The daily gold build calculates the last 7 business days again on every run, with `REPLACE WHERE sale_date >= current_date() - 7`. A shop that comes back online on day 3 uploads its sales, and the next run corrects those days.
+
+That window is a **promise**: Shubhangi's dashboard labels the last 7 days "provisional".
 
 It works on top of [Chapter 5](#de-delta-streaming)'s hourly recalculation of the last 48 hours for the store-pulse stream, which covers outages of a few hours. The daily 7-day window covers outages of up to three days.
 
@@ -1758,7 +1858,9 @@ sequenceDiagram
 
 **After closing.** Once finance closes November, November's numbers do not change. A shop that uploads November sales in December creates **adjustment rows** dated in December, with a note of the original date. Accounting already works this way, and closed reports can still be produced exactly.
 
-**Late-arriving dimensions.** A sale arrives for a loyalty member who is not yet in `silver.dim_customer`. Add an **inferred member** (the key, with placeholder details marked as inferred) and load the sale against it. When the real record arrives, the SCD2 process overwrites the placeholder, as a Type 1 correction on that row, not a new history row. This is the Kimball method. It avoids lost sales and keys that point to nothing. (Chapter 1's first gold build used a simpler "unknown member", `customer_sk = -1`, and set the key again at the next recalculation; inferred members remove that step.)
+**Late-arriving dimensions.** A sale arrives for a loyalty member who is not yet in `silver.dim_customer`. Add an **inferred member** (the key, with placeholder details marked as inferred) and load the sale against it. When the real record arrives, the SCD2 process overwrites the placeholder, as a Type 1 correction on that row, not a new history row.
+
+This is the Kimball method. It avoids lost sales and keys that point to nothing. (Chapter 1's first gold build used a simpler "unknown member", `customer_sk = -1`, and set the key again at the next recalculation; inferred members remove that step.)
 
 **What great candidates add:**
 
@@ -1773,7 +1875,9 @@ sequenceDiagram
 
 **Interviewer follow-up:** *What happens if you set the watermark too small or too large?*
 
-**Answer:** Too small: more events are late, so numbers during the day are too low until the batch corrects them. Too large: stored state grows, memory and checkpoints get bigger, and results come out later. For streaming, I would set it so that most late events are inside it (a high percentile), and let the batch handle the rest.
+**Answer:** Too small: more events are late, so numbers during the day are too low until the batch corrects them. Too large: stored state grows, memory and checkpoints get bigger, and results come out later.
+
+For streaming, I would set it so that most late events are inside it (a high percentile), and let the batch handle the rest.
 
 **Interviewer follow-up:** *A store comes back after two weeks offline. Your restatement window is 7 days.*
 

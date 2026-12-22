@@ -66,7 +66,9 @@ This section starts with a deleted resource group. It shows which protections we
 
 ### Month 1, Thursday, 16:40: the resource group that vanished
 
-It is 16:40 on a Thursday, twenty minutes before the end of a long week. A support engineer pastes eleven resource group names from a ticket called "Pre-migration tidy-up" into a terminal. He presses Enter and goes to make a cup of tea. Before the water boils, delivery companies (carriers) across the UK get errors every time they send a delivery event.
+It is 16:40 on a Thursday, twenty minutes before the end of a long week. A support engineer pastes eleven resource group names from a ticket called "Pre-migration tidy-up" into a terminal. He presses Enter and goes to make a cup of tea.
+
+Before the water boils, delivery companies (carriers) across the UK get errors every time they send a delivery event.
 
 The landing-zone tree from Chapter 1 is live and empty. Most of AetherCorp still runs in the old `AetherCorp-Prod` subscription while the move is planned. Whoever created each resource group also named it: `rg-tracking`, `rg-tracking-test`, `rg-tracking2`, `rg-tracking-new`.
 
@@ -101,7 +103,9 @@ Every check was open:
 
 The tracking API, which carriers use to send delivery events, stopped at 16:42. Payal Bakshi, the operations lead, was paged at 16:47.
 
-The data survived. The SQL database was in a different resource group, and Lalit Moorthy, the DBA, confirmed within minutes that nothing was lost. But people had built the compute (servers and apps) by hand in the portal over two years. It took until 22:50 to rebuild the App Service settings, the Service Bus topics and subscriptions, the Redis settings and the managed identity role assignments. Much of this came from reading old screenshots in a Teams channel.
+The data survived. The SQL database was in a different resource group, and Lalit Moorthy, the DBA, confirmed within minutes that nothing was lost. But people had built the compute (servers and apps) by hand in the portal over two years.
+
+It took until 22:50 to rebuild the App Service settings, the Service Bus topics and subscriptions, the Redis settings and the managed identity role assignments. Much of this came from reading old screenshots in a Teams channel.
 
 ### Friday: the review
 
@@ -217,7 +221,9 @@ The built-in roles you will use most:
 | **User Access Administrator** | Manage role assignments. | Manage resources. |
 | **Role Based Access Control Administrator** | Manage role assignments. You can **limit it with conditions** to certain roles and principal types. | Manage resources. |
 
-The last one removes the need for Owner "because we keep needing to assign roles". Give the team lead **Contributor** plus **Role Based Access Control Administrator**. Add a condition: "may only assign Reader, Storage Blob Data Reader or Key Vault Secrets User, and only to groups or managed identities". The lead can give their app's managed identities access, but cannot make themselves Owner.
+The last one removes the need for Owner "because we keep needing to assign roles". Give the team lead **Contributor** plus **Role Based Access Control Administrator**. Add a condition: "may only assign Reader, Storage Blob Data Reader or Key Vault Secrets User, and only to groups or managed identities".
+
+The lead can give their app's managed identities access, but cannot make themselves Owner.
 
 #### Worked example: giving ShipTrack's team lead what they need, and no more
 
@@ -281,11 +287,15 @@ At AetherCorp, the 38 permanent Owners change to:
 - **four** eligible platform Owners on a management group;
 - eligible Owner on each landing-zone subscription for the two leads of each application team.
 
-For daily work, everyone works as Contributor (or the custom application role). Two **break-glass** (emergency only) accounts hold permanent Global Administrator. They are excluded from normal Conditional Access (sign-in rules), watched by alerts and tested every quarter. The [Security and Identity track](#sec-story) covers the deep identity design (Conditional Access, break-glass steps, workload identities). Here you only need to know that **PIM makes "nobody has permanent Owner" realistic**.
+For daily work, everyone works as Contributor (or the custom application role). Two **break-glass** (emergency only) accounts hold permanent Global Administrator. They are excluded from normal Conditional Access (sign-in rules), watched by alerts and tested every quarter.
+
+The [Security and Identity track](#sec-story) covers the deep identity design (Conditional Access, break-glass steps, workload identities). Here you only need to know that **PIM makes "nobody has permanent Owner" realistic**.
 
 #### Worked example: would PIM alone have saved `rg-tracking`?
 
-No, and this surprises people. With PIM, the support engineer works as Contributor, and **Contributor can delete resource groups**. PIM cuts the number of people who can change roles, remove locks or change policy from 38 to a few. It does nothing about destructive actions that normal roles already include. So the target design uses PIM together with `CanNotDelete` locks and `denyAction`.
+No, and this surprises people. With PIM, the support engineer works as Contributor, and **Contributor can delete resource groups**. PIM cuts the number of people who can change roles, remove locks or change policy from 38 to a few.
+
+It does nothing about destructive actions that normal roles already include. So the target design uses PIM together with `CanNotDelete` locks and `denyAction`.
 
 > **Boundary check:** PIM limits permanent access. It does not judge what someone does while a role is active. An approver who approves everything at 2 a.m. checks nothing. Keep activation times short, require approval on management groups, and review the activation log.
 
@@ -581,7 +591,9 @@ erDiagram
   }
 ```
 
-**Initiatives** (policy set definitions) group definitions that belong together, such as "Corp landing zone baseline". Initiative parameters pass down to the member definitions. So one `effect` parameter can change a whole group from `Audit` to `Deny`. Built-in initiatives include the **Microsoft cloud security benchmark** (Defender for Cloud assigns it by default). There are also legal and standard sets such as ISO 27001 and NIST SP 800-53, which group policies by control with `policyDefinitionGroups`.
+**Initiatives** (policy set definitions) group definitions that belong together, such as "Corp landing zone baseline". Initiative parameters pass down to the member definitions. So one `effect` parameter can change a whole group from `Audit` to `Deny`.
+
+Built-in initiatives include the **Microsoft cloud security benchmark** (Defender for Cloud assigns it by default). There are also legal and standard sets such as ISO 27001 and NIST SP 800-53, which group policies by control with `policyDefinitionGroups`.
 
 **Assignments** apply a definition or initiative at a scope. The important properties:
 
@@ -781,7 +793,11 @@ That is what the hub network needs. The blueprint lock disappears on 31 January 
 
 #### Worked example: a 2 a.m. firewall change
 
-During an incident, a network engineer uses PIM to become Owner on the connectivity subscription. He tries to add a firewall rule in the portal. The stack's deny assignment refuses, because Owner is not an excluded principal. The engineer raises an emergency pull request instead. The pipeline is excluded, so it deploys the rule in minutes. The rule is in code, reviewed and repeatable. If the pipeline is down, the break-glass group, also excluded, is the written last option.
+During an incident, a network engineer uses PIM to become Owner on the connectivity subscription. He tries to add a firewall rule in the portal. The stack's deny assignment refuses, because Owner is not an excluded principal.
+
+The engineer raises an emergency pull request instead. The pipeline is excluded, so it deploys the rule in minutes. The rule is in code, reviewed and repeatable.
+
+If the pipeline is down, the break-glass group, also excluded, is the written last option.
 
 > **Boundary check:** deny settings protect only the resources the stack manages, on the control plane. If you delete the stack or change its deny settings, the protection goes. So control who can manage stacks as carefully as who can be Owner.
 
@@ -801,7 +817,9 @@ Sunanda's cost split needs tags on every resource that costs money. Tags do not 
 2. **Inherit a tag from the resource group if missing** (`modify`, `Indexed` mode). Every resource gets the resource group's `costCentre` automatically. A **remediation task** adds it to existing resources.
 3. **Allowed values** (`deny` with a list parameter). `environment` must be `prod`, `nonprod` or `sandbox`. Then cost reports do not split into `Prod`, `PROD` and `production`.
 
-Cost Management also has a **tag inheritance** setting. It applies subscription and resource group tags to **cost data** only. It helps with reports, but it does not put tags on the resources, so policies that check tags do not see them. AetherCorp uses both. The Enterprise Architecture track's [FinOps chapter](#ea-finops) explains the *why* (showback, unit economics, which tags to require). [Chapter 8](#az-cost) covers the cost architecture.
+Cost Management also has a **tag inheritance** setting. It applies subscription and resource group tags to **cost data** only. It helps with reports, but it does not put tags on the resources, so policies that check tags do not see them.
+
+AetherCorp uses both. The Enterprise Architecture track's [FinOps chapter](#ea-finops) explains the *why* (showback, unit economics, which tags to require). [Chapter 8](#az-cost) covers the cost architecture.
 
 > **Boundary check:** policy makes tags exist and be consistent, not correct. A resource group with the wrong cost centre passes every check, and the wrong team gets the cost. Owners still need to check their team's cost report every month.
 
@@ -809,7 +827,9 @@ Cost Management also has a **tag inheritance** setting. It applies subscription 
 
 <details><summary>Answer</summary>
 
-Yes. Azure evaluates `modify` **before** `deny`. The `modify` policy adds `costCentre: CC-LOG-01` to the request. Then `deny` checks the changed request and finds the tag. The storage account is created with the tag, and the developer never typed it. (If the resource group had no `costCentre` tag, `modify` would have nothing to copy, and `deny` would block the request. That is why the resource group tag rule comes first.)
+Yes. Azure evaluates `modify` **before** `deny`. The `modify` policy adds `costCentre: CC-LOG-01` to the request.
+
+Then `deny` checks the changed request and finds the tag. The storage account is created with the tag, and the developer never typed it. (If the resource group had no `costCentre` tag, `modify` would have nothing to copy, and `deny` would block the request. That is why the resource group tag rule comes first.)
 
 </details>
 

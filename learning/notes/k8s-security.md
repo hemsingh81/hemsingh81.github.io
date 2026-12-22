@@ -131,22 +131,30 @@ curl -s -H "Metadata: true" \
   "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/"
 ```
 
-The Azure **Instance Metadata Service** (IMDS) answers any program on the VM (virtual machine). With CloudCart's network setup, a pod's traffic to `169.254.169.254` went out through the node. IMDS returned a token for the node pool's **kubelet identity**. The kubelet is the agent on each node. Its identity is the user-assigned managed identity that the kubelet uses to download images.
+The Azure **Instance Metadata Service** (IMDS) answers any program on the VM (virtual machine). With CloudCart's network setup, a pod's traffic to `169.254.169.254` went out through the node. IMDS returned a token for the node pool's **kubelet identity**.
+
+The kubelet is the agent on each node. Its identity is the user-assigned managed identity that the kubelet uses to download images.
 
 **09:11 and 09:19, the kubelet identity's rights.** The kubelet identity needs `AcrPull` (the right to download images) on `crcloudcart`, and it had it. So the testers could download every image in the registry. That included internal tools with settings built into them.
 
-It was worse than that. In week 3 of the migration, a nightly backup job failed with a 403 (access refused). Someone fixed it by giving the kubelet identity **Storage Blob Data Reader** on the backup storage account, "just until we sort out identities". That backup account held nightly copies of the catalog and order history.
+It was worse than that. In week 3 of the migration, a nightly backup job failed with a 403 (access refused). Someone fixed it by giving the kubelet identity **Storage Blob Data Reader** on the backup storage account, "just until we sort out identities".
+
+That backup account held nightly copies of the catalog and order history.
 
 **09:34 and 09:48, the flat network.** There were **no network policies**. Every pod could reach every other pod on every port. The testers found two things:
 
 - `checkout-api`'s internal admin port, meant only for the platform's own tools.
 - A Redis instance (an in-memory data store) in the `platform` namespace. It had no password, because "it's only reachable inside the cluster".
 
-**10:05, privileged containers.** A DaemonSet (one pod on every node) collected logs. It was installed from a vendor chart (a ready-made install package). It ran with `privileged: true`, and the node's main disk was mounted at `/host`. The testers could not get inside it from their pod, because its service account had no rights. So they noted it for the next step.
+**10:05, privileged containers.** A DaemonSet (one pod on every node) collected logs. It was installed from a vendor chart (a ready-made install package). It ran with `privileged: true`, and the node's main disk was mounted at `/host`.
+
+The testers could not get inside it from their pod, because its service account had no rights. So they noted it for the next step.
 
 **10:20 and 10:24, cluster-admin for everyone.** In month 1, the platform team wanted to unblock the migration. So they gave `cluster-admin` to the Entra group `sg-cloudcart-engineers` (all 40 engineers).
 
-Local accounts were also still enabled. So `az aks get-credentials --admin` returned a kubeconfig (the file `kubectl` uses to connect) with a client certificate. It skips Entra completely: no sign-in, no MFA (second sign-in check), no Conditional Access (Entra's sign-in rules), and no real expiry date. The testers found one in a laptop image that the IT team keeps to set up laptops again. Eleven engineers had one in `~/.kube/config`.
+Local accounts were also still enabled. So `az aks get-credentials --admin` returned a kubeconfig (the file `kubectl` uses to connect) with a client certificate. It skips Entra completely: no sign-in, no MFA (second sign-in check), no Conditional Access (Entra's sign-in rules), and no real expiry date.
+
+The testers found one in a laptop image that the IT team keeps to set up laptops again. Eleven engineers had one in `~/.kube/config`.
 
 **10:40, game over.** With cluster-admin they created a pod with `privileged: true`, `hostPID: true` and a `hostPath` mount of `/` (the node's whole disk). They placed it on a system node. Then they read every service account token and Secret mounted on that node. At that point they controlled the cluster.
 
@@ -267,7 +275,9 @@ With **AKS-managed Microsoft Entra integration**, humans sign in to the cluster 
 
 The token comes from Entra, so every Entra rule applies: MFA, Conditional Access (compliant device, location), sign-in risk, disabled accounts and sign-in logs.
 
-**Local accounts** are the back door. Every AKS cluster can issue a **cluster admin credential** based on a client certificate. It is not an Entra identity, so none of the rules above apply. Anyone who holds the file is cluster-admin. With `--disable-local-accounts`, AKS stops issuing it, and `az aks get-credentials --admin` fails. This is the most important setting in this chapter, because it makes Entra the only way in.
+**Local accounts** are the back door. Every AKS cluster can issue a **cluster admin credential** based on a client certificate. It is not an Entra identity, so none of the rules above apply.
+
+Anyone who holds the file is cluster-admin. With `--disable-local-accounts`, AKS stops issuing it, and `az aks get-credentials --admin` fails. This is the most important setting in this chapter, because it makes Entra the only way in.
 
 ```mermaid
 sequenceDiagram
@@ -293,7 +303,11 @@ Pipelines use the same steps with a federated identity. The pipeline signs in to
 
 **In plain English:** with Entra integration, the company's sign-in system answers the cluster's "who are you?", with all its rules. A local account is a second answer that skips those rules.
 
-**An everyday example:** a hotel's front desk gives out key cards and can cancel them at any moment. A local account is a brass master key that the builders left under the doormat. Nobody signs for it and nobody can cancel it. `--disable-local-accounts` does not hide the brass key better. It changes the locks, so no brass key fits. The example is not exact: a cancelled card fails at the next door. An Entra token stays valid until it expires, usually within the hour.
+**An everyday example:** a hotel's front desk gives out key cards and can cancel them at any moment. A local account is a brass master key that the builders left under the doormat. Nobody signs for it and nobody can cancel it.
+
+`--disable-local-accounts` does not hide the brass key better. It changes the locks, so no brass key fits. The example is not exact: a cancelled card fails at the next door.
+
+An Entra token stays valid until it expires, usually within the hour.
 
 #### Worked example: an engineer leaves on a Friday
 
@@ -447,9 +461,13 @@ Put the last two commands in a scheduled job. The month 1 `cluster-admin` bindin
 
 ### Workload identity: how a pod proves who it is
 
-Humans now prove who they are with Entra. Pods need the same thing, without a password. The Security track explains workload identity federation in general. Entra trusts a short-lived token signed by another issuer. The token must match a **federated identity credential** (the trust rule) on a user-assigned managed identity or an app registration. Here is what Kubernetes adds, step by step.
+Humans now prove who they are with Entra. Pods need the same thing, without a password. The Security track explains workload identity federation in general.
 
-**1. The cluster becomes an OIDC issuer** (a system that signs identity tokens). With `--enable-oidc-issuer`, AKS publishes two public things: an OpenID Connect discovery document, and the public keys (JWKS). The API server signs service account tokens with the matching private key. Anyone, including Entra, can fetch the public keys and check a token's signature. The private signing key never leaves the control plane (the managed part of the cluster).
+Entra trusts a short-lived token signed by another issuer. The token must match a **federated identity credential** (the trust rule) on a user-assigned managed identity or an app registration. Here is what Kubernetes adds, step by step.
+
+**1. The cluster becomes an OIDC issuer** (a system that signs identity tokens). With `--enable-oidc-issuer`, AKS publishes two public things: an OpenID Connect discovery document, and the public keys (JWKS).
+
+The API server signs service account tokens with the matching private key. Anyone, including Entra, can fetch the public keys and check a token's signature. The private signing key never leaves the control plane (the managed part of the cluster).
 
 **2. The kubelet asks for a projected service account token.** A pod that chooses this gets a **projected volume** (a folder of files added to the pod) of type `serviceAccountToken`. The kubelet calls the API server's **TokenRequest** API to get a JWT (a signed token) for that pod's service account. It contains:
 
@@ -461,7 +479,9 @@ Humans now prove who they are with Entra. Pods need the same thing, without a pa
 
 The kubelet writes it to a file in the pod and **replaces it before it expires** (after most of the lifetime has passed). The old method was very different. It used long-lived service account token Secrets, which never expired and were stored in etcd.
 
-**3. A mutating webhook connects everything.** The Workload ID add-on (`--enable-workload-identity`) runs a mutating admission webhook. It acts on a pod only if two things are true: the pod has the label `azure.workload.identity/use: "true"`, and its service account is annotated with a client ID. It then adds the projected token volume and four environment variables: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_FEDERATED_TOKEN_FILE` and `AZURE_AUTHORITY_HOST`.
+**3. A mutating webhook connects everything.** The Workload ID add-on (`--enable-workload-identity`) runs a mutating admission webhook. It acts on a pod only if two things are true: the pod has the label `azure.workload.identity/use: "true"`, and its service account is annotated with a client ID.
+
+It then adds the projected token volume and four environment variables: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_FEDERATED_TOKEN_FILE` and `AZURE_AUTHORITY_HOST`.
 
 **4. Entra swaps the token.**
 
@@ -507,7 +527,9 @@ This leads to three design results.
 - Entra checks the signature with the cluster's published keys.
 - Entra finds the matching entry that you set up, and swaps the note for an Azure token.
 
-**An everyday example:** a hospital wristband. The ward prints one for each patient, with the ward's stamp. The pharmacy has never met the patient. But it trusts the stamp, and it has its own list of who may collect what. The example is not exact: a wristband is fixed to a person, but the token is a file, and a file can be copied.
+**An everyday example:** a hospital wristband. The ward prints one for each patient, with the ward's stamp. The pharmacy has never met the patient.
+
+But it trusts the stamp, and it has its own list of who may collect what. The example is not exact: a wristband is fixed to a person, but the token is a file, and a file can be copied.
 
 #### Worked example: what order-worker does at 07:00
 
@@ -537,7 +559,11 @@ A federated credential for the DR cluster's issuer. The subject and audience mat
 
 ### IMDS: the unlocked cupboard in every ward
 
-The **Azure Instance Metadata Service** is at `169.254.169.254`. This is a link-local address, which can be reached only from inside the VM. It needs a `Metadata: true` header. It rejects requests that carry `X-Forwarded-For`. This stops simple server-side request forgery, or SSRF (tricking a server into calling a URL for you). IMDS hands out tokens for **every managed identity assigned to the VM**. On an AKS node that includes the kubelet identity. It may include others that someone attached to the scale set (the group of VMs).
+The **Azure Instance Metadata Service** is at `169.254.169.254`. This is a link-local address, which can be reached only from inside the VM. It needs a `Metadata: true` header.
+
+It rejects requests that carry `X-Forwarded-For`. This stops simple server-side request forgery, or SSRF (tricking a server into calling a URL for you). IMDS hands out tokens for **every managed identity assigned to the VM**.
+
+On an AKS node that includes the kubelet identity. It may include others that someone attached to the scale set (the group of VMs).
 
 The problem is that "inside the VM" includes every pod on it. Pod traffic to `169.254.169.254` goes through the node, so IMDS cannot tell a pod from the kubelet. The header checks against SSRF do not help either. An attacker with a shell can set any headers they like.
 
@@ -657,7 +683,9 @@ Check the current docs for which ACNS features are GA, and for their price. FQDN
 
 **In plain English:** a network policy is a guest list for a group of pods: who may call them, and whom they may call.
 
-Think again of the keycard doors in the heading. The morning after they are fitted, someone always finds the kitchen locked. In Kubernetes the kitchen is DNS. The example is not exact: a keycard checks who you are, but a NetworkPolicy checks where a packet came from. So it cannot tell a hacked sidecar from the app in the same pod.
+Think again of the keycard doors in the heading. The morning after they are fitted, someone always finds the kitchen locked. In Kubernetes the kitchen is DNS.
+
+The example is not exact: a keycard checks who you are, but a NetworkPolicy checks where a packet came from. So it cannot tell a hacked sidecar from the app in the same pod.
 
 #### Worked example: the Redis in platform, before and after
 
@@ -842,7 +870,9 @@ The **Azure Policy add-on for AKS** installs two things in the cluster: **Gateke
 
 Policy changes reach the cluster at fixed sync times, not at once. Check the docs for the current timing.
 
-Kubernetes policies can have these effects: **audit**, **deny** and, for some built-in policies, **mutate** (change the object to add defaults such as a seccomp profile). Built-in **initiatives** (groups of policies) contain the pod security standards for Linux workloads at baseline and restricted levels. So you can enforce the same rules as PSA from Azure, with exceptions managed in one place. AKS Automatic turns on some of these rules by default, as deployment safeguards. Check the current docs for what it enforces.
+Kubernetes policies can have these effects: **audit**, **deny** and, for some built-in policies, **mutate** (change the object to add defaults such as a seccomp profile). Built-in **initiatives** (groups of policies) contain the pod security standards for Linux workloads at baseline and restricted levels.
+
+So you can enforce the same rules as PSA from Azure, with exceptions managed in one place. AKS Automatic turns on some of these rules by default, as deployment safeguards. Check the current docs for what it enforces.
 
 PSA and Azure Policy overlap, and that is fine. CloudCart uses both:
 
@@ -853,11 +883,15 @@ PSA and Azure Policy overlap, and that is fine. CloudCart uses both:
 
 **In plain English:** write a rule once in Azure. Every cluster enforces it and reports on it.
 
-**An everyday example:** PSA is like the building rules that every builder knows. Azure Policy is like the city inspector. The inspector visits every site with the same checklist, adds local rules and writes one report for the auditor. The example is not exact: the inspector is not on site every second. Policy arrives at sync times. If Gatekeeper is unhealthy, the result depends on how its webhook fails.
+**An everyday example:** PSA is like the building rules that every builder knows. Azure Policy is like the city inspector. The inspector visits every site with the same checklist, adds local rules and writes one report for the auditor.
+
+The example is not exact: the inspector is not on site every second. Policy arrives at sync times. If Gatekeeper is unhealthy, the result depends on how its webhook fails.
 
 #### Worked example: a quick debug proxy at 16:30
 
-This example is illustrative. A squad member with Writer through PIM deploys a Docker Hub image tagged `latest` into `catalog`, behind a public LoadBalancer Service. Say PSA passes it. Gatekeeper denies the pod, because the image does not match `^crcloudcart\.azurecr\.io/.+$`, and it names the constraint. If the built-in policy "internal load balancers only" is assigned, the Service fails too.
+This example is illustrative. A squad member with Writer through PIM deploys a Docker Hub image tagged `latest` into `catalog`, behind a public LoadBalancer Service. Say PSA passes it.
+
+Gatekeeper denies the pod, because the image does not match `^crcloudcart\.azurecr\.io/.+$`, and it names the constraint. If the built-in policy "internal load balancers only" is assigned, the Service fails too.
 
 > **Boundary check:** `deny` stops new writes. It does not remove what already exists, which is only reported. It does not see reads. New assignments take one sync cycle to arrive. Gatekeeper is a webhook, so check whether it fails open (lets everything through) on your version. Raise an alert on the health of `gatekeeper-system`. Because of that gap, PSA stays on as the seatbelt.
 
@@ -892,7 +926,9 @@ sequenceDiagram
 
 *Admission checks the signature on every pod. An image with no signature, or signed by anyone else, is rejected.*
 
-**Ratify** is the open-source checking tool that connects to Gatekeeper. Azure Policy has had a built-in definition for signed images that uses it, and AKS has offered this as a feature (Image Integrity). Its status has changed over time. So **check the current docs** before you choose between the managed option and running Ratify and Gatekeeper yourself.
+**Ratify** is the open-source checking tool that connects to Gatekeeper. Azure Policy has had a built-in definition for signed images that uses it, and AKS has offered this as a feature (Image Integrity). Its status has changed over time.
+
+So **check the current docs** before you choose between the managed option and running Ratify and Gatekeeper yourself.
 
 Two rules are true either way:
 
@@ -933,7 +969,11 @@ Everything so far is prevention (stopping bad things). **Microsoft Defender for 
 - **An admission-time component**, which can block deployments because of vulnerability results. Check the current docs for what is GA.
 - **Agentless discovery**, which lists clusters and workloads without the sensor.
 
-You pay per vCore (virtual processor core) of worker nodes. **Check the current pricing page**. Do not plan with numbers you remember. Alerts go to Defender for Cloud. For CloudCart they also go into Microsoft Sentinel (Azure's security alert system), where Indira's on-call team sees them. Shekhar ran his test again in month 8 with Defender on. His first `curl` to IMDS came from a pod where the block was still in audit mode. It raised an alert within minutes.
+You pay per vCore (virtual processor core) of worker nodes. **Check the current pricing page**. Do not plan with numbers you remember.
+
+Alerts go to Defender for Cloud. For CloudCart they also go into Microsoft Sentinel (Azure's security alert system), where Indira's on-call team sees them. Shekhar ran his test again in month 8 with Defender on.
+
+His first `curl` to IMDS came from a pod where the block was still in audit mode. It raised an alert within minutes.
 
 **In plain English:** Defender watches for whatever got past every other control, and tells a person.
 
@@ -941,7 +981,9 @@ You pay per vCore (virtual processor core) of worker nodes. **Check the current 
 
 #### Worked example: month 8, the same curl, a different ending
 
-This example is illustrative. At 09:06 Shekhar's `curl` gets a token from the pod where the block is still in audit mode. The sensor sees it. Minutes later, an incident that names the namespace, pod, node and image arrives in Indira's Sentinel queue. Her runbook (written steps) cuts off the pod to keep the evidence. The success is that the alert had an owner.
+This example is illustrative. At 09:06 Shekhar's `curl` gets a token from the pod where the block is still in audit mode. The sensor sees it.
+
+Minutes later, an incident that names the namespace, pod, node and image arrives in Indira's Sentinel queue. Her runbook (written steps) cuts off the pod to keep the evidence. The success is that the alert had an owner.
 
 > **Boundary check:** Defender detects. Except for its admission-time component, it does not prevent. It cannot see nodes that have no sensor. It cannot see control plane actions if their audit logs are not sent anywhere.
 
@@ -1049,7 +1091,9 @@ flowchart TB
 
 **In plain English:** each control assumes that the one before it has already failed.
 
-**An everyday example:** a castle has a water ditch, a wall, a gate and a strong inner tower. Each one assumes the attacker got past the one before. The example is not exact: stone does not change by itself, but settings do. That is why the weekly check and the test every three months are part of the design.
+**An everyday example:** a castle has a water ditch, a wall, a gate and a strong inner tower. Each one assumes the attacker got past the one before. The example is not exact: stone does not change by itself, but settings do.
+
+That is why the weekly check and the test every three months are part of the design.
 
 #### Worked example: the month 7 timeline, replayed in month 8
 
@@ -1154,7 +1198,9 @@ What you **lose** on ACA is detailed control. Platform policy cannot say "only `
 
 What you **gain** is that most of Shekhar's findings cannot exist. Malini's loyalty squad is a team of six with no platform engineers. For them this is a strong argument. It is one of Mahesh's twelve dimensions in [Chapter 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca).
 
-**An everyday example:** owning a house, or renting a flat with services. The owner chooses the locks and the alarm, and is to blame if either is missing. In the serviced flat, the building looks after the front door and the walls. The example is not exact: you still lock your own flat. On ACA, you still own sign-in between apps, the roles on each managed identity, and the code in your images.
+**An everyday example:** owning a house, or renting a flat with services. The owner chooses the locks and the alarm, and is to blame if either is missing. In the serviced flat, the building looks after the front door and the walls.
+
+The example is not exact: you still lock your own flat. On ACA, you still own sign-in between apps, the roles on each managed identity, and the code in your images.
 
 > **Boundary check:** ACA removes the ways to attack the **cluster**, not the ways to attack the **application**. An unsafe library can be attacked just as easily. An internal environment where every app may call every other app is a flat network with another name.
 
@@ -1662,7 +1708,11 @@ No secret is stored. The namespace and service account become part of the Azure 
 
 **Q3. Azure RBAC for Kubernetes or Kubernetes RBAC?**
 
-I use both, for different users. Humans go through Azure RBAC. So access is managed in IaC, can be PIM-eligible with approval and an end time, and shows up in access reviews and the Activity log. Workloads go through Kubernetes RBAC, because service accounts exist only there. I design as if the two add together. So I check ClusterRoleBindings regularly, and I disable local accounts so nobody can skip Entra. I check real rights with specific `kubectl auth can-i` questions, not `--list`, which can miss Azure RBAC grants.
+I use both, for different users. Humans go through Azure RBAC. So access is managed in IaC, can be PIM-eligible with approval and an end time, and shows up in access reviews and the Activity log.
+
+Workloads go through Kubernetes RBAC, because service accounts exist only there. I design as if the two add together. So I check ClusterRoleBindings regularly, and I disable local accounts so nobody can skip Entra.
+
+I check real rights with specific `kubectl auth can-i` questions, not `--list`, which can miss Azure RBAC grants.
 
 **Q4. What does Pod Security Admission `restricted` require, and what doesn't it cover?**
 
@@ -1675,11 +1725,15 @@ It requires:
 - no privileged containers, no host namespaces and no `hostPath`;
 - only some volume types.
 
-It does not require a read-only root filesystem. It does not check where images come from or their signatures. It does not check resource limits. And it has only three fixed levels. For those I add Azure Policy for AKS (Gatekeeper) and signature checking at admission. The full tier 3 discussion, including forensics (studying what happened) after a container escape, is in [Interview bank · Tier 3, forensics, zero-downtime upgrades, multi-cluster DR and AKS vs ACA](#k8s-interview-tier3).
+It does not require a read-only root filesystem. It does not check where images come from or their signatures. It does not check resource limits.
+
+And it has only three fixed levels. For those I add Azure Policy for AKS (Gatekeeper) and signature checking at admission. The full tier 3 discussion, including forensics (studying what happened) after a container escape, is in [Interview bank · Tier 3, forensics, zero-downtime upgrades, multi-cluster DR and AKS vs ACA](#k8s-interview-tier3).
 
 **Q5. Why disable local accounts if everyone already uses Entra?**
 
-Because the admin credential still exists. It skips everything Entra enforces: MFA, Conditional Access, disabled accounts, PIM and sign-in logs. Anyone with the file is cluster-admin, from anywhere the API server can be reached. Disabling local accounts makes Entra the only door. A private API server or authorised IP ranges makes that door smaller. The basics are summarised in [Interview bank · Tier 1, containers, pods, services, probes and resources](#k8s-interview-tier1) and the [AKS and kubectl cheat sheet](#k8s-cheatsheet).
+Because the admin credential still exists. It skips everything Entra enforces: MFA, Conditional Access, disabled accounts, PIM and sign-in logs. Anyone with the file is cluster-admin, from anywhere the API server can be reached.
+
+Disabling local accounts makes Entra the only door. A private API server or authorised IP ranges makes that door smaller. The basics are summarised in [Interview bank · Tier 1, containers, pods, services, probes and resources](#k8s-interview-tier1) and the [AKS and kubectl cheat sheet](#k8s-cheatsheet).
 
 ## Check your understanding
 

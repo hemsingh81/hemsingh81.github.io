@@ -540,7 +540,9 @@ Nobody wrote code to undo the change.
 
 <details><summary>Answer</summary>
 
-The second tap would calculate `next` from the optimistic value, which is now `true`. So it would send `follow: false`. Kunal wanted to follow once. But double taps are common on phones, so he would end up not following, and the button would flicker twice. The check allows only one request at a time, which matches what he wanted.
+The second tap would calculate `next` from the optimistic value, which is now `true`. So it would send `follow: false`. Kunal wanted to follow once.
+
+But double taps are common on phones, so he would end up not following, and the button would flicker twice. The check allows only one request at a time, which matches what he wanted.
 
 </details>
 
@@ -1680,7 +1682,9 @@ export function DropCountdown({ startsAt }: DropCountdownProps) {
 
 <details><summary>Answer</summary>
 
-The server renders at one moment. The browser hydrates a few seconds later. If both calculated a countdown from "now", the text would be different and hydration would fail to match. When it returns `null`, the server render and the hydration render are **the same** (the fixed time). Just after hydration, React switches to `getSnapshot` and the live countdown starts.
+The server renders at one moment. The browser hydrates a few seconds later. If both calculated a countdown from "now", the text would be different and hydration would fail to match.
+
+When it returns `null`, the server render and the hydration render are **the same** (the fixed time). Just after hydration, React switches to `getSnapshot` and the live countdown starts.
 
 </details>
 

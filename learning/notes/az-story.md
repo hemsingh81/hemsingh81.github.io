@@ -30,9 +30,13 @@ This track teaches **Azure core infrastructure and AZ-305 solution design**. The
 
 This is the only place on this site that teaches these topics in depth. Other tracks link here when they need a landing zone, a hub or a private DNS zone.
 
-The track tells one story. You are the new principal (most senior) Azure architect at **AetherCorp**. It is a fast-growing company that makes logistics and manufacturing software. It runs everything in one Azure subscription (the account that holds resources and gets the bill). Nobody designed that subscription. The company also has its own datacentre in Leeds (this is called "on-premises").
+The track tells one story. You are the new principal (most senior) Azure architect at **AetherCorp**. It is a fast-growing company that makes logistics and manufacturing software.
 
-The subscription is like the "Wild West": a place with no rules and no order. Over eight months you turn it into a large, well-organised Azure landing zone. An auditor (an outside checker) can read it. A finance controller can trust it. An engineer can deploy to it without raising a ticket (a request to another team).
+It runs everything in one Azure subscription (the account that holds resources and gets the bill). Nobody designed that subscription. The company also has its own datacentre in Leeds (this is called "on-premises").
+
+The subscription is like the "Wild West": a place with no rules and no order. Over eight months you turn it into a large, well-organised Azure landing zone. An auditor (an outside checker) can read it.
+
+A finance controller can trust it. An engineer can deploy to it without raising a ticket (a request to another team).
 
 Every chapter follows the same five steps:
 
@@ -103,7 +107,9 @@ At 2 p.m. Sunanda Ghai, the finance controller, finds you. She has printed somet
 
 "This is last quarter's Azure invoice (bill)," she says. "It is **£180,000** more than we expected. Most of it is a line called 'bandwidth' (data moving over the network). The engineering managers say it is not theirs. The data team says it is not theirs. Everything is in one subscription, so I cannot even tell whose it is. Can you?"
 
-You look at the invoice. There is one subscription. Most resources have no tags (labels such as team or owner). You cannot say whose cost it is. "Not this week," you say honestly. "I cannot split a bill that was never split. But I promise you an answer. From now on, the bill will explain itself."
+You look at the invoice. There is one subscription. Most resources have no tags (labels such as team or owner).
+
+You cannot say whose cost it is. "Not this week," you say honestly. "I cannot split a bill that was never split. But I promise you an answer. From now on, the bill will explain itself."
 
 At 4:30 p.m. Jitendra Kaul, the CIO (head of IT), calls you in. The researcher's email has been forwarded to him twice.
 
@@ -322,7 +328,9 @@ This section shows the finished result. Each chapter builds one part of it.
 
 ### From Wild West to landing zone
 
-The main change is this. Today one subscription contains everything. In the new design there is a **hierarchy of management groups**. Each subscription is a unit of ownership, rules and cost. This is the shape of the Azure Landing Zone (ALZ) reference architecture from Microsoft's Cloud Adoption Framework (Microsoft's guide to moving to Azure). AetherCorp uses it almost without changes.
+The main change is this. Today one subscription contains everything. In the new design there is a **hierarchy of management groups**.
+
+Each subscription is a unit of ownership, rules and cost. This is the shape of the Azure Landing Zone (ALZ) reference architecture from Microsoft's Cloud Adoption Framework (Microsoft's guide to moving to Azure). AetherCorp uses it almost without changes.
 
 ```mermaid
 flowchart TB
@@ -374,7 +382,9 @@ erDiagram
 
 ### Hub-and-spoke with the Leeds datacentre
 
-After the hierarchy comes the network. The Connectivity subscription holds a **hub VNet**. The hub has Azure Firewall, the gateways (connections) to Leeds and the DNS Private Resolver. Each application landing zone gets its own **spoke VNet**. Each spoke is peered (connected) to the hub. Its addresses come from a plan that never clashes with Leeds.
+After the hierarchy comes the network. The Connectivity subscription holds a **hub VNet**. The hub has Azure Firewall, the gateways (connections) to Leeds and the DNS Private Resolver.
+
+Each application landing zone gets its own **spoke VNet**. Each spoke is peered (connected) to the hub. Its addresses come from a plan that never clashes with Leeds.
 
 ```mermaid
 flowchart LR
@@ -607,7 +617,9 @@ You will see these boxes:
 
 > 🔗 **Workload deep dive:** A link to the exact section of another track that already has the application-level detail.
 
-The code shows the shape first. The Bicep and Terraform examples show how a module with settings is built. Exact property names and API versions are marked "shape only — check the current API version". Azure services change faster than any tutorial. The Terraform examples use the **AzureRM 5.x** provider (GA, generally available, in July 2026). It no longer registers Azure resource providers automatically by default.
+The code shows the shape first. The Bicep and Terraform examples show how a module with settings is built. Exact property names and API versions are marked "shape only — check the current API version".
+
+Azure services change faster than any tutorial. The Terraform examples use the **AzureRM 5.x** provider (GA, generally available, in July 2026). It no longer registers Azure resource providers automatically by default.
 
 ## The cross-link map
 
@@ -616,7 +628,9 @@ This track teaches infrastructure. This section shows where to read about the ap
 > [!NOTE]
 > The pound amounts and incidents are made-up examples. Check current limits and versions on Microsoft Learn.
 
-This track has one main rule: **infrastructure here, applications there**. The rest of the site already teaches a lot of Azure for applications. For example, it shows how SwiftBite's small services use managed identities (sign-in without passwords), how PulseStream switches between regions, and how NexusCommerce uses deployment stamps (repeatable copies of a system). This track does not repeat them. When a chapter touches one of these topics, it does three things:
+This track has one main rule: **infrastructure here, applications there**. The rest of the site already teaches a lot of Azure for applications. For example, it shows how SwiftBite's small services use managed identities (sign-in without passwords), how PulseStream switches between regions, and how NexusCommerce uses deployment stamps (repeatable copies of a system).
+
+This track does not repeat them. When a chapter touches one of these topics, it does three things:
 
 1. It explains briefly how the topic fits the **platform**.
 2. It does not teach the application part again.
@@ -876,7 +890,11 @@ flowchart TB
 
 This section says what kind of honesty to expect from the track.
 
-This track will not say that Azure is simple. Some decisions are really hard. Some limits are surprising. Some default settings were made for an older world (anonymous blob access, public endpoints, Owner for everyone). The track shows you every trap in a story first. Then it explains why the trap exists. Then it gives you code that makes the safe choice the default.
+This track will not say that Azure is simple. Some decisions are really hard. Some limits are surprising.
+
+Some default settings were made for an older world (anonymous blob access, public endpoints, Owner for everyone). The track shows you every trap in a story first. Then it explains why the trap exists.
+
+Then it gives you code that makes the safe choice the default.
 
 At the end, you will be able to explain the AetherCorp platform to an auditor, a finance controller or in the AZ-305 exam. You can explain it from the tenant root (top level) to the last private DNS record, and why each decision was made.
 

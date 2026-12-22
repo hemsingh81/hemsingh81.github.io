@@ -22,7 +22,9 @@ It is 16:40 on a Thursday. Sudhir's design review starts in twenty minutes. Pour
 
 You have followed MelaPass from one App Service and one database to a platform in two regions that sells all festival tickets in eleven minutes. On the way, you met 22 patterns. This page puts them all in one table. You can compare them quickly, as you would before a design review or an interview.
 
-The ratings here are **opinions based on experience**, not measurements. They compare the patterns with each other. They come from the "Trade-offs (Pros & Cons)" section of each chapter. Your own numbers will depend on your size, your team and your traffic. Use the matrix (comparison table) to choose two or three patterns. Then read those chapters.
+The ratings here are **opinions based on experience**, not measurements. They compare the patterns with each other. They come from the "Trade-offs (Pros & Cons)" section of each chapter.
+
+Your own numbers will depend on your size, your team and your traffic. Use the matrix (comparison table) to choose two or three patterns. Then read those chapters.
 
 > **In plain English:** a decision matrix does not make the decision for you. It stops you comparing two very different things, and it reminds you what each choice will cost.
 
@@ -392,7 +394,9 @@ The opposite is also true. API Management units and Premium Service Bus namespac
 
 **3. "Scalability" means "helps you carry load", not "is good".** Retry is rated Low because it does not help you carry more load. It can even add load during an incident. That does not make it a bad pattern. It makes it a reliability pattern, not a scaling one.
 
-**4. Latency works both ways.** Queue-based load levelling has a **Bigger hit** on purpose: fans wait in line. But the [year-two Diwali on the Common drop in Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling) sold all tickets with almost no errors. No fan would prefer a faster error page. CQRS makes reads faster but lets the screen be a second or two behind. Always ask "faster for whom, and slower for whom?"
+**4. Latency works both ways.** Queue-based load levelling has a **Bigger hit** on purpose: fans wait in line. But the [year-two Diwali on the Common drop in Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling) sold all tickets with almost no errors.
+
+No fan would prefer a faster error page. CQRS makes reads faster but lets the screen be a second or two behind. Always ask "faster for whom, and slower for whom?"
 
 **The everyday analogy:** hotel stars. A three-star hotel in a village and one in central London are very different. Each cell is a fair label among these 22 patterns, never a measurement.
 

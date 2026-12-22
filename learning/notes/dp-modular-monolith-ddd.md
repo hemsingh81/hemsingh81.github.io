@@ -66,7 +66,9 @@ It is **month 8**. NexusCommerce has 64 buyers, about 1,100 suppliers and **14 d
 
 Ritesh does it properly. He adds `[Required]` to `Customer.DeliveryAddress`. He writes a migration that fills the empty values and makes the column `NOT NULL`. He runs the Orders tests. All pass. Darshan Rane reviews it between two meetings and approves.
 
-**Monday, 11:20.** After **38 minutes**, the main branch build fails. An Invoicing test fails. Bill-to parties (who receives the invoice) come from LedgerPro, the 15-year-old ERP, and they have no delivery address. They are finance records, not places to deliver to. Someone on Slack suggests using the head office as the default address. Then the build passes.
+**Monday, 11:20.** After **38 minutes**, the main branch build fails. An Invoicing test fails. Bill-to parties (who receives the invoice) come from LedgerPro, the 15-year-old ERP, and they have no delivery address.
+
+They are finance records, not places to deliver to. Someone on Slack suggests using the head office as the default address. Then the build passes.
 
 **Tuesday, 10:15.** Production. **23** credit applications from new buyers fail with a validation error. The credit application flow creates a `Customer` row before the buyer has given any delivery site. This is because Credit checks a company before it may order anything. Ritesh never opened a Credit file in his life.
 
@@ -267,7 +269,9 @@ sequenceDiagram
   N->>N: reserve stock
 ```
 
-Notice that the stock check is a **synchronous call**, because Orders wants to warn the buyer before the order is sent. The reservation and the credit hold happen **after** the order is saved, through an integration event. This split matters later. When Inventory moves out of the process, the call becomes HTTP and the event goes over Service Bus, with the same contract.
+Notice that the stock check is a **synchronous call**, because Orders wants to warn the buyer before the order is sent. The reservation and the credit hold happen **after** the order is saved, through an integration event.
+
+This split matters later. When Inventory moves out of the process, the call becomes HTTP and the event goes over Service Bus, with the same contract.
 
 > **Watch out!** A synchronous stock check is a **hint**, not a promise. Between the check and the reservation, someone else can take the stock. The real promise is the reservation. The business decides what happens when it fails. That is a saga, in [Chapter 3](#dp-saga).
 
@@ -826,7 +830,9 @@ This section tells you where the module walls should go. A **bounded context** i
 
 ### The core mechanics
 
-A **bounded context** is a boundary inside which one model and one set of words stay consistent. Inside the Credit context, "customer" means a credit account with a limit. Every class, table, test and talk uses it that way. Cross into Invoicing and the same word means a company that receives bills. Neither is wrong. They are different models of different things that happen to use the same word.
+A **bounded context** is a boundary inside which one model and one set of words stay consistent. Inside the Credit context, "customer" means a credit account with a limit. Every class, table, test and talk uses it that way.
+
+Cross into Invoicing and the same word means a company that receives bills. Neither is wrong. They are different models of different things that happen to use the same word.
 
 > **Aha!** Say "football" in Manchester, Melbourne and Miami. You will get three different sports, three sets of rules and three shapes of ball. Nobody thinks one city is wrong. They are bounded contexts. Trouble starts only when you try to write one rule book for all three.
 
@@ -989,7 +995,11 @@ This is what the labels mean at NexusCommerce, beyond the textbook definitions:
 
 <details><summary>Answer</summary>
 
-None of them directly. For Prerna, a "customer" is a shop **seen from a supplier's side**: a name, how much it has bought from her, and maybe its delivery areas. That is a fifth meaning. It belongs to a context for suppliers (or a read model in the supplier portal). Build it from events such as `OrderSubmittedV1`, keyed by `BuyerId`. It must **not** show credit limits or another supplier's prices. If you reuse `CreditAccount` or `Buyer` here, you leak data and build the 71-property class again.
+None of them directly. For Prerna, a "customer" is a shop **seen from a supplier's side**: a name, how much it has bought from her, and maybe its delivery areas. That is a fifth meaning.
+
+It belongs to a context for suppliers (or a read model in the supplier portal). Build it from events such as `OrderSubmittedV1`, keyed by `BuyerId`. It must **not** show credit limits or another supplier's prices.
+
+If you reuse `CreditAccount` or `Buyer` here, you leak data and build the 71-property class again.
 
 </details>
 
@@ -1183,7 +1193,9 @@ erDiagram
 
 Look at the links to `BUYER`, `SUPPLIER`, `PRICE_QUOTE` and `PRODUCT`. They are IDs, not navigation properties (object links). Loading an order never loads a buyer. Saving an order never saves a product. This is rule 3 in practice. It keeps the aggregate small and its transaction short.
 
-Notice also that `MinimumOrderQuantity` is copied onto the line. The MOQ belongs to the supplier's catalogue. But the order needs it to enforce invariant 4 **inside** its own boundary, without loading another aggregate. Copying the value when the line is added is a normal aggregate method. You take a snapshot (copy at one moment) of what you need. You accept that it shows the catalogue at that moment.
+Notice also that `MinimumOrderQuantity` is copied onto the line. The MOQ belongs to the supplier's catalogue. But the order needs it to enforce invariant 4 **inside** its own boundary, without loading another aggregate.
+
+Copying the value when the line is added is a normal aggregate method. You take a snapshot (copy at one moment) of what you need. You accept that it shows the catalogue at that moment.
 
 The order's life cycle is a small state machine. Each change of state is a method on the root:
 
@@ -1687,7 +1699,9 @@ public sealed class DomainEventDispatcher(IServiceProvider services)
 }
 ```
 
-That is twenty lines, and NexusCommerce needs nothing more. Libraries such as Wolverine do this and much more. MediatR was for a long time the usual .NET library for this job. It moved to a commercial licence in 2025, so check the licence terms before you use it. You do not need either one for this pattern.
+That is twenty lines, and NexusCommerce needs nothing more. Libraries such as Wolverine do this and much more. MediatR was for a long time the usual .NET library for this job.
+
+It moved to a commercial licence in 2025, so check the licence terms before you use it. You do not need either one for this pattern.
 
 This handler is inside the module. It runs before the commit, in the same transaction:
 
@@ -1858,7 +1872,9 @@ These are two patterns from Martin Fowler's *Patterns of Enterprise Application 
 
 > **Aha!** A repository is the **desk of a librarian** (library worker). You ask for a book by its number, or you hand one in. You never walk among the shelves, and you never get half a book. The unit of work is the **shopping basket**: you collect everything you need, then pay once. Either everything is bought, or nothing is.
 
-The key fact for .NET developers: **EF Core's `DbContext` already does both jobs.** A `DbSet` acts like a repository. The `DbContext` tracks changes and saves them in one `SaveChanges` call, which is a unit of work. Microsoft's own architecture guidance says so. So the question is never "should I build the repository pattern?" It is "**do I need another layer on top of the one I already have?**"
+The key fact for .NET developers: **EF Core's `DbContext` already does both jobs.** A `DbSet` acts like a repository. The `DbContext` tracks changes and saves them in one `SaveChanges` call, which is a unit of work.
+
+Microsoft's own architecture guidance says so. So the question is never "should I build the repository pattern?" It is "**do I need another layer on top of the one I already have?**"
 
 ```mermaid
 flowchart TB

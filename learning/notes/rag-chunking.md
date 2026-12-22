@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A retriever (search step) never sees your documents. It sees **chunks**: the pieces you cut documents into before embedding them (turning them into numbers that show meaning). Search cannot join back what you cut apart. The model cannot reason about what it never received. So chunking decides what "a fact" means to your whole RAG system. Often someone writes it in one afternoon, before moving on to something more interesting.
+A retriever (search step) never sees your documents. It sees **chunks**: the pieces you cut documents into before embedding them (turning them into numbers that show meaning). Search cannot join back what you cut apart.
+
+The model cannot reason about what it never received. So chunking decides what "a fact" means to your whole RAG system. Often someone writes it in one afternoon, before moving on to something more interesting.
 
 Think of a librarian who answers questions by handing out small cards.
 
@@ -72,7 +74,9 @@ This story shows an answer that was correct as far as it went. The exception to 
 
 ### Month 4, Wednesday 11:05: the clause that lost its exception
 
-It is 11:05 on a wet Wednesday, in a glass meeting room at Halden Freight. The company's head lawyer has a supplier's breach notice (a report that something went wrong) on one screen and DocuMind on the other. Her board meets at two, and she needs one fact first: if Brightwater Systems leaked their customers' data, how much money can Halden get back? She types the question. The answer arrives very quickly.
+It is 11:05 on a wet Wednesday, in a glass meeting room at Halden Freight. The company's head lawyer has a supplier's breach notice (a report that something went wrong) on one screen and DocuMind on the other.
+
+Her board meets at two, and she needs one fact first: if Brightwater Systems leaked their customers' data, how much money can Halden get back? She types the question. The answer arrives very quickly.
 
 By month 4, paying customers use DocuMind's contract-analysis product. Sushma Karve, head of product for contract analysis, has signed three big customers on one feature: "Ask your contracts". A customer's legal team types a question, and the assistant answers with citations to the exact clause.
 
@@ -86,9 +90,13 @@ The assistant answers in under three seconds:
 
 The citation is real. The clause is real. The text is quoted correctly. And the answer is wrong.
 
-Clause 12.1 begins with six words that the model did not weigh properly: "Except as provided in clause 12.3". Clause 12.3 says the cap (upper limit) does not apply to a breach of clause 14, Confidentiality and Data Protection. A data leak is exactly that kind of breach. So the supplier's liability for leaking customer data has **no limit**.
+Clause 12.1 begins with six words that the model did not weigh properly: "Except as provided in clause 12.3". Clause 12.3 says the cap (upper limit) does not apply to a breach of clause 14, Confidentiality and Data Protection.
 
-That afternoon, Mrunal Ghate, DocuMind's own legal expert, is checking a sample of customer conversations. She started this weekly quality check after the invented-citation incident in month 2. She stops on this one. "This isn't a hallucination," she writes in the incident channel. "It's worse. Every word is true, and the conclusion is wrong. A lawyer would get struck off (lose their licence) for this answer."
+A data leak is exactly that kind of breach. So the supplier's liability for leaking customer data has **no limit**.
+
+That afternoon, Mrunal Ghate, DocuMind's own legal expert, is checking a sample of customer conversations. She started this weekly quality check after the invented-citation incident in month 2. She stops on this one.
+
+"This isn't a hallucination," she writes in the incident channel. "It's worse. Every word is true, and the conclusion is wrong. A lawyer would get struck off (lose their licence) for this answer."
 
 ### 11:40: why the retriever never saw 12.3
 
@@ -96,7 +104,11 @@ You open the record of the request. Search returned five chunks. Clause 12.1 was
 
 The reason is the chunker. The production pipeline still uses the splitter from Nilesh Bapat's weekend prototype: chunks of 1,000 characters with no overlap, cut wherever the count ends. Nilesh built it in a weekend to show that the idea worked, and it did. Nobody had looked at it again, because nothing had visibly broken.
 
-In the Halden Freight MSA (master services agreement), clause 12 crosses a page break. A long repeated header and a table of defined terms sit in the middle of it. The 1,000-character window put 12.1 and 12.2 in one chunk and 12.3 in the next. The second chunk starts with "The cap in clause 12.1 does not apply to: (a) breach of clause 14". Its embedding is about *exceptions*, *confidentiality* and *indemnities* (promises to cover losses). To an embedding model, that is a different topic from "is liability capped for a data leak?". So it scored lower than four other chunks about liability in general.
+In the Halden Freight MSA (master services agreement), clause 12 crosses a page break. A long repeated header and a table of defined terms sit in the middle of it. The 1,000-character window put 12.1 and 12.2 in one chunk and 12.3 in the next.
+
+The second chunk starts with "The cap in clause 12.1 does not apply to: (a) breach of clause 14". Its embedding is about *exceptions*, *confidentiality* and *indemnities* (promises to cover losses). To an embedding model, that is a different topic from "is liability capped for a data leak?".
+
+So it scored lower than four other chunks about liability in general.
 
 So search did its job: it found the chunks most like the question. The model did its job: it answered from the text it was given. The failure happened weeks earlier, during loading, when a character counter decided where one legal idea ended.
 
@@ -123,7 +135,9 @@ While you are still writing up the clause incident, Satish Limaye, head of custo
 
 The assistant replied "within 72 hours", citing the company's Information Security Policy. The same day, the customer's compliance manager complained: the policy changed in June. Version 5.0, effective from 1 June, says **24 hours**. Version 4.2, effective from January of the year before, said 72.
 
-Both versions were in the index. The loading pipeline treated each upload as a new document and never retired the old one. Both versions matched the question almost equally, because 95% of their words are the same. Search returned two chunks from 4.2 and one from 5.0. The model saw "72 hours" twice and "24 hours" once, and went with the majority.
+Both versions were in the index. The loading pipeline treated each upload as a new document and never retired the old one. Both versions matched the question almost equally, because 95% of their words are the same.
+
+Search returned two chunks from 4.2 and one from 5.0. The model saw "72 hours" twice and "24 hours" once, and went with the majority.
 
 Nothing in the index said which version was current. There was no `version` field, no `effectiveFrom` and no `effectiveTo`. The file name had "v5" in it, but nothing read it. In 5.0, only the cover page showed its version number, and the cover page was a separate chunk.
 
@@ -131,13 +145,19 @@ Nothing in the index said which version was current. There was no `version` fiel
 
 ### Thursday 14:00: the review
 
-Anand Deshmukh, the CTO, calls a review. Nilesh is there, and he expects blame. He gets none. You start with the point that matters: "The prototype did what a prototype should. Our system let a prototype's chunker run in production for three months, with no test that could catch this. That is a system problem, and we fix the system."
+Anand Deshmukh, the CTO, calls a review. Nilesh is there, and he expects blame. He gets none.
 
-Gitanjali Sathe, the search engineer, has tested the clause problem across all documents that morning. She writes a quick check. For every clause that contains "except as provided in", "subject to" or "notwithstanding" (despite), is the clause it refers to in the same chunk? In **41%** of cases, it is not. This figure is illustrative, but it is typical for legal text cut by a character counter.
+You start with the point that matters: "The prototype did what a prototype should. Our system let a prototype's chunker run in production for three months, with no test that could catch this. That is a system problem, and we fix the system."
+
+Gitanjali Sathe, the search engineer, has tested the clause problem across all documents that morning. She writes a quick check. For every clause that contains "except as provided in", "subject to" or "notwithstanding" (despite), is the clause it refers to in the same chunk?
+
+In **41%** of cases, it is not. This figure is illustrative, but it is typical for legal text cut by a character counter.
 
 Ketaki Bhave, head of security and compliance, raises a third worry. Under GDPR, erasing a document means removing every chunk of every version. Chunks have a `docId`, but nothing links the versions. So the erasure job finds the latest upload and misses the older ones.
 
-Mrunal brings the golden set (test questions with known answers) that she has built since month 2. It has 240 contract questions, each with the clause or clauses a correct answer must cite. Gitanjali runs it on the current index. **Recall@5 is 0.61**: for 39% of questions, at least one needed clause is missing from the top five chunks. For questions that need two clauses, recall@5 falls to 0.38 (illustrative figures).
+Mrunal brings the golden set (test questions with known answers) that she has built since month 2. It has 240 contract questions, each with the clause or clauses a correct answer must cite. Gitanjali runs it on the current index.
+
+**Recall@5 is 0.61**: for 39% of questions, at least one needed clause is missing from the top five chunks. For questions that need two clauses, recall@5 falls to 0.38 (illustrative figures).
 
 The review's findings:
 
@@ -298,9 +318,13 @@ Look at what happened:
 - Chunk 2 mixes the end of 12.2, all of 12.3 and the start of section 13. Its vector is an average of "exclusions", "exceptions" and "termination".
 - Chunk 3 has lost its "###" mark. So later code that reads headings to build a section path now gets it wrong.
 
-**What overlap does and does not do.** Overlap helps when the answer is a sentence or two that crosses an edge: with enough overlap, one chunk holds it all. It does not help with a far-away link ("except as provided in 12.3", three paragraphs later). It costs storage and embedding tokens: 15% overlap means about 15% more chunks to embed, store and search. It also gives near-duplicate results, so two of your top five can be the same sentence twice.
+**What overlap does and does not do.** Overlap helps when the answer is a sentence or two that crosses an edge: with enough overlap, one chunk holds it all. It does not help with a far-away link ("except as provided in 12.3", three paragraphs later).
 
-**When it is still right.** Fixed-size chunking is the honest starting point. It is predictable, fast, works in any language and is easy to run in parallel. Some text has no structure, such as chat records or OCR output with unreliable headings. There, a fixed token window with 10–15% overlap is a sensible start. Always count **tokens**, not characters. The embedding model's limit and your prompt budget are both in tokens, and character counts differ a lot across DocuMind's six languages.
+It costs storage and embedding tokens: 15% overlap means about 15% more chunks to embed, store and search. It also gives near-duplicate results, so two of your top five can be the same sentence twice.
+
+**When it is still right.** Fixed-size chunking is the honest starting point. It is predictable, fast, works in any language and is easy to run in parallel. Some text has no structure, such as chat records or OCR output with unreliable headings.
+
+There, a fixed token window with 10–15% overlap is a sensible start. Always count **tokens**, not characters. The embedding model's limit and your prompt budget are both in tokens, and character counts differ a lot across DocuMind's six languages.
 
 The slicing-machine example is not perfect. A machine does not cut one slice into broken halves. A character counter happily cuts "goodwill" into "good" and "will", and a broken sentence gives a vector that means nothing clear.
 
@@ -316,7 +340,9 @@ The slicing-machine example is not perfect. A machine does not cut one slice int
 
 <details><summary>Answer</summary>
 
-With 50, the window moves 350 characters each time, starting at 0, 350 and 700: three chunks, as above. With 200, it moves 200 each time, starting at 0, 200, 400 and 600, and the chunk from 600 reaches the end: four chunks. Doubling the overlap added one chunk to embed, store and search. And 12.1 and 12.3 still never share one.
+With 50, the window moves 350 characters each time, starting at 0, 350 and 700: three chunks, as above. With 200, it moves 200 each time, starting at 0, 200, 400 and 600, and the chunk from 600 reaches the end: four chunks.
+
+Doubling the overlap added one chunk to embed, store and search. And 12.1 and 12.3 still never share one.
 
 </details>
 
@@ -386,7 +412,9 @@ On this tiny sample, yes: all of section 12 is about 640 characters and fits. In
 
 **An everyday example:** a cookbook. Nobody cuts a cookbook into 400-character strips. You cut between recipes, because each recipe is written to be read whole. The heading path is the chapter name on the page ("Desserts > Tarts > Lemon tart"), so a loose page still says where it belongs.
 
-This depends on Chapter 4's parser giving reliable Markdown headings. The Azure AI Document Intelligence layout model (and the AI Search Document Layout skill that uses it) outputs section headings and Markdown levels. The setting `markdownHeaderDepth` controls how deep the levels go. Content Understanding can return Markdown too. For contracts, DocuMind adds one rule. If the parser missed it, a line starting with a clause number (`12.1`, `12.1.3`, `(a)`) becomes a heading, because scanned contracts often lose their heading styles.
+This depends on Chapter 4's parser giving reliable Markdown headings. The Azure AI Document Intelligence layout model (and the AI Search Document Layout skill that uses it) outputs section headings and Markdown levels. The setting `markdownHeaderDepth` controls how deep the levels go.
+
+Content Understanding can return Markdown too. For contracts, DocuMind adds one rule. If the parser missed it, a line starting with a clause number (`12.1`, `12.1.3`, `(a)`) becomes a heading, because scanned contracts often lose their heading styles.
 
 A header splitter on the sample, splitting at `##` and `###`, gives one chunk per clause, each with its path:
 
@@ -446,7 +474,9 @@ sentence pair                                distance   cut?
 --- semantic chunk 3: 13.1          (termination)
 ```
 
-Semantic chunking found the topic change before 13.1, which is useful for text without headings. But it also cut between 12.2 and 12.3, because "exceptions for confidentiality, indemnity, injury and fraud" really does mean something different from "caps on fees". **Similar meaning is not the same as logical dependency.** The sentence that most needs to stay with 12.1 *sounds* the least like it.
+Semantic chunking found the topic change before 13.1, which is useful for text without headings. But it also cut between 12.2 and 12.3, because "exceptions for confidentiality, indemnity, injury and fraud" really does mean something different from "caps on fees".
+
+**Similar meaning is not the same as logical dependency.** The sentence that most needs to stay with 12.1 *sounds* the least like it.
 
 It also needs a second embedding run over all documents (every sentence, then every chunk). And it is unstable: change the model or the percentile and every edge moves, so chunk IDs keep changing. For contracts, policies and manuals, the author's structure is simply a better edge.
 
@@ -556,7 +586,9 @@ late chunking:   [whole MSA, all tokens] -> embed once -> token vectors t1..tN
                  v3's tokens attended to 12.1, so v3 "knows" it is about the liability cap
 ```
 
-The problem on Azure: late chunking needs an embedding model that reads long input. It must **return a vector for each token** (or do the averaging for you, given the chunk edges). The Azure OpenAI embeddings API returns one vector per input, with a maximum input of about 8K tokens. So you cannot do late chunking with `text-embedding-3-large`. You would run an open long-context embedding model yourself (for example on Foundry managed compute or AKS) and do the averaging. Check the current model catalogue for a hosted choice.
+The problem on Azure: late chunking needs an embedding model that reads long input. It must **return a vector for each token** (or do the averaging for you, given the chunk edges). The Azure OpenAI embeddings API returns one vector per input, with a maximum input of about 8K tokens.
+
+So you cannot do late chunking with `text-embedding-3-large`. You would run an open long-context embedding model yourself (for example on Foundry managed compute or AKS) and do the averaging. Check the current model catalogue for a hosted choice.
 
 DocuMind tested it on a sample and saw gains similar to contextual retrieval. It chose not to run its own embedding model for one technique. Know the idea, and use it when you already run your own embeddings.
 
@@ -594,9 +626,15 @@ obligations under clause 15; (c) death or personal injury caused by
 negligence; or (d) fraud.
 ```
 
-Now the chunk's vector is about "liability cap exceptions, data protection breach". That is close to the question "is liability capped for a data leak?". The context also goes into the BM25 field, so a keyword search for "liability cap data protection" finds it too. In Gitanjali's test, c-12.3 moved from rank 63 to rank 2 for the incident question.
+Now the chunk's vector is about "liability cap exceptions, data protection breach". That is close to the question "is liability capped for a data leak?". The context also goes into the BM25 field, so a keyword search for "liability cap data protection" finds it too.
 
-The cost is one model call per chunk during loading. **Prompt caching** makes it affordable. Put the whole document first in the prompt (the same for every chunk of that document) and the chunk last. The document part is cached after the first call, so the other calls pay mostly for cached input tokens. On Azure OpenAI, caching needs a prompt of at least 1,024 tokens whose first 1,024 tokens are identical; every contract is easily longer. From GPT-5.6, you can mark the end of the document part with an explicit cache breakpoint. Check the current docs for the price of cache writes.
+In Gitanjali's test, c-12.3 moved from rank 63 to rank 2 for the incident question.
+
+The cost is one model call per chunk during loading. **Prompt caching** makes it affordable. Put the whole document first in the prompt (the same for every chunk of that document) and the chunk last.
+
+The document part is cached after the first call, so the other calls pay mostly for cached input tokens. On Azure OpenAI, caching needs a prompt of at least 1,024 tokens whose first 1,024 tokens are identical; every contract is easily longer.
+
+From GPT-5.6, you can mark the end of the document part with an explicit cache breakpoint. Check the current docs for the price of cache writes.
 
 ```mermaid
 sequenceDiagram
@@ -621,7 +659,9 @@ Things to get right:
 - **Use a small, cheap model** (a GPT-5.x mini or nano class with low reasoning effort). This is summarising, not reasoning.
 - **Give the context model facts you already know.** Put the title, parties, version and start date from metadata into the prompt. Do not ask the model to guess them from the cover page.
 
-The beginner's version is [9. Contextual chunk headers and contextual retrieval](#azure-rag-patterns/h-9-contextual-chunk-headers-and-contextual-retrieval). The cheap version with no language model is a **contextual chunk header**: add the title and section path to the start ("Halden Freight MSA v3.0 > 12. Limitation of liability > 12.3 Exceptions to the cap"). It gets a surprisingly large part of the gain for no model cost, and DocuMind also does it for every chunk.
+The beginner's version is [9. Contextual chunk headers and contextual retrieval](#azure-rag-patterns/h-9-contextual-chunk-headers-and-contextual-retrieval). The cheap version with no language model is a **contextual chunk header**: add the title and section path to the start ("Halden Freight MSA v3.0 > 12. Limitation of liability > 12.3 Exceptions to the cap").
+
+It gets a surprisingly large part of the gain for no model cost, and DocuMind also does it for every chunk.
 
 The sticky-note example is not perfect. A colleague who writes a note has understood the contract. Here a machine writes the note, and sometimes it is simply wrong. That is why it helps search but never reaches the answering model.
 
@@ -647,13 +687,17 @@ Cached input costs less and is faster. So the layout decides whether contextual 
 
 <details><summary>Answer</summary>
 
-Something now changes at the top of the prompt: a time stamp, a request ID, or the chunk placed before the document. You then pay full price for the whole document on every chunk call. For this one contract, that is about 6 million full-price input tokens instead of about 20,000. Quality does not change, so only the `cached_tokens` measure shows the problem.
+Something now changes at the top of the prompt: a time stamp, a request ID, or the chunk placed before the document. You then pay full price for the whole document on every chunk call.
+
+For this one contract, that is about 6 million full-price input tokens instead of about 20,000. Quality does not change, so only the `cached_tokens` measure shows the problem.
 
 </details>
 
 ### RAPTOR: a note
 
-**RAPTOR** ("RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval", Sarthi et al., arXiv 2401.18059) groups similar chunks and summarises each group with a language model. Then it groups and summarises the summaries. This builds a tree from the leaves (raw chunks) to the root (a summary of everything). Search looks at all levels. So a broad question can match a high summary, and a narrow one can match a leaf.
+**RAPTOR** ("RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval", Sarthi et al., arXiv 2401.18059) groups similar chunks and summarises each group with a language model. Then it groups and summarises the summaries. This builds a tree from the leaves (raw chunks) to the root (a summary of everything).
+
+Search looks at all levels. So a broad question can match a high summary, and a narrow one can match a leaf.
 
 It is for questions that need many chunks combined, which no single chunk answers. An example is "top 5 recurring themes across 10,000 contracts". DocuMind handles that in Chapter 8, together with GraphRAG. RAPTOR is not a chunking method like the others here. It is an index that you build on top of good chunks.
 
@@ -749,7 +793,9 @@ With parent-child, prompt cost hardly changes with child size, because the model
 
 <details><summary>Answer</summary>
 
-They gain the fewest vectors and the simplest pipeline. Matching breaks. Each vector now summarises a whole section, so a short question about one clause matches weakly and loses to "more on-topic" chunks. The model also gets 1,500 tokens per result, needed or not. And with a model limited to 512 tokens of input, two thirds of every chunk is silently dropped.
+They gain the fewest vectors and the simplest pipeline. Matching breaks. Each vector now summarises a whole section, so a short question about one clause matches weakly and loses to "more on-topic" chunks.
+
+The model also gets 1,500 tokens per result, needed or not. And with a model limited to 512 tokens of input, two thirds of every chunk is silently dropped.
 
 </details>
 
@@ -759,7 +805,11 @@ Chunk text answers "what does it say?". Metadata answers the rest: whose it is, 
 
 **In plain English:** metadata is the label on each chunk. It says whose it is, which version it came from, when it applies, who may read it and where it sits in the original. Search uses the label to include or exclude chunks before it compares meanings.
 
-**An everyday example:** labels on hospital blood samples. A sample with no patient name, date and ward is useless, however good the lab is. A sample with the wrong name is dangerous. The example is not perfect. A sample has one label. A chunk's labels are copies of the document's. So when the document's permissions change, 300 labels must change with it.
+**An everyday example:** labels on hospital blood samples. A sample with no patient name, date and ward is useless, however good the lab is. A sample with the wrong name is dangerous.
+
+The example is not perfect. A sample has one label. A chunk's labels are copies of the document's.
+
+So when the document's permissions change, 300 labels must change with it.
 
 ```mermaid
 erDiagram
@@ -859,7 +909,9 @@ Filter on `tenantId`, the access field, `docId` (or `docType` plus a title match
 
 ### Versions and effective dates: the policy that changed in June
 
-The version fields fix the second incident, but only if versions go through fixed stages. Think of a railway timetable. Each printed one says "valid from" and "valid until". The station keeps old ones for anyone asking what ran last winter. The filter is the passenger checking the dates before trusting the page. A version moves through states, and the loading pipeline moves it, not a person who has to remember:
+The version fields fix the second incident, but only if versions go through fixed stages. Think of a railway timetable. Each printed one says "valid from" and "valid until".
+
+The station keeps old ones for anyone asking what ran last winter. The filter is the passenger checking the dates before trusting the page. A version moves through states, and the loading pipeline moves it, not a person who has to remember:
 
 ```mermaid
 stateDiagram-v2
@@ -895,7 +947,11 @@ An "as of" question changes the date. The model never sees two versions of one c
 
 > **Aha!** `isLatest` and the date range look like the same thing. They are not. `isLatest` answers "what is the newest version I hold?", which matters for drafts and future versions. The date range answers "what applies on a given day?". A policy uploaded today but starting next month is `isLatest = true` and not yet in force. Use the date range for answers; use `isLatest` for admin screens.
 
-**Amendments** are the contract version of this. An amendment changes some clauses of a base contract from a date. DocuMind indexes each amendment as its own document (`docType = amendment`), with an `amendsDocId` field and the changed clause numbers in `crossRefs`. When search returns a base-contract clause, cross-reference expansion also fetches any current amendment for that clause. The prompt labels it "Amendment No. 2, effective 1 March, replaces clause 13.1". A fully combined contract text would be even better, and it is planned. But this linked method could be released in a week.
+**Amendments** are the contract version of this. An amendment changes some clauses of a base contract from a date. DocuMind indexes each amendment as its own document (`docType = amendment`), with an `amendsDocId` field and the changed clause numbers in `crossRefs`.
+
+When search returns a base-contract clause, cross-reference expansion also fetches any current amendment for that clause. The prompt labels it "Amendment No. 2, effective 1 March, replaces clause 13.1". A fully combined contract text would be even better, and it is planned.
+
+But this linked method could be released in a week.
 
 **A real example.** The building-services tenant's security policy, asked the same question on three dates:
 
@@ -920,7 +976,9 @@ An "as of" question changes the date. The model never sees two versions of one c
 
 <details><summary>Answer</summary>
 
-The question still gets version 5.0, because 5.1 is not in force until 1 January. `isLatest` is true for 5.1 (the newest version held), so the admin screen shows 5.1 as "pending from 1 January". On 1 January, 5.1 starts. The job had written `effectiveTo` of 1 January onto 5.0, so 5.0 leaves the answers. This is why the `Aha!` above says: answer using dates, and use `isLatest` only for admin views.
+The question still gets version 5.0, because 5.1 is not in force until 1 January. `isLatest` is true for 5.1 (the newest version held), so the admin screen shows 5.1 as "pending from 1 January".
+
+On 1 January, 5.1 starts. The job had written `effectiveTo` of 1 January onto 5.0, so 5.0 leaves the answers. This is why the `Aha!` above says: answer using dates, and use `isLatest` only for admin views.
 
 </details>
 
@@ -930,7 +988,11 @@ A filter can run at two points around the approximate nearest neighbour (ANN) se
 
 **In plain English:** you can pick the right shelf before searching it, or search the whole library and then throw away what you may not see. The first gives you a full set of results from the right shelf. The second often gives you almost nothing.
 
-**An everyday example:** finding a dress for a wedding. Pre-filtering is going straight to the rail in your size and picking the ten you like best. Post-filtering is picking the ten you like best in the whole shop, then finding that nine are the wrong size. The example is not perfect. In a shop you would notice and go back. Software does not. It gives you one dress and calls it a full search.
+**An everyday example:** finding a dress for a wedding. Pre-filtering is going straight to the rail in your size and picking the ten you like best. Post-filtering is picking the ten you like best in the whole shop, then finding that nine are the wrong size.
+
+The example is not perfect. In a shop you would notice and go back. Software does not.
+
+It gives you one dress and calls it a full search.
 
 - **Pre-filter:** limit the candidates first, then find the closest matches among the chunks that pass. You get k results that all pass the filter (if k such chunks exist).
 - **Post-filter:** find the k closest matches in the whole index, then remove those that fail the filter. You get *at most* k results, maybe far fewer, maybe none.
@@ -1117,7 +1179,9 @@ Use this to match a strategy to your kind of document.
 
 <details><summary>Answer</summary>
 
-There is a strong reason not to chunk. 30 two-page policies fit easily in one long prompt, and with a fixed layout most of it is cached ([Chapter 2](#rag-vs-long-context) compares this). If you do index them, start with structure (Markdown headings), a context header and the full metadata set. Start dates and access lists matter for HR policies even at small scale.
+There is a strong reason not to chunk. 30 two-page policies fit easily in one long prompt, and with a fixed layout most of it is cached ([Chapter 2](#rag-vs-long-context) compares this). If you do index them, start with structure (Markdown headings), a context header and the full metadata set.
+
+Start dates and access lists matter for HR policies even at small scale.
 
 </details>
 
@@ -1416,7 +1480,9 @@ Points to notice:
 - **`embeddingModel` on every chunk** protects against the month-5 incident in Chapter 6.
 - **Parents** are documents with `chunkKind = parent` and no `contentVector` value. Vector queries never match them, but keyword queries do unless filtered. So DocuMind adds `chunkKind eq 'child'` to search queries and fetches parents by key.
 
-You could use **integrated vectorization** (the search service chunks and embeds for you) instead of pushing from your own code. Then the Document Layout skill can output Markdown sections, and **index projections** turn each section into a chunk document with parent fields copied onto it. That is a good choice for simple document sets. DocuMind pushes from its own code, because cross-references, context notes and version replacement do not fit the skillset model. The beginner's comparison is [Step 6: filling the index, two ways](#azure-rag-search/h-step-6-filling-the-index-two-ways).
+You could use **integrated vectorization** (the search service chunks and embeds for you) instead of pushing from your own code. Then the Document Layout skill can output Markdown sections, and **index projections** turn each section into a chunk document with parent fields copied onto it.
+
+That is a good choice for simple document sets. DocuMind pushes from its own code, because cross-references, context notes and version replacement do not fit the skillset model. The beginner's comparison is [Step 6: filling the index, two ways](#azure-rag-search/h-step-6-filling-the-index-two-ways).
 
 ### 5. Python: upload, then query with pre-filters and parent expansion
 
@@ -1485,7 +1551,9 @@ def retrieve(question: str, qvec: list[float], tenant_id: str, groups: list[str]
     return parents
 ```
 
-Cross-reference expansion runs after this. Collect `crossRefs` from the matched children. Drop the ones already inside a returned parent. Look up the rest with a filter on `clauseNumber`, the same `docId` and `versionId`, and the same security filter. Never fetch a referenced clause without the tenant and access filter. A key lookup is still a read.
+Cross-reference expansion runs after this. Collect `crossRefs` from the matched children. Drop the ones already inside a returned parent.
+
+Look up the rest with a filter on `clauseNumber`, the same `docId` and `versionId`, and the same security filter. Never fetch a referenced clause without the tenant and access filter. A key lookup is still a read.
 
 > **Watch out!** `get_document` by key skips the query filter. It is safe here only because the parent key came from a child that had passed the tenant and access filter. Also, parents have the same `tenantId` and `aclGroupIds`. If you ever fetch by a key from the user or the model, use a filter instead.
 
@@ -1696,7 +1764,9 @@ The [Tier 1 interview bank](#rag-interview-tier1) (chunking basics) and the [Tie
 
 **Q1. How do you choose a chunk size?**
 
-I do not start with a size. I start with edges: I cut along the document's structure (headings, clauses, procedures). I split further only inside sections over a limit, measured in tokens and well below the embedding model's input limit. Then I separate the chunk's two jobs. I match on small children (200–400 tokens, one topic each, sharp vectors) and give the model their parents (up to about 1,500 tokens). Last, I compare two or three sizes on a golden set of real questions, including ones needing several passages, using recall@5 and MRR.
+I do not start with a size. I start with edges: I cut along the document's structure (headings, clauses, procedures). I split further only inside sections over a limit, measured in tokens and well below the embedding model's input limit.
+
+Then I separate the chunk's two jobs. I match on small children (200–400 tokens, one topic each, sharp vectors) and give the model their parents (up to about 1,500 tokens). Last, I compare two or three sizes on a golden set of real questions, including ones needing several passages, using recall@5 and MRR.
 
 **Q2. A legal answer cited the right clause but ignored its exception in another clause. What went wrong and how do you fix it?**
 
@@ -1711,15 +1781,25 @@ Then prove it with a golden set that has two-clause questions.
 
 **Q3. What metadata do you put on chunks in a multi-tenant RAG system, and why denormalise it?**
 
-For ownership and versions: tenant, access groups, a fixed document ID, version ID and label, dates and an is-latest flag. For place and links: source URL, page, section path, clause number and cross-references. Also language, document type, content hash and embedding model. Each one serves a filter, a citation, a history link or an erasure. I copy them onto every chunk because the search engine cannot join records: a filter runs inside the vector query only if the field is on the chunk. The cost is that changing access means updating every chunk of that document. So that job must be safe to repeat and monitored.
+For ownership and versions: tenant, access groups, a fixed document ID, version ID and label, dates and an is-latest flag. For place and links: source URL, page, section path, clause number and cross-references. Also language, document type, content hash and embedding model.
+
+Each one serves a filter, a citation, a history link or an erasure. I copy them onto every chunk because the search engine cannot join records: a filter runs inside the vector query only if the field is on the chunk.
+
+The cost is that changing access means updating every chunk of that document. So that job must be safe to repeat and monitored.
 
 **Q4. Pre-filter or post-filter?**
 
-Pre-filter for any narrow condition, and always for tenant, access and start date. Post-filtering finds the top k across the whole index and then removes what does not match. A tenant holding 0.1% of a 40-million-chunk index can expect about 0.05 of 50 results to remain. The answer gets nothing to work with, and the usual "fix" (raise k or retry without the filter) is how leaks between tenants happen. In Azure AI Search I set `vectorFilterMode` to pre-filter. In pgvector I use iterative index scans from 0.8.0. In Cosmos DB I partition by tenant, so the filter also routes the query.
+Pre-filter for any narrow condition, and always for tenant, access and start date. Post-filtering finds the top k across the whole index and then removes what does not match. A tenant holding 0.1% of a 40-million-chunk index can expect about 0.05 of 50 results to remain.
+
+The answer gets nothing to work with, and the usual "fix" (raise k or retry without the filter) is how leaks between tenants happen. In Azure AI Search I set `vectorFilterMode` to pre-filter. In pgvector I use iterative index scans from 0.8.0.
+
+In Cosmos DB I partition by tenant, so the filter also routes the query.
 
 **Q5. When would you use contextual retrieval, and what does it cost?**
 
-Use it when misses are expensive and chunks lose meaning on their own: contracts, policies, long technical documents. It adds 50–100 tokens of model-written context to each chunk before embedding and BM25 indexing. The published results showed 35%, 49% and 67% fewer top-20 failures as contextual embeddings, contextual BM25 and reranking were added. The cost is one small-model call per chunk per version. Prompt caching makes it affordable if the whole document is first and the chunk last. I store the context separately, keep it out of the answering prompt, and use a free context header (title and section path) everywhere else.
+Use it when misses are expensive and chunks lose meaning on their own: contracts, policies, long technical documents. It adds 50–100 tokens of model-written context to each chunk before embedding and BM25 indexing. The published results showed 35%, 49% and 67% fewer top-20 failures as contextual embeddings, contextual BM25 and reranking were added.
+
+The cost is one small-model call per chunk per version. Prompt caching makes it affordable if the whole document is first and the chunk last. I store the context separately, keep it out of the answering prompt, and use a free context header (title and section path) everywhere else.
 
 ## Check your understanding
 

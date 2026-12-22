@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 This is the master index for the first five modules of a book of 1,000 Solution Architect questions. Every entry is a real production problem, never a textbook definition. It may be an outage, a scaling limit, a security hole or a hard choice between options, with numbers.
 
-This part lists the titles for Q1–Q250. Every title has a full answer on its module's answer page. A question number shown as a link goes straight to its answer. [Module 1 answers](#sa-m01) covers Q1–Q50, [Module 2 answers](#sa-m02) covers Q51–Q100 and [Module 3 answers](#sa-m03) covers Q101–Q150. [Module 4 answers](#sa-m04) covers Q151–Q200 and [Module 5 answers](#sa-m05) covers Q201–Q250. Module 6 onwards continues in [Index Part 2](#sa-index-2).
+This part lists the titles for Q1–Q250. Every title has a full answer on its module's answer page. A question number shown as a link goes straight to its answer.
+
+[Module 1 answers](#sa-m01) covers Q1–Q50, [Module 2 answers](#sa-m02) covers Q51–Q100 and [Module 3 answers](#sa-m03) covers Q101–Q150. [Module 4 answers](#sa-m04) covers Q151–Q200 and [Module 5 answers](#sa-m05) covers Q201–Q250. Module 6 onwards continues in [Index Part 2](#sa-index-2).
 
 All companies, workloads and numbers in the questions are made up as examples. Azure dates and product changes are as of December 2026; check the current docs before you rely on one.
 
@@ -62,7 +64,9 @@ Every question in the book gets the same answer in three parts:
 
 ## Module 1 · Azure Compute & Serverless Architecture (Q1–Q50)
 
-This module tests whether you can pick the right place to run a workload. Then you must keep it fast, cheap and safe when real traffic arrives. A bar-raiser (a strict senior interviewer) listens for hidden links behind the symptom: shared plans, shared storage, replay, quotas and capacity. They also want a fix that states its trade-off, not just a bigger size.
+This module tests whether you can pick the right place to run a workload. Then you must keep it fast, cheap and safe when real traffic arrives. A bar-raiser (a strict senior interviewer) listens for hidden links behind the symptom: shared plans, shared storage, replay, quotas and capacity.
+
+They also want a fix that states its trade-off, not just a bigger size.
 
 
 > 🔗 **Study first:** [Azure Services Field Guide: compute](#azs-compute), [Services: where do services live?](#services-compute).
@@ -134,7 +138,9 @@ This module tests whether you can pick the right place to run a workload. Then y
 
 ## Module 2 · Kubernetes (AKS) & Container Orchestration (Q51–Q100)
 
-This module tests whether you can run containers as a real production platform, not a demo. It covers pool layout and the full scaling chain from queue to pod to node. It also covers pod networking that does not run out of addresses, moving off Ingress-NGINX, and when Azure Container Apps is enough. A bar-raiser listens for hidden links (KEDA to nodes, PDBs to upgrades, mesh to latency). They want you to say what each choice gives up.
+This module tests whether you can run containers as a real production platform, not a demo. It covers pool layout and the full scaling chain from queue to pod to node. It also covers pod networking that does not run out of addresses, moving off Ingress-NGINX, and when Azure Container Apps is enough.
+
+A bar-raiser listens for hidden links (KEDA to nodes, PDBs to upgrades, mesh to latency). They want you to say what each choice gives up.
 
 
 > 🔗 **Study first:** [Kubernetes and AKS](#k8s-story), [AKS autoscaling](#k8s-autoscaling), [Ingress and Gateway API](#k8s-ingress-gateway), [AKS or Container Apps?](#k8s-aks-vs-aca).
@@ -206,7 +212,9 @@ This module tests whether you can run containers as a real production platform, 
 
 ## Module 3 · Enterprise Cloud Networking & Hybrid Connectivity (Q101–Q150)
 
-This module tests whether you can follow packets, routes and names across a whole company network. It covers hub-spoke and Virtual WAN, private endpoints and the DNS they need, and ExpressRoute and VPN with BGP. It also covers explicit outbound (internet exit), now that new subnets are private by default. A bar-raiser listens for longest-prefix-match thinking (the most specific route wins) and same-path traffic both ways. They also want the hidden limit behind a confusing symptom, and a design a small team can manage at 100 spokes.
+This module tests whether you can follow packets, routes and names across a whole company network. It covers hub-spoke and Virtual WAN, private endpoints and the DNS they need, and ExpressRoute and VPN with BGP.
+
+It also covers explicit outbound (internet exit), now that new subnets are private by default. A bar-raiser listens for longest-prefix-match thinking (the most specific route wins) and same-path traffic both ways. They also want the hidden limit behind a confusing symptom, and a design a small team can manage at 100 spokes.
 
 
 > 🔗 **Study first:** [Hub-spoke](#az-hub-spoke), [Private Endpoints and DNS](#az-private-endpoints-dns), [Hybrid connectivity](#az-ops-hybrid), [Field Guide: networking](#azs-networking).
@@ -278,7 +286,9 @@ This module tests whether you can follow packets, routes and names across a whol
 
 ## Module 4 · Edge Delivery, Load Balancing & API Gateways (Q151–Q200)
 
-This module tests whether you can handle traffic at the right layer: global edge, regional layer 7, layer 4, DNS or the API gateway. It also tests whether you can explain why a healthy-looking health check, cache or limit still fails customers. A bar-raiser listens for clear reasoning about spotting failures, cache keys, limit counter scope and management layer dependencies. They also want an honest cost for every extra network step.
+This module tests whether you can handle traffic at the right layer: global edge, regional layer 7, layer 4, DNS or the API gateway. It also tests whether you can explain why a healthy-looking health check, cache or limit still fails customers.
+
+A bar-raiser listens for clear reasoning about spotting failures, cache keys, limit counter scope and management layer dependencies. They also want an honest cost for every extra network step.
 
 
 > 🔗 **Study first:** [Azure load balancing](#az-load-balancing), [Services: gateways](#services-gateways), [Design Patterns: gateway and BFF](#dp-gateway-bff), [Field Guide: integration and APIM](#azs-integration).
@@ -353,7 +363,9 @@ This module tests whether you can handle traffic at the right layer: global edge
 
 ## Module 5 · Microservices & Distributed System Patterns (Q201–Q250)
 
-This module tests whether you can keep data correct when one business action uses many services. Networks can fail halfway and clocks can disagree. A bar-raiser listens for who owns each piece of state and what happens on the second try. They also want you to name the failure the pattern itself adds, not just the one it solves.
+This module tests whether you can keep data correct when one business action uses many services. Networks can fail halfway and clocks can disagree. A bar-raiser listens for who owns each piece of state and what happens on the second try.
+
+They also want you to name the failure the pattern itself adds, not just the one it solves.
 
 
 > 🔗 **Study first:** [Design Patterns: selection matrix](#dp-selection-matrix), [Pattern boundaries cheat sheet](#dp-cheatsheet), [Architecture Patterns on Azure](#arch-story), [Messaging: failures and sagas](#messaging-failures).

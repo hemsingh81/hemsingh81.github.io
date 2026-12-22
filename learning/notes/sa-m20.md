@@ -144,7 +144,9 @@ Each store has its own recovery point (the moment its copy is up to date to). Th
 - **Blob storage (GRS, copy to a second region).** It also copies asynchronously. **Last Sync Time** (LST) marks the newest data that is sure to be on the second copy. Plain GRS has no promised limit (SLA) on the delay. An unplanned failover loses everything written after LST, for good. It also changes the account to LRS (one region only). The point-in-time restore window for blobs starts again from the failover.
 - **AI Search** does not copy between regions. Learn's page for the service (now branded Foundry IQ) says a search service is single-region. So you rebuild the index from the source data. That costs recovery time (RTO), not data (RPO).
 
-The app uploaded each proof-of-delivery (POD) photo, and then saved the shipment row that points to it. Inside the primary region, this order was correct. Across regions, SQL was faster. The row reached the second region in seconds, but the photo was still waiting to be copied. Those are the 3,000 rows that point to nothing.
+The app uploaded each proof-of-delivery (POD) photo, and then saved the shipment row that points to it. Inside the primary region, this order was correct. Across regions, SQL was faster.
+
+The row reached the second region in seconds, but the photo was still waiting to be copied. Those are the 3,000 rows that point to nothing.
 
 **One business RPO:** pick one business item, such as a shipment. Its recovery point is the latest time T where **every** store has every write made before T. At failover, the safe cut-off time is:
 
@@ -355,7 +357,9 @@ Production, its copies and its backups could all be damaged from **one place**. 
 
 Some deletions go further than they seem. In Azure SQL Database, deleting a logical server deletes all its databases **and their point-in-time restore backups**. You cannot restore a deleted server. Only long-term retention (LTR, backups kept for a long time) backups survive.
 
-The scenario needs one correction, and it is also the first recovery step. In Azure public regions, Azure Backup now **enforces soft delete** (deleted items are kept for a while) on Recovery Services and Backup vaults. No client or API version can turn it off. Deleted items and recovery points can be recovered for 14 days by default, and you can extend this to 180. So check the soft-deleted items before you assume they are lost. The real gaps are:
+The scenario needs one correction, and it is also the first recovery step. In Azure public regions, Azure Backup now **enforces soft delete** (deleted items are kept for a while) on Recovery Services and Backup vaults.
+
+No client or API version can turn it off. Deleted items and recovery points can be recovered for 14 days by default, and you can extend this to 180. So check the soft-deleted items before you assume they are lost. The real gaps are:
 
 - **Operational backups.** Disk and VM snapshots can be deleted directly before the soft-delete period ends. Operational blob backups are not covered at all.
 - **Data deleted at the source.** Learn says Resource Guard does not cover operations "directly on the data source".
@@ -416,7 +420,11 @@ For MUA to mean anything, the backup admin must **not** have Contributor, Backup
 
 The experiment tests **fail-stop** (something stops completely). VMs disappear, load balancer probes fail within seconds, and traffic moves to the other zones. The platform was built for exactly that.
 
-Real zone incidents are often **grey failures**: the parts are alive but slow. A VM with disk delays of seconds still answers a cheap `/healthz`. A probe with 3% packet loss still succeeds after a TCP resend. So the balancer keeps sending a third of the traffic into the sick zone. Requests there hold threads and shared connections for seconds. The connection pools fill up and retries add more load. Callers in healthy zones then wait for services in the sick one. Nothing named the zone, so people spent 40 minutes finding it.
+Real zone incidents are often **grey failures**: the parts are alive but slow. A VM with disk delays of seconds still answers a cheap `/healthz`. A probe with 3% packet loss still succeeds after a TCP resend.
+
+So the balancer keeps sending a third of the traffic into the sick zone. Requests there hold threads and shared connections for seconds. The connection pools fill up and retries add more load.
+
+Callers in healthy zones then wait for services in the sick one. Nothing named the zone, so people spent 40 minutes finding it.
 
 **How to prove it:** replay the incident by zone. Split request latency and errors by the `cloud.availability_zone` resource attribute. Put them next to probe success and VM disk and network metrics. Expect probes at 100% while the p99 (slowest 1% of requests) in one zone rises, and the other zones get worse later.
 
@@ -479,9 +487,15 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-First, correct an assumption in the question. Learn's comparison page (updated 2026-11-19) says **both models are generally available** (GA, fully released). The AKS extension page repeats that Workspaces is generally available. Workspaces is the current model. Experiments (classic) is the old one: no new features, only critical fixes. What is in **public preview** is the Chaos Studio extension for AKS, which runs pod faults. Learn says it "isn't meant for production use".
+First, correct an assumption in the question. Learn's comparison page (updated 2026-11-19) says **both models are generally available** (GA, fully released). The AKS extension page repeats that Workspaces is generally available.
 
-The outage came from **how the targets were chosen**. A Workspace Action applies to every discovered resource of its type in scope, unless resource targeting narrows it. Suppose a Workspace is scoped to the cluster's `MC_` infrastructure resource group. Then it finds **every node pool's scale set**, including the system pool. Classic fails the same way with a wide dynamic query, or with a Chaos Mesh spec that has no node selector. CPU pressure on the system pool left CoreDNS and the ingress controller without CPU. So checkout failed even though its own pool was healthy. Three controls were missing: nobody reviewed the final target list, the identity could reach every pool, and nothing stopped the run.
+Workspaces is the current model. Experiments (classic) is the old one: no new features, only critical fixes. What is in **public preview** is the Chaos Studio extension for AKS, which runs pod faults. Learn says it "isn't meant for production use".
+
+The outage came from **how the targets were chosen**. A Workspace Action applies to every discovered resource of its type in scope, unless resource targeting narrows it. Suppose a Workspace is scoped to the cluster's `MC_` infrastructure resource group.
+
+Then it finds **every node pool's scale set**, including the system pool. Classic fails the same way with a wide dynamic query, or with a Chaos Mesh spec that has no node selector. CPU pressure on the system pool left CoreDNS and the ingress controller without CPU.
+
+So checkout failed even though its own pool was healthy. Three controls were missing: nobody reviewed the final target list, the identity could reach every pool, and nothing stopped the run.
 
 **How to prove it:** the Scenario report lists the affected resources for each Action. In classic, `getExecutionDetails` shows the same. Compare these with CPU per pool and the checkout SLI.
 
@@ -546,7 +560,11 @@ duration: 5m
 
 Chaos Studio is safe because of **two layers**: who may write and start an experiment, and what the running identity may touch. Learn calls the Workspace identity "a blast-radius control" (a limit on damage). Classic adds a third layer: targets and capabilities must be turned on for each resource.
 
-Giving the identity Contributor on the subscription **removes the second layer**. Now the first layer is the only control, and it is wide too. Contributor includes `*/write`. So every Contributor in the subscription has `Microsoft.Chaos/experiments/write` and the start action. Anyone who can edit an experiment can point its selector at any VM or database. Chaos Studio then acts for them, with more rights than they have (a **confused deputy**). If the identity is user-assigned and shared, the risk is even wider: anyone who can attach it to compute they control gets Contributor.
+Giving the identity Contributor on the subscription **removes the second layer**. Now the first layer is the only control, and it is wide too. Contributor includes `*/write`.
+
+So every Contributor in the subscription has `Microsoft.Chaos/experiments/write` and the start action. Anyone who can edit an experiment can point its selector at any VM or database. Chaos Studio then acts for them, with more rights than they have (a **confused deputy**).
+
+If the identity is user-assigned and shared, the risk is even wider: anyone who can attach it to compute they control gets Contributor.
 
 This is a gap in the system, not one engineer's mistake. The portal asks you to add missing roles, and one wide grant makes it stop asking.
 
@@ -615,7 +633,9 @@ AzureActivity
 
 **1. Root cause / core challenge**
 
-The old (classic) SDK had a hidden limit. Adaptive sampling (keeping only some of the data) at five items per second per host was on by default. The Microsoft OpenTelemetry Distro for .NET also samples by default, limited to five traces per second. So a bill that is three times bigger usually means the team turned that off. Often they set `TracesPerSecond = null` and `SamplingRatio = 1` "to stop broken traces".
+The old (classic) SDK had a hidden limit. Adaptive sampling (keeping only some of the data) at five items per second per host was on by default. The Microsoft OpenTelemetry Distro for .NET also samples by default, limited to five traces per second.
+
+So a bill that is three times bigger usually means the team turned that off. Often they set `TracesPerSecond = null` and `SamplingRatio = 1` "to stop broken traces".
 
 Three more things add to the bill:
 
@@ -845,7 +865,9 @@ OpenTelemetry has a method called consistent probability sampling (an `ot=th:` v
 
 **1. Root cause / core challenge**
 
-The gateway is sized for a normal day, but incidents create a flood. Errors bring retries, error logs and longer traces. A tail sampler that keeps every error lets all of it through. At the same time the backend (where data is stored) often slows down. The result is a chain of back pressure (each full step pushes back on the one before):
+The gateway is sized for a normal day, but incidents create a flood. Errors bring retries, error logs and longer traces. A tail sampler that keeps every error lets all of it through.
+
+At the same time the backend (where data is stored) often slows down. The result is a chain of back pressure (each full step pushes back on the one before):
 
 1. The exporter's **sending queue** fills. By default it is in memory, holds `queue_size` 1,000 batches, and rejects new data when full (`block_on_overflow: false`). Batches that keep failing are retried for `max_elapsed_time` (300 s) and then dropped.
 2. The waiting batches use memory, so the **memory_limiter** passes its soft limit. It then refuses data with a temporary (retryable) error. Its README says clearly: if the sender does not retry, that data is lost.
@@ -1012,7 +1034,9 @@ Two more facts make recovery slower:
 
 - Moving back from Auxiliary to Analytics **does not** make the data from the Auxiliary period available for normal queries. You need a search job or the `search` API. Auxiliary queries are also slower and charged per scan.
 
-Microsoft Sentinel's guidance had already drawn this line. **Sign-in logs** are primary security data and belong in the analytics tier. **Firewall logs** are secondary data. They can live in the data lake if you summarise them for detection. `SigninLogs` and the `AZFW*` resource-specific tables both support Auxiliary. So the portal allowed the move without any warning about detections.
+Microsoft Sentinel's guidance had already drawn this line. **Sign-in logs** are primary security data and belong in the analytics tier. **Firewall logs** are secondary data.
+
+They can live in the data lake if you summarise them for detection. `SigninLogs` and the `AZFW*` resource-specific tables both support Auxiliary. So the portal allowed the move without any warning about detections.
 
 **How to prove it:**
 
@@ -1145,7 +1169,9 @@ builder.Services.ConfigureOpenTelemetryTracerProvider((sp, t) =>
 
 **1. Root cause / core challenge**
 
-The status claim is correct. The OpenTelemetry Profiles signal (data about where code spends time) entered **public Alpha in March 2026**. The specification status page still lists the profiles protocol as "development". The project says it should not be used for critical production work, and that backends ready for production have not appeared yet. Azure Monitor's native OTLP ingestion accepts traces, logs and metrics, not profiles.
+The status claim is correct. The OpenTelemetry Profiles signal (data about where code spends time) entered **public Alpha in March 2026**. The specification status page still lists the profiles protocol as "development".
+
+The project says it should not be used for critical production work, and that backends ready for production have not appeared yet. Azure Monitor's native OTLP ingestion accepts traces, logs and metrics, not profiles.
 
 The real problem is that the three options are not three versions of one tool:
 
@@ -1565,7 +1591,9 @@ Every Log Analytics row has two times:
 - `TimeGenerated` is when the source says the event happened. For `ContainerLogV2` it is the time written on the log line.
 - `ingestion_time()` is when you could first query it. `_TimeReceived` is when the Azure endpoint received it.
 
-The incident call (bridge) took `min(TimeGenerated)` over the errors visible **at that moment**. But the Container Insights agent on one node was behind with its work. For example (illustrative): the release finished at 20:14. At 20:31 the earliest visible error was from 20:18, "four minutes after". The slow node's rows arrived at 20:40 with `TimeGenerated` values from 20:06, **before** the release. The timeline was built from data that was not yet complete.
+The incident call (bridge) took `min(TimeGenerated)` over the errors visible **at that moment**. But the Container Insights agent on one node was behind with its work. For example (illustrative): the release finished at 20:14.
+
+At 20:31 the earliest visible error was from 20:18, "four minutes after". The slow node's rows arrived at 20:40 with `TimeGenerated` values from 20:06, **before** the release. The timeline was built from data that was not yet complete.
 
 Three more traps cause the same mistake:
 
@@ -1822,7 +1850,9 @@ These cases cover crashes, hangs and memory growth. A **dump** is a saved copy o
 
 **1. Root cause / core challenge**
 
-The same stack trace repeating, plus silence in Application Insights, is the sign of a **stack overflow** (a method calls itself until memory for calls runs out). Learn shows the runtime writing `Stack overflow.` to stderr, then the same frame again and again. A `StackOverflowException` **cannot be caught**, and the process is ended. So no error handler runs and no exporter sends its last data.
+The same stack trace repeating, plus silence in Application Insights, is the sign of a **stack overflow** (a method calls itself until memory for calls runs out). Learn shows the runtime writing `Stack overflow.` to stderr, then the same frame again and again.
+
+A `StackOverflowException` **cannot be caught**, and the process is ended. So no error handler runs and no exporter sends its last data.
 
 First, check what you already have:
 
@@ -2076,7 +2106,9 @@ flowchart TD
 
 **1. Root cause / core challenge**
 
-The number gives it away: 100 seconds is the default of `HttpClient.Timeout`, 100,000 ms. No thread is stuck. Each request is a chain of async steps waiting for a network reply that never arrives, until the client's time limit ends it. That is why the thread pool is idle and `clrstack` shows nothing. The evidence is on the heap (object memory), in the objects that hold paused async methods.
+The number gives it away: 100 seconds is the default of `HttpClient.Timeout`, 100,000 ms. No thread is stuck. Each request is a chain of async steps waiting for a network reply that never arrives, until the client's time limit ends it.
+
+That is why the thread pool is idle and `clrstack` shows nothing. The evidence is on the heap (object memory), in the objects that hold paused async methods.
 
 The async stack tells you which of three cases you have:
 
@@ -2154,7 +2186,11 @@ If full GCs (garbage collections) free nothing, the growing memory is **still re
 - **`ChangeToken.OnChange`** and **`IChangeToken.RegisterChangeCallback`** register a callback on a reload token. `ChangeToken.OnChange` registers again on each new token after every reload, so the sign-up lives for ever.
 - **A new `ConfigurationBuilder` with `reloadOnChange: true`** creates a file watcher every time it is built.
 
-What I expect to find: the feature added a `CourseCatalogueProvider` that is created per request (scoped). It signs up in its constructor so it can rebuild its rules on refresh, and never disposes the registration. So the singleton monitor holds one delegate (a reference to a method) per request. It also holds everything that delegate captures: the provider, its rules object and anything given to it. There is a second symptom. Each refresh calls every old listener, so the CPU used per refresh also grows with uptime.
+What I expect to find: the feature added a `CourseCatalogueProvider` that is created per request (scoped). It signs up in its constructor so it can rebuild its rules on refresh, and never disposes the registration.
+
+So the singleton monitor holds one delegate (a reference to a method) per request. It also holds everything that delegate captures: the provider, its rules object and anything given to it. There is a second symptom.
+
+Each refresh calls every old listener, so the CPU used per refresh also grows with uptime.
 
 **2. Production architectural fix**
 
@@ -2317,7 +2353,9 @@ env:                      # canary pods only. Shape only.
 
 **1. Root cause / core challenge**
 
-An OOMKill is the kernel ending a container because it uses more memory than its limit (the limit is enforced by a cgroup). The process cannot catch that kill, so .NET's crash dump settings never run. Chiseled (very small) images have no shell or package manager, and run as the non-root `app` user, UID 1654. So the evidence must come from **outside** the app container, and **before** the limit is reached.
+An OOMKill is the kernel ending a container because it uses more memory than its limit (the limit is enforced by a cgroup). The process cannot catch that kill, so .NET's crash dump settings never run.
+
+Chiseled (very small) images have no shell or package manager, and run as the non-root `app` user, UID 1654. So the evidence must come from **outside** the app container, and **before** the limit is reached.
 
 Two facts shape the design:
 
@@ -2494,7 +2532,11 @@ These cases look at CPU time, waiting threads and network traffic. They show how
 
 **1. Root cause / core challenge**
 
-The GC's own budget (how much new memory it allows before it cleans) does not explain this. A low allocation rate fills gen0 (the youngest objects) slowly. Gen2 (the oldest objects) budgets are even larger. So the GC would not choose a gen2 collection every few seconds. Something else is **asking** for them, and each one is expensive. A search API usually keeps a large, long-lived index in memory. A full blocking collection checks the whole live heap, and Server GC splits that work over one GC thread per core. So the CPU cost grows with the **live heap**, not with traffic.
+The GC's own budget (how much new memory it allows before it cleans) does not explain this. A low allocation rate fills gen0 (the youngest objects) slowly. Gen2 (the oldest objects) budgets are even larger.
+
+So the GC would not choose a gen2 collection every few seconds. Something else is **asking** for them, and each one is expensive. A search API usually keeps a large, long-lived index in memory.
+
+A full blocking collection checks the whole live heap, and Server GC splits that work over one GC thread per core. So the CPU cost grows with the **live heap**, not with traffic.
 
 On .NET 9 and later, `dotnet-counters` reads the `System.Runtime` meter. That meter has no "% time in GC" counter, so check how the 45% was measured. The useful signs are:
 
@@ -2710,7 +2752,9 @@ sudo dotnet-trace collect-linux -p $PID --profile thread-time --duration 00:00:0
 
 **1. Root cause / core challenge**
 
-The new certificate most likely comes from a new intermediate CA (the middle certificate in the chain of trust). The insurer's server now sends only its own certificate (the leaf). To build the chain, .NET on Linux follows the leaf's Authority Information Access (AIA) "CA Issuers" link and downloads the missing intermediate. The link is usually plain HTTP on port 80. `X509ChainPolicy.DisableCertificateDownloads` is `false` by default, so this happens silently, **inside** the handshake.
+The new certificate most likely comes from a new intermediate CA (the middle certificate in the chain of trust). The insurer's server now sends only its own certificate (the leaf). To build the chain, .NET on Linux follows the leaf's Authority Information Access (AIA) "CA Issuers" link and downloads the missing intermediate.
+
+The link is usually plain HTTP on port 80. `X509ChainPolicy.DisableCertificateDownloads` is `false` by default, so this happens silently, **inside** the handshake.
 
 - **Old node pools** have a route out to the CA's server, so the download succeeds without anyone noticing.
 - **New pools** are in subnets that are private by default (default outbound access was retired on 2026-03-31). Their only route out is Azure Firewall, which allows `Https:443` to the insurer and nothing else. The connection request (SYN) to the CA's port 80 is dropped, building the chain waits, and the handshake times out.
@@ -2792,7 +2836,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-"Stream reset" is a symptom, not the guilty party. HTTP/2 sends many requests (streams) over one connection. One stream ends with `RST_STREAM` (frame type 0x3). A whole connection ends with `GOAWAY` (type 0x7). Either side can send them, and so can anything in between that ends TLS (decrypts it). Three stories fit "the partner never saw it":
+"Stream reset" is a symptom, not the guilty party. HTTP/2 sends many requests (streams) over one connection. One stream ends with `RST_STREAM` (frame type 0x3).
+
+A whole connection ends with `GOAWAY` (type 0x7). Either side can send them, and so can anything in between that ends TLS (decrypts it). Three stories fit "the partner never saw it":
 
 - **Our client cancelled.** A cancelled .NET request makes `SocketsHttpHandler` send `RST_STREAM` `CANCEL` (0x8). A 10-second time limit per attempt on a slow payment approval looks like a "reset" in our logs, but the partner may have processed it.
 - **The partner's edge refused or was closing.** `REFUSED_STREAM` (0x7) or a load balancer's `GOAWAY` never reaches their application logs.
@@ -2959,7 +3005,11 @@ On Linux every network connection (socket) is a file descriptor (an open-file ha
 
 The Azure SDK does not leak by default. Learn says all its clients share a single `HttpClient`. So a `BlobClient` per request opens no new pools, unless someone passes a new transport each time.
 
-The classic cause is a **download stream that is never disposed**. Suppose code calls `DownloadStreamingAsync()` or `OpenReadAsync()`, reads the first few KB to detect the file type, and stops. That HTTP/1.1 connection is in the middle of a response, so it can never be reused. The socket closes only when the garbage collector (GC) cleans up its handle. When the heap is stable, gen2 collections are rare. So undisposed sockets pile up for hours. If something still points to the stream, for example a cache, they never close at all.
+The classic cause is a **download stream that is never disposed**. Suppose code calls `DownloadStreamingAsync()` or `OpenReadAsync()`, reads the first few KB to detect the file type, and stops. That HTTP/1.1 connection is in the middle of a response, so it can never be reused.
+
+The socket closes only when the garbage collector (GC) cleans up its handle. When the heap is stable, gen2 collections are rare. So undisposed sockets pile up for hours.
+
+If something still points to the stream, for example a cache, they never close at all.
 
 **2. Production architectural fix**
 
@@ -3026,7 +3076,11 @@ One NAT gateway is one shared pool of SNAT ports and connections. So one noisy u
 - **2 million active connections** in total.
 - A port freed by FIN is held for **65 seconds** before it can be reused to the same destination.
 
-"No application shows unusual traffic" is the clue. App telemetry counts **requests**. SNAT ports are used up by **new connections to one destination**. So a service that opens a new connection per call, a retry storm, or a job with no telemetry (a sidecar, a scanner, a data backfill) looks normal by request rate while using up ports. Settings hide well too: a TCP idle timeout raised above the 4-minute default, or a removed public IP.
+"No application shows unusual traffic" is the clue. App telemetry counts **requests**. SNAT ports are used up by **new connections to one destination**.
+
+So a service that opens a new connection per call, a retry storm, or a job with no telemetry (a sidecar, a scanner, a data backfill) looks normal by request rate while using up ports.
+
+Settings hide well too: a TCP idle timeout raised above the 4-minute default, or a removed public IP.
 
 Another limit: NAT Gateway metrics have **no split by source**. With Azure CNI Overlay, pod traffic leaves with the **node's** IP address. So you narrow it down in three steps: gateway, then node, then pod.
 
@@ -3095,7 +3149,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A key log holds the **session secrets** for every TLS connection the process made while key logging was on. It covers much more than the sessions in the capture. RFC 9850 (July 2026) says it plainly: anyone who can read the file can break the secrecy and the integrity (no-change guarantee) of those connections. The method "MUST NOT be used in a production system".
+A key log holds the **session secrets** for every TLS connection the process made while key logging was on. It covers much more than the sessions in the capture. RFC 9850 (July 2026) says it plainly: anyone who can read the file can break the secrecy and the integrity (no-change guarantee) of those connections.
+
+The method "MUST NOT be used in a production system".
 
 With the packet capture (pcap) next to it, a reader can recover the plain text:
 
@@ -3194,7 +3250,11 @@ These cases cover database blocking, timing bugs and incidents. They end with ho
 
 **1. Root cause / core challenge**
 
-The quick manual fix (hotfix) ran `BEGIN`, updated some order or restaurant rows, and never committed (saved). The session is now `idle in transaction`: it runs nothing, but it keeps every row lock it took. Each order write that touches those rows waits for the hotfix's transaction to end. Every waiting session also holds a pooled connection. So 1,800 sessions pile up although the server is almost idle. If one of the hotfix's statements failed, the state is `idle in transaction (aborted)`, and the locks are still held.
+The quick manual fix (hotfix) ran `BEGIN`, updated some order or restaurant rows, and never committed (saved). The session is now `idle in transaction`: it runs nothing, but it keeps every row lock it took.
+
+Each order write that touches those rows waits for the hotfix's transaction to end. Every waiting session also holds a pooled connection. So 1,800 sessions pile up although the server is almost idle.
+
+If one of the hotfix's statements failed, the state is `idle in transaction (aborted)`, and the locks are still held.
 
 Two further effects matter:
 
@@ -3278,7 +3338,9 @@ Which locks depends on the isolation level (how strictly transactions are kept a
 - **With locking READ COMMITTED** (RCSI off, the usual state for a database moved from SQL Server): the SELECT holds intent-shared locks on the table, and a shared lock where its scan has stopped.
 - **Inside a `TransactionScope`:** the default isolation level is **Serializable**. So every row and key range it has read stays locked until the scope ends.
 
-The afternoon price (tariff) update needs exclusive locks, or grows into a table lock. So it waits behind a reader that is stuck for reasons outside the database. The likely cause is a scheduled billing statement job. It reads tariffs one by one with `SqlDataReader`, and creates a document or calls an API for each row.
+The afternoon price (tariff) update needs exclusive locks, or grows into a table lock. So it waits behind a reader that is stuck for reasons outside the database. The likely cause is a scheduled billing statement job.
+
+It reads tariffs one by one with `SqlDataReader`, and creates a document or calls an API for each row.
 
 **2. Production architectural fix**
 
@@ -3337,7 +3399,13 @@ GROUP BY resource_type, request_mode, request_status;
 
 **1. Root cause / core challenge**
 
-The order service put two databases into one `TransactionScope`, for example the orders database and a payments or stock database. The second connection turned it into a distributed transaction managed by MSDTC (the Windows service that commits across databases). The application server's DTC was the coordinator. The server crashed after the **prepare** phase. SQL Server had voted yes, and promised to commit or roll back when the coordinator said so. That word never came. The `KILL` docs describe exactly this: unresolved distributed transactions belong to no real session, so SQL Server gives them **session ID -2**. A prepared transaction keeps its locks. So order inserts wait behind it for as long as the coordinator stays down.
+The order service put two databases into one `TransactionScope`, for example the orders database and a payments or stock database. The second connection turned it into a distributed transaction managed by MSDTC (the Windows service that commits across databases).
+
+The application server's DTC was the coordinator. The server crashed after the **prepare** phase. SQL Server had voted yes, and promised to commit or roll back when the coordinator said so.
+
+That word never came. The `KILL` docs describe exactly this: unresolved distributed transactions belong to no real session, so SQL Server gives them **session ID -2**. A prepared transaction keeps its locks.
+
+So order inserts wait behind it for as long as the coordinator stays down.
 
 ```mermaid
 sequenceDiagram
@@ -3415,7 +3483,9 @@ WHERE transaction_uow = 'D5499C66-E398-45CA-BF7E-DC9C194B48CF';
 
 **1. Root cause / core challenge**
 
-First, reject the false idea that "Arm64 breaks object publication" (sharing a new object with other threads). The .NET memory model (the rules for what threads see) says that storing an object where other threads can reach it is a **release**: earlier writes are seen first. If you build a rules object completely and then store it in one shared field, any thread that reads that field sees the constructor's writes. The specification says this needs no extra memory barriers.
+First, reject the false idea that "Arm64 breaks object publication" (sharing a new object with other threads). The .NET memory model (the rules for what threads see) says that storing an object where other threads can reach it is a **release**: earlier writes are seen first.
+
+If you build a rules object completely and then store it in one shared field, any thread that reads that field sees the constructor's writes. The specification says this needs no extra memory barriers.
 
 The bug is in code that **does not** use that pattern. A typical reload looks like this:
 
@@ -3434,7 +3504,9 @@ Normal reads and writes may be reordered, as long as one thread on its own sees 
 - **The writer.** Nothing stops the `_ready` write becoming visible before the `_weights` write.
 - **The reader.** The `_ready` read and the `_weights` read are separate, and the hardware may do them out of order.
 
-x64 hardware keeps writes in order and keeps reads in order, so the bug stays hidden there. Arm64 gives weaker ordering and shows it. A reader then sees `_ready == true` with the empty start-up array. No rule fires, and the score is zero. It is rare, because the gap is only nanoseconds wide and opens only at start-up and rule reloads.
+x64 hardware keeps writes in order and keeps reads in order, so the bug stays hidden there. Arm64 gives weaker ordering and shows it. A reader then sees `_ready == true` with the empty start-up array.
+
+No rule fires, and the score is zero. It is rare, because the gap is only nanoseconds wide and opens only at start-up and rule reloads.
 
 **How to prove it:**
 
@@ -3500,7 +3572,11 @@ The cache looks like this:
 _accounts.GetOrAdd(customerId, id => CreateAccountAndSendWelcome(id))
 ```
 
-Reviewers see a thread-safe dictionary and stop thinking. The `GetOrAdd` docs say clearly that the `valueFactory` delegate (the code that creates the value) runs **outside the locks**. When two threads call `GetOrAdd` at once, the factory "may be called multiple times, but only one key/value pair will be added". The dictionary stays correct, because only one account object is kept. But the **side effects** inside the factory are not undone. So both calls create a billing account and send an invoice. The race (two calls in a bad order) needs two calls for the same customer while the factory is still running. That fits the client sending "create subscription" and "start trial" together.
+Reviewers see a thread-safe dictionary and stop thinking. The `GetOrAdd` docs say clearly that the `valueFactory` delegate (the code that creates the value) runs **outside the locks**. When two threads call `GetOrAdd` at once, the factory "may be called multiple times, but only one key/value pair will be added".
+
+The dictionary stays correct, because only one account object is kept. But the **side effects** inside the factory are not undone. So both calls create a billing account and send an invoice.
+
+The race (two calls in a bad order) needs two calls for the same customer while the factory is still running. That fits the client sending "create subscription" and "start trial" together.
 
 There is a second suspect. If the two calls reach **different replicas** (app copies), each pod's cache misses on its own, and no fix inside one process helps. Find out which case you have before you change code.
 
@@ -3604,7 +3680,9 @@ StorageBlobLogs
 | where writes > 1   // every key written more than once: the breach scope
 ```
 
-**How to repeat it across replicas.** Run two copies, for example two pods, against a test storage account. Use a name generator that gives the same name to both. Add a delay, only in the test, between the check and the write, and start both at the same time. Over 1,000 pairs of uploads (illustrative), almost every pair should overwrite. After the fix, the same test must show zero overwrites and exactly one rejected write per pair.
+**How to repeat it across replicas.** Run two copies, for example two pods, against a test storage account. Use a name generator that gives the same name to both. Add a delay, only in the test, between the check and the write, and start both at the same time.
+
+Over 1,000 pairs of uploads (illustrative), almost every pair should overwrite. After the fix, the same test must show zero overwrites and exactly one rejected write per pair.
 
 **2. Production architectural fix**
 
@@ -3673,7 +3751,9 @@ The cause is not known yet. The challenge is to run the response without falling
 - **"Nothing released" is not "nothing changed".** Flags, settings, expiring passwords, managed rule updates, usage limits and outside companies all change without a release.
 - **"Status page green" proves little.** Learn describes the Azure status page as a worldwide view, best for incidents that affect many. The view for your own subscriptions is Service Health and Resource Health.
 
-The dashboards disagree because they measure different things. One may count HTTP 200 responses whose body says "declined", ignore `itemCount` on sampled telemetry, or show a last time slot that is still filling. The incident commander (IC) does not settle dashboard arguments at 02:15. The IC picks the number closest to the customer and moves on.
+The dashboards disagree because they measure different things. One may count HTTP 200 responses whose body says "declined", ignore `itemCount` on sampled telemetry, or show a last time slot that is still filling. The incident commander (IC) does not settle dashboard arguments at 02:15.
+
+The IC picks the number closest to the customer and moves on.
 
 **2. Production architectural fix**
 
@@ -3744,7 +3824,9 @@ AppDependencies
 
 **1. Root cause / core challenge**
 
-Three pieces of work have different deadlines and different readers. They clash when one document tries to serve all three. First, get the deadlines right. DORA (the EU law on digital resilience for financial firms), Regulation (EU) 2022/2554, has applied since 17 January 2025. The detailed reporting rules (RTS), Delegated Regulation (EU) 2025/301, Article 5, say:
+Three pieces of work have different deadlines and different readers. They clash when one document tries to serve all three. First, get the deadlines right.
+
+DORA (the EU law on digital resilience for financial firms), Regulation (EU) 2022/2554, has applied since 17 January 2025. The detailed reporting rules (RTS), Delegated Regulation (EU) 2025/301, Article 5, say:
 
 | Report | Deadline |
 |---|---|
@@ -3752,7 +3834,9 @@ Three pieces of work have different deadlines and different readers. They clash 
 | Intermediate report | Within 72 hours of the initial notification, then updated when normal activities are back |
 | Final report | Within one month of the latest intermediate report |
 
-So the clock starts at classification (deciding it is major), with a limit counted from awareness, not from the outage. **Friday evening matters.** Article 5(4) moves a weekend deadline to noon on the next working day. But Article 5(5) excludes initial and intermediate reports from credit institutions (banks), central counterparties, trading venue operators and NIS2 essential or important entities. Authorities can also remove the weekend rule for significant firms. Assume the clock runs through the weekend unless the compliance team confirms otherwise.
+So the clock starts at classification (deciding it is major), with a limit counted from awareness, not from the outage. **Friday evening matters.** Article 5(4) moves a weekend deadline to noon on the next working day.
+
+But Article 5(5) excludes initial and intermediate reports from credit institutions (banks), central counterparties, trading venue operators and NIS2 essential or important entities. Authorities can also remove the weekend rule for significant firms. Assume the clock runs through the weekend unless the compliance team confirms otherwise.
 
 **Classification** follows the classification rules (RTS), Delegated Regulation (EU) 2024/1772. An incident is major if it affects **critical services**, and either involves malicious unauthorised access that may lead to data loss, or meets **two or more** other thresholds. For this outage:
 
@@ -3810,7 +3894,9 @@ Then there is a conflict of needs:
 
 **1. Root cause / core challenge**
 
-The three outages share one cause in the system: **settings (configuration) reach production by a faster, less safe path than code.** The path skips checks, step-by-step release and automatic rollback, and reaches every region at the same moment. Each post-mortem (review after an incident) treated its incident as a single case, so nobody named the type of problem.
+The three outages share one cause in the system: **settings (configuration) reach production by a faster, less safe path than code.** The path skips checks, step-by-step release and automatic rollback, and reaches every region at the same moment.
+
+Each post-mortem (review after an incident) treated its incident as a single case, so nobody named the type of problem.
 
 The actions failed because of how they were written:
 
@@ -3894,7 +3980,11 @@ Expect the config change class to use most of the budget, and most actions to be
 - **No protection against deletion.** There was no `CanNotDelete` lock, no deny setting and no `denyAction` policy on the matchmaking resource group.
 - **Slow recovery.** Five hours means the group could not be quickly deployed again from code, or its data had to be restored by hand. That is a second, separate failure.
 
-**Answering the executive.** Say no politely and offer what they really need. A name fixes nothing. It teaches every engineer to hide the next near miss, and the next person with the same access will make the same mistake. Offer instead: the impact, the causes in the system, the actions with owner roles and dates, and when the risk is closed. Blameless does not mean that nobody is accountable. Leadership is accountable for the controls. Reckless or deliberate harm is a separate HR or security process, and nothing in the evidence suggests it here.
+**Answering the executive.** Say no politely and offer what they really need. A name fixes nothing. It teaches every engineer to hide the next near miss, and the next person with the same access will make the same mistake.
+
+Offer instead: the impact, the causes in the system, the actions with owner roles and dates, and when the risk is closed. Blameless does not mean that nobody is accountable. Leadership is accountable for the controls.
+
+Reckless or deliberate harm is a separate HR or security process, and nothing in the evidence suggests it here.
 
 **How to prove the causes:**
 

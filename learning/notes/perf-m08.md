@@ -119,7 +119,9 @@ Three things make it worse:
 | Longer interval that adapts | Far fewer frames. Longer battery life. | You notice dead connections more slowly. |
 | Push for background alerts | Only foreground users need sockets. | Delivery is not guaranteed. Another company is in the path. Message size is limited. |
 
-**Where this stops working:** some products need guaranteed, ordered delivery in under a second to a background phone. Push cannot do that. When a device is offline, APNs stores only one undelivered notification for each app. Then you need a lasting alert inbox. The app reads it when it opens. Push is only a small signal to open it.
+**Where this stops working:** some products need guaranteed, ordered delivery in under a second to a background phone. Push cannot do that. When a device is offline, APNs stores only one undelivered notification for each app.
+
+Then you need a lasting alert inbox. The app reads it when it opens. Push is only a small signal to open it.
 
 **Edge cases and exceptions:**
 
@@ -160,7 +162,9 @@ A load balancer shares out **connections when they open**. It does not share out
 - Suppose every new connection went to the new pods.
 - They would still need about 25 hours to hold half the load.
 
-Meanwhile, each old pod runs at 90% CPU. Waiting time grows as ρ ÷ (1 − ρ), where ρ is how busy the server is. At 0.9 the result is 9. At 0.5 it is 1. So requests on the old pods queue nine times as much as at half load. The 4-second p99 (99% of messages are faster) comes from full send queues, not slow code.
+Meanwhile, each old pod runs at 90% CPU. Waiting time grows as ρ ÷ (1 − ρ), where ρ is how busy the server is. At 0.9 the result is 9.
+
+At 0.5 it is 1. So requests on the old pods queue nine times as much as at half load. The 4-second p99 (99% of messages are faster) comes from full send queues, not slow code.
 
 Two finer points:
 
@@ -230,7 +234,11 @@ Three design gaps meet in one deploy:
 2. **Costly reconnects at the same moment.** Every client retries at once, with no jitter (random delay). Each one does a full sign-in and a full load of auction state.
 3. **No delivery guarantee for bids on the way.** A bid sent on a dying socket gets no confirmation. It has no idempotency key (an ID that makes a repeat send safe). So the client cannot know if it is safe to send it again.
 
-**The maths.** 40,000 clients reconnect in about a second. Each does one sign-in and one state load. That is 40,000 requests a second on sign-in and on state. Say those services are built for a normal 1,000 a second (illustrative). Then they see 40 times their load in the first seconds. The queues take minutes to empty. So p99 stays above 2 seconds for three minutes. This repeats for each of the 30 pods.
+**The maths.** 40,000 clients reconnect in about a second. Each does one sign-in and one state load. That is 40,000 requests a second on sign-in and on state.
+
+Say those services are built for a normal 1,000 a second (illustrative). Then they see 40 times their load in the first seconds. The queues take minutes to empty.
+
+So p99 stays above 2 seconds for three minutes. This repeats for each of the 30 pods.
 
 **How to prove it:** put the pod shutdown times on the same graph as sign-in and state-service request rates. Also count bids that the client sent but the server never received.
 
@@ -385,7 +393,11 @@ Most of that is wasted:
 
 **1. Root cause / core challenge**
 
-**The problem is that "no tick" (no price update) has two meanings.** It can mean the price has not changed. Or it can mean the connection is dead. Without a heartbeat (a regular "still here" message), the client cannot tell which. On a quiet day, many instruments do not change for over a minute. So the 60-second branch proxy closes quiet streams. It drops them silently, with no TCP reset and no close message. The client keeps a dead connection that shows frozen prices.
+**The problem is that "no tick" (no price update) has two meanings.** It can mean the price has not changed. Or it can mean the connection is dead. Without a heartbeat (a regular "still here" message), the client cannot tell which.
+
+On a quiet day, many instruments do not change for over a minute. So the 60-second branch proxy closes quiet streams. It drops them silently, with no TCP reset and no close message.
+
+The client keeps a dead connection that shows frozen prices.
 
 Five teams set five timeouts, and nobody owns the **whole path**. Cloud defaults add to it:
 
@@ -532,7 +544,9 @@ The real information is small. An order changes status only a few times. A couri
 
 **1. Root cause / core challenge**
 
-The problem was not small gateways. It was **peaks at the same time**. Sharing capacity saves spare room only when peaks happen at different times. In a global event they happen together. So the shared platform must be sized for the **combined** event peak. You cannot add up normal peaks and assume they will not overlap.
+The problem was not small gateways. It was **peaks at the same time**. Sharing capacity saves spare room only when peaks happen at different times.
+
+In a global event they happen together. So the shared platform must be sized for the **combined** event peak. You cannot add up normal peaks and assume they will not overlap.
 
 The sixfold cost difference is probably three different things measured in three ways. Compare all options with one benchmark (the same test):
 
@@ -620,7 +634,9 @@ Three problems share one pipeline:
 2. **No rule for old tokens.** By default, FCM treats a registration as stale if the app has not connected for a month. On Android, it expires registrations that have been inactive for 270 days. Neither rule cleans **your** database.
 3. **No separation by priority.** Order alerts use the same queues, sender capacity and provider connections as campaigns. So a campaign to 50 million devices blocks a dispatch alert.
 
-**The maths:** 40% of 400 million is **160 million wasted sends a week**. That is about 265 a second on average, and far more during campaign bursts. Is the throttling (provider slowing you down) caused by invalid sends or by campaign bursts? Measure it for each brand, and do not guess. Either way, removing dead tokens makes the bursts 40% smaller.
+**The maths:** 40% of 400 million is **160 million wasted sends a week**. That is about 265 a second on average, and far more during campaign bursts. Is the throttling (provider slowing you down) caused by invalid sends or by campaign bursts?
+
+Measure it for each brand, and do not guess. Either way, removing dead tokens makes the bursts 40% smaller.
 
 **2. Production architectural fix**
 
@@ -782,7 +798,9 @@ flowchart LR
 | WebRTC for all | Under 1 s | Highest: SFU and uncached outgoing data | Drops frames instead of stopping |
 | Hybrid | Both | Mostly CDN | Choice for each group |
 
-**Where this stops working:** creators may need everyone, not just a stage group, to interact in under a second. Examples are live auctions or quizzes with prizes. LL-HLS cannot do that. Then the server must time the interactive moment, such as the answer window, by each viewer's playback position. It must not use the time the answer arrived.
+**Where this stops working:** creators may need everyone, not just a stage group, to interact in under a second. Examples are live auctions or quizzes with prizes. LL-HLS cannot do that.
+
+Then the server must time the interactive moment, such as the answer window, by each viewer's playback position. It must not use the time the answer arrived.
 
 **Edge cases and exceptions:**
 
@@ -966,7 +984,9 @@ Fan-out on write (copy each message to every reader when it is sent) costs **mem
 - **Write fan-out:** M inbox writes, where M is the number of members.
 - **Read fan-out:** one append (add to the end) to a shared log, plus reads by members who open the group. A user's chat list must also collect the newest item of every large group they belong to.
 
-Inbox writes are better for small groups. Catching up after being offline is simple, and the chat list is one query. The shared log is better when M is large and few members read each message. A practical switch point is in the hundreds to low thousands of members (illustrative). Choose it by measuring writes per message against reads per member.
+Inbox writes are better for small groups. Catching up after being offline is simple, and the chat list is one query. The shared log is better when M is large and few members read each message.
+
+A practical switch point is in the hundreds to low thousands of members (illustrative). Choose it by measuring writes per message against reads per member.
 
 **How to prove it:** for large groups, compare inbox writes with inbox reads for each message. If most copies are read hours later or never, the writes are waste.
 
@@ -1004,7 +1024,9 @@ flowchart LR
 | Cursor-based unread counts | Cheap and exact | Counts depend on cursor writes |
 | Summary push | A limited number of notifications | Members learn about new messages less quickly |
 
-**Where this stops working:** a user in hundreds of large communities makes the chat list costly. Every opening combines the newest items of hundreds of groups. Then prepare a summary of each user's large groups in advance and update it when convenient. This is a little fan-out on write again, but per user, not per message.
+**Where this stops working:** a user in hundreds of large communities makes the chat list costly. Every opening combines the newest items of hundreds of groups. Then prepare a summary of each user's large groups in advance and update it when convenient.
+
+This is a little fan-out on write again, but per user, not per message.
 
 **Edge cases and exceptions:**
 
@@ -1451,7 +1473,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A queue with no limit for each connection turns a slow reader into **used server memory**. Each individual update is queued for a client that cannot keep up, so the queue grows without limit. In .NET, those buffers live a long time and move into the older GC (garbage collection, automatic memory clean-up) generations. A full clean-up then pauses the whole program. So 29,700 healthy clients pay for a few hundred slow ones. That is why p99 went from 5 to 400 ms for everyone.
+A queue with no limit for each connection turns a slow reader into **used server memory**. Each individual update is queued for a client that cannot keep up, so the queue grows without limit. In .NET, those buffers live a long time and move into the older GC (garbage collection, automatic memory clean-up) generations.
+
+A full clean-up then pauses the whole program. So 29,700 healthy clients pay for a few hundred slow ones. That is why p99 went from 5 to 400 ms for everyone.
 
 The limit is clear when you ask what the client needs: **the latest price for each instrument**, not every price.
 
@@ -1896,7 +1920,9 @@ flowchart LR
 
 The auction is a **fan-out with a slow one** (it asks many bidders and waits for all). The slowest of up to 25 bidders decides when it ends. So the p99 (450 ms) belongs to whichever bidder was slow that time. The page draws only after the auction, so every product list waits for it.
 
-A retail media auction (ads sold by a shop on its own site) mostly uses the shop's own data. Advertisers' campaigns, budgets and bids for sponsored products are in the retailer's systems. The "bidders" may be internal services that call remote advertiser systems for every page. Then the design pays network delay for decisions it could make from data it already has.
+A retail media auction (ads sold by a shop on its own site) mostly uses the shop's own data. Advertisers' campaigns, budgets and bids for sponsored products are in the retailer's systems. The "bidders" may be internal services that call remote advertiser systems for every page.
+
+Then the design pays network delay for decisions it could make from data it already has.
 
 **Worked example (illustrative figures):**
 
@@ -1982,7 +2008,9 @@ The fix:
 
 **1. Root cause / core challenge**
 
-An elastic pool (databases sharing one set of resources) assumes their busy times do not happen together. Microsoft Learn says they share CPU, memory, worker threads, `tempdb` (temporary database) and log throughput. It assumes only some databases are busy at any time. A product drop (a timed launch) breaks this in the worst way. One database goes from idle to filling the pool in minutes.
+An elastic pool (databases sharing one set of resources) assumes their busy times do not happen together. Microsoft Learn says they share CPU, memory, worker threads, `tempdb` (temporary database) and log throughput. It assumes only some databases are busy at any time.
+
+A product drop (a timed launch) breaks this in the worst way. One database goes from idle to filling the pool in minutes.
 
 - **Nothing stopped one database taking the whole pool.** The pool has a **max vCores per database** setting. A vCore is a virtual CPU core. Microsoft Learn says it applies to every database in the pool; you cannot set it for just one. It also sets the limits on data IO, log IO, buffer pool memory and workers. If left at the pool's full size, one database can use all of it.
 - **The jump is from queueing, not from a slow query.** Checkout p99 went from 150 ms to 1.1 s, about 7.3 times longer.
@@ -2059,7 +2087,9 @@ az sql elastic-pool update -g rg-commerce -s sql-eu-07 \
 
 **1. Root cause / core challenge**
 
-First check the maths on the hit ratio (share of reads found in the cache). Misses went from 6% to 39% of reads, which is 6.5 times as many misses. So a **sixfold** rise in database load is exactly what the hit ratio predicts. The database depends on the cache, and one tenant's (customer's) writing pattern broke it.
+First check the maths on the hit ratio (share of reads found in the cache). Misses went from 6% to 39% of reads, which is 6.5 times as many misses. So a **sixfold** rise in database load is exactly what the hit ratio predicts.
+
+The database depends on the cache, and one tenant's (customer's) writing pattern broke it.
 
 Three things combine:
 
@@ -2800,7 +2830,9 @@ That is about a tenth of today's number of full handshakes, before the saving pe
 - **Why real posts are blocked.** Code samples contain text that looks like SQL or scripts, on purpose. 0.8% of posts is a large number. At an illustrative 1 million posts a day, 8,000 people a day lose their post.
 - **Why exclusions (skipping a rule for some input) worry security.** Learn's tuning guide notes that exclusions apply to the whole policy. So an exclusion affects all traffic through that policy, not just one app. With one policy for 40 apps, every exception for the community app weakens the other 39. Security is right about **this structure**.
 
-**How to prove it:** for each route, compare `timeTaken` in the Front Door access log with the origin's own server time. The difference is edge time, mostly WAF on a route with large bodies. Group by body size to show the trend. For false positives (real requests wrongly blocked), take a sample of blocked post requests from the WAF log and sort them by hand.
+**How to prove it:** for each route, compare `timeTaken` in the Front Door access log with the origin's own server time. The difference is edge time, mostly WAF on a route with large bodies. Group by body size to show the trend.
+
+For false positives (real requests wrongly blocked), take a sample of blocked post requests from the WAF log and sort them by hand.
 
 ```kusto
 // shape only - check the current docs
@@ -3031,7 +3063,9 @@ The median hardly changes, but that group's p99 rises by about a second. So aver
 | Keep old-style backup | Old clients are not locked out | Those clients can still be pushed to the weaker method |
 | Roll out partner by partner | Failures are small and have an owner | Slow, and needs partner change times |
 
-**Where this stops working:** this plan covers only key exchange (how the two sides agree a secret). Later, certificates will move to post-quantum signatures. Then the server's certificate messages grow by several kilobytes. They will go over the initial congestion window (how much can be sent before waiting). That adds round trips to every new connection. The fix is reusing connections and shortening the certificate chain, not tuning packets.
+**Where this stops working:** this plan covers only key exchange (how the two sides agree a secret). Later, certificates will move to post-quantum signatures. Then the server's certificate messages grow by several kilobytes.
+
+They will go over the initial congestion window (how much can be sent before waiting). That adds round trips to every new connection. The fix is reusing connections and shortening the certificate chain, not tuning packets.
 
 **Edge cases and exceptions:**
 
@@ -3082,9 +3116,13 @@ Two kinds of waste appear:
 - **True duplication:** the WAF and the runtime agent both run injection rules on the same input.
 - **Costly placement:** bot scoring and token introspection (asking the identity server about each token) are remote calls that the request waits for. A saved result or a local signature check would do.
 
-The test that separates duplication from defence in depth (several layers that back each other up): **do the two layers fail independently?** A WAF sees raw HTTP from outside. A runtime agent sees the real SQL the code builds. They catch different failures, so keeping both is depth. Two layers that check IP addresses against the same list fail together. So one of them is waste.
+The test that separates duplication from defence in depth (several layers that back each other up): **do the two layers fail independently?** A WAF sees raw HTTP from outside. A runtime agent sees the real SQL the code builds.
 
-**How to prove it:** add an OpenTelemetry span (timed step) for each control on the checkout trace. Then run an ablation test before production: turn off one layer at a time while replaying a set of attacks and the data from past incidents. Then the speed gain and the lost detection of each layer are measured, not argued.
+They catch different failures, so keeping both is depth. Two layers that check IP addresses against the same list fail together. So one of them is waste.
+
+**How to prove it:** add an OpenTelemetry span (timed step) for each control on the checkout trace. Then run an ablation test before production: turn off one layer at a time while replaying a set of attacks and the data from past incidents.
+
+Then the speed gain and the lost detection of each layer are measured, not argued.
 
 **2. Production architectural fix**
 
@@ -3322,7 +3360,9 @@ This is a capacity problem where each check takes a fixed time, so the maths is 
 
 So a 30-second p99 is really the hopeful view, because it counts only those who got through. With unlimited queues, client timeouts and retries, many checks run for users who already gave up. That wastes the scarcest resource. Also, more people arrive in the first minute than on average.
 
-The slow hash is correct policy. OWASP's minimum for Argon2id (a password hashing method) is 19 MiB of memory, 2 iterations and parallelism 1. It advises that a hash take less than a second. 250 ms is a fair choice. So the thing to change is **how many full password checks you do at 08:00**, not how costly each one is.
+The slow hash is correct policy. OWASP's minimum for Argon2id (a password hashing method) is 19 MiB of memory, 2 iterations and parallelism 1. It advises that a hash take less than a second. 250 ms is a fair choice.
+
+So the thing to change is **how many full password checks you do at 08:00**, not how costly each one is.
 
 **How to prove it:** chart the queue wait before hashing against the hashing time. Count hashes completed for requests whose client had already disconnected.
 
@@ -3391,7 +3431,9 @@ if (!lease.IsAcquired) return Results.StatusCode(503);
 
 **1. Root cause / core challenge**
 
-A token is a signed pass with an expiry time. Refreshing gets a new one. Each client's refresh time is its last refresh plus a **fixed** lifetime. A fixed period keeps the timing the same. A client that refreshed at minute 07 refreshes at minute 07 next hour, and the hour after. Nothing adds randomness, so the crowd (herd) never spreads out.
+A token is a signed pass with an expiry time. Refreshing gets a new one. Each client's refresh time is its last refresh plus a **fixed** lifetime.
+
+A fixed period keeps the timing the same. A client that refreshed at minute 07 refreshes at minute 07 next hour, and the hour after. Nothing adds randomness, so the crowd (herd) never spreads out.
 
 Worse, the system's reactions push clients **into** the spike:
 
@@ -3467,7 +3509,9 @@ The cost of the extra step, from the scenario's numbers:
 - 38% challenged × 11% abandonment (giving up) = **4.2% of all card payments lost** at the challenge.
 - Say exemptions cut the challenge rate to 15% (illustrative). Losses fall to 15% × 11% ≈ 1.7%. That wins back about 2.5 percentage points of payment volume.
 
-The rules set hard limits. PSD2 is the EU payments law. Its technical standards (Delegated Regulation 2018/389) include the **transaction risk analysis** exemption in Article 18. The payment service provider applies it. Here that is usually the acquirer (the retailer's card payment bank), at the retailer's request. It may use the exemption only while its fraud rate for remote card payments stays under set rates:
+The rules set hard limits. PSD2 is the EU payments law. Its technical standards (Delegated Regulation 2018/389) include the **transaction risk analysis** exemption in Article 18.
+
+The payment service provider applies it. Here that is usually the acquirer (the retailer's card payment bank), at the retailer's request. It may use the exemption only while its fraud rate for remote card payments stays under set rates:
 
 - **0.13% for payments up to EUR 100**
 - **0.06% up to EUR 250**
@@ -3561,7 +3605,9 @@ Take Microsoft Entra External ID (sign-in service for customers) as the example.
 | Busiest minute at 2× the average (illustrative) | 667 | about 3,330 |
 | Tenant limit: 200 ÷ 5 | 40 | 200 |
 
-On these published numbers, even the **hourly average is eight times the limit**. The busiest single bank (about 300,000 an hour, 83 a second) is over it on its own. So splitting into nine tenants does not fix it by itself. Also, the default limit of 300,000 directory objects per tenant needs a support request to raise it, for a group with millions of customers.
+On these published numbers, even the **hourly average is eight times the limit**. The busiest single bank (about 300,000 an hour, 83 a second) is over it on its own. So splitting into nine tenants does not fix it by itself.
+
+Also, the default limit of 300,000 directory objects per tenant needs a support request to raise it, for a group with millions of customers.
 
 So step one is to get the provider to confirm in writing what limit they will promise for your tenant. Do not design on a guess.
 
@@ -3630,7 +3676,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-Tokens grew because claims (facts about the user in the token) were added for one reader and sent to all of them. The JWT format (a signed token in JSON) makes it worse. The JSON data is base64url-encoded, which makes it about 4/3 larger. A 9 KB token carries about 6.7 KB of JSON. That is roughly 170 group GUIDs (long unique IDs) of about 39 bytes each, with quotes and commas.
+Tokens grew because claims (facts about the user in the token) were added for one reader and sent to all of them. The JWT format (a signed token in JSON) makes it worse. The JSON data is base64url-encoded, which makes it about 4/3 larger.
+
+A 9 KB token carries about 6.7 KB of JSON. That is roughly 170 group GUIDs (long unique IDs) of about 39 bytes each, with quotes and commas.
 
 Three costs follow, and you can prove each one:
 
@@ -3702,7 +3750,9 @@ Introspection (RFC 7662, asking the identity server about each token) makes **ev
 - **Scale:** 1.5 million calls a second to one tier, sized for the peak of all API traffic together.
 - **Dependency:** if introspection is slow or down, every API is slow or down. The product can be no more available than the identity tier.
 
-Signed tokens (JWT, using the RFC 9068 format) can be checked inside each API. The API checks the signature with saved public keys, then the expiry, audience and issuer. That takes microseconds and no network call. The price is revocation (cancelling): a signed token stays valid until it expires, unless you add a way to cancel it.
+Signed tokens (JWT, using the RFC 9068 format) can be checked inside each API. The API checks the signature with saved public keys, then the expiry, audience and issuer. That takes microseconds and no network call.
+
+The price is revocation (cancelling): a signed token stays valid until it expires, unless you add a way to cancel it.
 
 **Worked example (illustrative active-session count):**
 
@@ -3865,7 +3915,11 @@ Make it a group standard, paid for centrally, with passkeys as the long-term def
 
 <details><summary>Answer</summary>
 
-The sign-in and state services fill up first. Every client reconnects at once, with a full sign-in and a full state load. A service sized for 1,000 requests a second (illustrative) suddenly sees 40,000. Its queues take minutes to empty. The fix is to drain, not drop. Send reconnect messages with random delays over 0 to 120 seconds. That brings the rate down to about 333 a second. Resume tokens checked locally, and replaying only the changes, make each reconnect cheap ([Q362](#perf-m08/h-q362-every-gateway-deploy-triggers-a-reconnect-storm)).
+The sign-in and state services fill up first. Every client reconnects at once, with a full sign-in and a full state load. A service sized for 1,000 requests a second (illustrative) suddenly sees 40,000.
+
+Its queues take minutes to empty. The fix is to drain, not drop. Send reconnect messages with random delays over 0 to 120 seconds.
+
+That brings the rate down to about 333 a second. Resume tokens checked locally, and replaying only the changes, make each reconnect cheap ([Q362](#perf-m08/h-q362-every-gateway-deploy-triggers-a-reconnect-storm)).
 
 </details>
 
@@ -3873,7 +3927,9 @@ The sign-in and state services fill up first. Every client reconnects at once, w
 
 <details><summary>Answer</summary>
 
-The request rate per tenant. Microsoft Learn states 200 requests a second per external tenant (and 20 per IP). A sign-in user flow takes about 5 requests. So the tenant can handle about 40 sign-ins a second, while the hourly average alone is 333. All nine brands share one salary day, so their peaks happen together. Even the busiest single brand is over the limit, so splitting tenants does not fix it by itself. First get the promised limit in writing ([Q403](#perf-m08/h-q403-nine-banking-brands-share-one-identity-tenant)).
+The request rate per tenant. Microsoft Learn states 200 requests a second per external tenant (and 20 per IP). A sign-in user flow takes about 5 requests.
+
+So the tenant can handle about 40 sign-ins a second, while the hourly average alone is 333. All nine brands share one salary day, so their peaks happen together. Even the busiest single brand is over the limit, so splitting tenants does not fix it by itself. First get the promised limit in writing ([Q403](#perf-m08/h-q403-nine-banking-brands-share-one-identity-tenant)).
 
 </details>
 
@@ -3894,7 +3950,11 @@ The default `volatile-lru` policy removes only keys that have a TTL (expiry time
 
 <details><summary>Answer</summary>
 
-nginx's default `large_client_header_buffers` is `4 8k`. So a single header larger than 8 KB gets 400 Bad Request. Where it is accepted, HTTP/2's HPACK compression has a default table of 4,096 bytes. An entry larger than the table cannot be stored, and adding it empties the table. So the token is sent in full on every request, and it pushes out headers that would have been compressed. Cut the claims for each audience instead. Entra itself drops the `groups` claim above 200 groups ([Q404](#perf-m08/h-q404-group-claims-grow-tokens-to-9-kb)).
+nginx's default `large_client_header_buffers` is `4 8k`. So a single header larger than 8 KB gets 400 Bad Request. Where it is accepted, HTTP/2's HPACK compression has a default table of 4,096 bytes.
+
+An entry larger than the table cannot be stored, and adding it empties the table. So the token is sent in full on every request, and it pushes out headers that would have been compressed.
+
+Cut the claims for each audience instead. Entra itself drops the `groups` claim above 200 groups ([Q404](#perf-m08/h-q404-group-claims-grow-tokens-to-9-kb)).
 
 </details>
 
@@ -3902,7 +3962,11 @@ nginx's default `large_client_header_buffers` is `4 8k`. So a single header larg
 
 <details><summary>Answer</summary>
 
-Split the queues. In the scenario, a file of 2 million payments cleared in about 20 minutes, roughly 1,670 payments a second. An instant payment queued behind it waited the full 20 minutes. Twice the workers only halves that to 10 minutes, still 60 times the deadline. The problem is order, not capacity. Service Bus does not reorder a queue by priority. So use separate queues with separate workers. Protect the connections to the payment scheme too ([Q386](#perf-m08/h-q386-bulk-payment-file-delays-all-instant-payments)).
+Split the queues. In the scenario, a file of 2 million payments cleared in about 20 minutes, roughly 1,670 payments a second. An instant payment queued behind it waited the full 20 minutes.
+
+Twice the workers only halves that to 10 minutes, still 60 times the deadline. The problem is order, not capacity. Service Bus does not reorder a queue by priority.
+
+So use separate queues with separate workers. Protect the connections to the payment scheme too ([Q386](#perf-m08/h-q386-bulk-payment-file-delays-all-instant-payments)).
 
 </details>
 
@@ -3910,7 +3974,9 @@ Split the queues. In the scenario, a file of 2 million payments cleared in about
 
 <details><summary>Answer</summary>
 
-Check locally for most APIs, and choose by tier. With 30 million sessions and 10-minute tokens, the identity tier handles 30,000,000 ÷ 600 = 50,000 refreshes a second instead of 1.5 million introspections. That is about thirty times less load, and every API also saves 8 ms. Revocation events, keyed by session ID, bring the cancel delay down to seconds for posting and messaging. Keep introspection only for payments, account recovery and admin actions ([Q405](#perf-m08/h-q405-token-introspection-on-1-5-million-calls-a-second)).
+Check locally for most APIs, and choose by tier. With 30 million sessions and 10-minute tokens, the identity tier handles 30,000,000 ÷ 600 = 50,000 refreshes a second instead of 1.5 million introspections. That is about thirty times less load, and every API also saves 8 ms.
+
+Revocation events, keyed by session ID, bring the cancel delay down to seconds for posting and messaging. Keep introspection only for payments, account recovery and admin actions ([Q405](#perf-m08/h-q405-token-introspection-on-1-5-million-calls-a-second)).
 
 </details>
 
@@ -3918,7 +3984,9 @@ Check locally for most APIs, and choose by tier. With 30 million sessions and 10
 
 <details><summary>Answer</summary>
 
-The chance that all 12 decisions are fast is 0.99¹², about 0.886. So 1 − 0.886, about **11.4%** of feed requests meet at least one p99-slow decision. With nine calls it was about 8.6%. The worst case is 12 × 6 = **72 ms**. It becomes the common case when the policy service itself is busy, because every call is slow together. The fix is local policy agents loaded with signed bundles ([Q398](#perf-m08/h-q398-central-policy-engine-on-every-internal-call)).
+The chance that all 12 decisions are fast is 0.99¹², about 0.886. So 1 − 0.886, about **11.4%** of feed requests meet at least one p99-slow decision. With nine calls it was about 8.6%.
+
+The worst case is 12 × 6 = **72 ms**. It becomes the common case when the policy service itself is busy, because every call is slow together. The fix is local policy agents loaded with signed bundles ([Q398](#perf-m08/h-q398-central-policy-engine-on-every-internal-call)).
 
 </details>
 
@@ -3926,7 +3994,9 @@ The chance that all 12 decisions are fast is 0.99¹², about 0.886. So 1 − 0.8
 
 <details><summary>Answer</summary>
 
-One logical partition lives on one physical partition, which gives about 10,000 RU/s. So 10,000 ÷ 9 is about **1,110 writes a second**, however many RU/s you buy for the container. Storage stops at 20 GB: 20,000,000 KB ÷ 4 KB = **5 million posts**. The fix is a new container with a multi-level key, `/communityId`, `/threadId`, `/id`. Its first levels can then go over both limits. Also keep a prepared "latest posts" document for the feed ([Q387](#perf-m08/h-q387-viral-community-outgrows-its-cosmos-db-partition)).
+One logical partition lives on one physical partition, which gives about 10,000 RU/s. So 10,000 ÷ 9 is about **1,110 writes a second**, however many RU/s you buy for the container. Storage stops at 20 GB: 20,000,000 KB ÷ 4 KB = **5 million posts**.
+
+The fix is a new container with a multi-level key, `/communityId`, `/threadId`, `/id`. Its first levels can then go over both limits. Also keep a prepared "latest posts" document for the feed ([Q387](#perf-m08/h-q387-viral-community-outgrows-its-cosmos-db-partition)).
 
 </details>
 

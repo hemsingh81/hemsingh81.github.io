@@ -73,7 +73,9 @@ Key facts to remember:
 
 CloudCart's services start to fail in four ways here. A database switch, a memory kill, slow requests and errors on every rollout all have lifecycle causes.
 
-CloudCart moved its first nine services to `aks-cloudcart-prod-uks` in month 1. The cluster survived its first month after Sarita Paranjape split the one node pool into `system`, `apps` and `batch` (see [Chapter 2](#k8s-control-plane)). In month 2 the services themselves start to fail. Four separate problems arrive in the same week. For two days everyone believes they are one problem.
+CloudCart moved its first nine services to `aks-cloudcart-prod-uks` in month 1. The cluster survived its first month after Sarita Paranjape split the one node pool into `system`, `apps` and `batch` (see [Chapter 2](#k8s-control-plane)). In month 2 the services themselves start to fail.
+
+Four separate problems arrive in the same week. For two days everyone believes they are one problem.
 
 ### Month 2, Tuesday 14:05: the database blinked
 
@@ -81,11 +83,19 @@ At 14:05 the Azure SQL database starts a planned failover (switch to a backup se
 
 Instead, CloudCart is down for 23 minutes.
 
-At 14:06 the platform team's channel fills with screenshots. The web shop shows a basket icon that keeps spinning. The mobile app says "Something went wrong". Indira types `kubectl get pods -A | grep -c CrashLoopBackOff` and gets **212**. The DBA (database administrator) on the call is puzzled: "The database is back. I can connect from my desk." He is right. The database has recovered, but the pods are still failing.
+At 14:06 the platform team's channel fills with screenshots. The web shop shows a basket icon that keeps spinning. The mobile app says "Something went wrong".
+
+Indira types `kubectl get pods -A | grep -c CrashLoopBackOff` and gets **212**. The DBA (database administrator) on the call is puzzled: "The database is back. I can connect from my desk." He is right.
+
+The database has recovered, but the pods are still failing.
 
 Indira Bhagat, the SRE (site reliability engineer) on call, watches the pod list turn red. Every pod in seven namespaces shows `CrashLoopBackOff` (crash, wait, restart, again). The database came back at 14:05:20. The pods did not.
 
-The cause is one line that every Deployment repeats. Every team copied CloudCart's service template. It points the **liveness probe** at `/health`. In the template's ASP.NET Core code, `/health` runs every health check, including a SQL database query and a ping to Redis. When the database was gone, `/health` returned 503 on every pod. After three failed probes, ten seconds apart, the kubelet killed every container. This happened in every pod of every service that used SQL.
+The cause is one line that every Deployment repeats. Every team copied CloudCart's service template. It points the **liveness probe** at `/health`.
+
+In the template's ASP.NET Core code, `/health` runs every health check, including a SQL database query and a ping to Redis. When the database was gone, `/health` returned 503 on every pod. After three failed probes, ten seconds apart, the kubelet killed every container.
+
+This happened in every pod of every service that used SQL.
 
 The restarts made everything worse:
 
@@ -122,9 +132,15 @@ Last State:     Terminated
 Restart Count:  6
 ```
 
-Bhaskar Joglekar, the backend developer who owns the basket service, joins the call from bed. At midnight a job publishes the next day's promotions. `basket-api` then reloads its promotion rules into a cache in memory. Last month that cache held 40,000 rules. Since the loyalty campaign started, it holds 310,000. The cache has no size limit.
+Bhaskar Joglekar, the backend developer who owns the basket service, joins the call from bed. At midnight a job publishes the next day's promotions. `basket-api` then reloads its promotion rules into a cache in memory.
 
-But Bhaskar's code isn't the whole problem. The service template gave every container the same resources, whatever it did: a **request of 128 MiB** and a **limit of 512 MiB** of memory. Nobody had measured how much memory `basket-api` really used. It used about 420 MiB on a normal day. The limit was sized for a tiny test app. Nobody knew it was near the edge, because no alert watched it. The midnight reload pushed it over 512 MiB. The Linux kernel killed the process at once. There was no exception, no log line and no stack trace. Only exit code 137.
+Last month that cache held 40,000 rules. Since the loyalty campaign started, it holds 310,000. The cache has no size limit.
+
+But Bhaskar's code isn't the whole problem. The service template gave every container the same resources, whatever it did: a **request of 128 MiB** and a **limit of 512 MiB** of memory. Nobody had measured how much memory `basket-api` really used.
+
+It used about 420 MiB on a normal day. The limit was sized for a tiny test app. Nobody knew it was near the edge, because no alert watched it.
+
+The midnight reload pushed it over 512 MiB. The Linux kernel killed the process at once. There was no exception, no log line and no stack trace. Only exit code 137.
 
 In the review, Sarita says it before anyone else can: "Bhaskar's service did exactly what the template allowed. The template is ours."
 
@@ -132,7 +148,13 @@ In the review, Sarita says it before anyone else can: "Bhaskar's service did exa
 
 On Friday, the checkout team brings a graph to the platform stand-up (short daily meeting). `checkout-api`'s average CPU is 30% of its limit. But its p99 latency is 850 ms, and the target is 200 ms. Adding pods doesn't help.
 
-The template set a **CPU limit of 500m** (half a core) on every container. Half a core sounds like enough for a service that uses 150m on average. But the kernel does not check a CPU limit as an average. It checks in **100-millisecond slices** (short time windows). In each slice, the container may use 50 ms of CPU time, across all its threads. A burst of requests can wake eight .NET threads at once. Together they use the 50 ms in about 6 ms of real time. Then the kernel freezes the whole container for the other 94 ms. Every request that arrived in that time must wait. The averages look quiet, but the slowest requests are very slow.
+The template set a **CPU limit of 500m** (half a core) on every container. Half a core sounds like enough for a service that uses 150m on average. But the kernel does not check a CPU limit as an average.
+
+It checks in **100-millisecond slices** (short time windows). In each slice, the container may use 50 ms of CPU time, across all its threads. A burst of requests can wake eight .NET threads at once.
+
+Together they use the 50 ms in about 6 ms of real time. Then the kernel freezes the whole container for the other 94 ms. Every request that arrived in that time must wait.
+
+The averages look quiet, but the slowest requests are very slow.
 
 ### Every rollout: 15 seconds of dropped connections
 
@@ -194,7 +216,11 @@ In Linux words, from [Chapter 1](#k8s-containers):
 - Each container keeps its own **mount namespace** (its own root filesystem from its image). It also keeps its own **cgroup** (resource box) for CPU and memory limits, inside the pod's cgroup.
 - Volumes declared on the pod can be mounted into any of its containers.
 
-Containers come and go, so who owns the shared network namespace? A tiny **pause container** (sometimes called the sandbox). The container runtime starts it first. The CNI plugin (network set-up) gives its network namespace an IP address. Then every real container joins that namespace. The pause container only sleeps and keeps the namespace open. So your app container can crash and restart, and the pod keeps its IP address.
+Containers come and go, so who owns the shared network namespace? A tiny **pause container** (sometimes called the sandbox). The container runtime starts it first.
+
+The CNI plugin (network set-up) gives its network namespace an IP address. Then every real container joins that namespace. The pause container only sleeps and keeps the namespace open.
+
+So your app container can crash and restart, and the pod keeps its IP address.
 
 ```mermaid
 flowchart TB
@@ -363,7 +389,9 @@ Risky uses:
 
 ### Native sidecars: the helper that starts first and leaves last
 
-A **sidecar** is a helper container that runs next to the app for its whole life. Examples: a log sender, a telemetry agent (sends monitoring data), a service mesh proxy, a local cache. [Pattern: Sidecar](#dp-sidecar-ambassador/h-pattern-sidecar) covers the pattern. For years Kubernetes had a problem: a "sidecar" was just a second normal container, and normal containers have no order:
+A **sidecar** is a helper container that runs next to the app for its whole life. Examples: a log sender, a telemetry agent (sends monitoring data), a service mesh proxy, a local cache. [Pattern: Sidecar](#dp-sidecar-ambassador/h-pattern-sidecar) covers the pattern.
+
+For years Kubernetes had a problem: a "sidecar" was just a second normal container, and normal containers have no order:
 
 - The app might start before its proxy, so its first outgoing calls failed. (The messaging track has a story about exactly that: [The sidecar that wasn't ready](#messaging-dapr-keda/h-the-sidecar-that-wasn-t-ready).)
 - At shutdown, the proxy might get `SIGTERM` and exit before the app finished its last requests.
@@ -401,11 +429,15 @@ sequenceDiagram
 
 **In plain English:** a native sidecar is a helper container. Kubernetes promises to start it before your app and stop it after your app. So the app never runs without its helper.
 
-**An everyday comparison:** a theatre's stage crew. They arrive before the actors to set up the lights. They stay for the whole show and pack up only after the last actor leaves. Where the comparison fails: if a crew member walks out during the show, Kubernetes quietly replaces them. The app keeps running while the sidecar restarts.
+**An everyday comparison:** a theatre's stage crew. They arrive before the actors to set up the lights. They stay for the whole show and pack up only after the last actor leaves.
+
+Where the comparison fails: if a crew member walks out during the show, Kubernetes quietly replaces them. The app keeps running while the sidecar restarts.
 
 #### Worked example: the nightly Job that never finished
 
-Before native sidecars, the nightly `basket-cleanup` Job had an `otel-agent` as a normal second container. The cleanup finished at 00:12 with exit 0. The agent has no reason to exit, so it kept running. The Job never counted as complete, and the next night's run waited behind it. As a native sidecar, the agent is ignored for completion. The Job completes at 00:12, the kubelet stops the agent after the app, and the last data is sent.
+Before native sidecars, the nightly `basket-cleanup` Job had an `otel-agent` as a normal second container. The cleanup finished at 00:12 with exit 0. The agent has no reason to exit, so it kept running.
+
+The Job never counted as complete, and the next night's run waited behind it. As a native sidecar, the agent is ignored for completion. The Job completes at 00:12, the kubelet stops the agent after the app, and the last data is sent.
 
 > **Boundary check:** native sidecars fix the order, not the health of dependencies. A sidecar's startup probe can pass and the sidecar can fail later. Then the app keeps running and its calls through the sidecar fail. Give the app its own timeouts.
 
@@ -569,7 +601,9 @@ flowchart TB
 
 **In plain English:** you describe the pod you want and how many. The Deployment keeps that many running. When the description changes, it swaps old pods for new ones slowly. It keeps the old description so you can go back quickly.
 
-Where the comparison fails: the manager keeps only the **job description** (the pod template). The manager does not keep the ConfigMaps, Secrets or database schema that the old pods used. Suppose someone edited a ConfigMap in place and you roll back. The "old" pods then start with the **new** config. That is one reason [Chapter 6](#k8s-secrets-config) puts a content code in ConfigMap names.
+Where the comparison fails: the manager keeps only the **job description** (the pod template). The manager does not keep the ConfigMaps, Secrets or database schema that the old pods used. Suppose someone edited a ConfigMap in place and you roll back.
+
+The "old" pods then start with the **new** config. That is one reason [Chapter 6](#k8s-secrets-config) puts a content code in ConfigMap names.
 
 #### Worked example: what `kubectl rollout restart` really does
 
@@ -637,7 +671,9 @@ What to choose:
 >
 > </details>
 
-`minReadySeconds` is the cheapest safety setting in the spec. With `minReadySeconds: 10`, a new pod must stay Ready for 10 seconds before it counts as available. So a pod that passes readiness once and then crashes doesn't let the rollout move too fast. For canaries and automatic analysis, which go further, see [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). For Argo Rollouts on AKS, see [Chapter 10](#k8s-gitops).
+`minReadySeconds` is the cheapest safety setting in the spec. With `minReadySeconds: 10`, a new pod must stay Ready for 10 seconds before it counts as available. So a pod that passes readiness once and then crashes doesn't let the rollout move too fast.
+
+For canaries and automatic analysis, which go further, see [Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). For Argo Rollouts on AKS, see [Chapter 10](#k8s-gitops).
 
 **In plain English:** two numbers decide how many extra pods may exist and how many may be missing while old pods are replaced. Together they set how fast a rollout goes and how much capacity you risk.
 
@@ -708,7 +744,9 @@ Readiness acts fast because a false alarm costs little (traffic goes elsewhere).
 
 This is Tuesday's outage, and it is the most common probe mistake in real Kubernetes systems.
 
-A liveness probe answers a question about **one container**. When it checks a shared dependency, it answers a question about **the dependency** instead. The answer is the same for every pod at the same moment. The kubelet doesn't know that. It sees a failed liveness probe and does the only thing it can: restart. So one failure in a shared dependency **restarts every pod that checks it, at the same time**.
+A liveness probe answers a question about **one container**. When it checks a shared dependency, it answers a question about **the dependency** instead. The answer is the same for every pod at the same moment.
+
+The kubelet doesn't know that. It sees a failed liveness probe and does the only thing it can: restart. So one failure in a shared dependency **restarts every pod that checks it, at the same time**.
 
 ```mermaid
 flowchart TB
@@ -836,13 +874,17 @@ sequenceDiagram
 
 *The fix. The preStop sleep covers the delay, the app finishes its requests on `SIGTERM`, and the grace period has room for both and the sidecar.*
 
-How long should the sleep be? Long enough for your slowest part to learn about the change. Measure it; don't guess. Five to fifteen seconds is enough for most clusters. To measure, watch the ingress logs for requests that reach a pod after its `deletionTimestamp`. A harder version of this race, a 30-second 502 peak, is in [Interview bank · Tier 3](#k8s-interview-tier3).
+How long should the sleep be? Long enough for your slowest part to learn about the change. Measure it; don't guess.
+
+Five to fifteen seconds is enough for most clusters. To measure, watch the ingress logs for requests that reach a pod after its `deletionTimestamp`. A harder version of this race, a 30-second 502 peak, is in [Interview bank · Tier 3](#k8s-interview-tier3).
 
 > **Watch out!** PID 1 matters. Your container may start with a shell script that starts the app as a child (`CMD` in shell form, or `sh -c`). Then `SIGTERM` goes to the shell, which by default doesn't pass it on. The app never gets it. It waits for the whole grace period and dies by `SIGKILL` with exit 137. Use the exec form of `ENTRYPOINT` so the app is PID 1, or a tiny init program such as tini. [Chapter 1](#k8s-containers) explains why PID 1 is special.
 
 **In plain English:** when a pod is deleted, two things happen at once. The pod is told to stop, and the rest of the cluster is told to stop sending it traffic. The second one is slower. A good shutdown waits for the slow one.
 
-**An everyday comparison:** a shop that is closing for good. You turn the sign to stop new customers. But map apps in every car still show your address for a few minutes. If you lock the door at once, drivers arrive at a closed shop. The preStop sleep is like standing at the door, still serving, until the maps update.
+**An everyday comparison:** a shop that is closing for good. You turn the sign to stop new customers. But map apps in every car still show your address for a few minutes.
+
+If you lock the door at once, drivers arrive at a closed shop. The preStop sleep is like standing at the door, still serving, until the maps update.
 
 > **Boundary check:** the preStop sleep covers the **delay in updating addresses**, not long-lived connections. A WebSocket or gRPC stream opened before deletion stays open during the sleep. The app must close these itself on `SIGTERM`, within the grace period. It can send an HTTP/2 GOAWAY or a close message to the client.
 
@@ -861,14 +903,18 @@ How long should the sleep be? Long enough for your slowest part to learn about t
 
 ### PodDisruptionBudgets: how many may leave at once
 
-A rollout follows the Deployment's own `maxUnavailable`. But other things also remove pods: an AKS upgrade draining a node, the cluster autoscaler packing pods onto fewer nodes, or a person running `kubectl drain`. These are **voluntary disruptions** (planned removals), and they go through the **Eviction API**. A **PodDisruptionBudget (PDB)** tells the Eviction API how many pods of a group must stay up.
+A rollout follows the Deployment's own `maxUnavailable`. But other things also remove pods: an AKS upgrade draining a node, the cluster autoscaler packing pods onto fewer nodes, or a person running `kubectl drain`. These are **voluntary disruptions** (planned removals), and they go through the **Eviction API**.
+
+A **PodDisruptionBudget (PDB)** tells the Eviction API how many pods of a group must stay up.
 
 - `minAvailable: 4` or `maxUnavailable: 1` (a number or a percentage), with a label selector.
 - An eviction that would break the budget is **refused** with HTTP 429, and the caller (the drain) tries again later.
 - PDBs **don't** protect against **involuntary** (unplanned) disruptions: a node crash, a kernel crash, an out of memory kill, a zone outage. Spread replicas across zones and nodes for those.
 - PDBs **don't** apply to a Deployment's own rolling update, which uses `maxUnavailable` from its strategy.
 
-The classic mistake is a PDB that can never be met: `minAvailable: 100%`, `maxUnavailable: 0`, or `minAvailable: 2` on a Deployment with 2 replicas. Every eviction is refused, so the node can never be drained. An AKS upgrade then gets stuck or fails on that node after its drain timeout. Sarita found three of these in month 1's upgrade practice run (see [Chapter 2](#k8s-control-plane)).
+The classic mistake is a PDB that can never be met: `minAvailable: 100%`, `maxUnavailable: 0`, or `minAvailable: 2` on a Deployment with 2 replicas. Every eviction is refused, so the node can never be drained.
+
+An AKS upgrade then gets stuck or fails on that node after its drain timeout. Sarita found three of these in month 1's upgrade practice run (see [Chapter 2](#k8s-control-plane)).
 
 Two more settings are worth knowing:
 
@@ -1013,7 +1059,9 @@ Where the comparison fails: the airline also checks loyalty status. Kubernetes c
 
 ### CFS throttling: why a CPU limit hurts when the node is idle
 
-Friday's p99 graph comes from how Linux applies `cpu.max`. The **Completely Fair Scheduler** (CFS, the Linux CPU scheduler) gives each cgroup a **quota** (allowance) of CPU time in each **period** of 100 ms. A limit of `500m` means a quota of 50 ms per 100 ms period. It is shared by **all** threads of all processes in the container.
+Friday's p99 graph comes from how Linux applies `cpu.max`. The **Completely Fair Scheduler** (CFS, the Linux CPU scheduler) gives each cgroup a **quota** (allowance) of CPU time in each **period** of 100 ms. A limit of `500m` means a quota of 50 ms per 100 ms period.
+
+It is shared by **all** threads of all processes in the container.
 
 A runtime with many threads uses the quota in parallel. Eight busy threads use 50 ms of quota in about 6 ms of real time:
 
@@ -1074,7 +1122,9 @@ The kernel applies memory limits to the container's **working set**: memory that
 - Thread stacks.
 - Files mapped into memory, and some file cache that counts against the cgroup.
 
-So an app whose heap is well under the limit can still be OOMKilled, because the **process** total went over `memory.max`. Then the kernel picks a process in the cgroup and sends `SIGKILL`. There is no clean shutdown, no `finally` block and no log line. The only proof is the container's `lastState` and the kernel's OOM message on the node.
+So an app whose heap is well under the limit can still be OOMKilled, because the **process** total went over `memory.max`. Then the kernel picks a process in the cgroup and sends `SIGKILL`. There is no clean shutdown, no `finally` block and no log line.
+
+The only proof is the container's `lastState` and the kernel's OOM message on the node.
 
 **In plain English:** the memory limit covers everything the container's processes hold, not only the part your language runtime manages. If you go over it, the kernel ends the process at once.
 
@@ -1118,7 +1168,11 @@ Most of CloudCart's 30 services use .NET. Modern .NET understands containers. Bu
 - **Memory limit.** When a memory limit is set, the GC (garbage collector) sets a **heap hard limit** of **75% of the container limit** by default. The other 25% is for native memory, stacks and the runtime. If the heap grows past its limit, you get an `OutOfMemoryException` (you can catch and log it) instead of a silent kill. This works only *if* it is the heap that grows.
 - **CPU limit.** `Environment.ProcessorCount` follows the CPU limit, rounded up. .NET uses that number to size the thread pool and, with Server GC, the number of GC heaps. **With no CPU limit, .NET sees every core on the node.** So a pod that requests 250m on a 16-core node thinks it has 16 processors.
 
-**Server GC vs Workstation GC.** ASP.NET Core apps use **Server GC** by default: one heap and one GC thread for each logical processor, built for high throughput. On a big node with no CPU limit that means 16 heaps, and each one costs real memory. Since **.NET 9**, Server GC turns on **DATAS** (Dynamic Adaptation To Application Sizes) by default. It starts with fewer heaps and changes the number with the load. So .NET 9 and later work much better in small containers. Services still on .NET 8 don't get it by default.
+**Server GC vs Workstation GC.** ASP.NET Core apps use **Server GC** by default: one heap and one GC thread for each logical processor, built for high throughput. On a big node with no CPU limit that means 16 heaps, and each one costs real memory.
+
+Since **.NET 9**, Server GC turns on **DATAS** (Dynamic Adaptation To Application Sizes) by default. It starts with fewer heaps and changes the number with the load. So .NET 9 and later work much better in small containers.
+
+Services still on .NET 8 don't get it by default.
 
 **The settings CloudCart's template now sets**, as environment variables:
 
@@ -1668,11 +1722,19 @@ The longer investigation is in [Interview bank · Tier 3](#k8s-interview-tier3).
 
 **Q3. A pod shows OOMKilled with exit code 137, but the .NET GC heap was only 380 MiB of a 512 MiB limit. How?**
 
-The memory limit applies to the whole container's working set, not only the managed heap. Native memory (client buffers, TLS, the runtime and compiled code), thread stacks and some file cache all count. .NET's default heap limit is 75% of the container limit to leave room for that. If native use is high, the process goes over `memory.max` and the kernel kills it with SIGKILL before the GC raises any error. Measure the working set, set memory request = limit from real data, and limit caches. For services with much native memory, think about a lower heap percentage (written in hex).
+The memory limit applies to the whole container's working set, not only the managed heap. Native memory (client buffers, TLS, the runtime and compiled code), thread stacks and some file cache all count. .NET's default heap limit is 75% of the container limit to leave room for that.
+
+If native use is high, the process goes over `memory.max` and the kernel kills it with SIGKILL before the GC raises any error. Measure the working set, set memory request = limit from real data, and limit caches.
+
+For services with much native memory, think about a lower heap percentage (written in hex).
 
 **Q4. Should you set CPU limits?**
 
-Always set CPU requests. They drive scheduling and give fair shares when CPU is short, through cgroup weights. CPU limits are applied by CFS quota in 100 ms periods. So a service with many threads can use its quota in a few milliseconds and be frozen for the rest of the period. This shows as high p99 latency while average CPU is low. By default I don't set limits on services where speed matters. I use them for batch jobs, shared or untrusted workloads and cost limits. Without a limit, .NET sizes itself from the node's cores, so I set `DOTNET_PROCESSOR_COUNT`.
+Always set CPU requests. They drive scheduling and give fair shares when CPU is short, through cgroup weights. CPU limits are applied by CFS quota in 100 ms periods.
+
+So a service with many threads can use its quota in a few milliseconds and be frozen for the rest of the period. This shows as high p99 latency while average CPU is low. By default I don't set limits on services where speed matters.
+
+I use them for batch jobs, shared or untrusted workloads and cost limits. Without a limit, .NET sizes itself from the node's cores, so I set `DOTNET_PROCESSOR_COUNT`.
 
 ## Check your understanding
 

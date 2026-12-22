@@ -98,7 +98,9 @@ Most of them have `minReplicas: 1` (always keep one running), because someone on
 - Nakul's **reconciliation job** (Python) reads ledger balances to compare with NexusCommerce's own totals;
 - the **supplier payout job** (Node) reads settled invoices to pay suppliers like Prerna.
 
-LedgerPro's SOAP interface allows the integration account **four sessions at the same time**. It also **locks the account for 30 minutes** if more than five logins are tried in ten minutes. Each of the three callers logs in by itself, with its own session code, and the payout job opens a new session for each batch. At 23:52 there are seven sessions. At 23:53 the account is locked.
+LedgerPro's SOAP interface allows the integration account **four sessions at the same time**. It also **locks the account for 30 minutes** if more than five logins are tried in ten minutes. Each of the three callers logs in by itself, with its own session code, and the payout job opens a new session for each batch.
+
+At 23:52 there are seven sessions. At 23:53 the account is locked.
 
 Kailash Gupta, who owns the LedgerPro integration, is on the incident call at 23:58:
 
@@ -167,7 +169,9 @@ A **sidecar** is a helper process that runs next to your service. It does one jo
 
 ### The core mechanics
 
-The **Sidecar** pattern runs a helper process **next to** each copy of a service. The two start and stop together and share a local network. The service talks to the helper over `localhost`. The helper does a shared job such as retries, mutual TLS, pub/sub, state, secrets or telemetry (logs and numbers). Because the helper is a separate process, it works the same way in any programming language.
+The **Sidecar** pattern runs a helper process **next to** each copy of a service. The two start and stop together and share a local network. The service talks to the helper over `localhost`.
+
+The helper does a shared job such as retries, mutual TLS, pub/sub, state, secrets or telemetry (logs and numbers). Because the helper is a separate process, it works the same way in any programming language.
 
 > **Aha!** Think of the **co-driver** in a rally car. The driver drives: that is the business logic. The co-driver reads the road notes, keeps time, talks on the radio and watches for dangers. They sit in the same car and start and finish together. The team can bring in a better co-driver without retraining the driver. A Node driver, a Python driver and a C# driver can all have **the same co-driver**.
 
@@ -372,7 +376,9 @@ scopes:
   - fulfilment
 ```
 
-Notice the **scopes**. Without them, every app with Dapr in the environment could load every component. With them, the Python Inventory service can read secrets but cannot touch Fulfilment's state store. Notice also that Orders and Credit (C#) are not in the secret store's scope. They already read Key Vault inside the process with managed identities, and there is no reason to change what works.
+Notice the **scopes**. Without them, every app with Dapr in the environment could load every component. With them, the Python Inventory service can read secrets but cannot touch Fulfilment's state store.
+
+Notice also that Orders and Credit (C#) are not in the secret store's scope. They already read Key Vault inside the process with managed identities, and there is no reason to change what works.
 
 > **Watch out!** If one component uses one managed identity for four apps, the four apps share that identity's permissions. For secrets, consider **one secret store component for each app**, with that app's own identity and only its own secrets. This means more YAML, but much less damage if something goes wrong.
 
@@ -486,7 +492,9 @@ The last call matters. If Inventory starts serving before its sidecar is ready, 
 
 #### Resiliency and mTLS
 
-The rules for retries, time limits and circuit breakers on Dapr calls are **settings**, owned by Charu's team. Container Apps has resiliency policies that you can attach to apps and Dapr components. Their exact format has changed over time, so **check the current Container Apps resiliency docs** and do not copy from memory. The Dapr resiliency format itself is shown in [Messaging · Ch 9 · 4. Resiliency as configuration, and the metric that makes it visible](#messaging-dapr-keda/h-4-resiliency-as-configuration-and-the-metric-that-makes-it-visible).
+The rules for retries, time limits and circuit breakers on Dapr calls are **settings**, owned by Charu's team. Container Apps has resiliency policies that you can attach to apps and Dapr components. Their exact format has changed over time, so **check the current Container Apps resiliency docs** and do not copy from memory.
+
+The Dapr resiliency format itself is shown in [Messaging · Ch 9 · 4. Resiliency as configuration, and the metric that makes it visible](#messaging-dapr-keda/h-4-resiliency-as-configuration-and-the-metric-that-makes-it-visible).
 
 The rules NexusCommerce wrote down:
 
@@ -569,7 +577,9 @@ So NexusCommerce treats LedgerPro's limit as a **budget to share out**, written 
 
 Kailash's emergency console borrows the reconciliation job's slot. The job runs outside business hours, so they never overlap.
 
-Is one session per replica enough? Use **Little's Law**: work in progress = requests per second × time per call. A LedgerPro call takes about 300 ms, so one session handles about three calls a second. The 1,900 invoices at month-end need about 10 minutes on one session, or 5 minutes on two. That is fine for a nightly close. If it were not, the answer would be to **ask LedgerPro's vendor for a higher limit**, not to add more copies past the limit.
+Is one session per replica enough? Use **Little's Law**: work in progress = requests per second × time per call. A LedgerPro call takes about 300 ms, so one session handles about three calls a second.
+
+The 1,900 invoices at month-end need about 10 minutes on one session, or 5 minutes on two. That is fine for a nightly close. If it were not, the answer would be to **ask LedgerPro's vendor for a higher limit**, not to add more copies past the limit.
 
 > 🔗 **Deep dive:** Little's Law and quick capacity sums are in [Services · Ch 11 · Little's Law: the most useful equation you'll ever learn](#services-scale/h-little-s-law-the-most-useful-equation-you-ll-ever-learn).
 
@@ -590,7 +600,9 @@ The real value of the ambassador is a small, carefully written table. These code
 | Timeout | Result unknown | Reads: retry once. Creates: **check, then retry** |
 | Success with status `7Z` | A business status ("posted, waiting for period close") | Pass it on **unchanged**. The ACL decides what it means |
 
-That last row is the limit between this pattern and the anti-corruption layer of [Chapter 6](#dp-strangler-acl). The ambassador understands the **connection**: sessions, errors, time limits. The ACL understands the **meaning**: that `7Z` is a posted invoice and `CUS` codes are three-letter customer IDs. If you put `7Z` handling in the ambassador, you have spread the business translation over two parts.
+That last row is the limit between this pattern and the anti-corruption layer of [Chapter 6](#dp-strangler-acl). The ambassador understands the **connection**: sessions, errors, time limits. The ACL understands the **meaning**: that `7Z` is a posted invoice and `CUS` codes are three-letter customer IDs.
+
+If you put `7Z` handling in the ambassador, you have spread the business translation over two parts.
 
 Here is the "check, then retry" sequence for a create that timed out:
 
@@ -782,7 +794,9 @@ app.Lifetime.ApplicationStopping.Register(() =>
 app.Run();
 ```
 
-`AddResiliencePipeline` comes from `Polly.Extensions`, and the concurrency limiter from `Polly.RateLimiting`. The option names above are Polly v8's. **Check the docs** for the version you install. The order matters. In Polly v8, the first strategy you add is the **outermost**. So the bulkhead lets a request in once, and retries happen inside the slot it was given.
+`AddResiliencePipeline` comes from `Polly.Extensions`, and the concurrency limiter from `Polly.RateLimiting`. The option names above are Polly v8's. **Check the docs** for the version you install.
+
+The order matters. In Polly v8, the first strategy you add is the **outermost**. So the bulkhead lets a request in once, and retries happen inside the slot it was given.
 
 The session manager makes sure that when ten requests arrive with no session, LedgerPro sees **one** login, not ten:
 

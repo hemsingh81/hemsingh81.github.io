@@ -58,7 +58,9 @@ This section shows a checkout that fails halfway. Watch what happens to the card
 
 ### Monday 08:47, year 1: the spring restock
 
-It is a Monday in month 11. **Trisha**, buying manager for a national hardware-store chain with 140 stores, sends the order that her team built over a week. It is **NX-40217**: 1,860 lines from 23 suppliers, £214,800. It is the spring painting season. A large part of the order is outdoor primer and wall paint from **Prerna**'s small paint company.
+It is a Monday in month 11. **Trisha**, buying manager for a national hardware-store chain with 140 stores, sends the order that her team built over a week. It is **NX-40217**: 1,860 lines from 23 suppliers, £214,800.
+
+It is the spring painting season. A large part of the order is outdoor primer and wall paint from **Prerna**'s small paint company.
 
 **Lavanya Kamath**, head of product, set NexusCommerce's payment rule:
 
@@ -67,7 +69,9 @@ It is a Monday in month 11. **Trisha**, buying manager for a national hardware-s
 
 Trisha has £196,350 of available credit, so £18,450 goes on the card.
 
-Since month 9, checkout has not been one transaction. **Darshan Rane**'s team carefully moved Orders, Credit, Payments and Inventory out of the modular monolith from [Chapter 2](#dp-modular-monolith-ddd). Each service owns its own database. To keep them "loosely coupled" (not tightly tied), the team agreed on one simple rule: **nobody calls anybody; everyone reacts to events.** Each team owns its own handler. Nobody owns the whole flow.
+Since month 9, checkout has not been one transaction. **Darshan Rane**'s team carefully moved Orders, Credit, Payments and Inventory out of the modular monolith from [Chapter 2](#dp-modular-monolith-ddd). Each service owns its own database.
+
+To keep them "loosely coupled" (not tightly tied), the team agreed on one simple rule: **nobody calls anybody; everyone reacts to events.** Each team owns its own handler. Nobody owns the whole flow.
 
 This is what happened in the next four seconds:
 
@@ -203,7 +207,9 @@ Thirty years later, microservices found the idea again, for a different reason. 
 - print 2,000 name badges (you cannot unprint them);
 - email the people coming (you cannot unsend the email).
 
-No sensible organiser prints the badges first. You do the cheap things that can be undone first. You do the things that cannot be undone only after all the others have worked. If the venue is lost, you cancel the food. You do not travel back in time. You take a **new action** that cancels the effect of the old one.
+No sensible organiser prints the badges first. You do the cheap things that can be undone first. You do the things that cannot be undone only after all the others have worked.
+
+If the venue is lost, you cancel the food. You do not travel back in time. You take a **new action** that cancels the effect of the old one.
 
 That is a saga: **a business transaction made of steps that can be undone, then one point of no return, then steps that cannot fail for good.**
 
@@ -720,7 +726,9 @@ This is the other way. One **orchestrator** (a coordinator) decides which step r
 
 Participants do not know about each other. They only know their own commands.
 
-**An everyday comparison: the main builder on a building site.** The plumber, the electrician and the wall plasterer never phone each other. The main builder keeps the timetable and books each worker in order. The builder chases the one who is late. The builder decides what to remove when the electrician finds a problem behind the wall. When the customer asks "where are we?", one person answers.
+**An everyday comparison: the main builder on a building site.** The plumber, the electrician and the wall plasterer never phone each other. The main builder keeps the timetable and books each worker in order. The builder chases the one who is late.
+
+The builder decides what to remove when the electrician finds a problem behind the wall. When the customer asks "where are we?", one person answers.
 
 **The steps in plain English:**
 
@@ -1177,7 +1185,9 @@ public static class CheckoutHttp
 
 > **Watch out!** "Check, then schedule" in `Start` has a race: two requests at the same moment can both see "no instance". The second protection is how the engine handles a repeated instance ID. This differs between backends and versions, so check the current docs for the exact behaviour. The real fix is earlier: the Orders API publishes `CheckoutRequested` once, through its outbox.
 
-**The backend: the Durable Task Scheduler.** Durable Functions keeps orchestration history in a storage service (backend). NexusCommerce uses the **Durable Task Scheduler**. It is Azure's managed backend for Durable Functions and the Durable Task SDKs. The Dedicated SKU (price level) became generally available in November 2025, and the Consumption SKU in spring 2026. It has a dashboard where support staff can look up `checkout-NX-40217` and see its history and custom status.
+**The backend: the Durable Task Scheduler.** Durable Functions keeps orchestration history in a storage service (backend). NexusCommerce uses the **Durable Task Scheduler**. It is Azure's managed backend for Durable Functions and the Durable Task SDKs.
+
+The Dedicated SKU (price level) became generally available in November 2025, and the Consumption SKU in spring 2026. It has a dashboard where support staff can look up `checkout-NX-40217` and see its history and custom status.
 
 ```json
 // host.json
@@ -1282,11 +1292,15 @@ A **compensation** is a new business action that cancels the effect of an earlie
 
 ### The core mechanics
 
-The **Compensating Transaction** pattern has its own page in Microsoft's Cloud Design Patterns catalogue. It is the "undo" half of a saga, treated as its own design problem. Its job applies when a flow that becomes consistent over time fails half-way. It must **reverse the effects of the steps already finished**, in business terms. Those steps have already committed, and other people may have seen them.
+The **Compensating Transaction** pattern has its own page in Microsoft's Cloud Design Patterns catalogue. It is the "undo" half of a saga, treated as its own design problem. Its job applies when a flow that becomes consistent over time fails half-way.
+
+It must **reverse the effects of the steps already finished**, in business terms. Those steps have already committed, and other people may have seen them.
 
 The key word is *effects*. A compensation does not put back the old data. It makes a new, visible business action that cancels the **meaning** of the old one.
 
-**An everyday comparison: a hotel cancellation rule.** You can cancel a room for free until 48 hours before. After that, you can still cancel, but you pay for one night. Drinks you already took from the room fridge cannot be "not drunk". You pay for them. It is one booking with three kinds of "undo". It depends on **what kind of step it was** and **how much time has passed**.
+**An everyday comparison: a hotel cancellation rule.** You can cancel a room for free until 48 hours before. After that, you can still cancel, but you pay for one night. Drinks you already took from the room fridge cannot be "not drunk".
+
+You pay for them. It is one booking with three kinds of "undo". It depends on **what kind of step it was** and **how much time has passed**.
 
 NexusCommerce's steps fall into four kinds of undo:
 
@@ -1502,7 +1516,9 @@ Each saga step has a type, and the type tells you what happens on failure. This 
 
 ### The core mechanics
 
-This section is the tool set that turns "a saga" into "a saga you can defend in a design review". It has two halves: **putting each step in a type**, and **winning back isolation**. Both come from Chris Richardson's *Microservices Patterns*. That book takes the protections from earlier database research by Lars Frank and Torben Zahle.
+This section is the tool set that turns "a saga" into "a saga you can defend in a design review". It has two halves: **putting each step in a type**, and **winning back isolation**. Both come from Chris Richardson's *Microservices Patterns*.
+
+That book takes the protections from earlier database research by Lars Frank and Torben Zahle.
 
 **Half one: three kinds of step.**
 
@@ -1785,7 +1801,9 @@ ELSE IF @Existing IS NULL
 COMMIT;
 ```
 
-`HoldKey` also has a unique index as a second guard. In the participant handler earlier in this chapter, the aggregate method `TryPlaceHold` contained the rule. Later, Credit was handling hundreds of sagas at once. The team then moved the write into these two statements. So no saga ever reads, changes and writes back a shared balance.
+`HoldKey` also has a unique index as a second guard. In the participant handler earlier in this chapter, the aggregate method `TryPlaceHold` contained the rule. Later, Credit was handling hundreds of sagas at once.
+
+The team then moved the write into these two statements. So no saga ever reads, changes and writes back a shared balance.
 
 > 🔗 **Deep dive:** [System Design · Ch 7 · CAP, PACELC and consistency models — Drop stock: a strongly consistent conditional decrement in Azure SQL](#sd-consistency/h-drop-stock-a-strongly-consistent-conditional-decrement-in-azure-sql) covers the "check and change in one conditional statement" method. [System Design · Ch 7 · CAP, PACELC and consistency models — Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates) covers optimistic concurrency.
 

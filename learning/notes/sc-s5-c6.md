@@ -143,7 +143,9 @@ Vimala reads the plan aloud, so it is on record.
 | Team | 540 | |
 | Cost | ₹37 crore a month (about $4.4M) (illustrative) | |
 
-As always, the money is the hard part. During the test there are 9,000 journals a second, plus 4,000 interest journals a second from the end-of-day job. Every one must survive the death of the region where it started. Tonight's business goal is easy to say and hard to do: show a regulator, live, that Kosh can lose its main region at midnight on salary day and lose no money. Then close the books (finish the day's accounts).
+As always, the money is the hard part. During the test there are 9,000 journals a second, plus 4,000 interest journals a second from the end-of-day job. Every one must survive the death of the region where it started.
+
+Tonight's business goal is easy to say and hard to do: show a regulator, live, that Kosh can lose its main region at midnight on salary day and lose no money. Then close the books (finish the day's accounts).
 
 ## 2 · The architecture before it breaks
 
@@ -225,11 +227,19 @@ Three ordinary decisions. Each one made sense on its own.
 
 It was cut off, not dead. That is the most dangerous state for a writer.
 
-**2. A lease was treated like a lock.** The scheduler's lease had a time limit, and the code checked it before starting. Nothing checked it again. Kleppmann's 2016 article describes exactly this failure. A lock holder pauses (for example in GC) until after its lease ends. Then it writes as if it still had the lease. The screen at the end of Chapter 5 had even shown the numbers: a 30-second lease and a 34-second GC pause.
+**2. A lease was treated like a lock.** The scheduler's lease had a time limit, and the code checked it before starting. Nothing checked it again.
 
-**3. A random ID in a batch job.** The FD module came from a partner bank's system, where it ran on one mainframe (large computer) that could not run it twice. Its tests ran each business date once. A new `uuid4()` (random ID) on each run did no harm there. Here, any second run creates new money.
+Kleppmann's 2016 article describes exactly this failure. A lock holder pauses (for example in GC) until after its lease ends. Then it writes as if it still had the lease.
 
-Knight Capital's 2012 loss came from "a defective, unused function" left in its order router, plus a wrong deployment. It sent orders for 45 minutes ([SEC](https://www.sec.gov/newsroom/press-releases/2013-222)). RBS's 2012 outage started with an upgrade to the night batch job that updates accounts ([FCA](https://www.fca.org.uk/news/press-releases/fca-fines-rbs-natwest-and-ulster-bank-ltd-42m-for-it-failures)). Sleeping code and batch code are real production code. Nobody at Kosh was careless; the system allowed it.
+The screen at the end of Chapter 5 had even shown the numbers: a 30-second lease and a 34-second GC pause.
+
+**3. A random ID in a batch job.** The FD module came from a partner bank's system, where it ran on one mainframe (large computer) that could not run it twice. Its tests ran each business date once.
+
+A new `uuid4()` (random ID) on each run did no harm there. Here, any second run creates new money.
+
+Knight Capital's 2012 loss came from "a defective, unused function" left in its order router, plus a wrong deployment. It sent orders for 45 minutes ([SEC](https://www.sec.gov/newsroom/press-releases/2013-222)). RBS's 2012 outage started with an upgrade to the night batch job that updates accounts ([FCA](https://www.fca.org.uk/news/press-releases/fca-fines-rbs-natwest-and-ulster-bank-ltd-42m-for-it-failures)).
+
+Sleeping code and batch code are real production code. Nobody at Kosh was careless; the system allowed it.
 
 ### Live incident timeline
 
@@ -399,7 +409,9 @@ Three places in the code, all using random IDs. The interest one ran tonight. Th
 
 ### The root cause
 
-An end-of-day scheduler that was **not on the test's list** lost its lease store in wave 2. It passed its only leader check, froze for 22.4 seconds in garbage collection, and woke up after a correct replacement had started. Nothing further down checked whether a writer was still current. Fixed journal IDs absorbed 99.6% of the second run. The FD module's random IDs did not.
+An end-of-day scheduler that was **not on the test's list** lost its lease store in wave 2. It passed its only leader check, froze for 22.4 seconds in garbage collection, and woke up after a correct replacement had started.
+
+Nothing further down checked whether a writer was still current. Fixed journal IDs absorbed 99.6% of the second run. The FD module's random IDs did not.
 
 Here is the race (who got there first), as the post-mortem drew it:
 
@@ -450,7 +462,9 @@ Phase A deals with the harm. Phase B adds a fence and a fixed ID everywhere.
 
 The design goals fit on one line of the glass wall: **every writer carries a fence, and every action carries a deterministic ID.**
 
-**1. Leases from a consensus store, with a monotonic token** (a number that only goes up). The two single-server lease stores are replaced by one store that decides by majority vote across the three Indian regions, like etcd's quorum model. Every new lease comes with a **fencing token**: a number that goes up each time and never repeats. The scheduler puts `(job_name, token)` on every batch journal.
+**1. Leases from a consensus store, with a monotonic token** (a number that only goes up). The two single-server lease stores are replaced by one store that decides by majority vote across the three Indian regions, like etcd's quorum model.
+
+Every new lease comes with a **fencing token**: a number that goes up each time and never repeats. The scheduler puts `(job_name, token)` on every batch journal.
 
 **2. The ledger checks the fence, in the same transaction as the money.**
 
@@ -495,11 +509,17 @@ if j.Writer.Kind == Batch {
 
 For client actions, Chapter 1's rule stays: the client creates the key before the first try and keeps it.
 
-**4. Strangle the FD module.** "Strangle" means replace it piece by piece. Ketan wanted to delete it. Vimala suggests the strangler pattern instead. Put the FD module behind the ledger API, with an anti-corruption layer (a translator between old and new) that builds the IDs. Then move its functions out one by one ([strangler and anti-corruption layer](#dp-strangler-acl)). Interest moves in week 1, maturity in week 3, penalty in week 5.
+**4. Strangle the FD module.** "Strangle" means replace it piece by piece. Ketan wanted to delete it.
+
+Vimala suggests the strangler pattern instead. Put the FD module behind the ledger API, with an anti-corruption layer (a translator between old and new) that builds the IDs. Then move its functions out one by one ([strangler and anti-corruption layer](#dp-strangler-acl)).
+
+Interest moves in week 1, maturity in week 3, penalty in week 5.
 
 **5. A chaos list that is generated, not remembered.** The blast radius list is now built from the service catalogue **plus** 30 days of network flow logs (records of which machine talked to which). Anything that talked to `ledger-svc`, `auth-svc` or `payments-svc` is included, listed or not. The first run finds the scheduler VM and two more forgotten machines.
 
-**6. Alert on ratios, not just errors.** These now page someone, for each type of client, next to the usual burn-rate alerts (how fast you use up your allowed errors): the `exists` ratio, the hold expiry ratio, the stand-in replay delay and fence refusals. A success code at fifty times its normal level is a warning sign.
+**6. Alert on ratios, not just errors.** These now page someone, for each type of client, next to the usual burn-rate alerts (how fast you use up your allowed errors): the `exists` ratio, the hold expiry ratio, the stand-in replay delay and fence refusals.
+
+A success code at fifty times its normal level is a warning sign.
 
 ### The architecture after the fix
 
@@ -652,19 +672,29 @@ The cost is real: you fail in public, on record. *When the alternative wins:* do
 
 *Asked by Ketan.*
 
-**Reasoning and trade-offs:** The FD module holds years of a partner bank's product rules: how days are counted, penalties for taking money out early, special rates for senior citizens. A rewrite must discover all of them again, while a regulator watches, while 9,200-plus deposits keep earning interest every day. The strangler pattern moves one function at a time behind the ledger API, with fixed IDs and a comparison with the old output. So each step is small and can be undone. *When the alternative wins:* a rewrite is better when the module is small, fully understood and well tested, or when its rules are about to change anyway.
+**Reasoning and trade-offs:** The FD module holds years of a partner bank's product rules: how days are counted, penalties for taking money out early, special rates for senior citizens. A rewrite must discover all of them again, while a regulator watches, while 9,200-plus deposits keep earning interest every day.
+
+The strangler pattern moves one function at a time behind the ledger API, with fixed IDs and a comparison with the old output. So each step is small and can be undone. *When the alternative wins:* a rewrite is better when the module is small, fully understood and well tested, or when its rules are about to change anyway.
 
 ### Q3. Why wasn't `exists` an alert before tonight?
 
 *Asked by Mallika.*
 
-**Reasoning and trade-offs:** At the API, `exists` means success. A client that retries gets the first answer, which is the whole point of idempotency. Paging on it would have paged on every healthy retry. But a success code at fifty times its normal level is a warning sign: something is sending the same work twice. The fix is to alert on **ratios for each type of client** against a normal level, not only on error codes. *When the alternative wins:* alerting only on errors is fine for clients with no retries and no batch work. That describes almost nothing in a bank.
+**Reasoning and trade-offs:** At the API, `exists` means success. A client that retries gets the first answer, which is the whole point of idempotency. Paging on it would have paged on every healthy retry.
+
+But a success code at fifty times its normal level is a warning sign: something is sending the same work twice. The fix is to alert on **ratios for each type of client** against a normal level, not only on error codes.
+
+*When the alternative wins:* alerting only on errors is fine for clients with no retries and no batch work. That describes almost nothing in a bank.
 
 ### Q4. Would event sourcing have saved us?
 
 *Asked by Subhash, who has wanted to ask since Chapter 1.* (Event sourcing means storing every change as an event, and building the current state from them.)
 
-**Reasoning and trade-offs:** No. It is the same problem with different names. In an event-sourced ledger, the paused scheduler would have added "interest accrued" events instead of journals. A random event ID would have doubled interest in the same way. The writer still needs a fence, and the event still needs a fixed ID. Event sourcing changes how you store and replay history ([event-sourced versus relational ledgers](#fin-ledger/h-event-sourced-vs-relational-acid-ledgers)). It does not change who is allowed to write. *When the alternative wins:* event sourcing is better when the history of a process is itself the product, not when the question is whether an old writer can add data.
+**Reasoning and trade-offs:** No. It is the same problem with different names. In an event-sourced ledger, the paused scheduler would have added "interest accrued" events instead of journals.
+
+A random event ID would have doubled interest in the same way. The writer still needs a fence, and the event still needs a fixed ID. Event sourcing changes how you store and replay history ([event-sourced versus relational ledgers](#fin-ledger/h-event-sourced-vs-relational-acid-ledgers)).
+
+It does not change who is allowed to write. *When the alternative wins:* event sourcing is better when the history of a process is itself the product, not when the question is whether an old writer can add data.
 
 ## 7 · The cliffhanger
 
@@ -672,11 +702,17 @@ The season closes at a resort, with the final review.
 
 **Days 3 and 4. A resort in Lonavala, green from the rains, with mist on the hills. The blameless post-mortem meeting, away from the office.**
 
-The post-mortem takes the first morning. Nobody is blamed. The engineer who built the scheduler in Year 2 presents the timeline himself, and the room thanks him for the GC log. Mallika removes the last name from her wall of strange alerts. `EOD_ROLLOVER_JITTER` turns out to be the scheduler's lease renewals running at uneven times for three years. The wall is empty. Someone frames it.
+The post-mortem takes the first morning. Nobody is blamed. The engineer who built the scheduler in Year 2 presents the timeline himself, and the room thanks him for the GC log.
 
-On the second afternoon, Subhash presents the full design. Five years ago he asked "but why?" about two UPDATEs. Today he answers the questions: why 2+2+1, why `joint_pool`, why the fence is in the ledger. Ketan asks whether the FD repeats could have been fraud. Subhash says, "Every anomaly is fraud until proven boring. This one was boring." (An anomaly is something unusual.) Ketan laughs louder than anyone.
+Mallika removes the last name from her wall of strange alerts. `EOD_ROLLOVER_JITTER` turns out to be the scheduler's lease renewals running at uneven times for three years. The wall is empty. Someone frames it.
 
-Jaya puts one query on the screen. For any account, it asks: *whose money is it and where is it right now?* It shows the saved balance, holds, sagas still running and the last recon match. It answers in 1.8 seconds. Padma reads it twice. Then she puts down the *tijori* paperweight, which she has held all afternoon.
+On the second afternoon, Subhash presents the full design. Five years ago he asked "but why?" about two UPDATEs. Today he answers the questions: why 2+2+1, why `joint_pool`, why the fence is in the ledger.
+
+Ketan asks whether the FD repeats could have been fraud. Subhash says, "Every anomaly is fraud until proven boring. This one was boring." (An anomaly is something unusual.) Ketan laughs louder than anyone.
+
+Jaya puts one query on the screen. For any account, it asks: *whose money is it and where is it right now?* It shows the saved balance, holds, sagas still running and the last recon match.
+
+It answers in 1.8 seconds. Padma reads it twice. Then she puts down the *tijori* paperweight, which she has held all afternoon.
 
 Then she asks Subhash for a copy of the Why Book. All 300 pages.
 
@@ -832,7 +868,9 @@ Accounts: 2.3M × 0.4% = 9,200. Money: 9,200 × ₹191 = ₹17,57,200, about ₹
 
 At 2%: 2.3M × 0.02 = 46,000 accounts × ₹191 = ₹87,86,000, about ₹87.9 lakh. That is five times worse, from the same bug.
 
-The fixed IDs protected 2.3M − 9,200 = 2,290,800 entries that came back `exists`. If those had been random too, the whole run would have doubled: 2.3M interest entries. The size of that mistake depends on the average amount. For savings accounts it is much smaller than ₹191, but across many more accounts. The point: fixed IDs turned a disaster into a ratio alert, and the fence turns even that into one refused write.
+The fixed IDs protected 2.3M − 9,200 = 2,290,800 entries that came back `exists`. If those had been random too, the whole run would have doubled: 2.3M interest entries. The size of that mistake depends on the average amount.
+
+For savings accounts it is much smaller than ₹191, but across many more accounts. The point: fixed IDs turned a disaster into a ratio alert, and the fence turns even that into one refused write.
 
 </details>
 
@@ -840,7 +878,9 @@ The fixed IDs protected 2.3M − 9,200 = 2,290,800 entries that came back `exist
 
 <details><summary>Answer</summary>
 
-The check happens at T − 2 s, where T is the end time. The pause lasts 22 s, so the scheduler wakes at T + 20 s. From its own view no time has passed. It checked a moment ago and saw 2 seconds left, so it thinks it still has the lease and starts writing.
+The check happens at T − 2 s, where T is the end time. The pause lasts 22 s, so the scheduler wakes at T + 20 s. From its own view no time has passed.
+
+It checked a moment ago and saw 2 seconds left, so it thinks it still has the lease and starts writing.
 
 The overlap, counted from the real end, is about 20 seconds. In fact the scheduler will keep going until its next check, which may never come. At 4,000 journals a second, 20 seconds is 80,000 old writes.
 
@@ -859,7 +899,9 @@ Little's law: number in progress (L) = arrivals per second (λ) × time each tak
 - Difference: 345 more at the same arrival rate, only because each waits longer for the distant confirmation.
 - Memory: 570 × 6 KB = 3,420 KB, about 3.4 MB. 915 × 6 KB = 5,490 KB, about 5.5 MB.
 
-So about 2 MB more across the cluster, which is tiny. The real cost when a region is down is not memory but spare time: the card approval budget goes from 71 ms to 102 ms at p99. Little's law is still worth doing, because the same maths tells you how many connections, queue places and retries a slower save will use up.
+So about 2 MB more across the cluster, which is tiny. The real cost when a region is down is not memory but spare time: the card approval budget goes from 71 ms to 102 ms at p99.
+
+Little's law is still worth doing, because the same maths tells you how many connections, queue places and retries a slower save will use up.
 
 </details>
 
@@ -869,7 +911,9 @@ So about 2 MB more across the cluster, which is tiny. The real cost when a regio
 
 <details><summary>Answer</summary>
 
-A number that goes up every time a lease or lock is given, and never repeats. The writer puts it on every write. The **thing being written to** (here `ledger-svc`, through `job_fence`) refuses any write with a lower token than the highest it has seen. The lock service alone cannot do this, because it never sees the writes.
+A number that goes up every time a lease or lock is given, and never repeats. The writer puts it on every write. The **thing being written to** (here `ledger-svc`, through `job_fence`) refuses any write with a lower token than the highest it has seen.
+
+The lock service alone cannot do this, because it never sees the writes.
 
 </details>
 
@@ -877,7 +921,9 @@ A number that goes up every time a lease or lock is given, and never repeats. Th
 
 <details><summary>Answer</summary>
 
-Card approval success at or above 99%; zero lost saves, checked with a log of replies to clients; and unmatched value in `recon-svc` below ₹1 lakh within 15 minutes. The abort condition was card approval success below 97% for 60 seconds. Tonight's bug did not directly break any of them, which is why the ratio alert mattered.
+Card approval success at or above 99%; zero lost saves, checked with a log of replies to clients; and unmatched value in `recon-svc` below ₹1 lakh within 15 minutes. The abort condition was card approval success below 97% for 60 seconds.
+
+Tonight's bug did not directly break any of them, which is why the ratio alert mattered.
 
 </details>
 
@@ -901,7 +947,9 @@ Old runs are blocked. But one correct scheduler may retry its own FD batch, for 
 
 <details><summary>Answer</summary>
 
-A lease from a consensus store with a fencing token, checked by the ledger. A Redis lock's time limit cannot stop a paused holder. Kleppmann argues that Redlock is safe only if you assume limits on delays and pauses (a synchronous system model). Payroll moves money, so a repeat is expensive. Redis with a time limit is fine for jobs where repeats do no harm, such as rebuilding a cache.
+A lease from a consensus store with a fencing token, checked by the ledger. A Redis lock's time limit cannot stop a paused holder. Kleppmann argues that Redlock is safe only if you assume limits on delays and pauses (a synchronous system model).
+
+Payroll moves money, so a repeat is expensive. Redis with a time limit is fine for jobs where repeats do no harm, such as rebuilding a cache.
 
 </details>
 
@@ -909,7 +957,9 @@ A lease from a consensus store with a fencing token, checked by the ledger. A Re
 
 <details><summary>Answer</summary>
 
-No. Run private practices first, in staging and then in production with a small blast radius. Test the stop conditions, the list of affected systems and the way back. Invite observers once the basic hypothesis holds reliably. Kosh ran eleven private game days before the watched one, and still found something. That is the honest goal.
+No. Run private practices first, in staging and then in production with a small blast radius. Test the stop conditions, the list of affected systems and the way back.
+
+Invite observers once the basic hypothesis holds reliably. Kosh ran eleven private game days before the watched one, and still found something. That is the honest goal.
 
 </details>
 
@@ -917,7 +967,9 @@ No. Run private practices first, in staging and then in production with a small 
 
 <details><summary>Answer</summary>
 
-At 4,000 a second: 2.3M ÷ 4,000 = 575 s, about 9.6 minutes. At 2,500 a second: 2.3M ÷ 2,500 = 920 s, about 15.3 minutes. A lower limit protects live traffic. But it makes the time longer in which a second, old run can overlap the first. That is one more reason to trust fences, not timing.
+At 4,000 a second: 2.3M ÷ 4,000 = 575 s, about 9.6 minutes. At 2,500 a second: 2.3M ÷ 2,500 = 920 s, about 15.3 minutes. A lower limit protects live traffic.
+
+But it makes the time longer in which a second, old run can overlap the first. That is one more reason to trust fences, not timing.
 
 </details>
 

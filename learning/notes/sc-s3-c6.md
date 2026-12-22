@@ -26,7 +26,9 @@ Here's the whole chapter in brief. A **migration** is a move of data or work to 
 
 Sangam has grown from 4,200 users and 40 requests a second to 240 million users and 4.2 million requests a second.
 
-The team has moved its social graph (who follows whom) to a new store. The last step is to switch off 32 old Postgres clusters. First they run a chaos game day (they break something on purpose to see what happens). They block all network access to the old servers and check that users notice nothing. But something does change.
+The team has moved its social graph (who follows whom) to a new store. The last step is to switch off 32 old Postgres clusters. First they run a chaos game day (they break something on purpose to see what happens).
+
+They block all network access to the old servers and check that users notice nothing. But something does change.
 
 - A job from Chapter 3, `onboarding-importer`, still writes follow links (edges) straight into the old servers.
 - It uses its own database login. It never goes through `graph-svc` (the service that owns the graph).
@@ -543,7 +545,9 @@ stateDiagram-v2
   Decommissioned --> [*]
 ```
 
-**3. Sync that checks where a write came from.** Every write from `graph-svc` carries an origin tag in the change stream. The reverse stream copies only rows with that tag. After cutover, the forward stream is deleted, not just paused. A sync that accepts any write is a side door, even if it was meant well.
+**3. Sync that checks where a write came from.** Every write from `graph-svc` carries an origin tag in the change stream. The reverse stream copies only rows with that tag.
+
+After cutover, the forward stream is deleted, not just paused. A sync that accepts any write is a side door, even if it was meant well.
 
 **4. The importer, rebuilt as a client.** `onboarding-importer` now calls `graph-svc` through the `graph-bulk` lane from Chapter 4. Each job is limited to 2,000 edges a second. Every edge gets a block check, an event and correct counts.
 
@@ -994,7 +998,9 @@ And that does not count the real benefit: finding 41,000 block-crossing edges, a
 - Timeline writes today: 39,800 × 140 = **5,572,000 ZADD/s**, about 5.57M, spread across three regions and hundreds of Redis shards.
 - Sitara posts add 200 `ZADD`s to `celeb:` lists, one each.
 
-If Sitara posts were pushed: 200 × 20,000,000 = **4,000,000,000 ZADD/s** extra. That is about 720 times all of today's fan-out. Even with a generous 100,000 writes a second per shard, you would need 40,000 shards, for only a moment of work. At this scale, hybrid fan-out is not a tuning choice. It is the only design that fits.
+If Sitara posts were pushed: 200 × 20,000,000 = **4,000,000,000 ZADD/s** extra. That is about 720 times all of today's fan-out. Even with a generous 100,000 writes a second per shard, you would need 40,000 shards, for only a moment of work.
+
+At this scale, hybrid fan-out is not a tuning choice. It is the only design that fits.
 
 </details>
 
@@ -1025,7 +1031,9 @@ Because Chapter 4 moved the protection away from the data and onto every enforce
 
 <details><summary>Answer</summary>
 
-The importer fails on shutdown day. New users who import contacts get empty feeds, and nobody on call owns the job. There is no quick way back, because the clusters are gone; restoring them means backups and hours of work. The 41,000 block-crossing edges also stay in the new store, not found, because nobody would have looked.
+The importer fails on shutdown day. New users who import contacts get empty feeds, and nobody on call owns the job. There is no quick way back, because the clusters are gone; restoring them means backups and hours of work.
+
+The 41,000 block-crossing edges also stay in the new store, not found, because nobody would have looked.
 
 </details>
 
@@ -1049,7 +1057,9 @@ One owner service. Code review only sees the code it is shown. The importer was 
 
 <details><summary>Answer</summary>
 
-One-way, with origin checks. To go back, the old store only needs to keep up with the new one. So you only need new-to-old copying, and only for writes made by the owner service. A two-way sync accepts writes from anywhere on the old side and copies them into the live system. That is exactly how 8.04M unchecked edges arrived.
+One-way, with origin checks. To go back, the old store only needs to keep up with the new one. So you only need new-to-old copying, and only for writes made by the owner service.
+
+A two-way sync accepts writes from anywhere on the old side and copies them into the live system. That is exactly how 8.04M unchecked edges arrived.
 
 </details>
 

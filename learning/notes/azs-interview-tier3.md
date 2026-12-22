@@ -19,9 +19,13 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Tier 1 checked that you know what each Azure service is for. Tier 2 checked that you can choose between two services and explain what you gain and lose. Tier 3 checks something bigger. **Can you join eight services into one system that survives its worst day?** Can you also say what it costs, what it cannot do and how you would move to it without an outage?
+Tier 1 checked that you know what each Azure service is for. Tier 2 checked that you can choose between two services and explain what you gain and lose. Tier 3 checks something bigger.
 
-These 18 questions (Q39 to Q56) are the ones asked in a final interview round. The roles are principal Azure architect, cloud solutions lead or staff platform engineer. Each question is a real situation. No single answer is right, but some answers are clearly better. The difference is rarely how well you know the products. It is **judgement**: which service you did not choose, which limit you checked first, which retirement date you planned for, and how you would know that the design was failing.
+**Can you join eight services into one system that survives its worst day?** Can you also say what it costs, what it cannot do and how you would move to it without an outage?
+
+These 18 questions (Q39 to Q56) are the ones asked in a final interview round. The roles are principal Azure architect, cloud solutions lead or staff platform engineer. Each question is a real situation.
+
+No single answer is right, but some answers are clearly better. The difference is rarely how well you know the products. It is **judgement**: which service you did not choose, which limit you checked first, which retirement date you planned for, and how you would know that the design was failing.
 
 Every answer uses **HorizonCloud**, the UK and EU company from this track. It runs three products: **Horizon Shop** (online shop), **Horizon Learn** (video learning) and **Horizon Insights** (data analysis plus an AI assistant). Production runs in UK South (`-prod-uks`) and West Europe (`-prod-weu`). Every £ figure is illustrative (an example only).
 
@@ -141,13 +145,21 @@ Cache catalogue pages for 60 seconds. Set query string handling so that tracking
 
 If the shop ran on AKS, the same ideas apply. Use node auto-provisioning (machines added automatically), node pools scaled in advance, and Gateway API through the app routing add-on (ingress-nginx no longer gets fixes). The detailed comparison is in [AKS vs Container Apps](#k8s-aks-vs-aca/h-the-decision-playbook).
 
-**Data.** Carts are written all the time, read by key and then thrown away. That is **Cosmos DB**, partitioned on `/cartId`, with autoscale throughput and Session consistency. Orders and stock need transactions across rows. That is **Azure SQL Hyperscale**. Raise the primary's vCores the day before. Add a **named replica** (up to 30 per primary) for reading the catalogue and order history, so reports never compete with checkout.
+**Data.** Carts are written all the time, read by key and then thrown away. That is **Cosmos DB**, partitioned on `/cartId`, with autoscale throughput and Session consistency. Orders and stock need transactions across rows.
 
-The hot spot is **stock for the doorbuster product** (the big deal item). One row updated 2,000 times a second becomes a queue of waiting locks. Two fixes work together. First, keep stock in **buckets**: ten rows for each busy product (SKU), each with a tenth of the units, picked at random. Second, reserve the stock in the checkout worker, not in the web request.
+That is **Azure SQL Hyperscale**. Raise the primary's vCores the day before. Add a **named replica** (up to 30 per primary) for reading the catalogue and order history, so reports never compete with checkout.
 
-**Redis.** Use **Azure Managed Redis** (Balanced or Memory Optimized), not Azure Cache for Redis, which is retiring (see Q49). Use cache-aside for product and price, with a short TTL (life time) and jitter (a small random change), so keys do not all expire together. At 05:30, load the top 5,000 products into the cache in advance (pre-warm).
+The hot spot is **stock for the doorbuster product** (the big deal item). One row updated 2,000 times a second becomes a queue of waiting locks. Two fixes work together.
 
-**Service Bus.** Use Premium, so you get your own messaging units and steady delay. Checkout writes the order and an outbox row (a "to send" record) in one SQL transaction. A relay publishes to the `orders` queue. Workers process at a speed the payment provider accepts. Duplicate detection is on, and consumers are idempotent (safe to run twice). Q43 explains this in more detail.
+First, keep stock in **buckets**: ten rows for each busy product (SKU), each with a tenth of the units, picked at random. Second, reserve the stock in the checkout worker, not in the web request.
+
+**Redis.** Use **Azure Managed Redis** (Balanced or Memory Optimized), not Azure Cache for Redis, which is retiring (see Q49). Use cache-aside for product and price, with a short TTL (life time) and jitter (a small random change), so keys do not all expire together.
+
+At 05:30, load the top 5,000 products into the cache in advance (pre-warm).
+
+**Service Bus.** Use Premium, so you get your own messaging units and steady delay. Checkout writes the order and an outbox row (a "to send" record) in one SQL transaction. A relay publishes to the `orders` queue.
+
+Workers process at a speed the payment provider accepts. Duplicate detection is on, and consumers are idempotent (safe to run twice). Q43 explains this in more detail.
 
 ```mermaid
 sequenceDiagram
@@ -229,7 +241,9 @@ gantt
 
 **Interviewer follow-up:** *Why not move orders to Cosmos DB too, so you have only one database?*
 
-**Answer:** Orders and stock need transactions across many rows, and relational reports. Hyperscale gives both, with read scale-out. Cosmos DB can do transactional batches, but only inside one logical partition, and the order-plus-stock update crosses partitions. Also, moving the orders store ten weeks before the event would be the riskiest change in the plan. Two databases, each suited to how it is used, is the simpler design here, not the more complex one.
+**Answer:** Orders and stock need transactions across many rows, and relational reports. Hyperscale gives both, with read scale-out. Cosmos DB can do transactional batches, but only inside one logical partition, and the order-plus-stock update crosses partitions.
+
+Also, moving the orders store ten weeks before the event would be the riskiest change in the plan. Two databases, each suited to how it is used, is the simpler design here, not the more complex one.
 
 **Interviewer follow-up:** *At 10:02 on the day, Front Door shows more and more 5xx errors from the origin. What do you look at first?*
 
@@ -291,7 +305,9 @@ flowchart TB
   RES --> ZONES
 ```
 
-**Private endpoints and public access.** First create the endpoint and prove that name lookup and connection work. Only then set `publicNetworkAccess` to `Disabled`. If you do it the other way round, you break every client that got the public address. The private endpoint gets a NIC (network card) in the spoke subnet. Set the subnet's `privateEndpointNetworkPolicies` to `Enabled` if you want NSGs and UDRs to apply to that traffic (the default is `Disabled`).
+**Private endpoints and public access.** First create the endpoint and prove that name lookup and connection work. Only then set `publicNetworkAccess` to `Disabled`. If you do it the other way round, you break every client that got the public address.
+
+The private endpoint gets a NIC (network card) in the spoke subnet. Set the subnet's `privateEndpointNetworkPolicies` to `Enabled` if you want NSGs and UDRs to apply to that traffic (the default is `Disabled`).
 
 **DNS.** Clients keep using the public name, `sql-horizon-shop-prod-uks.database.windows.net`. Azure's public DNS returns a CNAME (alias) to `...privatelink.database.windows.net`. The private zone answers that name with the private IP, but only for VNets linked to the zone. So:
 
@@ -346,7 +362,9 @@ az graph query -q "resources
 
 **Interviewer follow-up:** *A developer says, "Storage worked yesterday from my laptop. Now it says 403." What happened, and is it a problem?*
 
-**Answer:** Public network access was turned off, so the design is working. The fix is not to open it again. Developers reach data through the VPN or Bastion into the network, or use a development subscription with looser rules. If they need to see blobs in the portal, use the portal's private access route or a jump host (a safe VM inside the network), not a firewall exception.
+**Answer:** Public network access was turned off, so the design is working. The fix is not to open it again. Developers reach data through the VPN or Bastion into the network, or use a development subscription with looser rules.
+
+If they need to see blobs in the portal, use the portal's private access route or a jump host (a safe VM inside the network), not a firewall exception.
 
 **Interviewer follow-up:** *How do you prove to the auditor that nothing is public?*
 
@@ -410,7 +428,9 @@ flowchart TB
   S1 -.->|"async geo-replication"| S2
 ```
 
-**Web tier.** Deploy both stamps from the same Bicep with a region setting, so they cannot become different. Front Door routes by delay, with health checks on a `/healthz/deep` address that checks the stamp's own dependencies. The check must be honest but not too sensitive. If it fails every time the shared Cosmos account has a small problem, Front Door will stop sending traffic to both regions at once.
+**Web tier.** Deploy both stamps from the same Bicep with a region setting, so they cannot become different. Front Door routes by delay, with health checks on a `/healthz/deep` address that checks the stamp's own dependencies.
+
+The check must be honest but not too sensitive. If it fails every time the shared Cosmos account has a small problem, Front Door will stop sending traffic to both regions at once.
 
 **Writes to the one-writer store.** The West Europe stamp writes orders across regions to the UK South primary. This adds delay to checkout only (reads stay local, from the geo-secondary copy or a named replica). The failover group gives a fixed listener name, so the connection string does not change after failover.
 
@@ -461,11 +481,17 @@ az cosmosdb update -g rg-horizon-shop-prod-uks -n cosmos-horizon-shop \
 
 **Interviewer follow-up:** *Why not use Cosmos DB for orders, with writes in several regions and your own conflict resolver (code that settles clashes)?*
 
-**Answer:** You can, and some shops do. But a custom resolver for stock means writing a merge step that decides afterwards who gets the last unit. Then you tell a customer that their confirmed order is cancelled. With one writer, the clash never happens. You pay with extra delay for writing across regions, at checkout only. For HorizonCloud's volumes, that is the better choice.
+**Answer:** You can, and some shops do. But a custom resolver for stock means writing a merge step that decides afterwards who gets the last unit. Then you tell a customer that their confirmed order is cancelled.
+
+With one writer, the clash never happens. You pay with extra delay for writing across regions, at checkout only. For HorizonCloud's volumes, that is the better choice.
 
 **Interviewer follow-up:** *What is the composite availability (combined uptime) of this design?*
 
-**Answer:** I would work it out for each user journey, not for each service. Browsing needs Front Door plus either stamp, and the cache or database read path. The two stamps are in parallel: multiply the chances that each fails, and take that from one. Checkout also needs the one SQL primary, so its number is lower. That changes if queue-only mode counts as "available". It should count, because orders are still accepted. I would do the maths by hand with the published SLAs. I would not give a number without checking the current SLA documents.
+**Answer:** I would work it out for each user journey, not for each service. Browsing needs Front Door plus either stamp, and the cache or database read path. The two stamps are in parallel: multiply the chances that each fails, and take that from one.
+
+Checkout also needs the one SQL primary, so its number is lower. That changes if queue-only mode counts as "available". It should count, because orders are still accepted.
+
+I would do the maths by hand with the published SLAs. I would not give a number without checking the current SLA documents.
 
 > 🔗 **Deep dive:** stamps and geodes (copies that can each serve any user) are in [Geode, deployment stamps and active-active](#dp-geode-stamps/h-pattern-multi-region-active-active). The maths for composite SLA is in [Zones, BCDR and composite SLAs](#az-bcdr/h-composite-slas-the-maths-every-architect-must-do-by-hand).
 
@@ -521,7 +547,9 @@ flowchart LR
   ENTRA --> KV
 ```
 
-**Apps.** Create one **user-assigned** managed identity for each workload. Not one for each environment, and never shared between services. The platform team's Bicep creates it, so it stays when the app is deployed again. Give role assignments at the smallest level: the exact queue, container or database. In code, `DefaultAzureCredential` is fine in development. Production uses `ManagedIdentityCredential` with the client ID, so the code cannot fall through to a login you did not expect.
+**Apps.** Create one **user-assigned** managed identity for each workload. Not one for each environment, and never shared between services. The platform team's Bicep creates it, so it stays when the app is deployed again.
+
+Give role assignments at the smallest level: the exact queue, container or database. In code, `DefaultAzureCredential` is fine in development. Production uses `ManagedIdentityCredential` with the client ID, so the code cannot fall through to a login you did not expect.
 
 **Pipelines.** A federated credential on the deployment identity trusts tokens from GitHub for one code repository and one environment. While running, the pipeline swaps its GitHub (OIDC) token for an Entra token. There is no secret that could leak.
 
@@ -540,7 +568,9 @@ sequenceDiagram
   GH->>ARM: Deploy Bicep with the access token
 ```
 
-**Key Vault for what must remain.** New vaults use **Azure RBAC** by default from control-plane API 2026-02-01. Older control-plane API versions retire on 2027-02-27, so update the API versions in your IaC (infrastructure as code) templates now. Turn on soft delete and purge protection, and use a private endpoint. A Function listens for the `SecretNearExpiry` Event Grid event and rotates the payment provider key through the provider's API. Two keys are valid at the same time during the change.
+**Key Vault for what must remain.** New vaults use **Azure RBAC** by default from control-plane API 2026-02-01. Older control-plane API versions retire on 2027-02-27, so update the API versions in your IaC (infrastructure as code) templates now.
+
+Turn on soft delete and purge protection, and use a private endpoint. A Function listens for the `SecretNearExpiry` Event Grid event and rotates the payment provider key through the provider's API. Two keys are valid at the same time during the change.
 
 **Switch off the old way** (shape only — check property names):
 
@@ -581,11 +611,15 @@ resource st 'Microsoft.Storage/storageAccounts@2024-01-01' = {
 
 **Interviewer follow-up:** *What is the "secret zero" in your design (the first secret that protects all the others)?*
 
-**Answer:** HorizonCloud stores none. The Azure platform holds the credential of a managed identity, and the app gets it through the local identity address. GitHub's issuer creates a new token for each job. So trust now depends on settings: the subject of the federated credential and the role assignments. The control becomes "who can edit federated credentials and role assignments". That right belongs in PIM (temporary admin rights) and is audited.
+**Answer:** HorizonCloud stores none. The Azure platform holds the credential of a managed identity, and the app gets it through the local identity address. GitHub's issuer creates a new token for each job.
+
+So trust now depends on settings: the subject of the federated credential and the role assignments. The control becomes "who can edit federated credentials and role assignments". That right belongs in PIM (temporary admin rights) and is audited.
 
 **Interviewer follow-up:** *An old Windows service on a VM in a rented data centre (colocation) needs a database. How does it get an identity?*
 
-**Answer:** Connect the server to **Azure Arc** (which manages servers outside Azure). This gives it a managed identity. Use that identity for Entra login to Azure SQL. If Arc is not possible, use a certificate-based service principal. Keep the private key in the machine's certificate store, with a short life and automatic renewal. That is still a secret, so list it on the register with an owner and an end date.
+**Answer:** Connect the server to **Azure Arc** (which manages servers outside Azure). This gives it a managed identity. Use that identity for Entra login to Azure SQL.
+
+If Arc is not possible, use a certificate-based service principal. Keep the private key in the machine's certificate store, with a short life and automatic renewal. That is still a secret, so list it on the register with an owner and an end date.
 
 > 🔗 **Deep dive:** for identity endpoints, federated credentials and the "keep it secretless" policies, see [Managed identities and Key Vault](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else). The set of policies is in [Azure Policy: keep it secretless](#sec-managed-identity/h-8-azure-policy-keep-it-secretless).
 
@@ -606,7 +640,9 @@ resource st 'Microsoft.Storage/storageAccounts@2024-01-01' = {
 
 **Full answer:**
 
-Say the hard fact first: in peek-lock mode, Service Bus delivers at least once. A consumer can finish its work and then crash before it completes the message. The lock ends and the message comes back. Duplicate detection only helps when the same message is *sent* twice inside its time window. So the effect must be safe to repeat.
+Say the hard fact first: in peek-lock mode, Service Bus delivers at least once. A consumer can finish its work and then crash before it completes the message. The lock ends and the message comes back.
+
+Duplicate detection only helps when the same message is *sent* twice inside its time window. So the effect must be safe to repeat.
 
 ```mermaid
 sequenceDiagram
@@ -635,7 +671,9 @@ sequenceDiagram
   end
 ```
 
-**Producer side.** The outbox removes the dual-write problem (writing to two systems, where one can fail). The order and the plan to publish are saved together, or not at all. The relay can be a background service that reads the table, or change data capture. Build `MessageId` from the data (`order-{id}-placed`), never a random GUID. With a random ID, duplicate detection cannot match a resend.
+**Producer side.** The outbox removes the dual-write problem (writing to two systems, where one can fail). The order and the plan to publish are saved together, or not at all. The relay can be a background service that reads the table, or change data capture.
+
+Build `MessageId` from the data (`order-{id}-placed`), never a random GUID. With a random ID, duplicate detection cannot match a resend.
 
 **Broker settings** (shape only):
 
@@ -649,7 +687,9 @@ az servicebus queue create -g rg-horizon-shop-prod-uks \
   --lock-duration PT1M
 ```
 
-**Consumer side.** The inbox row and the business change are saved in one local transaction. So "processed" and "did the work" cannot disagree. The one call you cannot put in that transaction is the call to the payment provider. So it gets the order ID as an idempotency key. If you call twice, the provider returns the first result.
+**Consumer side.** The inbox row and the business change are saved in one local transaction. So "processed" and "did the work" cannot disagree. The one call you cannot put in that transaction is the call to the payment provider.
+
+So it gets the order ID as an idempotency key. If you call twice, the provider returns the first result.
 
 **Order of messages.** Sessions, keyed on the order ID, give first in, first out for each order, with one active consumer per session. So `OrderCancelled` cannot pass `OrderPlaced`. Without sessions, make the handlers check the state ("only cancel a CONFIRMED or PENDING order").
 
@@ -679,7 +719,11 @@ stateDiagram-v2
 
 **Interviewer follow-up:** *The payment provider does not support idempotency keys. What now?*
 
-**Answer:** Record your plan before the call. Write a `payment_attempt` row with a unique reference and status `SENT`. Then call, then update the row. If the message arrives again and there is a `SENT` row with no result, **ask** the provider about your reference before you try again. If you cannot ask the provider either, that is a supplier risk to tell Kaustubh about. In rare cases, the system can then charge customers twice.
+**Answer:** Record your plan before the call. Write a `payment_attempt` row with a unique reference and status `SENT`. Then call, then update the row.
+
+If the message arrives again and there is a `SENT` row with no result, **ask** the provider about your reference before you try again. If you cannot ask the provider either, that is a supplier risk to tell Kaustubh about.
+
+In rare cases, the system can then charge customers twice.
 
 **Interviewer follow-up:** *Where would you use Event Grid in this flow?*
 
@@ -719,11 +763,19 @@ flowchart LR
   API["Playback API"] --> L
 ```
 
-**Ingest.** The upload API checks that the teacher owns the course. Then it returns a user-delegation SAS (signed with a key that Entra issues, not the account key) for one blob path. It is valid for one hour and allows only writing. Large files are uploaded in blocks, so a broken connection can continue. Turn on **Defender for Storage malware scanning** for the raw container, because you accept files from the internet.
+**Ingest.** The upload API checks that the teacher owns the course. Then it returns a user-delegation SAS (signed with a key that Entra issues, not the account key) for one blob path. It is valid for one hour and allows only writing.
 
-**Transcode** (convert the video). A Container Apps **job** started by events scales with the queue length. Each run handles one video, and it scales to zero when there is no work. The default is encoding on the CPU with FFmpeg. For heavy GPU work, Container Apps **serverless GPUs** (A100 and T4, scale to zero, billed per second) are GA on Consumption GPU profiles. Test whether GPU encoding is better than CPU for your quality levels. Do not just assume it. **Azure Batch** is the second choice for very large sets of old videos.
+Large files are uploaded in blocks, so a broken connection can continue. Turn on **Defender for Storage malware scanning** for the raw container, because you accept files from the internet.
 
-HorizonCloud's own setup ended up as a **VM scale set** in UK South, mostly using Spot VMs (cheap spare capacity that Azure can take back) ([Chapter 1](#azs-compute)). Long encoding on cheap Spot VMs, saving progress after every segment, won on cost. Both designs can be defended if you can say why. If Horizon Learn needs studio-level **DRM** (Widevine, PlayReady, FairPlay), a partner licence service provides it. Do not promise a specific product, and check the current Marketplace.
+**Transcode** (convert the video). A Container Apps **job** started by events scales with the queue length. Each run handles one video, and it scales to zero when there is no work.
+
+The default is encoding on the CPU with FFmpeg. For heavy GPU work, Container Apps **serverless GPUs** (A100 and T4, scale to zero, billed per second) are GA on Consumption GPU profiles. Test whether GPU encoding is better than CPU for your quality levels.
+
+Do not just assume it. **Azure Batch** is the second choice for very large sets of old videos.
+
+HorizonCloud's own setup ended up as a **VM scale set** in UK South, mostly using Spot VMs (cheap spare capacity that Azure can take back) ([Chapter 1](#azs-compute)). Long encoding on cheap Spot VMs, saving progress after every segment, won on cost.
+
+Both designs can be defended if you can say why. If Horizon Learn needs studio-level **DRM** (Widevine, PlayReady, FairPlay), a partner licence service provides it. Do not promise a specific product, and check the current Marketplace.
 
 **Key settings** (shape only — check the current API version):
 
@@ -755,9 +807,13 @@ resource transcode 'Microsoft.App/jobs@2025-01-01' = {
 }
 ```
 
-**Storage tiers.** Blob tiers have minimum keep times: Cool 30 days, Cold 90 days, Archive 180 days. Archive is offline until you rehydrate the file. Renditions stay Hot, because every cache miss reads them. The high-quality mezzanine goes to Cool after 30 days and to Cold after 90. Delete raw uploads once a mezzanine exists, unless the teachers' contracts require the original.
+**Storage tiers.** Blob tiers have minimum keep times: Cool 30 days, Cold 90 days, Archive 180 days. Archive is offline until you rehydrate the file. Renditions stay Hot, because every cache miss reads them.
 
-**Delivery.** Front Door keeps segments in cache for days (they never change, and new versions get new paths). It keeps manifests (the list of segments) for seconds. Learners in London and Madrid use edges near them. Use **Front Door Standard or Premium**. Front Door (classic) retires on 2027-03-31 and CDN Standard from Microsoft (classic) on 2027-09-30, and neither accepts new profiles. The Private Link origin needs Premium.
+The high-quality mezzanine goes to Cool after 30 days and to Cold after 90. Delete raw uploads once a mezzanine exists, unless the teachers' contracts require the original.
+
+**Delivery.** Front Door keeps segments in cache for days (they never change, and new versions get new paths). It keeps manifests (the list of segments) for seconds. Learners in London and Madrid use edges near them.
+
+Use **Front Door Standard or Premium**. Front Door (classic) retires on 2027-03-31 and CDN Standard from Microsoft (classic) on 2027-09-30, and neither accepts new profiles. The Private Link origin needs Premium.
 
 ```mermaid
 sequenceDiagram
@@ -776,7 +832,9 @@ sequenceDiagram
   AFD-->>L: Segments stream at adaptive bitrate
 ```
 
-How you protect segment addresses at the edge depends on what Front Door supports today. Built-in token login was a feature of older CDN products, so check the current Front Door docs before you design around it. A common pattern is this: the Playback API makes a personal manifest for each user with segment paths that cannot be guessed. Premium courses also use DRM.
+How you protect segment addresses at the edge depends on what Front Door supports today. Built-in token login was a feature of older CDN products, so check the current Front Door docs before you design around it.
+
+A common pattern is this: the Playback API makes a personal manifest for each user with segment paths that cannot be guessed. Premium courses also use DRM.
 
 **What great candidates add:**
 - They treat **egress cost** (data sent out) as the main bill. They set a target cache hit ratio (above 95% for segments), with a dashboard that Jeevan watches.
@@ -790,11 +848,15 @@ How you protect segment addresses at the edge depends on what Front Door support
 
 **Interviewer follow-up:** *A teacher uploads a 6-hour, 40 GB recording. What breaks?*
 
-**Answer:** Probably the job timeout and the disk, not the upload. Raise `replicaTimeout` for long files. Or split the file into pieces, encode them at the same time and join the segments. Give the job enough temporary (ephemeral) storage, or stream from Blob. Set a maximum file size in the upload API, so the limit is a product decision and not a surprise.
+**Answer:** Probably the job timeout and the disk, not the upload. Raise `replicaTimeout` for long files. Or split the file into pieces, encode them at the same time and join the segments.
+
+Give the job enough temporary (ephemeral) storage, or stream from Blob. Set a maximum file size in the upload API, so the limit is a product decision and not a surprise.
 
 **Interviewer follow-up:** *Why put Service Bus between Event Grid and the job? Why not start the job from Event Grid directly?*
 
-**Answer:** Converting video takes minutes to hours, and the work must not be lost or run twice. A queue gives retries with a lock, a dead-letter queue for videos that always fail, and a waiting list that the job scales on. Event Grid is good at sending the event on. The queue is good at holding the work.
+**Answer:** Converting video takes minutes to hours, and the work must not be lost or run twice. A queue gives retries with a lock, a dead-letter queue for videos that always fail, and a waiting list that the job scales on.
+
+Event Grid is good at sending the event on. The queue is good at holding the work.
 
 > 🔗 **Deep dive:** for blob tiers, lifecycle rules and redundancy choices, see [Storage accounts and managed disks](#azs-storage). For Container Apps jobs, see [Choosing and configuring Azure compute](#azs-compute).
 
@@ -865,7 +927,9 @@ quadrantChart
 
 **Order matters.** Rightsize **before** you buy commitments. If not, you reserve waste for three years. Reservations are applied first. Then savings plans cover the rest of the eligible compute. Neither covers licence costs (Hybrid Benefit does that).
 
-**Logs, carefully.** Log Analytics has three plans: Analytics, Basic and Auxiliary (shown as "Auxiliary / Lake" in the portal). Basic gives 30 days of interactive retention (data you can search at once), and you pay for each query. Moving a table to Auxiliary **stops its alerts**, and you can change a table's plan only once a week. So check which alert rules read a table before you move it.
+**Logs, carefully.** Log Analytics has three plans: Analytics, Basic and Auxiliary (shown as "Auxiliary / Lake" in the portal). Basic gives 30 days of interactive retention (data you can search at once), and you pay for each query.
+
+Moving a table to Auxiliary **stops its alerts**, and you can change a table's plan only once a week. So check which alert rules read a table before you move it.
 
 ```kusto
 // Which tables cost the most to ingest in the last 30 days
@@ -898,7 +962,9 @@ Usage
 
 **Interviewer follow-up:** *Finance wants the 40% this quarter. You think 25% is safe this quarter and 40% by the next. What do you say?*
 
-**Answer:** I would show the plan with dates, owners and the SLO safety rule. I would explain that the last 15% depends on rightsizing data that takes weeks to collect. If we rush, we either reserve the wrong sizes or cut capacity without data. Both cost more later. I would offer to buy the commitments early (they are safe once sizes are known), to raise this quarter's number.
+**Answer:** I would show the plan with dates, owners and the SLO safety rule. I would explain that the last 15% depends on rightsizing data that takes weeks to collect. If we rush, we either reserve the wrong sizes or cut capacity without data.
+
+Both cost more later. I would offer to buy the commitments early (they are safe once sizes are known), to raise this quarter's number.
 
 > 🔗 **Deep dive:** meters, orphans and commitments are in [Cost optimisation architecture](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero), and table plans in [Azure Monitor](#sre-azure-monitor).
 
@@ -916,7 +982,9 @@ Usage
 - **refactor** (rewrite) later;
 - **retire** what nobody uses.
 
-Build the **landing zone** (the standard Azure setup) before wave 1. Move in waves (groups) of systems that depend on each other, low risk first: simple web apps, then databases with online migration, then batch jobs, then the hard rest. Each wave has a practice run, a switch time, a way back and a week of extra support (hypercare). Because of the deadline, be practical: use managed services where the change is small, move the rest as VMs, and improve them after leaving.
+Build the **landing zone** (the standard Azure setup) before wave 1. Move in waves (groups) of systems that depend on each other, low risk first: simple web apps, then databases with online migration, then batch jobs, then the hard rest.
+
+Each wave has a practice run, a switch time, a way back and a week of extra support (hypercare). Because of the deadline, be practical: use managed services where the change is small, move the rest as VMs, and improve them after leaving.
 
 **Full answer:**
 
@@ -960,7 +1028,9 @@ gantt
 
 Remember that **new subnets have no default outbound access** since 2026-03-31. Some moved VMs may call the internet for licences or updates without anyone knowing. They will fail unless you give them outgoing access through NAT Gateway or a firewall.
 
-**Wave 2, databases.** Online migration with the Azure Database Migration Service (or log replay into Managed Instance) means downtime only during the switch. The next-gen General Purpose tier of Managed Instance uses Elastic SAN storage. Practise twice. On the night: stop writes, wait for the copy to catch up, change the connection strings, and keep the old database read-only for a week as the way back.
+**Wave 2, databases.** Online migration with the Azure Database Migration Service (or log replay into Managed Instance) means downtime only during the switch. The next-gen General Purpose tier of Managed Instance uses Elastic SAN storage.
+
+Practise twice. On the night: stop writes, wait for the copy to catch up, change the connection strings, and keep the old database read-only for a week as the way back.
 
 ```mermaid
 flowchart TB
@@ -996,11 +1066,15 @@ az network vnet subnet update -g rg-horizon-acq-prod-uks \
 
 **Interviewer follow-up:** *Two months in, wave 2 is six weeks late. What do you cut?*
 
-**Answer:** Not the quality of the database work. I would move more of wave 4 to rehost only. I would push any "nice to have" platform changes (for example, moving file shares to SharePoint) to after we leave. If the deadline is still at risk, I would ask the business to agree a short contract extension now, while it is cheap, not in month 8.
+**Answer:** Not the quality of the database work. I would move more of wave 4 to rehost only. I would push any "nice to have" platform changes (for example, moving file shares to SharePoint) to after we leave.
+
+If the deadline is still at risk, I would ask the business to agree a short contract extension now, while it is cheap, not in month 8.
 
 **Interviewer follow-up:** *Why App Service for the web apps and not Container Apps?*
 
-**Answer:** These .NET apps run on IIS and have no container build today. App Service takes their code with the fewest changes, and Premium v4 has local NVMe storage and many sizes. Container Apps is my default for new services and for teams that already build images. The right answer here is the one that is finished by month 9.
+**Answer:** These .NET apps run on IIS and have no container build today. App Service takes their code with the fewest changes, and Premium v4 has local NVMe storage and many sizes. Container Apps is my default for new services and for teams that already build images.
+
+The right answer here is the one that is finished by month 9.
 
 > 🔗 **Deep dive:** the database migration in seven steps, with a way back, is in [Cross-engine and cloud migrations](#db-cloud-migrations/h-the-seven-steps-and-why-the-log-is-the-hero). Wave planning is in [Hub-and-spoke: the migration waves](#az-hub-spoke/h-how-aethercorp-got-there-the-migration-waves).
 
@@ -1010,7 +1084,11 @@ az network vnet subnet update -g rg-horizon-acq-prod-uks \
 
 > **The idea:** An assistant must not read what the user can't open. So check permissions when it searches, not in the prompt.
 
-**Short answer:** Make permissions part of the search step (retrieval), not part of the prompt. Index the sources into **Foundry IQ (Azure AI Search)** with **access control per document**. This is GA in REST API `2026-10-01` for ADLS Gen2 ACLs (access lists), Blob RBAC, SharePoint ACLs and pushed ACLs. At search time, send the user's own Entra token (delegated) in `x-ms-query-source-authorization`, so Search returns only what that user can read. Then write the answer with a current model (GPT-6.x or GPT-5.6) using the **Responses API** through an **API Management AI gateway**. Add Prompt Shields (protection from tricky instructions), private endpoints and managed identities. Then say clearly what is missing: the ACLs are copies taken at index time, not live checks.
+**Short answer:** Make permissions part of the search step (retrieval), not part of the prompt. Index the sources into **Foundry IQ (Azure AI Search)** with **access control per document**. This is GA in REST API `2026-10-01` for ADLS Gen2 ACLs (access lists), Blob RBAC, SharePoint ACLs and pushed ACLs.
+
+At search time, send the user's own Entra token (delegated) in `x-ms-query-source-authorization`, so Search returns only what that user can read. Then write the answer with a current model (GPT-6.x or GPT-5.6) using the **Responses API** through an **API Management AI gateway**.
+
+Add Prompt Shields (protection from tricky instructions), private endpoints and managed identities. Then say clearly what is missing: the ACLs are copies taken at index time, not live checks.
 
 **Full answer:**
 
@@ -1055,9 +1133,15 @@ sequenceDiagram
   App-->>U: Answer, citations only to permitted documents
 ```
 
-**Freshness, said clearly.** ACLs are copies taken at index time. ADLS ACLs are updated about once a day or when you start a resync. Removing access does not work at once. For HR and finance, this gap matters, so add two controls. Index permissions again often for sensitive libraries. And **post-filter** the citations: before you show them, check the user's live access to the top documents. Enforcing Microsoft Purview sensitivity labels in Search is still in **preview** (`2026-11-01-preview`). So do not promise it to Sanika as a production control.
+**Freshness, said clearly.** ACLs are copies taken at index time. ADLS ACLs are updated about once a day or when you start a resync. Removing access does not work at once.
 
-**Model and API.** Use the v1 API path (`/openai/v1/`) and the **Responses API**. The Assistants API and "On Your Data" are retired. Current model families are GPT-6.x and GPT-5.6. The o-series retired on 2026-11-19. Groundedness detection (checking that an answer comes from the sources) in Content Safety is a preview feature that retires on 2027-04-30. So measure groundedness with evaluations (tests) in Foundry, and do not build on that API.
+For HR and finance, this gap matters, so add two controls. Index permissions again often for sensitive libraries. And **post-filter** the citations: before you show them, check the user's live access to the top documents.
+
+Enforcing Microsoft Purview sensitivity labels in Search is still in **preview** (`2026-11-01-preview`). So do not promise it to Sanika as a production control.
+
+**Model and API.** Use the v1 API path (`/openai/v1/`) and the **Responses API**. The Assistants API and "On Your Data" are retired. Current model families are GPT-6.x and GPT-5.6.
+
+The o-series retired on 2026-11-19. Groundedness detection (checking that an answer comes from the sources) in Content Safety is a preview feature that retires on 2027-04-30. So measure groundedness with evaluations (tests) in Foundry, and do not build on that API.
 
 **Key configuration** (shape only — check the current API version):
 
@@ -1087,11 +1171,15 @@ sequenceDiagram
 
 **Interviewer follow-up:** *A manager leaves the finance group at 10:00. At 10:30 they ask the assistant about the board pack (documents for the company board). What happens?*
 
-**Answer:** With indexed ACLs only, they might still get results until permissions are next updated. That is why the design adds a live access check on the top documents before answering, and a short ACL update schedule for finance libraries. Their Entra token also changes. Group membership is checked when tokens are created, so we keep user tokens short-lived for this app.
+**Answer:** With indexed ACLs only, they might still get results until permissions are next updated. That is why the design adds a live access check on the top documents before answering, and a short ACL update schedule for finance libraries.
+
+Their Entra token also changes. Group membership is checked when tokens are created, so we keep user tokens short-lived for this app.
 
 **Interviewer follow-up:** *Why not agentic retrieval (search planned by a model)?*
 
-**Answer:** I would use it for questions with several parts. Foundry IQ knowledge bases with agentic retrieval plan smaller queries and join the results. The GA version (`2026-10-01`) covers minimal, low and medium effort. The permission filter still applies to each query. I would start with plain hybrid search (keywords plus vectors) to get the ACL design right. Then I would turn agentic retrieval on where tests show it helps.
+**Answer:** I would use it for questions with several parts. Foundry IQ knowledge bases with agentic retrieval plan smaller queries and join the results. The GA version (`2026-10-01`) covers minimal, low and medium effort.
+
+The permission filter still applies to each query. I would start with plain hybrid search (keywords plus vectors) to get the ACL design right. Then I would turn agentic retrieval on where tests show it helps.
 
 > 🔗 **Deep dive:** ways to filter search by permission are in [Memory and security-trimmed RAG](#rag-memory-security/h-security-trimming-filter-in-the-query). The gateway is in [API Management as your AI gateway](#azure-production/h-api-management-as-your-ai-gateway).
 
@@ -1108,7 +1196,9 @@ sequenceDiagram
 - clickstream fits Real-Time Intelligence;
 - governance is moving to the **OneLake catalog** anyway, because Purview data governance is retiring.
 
-Choose **Azure Databricks** if the centre of the work is heavy Spark engineering (large data processing), ML at large scale or data across several clouds. Using "both" is valid only with **one copy of the data** and one owner of the catalog, not two platforms side by side. That is HorizonCloud's real answer ([Chapter 8](#azs-ai-data)): **Fabric for the BI (reports) of Horizon Insights** and **Databricks for the recommendations team of Horizon Learn**, joined by **metadata mirroring** (sharing table descriptions, not copying data).
+Choose **Azure Databricks** if the centre of the work is heavy Spark engineering (large data processing), ML at large scale or data across several clouds. Using "both" is valid only with **one copy of the data** and one owner of the catalog, not two platforms side by side.
+
+That is HorizonCloud's real answer ([Chapter 8](#azs-ai-data)): **Fabric for the BI (reports) of Horizon Insights** and **Databricks for the recommendations team of Horizon Learn**, joined by **metadata mirroring** (sharing table descriptions, not copying data).
 
 **Full answer:**
 
@@ -1137,7 +1227,9 @@ quadrantChart
   Finance reporting: [0.1, 0.2]
 ```
 
-**Why Fabric here.** Mirroring Azure SQL and Cosmos DB into OneLake removes most of the pipelines that Mangesh would otherwise write. The source publishes changes as often as every 15 seconds. Clickstream goes through an **Eventstream** into an Eventhouse (a store for event data). Note: Eventstreams deliver at least once, so remove duplicates by event ID. Analysts query through the SQL analytics endpoint and Power BI's Direct Lake. The three data scientists can use Fabric notebooks on the same Delta tables.
+**Why Fabric here.** Mirroring Azure SQL and Cosmos DB into OneLake removes most of the pipelines that Mangesh would otherwise write. The source publishes changes as often as every 15 seconds. Clickstream goes through an **Eventstream** into an Eventhouse (a store for event data).
+
+Note: Eventstreams deliver at least once, so remove duplicates by event ID. Analysts query through the SQL analytics endpoint and Power BI's Direct Lake. The three data scientists can use Fabric notebooks on the same Delta tables.
 
 **The capacity trap.** Fabric is one shared capacity. The use by background jobs is spread over 24 hours. But if the capacity borrows too far from future capacity, interactive work is first delayed and then refused. Stop a nightly job from slowing the CEO's dashboard like this:
 
@@ -1158,7 +1250,11 @@ flowchart LR
   OL -.->|"shortcut, if ML grows"| DBX["Azure Databricks"]
 ```
 
-**When the answer becomes "both".** At HorizonCloud it already did. Horizon Learn's recommendations team writes Spark and trains models, and had started in Databricks. This is where Databricks is worth it, so it stays, with one rule: keep one copy. Databricks writes Unity Catalog managed tables, and Fabric reads them through metadata mirroring of the Databricks catalog. Another way is for Unity Catalog to use OneLake as an external location (in preview when this was written). One team owns the catalog plan. The failure is two catalogs that both claim to be the truth.
+**When the answer becomes "both".** At HorizonCloud it already did. Horizon Learn's recommendations team writes Spark and trains models, and had started in Databricks. This is where Databricks is worth it, so it stays, with one rule: keep one copy.
+
+Databricks writes Unity Catalog managed tables, and Fabric reads them through metadata mirroring of the Databricks catalog. Another way is for Unity Catalog to use OneLake as an external location (in preview when this was written).
+
+One team owns the catalog plan. The failure is two catalogs that both claim to be the truth.
 
 **What great candidates add:**
 - They include **ADF** in the answer: it is still supported, but Microsoft recommends Fabric Data Factory for new work, so build no new ADF pipelines.
@@ -1172,7 +1268,9 @@ flowchart LR
 
 **Interviewer follow-up:** *The CFO (finance chief) asks why the Fabric bill jumped last Tuesday. How do you answer?*
 
-**Answer:** Use the Capacity Metrics app. It shows which items and actions used CUs (capacity units), interactive or background, and whether we went over the limit or were throttled. Usually it is one job, such as a full refresh instead of an incremental one (only changes), or a notebook left running. I would show the item, the owner and the fix. If it keeps happening, I would move that workload to its own capacity.
+**Answer:** Use the Capacity Metrics app. It shows which items and actions used CUs (capacity units), interactive or background, and whether we went over the limit or were throttled. Usually it is one job, such as a full refresh instead of an incremental one (only changes), or a notebook left running.
+
+I would show the item, the owner and the fix. If it keeps happening, I would move that workload to its own capacity.
 
 **Interviewer follow-up:** *Can the data scientists' models read sensitive columns?*
 
@@ -1195,7 +1293,9 @@ flowchart LR
 4. Switch each app with a setting (flag).
 5. Remove the old cache.
 
-HorizonCloud has no Enterprise cache, so nothing has to move before 2028. But do not wait. The new semantic cache needs vector search, so it must be built on Azure Managed Redis anyway. And every month on the old service is a month of running two of everything. [Chapter 4](#azs-databases) ran this plan from month 5.
+HorizonCloud has no Enterprise cache, so nothing has to move before 2028. But do not wait. The new semantic cache needs vector search, so it must be built on Azure Managed Redis anyway.
+
+And every month on the old service is a month of running two of everything. [Chapter 4](#azs-databases) ran this plan from month 5.
 
 **Full answer:**
 
@@ -1274,7 +1374,9 @@ The second line of the filter matters. Azure Managed Redis uses the same `redisE
 
 **Interviewer follow-up:** *Why not replace Redis with something completely different?*
 
-**Answer:** Sometimes you should. Rate limit counters can move into API Management's own policies. Some small caches can become caches in the app's memory. But for shared, fast state used by many replicas, Azure Managed Redis is the direct replacement with the same protocol. So it is the path with the lowest risk. I would decide for each cache, not for all at once.
+**Answer:** Sometimes you should. Rate limit counters can move into API Management's own policies. Some small caches can become caches in the app's memory.
+
+But for shared, fast state used by many replicas, Azure Managed Redis is the direct replacement with the same protocol. So it is the path with the lowest risk. I would decide for each cache, not for all at once.
 
 **Interviewer follow-up:** *How do you prove that the move did no harm?*
 
@@ -1288,7 +1390,9 @@ The second line of the filter matters. Azure Managed Redis uses the same `redisE
 
 > **The idea:** Only one part of Purview is retiring. Keep what stays, and move governance to where the data lives.
 
-**Short answer:** First separate what is retiring from what is not. On 2026-11-12, Microsoft announced the retirement of Purview **data governance**: Unified Catalog, Data Map, Workflows and classic governance. **End of support is 2027-11-12**, and no new governance accounts are allowed. Purview **data security and compliance** (sensitivity labels, DLP, audit, DSPM for AI) is not affected. So:
+**Short answer:** First separate what is retiring from what is not. On 2026-11-12, Microsoft announced the retirement of Purview **data governance**: Unified Catalog, Data Map, Workflows and classic governance. **End of support is 2027-11-12**, and no new governance accounts are allowed.
+
+Purview **data security and compliance** (sensitivity labels, DLP, audit, DSPM for AI) is not affected. So:
 
 - stop new investment in governance;
 - export what you have built (glossary, custom lineage, data quality rules);
@@ -1355,11 +1459,15 @@ git add exports && git commit -m "Purview glossary export"
 
 **Interviewer follow-up:** *The legal team uses Purview lineage to answer "where does customer email go?" for GDPR (EU privacy law) requests. What replaces it?*
 
-**Answer:** Inside Fabric, lineage for each item in the OneLake catalog shows which pipelines, lakehouses and reports use a table. For answers down to columns in Databricks data, Unity Catalog lineage records columns automatically. Some data flows are outside both, for example an on-premises CRM (customer system). For those, I would keep a data flow register, owned by the data protection officer, until a tool covers them. I would test the new answer with legal before turning off the old one.
+**Answer:** Inside Fabric, lineage for each item in the OneLake catalog shows which pipelines, lakehouses and reports use a table. For answers down to columns in Databricks data, Unity Catalog lineage records columns automatically. Some data flows are outside both, for example an on-premises CRM (customer system).
+
+For those, I would keep a data flow register, owned by the data protection officer, until a tool covers them. I would test the new answer with legal before turning off the old one.
 
 **Interviewer follow-up:** *We signed a three-year deal last year. Is that money wasted?*
 
-**Answer:** Some of the governance work is wasted, but not the thinking. The glossary, domains, owners and quality rules are the hard part, and they move across as written definitions. I would also ask the Microsoft account team what help to migrate and what business options exist. That is a talk for Kaustubh and the buying team, not a technical one.
+**Answer:** Some of the governance work is wasted, but not the thinking. The glossary, domains, owners and quality rules are the hard part, and they move across as written definitions. I would also ask the Microsoft account team what help to migrate and what business options exist.
+
+That is a talk for Kaustubh and the buying team, not a technical one.
 
 > 🔗 **Deep dive:** what the retirement means and where to move is covered in [Data contracts, quality, governance and FinOps](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move). The governance service summary is in [Identity, secrets, security posture and governance](#azs-security).
 
@@ -1393,7 +1501,9 @@ flowchart LR
   APIM --> AI["Application Insights<br/>token metrics"]
 ```
 
-**Tier.** Use Standard v2 or Premium v2. Premium v2 became GA in November 2025 and scales to 30 units. Basic v2 and Standard v2 scale to 10. HorizonCloud already runs `apim-horizon-prod-uks` on **Premium v2** with VNet injection ([Chapter 5](#azs-integration)). So the AI gateway is a set of APIs on that instance, not a new one. The token limit policy is not available on Consumption, and support for Anthropic Messages is on v2 tiers only.
+**Tier.** Use Standard v2 or Premium v2. Premium v2 became GA in November 2025 and scales to 30 units. Basic v2 and Standard v2 scale to 10.
+
+HorizonCloud already runs `apim-horizon-prod-uks` on **Premium v2** with VNet injection ([Chapter 5](#azs-integration)). So the AI gateway is a set of APIs on that instance, not a new one. The token limit policy is not available on Consumption, and support for Anthropic Messages is on v2 tiers only.
 
 **Identity.** Each team's app gets an Entra app role on the gateway's API (`AI.Invoke`), checked with `validate-azure-ad-token`. The gateway's managed identity has the Cognitive Services OpenAI User role on the Foundry resources. To cut off a team, you remove a role. You do not change keys.
 
@@ -1432,7 +1542,9 @@ flowchart LR
 
 In production, take the team name from the `azp` claim (app ID) in the checked token, not from a header that the caller controls. The header only keeps this example short.
 
-**Backend pool and failure.** A pool can hold up to 30 backends, in priority groups. Lower-priority backends get traffic only when the circuit breaker of every higher-priority backend has tripped (opened). Set the breaker on 429 with `acceptRetryAfter: true`, because Azure OpenAI 429s can have very long `Retry-After` values. Another option is Foundry's own **spillover** from a provisioned deployment to a standard deployment of the same model. It handles the PTU overflow without the gateway. The gateway pool still handles a region failure.
+**Backend pool and failure.** A pool can hold up to 30 backends, in priority groups. Lower-priority backends get traffic only when the circuit breaker of every higher-priority backend has tripped (opened). Set the breaker on 429 with `acceptRetryAfter: true`, because Azure OpenAI 429s can have very long `Retry-After` values.
+
+Another option is Foundry's own **spillover** from a provisioned deployment to a standard deployment of the same model. It handles the PTU overflow without the gateway. The gateway pool still handles a region failure.
 
 ```mermaid
 sequenceDiagram
@@ -1516,7 +1628,11 @@ mindmap
       DCR transformations
 ```
 
-**Instrumentation** (adding monitoring to code). Each service sets `service.name` (which becomes the cloud role name) and `service.version`. Trace context (a shared request ID) travels through HTTP and through Service Bus application properties. So you can follow one order from Front Door to the payment worker. The classic Application Insights SDKs are being removed step by step. Python's OpenCensus is retired, and Java 2.x retired in 2025. So move away from them as part of this baseline.
+**Instrumentation** (adding monitoring to code). Each service sets `service.name` (which becomes the cloud role name) and `service.version`. Trace context (a shared request ID) travels through HTTP and through Service Bus application properties.
+
+So you can follow one order from Front Door to the payment worker. The classic Application Insights SDKs are being removed step by step. Python's OpenCensus is retired, and Java 2.x retired in 2025.
+
+So move away from them as part of this baseline.
 
 ```mermaid
 flowchart LR
@@ -1550,7 +1666,9 @@ print burnLong = long / (1 - slo), burnShort = short / (1 - slo)
 | where burnLong > 14.4 and burnShort > 14.4
 ```
 
-**Cost control.** Container console output (stdout) logs go to the **Basic** plan (30 days interactive, billed per query). Long-term audit copies go to **Auxiliary**. Remember that alerts do not run on Auxiliary tables. Data collection rule transformations remove health check noise before the data is stored. Adaptive sampling (keeping only a share) stays on for high-volume traces, but errors are always kept.
+**Cost control.** Container console output (stdout) logs go to the **Basic** plan (30 days interactive, billed per query). Long-term audit copies go to **Auxiliary**. Remember that alerts do not run on Auxiliary tables.
+
+Data collection rule transformations remove health check noise before the data is stored. Adaptive sampling (keeping only a share) stays on for high-volume traces, but errors are always kept.
 
 **What great candidates add:**
 - They define **"done" for a new service** as a checklist in the platform template. So the baseline is there by default, and is not something found later in a review.
@@ -1579,7 +1697,13 @@ print burnLong = long / (1 - slo), burnShort = short / (1 - slo)
 
 > **The idea:** "No data loss" is a strong promise with a cost. Say what it covers for each kind of failure, and prove it.
 
-**Short answer:** First ask: **RPO zero for which failure?** (RPO is how much data you can lose.) For a zone failure, this is standard. Zone-redundant Azure SQL (Business Critical or Hyperscale with zone-redundant HA) saves across zones at the same time (synchronously). For a **region** failure, copying to another region later (asynchronous) cannot give zero. You need a save that waits for both regions. Use **Cosmos DB for NoSQL with Strong consistency** across HorizonCloud's two regions, UK South and West Europe, for the payment intent record (the plan to take a payment). The price is slower writes. Then add the safety net that real payment systems use. The payment provider is a second record, and a **reconciliation** (matching) job rebuilds anything lost. Write down the RPO and RTO (time to recover) for each type of failure, and practise both.
+**Short answer:** First ask: **RPO zero for which failure?** (RPO is how much data you can lose.) For a zone failure, this is standard. Zone-redundant Azure SQL (Business Critical or Hyperscale with zone-redundant HA) saves across zones at the same time (synchronously).
+
+For a **region** failure, copying to another region later (asynchronous) cannot give zero. You need a save that waits for both regions. Use **Cosmos DB for NoSQL with Strong consistency** across HorizonCloud's two regions, UK South and West Europe, for the payment intent record (the plan to take a payment).
+
+The price is slower writes. Then add the safety net that real payment systems use. The payment provider is a second record, and a **reconciliation** (matching) job rebuilds anything lost.
+
+Write down the RPO and RTO (time to recover) for each type of failure, and practise both.
 
 **Full answer:**
 
@@ -1606,7 +1730,11 @@ flowchart TB
   REC --> SQL
 ```
 
-**The write path.** The API saves the payment intent to Cosmos DB **before** it calls the provider, and saves the result after. With Strong consistency, a write is confirmed only when it is also safely stored in the other region. So losing a region does not lose a confirmed intent. Strong consistency does not work with writes in several regions. Microsoft also limits how far apart Strong regions can be, so check the current docs. UK South and West Europe are a few hundred kilometres apart, which keeps the extra write delay small. Measure it.
+**The write path.** The API saves the payment intent to Cosmos DB **before** it calls the provider, and saves the result after. With Strong consistency, a write is confirmed only when it is also safely stored in the other region.
+
+So losing a region does not lose a confirmed intent. Strong consistency does not work with writes in several regions. Microsoft also limits how far apart Strong regions can be, so check the current docs.
+
+UK South and West Europe are a few hundred kilometres apart, which keeps the extra write delay small. Measure it.
 
 ```mermaid
 sequenceDiagram
@@ -1652,7 +1780,9 @@ az cosmosdb create -g rg-horizon-shop-prod-uks -n cosmos-horizon-payments-prod-u
 
 **Interviewer follow-up:** *Strong consistency adds delay to every write. The product team objects. What do you answer?*
 
-**Answer:** Only two writes per payment pay this cost, and they are small. I would measure it in a load test and compare the p95 with the time limit for checkout. If it does not fit, the backup plan is Session consistency with a durable queue (like an outbox) in the second region. This brings RPO close to zero but not to zero. The committee must accept that in writing.
+**Answer:** Only two writes per payment pay this cost, and they are small. I would measure it in a load test and compare the p95 with the time limit for checkout. If it does not fit, the backup plan is Session consistency with a durable queue (like an outbox) in the second region.
+
+This brings RPO close to zero but not to zero. The committee must accept that in writing.
 
 **Interviewer follow-up:** *How often do you test this?*
 
@@ -1694,7 +1824,11 @@ sequenceDiagram
   API-->>P: 202 Accepted
 ```
 
-**Inbound settings.** On Application Gateway, create an SSL profile with client authentication on, and upload the partner's root and intermediate CAs. Use a rewrite rule to pass the fingerprint of the checked certificate in a header (server variables such as `client_certificate_fingerprint`; shape only — check the current variable names). Remove any header with that name that the client sent. API Management sits behind it in internal mode and only accepts traffic from the gateway's subnet. The certificate proves that the **connection** came from the partner. The OAuth token proves the **caller's role**. It uses client credentials, with a certificate on the partner's app registration.
+**Inbound settings.** On Application Gateway, create an SSL profile with client authentication on, and upload the partner's root and intermediate CAs. Use a rewrite rule to pass the fingerprint of the checked certificate in a header (server variables such as `client_certificate_fingerprint`; shape only — check the current variable names).
+
+Remove any header with that name that the client sent. API Management sits behind it in internal mode and only accepts traffic from the gateway's subnet. The certificate proves that the **connection** came from the partner.
+
+The OAuth token proves the **caller's role**. It uses client credentials, with a certificate on the partner's app registration.
 
 ```mermaid
 flowchart LR
@@ -1719,7 +1853,9 @@ flowchart LR
 </inbound>
 ```
 
-**Rotation** (changing certificates). Partner certificates often come from the partner's own CA, so Key Vault cannot renew them automatically. Listen for Key Vault's `CertificateNearExpiry` event and open a ticket 30 days before. Upload the new certificate next to the old one, change the reference, and remove the old one after the partner confirms. For incoming calls, upload the partner's new CA before they start to use it.
+**Rotation** (changing certificates). Partner certificates often come from the partner's own CA, so Key Vault cannot renew them automatically. Listen for Key Vault's `CertificateNearExpiry` event and open a ticket 30 days before.
+
+Upload the new certificate next to the old one, change the reference, and remove the old one after the partner confirms. For incoming calls, upload the partner's new CA before they start to use it.
 
 **What great candidates add:**
 - They separate **checking who is connecting** (mTLS, authentication) from **checking what they may do** (token roles and resource checks, authorisation), and keep both.
@@ -1733,7 +1869,9 @@ flowchart LR
 
 **Interviewer follow-up:** *The partner's certificate expires on a Sunday and their calls fail. How do you stop this happening again?*
 
-**Answer:** Record partner certificate expiry dates as data. Put the dates of the trusted CA on Application Gateway and of the partner's own (leaf) certificate in a register, with alerts at 60 and 30 days. The partner contract names a contact for renewals. Add a test that runs every hour (synthetic test). It calls the address with a test client certificate from the same CA.
+**Answer:** Record partner certificate expiry dates as data. Put the dates of the trusted CA on Application Gateway and of the partner's own (leaf) certificate in a register, with alerts at 60 and 30 days.
+
+The partner contract names a contact for renewals. Add a test that runs every hour (synthetic test). It calls the address with a test client certificate from the same CA.
 
 **Interviewer follow-up:** *Why not just use a list of allowed IPs?*
 
@@ -1822,9 +1960,13 @@ az policy assignment create --name eu-allowed-locations \
 
 The definition ID above is the one usually quoted for the built-in "Allowed locations" policy. Confirm it in your tenant before you use it.
 
-**Edge and global services.** Azure Front Door is a global service. It ends TLS at edge sites all over the world. So for this customer, you route through a regional **Application Gateway** in West Europe instead. Or you show Front Door in the data flow map and get the customer's agreement. Entra ID stores directory data according to the location of the tenant. Check where HorizonCloud's tenant is based, and what the EU Data Boundary promises cover today.
+**Edge and global services.** Azure Front Door is a global service. It ends TLS at edge sites all over the world. So for this customer, you route through a regional **Application Gateway** in West Europe instead.
 
-**AI.** Choose a deployment type that processes data inside the EU: a regional Standard or provisioned deployment in an EU region, or an EU **Data Zone** deployment. Global deployments may process prompts in any region. Before you promise a certain model, check that it is offered in these deployment types. Keep any conversation history in the EU stamp's own database, and make sure Foundry tracing goes to the EU Application Insights.
+Or you show Front Door in the data flow map and get the customer's agreement. Entra ID stores directory data according to the location of the tenant. Check where HorizonCloud's tenant is based, and what the EU Data Boundary promises cover today.
+
+**AI.** Choose a deployment type that processes data inside the EU: a regional Standard or provisioned deployment in an EU region, or an EU **Data Zone** deployment. Global deployments may process prompts in any region.
+
+Before you promise a certain model, check that it is offered in these deployment types. Keep any conversation history in the EU stamp's own database, and make sure Foundry tracing goes to the EU Application Insights.
 
 **Support and operations.** Turn on **Customer Lockbox** (you must approve Microsoft's support access). Does the contract allow any access from outside the EU at all? If it does, give HorizonCloud's UK support engineers access through PIM, with just-in-time approval and session logging.
 
@@ -1840,7 +1982,9 @@ The definition ID above is the one usually quoted for the built-in "Allowed loca
 
 **Interviewer follow-up:** *The customer asks: can Microsoft or HorizonCloud's UK staff ever see our data?*
 
-**Answer:** Answer exactly. Data is encrypted with the customer's own keys in a Managed HSM in the EU. Microsoft support access needs the customer's Lockbox approval. HorizonCloud's UK staff can reach production only through sessions that PIM approves and logs, and the contract says if that is allowed at all. Then show the proof for each claim.
+**Answer:** Answer exactly. Data is encrypted with the customer's own keys in a Managed HSM in the EU. Microsoft support access needs the customer's Lockbox approval.
+
+HorizonCloud's UK staff can reach production only through sessions that PIM approves and logs, and the contract says if that is allowed at all. Then show the proof for each claim.
 
 **Interviewer follow-up:** *Does this break the active-active design in Q41?*
 
@@ -1854,7 +1998,9 @@ The definition ID above is the one usually quoted for the built-in "Allowed loca
 
 > **The idea:** A landing zone is a prepared, governed home for a workload. Payment data needs that home to be tighter and well proven.
 
-**Short answer:** Use the **Azure landing zone** design, not a new subscription that someone creates in the portal. A landing zone is a standard, ready Azure setup. Horizon Pay gets its own child management group under Landing zones (for example `mg-horizon-pay` under Online). It has the platform policies from above, plus a **set of policies for PCI scope** (PCI DSS is the card payment security standard). Subscriptions come from **subscription vending** (creating them automatically). There is one for each environment, all from code, with:
+**Short answer:** Use the **Azure landing zone** design, not a new subscription that someone creates in the portal. A landing zone is a standard, ready Azure setup. Horizon Pay gets its own child management group under Landing zones (for example `mg-horizon-pay` under Online).
+
+It has the platform policies from above, plus a **set of policies for PCI scope** (PCI DSS is the card payment security standard). Subscriptions come from **subscription vending** (creating them automatically). There is one for each environment, all from code, with:
 
 - a spoke VNet with an IP range from IPAM (the IP plan tool), peered to the hub;
 - outgoing traffic through Azure Firewall;
@@ -1950,7 +2096,9 @@ module paySub 'br/public:avm/ptn/lz/sub-vending:0.4.0' = {
 
 **Interviewer follow-up:** *The Horizon Pay team wants Owner on their production subscription, so they can move fast. What do you say?*
 
-**Answer:** In production, they get rights like Contributor through PIM roles that they must request, with approval. They get full rights in dev, and a pipeline identity deploys to production. Owner would let them change role assignments and remove policies, which breaks PCI's access controls. I would offer faster ways instead: templates approved in advance and exemptions decided the same day.
+**Answer:** In production, they get rights like Contributor through PIM roles that they must request, with approval. They get full rights in dev, and a pipeline identity deploys to production. Owner would let them change role assignments and remove policies, which breaks PCI's access controls.
+
+I would offer faster ways instead: templates approved in advance and exemptions decided the same day.
 
 **Interviewer follow-up:** *How do you stop someone deleting the spoke's route to the firewall?*
 

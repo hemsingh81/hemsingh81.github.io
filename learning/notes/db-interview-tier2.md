@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the Databases in Depth interview bank: **Q17–Q38**. [Tier 1](#db-interview-tier1) asked, "Do you know what the engine does?" Tier 2 asks a harder question: **have you fixed it in production, at 3 a.m., without making something else worse?** Here, senior engineers show three things. They have read a plan under pressure. They have tuned vacuum on a live ledger. They have redesigned a partition key when real money was at risk.
+This is part 2 of the Databases in Depth interview bank: **Q17–Q38**. [Tier 1](#db-interview-tier1) asked, "Do you know what the engine does?" Tier 2 asks a harder question: **have you fixed it in production, at 3 a.m., without making something else worse?** Here, senior engineers show three things.
+
+They have read a plan under pressure. They have tuned vacuum on a live ledger. They have redesigned a partition key when real money was at risk.
 
 The questions cover:
 
@@ -173,7 +175,9 @@ WHERE (@MerchantId IS NULL OR o.MerchantId = @MerchantId)
   AND (@Status IS NULL OR o.Status = @Status)
 ```
 
-One saved plan cannot be good both when `@MerchantId` is given (seek) and when it is `NULL` (scan). OPPO, new in SQL Server 2025, uses the same method to keep separate versions for "value given" and "value is null". Check the current docs for the compatibility level it needs and its status in Azure SQL Database.
+One saved plan cannot be good both when `@MerchantId` is given (seek) and when it is `NULL` (scan). OPPO, new in SQL Server 2025, uses the same method to keep separate versions for "value given" and "value is null".
+
+Check the current docs for the compatibility level it needs and its status in Azure SQL Database.
 
 ShopScale's final fix had three parts: the right covering index, PSP at compatibility level 160 for the merchant search, and a Query Store hint on one remaining statement. The full explanation is in [Chapter 3](#db-execution-plans).
 
@@ -198,7 +202,9 @@ ShopScale's final fix had three parts: the right covering index, PSP at compatib
 
 **Interviewer follow-up:** *PSP is on, but merchant `40017` is still slow. Why might that be?*
 
-**Answer:** There are three possible reasons. The condition is not allowed (a range, a function, an `OR`). The histogram does not show enough skew for PSP to start. Or statistics are stale, so the dispatcher puts the huge merchant in the wrong group. Check in Query Store if a dispatcher and variants exist. If not, use a covering index that gives one good plan for everyone, or a Query Store hint.
+**Answer:** There are three possible reasons. The condition is not allowed (a range, a function, an `OR`). The histogram does not show enough skew for PSP to start.
+
+Or statistics are stale, so the dispatcher puts the huge merchant in the wrong group. Check in Query Store if a dispatcher and variants exist. If not, use a covering index that gives one good plan for everyone, or a Query Store hint.
 
 ---
 
@@ -285,7 +291,9 @@ A newer option, `FORCE_LAST_GOOD_PLAN_EXTENDED_CHECK`, checks for slowdown over 
 
 **Interviewer follow-up:** *Automatic plan correction forced a plan, but checkout is still slow for merchant `40017`. Why?*
 
-**Answer:** Automatic correction compares plans **by the average of all runs**. The last good plan may be better for many small merchants but very bad for one huge merchant. Forcing it helps the average and keeps hurting that one. This is a skew problem, not a plan-got-worse problem. The fix is PSP, a covering index or a separate path for the huge merchant, then stop forcing.
+**Answer:** Automatic correction compares plans **by the average of all runs**. The last good plan may be better for many small merchants but very bad for one huge merchant. Forcing it helps the average and keeps hurting that one.
+
+This is a skew problem, not a plan-got-worse problem. The fix is PSP, a covering index or a separate path for the huge merchant, then stop forcing.
 
 **Interviewer follow-up:** *When would you choose a hint instead of forcing?*
 
@@ -360,7 +368,9 @@ ORDER BY qs.total_worker_time DESC;
 
 Treat the result as a short list. Not every `CONVERT_IMPLICIT` is harmful. The harmful ones are on the **column side** of a condition that could seek. The plan then warns "Type conversion in expression may affect CardinalityEstimate" or "SeekPlan".
 
-**Other engines.** PostgreSQL has a similar problem. Comparing an indexed `bigint` column with a `numeric` value, or using a `text` column through a function, can stop index use. `EXPLAIN` shows the cast (type change). In Cosmos DB, types also matter for the index. `"40017"` and `40017` are different values. A query with the wrong type returns nothing, with no error.
+**Other engines.** PostgreSQL has a similar problem. Comparing an indexed `bigint` column with a `numeric` value, or using a `text` column through a function, can stop index use. `EXPLAIN` shows the cast (type change).
+
+In Cosmos DB, types also matter for the index. `"40017"` and `40017` are different values. A query with the wrong type returns nothing, with no error.
 
 **What great candidates add:**
 - Joining columns of different types (an `int` key joined to a `varchar` copy of it) causes the same problem, and it is worse because it touches every row on both sides.
@@ -405,7 +415,9 @@ To balance it: **measure both sides** (reads saved and writes added). Make the i
 
 **Full answer:**
 
-Imagine adding a second copy of the order book at the front desk, sorted by name, so staff find orders instantly. Now every new order must be written twice. The second copy is sorted by name, so each new entry goes in the middle. When a page is full, you must rewrite it onto two pages.
+Imagine adding a second copy of the order book at the front desk, sorted by name, so staff find orders instantly. Now every new order must be written twice. The second copy is sorted by name, so each new entry goes in the middle.
+
+When a page is full, you must rewrite it onto two pages.
 
 **ShopScale's case.** In month 1, after the "My orders" fix in [Chapter 2](#db-indexing), several teams added indexes for their own pages. One of them fixed the checkout status search:
 
@@ -481,9 +493,13 @@ In the week-3 index review, ShopScale kept the fast reads and won back the write
 
 The import returned to its old speed.
 
-**The general rule.** An index is worth it when **(reads it saves × how often × business value)** is bigger than **(writes it adds × how often)**. Checkout reads earn money and happen thousands of times a minute. The batch runs once a night. A 15% slower batch may be fine. 40% slower, with log pressure that puts the RPO (how much data you can lose) at risk, is not. Explain the trade-off with numbers and a business decision, not personal taste.
+**The general rule.** An index is worth it when **(reads it saves × how often × business value)** is bigger than **(writes it adds × how often)**. Checkout reads earn money and happen thousands of times a minute.
 
-**The same in other engines.** In PostgreSQL, every extra index also **stops HOT updates** for any update that changes its columns ([Q27](#db-interview-tier2/h-q27-what-is-a-hot-update-and-how-do-you-get-more-of-them)). In Cosmos DB, indexing every property roughly doubled ShopScale's **write RUs** ([Q35](#db-interview-tier2/h-q35-how-does-the-indexing-policy-affect-write-cost-in-cosmos-db-and-how-do-you-tune-it)). The same rule, paid in three different ways. Background is in System Design's [indexes: the price of fast reads](#sd-storage-engines/h-10-indexes-the-price-of-fast-reads). [Chapter 2](#db-indexing) has ShopScale's full index review.
+The batch runs once a night. A 15% slower batch may be fine. 40% slower, with log pressure that puts the RPO (how much data you can lose) at risk, is not. Explain the trade-off with numbers and a business decision, not personal taste.
+
+**The same in other engines.** In PostgreSQL, every extra index also **stops HOT updates** for any update that changes its columns ([Q27](#db-interview-tier2/h-q27-what-is-a-hot-update-and-how-do-you-get-more-of-them)). In Cosmos DB, indexing every property roughly doubled ShopScale's **write RUs** ([Q35](#db-interview-tier2/h-q35-how-does-the-indexing-policy-affect-write-cost-in-cosmos-db-and-how-do-you-tune-it)). The same rule, paid in three different ways.
+
+Background is in System Design's [indexes: the price of fast reads](#sd-storage-engines/h-10-indexes-the-price-of-fast-reads). [Chapter 2](#db-indexing) has ShopScale's full index review.
 
 **What great candidates add:**
 - **Log growth affects more than disk space.** It slows log backups, increases replication and geo-replication delay, and makes recovery longer. In Hyperscale, it uses the speed of the log service.
@@ -497,11 +513,15 @@ The import returned to its old speed.
 
 **Interviewer follow-up:** *Why did the log grow more than the data?*
 
-**Answer:** The log records every change, including internal ones. A page split logs the new page and every row moved. A key change logs a delete and an insert in the index. The log keeps all of this until a log backup (and any replica) has it. The data file grows only by the new rows. The log carries all the changes in between.
+**Answer:** The log records every change, including internal ones. A page split logs the new page and every row moved. A key change logs a delete and an insert in the index.
+
+The log keeps all of this until a log backup (and any replica) has it. The data file grows only by the new rows. The log carries all the changes in between.
 
 **Interviewer follow-up:** *Checkout and the batch both matter. As a principal engineer, how do you decide who gets the index?*
 
-**Answer:** Put both on the same scale. One side: checkout's SLO (target: p99 under 300 ms, as Prakash wants) and its money per minute. Other side: the time window the batch must finish in, and the RPO that log growth puts at risk. Then find a design that satisfies both. It is almost always a narrower or filtered index plus a change to the batch, not a winner and a loser. Write the decision as an ADR (decision record) with the numbers. Set a review for when order volume doubles.
+**Answer:** Put both on the same scale. One side: checkout's SLO (target: p99 under 300 ms, as Prakash wants) and its money per minute. Other side: the time window the batch must finish in, and the RPO that log growth puts at risk.
+
+Then find a design that satisfies both. It is almost always a narrower or filtered index plus a change to the batch, not a winner and a loser. Write the decision as an ADR (decision record) with the numbers. Set a review for when order volume doubles.
 
 ---
 ## SQL Server concurrency
@@ -546,7 +566,9 @@ sequenceDiagram
 | Code changes needed | Usually none | You choose it, plus retry code |
 | Default in Azure SQL Database | On | Allowed, but not used unless a session asks |
 
-**ShopScale, month 3.** The on-premises `OrderWarehouse` used plain locking read committed. A 20-minute finance report took shared locks and held up the checkout writes copied into the warehouse. Those writes then blocked the next report. Gangadhar turned on **RCSI** for the warehouse. He moved the settlement report to **snapshot isolation**, because its three statements (totals, refunds, fees) had to agree with each other. The report never writes, so update conflicts cannot happen.
+**ShopScale, month 3.** The on-premises `OrderWarehouse` used plain locking read committed. A 20-minute finance report took shared locks and held up the checkout writes copied into the warehouse. Those writes then blocked the next report.
+
+Gangadhar turned on **RCSI** for the warehouse. He moved the settlement report to **snapshot isolation**, because its three statements (totals, refunds, fees) had to agree with each other. The report never writes, so update conflicts cannot happen.
 
 **Where the versions go.** In SQL Server, versions live in **tempdb**. When accelerated database recovery is on (as in Azure SQL Database), they live in the **persistent version store** in the user database. A long snapshot transaction keeps old versions alive, so the version store grows. Watch `sys.dm_tran_active_snapshot_database_transactions` and `sys.dm_tran_persistent_version_store_stats`.
 
@@ -562,7 +584,9 @@ sequenceDiagram
 
 **Interviewer follow-up:** *After moving to Azure SQL Database, stock is oversold in inventory reservation. This never happened on premises. Why?*
 
-**Answer:** On premises, under locking read committed, the reservation code read the stock with a shared lock, and could be made to wait for another writer. In Azure SQL Database, RCSI is on. The read returns the last committed value without waiting, so two sessions both see "1 left". The code depended on blocking that it never asked for. Fix it with one atomic update with a condition (`UPDATE ... SET Qty = Qty - 1 WHERE Sku = @Sku AND Qty >= 1`) or a read with `UPDLOCK`. Do not turn RCSI off.
+**Answer:** On premises, under locking read committed, the reservation code read the stock with a shared lock, and could be made to wait for another writer. In Azure SQL Database, RCSI is on. The read returns the last committed value without waiting, so two sessions both see "1 left".
+
+The code depended on blocking that it never asked for. Fix it with one atomic update with a condition (`UPDATE ... SET Qty = Qty - 1 WHERE Sku = @Sku AND Qty >= 1`) or a read with `UPDLOCK`. Do not turn RCSI off.
 
 **Interviewer follow-up:** *Can you turn on RCSI without downtime?*
 
@@ -584,7 +608,9 @@ sequenceDiagram
 
 **Full answer:**
 
-In a busy library, the old rule was: a reader put their own tag on every book they touched until they left. With TID locking, the reader wears one badge, "transaction 812 at work". Anyone who finds a book that 812 changed waits for the badge, not for a tag on each book. LAQ is looking along the shelves without touching every book. You take only the ones you want.
+In a busy library, the old rule was: a reader put their own tag on every book they touched until they left. With TID locking, the reader wears one badge, "transaction 812 at work". Anyone who finds a book that 812 changed waits for the badge, not for a tag on each book.
+
+LAQ is looking along the shelves without touching every book. You take only the ones you want.
 
 ```mermaid
 flowchart LR
@@ -615,7 +641,9 @@ WHERE name = DB_NAME();
 - So even on Azure SQL Database, it held every row and key-range lock until commit.
 - Past about 5,000 locks it escalated to a table lock ([Q23](#db-interview-tier2/h-q23-what-is-lock-escalation-and-how-do-you-stop-a-5-000-row-update-from-locking-the-whole-table)), which then blocked checkout.
 
-Optimized locking releases locks early only at READ COMMITTED and RCSI. The service was changed to set `IsolationLevel.ReadCommitted` (RCSI in Azure SQL Database). The same job then held one TID lock plus short row locks, never escalated, and checkout kept working. The isolation level, not the platform, decided if optimized locking could help. [Chapter 4](#db-concurrency) has the full timeline.
+Optimized locking releases locks early only at READ COMMITTED and RCSI. The service was changed to set `IsolationLevel.ReadCommitted` (RCSI in Azure SQL Database). The same job then held one TID lock plus short row locks, never escalated, and checkout kept working.
+
+The isolation level, not the platform, decided if optimized locking could help. [Chapter 4](#db-concurrency) has the full timeline.
 
 **What it does not do:**
 
@@ -639,7 +667,9 @@ Optimized locking releases locks early only at READ COMMITTED and RCSI. The serv
 
 **Interviewer follow-up:** *Why does LAQ reduce deadlocks between two updates on one table?*
 
-**Answer:** Classic updates take **update locks on every row they read** while checking the condition. So two updates scanning the same ranges in different orders can each take locks the other needs. With LAQ, the check reads committed versions without locks. Each update locks only the rows it will really change. Fewer locks in fewer places means fewer circles of waiting.
+**Answer:** Classic updates take **update locks on every row they read** while checking the condition. So two updates scanning the same ranges in different orders can each take locks the other needs. With LAQ, the check reads committed versions without locks.
+
+Each update locks only the rows it will really change. Fewer locks in fewer places means fewer circles of waiting.
 
 ---
 
@@ -670,7 +700,9 @@ stateDiagram-v2
   RowLocks --> [*]: COMMIT releases them
 ```
 
-**ShopScale, month 3.** At 00:40 on Black Friday, the expiry job released abandoned reservations in `dbo.Inventory` in one statement. It touched **6,200 rows** at SERIALIZABLE. It passed the 5,000-lock limit and escalated to a table lock. Checkout's reservations waited behind it for 40 seconds. Part of the fix was batching, at most 2,000 rows per transaction. The same method fixes the nightly price sync, which updates a merchant's whole product list in `dbo.Inventory`:
+**ShopScale, month 3.** At 00:40 on Black Friday, the expiry job released abandoned reservations in `dbo.Inventory` in one statement. It touched **6,200 rows** at SERIALIZABLE. It passed the 5,000-lock limit and escalated to a table lock.
+
+Checkout's reservations waited behind it for 40 seconds. Part of the fix was batching, at most 2,000 rows per transaction. The same method fixes the nightly price sync, which updates a merchant's whole product list in `dbo.Inventory`:
 
 ```sql
 DECLARE @rows int = 1;
@@ -734,7 +766,9 @@ The blocked-process report, or `sys.dm_exec_requests` with `blocking_session_id`
 
 **Interviewer follow-up:** *Why not put the whole price sync in one transaction, so it is atomic?*
 
-**Answer:** One transaction of 200,000 rows holds every lock until commit, escalates and grows the log, which cannot be cleared until it ends. If all prices must change together, load them into a **staging table** (a temporary holding table) and then switch quickly: a partition `SWITCH`, a synonym flip, or a version column that readers filter on. Then the long work happens away from the busy table.
+**Answer:** One transaction of 200,000 rows holds every lock until commit, escalates and grows the log, which cannot be cleared until it ends. If all prices must change together, load them into a **staging table** (a temporary holding table) and then switch quickly: a partition `SWITCH`, a synonym flip, or a version column that readers filter on.
+
+Then the long work happens away from the busy table.
 
 ---
 
@@ -833,7 +867,9 @@ The full detail is in [Chapter 5](#db-postgres-mvcc).
 
 **Interviewer follow-up:** *Why does plain `VACUUM` not give the 340 GB back to the disk?*
 
-**Answer:** Plain vacuum marks space as free **inside** the table's pages (in the free space map) for later inserts and updates. It only removes empty pages at the very **end** of the file. Live rows are spread through the file, so the end is rarely empty. To return space, you must rewrite the table without gaps. `VACUUM FULL`, `pg_repack` and `REPACK (CONCURRENTLY)` do this.
+**Answer:** Plain vacuum marks space as free **inside** the table's pages (in the free space map) for later inserts and updates. It only removes empty pages at the very **end** of the file. Live rows are spread through the file, so the end is rarely empty.
+
+To return space, you must rewrite the table without gaps. `VACUUM FULL`, `pg_repack` and `REPACK (CONCURRENTLY)` do this.
 
 ---
 ### Q25. How do you tune autovacuum for a hot table like a payments ledger?
@@ -879,7 +915,9 @@ ALTER TABLE ledger.entries SET (
 
 On flexible server, server-wide settings such as `autovacuum_max_workers` are **server parameters** (set in the portal, CLI or Bicep). Table settings use `ALTER TABLE` as above.
 
-**ShopScale, month 4.** After the idle finance session was gone, Kamala tuned the ledger as in the table. Autovacuum changed from one run of many hours each day to many short runs each hour. Dead rows stayed under 1% of the table, and the cache hit ratio for ledger reads rose again. She also added alerts on `n_dead_tup / n_live_tup > 0.05`, and on no autovacuum on the ledger for 6 hours.
+**ShopScale, month 4.** After the idle finance session was gone, Kamala tuned the ledger as in the table. Autovacuum changed from one run of many hours each day to many short runs each hour. Dead rows stayed under 1% of the table, and the cache hit ratio for ledger reads rose again.
+
+She also added alerts on `n_dead_tup / n_live_tup > 0.05`, and on no autovacuum on the ledger for 6 hours.
 
 ```mermaid
 flowchart LR
@@ -907,7 +945,9 @@ flowchart LR
 
 **Interviewer follow-up:** *In one number, how do you know autovacuum is keeping up?*
 
-**Answer:** The dead row share over time for each busy table (`n_dead_tup / n_live_tup` from `pg_stat_user_tables`), with the time since the last autovacuum next to it. If the share keeps rising between runs and never comes down, vacuum is losing. Also watch the oldest transaction age, so you can tell "vacuum is too slow" from "vacuum is blocked".
+**Answer:** The dead row share over time for each busy table (`n_dead_tup / n_live_tup` from `pg_stat_user_tables`), with the time since the last autovacuum next to it. If the share keeps rising between runs and never comes down, vacuum is losing.
+
+Also watch the oldest transaction age, so you can tell "vacuum is too slow" from "vacuum is blocked".
 
 **Interviewer follow-up:** *Why do tables that only get inserts need vacuum at all?*
 
@@ -943,7 +983,9 @@ stateDiagram-v2
   Protective --> Normal: manual VACUUM in single-user or admin action
 ```
 
-**ShopScale, month 4, the second alarm.** The same 11-day idle transaction that bloated the ledger also stopped freezing in the whole database. Kamala had set an alert on `age(datfrozenxid)` at 1 billion. It fired at 1.23 billion, about 57% of the way to wraparound. At about 110 million transaction IDs a day, the log would have started showing wraparound warnings in about eight days. Kamala's runbook:
+**ShopScale, month 4, the second alarm.** The same 11-day idle transaction that bloated the ledger also stopped freezing in the whole database. Kamala had set an alert on `age(datfrozenxid)` at 1 billion. It fired at 1.23 billion, about 57% of the way to wraparound.
+
+At about 110 million transaction IDs a day, the log would have started showing wraparound warnings in about eight days. Kamala's runbook:
 
 ```sql
 -- 1. How close is each database?
@@ -986,7 +1028,9 @@ She vacuumed the oldest tables first, with a higher cost limit, while checkout k
 
 **Interviewer follow-up:** *Why is wraparound more dangerous on a quiet database with one huge table than on a busy one?*
 
-**Answer:** Busy small tables are vacuumed often, so they freeze as they go. A huge table that is rarely updated may never reach the dead-row limit. So its first vacuum is the anti-wraparound one, which must read and freeze the whole table at once. That can take hours and much I/O. Insert-triggered vacuum and a lower `autovacuum_freeze_max_age` on that table spread the work.
+**Answer:** Busy small tables are vacuumed often, so they freeze as they go. A huge table that is rarely updated may never reach the dead-row limit. So its first vacuum is the anti-wraparound one, which must read and freeze the whole table at once.
+
+That can take hours and much I/O. Insert-triggered vacuum and a lower `autovacuum_freeze_max_age` on that table spread the work.
 
 **Interviewer follow-up:** *Can a read replica cause wraparound pressure on the primary?*
 
@@ -1007,7 +1051,9 @@ She vacuumed the oldest tables first, with a higher cost limit, while checkout k
 
 **Full answer:**
 
-Think of fixing a mistake on a page in a ring binder. You write the correct line just below, with an arrow. The binder's index still points to the same page, so nobody has to change it. If the page is full, you must move the line to a new page and update every index that points to it.
+Think of fixing a mistake on a page in a ring binder. You write the correct line just below, with an arrow. The binder's index still points to the same page, so nobody has to change it.
+
+If the page is full, you must move the line to a new page and update every index that points to it.
 
 ```mermaid
 flowchart TB
@@ -1080,7 +1126,9 @@ Note the trap she avoided. A partial index such as `WHERE status = 'failed'` loo
 
 **Full answer:**
 
-**GIN** is a book's subject index: for each word, every page that mentions it. **BRIN** is a filing cabinet with a label on each drawer, such as "January 1–7". It is useless if papers are filed in random order, and perfect if filed by date. A **partial index** is a separate list of "unpaid invoices only".
+**GIN** is a book's subject index: for each word, every page that mentions it. **BRIN** is a filing cabinet with a label on each drawer, such as "January 1–7". It is useless if papers are filed in random order, and perfect if filed by date.
+
+A **partial index** is a separate list of "unpaid invoices only".
 
 | Index | Best for | Size | Write cost | ShopScale use |
 |---|---|---|---|---|
@@ -1134,7 +1182,9 @@ flowchart LR
 
 **Interviewer follow-up:** *The BRIN index on `viewed_at` stopped helping after old events from last year were loaded. Why?*
 
-**Answer:** The load added old timestamps at the **end** of the table. So the newest page groups now contain both last year and today. Their smallest and largest values cover the whole year, so almost every query must read them. The fix: load old data into its own **partition** ([Q31](#db-interview-tier2/h-q31-how-and-when-do-you-partition-a-2-billion-row-table)), so each partition stays in order. After big loads, run `brin_summarize_new_values` or rebuild the index.
+**Answer:** The load added old timestamps at the **end** of the table. So the newest page groups now contain both last year and today. Their smallest and largest values cover the whole year, so almost every query must read them.
+
+The fix: load old data into its own **partition** ([Q31](#db-interview-tier2/h-q31-how-and-when-do-you-partition-a-2-billion-row-table)), so each partition stays in order. After big loads, run `brin_summarize_new_values` or rebuild the index.
 
 **Interviewer follow-up:** *For unsettled entries, what does a partial index give you that a full B-tree does not?*
 
@@ -1215,11 +1265,15 @@ Execution Time: 18310.2 ms
 
 **Interviewer follow-up:** *The estimate is accurate but the query is still slow. Where do you look?*
 
-**Answer:** At buffers and how the data is reached. If the estimate of a huge row count is correct, the plan may be right for the question. So the fix is to read less: a better index, a partial index, partition pruning (skipping partitions), removing bloat, or changing the question (pre-calculate totals in a summary table). Also compare `shared read` with `hit`. A plan that reads from disk is slow even when it is the right plan.
+**Answer:** At buffers and how the data is reached. If the estimate of a huge row count is correct, the plan may be right for the question. So the fix is to read less: a better index, a partial index, partition pruning (skipping partitions), removing bloat, or changing the question (pre-calculate totals in a summary table).
+
+Also compare `shared read` with `hit`. A plan that reads from disk is slow even when it is the right plan.
 
 **Interviewer follow-up:** *How is this different from reading a SQL Server actual plan?*
 
-**Answer:** The same ideas with different names. SQL Server shows estimated and actual rows, number of executions (PostgreSQL calls them loops), and logical reads with `SET STATISTICS IO` (PostgreSQL's buffers). SQL Server plans also show warnings (spills, implicit conversions, missing indexes) and memory grant details. In both, first look for the biggest gap between estimated and actual rows.
+**Answer:** The same ideas with different names. SQL Server shows estimated and actual rows, number of executions (PostgreSQL calls them loops), and logical reads with `SET STATISTICS IO` (PostgreSQL's buffers). SQL Server plans also show warnings (spills, implicit conversions, missing indexes) and memory grant details.
+
+In both, first look for the biggest gap between estimated and actual rows.
 
 ---
 
@@ -1241,7 +1295,9 @@ Execution Time: 18310.2 ms
 
 A restaurant has 40 tables and 2,000 people who each want to sit for a minute. Session mode gives each person a table until they leave. Transaction mode seats them only while they eat one course. Statement mode moves them after every mouthful.
 
-**ShopScale, month 5.** The ledger API and the events service ran on Kubernetes with an autoscaler, and each grew from 12 to 60 pods (running copies). Every pod used Npgsql's default client pool of up to 100 connections. That could be **12,000 connections** against a server with `max_connections` at 1,000. On a campaign evening, the error was "sorry, too many clients already", and payments failed.
+**ShopScale, month 5.** The ledger API and the events service ran on Kubernetes with an autoscaler, and each grew from 12 to 60 pods (running copies). Every pod used Npgsql's default client pool of up to 100 connections.
+
+That could be **12,000 connections** against a server with `max_connections` at 1,000. On a campaign evening, the error was "sorry, too many clients already", and payments failed.
 
 ```mermaid
 flowchart LR
@@ -1297,11 +1353,15 @@ az postgres flexible-server parameter set --resource-group rg-shopscale-data \
 
 **Interviewer follow-up:** *After moving to transaction mode, some requests use the wrong `search_path`. Why?*
 
-**Answer:** A client ran `SET search_path` for the session, which changed the **server** connection. Transaction mode then gave that connection to a different client. Use `SET LOCAL` inside the transaction, or set it on the role (`ALTER ROLE ... SET search_path`), so every connection starts the same. By default, PgBouncer's `server_reset_query` runs only in session mode, so do not depend on it.
+**Answer:** A client ran `SET search_path` for the session, which changed the **server** connection. Transaction mode then gave that connection to a different client. Use `SET LOCAL` inside the transaction, or set it on the role (`ALTER ROLE ... SET search_path`), so every connection starts the same.
+
+By default, PgBouncer's `server_reset_query` runs only in session mode, so do not depend on it.
 
 **Interviewer follow-up:** *How do you size the client pool per pod?*
 
-**Answer:** From the work, not the number of pods. Measure the most transactions one pod really runs at the same time (often far fewer than its thread count). Add some spare room. Cap it so that pods × pool stays well below what PgBouncer accepts. Size the server-side pool to what the database can run in parallel. The two numbers are set separately on purpose.
+**Answer:** From the work, not the number of pods. Measure the most transactions one pod really runs at the same time (often far fewer than its thread count). Add some spare room.
+
+Cap it so that pods × pool stays well below what PgBouncer accepts. Size the server-side pool to what the database can run in parallel. The two numbers are set separately on purpose.
 
 ---
 
@@ -1387,11 +1447,15 @@ gantt
 
 **Interviewer follow-up:** *Queries became slower after partitioning. Why?*
 
-**Answer:** Most likely the queries do not filter on `viewed_at`. So every partition's index is searched and the results joined together, which is more work than one big index. Other causes: too many small partitions make planning slow, or a parameterised query skips partitions only when it runs, so the plan looks worse. Check `EXPLAIN` for how many partitions were scanned and whether "Subplans Removed" appears.
+**Answer:** Most likely the queries do not filter on `viewed_at`. So every partition's index is searched and the results joined together, which is more work than one big index. Other causes: too many small partitions make planning slow, or a parameterised query skips partitions only when it runs, so the plan looks worse.
+
+Check `EXPLAIN` for how many partitions were scanned and whether "Subplans Removed" appears.
 
 **Interviewer follow-up:** *Range by time or hash by tenant?*
 
-**Answer:** Use range by time when data removal and time-window queries matter most, as for page views. Use hash by tenant when you must spread one huge tenant table evenly and queries always include the tenant. But then the real need is often splitting across servers (elastic clusters). You can partition twice (time, then hash), but each level multiplies the number of partitions. Do it only with proof.
+**Answer:** Use range by time when data removal and time-window queries matter most, as for page views. Use hash by tenant when you must spread one huge tenant table evenly and queries always include the tenant.
+
+But then the real need is often splitting across servers (elastic clusters). You can partition twice (time, then hash), but each level multiplies the number of partitions. Do it only with proof.
 
 ---
 ## Cosmos DB partition keys and RU tuning
@@ -1414,7 +1478,9 @@ These questions cover hot partitions, key design, RU cost and throttling.
 
 A supermarket has ten tills. Total capacity is large. But if every customer insists on till 3, its queue goes out of the door while nine cashiers chat.
 
-**ShopScale, month 6.** Jyoti's containers used `/merchantId`. During its sales, merchant `40017` alone made a large share of cart and session writes. The `carts` container had 60,000 RU/s on six physical partitions (about 10,000 each). Average use was 18%, but that merchant's carts got 429 errors during its flash sale. Narendra saw the **$25,000/month** bill and asked the clear question: "We're paying for 60,000 and using about 11,000. Why are customers seeing errors?"
+**ShopScale, month 6.** Jyoti's containers used `/merchantId`. During its sales, merchant `40017` alone made a large share of cart and session writes. The `carts` container had 60,000 RU/s on six physical partitions (about 10,000 each).
+
+Average use was 18%, but that merchant's carts got 429 errors during its flash sale. Narendra saw the **$25,000/month** bill and asked the clear question: "We're paying for 60,000 and using about 11,000. Why are customers seeing errors?"
 
 ```mermaid
 pie title RU consumed by partition key range at 20:00, illustrative
@@ -1456,7 +1522,9 @@ CDBDataPlaneRequests
 | Priority-based execution | Background jobs are limited first | Protects checkout; does not add capacity |
 | More RU/s overall | Raises every partition's share | Pays for six partitions to help one |
 
-ShopScale moved carts to the hierarchical key `/tenantId` then `/userId`. Merchant `40017`'s carts now spread across many partitions, and the 429 errors stopped. The 12-container design also became `catalog`, `carts` and `orders-view`. The bill fell from $25,000 to about $7,000 to $9,000 a month (illustrative). The full redesign is in [Chapter 7](#db-cosmos-partitioning). The general hot-key theory is in [System Design: hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem).
+ShopScale moved carts to the hierarchical key `/tenantId` then `/userId`. Merchant `40017`'s carts now spread across many partitions, and the 429 errors stopped. The 12-container design also became `catalog`, `carts` and `orders-view`.
+
+The bill fell from $25,000 to about $7,000 to $9,000 a month (illustrative). The full redesign is in [Chapter 7](#db-cosmos-partitioning). The general hot-key theory is in [System Design: hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem).
 
 **What great candidates add:**
 - A partition can also be hot for **storage**. A logical partition near **20 GB** will cause trouble later, because writes to that key fail when it is full.
@@ -1470,11 +1538,15 @@ ShopScale moved carts to the hierarchical key `/tenantId` then `/userId`. Mercha
 
 **Interviewer follow-up:** *Doubling RU/s didn't stop the 429s. Why?*
 
-**Answer:** The load is on one **logical** partition (merchant `40017`). It lives on one physical partition and cannot be split. Doubling RU/s raised every partition's share, or split physical partitions. But that one logical partition still stops at about 10,000 RU/s. You paid for capacity the busy key cannot use. Only a key that spreads that merchant's items over many logical partitions helps.
+**Answer:** The load is on one **logical** partition (merchant `40017`). It lives on one physical partition and cannot be split. Doubling RU/s raised every partition's share, or split physical partitions.
+
+But that one logical partition still stops at about 10,000 RU/s. You paid for capacity the busy key cannot use. Only a key that spreads that merchant's items over many logical partitions helps.
 
 **Interviewer follow-up:** *How would you have spotted this before production?*
 
-**Answer:** A load test with **realistic uneven traffic**: replay a sale day where one merchant has 30–50% of the traffic, not an even random spread. Watch normalized RU per partition key range during the test. Add this question to the design review of every new container: "What is the busiest single value of this key, and how many RU/s and GB will it need at peak?"
+**Answer:** A load test with **realistic uneven traffic**: replay a sale day where one merchant has 30–50% of the traffic, not an even random spread. Watch normalized RU per partition key range during the test.
+
+Add this question to the design review of every new container: "What is the busiest single value of this key, and how many RU/s and GB will it need at peak?"
 
 ---
 
@@ -1490,7 +1562,9 @@ ShopScale moved carts to the hierarchical key `/tenantId` then `/userId`. Mercha
 
 **Full answer:**
 
-A synthetic key is like giving each parcel of a huge merchant one of ten postcodes on purpose. They spread across ten sorting offices, but to find them you must check all ten. A hierarchical key is like an address with country, city and street. The post office can send "everything in this city" to the few right depots without visiting every depot in the country.
+A synthetic key is like giving each parcel of a huge merchant one of ten postcodes on purpose. They spread across ten sorting offices, but to find them you must check all ten. A hierarchical key is like an address with country, city and street.
+
+The post office can send "everything in this city" to the few right depots without visiting every depot in the country.
 
 | | Synthetic key | Hierarchical key |
 |---|---|---|
@@ -1519,7 +1593,9 @@ var q = carts.GetItemQueryIterator<Cart>(
         .WithParameter("@t", "store-40017").WithParameter("@cutoff", cutoff));
 ```
 
-A price-change history with many writes, no natural levels and a few very busy merchants used a **synthetic key with a hash suffix**: `partitionKey = $"{merchantId}-{hash(itemId) % 20}"`. Writes spread over 20 values for each merchant. To read one item, you calculate the suffix again from its id. To read a whole merchant, you query 20 known values in parallel.
+A price-change history with many writes, no natural levels and a few very busy merchants used a **synthetic key with a hash suffix**: `partitionKey = $"{merchantId}-{hash(itemId) % 20}"`. Writes spread over 20 values for each merchant.
+
+To read one item, you calculate the suffix again from its id. To read a whole merchant, you query 20 known values in parallel.
 
 ```mermaid
 flowchart TB
@@ -1629,11 +1705,17 @@ This is the **index table** pattern from Design Patterns ([index table](#dp-shar
 
 **Interviewer follow-up:** *Why did the "My orders" query become slower and more expensive, when each user's order count hardly changed?*
 
-**Answer:** The number of **physical partitions** grew with total data and throughput. A query that goes to all of them pays something on each one. The work for each user stayed the same, but there were more places to look. Single-partition queries do not have this problem. That is why the key must match the busy query.
+**Answer:** The number of **physical partitions** grew with total data and throughput. A query that goes to all of them pays something on each one. The work for each user stayed the same, but there were more places to look.
+
+Single-partition queries do not have this problem. That is why the key must match the busy query.
 
 **Interviewer follow-up:** *How do you keep `orders-view` consistent with the source?*
 
-**Answer:** Treat it as a projection (a copy built for reading). A consumer of order events (or of the change feed) that is safe to repeat upserts by `id`. It checks a version or timestamp, so an old event never writes over a newer one. It can be rebuilt from the source. Watch its lag. Users see their order within seconds. The ledger and Azure SQL stay the source of truth.
+**Answer:** Treat it as a projection (a copy built for reading). A consumer of order events (or of the change feed) that is safe to repeat upserts by `id`. It checks a version or timestamp, so an old event never writes over a newer one.
+
+It can be rebuilt from the source. Watch its lag. Users see their order within seconds.
+
+The ledger and Azure SQL stay the source of truth.
 
 ---
 
@@ -1653,7 +1735,9 @@ This is the **index table** pattern from Design Patterns ([index table](#dp-shar
 
 Think of a book whose index lists every word, even "the" and "and". It is complete, but every new page takes a long time to index. A good index lists only the words people look up.
 
-**ShopScale, month 7.** The `catalog` container stored products with a free-form `attributes` object of up to 80 properties, a long marketing `description` and a `variants` list inside. With the default policy, Jyoti measured a price change on a normal 6 KB product at about **28 RUs**. With a policy that includes only chosen paths, it was about **13**: the default cost **more than double**. The nightly price job changes about two million products, and Cosmos DB spending was up 30% month on month. The tuned policy:
+**ShopScale, month 7.** The `catalog` container stored products with a free-form `attributes` object of up to 80 properties, a long marketing `description` and a `variants` list inside. With the default policy, Jyoti measured a price change on a normal 6 KB product at about **28 RUs**.
+
+With a policy that includes only chosen paths, it was about **13**: the default cost **more than double**. The nightly price job changes about two million products, and Cosmos DB spending was up 30% month on month. The tuned policy:
 
 ```json
 {
@@ -1734,7 +1818,9 @@ flowchart LR
 
 **Full answer:**
 
-Latest version mode is a notice board that shows the current version of each document, pinned again when it changes. If it changed three times since you last looked, you see only the last one. If it was destroyed, the notice just disappears. All versions and deletes is the full mail room log, every delivery and every destruction, kept as long as the archive is kept.
+Latest version mode is a notice board that shows the current version of each document, pinned again when it changes. If it changed three times since you last looked, you see only the last one.
+
+If it was destroyed, the notice just disappears. All versions and deletes is the full mail room log, every delivery and every destruction, kept as long as the archive is kept.
 
 ```mermaid
 flowchart LR
@@ -1782,7 +1868,11 @@ static async Task HandleChangesAsync(
 }
 ```
 
-**Deletes.** In latest version mode, a deleted cart never appears. So the reminder service would send email about a cart the shopper had emptied. ShopScale does not delete carts directly. It marks them `"deleted": true` with a short **TTL**. The change feed sees this soft delete, and TTL removes the item later. With **all versions and deletes** mode, the delete appears directly. It needs continuous backup on the account and a recent SDK (.NET 3.60.0 or later for the pull model, according to the GA announcement).
+**Deletes.** In latest version mode, a deleted cart never appears. So the reminder service would send email about a cart the shopper had emptied. ShopScale does not delete carts directly.
+
+It marks them `"deleted": true` with a short **TTL**. The change feed sees this soft delete, and TTL removes the item later. With **all versions and deletes** mode, the delete appears directly.
+
+It needs continuous backup on the account and a recent SDK (.NET 3.60.0 or later for the pull model, according to the GA announcement).
 
 | | Latest version (default) | All versions and deletes |
 |---|---|---|
@@ -1893,7 +1983,9 @@ var read = await carts.ReadItemAsync<Cart>(cartId, pk,
 
 **Interviewer follow-up:** *Could sticky sessions fix it instead?*
 
-**Answer:** Partly. Sending a user to the same instance means the same client has the token. But stickiness breaks when instances are removed, on deployments and on regional failover, and it spreads load unevenly. Passing the token is clear and survives all of these. If you use stickiness, use it only to make things faster, not as the promise.
+**Answer:** Partly. Sending a user to the same instance means the same client has the token. But stickiness breaks when instances are removed, on deployments and on regional failover, and it spreads load unevenly.
+
+Passing the token is clear and survives all of these. If you use stickiness, use it only to make things faster, not as the promise.
 
 ---
 
@@ -1970,11 +2062,15 @@ await catalog.UpsertItemAsync(product, pk, opts);
 
 **Interviewer follow-up:** *Your checkout endpoint has 2 seconds. How do you set the SDK's retry settings?*
 
-**Answer:** Limit the total 429 wait well inside those 2 seconds (for example, 1 second for the write, leaving time for the rest), and set a matching request timeout. If the SDK gives up, return a clear error that the client can retry, with an idempotency key, so a user's retry cannot add the item twice. The long default waits suit background jobs, not a user waiting at a button.
+**Answer:** Limit the total 429 wait well inside those 2 seconds (for example, 1 second for the write, leaving time for the rest), and set a matching request timeout. If the SDK gives up, return a clear error that the client can retry, with an idempotency key, so a user's retry cannot add the item twice.
+
+The long default waits suit background jobs, not a user waiting at a button.
 
 **Interviewer follow-up:** *Is a 1% 429 rate a problem?*
 
-**Answer:** It depends where. On a nightly bulk import at low priority, a small 429 rate means you use the throughput you pay for, and SDK retries absorb it. On checkout writes, users feel the delay, and it is a sign of a hot key or too little spare capacity. Judge 429s by the workload's target (SLO), not by one limit for everything.
+**Answer:** It depends where. On a nightly bulk import at low priority, a small 429 rate means you use the throughput you pay for, and SDK retries absorb it. On checkout writes, users feel the delay, and it is a sign of a hot key or too little spare capacity.
+
+Judge 429s by the workload's target (SLO), not by one limit for everything.
 
 ---
 

@@ -100,7 +100,11 @@ There is a short silence. Then Jayashree Mokashi, the CEO and founder, smiles at
 
 The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" (She means: how much warning must you give to end the main contract without a special reason?) The bot says the agreement does not give one.
 
-But it does: ninety days' written notice. You open the logs later. The bot had found 40 chunks, about 9,000 tokens. The answer was in the prompt, as chunk 19 of 40. The model did not use it. In 2023, Liu and colleagues named this "lost in the middle". Models use the start and end of a long context (input text) much better than the middle.
+But it does: ninety days' written notice. You open the logs later. The bot had found 40 chunks, about 9,000 tokens.
+
+The answer was in the prompt, as chunk 19 of 40. The model did not use it. In 2023, Liu and colleagues named this "lost in the middle".
+
+Models use the start and end of a long context (input text) much better than the middle.
 
 ### 14:15: same question, three answers
 
@@ -110,7 +114,9 @@ Nilesh had left the temperature (randomness setting) at 1.0. It was the default 
 
 ### 14:20: the clause that wasn't there
 
-The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) The 40 chunks were more than the token limit in Nilesh's code. His code cut the end of the prompt to make it fit. The termination section was near the end, and the cut fell in the middle of a clause.
+The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) The 40 chunks were more than the token limit in Nilesh's code. His code cut the end of the prompt to make it fit.
+
+The termination section was near the end, and the cut fell in the middle of a clause.
 
 The summary leaves out clause 14.4, termination for insolvency (ending the contract when a company cannot pay its debts). There is no error and no warning. The summary sounds sure, but part of it is missing.
 
@@ -673,7 +679,9 @@ flowchart LR
 
 ### Azure AI Playbook (beginner) vs this track (depth)
 
-The Azure AI Playbook is for beginners. It follows one product, the AirPure support assistant, from the first API call to production, and it explains each idea gently. This track expects that you know those ideas, and it goes deeper. If a term is new, read the middle column first. Come to the right column to learn how it works, what you give up and how it fails.
+The Azure AI Playbook is for beginners. It follows one product, the AirPure support assistant, from the first API call to production, and it explains each idea gently. This track expects that you know those ideas, and it goes deeper.
+
+If a term is new, read the middle column first. Come to the right column to learn how it works, what you give up and how it fails.
 
 | Topic | Azure AI Playbook (beginner) | This track (depth) |
 |---|---|---|

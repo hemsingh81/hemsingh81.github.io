@@ -358,7 +358,9 @@ flowchart TB
   db --> deny["Permissions and row-level security<br/>refuse the cards data"]
 ```
 
-**Microsoft Entra Agent ID** is an identity system for AI agents, with agent identities and blueprints (templates). In future it may give each agent a proper identity with a sponsor and a life cycle. Some features need Agent 365 licensing, and its status is changing. So I would check the current docs. I would design so that using it later means changing the identity type, not redesigning.
+**Microsoft Entra Agent ID** is an identity system for AI agents, with agent identities and blueprints (templates). In future it may give each agent a proper identity with a sponsor and a life cycle. Some features need Agent 365 licensing, and its status is changing.
+
+So I would check the current docs. I would design so that using it later means changing the identity type, not redesigning.
 
 **What great candidates add:**
 - Separation of duties: the identity that writes can never approve. Azure DevOps groups enforce this.
@@ -800,11 +802,15 @@ Spot checks with `/status` during office hours cover the rest.
 
 **Interviewer / CTO follow-up:** *A team says a managed rule blocks a correct way of working. What happens?*
 
-**Answer:** The team opens a PR on the platform settings repo. Security reviews it within two working days. If approved, it is sent as a small extra file in `managed-settings.d/`. Intune gives it to that team's group only, with an end date. If five teams ask for the same exception, it becomes part of the basic settings.
+**Answer:** The team opens a PR on the platform settings repo. Security reviews it within two working days. If approved, it is sent as a small extra file in `managed-settings.d/`.
+
+Intune gives it to that team's group only, with an end date. If five teams ask for the same exception, it becomes part of the basic settings.
 
 **Interviewer / CTO follow-up:** *What about other forms of Claude Code, such as the web and desktop apps?*
 
-**Answer:** Before approving each one, check where it runs and which provider it uses. The command-line tool and IDE extensions on managed devices run locally. They follow managed settings and the Foundry provider, so approve them first. Anything that runs in another provider's cloud is outside ApexBank's data limit for regulated code. That stays true until Rekha's review says otherwise.
+**Answer:** Before approving each one, check where it runs and which provider it uses. The command-line tool and IDE extensions on managed devices run locally. They follow managed settings and the Foundry provider, so approve them first.
+
+Anything that runs in another provider's cloud is outside ApexBank's data limit for regulated code. That stays true until Rekha's review says otherwise.
 
 ---
 
@@ -856,7 +862,9 @@ The managed file that every device gets:
 }
 ```
 
-Then set permissions per tool in managed settings. Allow `mcp__ado__wit_get_work_item` and the whole `mcp__monitor-logs` server (it is read-only by design). Let write tools ask the user. Remember the order of checks: deny, then ask, then allow, and the first match wins. So a wide `ask` rule on a server would override a narrow `allow` for one of its tools.
+Then set permissions per tool in managed settings. Allow `mcp__ado__wit_get_work_item` and the whole `mcp__monitor-logs` server (it is read-only by design). Let write tools ask the user.
+
+Remember the order of checks: deny, then ask, then allow, and the first match wins. So a wide `ask` rule on a server would override a narrow `allow` for one of its tools.
 
 **Supply-chain risks that are special to MCP** (risks from the code and services you depend on; [Chapter 11](#agentic-security) goes deeper):
 
@@ -1157,7 +1165,9 @@ Start on the day the removal is announced, not on day 55.
 
 **Interviewer / CTO follow-up:** *Developers want the newest model on the day it is released. How do you keep them happy?*
 
-**Answer:** Make an early-access group on non-regulated repos. It uses a new deployment within days, with clear labels. Production repos follow the normal steps. Publish a target of two to four weeks from release until everyone inside can use it. Publishing the dates matters more than the exact number. People accept a wait when they can see how long it is.
+**Answer:** Make an early-access group on non-regulated repos. It uses a new deployment within days, with clear labels. Production repos follow the normal steps.
+
+Publish a target of two to four weeks from release until everyone inside can use it. Publishing the dates matters more than the exact number. People accept a wait when they can see how long it is.
 
 ---
 
@@ -1291,7 +1301,9 @@ Then control the risks you can:
 
 **Interviewer / CTO follow-up:** *An engineer wants to send an agent-written fix to an open-source library we use.*
 
-**Answer:** First check the project's contribution policy. Some projects limit AI-generated contributions, or require you to say so. Some use a Developer Certificate of Origin sign-off. Then the engineer is promising they have the right to send the code. Use the open-source office's normal process. Say AI helped if the project asks. The engineer remains the responsible contributor.
+**Answer:** First check the project's contribution policy. Some projects limit AI-generated contributions, or require you to say so. Some use a Developer Certificate of Origin sign-off.
+
+Then the engineer is promising they have the right to send the code. Use the open-source office's normal process. Say AI helped if the project asks. The engineer remains the responsible contributor.
 
 **Interviewer / CTO follow-up:** *Does SwiftLaunch need any of this?*
 
@@ -1460,7 +1472,9 @@ flowchart TB
 
 **Interviewer / CTO follow-up:** *How do you tell a prompt injection from an ordinary bug?*
 
-**Answer:** Look at what the agent **read** just before it acted. The OTel `tool_result` events show the content it fetched and the files it read. Suppose text that looks like instructions, from an untrusted source, comes just before the bad action. Then run it again in a sandbox with the same inputs and see if it happens again.
+**Answer:** Look at what the agent **read** just before it acted. The OTel `tool_result` events show the content it fetched and the files it read. Suppose text that looks like instructions, from an untrusted source, comes just before the bad action.
+
+Then run it again in a sandbox with the same inputs and see if it happens again.
 
 In both cases the fix looks the same: least access, and checks that still work when the agent is wrong for any reason.
 
@@ -1555,11 +1569,15 @@ If quality falls, make the tiers stricter before anything else. The goal is not 
 
 **Interviewer / CTO follow-up:** *Is AI reviewing AI not just approving without looking?*
 
-**Answer:** It would be, if the AI approved anything. It does not. It reviews first, the author must reply, and a person still approves. Measure it like any filter: take a sample of its comments, count how many lead to real changes, and adjust or remove types of rule that are often wrong. Using a different prompt, or a stronger model, than the one that wrote the code also means they share fewer blind spots.
+**Answer:** It would be, if the AI approved anything. It does not. It reviews first, the author must reply, and a person still approves.
+
+Measure it like any filter: take a sample of its comments, count how many lead to real changes, and adjust or remove types of rule that are often wrong. Using a different prompt, or a stronger model, than the one that wrote the code also means they share fewer blind spots.
 
 **Interviewer / CTO follow-up:** *People start cutting changes into many tiny, meaningless PRs to get past the size limit. What now?*
 
-**Answer:** The size limit was only a stand-in for the real goal, so add the real rule. Each PR must make sense and be reviewable on its own, and be linked to a work item. Stacked PRs are the approved way to split big changes. WIP limits stop the flood, and reviewers can send back a PR that does not make sense alone. If people are playing a number, the number has become the target. Talk to them about why.
+**Answer:** The size limit was only a stand-in for the real goal, so add the real rule. Each PR must make sense and be reviewable on its own, and be linked to a work item.
+
+Stacked PRs are the approved way to split big changes. WIP limits stop the flood, and reviewers can send back a PR that does not make sense alone. If people are playing a number, the number has become the target. Talk to them about why.
 
 ---
 
@@ -1632,7 +1650,9 @@ Plugins come only from the private store. Managed settings use `extraKnownMarket
 
 **Interviewer / CTO follow-up:** *Adoption is 40% after a quarter. What do you do?*
 
-**Answer:** Talk to the 60%. The reasons are usually specific: the sandbox broke their Windows way of working, joining was slow, the agent does not know their framework, or their lead has doubts. Fix the top three problems, put champions in the teams that use it least, and share real team-level successes. Do not force people to use it. Forced use produces the poor-quality PRs that exhausted the reviewers in Q56.
+**Answer:** Talk to the 60%. The reasons are usually specific: the sandbox broke their Windows way of working, joining was slow, the agent does not know their framework, or their lead has doubts. Fix the top three problems, put champions in the teams that use it least, and share real team-level successes.
+
+Do not force people to use it. Forced use produces the poor-quality PRs that exhausted the reviewers in Q56.
 
 **Interviewer / CTO follow-up:** *How does SwiftLaunch make a standard setup with no platform team?*
 
@@ -1752,7 +1772,9 @@ flowchart TB
 
 **Interviewer / CTO follow-up:** *What is the biggest single risk in this design?*
 
-**Answer:** That with so many changes, human review slowly becomes approval without looking. Almost every other control assumes a careful person approves each change. That is why the design includes risk tiers, size and WIP limits, and PRs that carry evidence. It also limits reviewer load and tracks safety numbers (change failure rate, defects that reach production). These numbers would show if reviews are getting weaker. If I could pay for only one extra thing, it would be more reviewers and reviewer training.
+**Answer:** That with so many changes, human review slowly becomes approval without looking. Almost every other control assumes a careful person approves each change. That is why the design includes risk tiers, size and WIP limits, and PRs that carry evidence.
+
+It also limits reviewer load and tracks safety numbers (change failure rate, defects that reach production). These numbers would show if reviews are getting weaker. If I could pay for only one extra thing, it would be more reviewers and reviewer training.
 
 **Interviewer / CTO follow-up:** *What would make you stop the whole programme?*
 

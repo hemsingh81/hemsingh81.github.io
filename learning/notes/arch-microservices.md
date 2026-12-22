@@ -649,7 +649,9 @@ The diagram shows the async link doing its job. The fan gets an answer before `t
 - At a drop's **throughput**, thousands of requests pile up in a minute.
 - `booking-api` runs out of room, even though nothing inside it is broken.
 
-The slowness spreads backwards along the synchronous call. This is exactly what happens to MelaPass in month 18. The fixes are the subject of [Chapter 7](#arch-resilience): timeouts, retries, circuit breakers (stop calling a failing service) and bulkheads (separate limits so one problem can't use everything). The short version: **every synchronous call needs a timeout**, set from day one.
+The slowness spreads backwards along the synchronous call. This is exactly what happens to MelaPass in month 18. The fixes are the subject of [Chapter 7](#arch-resilience): timeouts, retries, circuit breakers (stop calling a failing service) and bulkheads (separate limits so one problem can't use everything).
+
+The short version: **every synchronous call needs a timeout**, set from day one.
 
 #### The arithmetic of a pile-up
 
@@ -674,7 +676,9 @@ Only the waiting time changed. Waiting is what fills the memory and the connecti
 
 <details><summary>Answer</summary>
 
-Slow hurts more. A refused connection fails in milliseconds, and the request is free at once. A slow answer holds every request open for 20 seconds. Requests pile up until `booking-api` runs out of memory or connections. Then it fails **every** request, even ones that never needed payments. A timeout turns a slow failure into a fast failure.
+Slow hurts more. A refused connection fails in milliseconds, and the request is free at once. A slow answer holds every request open for 20 seconds.
+
+Requests pile up until `booking-api` runs out of memory or connections. Then it fails **every** request, even ones that never needed payments. A timeout turns a slow failure into a fast failure.
 
 </details>
 
@@ -934,7 +938,9 @@ A topic gives each subscription **its own copy**. A queue is one job shared by m
 
 ### The same pattern elsewhere
 
-Most large food-delivery and ride-booking apps are built this way. They have separate services for search, ordering, pricing, payments, sending drivers and notifications. Each is owned by its own team and scaled for its own load. Most of them started as one app. They split only when their teams and traffic became too big for it.
+Most large food-delivery and ride-booking apps are built this way. They have separate services for search, ordering, pricing, payments, sending drivers and notifications. Each is owned by its own team and scaled for its own load.
+
+Most of them started as one app. They split only when their teams and traffic became too big for it.
 
 ## Trade-offs (Pros & Cons)
 

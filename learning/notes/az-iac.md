@@ -177,7 +177,9 @@ A **deployment** is also an ARM resource. When you send a template, ARM:
 3. calls each resource provider with PUTs in the right order, in parallel where it can;
 4. records the deployment, its inputs and outputs in the **deployment history** at that scope.
 
-ARM deployments use **incremental mode** by default. Resources in the template are created or updated. Resources *not* in the template are left alone. **Complete mode** deletes resources in the resource group that are not in the template. It is powerful and you rarely want it. Deployment Stacks are the modern way to "delete what I no longer declare".
+ARM deployments use **incremental mode** by default. Resources in the template are created or updated. Resources *not* in the template are left alone.
+
+**Complete mode** deletes resources in the resource group that are not in the template. It is powerful and you rarely want it. Deployment Stacks are the modern way to "delete what I no longer declare".
 
 **What-if** asks ARM to predict the changes without making them. It is Bicep's version of `terraform plan`. One big difference: ARM calculates it from the live resources, not from a state file. It is very useful, but:
 
@@ -219,7 +221,9 @@ sequenceDiagram
 
 ### Bicep: a better pen for ARM
 
-Think of Bicep as **a better pen**. The paper is still ARM. The analogy is not exact in one way: a pen does not check your spelling, but Bicep does. The compiler and linter (a code checker) catch type errors and old API versions before ARM sees anything. Bicep only produces ARM JSON. So Bicep can describe anything ARM can deploy, usually on the day the resource provider releases it.
+Think of Bicep as **a better pen**. The paper is still ARM. The analogy is not exact in one way: a pen does not check your spelling, but Bicep does.
+
+The compiler and linter (a code checker) catch type errors and old API versions before ARM sees anything. Bicep only produces ARM JSON. So Bicep can describe anything ARM can deploy, usually on the day the resource provider releases it.
 
 These things make Bicep a serious platform tool in 2026:
 
@@ -234,7 +238,9 @@ These things make Bicep a serious platform tool in 2026:
 - **Extensibility** (extensions for things outside ARM): the feature flag was removed in v0.36, so these extensions are now normal to use. `local-deploy` is still experimental.
 - A **linter** built into the compiler. You configure it in `bicepconfig.json`.
 
-The most important point: **Bicep is stateless**. There is no file to lose, lock or damage. ARM is the source of truth about what exists. The cost: Bicep alone cannot tell you "this resource was in my template before and is not now". You need a Deployment Stack for that, and this is exactly what stacks add.
+The most important point: **Bicep is stateless**. There is no file to lose, lock or damage. ARM is the source of truth about what exists.
+
+The cost: Bicep alone cannot tell you "this resource was in my template before and is not now". You need a Deployment Stack for that, and this is exactly what stacks add.
 
 > **Watch out!** **Azure Blueprints** is retiring in phases.
 >

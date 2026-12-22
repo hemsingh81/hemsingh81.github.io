@@ -31,7 +31,9 @@ Every question has follow-ups, because at this level the follow-up *is* the inte
 
 Here you see how these answers differ from senior ones. It also shows how a design round usually runs.
 
-This is the hard truth about principal interviews: **nobody is checking if you know what a partition is.** They assume you do. They check if you can think about five competing things at once: correctness, cost, team skills, operations work and time. Then you must choose a plan that you can explain to a CFO (finance head), an SRE and a junior developer in the same meeting.
+This is the hard truth about principal interviews: **nobody is checking if you know what a partition is.** They assume you do. They check if you can think about five competing things at once: correctness, cost, team skills, operations work and time.
+
+Then you must choose a plan that you can explain to a CFO (finance head), an SRE and a junior developer in the same meeting.
 
 > **Aha!** A senior engineer answers the question that was asked. A principal engineer first asks if it is the right question. "Design ordering per customer" is often really "design ordering per order". Asking this one thing removes half the system.
 
@@ -89,7 +91,9 @@ In any design round, spend the first five minutes on steps 1 and 2. At this leve
 
 **Full answer:**
 
-This is **partition skew** (one partition gets far more work than the others). It is one of the most common Kafka outages that teams cause themselves. At QuickCart it happened in year 3. A B2B reseller (a business that buys to sell again) signed up and started sending bulk orders through the API. It sent about 40× the traffic of the next largest customer.
+This is **partition skew** (one partition gets far more work than the others). It is one of the most common Kafka outages that teams cause themselves. At QuickCart it happened in year 3.
+
+A B2B reseller (a business that buys to sell again) signed up and started sending bulk orders through the API. It sent about 40× the traffic of the next largest customer.
 
 - The `orders` topic used `customerId` as the key, so every one of their events went to partition 7.
 - Lag (waiting work) on partition 7 grew past two hours.
@@ -100,7 +104,11 @@ Adding consumers did nothing. In one group, only one consumer can read a partiti
 
 > **Aha!** Total lag looked fine. Only a dashboard of lag per partition would have shown it. You cannot see a hot key in averages.
 
-**Step 1: question the requirement.** Ask "what goes wrong if two events for this customer are processed in the wrong order?" At QuickCart the honest answer was: nothing, as long as events for the *same order* stayed in order. `OrderPlaced` must come before `OrderCancelled` for QC-20417. But two different orders from the same reseller do not affect each other. They changed the key to `orderId`. This spread the reseller across all 120 partitions, and the incident ended.
+**Step 1: question the requirement.** Ask "what goes wrong if two events for this customer are processed in the wrong order?" At QuickCart the honest answer was: nothing, as long as events for the *same order* stayed in order.
+
+`OrderPlaced` must come before `OrderCancelled` for QC-20417. But two different orders from the same reseller do not affect each other. They changed the key to `orderId`.
+
+This spread the reseller across all 120 partitions, and the incident ended.
 
 **Step 2: if ordering for the whole customer is real**, you have four options. An example is an account ledger (record of money), where every debit and credit must be applied in order.
 
@@ -131,7 +139,9 @@ static string PartitionKey(Order o, IHotTenantRegistry hot) =>
 | **Service Bus** | `SessionId` → one session → one receiver at a time | One session piles up; limit on sessions at once | `SessionId = orderId`, or sub-shard the session ID |
 | **RabbitMQ** | Single active consumer, or the consistent-hash exchange | One queue's consumer is fully busy | Spread across N queues with consistent hashing; a separate queue for the very large customer |
 
-**Step 3: protect everyone else.** The hot customer's lane may be fine, but they can still take all the shared capacity. Set a rate limit per tenant (customer) at the API (API Management `rate-limit-by-key` on the tenant ID). Also consider a separate topic with its own consumer group. Then their backlog cannot affect normal shop checkout.
+**Step 3: protect everyone else.** The hot customer's lane may be fine, but they can still take all the shared capacity. Set a rate limit per tenant (customer) at the API (API Management `rate-limit-by-key` on the tenant ID).
+
+Also consider a separate topic with its own consumer group. Then their backlog cannot affect normal shop checkout.
 
 **What great candidates add:**
 - They ask what needs ordering before they change the key.
@@ -210,7 +220,11 @@ await tx.CommitAsync(ct);                          // step 6
 consumer.StoreOffset(result);                      // step 7: auto-commit flushes stored offsets
 ```
 
-**A cleaner way: save the offset in the database.** Keep a table `consumer_positions(topic, partition, next_offset)`, and update it in the same transaction as the business write. When the program starts, use `Assign` and `Seek` to go to the saved offsets, instead of trusting Kafka's committed offsets. Now the database is the only true record of both "what happened" and "where am I". The dedupe table is not needed. The cost: you use `Assign` and not `Subscribe`. So you manage which partitions you read yourself (or handle the rebalance callbacks very carefully).
+**A cleaner way: save the offset in the database.** Keep a table `consumer_positions(topic, partition, next_offset)`, and update it in the same transaction as the business write. When the program starts, use `Assign` and `Seek` to go to the saved offsets, instead of trusting Kafka's committed offsets.
+
+Now the database is the only true record of both "what happened" and "where am I". The dedupe table is not needed. The cost: you use `Assign` and not `Subscribe`.
+
+So you manage which partitions you read yourself (or handle the rebalance callbacks very carefully).
 
 | Approach | What it protects against | Trade-off |
 |---|---|---|
@@ -286,7 +300,9 @@ kafka-consumer-groups.sh --bootstrap-server $BS --describe --group inventory-res
 kubectl logs deploy/inventory-reserver --since=10m | grep -iE "rebalanc|revoked|assigned|poll interval"
 ```
 
-You see "revoked" and "assigned" again and again, every few seconds. This means a consumer took longer than `max.poll.interval.ms` between polls (requests for more messages). It was removed, joined again and lost its work. Every member is pulled into each rebalance. At QuickCart, a downstream inventory call slowed from 50 ms to 8 seconds, and a batch of 500 records took more than five minutes.
+You see "revoked" and "assigned" again and again, every few seconds. This means a consumer took longer than `max.poll.interval.ms` between polls (requests for more messages). It was removed, joined again and lost its work.
+
+Every member is pulled into each rebalance. At QuickCart, a downstream inventory call slowed from 50 ms to 8 seconds, and a batch of 500 records took more than five minutes.
 
 The fix is one of these:
 - process fewer records per poll (`max.poll.records`);
@@ -568,7 +584,9 @@ Less than people think. The value of a registry is the compatibility check at bu
 
 **Full answer:**
 
-Black Friday, year 3. NorthStar's warehouse services (which came with the company QuickCart bought) run on RabbitMQ. At 19:12 every service that publishes starts to time out: order hand-overs to the warehouse, label printing, everything. Consumers are working normally. The broker's health check is green. The first thought is "RabbitMQ is down". It is not. It is **protecting itself**.
+Black Friday, year 3. NorthStar's warehouse services (which came with the company QuickCart bought) run on RabbitMQ. At 19:12 every service that publishes starts to time out: order hand-overs to the warehouse, label printing, everything.
+
+Consumers are working normally. The broker's health check is green. The first thought is "RabbitMQ is down". It is not. It is **protecting itself**.
 
 > **Aha!** RabbitMQ has a memory limit (the high watermark) and a free-disk limit. When memory goes over the limit, or free disk goes below it, RabbitMQ blocks **every publishing connection in the cluster**, not only the one causing the problem. A backlog of GPS scans can stop checkout.
 
@@ -674,7 +692,9 @@ The CFO (finance head) asked QuickCart this question in year 3. The mistake is t
 | **Peak sizing** | You pay for Black Friday all year | Managed services that grow by a setting, compared with clusters that take hours to rebalance |
 | **Time to production** | A delay costs money | Months to production × value of the feature |
 
-**Step 4: decide at the break-even point, not line by line.** In the repo's case study, self-hosted Kafka looked cheaper for servers. But adding 1.5 engineers reversed the result. The fully managed Event Hubs plus Service Bus design was cheaper in total, *and* reached production about two months sooner. Treat these as illustrative, not as real quotes. The point is the shape of the comparison.
+**Step 4: decide at the break-even point, not line by line.** In the repo's case study, self-hosted Kafka looked cheaper for servers. But adding 1.5 engineers reversed the result. The fully managed Event Hubs plus Service Bus design was cheaper in total, *and* reached production about two months sooner.
+
+Treat these as illustrative, not as real quotes. The point is the shape of the comparison.
 
 **What great candidates add:**
 - They refuse to give prices without a date and a source, and use the Azure pricing calculator live.
@@ -889,7 +909,11 @@ Service Bus has size limits for queues and topics, not memory alarms. But a forg
 
 > **The idea:** Dapr offers what all brokers share. If you need a broker's special feature, that layer gets in the way.
 
-**Short answer:** When you chose your broker for the features that Dapr hides. (Dapr is a helper process that gives apps one common interface.) Dapr's pub/sub API only offers what every supported broker can do. So Kafka replay and offset control, Service Bus sessions and scheduling, and RabbitMQ's richer routing are lost behind it. Use Dapr when you have many programming languages, when you really do not know the broker yet, or when you want its DLQ, retries and outbox for free. Do not use it if you will end up going around it.
+**Short answer:** When you chose your broker for the features that Dapr hides. (Dapr is a helper process that gives apps one common interface.) Dapr's pub/sub API only offers what every supported broker can do.
+
+So Kafka replay and offset control, Service Bus sessions and scheduling, and RabbitMQ's richer routing are lost behind it. Use Dapr when you have many programming languages, when you really do not know the broker yet, or when you want its DLQ, retries and outbox for free.
+
+Do not use it if you will end up going around it.
 
 **Full answer:**
 
@@ -1249,9 +1273,13 @@ The website shows "available" from the read model. It never calls the stores.
 
 **Full answer:**
 
-**1 · Clarify.** How current must the website be (seconds or minutes)? Do online orders reserve stock in a store (click and collect)? What happens when a store loses its connection? Which SKUs are scarce? QuickCart: website availability within 30 seconds; click and collect reserves stock; stores lose Wi-Fi for minutes at a time; scarce items are new launches and consoles.
+**1 · Clarify.** How current must the website be (seconds or minutes)? Do online orders reserve stock in a store (click and collect)? What happens when a store loses its connection?
 
-**2 · Estimate.** 300 stores × \~50 stock changes a minute on a busy day = 15,000/min ≈ **250 events/sec**. At peak, with deliveries and special offers, perhaps **2,500/sec**. Events are very small. Volume is not the problem. **Order, gaps and drift** (slowly becoming different from reality) are the problem. 300 stores × 20,000 SKUs = 6 million store and SKU pairs in the read model.
+Which SKUs are scarce? QuickCart: website availability within 30 seconds; click and collect reserves stock; stores lose Wi-Fi for minutes at a time; scarce items are new launches and consoles.
+
+**2 · Estimate.** 300 stores × \~50 stock changes a minute on a busy day = 15,000/min ≈ **250 events/sec**. At peak, with deliveries and special offers, perhaps **2,500/sec**. Events are very small.
+
+Volume is not the problem. **Order, gaps and drift** (slowly becoming different from reality) are the problem. 300 stores × 20,000 SKUs = 6 million store and SKU pairs in the read model.
 
 **3 · Architecture.**
 
@@ -1271,7 +1299,9 @@ flowchart TB
   SNAP --> RM
 ```
 
-**4 · Broker choice.** Event Hubs fits. The rate is modest, but there are many readers (website availability, restocking, analytics, fraud), and you need replay to rebuild the read model. Service Bus would work for this volume, but many readers and replay are strengths of a stream. For store devices that speak MQTT (a small device protocol), Event Grid's MQTT broker is an option at the store side (check that it fits). RabbitMQ would be reasonable inside one store's network, but it adds work to run in every store.
+**4 · Broker choice.** Event Hubs fits. The rate is modest, but there are many readers (website availability, restocking, analytics, fraud), and you need replay to rebuild the read model. Service Bus would work for this volume, but many readers and replay are strengths of a stream.
+
+For store devices that speak MQTT (a small device protocol), Event Grid's MQTT broker is an option at the store side (check that it fits). RabbitMQ would be reasonable inside one store's network, but it adds work to run in every store.
 
 **5 · The steps to apply a change, in plain English.**
 1. Each store gateway gives every change a sequence number `seq` that only goes up for that store. It records the change in a local outbox before sending.
@@ -1324,9 +1354,13 @@ Trust the physical count, overwrite the read model for those pairs, and record t
 
 **Full answer:**
 
-**1 · Clarify.** Which channels and providers? Which messages are transactional (order confirmed, shipped, passcodes) and which are marketing? What does "per-user ordering" mean: every message a user gets, or the life of one order? Quiet hours, opt-outs, limits on how many? QuickCart: "shipped" must never arrive before "confirmed" for the same order; marketing respects quiet hours and a daily limit; passcodes must arrive within seconds.
+**1 · Clarify.** Which channels and providers? Which messages are transactional (order confirmed, shipped, passcodes) and which are marketing? What does "per-user ordering" mean: every message a user gets, or the life of one order?
 
-**2 · Estimate.** Black Friday: \~2 million orders/day × \~4 transactional messages = **8M/day**, about 90/sec on average and around 1,000/sec at peak. A marketing campaign of 20M emails over 2 hours ≈ **2,800/sec**. The broker is not the limit. The **provider's rate limits** are. So the platform's real job is to control the sending speed.
+Quiet hours, opt-outs, limits on how many? QuickCart: "shipped" must never arrive before "confirmed" for the same order; marketing respects quiet hours and a daily limit; passcodes must arrive within seconds.
+
+**2 · Estimate.** Black Friday: \~2 million orders/day × \~4 transactional messages = **8M/day**, about 90/sec on average and around 1,000/sec at peak. A marketing campaign of 20M emails over 2 hours ≈ **2,800/sec**. The broker is not the limit.
+
+The **provider's rate limits** are. So the platform's real job is to control the sending speed.
 
 **3 · Architecture.**
 
@@ -1351,7 +1385,9 @@ flowchart TB
   MW --> LOG
 ```
 
-**4 · Broker choice.** Service Bus: sessions keep order per order. `ScheduleMessageAsync` handles quiet hours and "remind me in 24 hours" in one line. DLQ and `MaxDeliveryCount` handle retries without extra code. Kafka would need a separate scheduler and DLQs that you build. RabbitMQ's priority queues and delayed-message plugin would also fit well if you already ran it.
+**4 · Broker choice.** Service Bus: sessions keep order per order. `ScheduleMessageAsync` handles quiet hours and "remind me in 24 hours" in one line. DLQ and `MaxDeliveryCount` handle retries without extra code.
+
+Kafka would need a separate scheduler and DLQs that you build. RabbitMQ's priority queues and delayed-message plugin would also fit well if you already ran it.
 
 **5 · The sending steps, in plain English.**
 1. Receive a command with `notificationId`, user, channel, template and (for order messages) a sequence number per order.
@@ -1443,9 +1479,13 @@ flowchart TB
   EH --> CAP --> BR --> SV --> GD --> BI
 ```
 
-**4 · Broker choice.** Use a stream, not a queue. There are many readers, you replay to rebuild later tables, and Capture handles the long history. Event Hubs (Kafka-compatible, so Debezium can write to it) means you do not run Kafka. Self-hosted Kafka with Connect makes sense if you need all the Connect tools. Service Bus and RabbitMQ have the wrong shape for CDC: they delete messages when completed and cannot replay. Also consider copying directly from database to data lake (for example Microsoft Fabric mirroring; check which sources are supported now) when you do not need the events for anything else.
+**4 · Broker choice.** Use a stream, not a queue. There are many readers, you replay to rebuild later tables, and Capture handles the long history. Event Hubs (Kafka-compatible, so Debezium can write to it) means you do not run Kafka.
 
-**5 · Data flow and ordering.** Debezium reads the log and sends one event for each row change. The key is the primary key, and the event carries the position in the source log. The silver step applies changes in source-position order for each key, so "update before insert" cannot damage a row. A new table starts with a **snapshot** (a full copy), followed by the stream of changes from the log position of the snapshot.
+Self-hosted Kafka with Connect makes sense if you need all the Connect tools. Service Bus and RabbitMQ have the wrong shape for CDC: they delete messages when completed and cannot replay. Also consider copying directly from database to data lake (for example Microsoft Fabric mirroring; check which sources are supported now) when you do not need the events for anything else.
+
+**5 · Data flow and ordering.** Debezium reads the log and sends one event for each row change. The key is the primary key, and the event carries the position in the source log. The silver step applies changes in source-position order for each key, so "update before insert" cannot damage a row.
+
+A new table starts with a **snapshot** (a full copy), followed by the stream of changes from the log position of the snapshot.
 
 **6 · Failure modes.**
 

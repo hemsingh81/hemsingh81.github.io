@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the Finance Domain interview bank: **Q1–Q16**. It tests whether you know the language of money before you design systems that move it. Every question here sounds simple. Most candidates still get at least one of them badly wrong. The wrong answer is often the one that later costs a company real money.
+This is part 1 of the Finance Domain interview bank: **Q1–Q16**. It tests whether you know the language of money before you design systems that move it. Every question here sounds simple.
+
+Most candidates still get at least one of them badly wrong. The wrong answer is often the one that later costs a company real money.
 
 The questions cover:
 
@@ -30,7 +32,9 @@ The questions cover:
 - security master (the reference list of instruments) and post-trade: ISIN vs ticker, corporate actions and T+1;
 - compliance: KYC (checking who a customer is) vs AML (stopping money laundering).
 
-The story company is **ApexWealth & Trade**. It is a FinTech that runs a wallet and payments app in the US and India. Then it adds a robo-advisor (automatic investing service) with its own funds, then a trading platform. Every answer uses its systems and its mistakes. **Damodar Pai**, ApexWealth's Chief Risk Officer, asks the follow-up questions. He has attended enough incident reviews to know exactly where junior answers fail.
+The story company is **ApexWealth & Trade**. It is a FinTech that runs a wallet and payments app in the US and India. Then it adds a robo-advisor (automatic investing service) with its own funds, then a trading platform.
+
+Every answer uses its systems and its mistakes. **Damodar Pai**, ApexWealth's Chief Risk Officer, asks the follow-up questions. He has attended enough incident reviews to know exactly where junior answers fail.
 
 > **Aha!** In finance interviews, the definition is worth one point and the **failure** is worth three. "Capture moves the money" scores little. This answer scores well: "Capture is a separate call from authorisation. If your retry is not idempotent (safe to repeat), you charge the customer twice. That is exactly what ApexWealth did in week 2."
 
@@ -112,7 +116,9 @@ Keep the [Finance glossary and cheat sheet](#fin-cheatsheet) open. For the story
 
 Think of money like water in tanks joined by pipes. Water never appears or disappears. If the level in one tank changes, the level in another tank must change by the same amount. Double entry is the rule that you always write down **both** ends of the pipe.
 
-Engineers often find the direction confusing. The key is this. For ApexWealth, a customer's wallet balance is **money ApexWealth owes the customer**. That makes it a **liability** (a debt), and liabilities are credit-normal. So when a customer adds money, ApexWealth **credits** the customer's wallet account. This feels backwards until you remember whose books you are keeping.
+Engineers often find the direction confusing. The key is this. For ApexWealth, a customer's wallet balance is **money ApexWealth owes the customer**.
+
+That makes it a **liability** (a debt), and liabilities are credit-normal. So when a customer adds money, ApexWealth **credits** the customer's wallet account. This feels backwards until you remember whose books you are keeping.
 
 | Account type | Examples at ApexWealth | Normal balance | Increased by |
 |---|---|---|---|
@@ -143,7 +149,9 @@ The next day the acquirer pays the amount after fees into the bank account:
 
 The receivable (money owed to ApexWealth) went up by $100 and down by $100, so it is back to zero: the money arrived. The customer can spend $100. ApexWealth has $97.30 more cash and a $2.70 expense. Everything balances.
 
-India works the same way. A UPI (India's instant payment system) top-up of **₹5,000** debits "UPI settlement receivable" by ₹5,000 and credits the customer's wallet by ₹5,000. UPI settles in NPCI's settlement cycles (NPCI is the company that runs UPI), not instantly into ApexWealth's bank account. So the receivable is cleared when the money reaches the bank.
+India works the same way. A UPI (India's instant payment system) top-up of **₹5,000** debits "UPI settlement receivable" by ₹5,000 and credits the customer's wallet by ₹5,000. UPI settles in NPCI's settlement cycles (NPCI is the company that runs UPI), not instantly into ApexWealth's bank account.
+
+So the receivable is cleared when the money reaches the bank.
 
 ```mermaid
 flowchart LR
@@ -160,7 +168,9 @@ flowchart LR
   W1 --> B2
 ```
 
-**Why it matters for engineers.** Double entry is the oldest error-checking method in the world. If any posting loses a cent, debits and credits no longer match, and you find out at once. ApexWealth's first wallet stored one `Balance` column that was changed in place. When a balance was wrong, there was no second record to compare with. [Chapter 2](#fin-ledger) tells that story.
+**Why it matters for engineers.** Double entry is the oldest error-checking method in the world. If any posting loses a cent, debits and credits no longer match, and you find out at once. ApexWealth's first wallet stored one `Balance` column that was changed in place.
+
+When a balance was wrong, there was no second record to compare with. [Chapter 2](#fin-ledger) tells that story.
 
 > 🔗 **Deep dive:** the System Design track designs a full double-entry ledger with payouts, refunds and fees, in [Q58 of its Tier 3 bank](#sd-interview-tier3/h-q58-design-pulsestream-s-payment-ledger-purchases-creator-payouts-refunds-and-fees-with-double-entry-accounting-and-reconciliation).
 
@@ -176,7 +186,11 @@ flowchart LR
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A customer gets a $30 refund for a top-up. Which accounts move?"*
 
-**Answer:** The original $100 top-up was captured and settled, so the refund reverses part of it. ApexWealth debits the customer's wallet liability by $30 (it now owes the customer less). It credits a "card refunds payable" or settlement account by $30. That is cleared when the acquirer subtracts the refund from the next payment. Whether the $2.70 fee comes back depends on the processor's contract. So it is a separate line and is never hidden inside another amount. If the customer had already spent the $100, the refund would make the wallet negative. Your business rule must check this **before** posting.
+**Answer:** The original $100 top-up was captured and settled, so the refund reverses part of it. ApexWealth debits the customer's wallet liability by $30 (it now owes the customer less). It credits a "card refunds payable" or settlement account by $30.
+
+That is cleared when the acquirer subtracts the refund from the next payment. Whether the $2.70 fee comes back depends on the processor's contract. So it is a separate line and is never hidden inside another amount.
+
+If the customer had already spent the $100, the refund would make the wallet negative. Your business rule must check this **before** posting.
 
 **Interviewer / Chief Risk Officer follow-up:** *"How would you prove to me, at 9 a.m., that yesterday's books balance?"*
 
@@ -212,7 +226,9 @@ decimal b = 0.1m + 0.2m;
 Console.WriteLine(b == 0.3m);     // True
 ```
 
-**ApexWealth's $14,000.** In year 1, month 2, the CFO, Padmini Chitnis, found that the general ledger and the sum of customer balances differed by **$14,000**. Nobody had stolen anything. Customer balances were higher than the cash held for customers. Yogesh Nadkarni's wallet code used `double`, cut off fees and rounded at every step. There were **8,110,000** affected operations in months 1–2, and the small errors all went in the same direction:
+**ApexWealth's $14,000.** In year 1, month 2, the CFO, Padmini Chitnis, found that the general ledger and the sum of customer balances differed by **$14,000**. Nobody had stolen anything. Customer balances were higher than the cash held for customers.
+
+Yogesh Nadkarni's wallet code used `double`, cut off fees and rounded at every step. There were **8,110,000** affected operations in months 1–2, and the small errors all went in the same direction:
 
 | Source | Operations | Error per operation | Total |
 |---|---|---|---|
@@ -265,11 +281,19 @@ public static decimal[] Allocate(decimal total, int parts)
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Padmini says $14,000 is under 0.04% of the $38.6 million we hold for customers. Why not just write it off?"*
 
-**Answer:** Because it is not random noise. It is a steady error from three known bugs, all in the same direction, and it grows with volume. Until every balance is rebuilt, we cannot say which customers got too much credit and whether any got too little. In many places, giving customers too little is a conduct problem (unfair treatment) however small. A write-off also hides the signal: if the next bug is a real leak, we could not see it. The right fix is to correct the code, calculate the affected balances again from the source events. Then post a correction for each customer with a clear explanation. Keep reconciliation (matching the records) at zero tolerance.
+**Answer:** Because it is not random noise. It is a steady error from three known bugs, all in the same direction, and it grows with volume. Until every balance is rebuilt, we cannot say which customers got too much credit and whether any got too little.
+
+In many places, giving customers too little is a conduct problem (unfair treatment) however small. A write-off also hides the signal: if the next bug is a real leak, we could not see it. The right fix is to correct the code, calculate the affected balances again from the source events.
+
+Then post a correction for each customer with a clear explanation. Keep reconciliation (matching the records) at zero tolerance.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Banker's rounding or half-up? Which would you choose?"*
 
-**Answer:** Whatever the contract, regulation or product terms require. That is the real answer, and it must be written down. If no rule says, banker's rounding (half to even) is often chosen for large numbers of calculated amounts, such as interest. The reason is that it does not push totals upward. Half-up is common on prices and invoices that customers see, because people expect it. The mistake is to mix them by accident. That is why every rounding call in ApexWealth's code names its method.
+**Answer:** Whatever the contract, regulation or product terms require. That is the real answer, and it must be written down. If no rule says, banker's rounding (half to even) is often chosen for large numbers of calculated amounts, such as interest.
+
+The reason is that it does not push totals upward. Half-up is common on prices and invoices that customers see, because people expect it. The mistake is to mix them by accident.
+
+That is why every rounding call in ApexWealth's code names its method.
 
 ---
 
@@ -297,7 +321,9 @@ A recipe that says "add 2 of sugar" is useless. Two grams? Two cups? An amount o
 
 123456 means $1,234.56 **or** ₹1,234.56, depending on the currency code. So the code must always travel with the number.
 
-**Why whole numbers?** Adding whole numbers is exact, fast and the same in every language, database and message format. A 64-bit whole number holds about 9.2 × 10^18 minor units, which is far more than any wallet needs. Take care only with multiplication and division (fees, FX, interest). Do these in `decimal` and then round back to minor units **once**, with a named rounding method.
+**Why whole numbers?** Adding whole numbers is exact, fast and the same in every language, database and message format. A 64-bit whole number holds about 9.2 × 10^18 minor units, which is far more than any wallet needs.
+
+Take care only with multiplication and division (fees, FX, interest). Do these in `decimal` and then round back to minor units **once**, with a named rounding method.
 
 ```csharp
 public readonly record struct Money(long Minor, string Currency)
@@ -318,7 +344,9 @@ public readonly record struct Money(long Minor, string Currency)
 
 The number of decimals comes from the currency table, never from a fixed value. The `checked` keyword makes an overflow (number too big) throw an error instead of silently wrapping round. The currency check turns "added dollars to rupees" into a crash instead of a wrong balance.
 
-**Where the number of decimals lives.** Do not write it into the code. Keep a currency reference table loaded from the ISO 4217 list. SIX publishes and changes this list; for example, Bulgaria moved to the euro on 1 January 2026. Check every incoming amount against it. A JPY amount with decimals is an error, not something to round.
+**Where the number of decimals lives.** Do not write it into the code. Keep a currency reference table loaded from the ISO 4217 list. SIX publishes and changes this list; for example, Bulgaria moved to the euro on 1 January 2026.
+
+Check every incoming amount against it. A JPY amount with decimals is an error, not something to round.
 
 **Other options and when they fit:**
 
@@ -341,11 +369,15 @@ The number of decimals comes from the currency table, never from a fixed value. 
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A partner sends us ₹10,00,000 as the string `1000000.005`. What does your API do?"*
 
-**Answer:** It rejects it with a validation error. INR has two minor units, so half a paisa is not a valid amount for a payment instruction. Rounding it silently would mean ApexWealth accepted a different instruction from the one the partner sent. That makes the books not match and leads to a dispute. (The Indian grouping "10,00,000" is ten lakh, which is one million rupees. The API should take plain digits and leave the grouping to the screen.)
+**Answer:** It rejects it with a validation error. INR has two minor units, so half a paisa is not a valid amount for a payment instruction. Rounding it silently would mean ApexWealth accepted a different instruction from the one the partner sent.
+
+That makes the books not match and leads to a dispute. (The Indian grouping "10,00,000" is ten lakh, which is one million rupees. The API should take plain digits and leave the grouping to the screen.)
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not store everything in USD so reports are simple?"*
 
-**Answer:** Because ApexWealth owes Indian customers rupees, not dollars. If you convert when you store, you fix one exchange rate for ever. Then balances move away from what customers are owed when the rate changes. Store each amount in its **transaction currency**. Convert for reports at a stated rate and time, and record both. The [multi-currency question](#fin-interview-tier2) in Tier 2 shows the entries.
+**Answer:** Because ApexWealth owes Indian customers rupees, not dollars. If you convert when you store, you fix one exchange rate for ever. Then balances move away from what customers are owed when the rate changes.
+
+Store each amount in its **transaction currency**. Convert for reports at a stated rate and time, and record both. The [multi-currency question](#fin-interview-tier2) in Tier 2 shows the entries.
 
 ---
 
@@ -364,7 +396,9 @@ The number of decimals comes from the currency table, never from a fixed value. 
 
 **Full answer:**
 
-Think of a hotel. At check-in they **authorise** your card for $500 (a hold; your money has not gone anywhere). At checkout they **capture** $380 for what you really used. The hotel's bank and your bank later **clear** the paperwork and **settle** the money between them. The hotel sees the deposit a day or two later, minus the fee.
+Think of a hotel. At check-in they **authorise** your card for $500 (a hold; your money has not gone anywhere). At checkout they **capture** $380 for what you really used.
+
+The hotel's bank and your bank later **clear** the paperwork and **settle** the money between them. The hotel sees the deposit a day or two later, minus the fee.
 
 ```mermaid
 sequenceDiagram
@@ -396,7 +430,11 @@ sequenceDiagram
 
 Times differ by network, region, merchant type and processor contract. Treat these as usual times and check your processor's terms.
 
-**ApexWealth's week 2 crisis.** The top-up service called "authorise", then "capture". When the capture call timed out, the code tried again with a **new** request, without an idempotency key (an ID that lets the processor spot a repeat). The processor had in fact captured the first one. So the customer was charged $200 for a $100 top-up. In all, **1,180 customers** were charged twice, with **$96,420** of duplicate captures. Some captures also had no matching wallet credit, because the service crashed between the two steps.
+**ApexWealth's week 2 crisis.** The top-up service called "authorise", then "capture". When the capture call timed out, the code tried again with a **new** request, without an idempotency key (an ID that lets the processor spot a repeat).
+
+The processor had in fact captured the first one. So the customer was charged $200 for a $100 top-up. In all, **1,180 customers** were charged twice, with **$96,420** of duplicate captures.
+
+Some captures also had no matching wallet credit, because the service crashed between the two steps.
 
 The fix is to treat the payment as a **state machine** where every step is safe to repeat:
 
@@ -434,11 +472,17 @@ stateDiagram-v2
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "The capture call times out. Did it succeed or not?"*
 
-**Answer:** You do not know, and the design must accept that. Retry the **same** capture with the **same** idempotency key. If it already succeeded, the processor returns the first result. If retries keep failing, mark the payment `CaptureUnknown`. Do not add or reverse anything. Find out with a status query to the processor or, if that fails, from the next settlement file. Never assume it failed and capture again with a new key.
+**Answer:** You do not know, and the design must accept that. Retry the **same** capture with the **same** idempotency key. If it already succeeded, the processor returns the first result.
+
+If retries keep failing, mark the payment `CaptureUnknown`. Do not add or reverse anything. Find out with a status query to the processor or, if that fails, from the next settlement file.
+
+Never assume it failed and capture again with a new key.
 
 **Interviewer / Chief Risk Officer follow-up:** *"When should the customer's wallet show the $100: at authorisation, capture or settlement?"*
 
-**Answer:** At capture, show it as **pending** or "available with limits". Show it as fully available at settlement or after a delay based on risk. Card money can still be charged back for months (Q6). A new account that adds money with a new card is the classic fraud pattern. ApexWealth uses holds and an "available balance" that is separate from the ledger balance. This is [Tier 2's question about holds](#fin-interview-tier2).
+**Answer:** At capture, show it as **pending** or "available with limits". Show it as fully available at settlement or after a delay based on risk. Card money can still be charged back for months (Q6).
+
+A new account that adds money with a new card is the classic fraud pattern. ApexWealth uses holds and an "available balance" that is separate from the ledger balance. This is [Tier 2's question about holds](#fin-interview-tier2).
 
 ---
 
@@ -510,11 +554,17 @@ flowchart LR
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A new US customer tops up $2,000 by ACH and immediately tries to buy shares. Do we let them?"*
 
-**Answer:** Not the full $2,000 on day 1. The bank can still return the debit: soon for lack of funds, or much later as unauthorised; check the current Nacha rules (the ACH rules) for the exact times. ApexWealth gives new customers a small instant buying limit, for example $250 (illustrative), covered by its own risk budget. It releases the rest after the return window, or as the customer builds history. If shares are bought with money that is later returned, ApexWealth must sell them and take any loss. So the limit is a lending decision that Damodar's team owns.
+**Answer:** Not the full $2,000 on day 1. The bank can still return the debit: soon for lack of funds, or much later as unauthorised; check the current Nacha rules (the ACH rules) for the exact times.
+
+ApexWealth gives new customers a small instant buying limit, for example $250 (illustrative), covered by its own risk budget. It releases the rest after the return window, or as the customer builds history. If shares are bought with money that is later returned, ApexWealth must sell them and take any loss.
+
+So the limit is a lending decision that Damodar's team owns.
 
 **Interviewer / Chief Risk Officer follow-up:** *"A UPI payment of ₹2,000 shows 'pending' for ten minutes. What does the customer see?"*
 
-**Answer:** "Payment processing, no need to pay again". The ₹2,000 is not added yet, and there is no second pay button. In the background, ApexWealth checks the status with growing waits, within the call limits. In the end it is either a success (add to the wallet) or a failure (tell the customer; if the bank took the money, the scheme's reversal process returns it). Tier 2 has the [full design for an unknown result](#fin-interview-tier2).
+**Answer:** "Payment processing, no need to pay again". The ₹2,000 is not added yet, and there is no second pay button. In the background, ApexWealth checks the status with growing waits, within the call limits.
+
+In the end it is either a success (add to the wallet) or a failure (tell the customer; if the bank took the money, the scheme's reversal process returns it). Tier 2 has the [full design for an unknown result](#fin-interview-tier2).
 
 ---
 ### Q6. What is a chargeback, and how should a wallet business handle one?
@@ -552,7 +602,11 @@ sequenceDiagram
   ACQ-->>AW: Funds returned, or loss confirmed
 ```
 
-**ApexWealth's chargeback wave.** Customers who were charged twice in week 2, or whose top-ups were stuck, asked their card banks to dispute the charges. In week 6 of year 1, **640 chargebacks worth $61,800** arrived in one week. Each had an acquirer fee (illustrative: **$15.00**, so another $9,600). Even worse, some disputed money had already been **spent**. A customer added $100, sent it to a friend and then disputed the card charge. ApexWealth lost the $100 *and* the fee. Fraud groups that add money with stolen cards and cash it out at once by P2P transfer hit a wallet in the same way. Each chargeback costs the top-up amount, a dispute fee and an hour of operations work.
+**ApexWealth's chargeback wave.** Customers who were charged twice in week 2, or whose top-ups were stuck, asked their card banks to dispute the charges. In week 6 of year 1, **640 chargebacks worth $61,800** arrived in one week.
+
+Each had an acquirer fee (illustrative: **$15.00**, so another $9,600). Even worse, some disputed money had already been **spent**. A customer added $100, sent it to a friend and then disputed the card charge.
+
+ApexWealth lost the $100 *and* the fee. Fraud groups that add money with stolen cards and cash it out at once by P2P transfer hit a wallet in the same way. Each chargeback costs the top-up amount, a dispute fee and an hour of operations work.
 
 **The ledger entries.** Suppose a $400 top-up is charged back with a $15 dispute fee (illustrative), and the customer's wallet has only $50 left:
 
@@ -591,11 +645,17 @@ The current published EMV 3-D Secure version is **v2.3.1**; v2.4.0 is a draft. N
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Our dispute rate jumped from 0.2% to 0.9% this month. What do you look at first?"*
 
-**Answer:** The reason codes and the group of customers. Suppose most are "fraud, not authorised" and come from new accounts and cards first seen in the last 30 days. Then it is a fraud ring. The response today is tighter velocity limits, 3-D Secure for all of them and longer holds for that group. If the reasons are about "service" from old customers, it is a product or communication problem. In both cases, I would check how close we are to the network's monitoring limits, because passing them is a crisis of its own.
+**Answer:** The reason codes and the group of customers. Suppose most are "fraud, not authorised" and come from new accounts and cards first seen in the last 30 days. Then it is a fraud ring.
+
+The response today is tighter velocity limits, 3-D Secure for all of them and longer holds for that group. If the reasons are about "service" from old customers, it is a product or communication problem.
+
+In both cases, I would check how close we are to the network's monitoring limits, because passing them is a crisis of its own.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not block all P2P transfers from card-funded balances?"*
 
-**Answer:** It works, but it is crude: it removes a key feature for honest customers. A step-by-step approach gets most of the benefit with less harm. Card money can be transferred after a delay that gets shorter as the account gets older and identity is checked. Bank money (ACH after its window, UPI) can be transferred sooner. Measure fraud losses and the effect on sign-ups together, and let the numbers set the delay.
+**Answer:** It works, but it is crude: it removes a key feature for honest customers. A step-by-step approach gets most of the benefit with less harm. Card money can be transferred after a delay that gets shorter as the account gets older and identity is checked.
+
+Bank money (ACH after its window, UPI) can be transferred sooner. Measure fraud losses and the effect on sign-ups together, and let the numbers set the delay.
 
 ---
 
@@ -672,11 +732,15 @@ If tomorrow's file does not contain them, they become an **old** break and someo
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "What metric would you put on my dashboard for reconciliation?"*
 
-**Answer:** Three numbers for each payment type. They are the **count and value of open breaks**, the **age of the oldest break**, and the **auto-match rate** (the share matched by software). Value shows the money at risk. Age shows whether the team is keeping up. A falling auto-match rate is an early warning that a processor changed its file format or our code changed its IDs. I would add a firm alert if any break above a set value, for example $10,000 (illustrative), is more than one business day old.
+**Answer:** Three numbers for each payment type. They are the **count and value of open breaks**, the **age of the oldest break**, and the **auto-match rate** (the share matched by software). Value shows the money at risk.
+
+Age shows whether the team is keeping up. A falling auto-match rate is an early warning that a processor changed its file format or our code changed its IDs. I would add a firm alert if any break above a set value, for example $10,000 (illustrative), is more than one business day old.
 
 **Interviewer / Chief Risk Officer follow-up:** *"If the ledger and the bank disagree, which one is right?"*
 
-**Answer:** Neither one by default. The bank statement is the strongest proof of what money **arrived**, but it does not say who it belongs to. The ledger says who is owed what. A break means you investigate both: the bank can make errors and reverse them, and the ledger can have bugs. Never force the ledger to match the bank without a reason, because that hides the bug that caused the difference.
+**Answer:** Neither one by default. The bank statement is the strongest proof of what money **arrived**, but it does not say who it belongs to. The ledger says who is owed what.
+
+A break means you investigate both: the bank can make errors and reverse them, and the ledger can have bugs. Never force the ledger to match the bank without a reason, because that hides the bug that caused the difference.
 
 ---
 
@@ -725,9 +789,15 @@ pie title Apex Balanced Growth Fund assets at the valuation point on day 120
   "Dividends receivable" : 12500
 ```
 
-**Why accruals (fees building up daily) matter.** The fund pays its management fee monthly, but the fee is earned every day. If you ignore it until payment day, NAV is too high for 29 days and then falls on day 30. So investors who leave early avoid their share of the fee. Adding it daily (0.75% a year on $42.8 million is about $879.45 a day) shares it fairly. ApexWealth's year 2 NAV crisis included exactly this kind of missed accrual. The fee job stopped silently for 30 days, and by day 120 the missing liability was $26,750. [Chapter 5](#fin-portfolio-nav) goes through it.
+**Why accruals (fees building up daily) matter.** The fund pays its management fee monthly, but the fee is earned every day. If you ignore it until payment day, NAV is too high for 29 days and then falls on day 30.
 
-**Cut-off and forward pricing** (your order gets a price not yet known). In India, SEBI rules link the NAV for a purchase to when the money is **received** in the scheme's account before the cut-off: **3:00 p.m.** for most schemes, **1:30 p.m.** for liquid and overnight funds, and 3:00 p.m. for redemptions (money taken out). The SEBI (Mutual Funds) Regulations, 2026 replaced the 1996 rules from 1 April 2026; check the current rules for any change to cut-off times. US mutual funds use a similar forward pricing at the daily valuation point; check the current SEC rules for details.
+So investors who leave early avoid their share of the fee. Adding it daily (0.75% a year on $42.8 million is about $879.45 a day) shares it fairly. ApexWealth's year 2 NAV crisis included exactly this kind of missed accrual.
+
+The fee job stopped silently for 30 days, and by day 120 the missing liability was $26,750. [Chapter 5](#fin-portfolio-nav) goes through it.
+
+**Cut-off and forward pricing** (your order gets a price not yet known). In India, SEBI rules link the NAV for a purchase to when the money is **received** in the scheme's account before the cut-off: **3:00 p.m.** for most schemes, **1:30 p.m.** for liquid and overnight funds, and 3:00 p.m. for redemptions (money taken out).
+
+The SEBI (Mutual Funds) Regulations, 2026 replaced the 1996 rules from 1 April 2026; check the current rules for any change to cut-off times. US mutual funds use a similar forward pricing at the daily valuation point; check the current SEC rules for details.
 
 **What great candidates add:**
 - **The valuation point** fixes **which** prices and FX rates are used. If you mix a 4 p.m. share price with a noon FX rate, you create a NAV that never existed. Use one snapshot time and record it with every price.
@@ -742,11 +812,17 @@ pie title Apex Balanced Growth Fund assets at the valuation point on day 120
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "We published NAV $10.7598 but it should have been $10.7000. What now?"*
 
-**Answer:** First measure it: $0.0598 on $10.7000 is 0.56%. Most fund boards and regulators have an **error threshold policy**. Below the threshold, you correct from now on. Above it, you pay back investors who traded at the wrong price, and possibly the fund itself. The Apex Balanced Growth Fund's threshold is 0.50%, so this error is above it; check each fund's own policy and the regulator's rules for the exact threshold. Then find every buy and sell at the wrong NAV, calculate each investor's difference, and pay or adjust. Finally, find the root cause and add a control that would have caught it. One example is a check on the daily NAV change against the benchmark (the comparison index).
+**Answer:** First measure it: $0.0598 on $10.7000 is 0.56%. Most fund boards and regulators have an **error threshold policy**. Below the threshold, you correct from now on.
+
+Above it, you pay back investors who traded at the wrong price, and possibly the fund itself. The Apex Balanced Growth Fund's threshold is 0.50%, so this error is above it; check each fund's own policy and the regulator's rules for the exact threshold.
+
+Then find every buy and sell at the wrong NAV, calculate each investor's difference, and pay or adjust. Finally, find the root cause and add a control that would have caught it. One example is a check on the daily NAV change against the benchmark (the comparison index).
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why can't customers who invest at 2:55 p.m. get that day's NAV if the money arrives at 3:10?"*
 
-**Answer:** Because in India the rule for purchases depends on when the money is **received**, not when the order is clicked. If the money reaches the scheme after the cut-off, the next day's NAV applies. This protects existing investors from someone who sees a big market move late in the day and buys at an old price. ApexWealth's app should say this clearly when the customer orders. Its payment flow should also start early enough for UPI money to arrive in time.
+**Answer:** Because in India the rule for purchases depends on when the money is **received**, not when the order is clicked. If the money reaches the scheme after the cut-off, the next day's NAV applies.
+
+This protects existing investors from someone who sees a big market move late in the day and buys at an old price. ApexWealth's app should say this clearly when the customer orders. Its payment flow should also start early enough for UPI money to arrive in time.
 
 ---
 
@@ -773,7 +849,11 @@ Think of judging a runner. If someone else decides when the runner carries a hea
 
 TWR = (0.95 × 1.126316) − 1 = **+7.00%**, the same as the NAV's move, $10.70 ÷ $10.00 − 1.
 
-The fund lost 5% and then gained 12.63%. That is +7.00%, however much the customer added. But her own experience was better, because most of her money went in at the low point, just before the good half. She put in $17,600 and ended with $19,260, a gain of $1,660. Her personal result is the **money-weighted return (MWR)**: about **12.03%** by Modified Dietz (a simple estimate: $1,660 ÷ ($10,000 + $7,600 × 60/120)). It is **12.12%** as an exact period IRR (internal rate of return). Both numbers are correct. They answer different questions.
+The fund lost 5% and then gained 12.63%. That is +7.00%, however much the customer added. But her own experience was better, because most of her money went in at the low point, just before the good half.
+
+She put in $17,600 and ended with $19,260, a gain of $1,660. Her personal result is the **money-weighted return (MWR)**: about **12.03%** by Modified Dietz (a simple estimate: $1,660 ÷ ($10,000 + $7,600 × 60/120)).
+
+It is **12.12%** as an exact period IRR (internal rate of return). Both numbers are correct. They answer different questions.
 
 ```mermaid
 flowchart LR
@@ -800,7 +880,11 @@ flowchart LR
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A customer complains the factsheet says +7.0% but they've made only $100 on $10,000. Who's right?"*
 
-**Answer:** Both are right. +7.0% is how the fund performed (TWR). This customer invested $10,000 at launch and took out $4,750 (500 units at $9.50) on day 60. So only 500 units, worth $5,350 on day 120, were in the fund for the good half. Money in was $10,000. Money out was $4,750 + $5,350 = $10,100. That is a $100 gain, about 1.3% by Modified Dietz ($100 ÷ ($10,000 − $4,750 × 0.5) = $100 ÷ $7,625). Their money-weighted result is low because less of their money was invested in the good period. The fix is the screen, not the maths. Label the numbers ("fund performance" and "your return") and show the customer's money-weighted return and dollar gain or loss on their own page.
+**Answer:** Both are right. +7.0% is how the fund performed (TWR). This customer invested $10,000 at launch and took out $4,750 (500 units at $9.50) on day 60. So only 500 units, worth $5,350 on day 120, were in the fund for the good half.
+
+Money in was $10,000. Money out was $4,750 + $5,350 = $10,100. That is a $100 gain, about 1.3% by Modified Dietz ($100 ÷ ($10,000 − $4,750 × 0.5) = $100 ÷ $7,625).
+
+Their money-weighted result is low because less of their money was invested in the good period. The fix is the screen, not the maths. Label the numbers ("fund performance" and "your return") and show the customer's money-weighted return and dollar gain or loss on their own page.
 
 **Interviewer / Chief Risk Officer follow-up:** *"What if we only value portfolios monthly?"*
 
@@ -850,9 +934,15 @@ stateDiagram-v2
   Cancelled --> [*]
 ```
 
-**Where the engineering problem is.** The definition is easy. The hard part is **what triggers a stop**. Is it the last trade, the bid or the ask? On which venue? And is the price fresh? In year 3, ApexWealth's stop orders fired on **old** prices from a market data feed that had stopped updating. That is the crisis in [Chapter 8](#fin-matching-engine). A stop engine must know the age and source of every price it reacts to.
+**Where the engineering problem is.** The definition is easy. The hard part is **what triggers a stop**. Is it the last trade, the bid or the ask?
 
-**Market orders and risk.** A market order has no price protection by itself. Brokers add **collars** (price limits that turn a market order into a limit order that can still trade at once). They also check buying power, so that a sudden price jump cannot make a customer's account negative. Tier 3 covers this in detail with the LUMORA earnings jump: see [Tier 3](#fin-interview-tier3) and [Chapter 9](#fin-risk-settlement).
+On which venue? And is the price fresh? In year 3, ApexWealth's stop orders fired on **old** prices from a market data feed that had stopped updating.
+
+That is the crisis in [Chapter 8](#fin-matching-engine). A stop engine must know the age and source of every price it reacts to.
+
+**Market orders and risk.** A market order has no price protection by itself. Brokers add **collars** (price limits that turn a market order into a limit order that can still trade at once). They also check buying power, so that a sudden price jump cannot make a customer's account negative.
+
+Tier 3 covers this in detail with the LUMORA earnings jump: see [Tier 3](#fin-interview-tier3) and [Chapter 9](#fin-risk-settlement).
 
 **What great candidates add:**
 - **Pegged** orders (OrdType P) follow a reference price such as the midpoint. Exchanges and brokers also offer many special types of their own; check each venue's specification.
@@ -866,11 +956,15 @@ stateDiagram-v2
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Should we let retail customers place market orders in pre-market sessions?"*
 
-**Answer:** I would turn them into limit orders with a collar, or block them. Pre-market and overnight sessions usually have few orders and wide spreads, so a market order can fill far from the last price. US shares are moving to 23/5 trading with overnight sessions, so this question now applies to most hours of the day. Many brokers accept only limit orders outside normal hours; check current venue rules for what is allowed.
+**Answer:** I would turn them into limit orders with a collar, or block them. Pre-market and overnight sessions usually have few orders and wide spreads, so a market order can fill far from the last price.
+
+US shares are moving to 23/5 trading with overnight sessions, so this question now applies to most hours of the day. Many brokers accept only limit orders outside normal hours; check current venue rules for what is allowed.
 
 **Interviewer / Chief Risk Officer follow-up:** *"A customer's stop at $45 filled at $41. They say we failed them. Did we?"*
 
-**Answer:** Probably not, if the price jumped. A stop becomes a market order, and the first price available after $45 may have been $41. I would check that the trigger used a fresh, valid price and that the trade happened quickly after it. If the trigger was late or used old data, it is our failure and we would pay the customer the difference. In the long term, the fix is to teach customers and to offer stop-limit orders with clear warnings.
+**Answer:** Probably not, if the price jumped. A stop becomes a market order, and the first price available after $45 may have been $41. I would check that the trigger used a fresh, valid price and that the trade happened quickly after it.
+
+If the trigger was late or used old data, it is our failure and we would pay the customer the difference. In the long term, the fix is to teach customers and to offer stop-limit orders with clear warnings.
 
 ---
 
@@ -925,11 +1019,15 @@ FIX also defines other values, such as at-the-opening and at-the-close; check th
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "We hold 40,000 customer GTC orders overnight. What can go wrong at the next open?"*
 
-**Answer:** Three things. A corporate action may have taken effect overnight, so prices and quantities are wrong unless you adjust or cancel. Sending them all again at the open floods the gateway and hits the venue's rate limits, so you must send them at a controlled pace. And some orders can now trade at once because the opening price jumped, so they fill immediately. That is correct, but you must check buying power again before sending, because cash and positions changed overnight.
+**Answer:** Three things. A corporate action may have taken effect overnight, so prices and quantities are wrong unless you adjust or cancel. Sending them all again at the open floods the gateway and hits the venue's rate limits, so you must send them at a controlled pace.
+
+And some orders can now trade at once because the opening price jumped, so they fill immediately. That is correct, but you must check buying power again before sending, because cash and positions changed overnight.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why would an institution use FOK?"*
 
-**Answer:** When a partial fill is worse than no fill. An example is one side of a hedge (a protective trade) or of a pairs trade (buy one, sell another). Getting only half the shares leaves you exposed to risk. FOK says "either I am fully in or not at all". The cost is that fewer orders fill, so it is used on purpose, not by default.
+**Answer:** When a partial fill is worse than no fill. An example is one side of a hedge (a protective trade) or of a pairs trade (buy one, sell another). Getting only half the shares leaves you exposed to risk.
+
+FOK says "either I am fully in or not at all". The cost is that fewer orders fill, so it is used on purpose, not by default.
 
 ---
 ### Q12. What are the bid, the ask and the spread, and why should an engineer care?
@@ -985,7 +1083,9 @@ flowchart TB
 | Measuring how good the trade was | Mid at the time the order arrived | The usual benchmark for slippage (expected price minus actual price) |
 | Stop trigger | Last trade, or bid or ask by order type, following the published rules | Customers must know the rule in advance |
 
-In the US, the best bid and ask across all exchanges is the **NBBO**, published by the securities information processors (SIPs). A broker has a best-execution duty, for example under FINRA Rule 5310. It must use "reasonable diligence" (sensible effort) to find the best market for the customer. So ignoring the spread or sending to a worse price needs a good reason.
+In the US, the best bid and ask across all exchanges is the **NBBO**, published by the securities information processors (SIPs). A broker has a best-execution duty, for example under FINRA Rule 5310. It must use "reasonable diligence" (sensible effort) to find the best market for the customer.
+
+So ignoring the spread or sending to a worse price needs a good reason.
 
 **What great candidates add:**
 - Spreads get wider at the **market open**, around **news** and in **extended hours**. ApexWealth's rebalancer sold everything at 09:30 and paid the widest spreads of the day (Tier 2's [rebalancing execution question](#fin-interview-tier2)).
@@ -999,11 +1099,15 @@ In the US, the best bid and ask across all exchanges is the **NBBO**, published 
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "The book shows a bid but no asks at all. A customer sends a market buy. What happens?"*
 
-**Answer:** With no sellers, there is nothing to trade with. A simple system would either hang or, worse, trade with the next ask that appears at any price. ApexWealth's rule is that a market order becomes a limit order with a collar based on a reference price. If there is no valid reference (no ask, old data, halted stock), the order is rejected with a clear reason. The same protection matters in the LUMORA earnings jump in [Tier 3](#fin-interview-tier3).
+**Answer:** With no sellers, there is nothing to trade with. A simple system would either hang or, worse, trade with the next ask that appears at any price. ApexWealth's rule is that a market order becomes a limit order with a collar based on a reference price.
+
+If there is no valid reference (no ask, old data, halted stock), the order is rejected with a clear reason. The same protection matters in the LUMORA earnings jump in [Tier 3](#fin-interview-tier3).
 
 **Interviewer / Chief Risk Officer follow-up:** *"How would you show a customer the cost of the spread?"*
 
-**Answer:** On the order screen, show the bid, the ask and an estimated cost for their size from the current book. An example is "estimated price $50.045 for 1,000 shares". After the trade, show the average price and the mid at that time. It is honest, and it reduces complaints when a large market order fills above the last price.
+**Answer:** On the order screen, show the bid, the ask and an estimated cost for their size from the current book. An example is "estimated price $50.045 for 1,000 shares". After the trade, show the average price and the mid at that time.
+
+It is honest, and it reduces complaints when a large market order fills above the last price.
 
 ---
 
@@ -1033,7 +1137,11 @@ A ticker is like a person's nickname at one club. They may change it, another cl
 
 Here is an illustrative ISIN for the fictional NorthPeak Industries: **US98NPK11097**. `US` is the country, `98NPK1109` is the national number (here the CUSIP) and `7` is the check digit (calculated with the standard "double-add-double" method; the number itself is made up).
 
-**ApexWealth's year 2 crisis.** The first portfolio system used the **ticker** as the primary key in the holdings, prices and transactions tables. In year 2, month 2, a fictional company, Vindhya Logistics, renamed itself Vindhya Global and changed its ticker from **VINDLG** to **VINDGL**. The vendor sent prices for VINDGL. So the system created a new security with no history, and the old one stopped getting prices. For **3,100** customers, the app showed that they had "sold" VINDLG and "bought" VINDGL. Their performance charts broke. Their tax lots (records of each purchase) were created again with the new date, so long-term holdings looked short-term. The fix meant rewriting keys in every table that used the ticker.
+**ApexWealth's year 2 crisis.** The first portfolio system used the **ticker** as the primary key in the holdings, prices and transactions tables. In year 2, month 2, a fictional company, Vindhya Logistics, renamed itself Vindhya Global and changed its ticker from **VINDLG** to **VINDGL**.
+
+The vendor sent prices for VINDGL. So the system created a new security with no history, and the old one stopped getting prices. For **3,100** customers, the app showed that they had "sold" VINDLG and "bought" VINDGL.
+
+Their performance charts broke. Their tax lots (records of each purchase) were created again with the new date, so long-term holdings looked short-term. The fix meant rewriting keys in every table that used the ticker.
 
 ```mermaid
 erDiagram
@@ -1089,11 +1197,15 @@ With this model, a ticker change is one new row in `LISTING` with new `valid_fro
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A data vendor sends prices keyed by ticker only. How do you load them safely?"*
 
-**Answer:** Map the ticker to a listing through the `LISTING` table **as it was on the price date**, for the vendor's venue, never as it is today. If the match is unclear (two listings had that ticker on that date) or missing, put the price aside; do not guess. And ask the vendor to add ISIN or FIGI plus MIC to the feed, because ticker-only feeds will break again at the next rename.
+**Answer:** Map the ticker to a listing through the `LISTING` table **as it was on the price date**, for the vendor's venue, never as it is today. If the match is unclear (two listings had that ticker on that date) or missing, put the price aside; do not guess.
+
+And ask the vendor to add ISIN or FIGI plus MIC to the feed, because ticker-only feeds will break again at the next rename.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Can an ISIN change?"*
 
-**Answer:** Yes. Some corporate actions, such as some mergers, changes of currency (redenominations) or changes to share classes, create a new ISIN. This happens even for what investors think of as the "same" holding. That is exactly why the internal ID exists: the corporate action links the old and new identifiers, and the holding's history continues.
+**Answer:** Yes. Some corporate actions, such as some mergers, changes of currency (redenominations) or changes to share classes, create a new ISIN. This happens even for what investors think of as the "same" holding.
+
+That is exactly why the internal ID exists: the corporate action links the old and new identifiers, and the holding's history continues.
 
 ---
 
@@ -1121,7 +1233,9 @@ A 10-for-1 split is like cutting a pizza into 10 slices instead of one. You have
 | Return shown | | 0% | **+900%** |
 | Cost per share | $400.00 | $40.00 | $400.00 (cost basis not adjusted) |
 
-The custodian's position feed applied the split, but ApexWealth's own price and cost-basis tables did not. **50,000** customer portfolios held NPKIND. Before the market opened, the **38,000** with whole shares at the custodian showed +900%. After it opened, live prices of $48.20 arrived. The **12,000** whose fractional shares were in ApexWealth's own books, never split, showed **−90%** (1.5 shares at $48.20 instead of 15). The rebalancer then treated those 12,000 as much too low in NPKIND and queued buy orders. [Chapter 4](#fin-security-master) tells the story.
+The custodian's position feed applied the split, but ApexWealth's own price and cost-basis tables did not. **50,000** customer portfolios held NPKIND. Before the market opened, the **38,000** with whole shares at the custodian showed +900%.
+
+After it opened, live prices of $48.20 arrived. The **12,000** whose fractional shares were in ApexWealth's own books, never split, showed **−90%** (1.5 shares at $48.20 instead of 15). The rebalancer then treated those 12,000 as much too low in NPKIND and queued buy orders. [Chapter 4](#fin-security-master) tells the story.
 
 **A cash dividend.** LUMORA declares a dividend of **$0.50 per share**. A customer holding 200 shares receives $100.00 on the pay date.
 
@@ -1134,7 +1248,9 @@ timeline
   Pay date : Cash is paid, 200 shares receive 100.00
 ```
 
-Under US T+1 settlement, the ex-date and the record date usually fall on the same business day for regular dividends; check the current exchange rules for the exact rules. In the portfolio system, the right to the dividend is recorded on the ex-date as money **receivable**. The cash arrives on the pay date. That is why the NAV in Q8 had "dividends receivable" as an asset.
+Under US T+1 settlement, the ex-date and the record date usually fall on the same business day for regular dividends; check the current exchange rules for the exact rules. In the portfolio system, the right to the dividend is recorded on the ex-date as money **receivable**.
+
+The cash arrives on the pay date. That is why the NAV in Q8 had "dividends receivable" as an asset.
 
 **What each action changes:**
 
@@ -1158,11 +1274,15 @@ Under US T+1 settlement, the ex-date and the record date usually fall on the sam
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "How would you have caught the NPKIND bug before customers saw +900%?"*
 
-**Answer:** A common-sense check on daily returns. Any one-day return of a position above a limit, for example ±40% (illustrative), for a large and often-traded stock is held for review, not published. A second check: when a corporate action is known for an instrument, confirm after the ex-date that quantity × price is about the same before and after. Both would have stopped the bad numbers at the first portfolio.
+**Answer:** A common-sense check on daily returns. Any one-day return of a position above a limit, for example ±40% (illustrative), for a large and often-traded stock is held for review, not published. A second check: when a corporate action is known for an instrument, confirm after the ex-date that quantity × price is about the same before and after.
+
+Both would have stopped the bad numbers at the first portfolio.
 
 **Interviewer / Chief Risk Officer follow-up:** *"Who decides the cost basis after a merger?"*
 
-**Answer:** Tax rules, which differ by country and by type of deal, plus the company's published information on how to divide the cost. ApexWealth's system records the action, applies the split of cost that the tax team sets up, and keeps the original lots traceable. This is not tax advice. It is a reason to keep cost basis as a rule driven by data, not fixed in code.
+**Answer:** Tax rules, which differ by country and by type of deal, plus the company's published information on how to divide the cost. ApexWealth's system records the action, applies the split of cost that the tax team sets up, and keeps the original lots traceable.
+
+This is not tax advice. It is a reason to keep cost basis as a rule driven by data, not fixed in code.
 
 ---
 
@@ -1199,9 +1319,13 @@ timeline
 | Arrange FX for a foreign investor | Two days | Often overnight, with little time in FX market hours |
 | Fix a mismatch before settlement | A spare day | Hours |
 
-Rule 15c6-2 requires allocation, confirmation and affirmation on the same day for the trades it covers, or written agreements to do so. DTCC data shows the industry adapted. Affirmation by 9 p.m. on the trade date rose from 88.39% before the move to **94.80%** in April 2026 figures. Fail rates stayed close to the levels before T+1 (NSCC 2.00% to 2.14%, DTC 2.83% to 3.01%).
+Rule 15c6-2 requires allocation, confirmation and affirmation on the same day for the trades it covers, or written agreements to do so. DTCC data shows the industry adapted. Affirmation by 9 p.m. on the trade date rose from 88.39% before the move to **94.80%** in April 2026 figures.
 
-**What ApexWealth does.** When a customer sells LUMORA on Monday, the money is **settled** on Tuesday. ApexWealth may let them use it to buy something else at once. But taking the cash out to their bank must wait for settlement. In India, a sale also settles T+1, unless the stock and broker are on the optional T+0 list. [Chapter 9](#fin-risk-settlement) covers ApexWealth's T+1 failures in year 3, when late allocations caused settlement fails.
+Fail rates stayed close to the levels before T+1 (NSCC 2.00% to 2.14%, DTC 2.83% to 3.01%).
+
+**What ApexWealth does.** When a customer sells LUMORA on Monday, the money is **settled** on Tuesday. ApexWealth may let them use it to buy something else at once. But taking the cash out to their bank must wait for settlement.
+
+In India, a sale also settles T+1, unless the stock and broker are on the optional T+0 list. [Chapter 9](#fin-risk-settlement) covers ApexWealth's T+1 failures in year 3, when late allocations caused settlement fails.
 
 **What great candidates add:**
 - For cross-border trades, a "business day" depends on holidays in **both** markets. That is why Canada moved on 27 May 2024, a day before the US Memorial Day holiday.
@@ -1216,11 +1340,15 @@ Rule 15c6-2 requires allocation, confirmation and affirmation on the same day fo
 
 **Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Why not just go to T+0 everywhere?"*
 
-**Answer:** Because T+0 means the cash and shares must be ready before the trade. That removes **netting**. Today the clearing house adds up millions of buys and sells, so only the differences move. Without netting, firms need far more cash and shares set aside in advance, and FX for foreign investors becomes very hard. India offers T+0 as an option for some stocks. No major market has made it required for cash equities, but treat that as something to check, not a fixed law.
+**Answer:** Because T+0 means the cash and shares must be ready before the trade. That removes **netting**. Today the clearing house adds up millions of buys and sells, so only the differences move.
+
+Without netting, firms need far more cash and shares set aside in advance, and FX for foreign investors becomes very hard. India offers T+0 as an option for some stocks. No major market has made it required for cash equities, but treat that as something to check, not a fixed law.
 
 **Interviewer / Chief Risk Officer follow-up:** *"What breaks first in our systems when settlement shortens?"*
 
-**Answer:** Anything that runs in batches overnight and expects a second day. Examples are allocation files sent the next morning, a reconciliation that runs after settlement instead of before it, and FX bought the day after a trade. The fix is to move these to processing during the day, driven by events, with alerts for any trade not affirmed by the deadline.
+**Answer:** Anything that runs in batches overnight and expects a second day. Examples are allocation files sent the next morning, a reconciliation that runs after settlement instead of before it, and FX bought the day after a trade.
+
+The fix is to move these to processing during the day, driven by events, with alerts for any trade not affirmed by the deadline.
 
 ---
 
@@ -1311,7 +1439,9 @@ Then fix the cause: better rule settings, better data and a time-target dashboar
 
 **Interviewer / Chief Risk Officer follow-up:** *"Can we let customers start using the wallet while KYC runs in the background?"*
 
-**Answer:** Only within limits that the regulator and the partner bank accept, and these differ by country and product. A common design is a low-limit level: small top-ups and payments to known merchants, but no P2P, no withdrawals and no trading until checks are done. The limit must be enforced in the ledger and payment services, not only hidden in the app, so that a direct API call cannot get round it.
+**Answer:** Only within limits that the regulator and the partner bank accept, and these differ by country and product. A common design is a low-limit level: small top-ups and payments to known merchants, but no P2P, no withdrawals and no trading until checks are done.
+
+The limit must be enforced in the ledger and payment services, not only hidden in the app, so that a direct API call cannot get round it.
 
 ---
 

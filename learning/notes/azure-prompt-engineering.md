@@ -56,7 +56,11 @@ New to prompts? First read the basics in [Chapter 1](#azure-how-ai-thinks) (mess
 
 This story shows that two prompts for the same job can cost very different amounts.
 
-Friday, 5:15 p.m. Nandini has two test dashboards side by side, one for each developer. The same 10,000 weekend tickets have run through both. One dashboard is green. The other shows a second model call on every ticket, labelled "parse the label out of the answer". Its output-token line is nearly ten times higher. "Same model," she says. "Same tickets. Why is one of them paying twice?"
+Friday, 5:15 p.m. Nandini has two test dashboards side by side, one for each developer. The same 10,000 weekend tickets have run through both.
+
+One dashboard is green. The other shows a second model call on every ticket, labelled "parse the label out of the answer". Its output-token line is nearly ten times higher.
+
+"Same model," she says. "Same tickets. Why is one of them paying twice?"
 
 Two developers got the same job: "Classify AirPure tickets by issue type."
 
@@ -162,7 +166,9 @@ Never promise refunds, replacements or dates. The agent decides those.
 
 **Use it:** always. Every other method is built on it.
 
-**The everyday example:** explaining the job to a temporary worker on the first morning. "Help out at the front desk" gets a nervous smile. "Answer the phones, take messages, never book meetings for the directors" gets a useful day. The example fails in one way: a worker asks when unsure. A model rarely asks unless you invite it to ([2.16](#azure-prompt-engineering/h-2-16-handling-ambiguity-clarify-or-abstain)).
+**The everyday example:** explaining the job to a temporary worker on the first morning. "Help out at the front desk" gets a nervous smile. "Answer the phones, take messages, never book meetings for the directors" gets a useful day.
+
+The example fails in one way: a worker asks when unsure. A model rarely asks unless you invite it to ([2.16](#azure-prompt-engineering/h-2-16-handling-ambiguity-clarify-or-abstain)).
 
 > **Boundary check:** clear instructions cannot give the model knowledge it does not have, such as AirPure's warranty terms. Retrieval (searching your documents) does that job. Also, longer is not always clearer. After some point, every extra rule competes with the others for the model's attention.
 
@@ -333,7 +339,9 @@ In your JSON schema, put the reasoning **before** the answer. The model writes i
 
 > **Watch out!** Chain-of-thought in the output **costs output tokens**, which are the expensive kind. Use it only where accuracy needs it.
 
-**The everyday example:** a maths teacher who wants to see your working. Writing each step catches small mistakes, and a wrong answer shows where it went wrong. The example fails in one way: the model's written reasoning may not be how it really found the answer. Use it as a helpful support, not as a true record.
+**The everyday example:** a maths teacher who wants to see your working. Writing each step catches small mistakes, and a wrong answer shows where it went wrong. The example fails in one way: the model's written reasoning may not be how it really found the answer.
+
+Use it as a helpful support, not as a true record.
 
 **Edge cases and exceptions:**
 
@@ -422,7 +430,9 @@ flowchart TB
 
 **Use it:** as soon as a prompt has more than two jobs. This is the normal shape for AI pipelines (chains of steps) in production (see [Chapter 6](#azure-production)).
 
-**The everyday example:** a car assembly line, not one mechanic building a whole car. Each station does one job and has its own quality check. The example fails in one way: stations on a line do not misread each other's work. Prompts pass text. So an unclear output at step 2 becomes a confident input at step 4. Check the data between steps.
+**The everyday example:** a car assembly line, not one mechanic building a whole car. Each station does one job and has its own quality check. The example fails in one way: stations on a line do not misread each other's work.
+
+Prompts pass text. So an unclear output at step 2 becomes a confident input at step 4. Check the data between steps.
 
 **Edge cases and exceptions:**
 
@@ -489,7 +499,9 @@ Each step names one tool or says "answer".
 
 **Use it:** for longer tasks where a person or code should **check the plan** before anything runs. For example, "plan the steps to process 40 returned units".
 
-**The everyday example:** planning the whole route in a satnav before you drive, not asking for directions at every corner. The example fails in one way: a satnav finds a new route by itself when a road is closed. A plan written before seeing any data can be wrong by step 2. So let the model plan again when a result does not fit the plan.
+**The everyday example:** planning the whole route in a satnav before you drive, not asking for directions at every corner. The example fails in one way: a satnav finds a new route by itself when a road is closed.
+
+A plan written before seeing any data can be wrong by step 2. So let the model plan again when a result does not fit the plan.
 
 ### 2.10 Reflection and self-critique
 
@@ -508,7 +520,9 @@ List any rule it breaks, then output a corrected draft.
 
 > **Watch out!** A model that marks its own work is not strict enough. For anything important, check in **code** (word count, banned phrases, matching quotes) or use a **separate evaluator** (checking) prompt with a different model.
 
-**The everyday example:** checking your own essay. You read what you meant to write, not what is on the page. That is why a colleague finds the mistake in seconds. The example fails in one way: a new model call does see the real text. So self-critique catches more than you might expect. But it has the same gaps in facts as the writer.
+**The everyday example:** checking your own essay. You read what you meant to write, not what is on the page. That is why a colleague finds the mistake in seconds.
+
+The example fails in one way: a new model call does see the real text. So self-critique catches more than you might expect. But it has the same gaps in facts as the writer.
 
 ### 2.11 Generated knowledge
 
@@ -759,7 +773,9 @@ Research on long inputs ("Lost in the Middle", Liu et al., 2023) found that mode
 | **Middle** | Retrieved sources, long documents |
 | **End** (user) | The real question, plus a one-line reminder of the most important rule |
 
-**The everyday example:** a long team meeting. People remember the start and the last thing said before they leave. The middle is unclear. The example fails in one way: newer models handle long inputs better than the models in the 2023 research. So test your own model. Put a fact in the middle of a long input and see. Do not assume either way.
+**The everyday example:** a long team meeting. People remember the start and the last thing said before they leave. The middle is unclear.
+
+The example fails in one way: newer models handle long inputs better than the models in the 2023 research. So test your own model. Put a fact in the middle of a long input and see. Do not assume either way.
 
 ### Prompt caching layout
 
@@ -780,7 +796,9 @@ Any change in the first 1,024 tokens is a miss. So use this order:
 
 > **Watch out!** The most common mistake that breaks the cache: putting `Today is 2026-12-01 14:03:22` or a request id at the **top** of the system prompt. Move it into the user message.
 
-**Worked example:** AirPure's form prompt has about 3,000 fixed tokens (rules, examples, tool definitions) and about 500 tokens of ticket (illustrative). When the start stays the same, most calls report about 3,000 `cached_tokens`. They pay the full input price only for the ticket. One developer adds `Agent on duty: {agent_name}` as the first line. Now `cached_tokens` falls to zero for everyone, because the first 1,024 tokens are different for each agent.
+**Worked example:** AirPure's form prompt has about 3,000 fixed tokens (rules, examples, tool definitions) and about 500 tokens of ticket (illustrative). When the start stays the same, most calls report about 3,000 `cached_tokens`. They pay the full input price only for the ticket.
+
+One developer adds `Agent on duty: {agent_name}` as the first line. Now `cached_tokens` falls to zero for everyone, because the first 1,024 tokens are different for each agent.
 
 > **Boundary check:** caching saves input cost and some waiting time. It does not change the answer. It does not help prompts shorter than 1,024 tokens. Cache hits are also not promised, even with a perfect layout (little traffic, cache expiry). So plan for some misses.
 
@@ -832,7 +850,9 @@ Here is a hard truth: **most prompt "improvements" are never measured**. Someone
 
 > **Aha!** You cannot improve what you cannot measure. Make the answer key **before** you tune, never after.
 
-**The everyday example:** a cricket coach changes one thing in a bowler's action at a time. Then he watches a full over, not one ball. If he changes the grip and the run-up together, nobody knows which one helped. The example fails in one way: a bowler gets tired and improves with practice. Your answer key does not change, so you can run it as often as you like at very low cost.
+**The everyday example:** a cricket coach changes one thing in a bowler's action at a time. Then he watches a full over, not one ball. If he changes the grip and the run-up together, nobody knows which one helped.
+
+The example fails in one way: a bowler gets tired and improves with practice. Your answer key does not change, so you can run it as often as you like at very low cost.
 
 ```mermaid
 flowchart TB

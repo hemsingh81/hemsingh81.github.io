@@ -66,7 +66,11 @@ A slide full of logos and a roadmap nobody believes show the problem. This secti
 
 ### Month 4: the slide with thirty logos
 
-The offsite (meeting away from the office) is in a hotel room with a patterned carpet and a jug of warm coffee at the back. It is 14:05 on day two, the time after lunch when people look at their phones. Then the slide appears, and nobody looks at a phone. Thirty logos, six across and five down. Some are repeated so often that they look like wallpaper. Somebody at the back laughs, then stops when they see it is not a joke.
+The offsite (meeting away from the office) is in a hotel room with a patterned carpet and a jug of warm coffee at the back. It is 14:05 on day two, the time after lunch when people look at their phones.
+
+Then the slide appears, and nobody looks at a phone. Thirty logos, six across and five down. Some are repeated so often that they look like wallpaper.
+
+Somebody at the back laughs, then stops when they see it is not a joke.
 
 At the month-4 leadership offsite, Jagdish Naidu, the CISO, shows one slide. It is a grid of thirty logos, one for each production database at NexaCorp. There are eight different database engines among them.
 
@@ -269,7 +273,9 @@ mindmap
 
 #### Worked example: the fraud team goes off-road
 
-In month 5, the fraud team wants a graph database (stores things and their links) for a new feature that finds fraud rings. Azure SQL and Cosmos DB are both on the paved road. They can do it, but awkwardly, because these questions follow many links. Here is what going off-road costs the team, as written in their ADR:
+In month 5, the fraud team wants a graph database (stores things and their links) for a new feature that finds fraud rings. Azure SQL and Cosmos DB are both on the paved road. They can do it, but awkwardly, because these questions follow many links.
+
+Here is what going off-road costs the team, as written in their ADR:
 
 | Cost of variety | Paved road | Off-road (Neo4j, already used for the fraud graph) |
 |---|---|---|
@@ -279,7 +285,9 @@ In month 5, the fraud team wants a graph database (stores things and their links
 | SOC 2 evidence | Created by the platform | Fraud team creates it for each audit |
 | Hiring | Large pool | Small pool; the team's own hiring problem |
 
-They accept the cost, because the feature is core to finding fraud and the engine is already used under an ADR. A month later, a different team asks for a graph database for a small "related products" box on a page. They see the same table and use SQL instead. Same rule, two different and sensible answers.
+They accept the cost, because the feature is core to finding fraud and the engine is already used under an ADR. A month later, a different team asks for a graph database for a small "related products" box on a page.
+
+They see the same table and use SQL instead. Same rule, two different and sensible answers.
 
 > **Boundary check:** "teams pay for their own variety" works only if the costs are real and people can see them. If the platform team quietly patches the off-road database anyway, the price is not real and variety comes back. The paved road also cannot cover every need. Forcing a graph problem into SQL can cost more than the variety you saved.
 
@@ -293,7 +301,9 @@ They accept the cost, because the feature is core to finding fraud and the engin
 
 <details><summary>Answer</summary>
 
-No for new work. Hold means "no new usage", so in practice it is closed for new apps. The reason is not taste. NexaCorp is trying to go from five front-end frameworks to two. Every new Svelte app adds hiring, design-system and security cost to the variety that is being reduced. If the team believes the evidence has changed, they can propose moving Svelte back to Assess with a pull request. That is the radar's open door.
+No for new work. Hold means "no new usage", so in practice it is closed for new apps. The reason is not taste.
+
+NexaCorp is trying to go from five front-end frameworks to two. Every new Svelte app adds hiring, design-system and security cost to the variety that is being reduced. If the team believes the evidence has changed, they can propose moving Svelte back to Assess with a pull request. That is the radar's open door.
 
 </details>
 
@@ -431,7 +441,9 @@ Most radars get this part wrong. Moving a technology to Hold is easy, because it
 
 <details><summary>Answer</summary>
 
-In the technology: the Azure Policy deny rule on new MySQL flexible servers in application landing zones blocks it. The two existing databases are excused, with an end date that matches their wave 2 retirement. In the process: the team uses PostgreSQL from the golden path. If it has a real reason for MySQL, it can write an ADR and ask the TAG. But a "small internal tool" is exactly where the paved road is cheapest.
+In the technology: the Azure Policy deny rule on new MySQL flexible servers in application landing zones blocks it. The two existing databases are excused, with an end date that matches their wave 2 retirement.
+
+In the process: the team uses PostgreSQL from the golden path. If it has a real reason for MySQL, it can write an ADR and ask the TAG. But a "small internal tool" is exactly where the paved road is cheapest.
 
 </details>
 
@@ -513,7 +525,9 @@ Not all of the waiting time is engineering work, but much of it is: chasing tick
 
 <details><summary>Answer</summary>
 
-Why the 40% avoid it. Interview those teams. Perhaps the template lacks something they need (a message consumer, a scheduled job), or setup is slow for one type of service. Teams choosing to use it is the sign that the product works. Forcing them would hide that sign and lead to private copies. Fix the gaps, then measure again.
+Why the 40% avoid it. Interview those teams. Perhaps the template lacks something they need (a message consumer, a scheduled job), or setup is slow for one type of service.
+
+Teams choosing to use it is the sign that the product works. Forcing them would hide that sign and lead to private copies. Fix the gaps, then measure again.
 
 </details>
 
@@ -743,7 +757,11 @@ The biggest change to NexaCorp's roadmap was rewriting every line from a **featu
 
 #### Worked example: rewriting one roadmap line
 
-Take the old item "Migrate MongoDB". Rewritten, it becomes "No customer personal data in unmanaged data stores". It is measured by the number of personal-data stores outside landing zones, with a target of 0. Now see what the outcome allows. In month 6, the team finds that the shadow analytics app's reports can move to Tanuja's data platform. So that MongoDB cluster is **retired**, not migrated, three weeks faster. With the old wording, this would have looked like a missed item. With the new one, it is the result delivered early.
+Take the old item "Migrate MongoDB". Rewritten, it becomes "No customer personal data in unmanaged data stores". It is measured by the number of personal-data stores outside landing zones, with a target of 0.
+
+Now see what the outcome allows. In month 6, the team finds that the shadow analytics app's reports can move to Tanuja's data platform. So that MongoDB cluster is **retired**, not migrated, three weeks faster.
+
+With the old wording, this would have looked like a missed item. With the new one, it is the result delivered early.
 
 > **Boundary check:** outcomes are not an excuse to be vague. "Better developer experience" is an outcome that nobody can ever miss or meet. Each needs a measure, a starting value and a target, as in the table above. And some promises really are dates, such as the end of a contract or a legal deadline. Keep those as dates.
 
@@ -757,7 +775,9 @@ Take the old item "Migrate MongoDB". Rewritten, it becomes "No customer personal
 
 <details><summary>Answer</summary>
 
-Something like: "Engineers find the owner, docs and on-call for any service in under a minute". Measure it by timing a sample of searches, or by catalogue coverage (the share of services with a complete entry). A portal might meet the outcome, or a better catalogue and search might. It leaves room for the cheaper way.
+Something like: "Engineers find the owner, docs and on-call for any service in under a minute". Measure it by timing a sample of searches, or by catalogue coverage (the share of services with a complete entry).
+
+A portal might meet the outcome, or a better catalogue and search might. It leaves room for the cheaper way.
 
 </details>
 
@@ -846,7 +866,9 @@ sequenceDiagram
 
 #### Worked example: reading the capacity table
 
-The 20% modernisation bucket is 48 engineer-equivalents. That is 20% of the 240 people in stream-aligned teams, because the platform team of about 20 is counted separately. In Q4 of year 1, the wave plan asks for 61. That is a gap of 13, about a quarter of the bucket. Three ways to close it were discussed:
+The 20% modernisation bucket is 48 engineer-equivalents. That is 20% of the 240 people in stream-aligned teams, because the platform team of about 20 is counted separately. In Q4 of year 1, the wave plan asks for 61.
+
+That is a gap of 13, about a quarter of the bucket. Three ways to close it were discussed:
 
 | Option | Effect | Cost |
 |---|---|---|
@@ -854,7 +876,9 @@ The 20% modernisation bucket is 48 engineer-equivalents. That is 20% of the 240 
 | Hire contractors for 13 | Gap closed, eventually | Time to learn the work; knowledge leaves with them |
 | Move the broker portal rebuild back a quarter | Gap closed | AngularJS stays a quarter longer; it is not on the colocation critical path |
 
-They chose the third, because the dependency map showed that leaving the colocation facility did not depend on the broker portal. In Q1 of year 2, a gap of 7 engineers remained. The answer there was partner squads for the last part of the rehost. Capacity planning is mostly this: knowing which items can move without breaking a deadline that cannot.
+They chose the third, because the dependency map showed that leaving the colocation facility did not depend on the broker portal. In Q1 of year 2, a gap of 7 engineers remained. The answer there was partner squads for the last part of the rehost.
+
+Capacity planning is mostly this: knowing which items can move without breaking a deadline that cannot.
 
 > **Boundary check:** engineer-equivalents are a rough unit. One engineer cannot simply replace another, and adding people to late work often makes it slower at first. Use the split to find impossible plans, not to plan each person's days.
 
@@ -887,7 +911,9 @@ If you have studied TOGAF, you will know this chapter's order of steps.
 - TIME and the 7 Rs are the work of **Phase E (Opportunities and Solutions)**.
 - The wave plan and roadmap are **Phase F (Migration Planning)**.
 
-You do not need all of TOGAF's documents to do any of this well. But it helps to know that the waves-and-roadmap step has a name. When an auditor or a new board member asks "what's your architecture roadmap and transition plan?", you can point to it. [Chapter 1](#ea-what-is) covers the ADM (TOGAF's method) in more depth.
+You do not need all of TOGAF's documents to do any of this well. But it helps to know that the waves-and-roadmap step has a name. When an auditor or a new board member asks "what's your architecture roadmap and transition plan?", you can point to it.
+
+[Chapter 1](#ea-what-is) covers the ADM (TOGAF's method) in more depth.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1266,7 +1292,11 @@ These questions are covered more fully, with model answers, in [Interview bank Â
 
 **Q1. What is a technology strategy, and how is it different from a roadmap?**
 
-A strategy is a set of choices that answers a diagnosed problem. In Rumelt's words, it is a diagnosis, a guiding policy and coherent actions, and it says what you will stop doing. A roadmap is the ordered plan that carries out those actions over time. A roadmap without a strategy is just a list. A strategy without a roadmap is just a wish. At NexaCorp, the strategy is "concentrate on the core by paving a small road and reducing variety in funded waves". The roadmap is the now, next and later outcomes that do that.
+A strategy is a set of choices that answers a diagnosed problem. In Rumelt's words, it is a diagnosis, a guiding policy and coherent actions, and it says what you will stop doing. A roadmap is the ordered plan that carries out those actions over time.
+
+A roadmap without a strategy is just a list. A strategy without a roadmap is just a wish. At NexaCorp, the strategy is "concentrate on the core by paving a small road and reducing variety in funded waves".
+
+The roadmap is the now, next and later outcomes that do that.
 
 **Q2. How would you run a tech radar so teams trust it rather than resent it?**
 

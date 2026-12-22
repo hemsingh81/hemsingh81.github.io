@@ -56,7 +56,9 @@ This section shows a database rejecting requests on a busy morning. The choice o
 
 It is the first Monday of the spring trade season. Hardware stores refill paint, garden tools and wood before the weekend rush. NexusCommerce has more orders than ever: about 31,000 a day, with a peak of about 30 a second between 9 and 10 a.m.
 
-Since the end of year 1, orders have been stored in **Cosmos DB**. Darshan Rane's Orders team took the service out of the modular monolith and chose **`/buyerId`** as the partition key. It was a good choice for everything they knew then. Checkout, order history and credit holds all start from a buyer. So each of those reads touched exactly one partition.
+Since the end of year 1, orders have been stored in **Cosmos DB**. Darshan Rane's Orders team took the service out of the modular monolith and chose **`/buyerId`** as the partition key. It was a good choice for everything they knew then.
+
+Checkout, order history and credit holds all start from a buyer. So each of those reads touched exactly one partition.
 
 At **08:52**, Charu Bedi's phone rings.
 
@@ -68,7 +70,9 @@ Normalized RU consumption: 100% (46 of 46 partition key ranges)
 
 A **429** is Cosmos DB saying "you have used your budget". Cosmos DB charges every operation in **request units (RU)**. A container has a budget in **RU per second**. If you go over it, requests are rejected. The SDK tries them again, so things still work, but slowly.
 
-By **08:58**, checkout p99 latency (99 of 100 requests are faster) has gone from 320 ms to 4.1 seconds. Trisha is the buying manager at the national hardware chain, NexusCommerce's biggest buyer. She is sending the weekly restock for 212 stores. Her submit button spins, times out and says "Something went wrong". She tries twice more. The idempotency keys (from year 1) make repeats safe, so she is charged only once.
+By **08:58**, checkout p99 latency (99 of 100 requests are faster) has gone from 320 ms to 4.1 seconds. Trisha is the buying manager at the national hardware chain, NexusCommerce's biggest buyer. She is sending the weekly restock for 212 stores.
+
+Her submit button spins, times out and says "Something went wrong". She tries twice more. The idempotency keys (from year 1) make repeats safe, so she is charged only once.
 
 > 🔗 **Deep dive:** This is explained in detail in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works).
 
@@ -89,7 +93,9 @@ It costs **1,840 RU** per run. It runs **47 times a second**.
 
 "Who ships that query?" asks Darshan.
 
-The answer arrives at 09:04. Friday's release added an **Incoming orders** board to the supplier portal. It refreshes every 30 seconds. This morning, 1,400 suppliers opened it at the same time. 1,400 boards that refresh every 30 seconds make about 47 queries a second. At 1,840 RU each, that is about **86,000 RU/s**. The container's autoscale maximum is 60,000.
+The answer arrives at 09:04. Friday's release added an **Incoming orders** board to the supplier portal. It refreshes every 30 seconds.
+
+This morning, 1,400 suppliers opened it at the same time. 1,400 boards that refresh every 30 seconds make about 47 queries a second. At 1,840 RU each, that is about **86,000 RU/s**. The container's autoscale maximum is 60,000.
 
 Nakul Sood, the data engineer, says it simply:
 
@@ -123,7 +129,11 @@ Himani Ranade, the CFO, starts the afternoon review with one number. "The Cosmos
 
 "Mostly," says Nakul, "we bought the same answer 47 times a second."
 
-Then he adds something nobody wanted to hear. While looking at the partition numbers, he found **a second problem that grows more slowly**. Trisha's chain places about 18% of all orders. All of them are in one **logical partition** (all items with the same key value: `buyerId = the chain's ID`). It is at 14 GB. At the time of writing, one Cosmos DB logical partition can hold at most 20 GB. When it is full, writes for NexusCommerce's biggest customer start to fail.
+Then he adds something nobody wanted to hear. While looking at the partition numbers, he found **a second problem that grows more slowly**. Trisha's chain places about 18% of all orders.
+
+All of them are in one **logical partition** (all items with the same key value: `buyerId = the chain's ID`). It is at 14 GB. At the time of writing, one Cosmos DB logical partition can hold at most 20 GB.
+
+When it is full, writes for NexusCommerce's biggest customer start to fail.
 
 Vaibhav Kulshreshtha, the CTO, asks his usual question. "No new platform. What is the smallest set of changes that fixes this properly?"
 
@@ -265,7 +275,9 @@ In Cosmos DB there are two very different kinds of resharding (changing how data
 | **Physical** | How logical partitions are packed onto physical partitions (real servers) | Cosmos DB, automatically, as data and speed needs grow | Nothing, except the RU/s you pay for |
 | **Logical** | The partition key itself | You. You cannot change the partition key of a container | A new container, a copy, a switch and a way to go back |
 
-NexusCommerce needs a **logical** reshard: from `/buyerId` to a **hierarchical partition key** (a key with levels) of `/buyerId` then `/orderMonth`. With it, Trisha's chain is no longer one logical partition. It is one logical partition **per month**, and the months can spread across many physical partitions. A query for "the chain's orders this month" still touches one partition. A query for "the chain's orders this year" touches only the partitions that hold that buyer's data.
+NexusCommerce needs a **logical** reshard: from `/buyerId` to a **hierarchical partition key** (a key with levels) of `/buyerId` then `/orderMonth`. With it, Trisha's chain is no longer one logical partition. It is one logical partition **per month**, and the months can spread across many physical partitions.
+
+A query for "the chain's orders this month" still touches one partition. A query for "the chain's orders this year" touches only the partitions that hold that buyer's data.
 
 Nakul's migration plan uses the change feed, not double writes:
 
@@ -307,7 +319,11 @@ Your choices, in the order NexusCommerce prefers:
 
 <details><summary>Answer</summary>
 
-No. Cosmos DB unique keys work only **inside a logical partition**. So this key only stops one buyer's price list from holding the same SKU twice. It cannot stop a supplier from using one SKU code for two different products, because those prices sit in many different buyers' partitions. Instead, add a small `supplierSkus` container partitioned by `/supplierId`, and use the SKU code as the item `id` (an `id` is unique inside its logical partition). Create the SKU record first, then the catalogue item. This gives you a uniqueness check that is one cheap write to one partition.
+No. Cosmos DB unique keys work only **inside a logical partition**. So this key only stops one buyer's price list from holding the same SKU twice.
+
+It cannot stop a supplier from using one SKU code for two different products, because those prices sit in many different buyers' partitions. Instead, add a small `supplierSkus` container partitioned by `/supplierId`, and use the SKU code as the item `id` (an `id` is unique inside its logical partition).
+
+Create the SKU record first, then the catalogue item. This gives you a uniqueness check that is one cheap write to one partition.
 
 </details>
 
@@ -624,7 +640,9 @@ Microsoft's Index Table pattern describes three shapes. Choosing between them is
 | **Fully denormalised** | A full copy of every order, for each supplier | One query, everything is there | Every order copied 2 to 3 times, all fields | Wasteful, and shows other suppliers' lines |
 | **Partially denormalised (covering)** | Exactly what the board shows, plus the pointer back | One query for the board. One read by key to open an order | Medium | **The choice** |
 
-There is one detail that is easy to miss. One order has lines from **several suppliers**. The covering entry for Prerna holds **only Prerna's lines and Prerna's totals**. So the index entry is not only for speed. It is also a **privacy boundary**. Prerna must never see what the hardware chain pays the wood supplier on the same order.
+There is one detail that is easy to miss. One order has lines from **several suppliers**. The covering entry for Prerna holds **only Prerna's lines and Prerna's totals**.
+
+So the index entry is not only for speed. It is also a **privacy boundary**. Prerna must never see what the hardware chain pays the wood supplier on the same order.
 
 > **Aha!** An index entry is a **projection** (a selected view), not a copy. What goes in it is a product decision (what does the board show?), a security decision (who may see which fields?) and a speed decision.
 
@@ -671,15 +689,27 @@ sequenceDiagram
 
 #### Five things the maintainer must get right
 
-**1. Ordering and replays.** The change feed is in order inside a logical partition. The lease (a lock on a range) means only one maintainer copy handles a range at a time. But you will still see **the same change twice** (after a crash, a new deploy, or a planned rebuild). The `sourceVersion` check makes repeats harmless: an older or equal version is ignored.
+**1. Ordering and replays.** The change feed is in order inside a logical partition. The lease (a lock on a range) means only one maintainer copy handles a range at a time.
 
-**2. Deletes.** In its default mode (**latest version**), the change feed shows creates and updates but **not deletes**. A fully deleted order would leave useless entries in the index for ever. NexusCommerce never fully deletes orders. It sets `status = Cancelled`. The maintainer turns that into `removed = true` on the entries, with a TTL (time to live) so they expire later. Cosmos DB also has an "all versions and deletes" change feed mode. Check its current status and limits on Microsoft Learn before you depend on it.
+But you will still see **the same change twice** (after a crash, a new deploy, or a planned rebuild). The `sourceVersion` check makes repeats harmless: an older or equal version is ignored.
 
-**3. Lines that move.** Suppose Trisha edits an order and removes all of the wood supplier's lines. Then the wood supplier's entry must disappear. The maintainer sees only the **new** version of the order. So it cannot know what changed unless the order **carries its own history**. That is why `OrderDocument` has `SupplierHistory`: every supplier that has ever been on the order. The maintainer marks as removed those that are not on it any more.
+**2. Deletes.** In its default mode (**latest version**), the change feed shows creates and updates but **not deletes**. A fully deleted order would leave useless entries in the index for ever.
+
+NexusCommerce never fully deletes orders. It sets `status = Cancelled`. The maintainer turns that into `removed = true` on the entries, with a TTL (time to live) so they expire later.
+
+Cosmos DB also has an "all versions and deletes" change feed mode. Check its current status and limits on Microsoft Learn before you depend on it.
+
+**3. Lines that move.** Suppose Trisha edits an order and removes all of the wood supplier's lines. Then the wood supplier's entry must disappear.
+
+The maintainer sees only the **new** version of the order. So it cannot know what changed unless the order **carries its own history**. That is why `OrderDocument` has `SupplierHistory`: every supplier that has ever been on the order.
+
+The maintainer marks as removed those that are not on it any more.
 
 > **Watch out!** This is the general lesson of point 3: **an index maintainer can only be as correct as the information in the change it gets.** If the source document does not say enough to remove old entries, no clever code in the maintainer can fix it. Design the source document with the index in mind.
 
-**4. Backfill and rebuild.** The latest-version change feed holds the current version of every item. So a **rebuild** is just a new processor (a new lease prefix) that reads **from the beginning** into a new container, `ordersBySupplier-v2`. When it catches up, switch the router and delete the old one. You need this every time the entry shape changes, so practise it until it is boring.
+**4. Backfill and rebuild.** The latest-version change feed holds the current version of every item. So a **rebuild** is just a new processor (a new lease prefix) that reads **from the beginning** into a new container, `ordersBySupplier-v2`.
+
+When it catches up, switch the router and delete the old one. You need this every time the entry shape changes, so practise it until it is boring.
 
 **5. Lag is a feature, so show it.** Measure `now − source _ts` for every entry written, alert on the p95, and **show it to users**. "Updated 3 seconds ago" on Prerna's board turns lag from a bug report into a normal fact.
 
@@ -766,7 +796,9 @@ quadrantChart
 | **Format changes** | A change in entry shape needs every entry written again | Versioned index containers, rebuilt from the start of the change feed |
 | **Too many indexes** | One index per screen, each adding write cost | Limit the number of indexes per source. Turn groups of them into a read model |
 
-**The "index becomes the bottleneck" trap, with an example.** In the first design review, someone suggested a second index, `ordersByStatus`, for the operations dashboard. Think it through. Status has five values. Every new order is written to the `Placed` partition. That one logical partition gets **100% of new-order index writes**, and it will grow towards the storage limit.
+**The "index becomes the bottleneck" trap, with an example.** In the first design review, someone suggested a second index, `ordersByStatus`, for the operations dashboard. Think it through. Status has five values.
+
+Every new order is written to the `Placed` partition. That one logical partition gets **100% of new-order index writes**, and it will grow towards the storage limit.
 
 You would have built one hot partition on purpose, to avoid asking 46 quiet ones. The fix is not to do it. The dashboard reads a small **count** per status, calculated ahead (a read model), not a list.
 
@@ -789,7 +821,11 @@ That is about **1,040 RU/s instead of 86,500**: about one eightieth of the throu
 
 <details><summary>Answer</summary>
 
-The confirm action never trusts the index. It reads the source order by key and checks that the status is still `Placed`. Then it replaces the order with an `IfMatchEtag` condition (only if unchanged). The second click either finds `Confirmed` already (and returns success, safely), or loses the ETag race and gets a 412 error, which the API turns into "already confirmed". The screen should update the row and hide the button as soon as the first confirm succeeds. It should not wait for the index to catch up.
+The confirm action never trusts the index. It reads the source order by key and checks that the status is still `Placed`. Then it replaces the order with an `IfMatchEtag` condition (only if unchanged).
+
+The second click either finds `Confirmed` already (and returns success, safely), or loses the ETag race and gets a 412 error, which the API turns into "already confirmed". The screen should update the row and hide the button as soon as the first confirm succeeds.
+
+It should not wait for the index to catch up.
 
 </details>
 
@@ -1063,7 +1099,9 @@ A few details matter more than they seem:
 - The `ORDER BY` matches the composite index in the Bicep (`status` ascending, `placedAt` descending). Without it, the query fails or costs more.
 - `placedAt` is compared in UTC. Store and compare times in one format, or comparing them as text will give wrong results.
 
-**Nightly reconciliation** (checking two copies match). Drift happens, so make it visible and self-repairing. Once a night, a timer function reads a sample of orders changed in the last day. This is a cross-partition query with a cost limit, run at low priority if your SDK supports priority-based execution (check its current status). The function works out what the index **should** hold, compares it with reads from the index, fixes differences and records a `drift` count.
+**Nightly reconciliation** (checking two copies match). Drift happens, so make it visible and self-repairing. Once a night, a timer function reads a sample of orders changed in the last day.
+
+This is a cross-partition query with a cost limit, run at low priority if your SDK supports priority-based execution (check its current status). The function works out what the index **should** hold, compares it with reads from the index, fixes differences and records a `drift` count.
 
 ```csharp
 // Orders.IndexMaintainer/IndexReconciler.cs (the heart of it)
@@ -1181,7 +1219,9 @@ The most important design decision: **the content at a URL never changes**. A ne
 
 What does change is the small item that **points** at the files, which is cached only for a short time: the product JSON, the HTML page, the portal's `index.html`. Only these ever need purging or re-checking.
 
-One case is awkward: people want a link that **stays the same**. Suppliers paste "my current price list" into emails, and that link must still work when next month's PDF replaces this month's. The answer is a tiny **alias** address, `/pricelists/public/{supplierId}/latest.pdf`. It returns a short-lived `302` redirect to the current versioned URL. The alias is live and cheap. The 8 MB PDF behind it is fixed and cached.
+One case is awkward: people want a link that **stays the same**. Suppliers paste "my current price list" into emails, and that link must still work when next month's PDF replaces this month's. The answer is a tiny **alias** address, `/pricelists/public/{supplierId}/latest.pdf`.
+
+It returns a short-lived `302` redirect to the current versioned URL. The alias is live and cheap. The 8 MB PDF behind it is fixed and cached.
 
 > 🔗 **Deep dive:** How edges build cache keys, check again with ETags and use origin shields is in [System Design · Ch 1 — CDNs and the edge](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer). The Cache-Control words are in [Code: telling caches what to do](#sd-networking/h-code-telling-caches-what-to-do). Why clearing caches is hard in general is in [System Design · Ch 6 — Invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part). This section only covers what is special to this pattern.
 
@@ -1506,7 +1546,11 @@ await foreach (TaggedBlobItem item in media.FindBlobsByTagsAsync(
 }
 ```
 
-Why 400 days? Because of the **offer emails**. An email is like a cache that you cannot purge and that never expires. Retailers open last spring's offer next spring to order again. Broken images in that email make the company look broken. Lifecycle conditions count from when the file was last **changed**, not from when you tagged it. So the clean-up job does the long, exact deletion, and the lifecycle rule only does the cheap tier move.
+Why 400 days? Because of the **offer emails**. An email is like a cache that you cannot purge and that never expires.
+
+Retailers open last spring's offer next spring to order again. Broken images in that email make the company look broken. Lifecycle conditions count from when the file was last **changed**, not from when you tagged it.
+
+So the clean-up job does the long, exact deletion, and the lifecycle rule only does the cheap tier move.
 
 > 🔗 **Deep dive:** The format of lifecycle rules and access tiers is in [System Design · Ch 10 — A lifecycle rule](#sd-data-pipelines/h-a-lifecycle-rule).
 

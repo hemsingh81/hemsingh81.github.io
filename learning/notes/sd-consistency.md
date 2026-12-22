@@ -64,7 +64,9 @@ Earlier that month, an engineer wanted the Drop page to be fast in both regions.
 
 **19:58.** 4.1 million people are watching Anushka's live stream. The counter shows 5,000 in both regions.
 
-Nikhil has the dashboard for the launch room on the big screen. He sees two green regions, two equal counters and one countdown. Ishaan is in the stream's chat, typing "Two minutes!" in capital letters. Nobody in the room has ever asked what happens to the counter if Mumbai and Singapore stop talking to each other.
+Nikhil has the dashboard for the launch room on the big screen. He sees two green regions, two equal counters and one countdown. Ishaan is in the stream's chat, typing "Two minutes!" in capital letters.
+
+Nobody in the room has ever asked what happens to the counter if Mumbai and Singapore stop talking to each other.
 
 **20:00:00.** The Drop opens. Orders come in at 30,000 per second.
 
@@ -118,7 +120,9 @@ Inside one data centre, partitions are rare. Across zones and regions, they will
 
 **The everyday analogy:** a wedding party is split on two sides of a river when the only bridge closes. Both halves keep celebrating, and each half can only guess what the other is doing. Where the analogy breaks: wedding guests can shout across the water. Replicas cannot tell a closed bridge from an empty other side.
 
-**A worked example:** at 20:00:41, the Southeast Asia API sends a replication message to Central India and waits. Its timeout is 2 seconds (illustrative). After 2 seconds, it only knows "no reply". Central India might be down, or slow, or working well and selling sneakers. From now on, every choice (keep selling, stop selling, wait) is a CAP choice. It has no new information to help.
+**A worked example:** at 20:00:41, the Southeast Asia API sends a replication message to Central India and waits. Its timeout is 2 seconds (illustrative). After 2 seconds, it only knows "no reply".
+
+Central India might be down, or slow, or working well and selling sneakers. From now on, every choice (keep selling, stop selling, wait) is a CAP choice. It has no new information to help.
 
 > **Boundary check:** partitions are not always clean cuts. They can be **partial**: A reaches B, B reaches C, but A cannot reach C. They can be **asymmetric** (one-way): A's messages reach B, but the replies do not come back. Designs that expect "two clean halves" break in exactly these cases. So test by creating failures on purpose (fault injection), not only by switching a region off.
 
@@ -214,7 +218,9 @@ The cost: 89 seconds of frustration in one region. The saving: 340 refunds, 340 
 
 <details><summary>Answer</summary>
 
-With two regions, neither side can tell "the other side is dead" from "the link is cut". So automatic failover risks both sides selling. Either keep one write location with **manual** failover (a person switches it). Or add a third voter (a witness or third replica), so that two out of three decide who keeps writing.
+With two regions, neither side can tell "the other side is dead" from "the link is cut". So automatic failover risks both sides selling. Either keep one write location with **manual** failover (a person switches it).
+
+Or add a third voter (a witness or third replica), so that two out of three decide who keeps writing.
 
 </details>
 
@@ -229,13 +235,17 @@ Why is there a trade between latency and consistency when nothing is broken? Bec
 - Before it confirms a write, the leader must hear back from other replicas.
 - Before it answers a read, it must be sure no newer write exists somewhere else.
 
-Coordination means waiting for messages. Messages between regions travel at the speed of light in fibre cables, about **5 ms per 1,000 km one way**. Mumbai to Singapore is about 3,900 km in a straight line, and real cable routes are longer. That means tens of milliseconds for each round trip, **on every strongly consistent operation**.
+Coordination means waiting for messages. Messages between regions travel at the speed of light in fibre cables, about **5 ms per 1,000 km one way**. Mumbai to Singapore is about 3,900 km in a straight line, and real cable routes are longer.
+
+That means tens of milliseconds for each round trip, **on every strongly consistent operation**.
 
 **In plain English:** CAP is about the bad day. PACELC adds the normal day. Even with a perfect network, a promise of fresh data means waiting for other copies to agree. That wait costs time on every request.
 
 **The everyday analogy:** you agree to text your partner before you buy anything. When the phone network is down, you either buy nothing, or you buy and explain later (PAC). On a normal day, every coffee still waits for a reply (ELC).
 
-**A worked example:** Kunal likes a post. The like goes to the nearest replica and returns in about 2 ms (EL). Two seconds later, he buys a pair of sneakers from Pune. Checkout waits for the one write location to confirm (EC). From Singapore, the same purchase needs a round trip to another region. That adds tens of milliseconds before "Order placed" appears.
+**A worked example:** Kunal likes a post. The like goes to the nearest replica and returns in about 2 ms (EL). Two seconds later, he buys a pair of sneakers from Pune.
+
+Checkout waits for the one write location to confirm (EC). From Singapore, the same purchase needs a round trip to another region. That adds tens of milliseconds before "Order placed" appears.
 
 ```mermaid
 flowchart TB
@@ -363,7 +373,9 @@ These are promises to **one client (one session)**, not to everyone. They are ch
 - **Monotonic reads:** after you see a value, you never see an **older** one later. Time never goes backwards for you.
 - **Monotonic writes:** your writes are applied in the order you made them.
 
-**The classic bug without read-your-writes:** Kunal changes his profile photo, and the page reloads. The read goes to a replica that is behind, so the old photo appears. He changes it again. Now there are two update requests and a confused user. This is the "I posted but cannot see my post" problem from [Chapter 4](#sd-replication-sharding).
+**The classic bug without read-your-writes:** Kunal changes his profile photo, and the page reloads. The read goes to a replica that is behind, so the old photo appears. He changes it again.
+
+Now there are two update requests and a confused user. This is the "I posted but cannot see my post" problem from [Chapter 4](#sd-replication-sharding).
 
 **The classic bug without monotonic reads:** Kunal refreshes the comments twice. The first refresh reads an up-to-date replica and shows 50 comments. The second reads a replica that is behind and shows 47. Three comments "disappeared".
 
@@ -538,7 +550,9 @@ W = 3 and R = 3: 3 + 3 = 6 > 5, and each needs only three of the five replicas t
 
 #### Sloppy quorums and hinted handoff
 
-What if two of the three "home" replicas for a key cannot be reached? A **strict** quorum refuses the write. A **sloppy quorum** accepts it on **other** healthy nodes that are not the key's usual home, so the system stays available. These stand-in nodes keep a **hint** (a note): "this really belongs to replica B". When B comes back, the data is **handed off** to it (**hinted handoff**).
+What if two of the three "home" replicas for a key cannot be reached? A **strict** quorum refuses the write. A **sloppy quorum** accepts it on **other** healthy nodes that are not the key's usual home, so the system stays available.
+
+These stand-in nodes keep a **hint** (a note): "this really belongs to replica B". When B comes back, the data is **handed off** to it (**hinted handoff**).
 
 This is very good for availability. But there is a problem. During the failure, a read from the normal home replicas may not include any stand-in node. So **R + W > N no longer guarantees anything**.
 
@@ -564,7 +578,9 @@ flowchart TB
 
 ### Tunable consistency
 
-Systems like Cassandra let you choose for each query: `ONE`, `QUORUM`, `LOCAL_QUORUM` (a quorum inside the local region only), or `ALL`. Cosmos DB offers five named levels for each account, and you can make them weaker for one request. This is how it works today: **consistency is a decision for each operation**. The architect makes it, writes it down, and enforces it in code.
+Systems like Cassandra let you choose for each query: `ONE`, `QUORUM`, `LOCAL_QUORUM` (a quorum inside the local region only), or `ALL`. Cosmos DB offers five named levels for each account, and you can make them weaker for one request.
+
+This is how it works today: **consistency is a decision for each operation**. The architect makes it, writes it down, and enforces it in code.
 
 > **Boundary check:** `LOCAL_QUORUM` is strong only **inside** one region. Between regions, copying happens later (asynchronous). So two regions can still accept conflicting writes. Adjustable consistency is a setting for each operation, not a guarantee for the whole system.
 
@@ -736,7 +752,9 @@ resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
 
 ### Session tokens across stateless servers
 
-The Cosmos DB SDK tracks the session token **for each client object**. This is fine with one server. But PulseStream's API runs on dozens of replicas that keep no user state ([Chapter 3](#sd-scaling)). Kunal's write might reach replica 7, and his next read replica 23. The SDK client on replica 23 has never seen his session. The fix: **return the session token to the app, and the app sends it back on the next request**.
+The Cosmos DB SDK tracks the session token **for each client object**. This is fine with one server. But PulseStream's API runs on dozens of replicas that keep no user state ([Chapter 3](#sd-scaling)).
+
+Kunal's write might reach replica 7, and his next read replica 23. The SDK client on replica 23 has never seen his session. The fix: **return the session token to the app, and the app sends it back on the next request**.
 
 **The everyday analogy:** a ticket at a coat counter. Any worker can find your coat if you show the ticket. If you lose it, you wait with everyone else and hope someone remembers you.
 
@@ -834,7 +852,9 @@ app.MapGet("/me/profile", async (ProfileStore store, HttpContext http, Cancellat
 
 <details><summary>Answer</summary>
 
-First fix: store the latest session token for each **user** on the server (say in Redis for a minute), so the next read from any device can use it. Second fix: for a short time after a write, read that user's own profile from the write region. Both turn a promise for "my device" into a promise for "me".
+First fix: store the latest session token for each **user** on the server (say in Redis for a minute), so the next read from any device can use it. Second fix: for a short time after a write, read that user's own profile from the write region.
+
+Both turn a promise for "my device" into a promise for "me".
 
 </details>
 
@@ -961,7 +981,11 @@ public async Task<bool> TryReserveAsync(Guid dropId, int qty, CancellationToken 
 }
 ```
 
-Millions of viewers see the "Only 12 left!" banner. It does **not** read this table on every page view. A background job reads the true number every second. It sends it to Redis and to a Web PubSub broadcast (a live message to all viewers). Viewers see a number that is up to a second old. Only the **checkout** path uses the strongly consistent row. The full design, including a queue for millions of buyers, is in [Case study 2](#sd-case-flash-sale).
+Millions of viewers see the "Only 12 left!" banner. It does **not** read this table on every page view. A background job reads the true number every second.
+
+It sends it to Redis and to a Web PubSub broadcast (a live message to all viewers). Viewers see a number that is up to a second old. Only the **checkout** path uses the strongly consistent row.
+
+The full design, including a queue for millions of buyers, is in [Case study 2](#sd-case-flash-sale).
 
 > **Watch out!** Say a Drop has one busy row and 30,000 purchases per second. Every update locks the same row, so buyers wait in line for it. This is called a **contention bottleneck**. At that size, split the stock into **buckets**, for example 50 rows of 100 pairs each. Each buyer gets a random bucket, so updates spread out, and each one is still strongly consistent. You will see this again in the flash-sale case study.
 

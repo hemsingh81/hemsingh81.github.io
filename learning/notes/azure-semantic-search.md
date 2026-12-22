@@ -48,7 +48,9 @@ This page covers **every search option**, with a clear rule for when to use each
 
 This story shows a search box that works as built, and still fails its customers.
 
-Monday, 9:05, one week after launch. Nandini opens the search dashboard of the new help centre and expects a quiet week. Instead, the "did this help?" column is full of thumbs-down. Sameer has sent three complaints with the subject "Is the search box broken?" It is not broken. It does exactly what it was built to do:
+Monday, 9:05, one week after launch. Nandini opens the search dashboard of the new help centre and expects a quiet week. Instead, the "did this help?" column is full of thumbs-down.
+
+Sameer has sent three complaints with the subject "Is the search box broken?" It is not broken. It does exactly what it was built to do:
 
 1. A customer types **"E07"**, the error code on their screen, and gets articles about "error-free operation".
 2. A customer types **"my purifier sounds like a coffee grinder"** and gets nothing.
@@ -170,7 +172,9 @@ for r in results:
 
 ### The hook
 
-This is the sniffer dog. It turns the query into an embedding (a list of numbers for its meaning). Then it finds the documents whose embeddings are nearest on the map of meaning. "Sounds like a coffee grinder" finds "rattling or grinding noise", although they share no important word. For more about embeddings, see [Embeddings in depth](#azure-embeddings).
+This is the sniffer dog. It turns the query into an embedding (a list of numbers for its meaning). Then it finds the documents whose embeddings are nearest on the map of meaning.
+
+"Sounds like a coffee grinder" finds "rattling or grinding noise", although they share no important word. For more about embeddings, see [Embeddings in depth](#azure-embeddings).
 
 **In plain English:** every article and every query becomes a point on a map. Search returns the articles whose points are closest to the query's point. They do not need the same words.
 
@@ -254,7 +258,9 @@ flowchart TB
 
 ### Multi-vector and multi-field queries
 
-You can send **more than one vector query** in one request. For example, one against `title_vector` and one against `content_vector`, or a text query and an image query. Each can have a **weight**, and the results are joined. Use this when items have several important parts, such as a product with a name, a description and a photo.
+You can send **more than one vector query** in one request. For example, one against `title_vector` and one against `content_vector`, or a text query and an image query. Each can have a **weight**, and the results are joined.
+
+Use this when items have several important parts, such as a product with a name, a description and a photo.
 
 > **Boundary check:** weights give small pushes when results are joined. They are not percentages. A title weight of 0.5 does not mean "half as important". Measure the ranking with and without it. Each extra vector query also adds work at query time.
 
@@ -776,7 +782,9 @@ merged = rrf(vector_ids, fulltext_ids)
 
 ### Azure SQL Database
 
-Azure SQL now has a built-in **vector data type** and functions such as `VECTOR_DISTANCE`. So .NET and SQL Server teams can keep vectors right next to their tables. A **DiskANN-based vector index** gives approximate search for large data. It is GA in Azure SQL Database (and still preview in SQL Server 2025), and supports insert, update and delete. Check Microsoft Learn for the current limits.
+Azure SQL now has a built-in **vector data type** and functions such as `VECTOR_DISTANCE`. So .NET and SQL Server teams can keep vectors right next to their tables. A **DiskANN-based vector index** gives approximate search for large data.
+
+It is GA in Azure SQL Database (and still preview in SQL Server 2025), and supports insert, update and delete. Check Microsoft Learn for the current limits.
 
 ```sql
 -- Shape only: check syntax and feature status on Microsoft Learn.

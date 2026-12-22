@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-**CQRS** uses one model for reads and another for writes. This can be as small as two sets of classes over one database, or as big as two separate stores. A **materialized view** is a read model that you calculate ahead of time, so a query becomes a simple lookup. **Event sourcing** stores every change as an event that never changes. The current state is worked out from these events.
+**CQRS** uses one model for reads and another for writes. This can be as small as two sets of classes over one database, or as big as two separate stores. A **materialized view** is a read model that you calculate ahead of time, so a query becomes a simple lookup.
+
+**Event sourcing** stores every change as an event that never changes. The current state is worked out from these events.
 
 Event sourcing gives you a perfect audit trail. The costs are changing event formats over time, slow rebuilds and a hard learning curve.
 
@@ -56,7 +58,9 @@ This section shows a supplier dashboard that slows down checkout. Look for two s
 
 ### 09:02, month 15: the supplier rush
 
-Early in year 2, NexusCommerce has 412 active suppliers. Almost all of them do the same thing every weekday morning: open the supplier portal between 08:55 and 09:10 and look at yesterday's sales and today's open orders. **Prerna**, who runs a small paint company, checks hers with her first coffee to decide what to mix that day.
+Early in year 2, NexusCommerce has 412 active suppliers. Almost all of them do the same thing every weekday morning: open the supplier portal between 08:55 and 09:10 and look at yesterday's sales and today's open orders.
+
+**Prerna**, who runs a small paint company, checks hers with her first coffee to decide what to mix that day.
 
 The supplier dashboard lives in the Orders service and queries the same **Azure SQL Database** that checkout writes to. Its main query joins seven tables (`Orders`, `OrderLines`, `Products`, `Prices`, `Promotions`, `Buyers`, `Shipments`) and aggregates by day and product.
 
@@ -237,7 +241,9 @@ scope.Complete();
 
 A query that only reads needs no transaction scope at all. If you ever need one, set `new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted }` yourself.
 
-**Step 2: a read-only query model on a replica.** The query side gets its own `DbContext`, with no tracking and a read-only connection string. The Business Critical, Premium and Hyperscale tiers of Azure SQL Database offer readable replicas. Check the current docs for your tier and for how to set up read scale-out (sending reads to replicas).
+**Step 2: a read-only query model on a replica.** The query side gets its own `DbContext`, with no tracking and a read-only connection string. The Business Critical, Premium and Hyperscale tiers of Azure SQL Database offer readable replicas.
+
+Check the current docs for your tier and for how to set up read scale-out (sending reads to replicas).
 
 ```csharp
 // Orders/Queries/OrdersReadDbContext.cs
@@ -336,7 +342,9 @@ A **materialized view** is a copy of data, prepared in the shape the reader need
 
 A **materialized view** is a read model you **calculate ahead of time**, so that a costly query becomes a cheap lookup. Microsoft's Cloud Design Patterns list uses this name. The view holds no original data. You can throw all of it away and **rebuild it from the source of truth** (the original data).
 
-**An everyday example: a football league table.** Nobody works out the table from every match result each time a fan looks at it. After each match, someone updates it: three points here, goal difference there. If there is an error, you can work out the whole table again from the season's results. The table is fast, shaped for readers, a little behind during a match, and easy to replace.
+**An everyday example: a football league table.** Nobody works out the table from every match result each time a fan looks at it. After each match, someone updates it: three points here, goal difference there.
+
+If there is an error, you can work out the whole table again from the season's results. The table is fast, shaped for readers, a little behind during a match, and easy to replace.
 
 **The steps in plain English:**
 
@@ -441,7 +449,9 @@ stateDiagram-v2
 - a **contribution** document per supplier, per order: what this order added to this supplier's sales (`S-1042:order:NX-40217`);
 - a **day total** document per supplier, per day: the totals the dashboard shows (`S-1042:day:2026-03-14`).
 
-NexusCommerce learned the hard way (see the war stories) that **adding to** totals breaks easily: a repeated event is counted twice. So the projector **saves the contribution, then calculates the day again** from that day's contributions. This is called upsert (insert, or update if it exists). Upserts are safe to repeat. Calculating again repairs mistakes by itself. A cancelled line just rewrites its contribution.
+NexusCommerce learned the hard way (see the war stories) that **adding to** totals breaks easily: a repeated event is counted twice. So the projector **saves the contribution, then calculates the day again** from that day's contributions.
+
+This is called upsert (insert, or update if it exists). Upserts are safe to repeat. Calculating again repairs mistakes by itself. A cancelled line just rewrites its contribution.
 
 **The steps in plain English:**
 
@@ -611,7 +621,9 @@ With event sourcing, you store every change as an event. The current state is wo
 
 > 🔗 **Deep dive:** The basic idea (bank statement and balance) and the "when is it worth it" table are in [Services · Ch 3 · Who owns the data? — Event sourcing: storing the story, not just the ending](#services-data/h-event-sourcing-storing-the-story-not-just-the-ending). This section shows the parts you need to run it: streams, concurrency, snapshots, versions, projections, erasing and rebuilds.
 
-**An everyday example: a chess score sheet.** Players write down every move: e4, e5, Nf3. The board in front of them is just the result of playing those moves. From the sheet you can rebuild the board at move 23, study why a game was lost, or make new statistics nobody thought of during the game. You cannot do any of that from a photo of the final board.
+**An everyday example: a chess score sheet.** Players write down every move: e4, e5, Nf3. The board in front of them is just the result of playing those moves. From the sheet you can rebuild the board at move 23, study why a game was lost, or make new statistics nobody thought of during the game.
+
+You cannot do any of that from a photo of the final board.
 
 **The words, in plain English:**
 
@@ -924,7 +936,9 @@ public sealed class CosmosEventStore(CosmosClient cosmos, EventSerializer serial
 }
 ```
 
-A transactional batch is all-or-nothing inside one logical partition. It has limits on size and on the number of operations (check the current figures). One command makes one to three events, far below them. A logical partition also has a storage limit (check the current figure on Microsoft Learn). A buyer's credit stream stays very small compared with it, even if snapshots are never deleted.
+A transactional batch is all-or-nothing inside one logical partition. It has limits on size and on the number of operations (check the current figures). One command makes one to three events, far below them.
+
+A logical partition also has a storage limit (check the current figure on Microsoft Learn). A buyer's credit stream stays very small compared with it, even if snapshots are never deleted.
 
 > 🔗 **Deep dive:** The other common way is optimistic concurrency with Cosmos DB ETags (a stream-head document updated with `IfMatchEtag`). It is in [System Design · Ch 9 · IDs, locks, consensus and clocks — Optimistic concurrency with Cosmos DB ETags](#sd-coordination/h-optimistic-concurrency-with-cosmos-db-etags). The unique-`id` method above needs no head document, so each command saves one write.
 
@@ -1206,11 +1220,17 @@ public sealed class CreditAsOfQuery(CosmosEventStore store)
 }
 ```
 
-The list of limit changes for 18 months, with who approved and why, is a `SELECT` on the audit projection. Once the history existed, Nakul built both answers in an afternoon. For the time before the move, the team imported the old audit table as `CreditLimitChanged` v1 events with `reasonCode = "PRE-V2-UNRECORDED"`. This is honest about the missing data. It does not invent reasons.
+The list of limit changes for 18 months, with who approved and why, is a `SELECT` on the audit projection. Once the history existed, Nakul built both answers in an afternoon. For the time before the move, the team imported the old audit table as `CreditLimitChanged` v1 events with `reasonCode = "PRE-V2-UNRECORDED"`.
 
-**8. Rebuilds and the replay tool.** A **full rebuild** of a view is just a new projector version. Deploy `CreditSummaryProjector` with lease prefix `summary-v2-`, writing to `credit-summary-v2`, with `StartFromBeginning = true`. It replays the whole ledger, catches up, and keeps running live. When its lag is low, change the container name in App Configuration and remove v1, the same as with the supplier view.
+This is honest about the missing data. It does not invent reasons.
 
-Some work is smaller: rebuild one buyer after a bug, or compare a new projection with the old one without writing anything. For this, NexusCommerce runs a small **replay tool** as a Container Apps job. It reads the change feed from the start using the pull model (the tool asks for changes). It has a **speed limit**, because a replay is a traffic spike that you create yourself:
+**8. Rebuilds and the replay tool.** A **full rebuild** of a view is just a new projector version. Deploy `CreditSummaryProjector` with lease prefix `summary-v2-`, writing to `credit-summary-v2`, with `StartFromBeginning = true`.
+
+It replays the whole ledger, catches up, and keeps running live. When its lag is low, change the container name in App Configuration and remove v1, the same as with the supplier view.
+
+Some work is smaller: rebuild one buyer after a bug, or compare a new projection with the old one without writing anything. For this, NexusCommerce runs a small **replay tool** as a Container Apps job.
+
+It reads the change feed from the start using the pull model (the tool asks for changes). It has a **speed limit**, because a replay is a traffic spike that you create yourself:
 
 ```csharp
 // tools/CreditReplay/Program.cs
@@ -1324,7 +1344,11 @@ await session.SaveChangesAsync(ct);   // throws on a version conflict
 
 <details><summary>Answer</summary>
 
-First, fix the integration. The events describe real behaviour, and that behaviour is the bug. Then there are two design options. (1) **Close the books**: from time to time, add a `PeriodClosed` event with the opening balance and active holds. Start a new stream (`credit-{buyerId}-2028`) from it, and archive the old stream. Loading stays fast for ever. (2) **Snapshot more often** for busy streams. Snapshots fix load time, but not stream size or replay time. So for a ledger, closing periods is the better long-term answer. It is also how accountants already work.
+First, fix the integration. The events describe real behaviour, and that behaviour is the bug. Then there are two design options. (1) **Close the books**: from time to time, add a `PeriodClosed` event with the opening balance and active holds.
+
+Start a new stream (`credit-{buyerId}-2028`) from it, and archive the old stream. Loading stays fast for ever. (2) **Snapshot more often** for busy streams. Snapshots fix load time, but not stream size or replay time.
+
+So for a ledger, closing periods is the better long-term answer. It is also how accountants already work.
 
 </details>
 

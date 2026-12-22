@@ -547,7 +547,9 @@ public String setBand(String symbol, int bandBps) {
 }
 ```
 
-Kumud read it over Hari's shoulder. She wrote one line in the Why Book: *"Why doesn't this go through the sequencer like a HALT does?"* Hari saw it. "Because it has to work in the next five minutes," he said. "We'll make it a sequenced command next week." That was true, but it was not the whole story.
+Kumud read it over Hari's shoulder. She wrote one line in the Why Book: *"Why doesn't this go through the sequencer like a HALT does?"* Hari saw it. "Because it has to work in the next five minutes," he said.
+
+"We'll make it a sequenced command next week." That was true, but it was not the whole story.
 
 ### Phase B · The permanent fix
 
@@ -676,7 +678,11 @@ There are two balances, and they are different on purpose:
 
 This separation is why a lag of 4.2M events could not affect matching.
 
-**7. Failover and DR.** (DR means disaster recovery.) Each shard has a hot standby (a ready second copy) in DC1, data centre 1. A watchdog program checks a heartbeat (an "I am alive" signal) every 500 ms. After three missed heartbeats, the standby takes over. The RTO (time to recover) is under 2 seconds. Copying is still asynchronous (the main server does not wait for the copy; lag p99 0.6 ms). This saves about 100 µs on Dhara's p99. DC2 in Chennai has a ready copy that is also asynchronous. A person must switch to it by hand.
+**7. Failover and DR.** (DR means disaster recovery.) Each shard has a hot standby (a ready second copy) in DC1, data centre 1. A watchdog program checks a heartbeat (an "I am alive" signal) every 500 ms.
+
+After three missed heartbeats, the standby takes over. The RTO (time to recover) is under 2 seconds. Copying is still asynchronous (the main server does not wait for the copy; lag p99 0.6 ms).
+
+This saves about 100 µs on Dhara's p99. DC2 in Chennai has a ready copy that is also asynchronous. A person must switch to it by hand.
 
 ### The architecture after the fix
 
@@ -750,7 +756,9 @@ To keep the ledger exactly in step with the engine, every fill would need a tran
 
 *Asked by Nirmala, who has to explain every halt.*
 
-**Reasoning and trade-offs:** Because thin books can fall step after step. In June 2017, one market sell order worth several million dollars hit the ETH-USD book on GDAX (a crypto exchange). The price fell from about 320 US dollars to as low as 10 cents. This set off 800 stop-loss orders and forced sales. Coinbase, the owner, paid back affected customers.
+**Reasoning and trade-offs:** Because thin books can fall step after step. In June 2017, one market sell order worth several million dollars hit the ETH-USD book on GDAX (a crypto exchange). The price fell from about 320 US dollars to as low as 10 cents.
+
+This set off 800 stop-loss orders and forced sales. Coinbase, the owner, paid back affected customers.
 
 Tonight LDOO went +38% and then −52% in nine minutes, with stop orders and forced sales feeding each other. A band blocks a strange price that lasts only a millisecond but harms everyone whose stop order it starts.
 
@@ -760,7 +768,9 @@ The cost is that sometimes a book is stopped when the price move was real. Copyi
 
 *Asked by Hari, about his own design.*
 
-**Reasoning and trade-offs:** Each move is a handover through the sequencer. It needs a pause of about 40 ms for that symbol, a copy of the book, a new routing version, and market makers connecting again. If we moved every minute based on a jumpy load signal, symbols would keep moving back and forth. The moves would cost more than the imbalance they fix.
+**Reasoning and trade-offs:** Each move is a handover through the sequencer. It needs a pause of about 40 ms for that symbol, a copy of the book, a new routing version, and market makers connecting again.
+
+If we moved every minute based on a jumpy load signal, symbols would keep moving back and forth. The moves would cost more than the imbalance they fix.
 
 Measuring every hour, at the 7-day peak, and moving only when the difference is big enough, is enough. This works because the target leaves 50% spare. Surprises are covered by the rule for new coins and a manual `MOVE` with one command.
 
@@ -897,7 +907,9 @@ You cannot split one tray between two counters, or the two workers will argue ab
 - someone else does the ribbons and receipts;
 - the doorman learns to say "I've passed your cancellation to the counter".
 
-Where the comparison stops working: a sweet shop cannot measure every hour how many seconds each tray costs and plan its counters again. Tvara can. Also, a shop queue has no fixed number of places after which people are turned away at the door. Tvara's ring has that. This is why a bad night did not become a crashed engine.
+Where the comparison stops working: a sweet shop cannot measure every hour how many seconds each tray costs and plan its counters again. Tvara can. Also, a shop queue has no fixed number of places after which people are turned away at the door.
+
+Tvara's ring has that. This is why a bad night did not become a crashed engine.
 
 ## Edge cases and exceptions
 
@@ -951,9 +963,13 @@ Try these problems to practise the queue sums.
 
 <details><summary>Answer</summary>
 
-How busy: 112,000 × 11 µs = 1,232,000 µs of work every second, so **ρ = 1.23**. The core is still overloaded. Its capacity is 1,000,000 ÷ 11 ≈ **90,909 msgs/s**. So the queue would grow by 112,000 − 90,909 ≈ 21,090 each second. A core of its own helps ETH-INR (which was stuck behind LDOO), but it does not help LDOO.
+How busy: 112,000 × 11 µs = 1,232,000 µs of work every second, so **ρ = 1.23**. The core is still overloaded. Its capacity is 1,000,000 ÷ 11 ≈ **90,909 msgs/s**.
 
-For 50% at 112,000 msgs/s, you can use 0.5 s of work each second. 0.5 s ÷ 112,000 = **4.46 µs per message**. The Phase B changes reach 3.1 µs, which gives 34.7%, well inside the target. That is why the fix needed both parts. Separating protects the other books. Cheaper messages protect the busy book itself.
+So the queue would grow by 112,000 − 90,909 ≈ 21,090 each second. A core of its own helps ETH-INR (which was stuck behind LDOO), but it does not help LDOO.
+
+For 50% at 112,000 msgs/s, you can use 0.5 s of work each second. 0.5 s ÷ 112,000 = **4.46 µs per message**. The Phase B changes reach 3.1 µs, which gives 34.7%, well inside the target.
+
+That is why the fix needed both parts. Separating protects the other books. Cheaper messages protect the busy book itself.
 
 </details>
 
@@ -963,7 +979,9 @@ For 50% at 112,000 msgs/s, you can use 0.5 s of work each second. 0.5 s ÷ 112,0
 
 Extra: 110,000 − 80,000 = **30,000/s**. Time to fill: 1,048,576 ÷ 30,000 = **35.0 s**. Wait when the ring is full: 1,048,576 ÷ 80,000 = **13.1 s**.
 
-With the limit of 85,000/s, the extra is only 5,000/s. So the ring fills in 1,048,576 ÷ 5,000 = **210 s**, about 3.5 minutes. This does not fix the problem (ρ = 85,000 ÷ 80,000 = 1.06, still above 1). But it gives time for a halt, a move or a price band to work. To keep ρ under 1, arrivals must fall below 80,000, or the cost per message must fall.
+With the limit of 85,000/s, the extra is only 5,000/s. So the ring fills in 1,048,576 ÷ 5,000 = **210 s**, about 3.5 minutes. This does not fix the problem (ρ = 85,000 ÷ 80,000 = 1.06, still above 1).
+
+But it gives time for a halt, a move or a price band to work. To keep ρ under 1, arrivals must fall below 80,000, or the cost per message must fall.
 
 </details>
 
@@ -973,7 +991,9 @@ With the limit of 85,000/s, the extra is only 5,000/s. So the ring fills in 1,04
 
 Average: 14,000 ÷ 96 = **146 events/s** per partition. (To be exact, the other 95 share 11,200, about 118/s each.) Dhara's partition: 14,000 × 0.20 = **2,800/s**. Skew: 2,800 ÷ 146 ≈ **19.2 times** the average.
 
-Lag growth on that partition: 2,800 − 1,500 = **1,300 events/s**, about 4.7M an hour. More partitions do not help, because one key always goes to one partition. Two things help: several workers inside the partition, split by `(account_id, asset)`, which keeps the order for each key; or writing to the ledger in batches. And this is after matching: the lag delays "available to withdraw", not matching.
+Lag growth on that partition: 2,800 − 1,500 = **1,300 events/s**, about 4.7M an hour. More partitions do not help, because one key always goes to one partition. Two things help: several workers inside the partition, split by `(account_id, asset)`, which keeps the order for each key; or writing to the ledger in batches.
+
+And this is after matching: the lag delays "available to withdraw", not matching.
 
 </details>
 
@@ -983,7 +1003,9 @@ Lag growth on that partition: 2,800 − 1,500 = **1,300 events/s**, about 4.7M a
 
 <details><summary>Answer</summary>
 
-Messages per second, and microseconds per message. Multiply them to get seconds of core work per second. Consistent hashing uses only the name (key). So it shares books equally by count and knows nothing about traffic or cost. It gave each shard an equal number of books, 48 on this one, while one of them alone needed 1.23 cores.
+Messages per second, and microseconds per message. Multiply them to get seconds of core work per second. Consistent hashing uses only the name (key).
+
+So it shares books equally by count and knows nothing about traffic or cost. It gave each shard an equal number of books, 48 on this one, while one of them alone needed 1.23 cores.
 
 </details>
 
@@ -991,7 +1013,9 @@ Messages per second, and microseconds per message. Multiply them to get seconds 
 
 <details><summary>Answer</summary>
 
-Tag 102 is `CxlRejReason` (the reason a cancel was rejected). It is on the Order Cancel Reject message (MsgType 9). Value 0 means "Too late to cancel": the order was already filled, or otherwise finished, before the cancel was handled. On listing night the engine sent it 4,870 times, correctly. The bug was that the gateway had already told those customers "Cancelled".
+Tag 102 is `CxlRejReason` (the reason a cancel was rejected). It is on the Order Cancel Reject message (MsgType 9). Value 0 means "Too late to cancel": the order was already filled, or otherwise finished, before the cancel was handled.
+
+On listing night the engine sent it 4,870 times, correctly. The bug was that the gateway had already told those customers "Cancelled".
 
 </details>
 
@@ -999,7 +1023,9 @@ Tag 102 is `CxlRejReason` (the reason a cancel was rejected). It is on the Order
 
 <details><summary>Answer</summary>
 
-It waits its turn like any other input: about 10.8 s behind a full ring (11 s on listing night). Everything numbered before it still happens. This is right for determinism, but slow in a crisis. So the gateway also stops accepting that symbol's orders at once. The gateway can refuse work at the door. Only the engine changes the book.
+It waits its turn like any other input: about 10.8 s behind a full ring (11 s on listing night). Everything numbered before it still happens. This is right for determinism, but slow in a crisis.
+
+So the gateway also stops accepting that symbol's orders at once. The gateway can refuse work at the door. Only the engine changes the book.
 
 </details>
 
@@ -1007,7 +1033,9 @@ It waits its turn like any other input: about 10.8 s behind a full ring (11 s on
 
 <details><summary>Answer</summary>
 
-Matching and the risk check before trading are not affected. The bridge reads the engine's output after the work is done, and nothing in Kafka can push back on the engine. Statements, notifications and "available to withdraw" are delayed. "Available to trade" in `tvara-risk` is not. Because the consumers are safe to repeat, this is only a delay, not wrong data.
+Matching and the risk check before trading are not affected. The bridge reads the engine's output after the work is done, and nothing in Kafka can push back on the engine. Statements, notifications and "available to withdraw" are delayed.
+
+"Available to trade" in `tvara-risk` is not. Because the consumers are safe to repeat, this is only a delay, not wrong data.
 
 </details>
 
@@ -1015,7 +1043,9 @@ Matching and the risk check before trading are not affected. The bridge reads th
 
 <details><summary>Answer</summary>
 
-Keep "Cancel requested". A fast reply from a part that does not own the book is a guess. The guess is wrong exactly when the shard is slow, and that is when people cancel most. On a healthy shard the true answer arrives in about 3 ms, and a well-designed waiting state hides this. A timeout only changes how often the wrong answer happens, not whether it can happen.
+Keep "Cancel requested". A fast reply from a part that does not own the book is a guess. The guess is wrong exactly when the shard is slow, and that is when people cancel most.
+
+On a healthy shard the true answer arrives in about 3 ms, and a well-designed waiting state hides this. A timeout only changes how often the wrong answer happens, not whether it can happen.
 
 </details>
 
@@ -1023,7 +1053,9 @@ Keep "Cancel requested". A fast reply from a part that does not own the book is 
 
 <details><summary>Answer</summary>
 
-A core of its own, with a high assumed cost, for 72 hours. The cost model needs a 7-day peak, and a new coin has none. Listing night is when demand is hardest to predict. After you have measured it, a sequenced `MOVE` can put it on a shared core if it is quiet. An extra core is cheap. A surprise on a shared core is not.
+A core of its own, with a high assumed cost, for 72 hours. The cost model needs a 7-day peak, and a new coin has none. Listing night is when demand is hardest to predict.
+
+After you have measured it, a sequenced `MOVE` can put it on a shared core if it is quiet. An extra core is cheap. A surprise on a shared core is not.
 
 </details>
 
@@ -1031,7 +1063,9 @@ A core of its own, with a high assumed cost, for 72 hours. The cost model needs 
 
 <details><summary>Answer</summary>
 
-First group: 50,000 × 2.5 = 125,000 µs. Second group: 20,000 × 9 = 180,000 µs. Total: 305,000 µs of work every second. So **ρ = 0.305, about 31%**. It meets the 50% target easily. Note that the 20,000 msgs/s symbol is 29% of the messages but 59% of the work. Placing by count cannot see this.
+First group: 50,000 × 2.5 = 125,000 µs. Second group: 20,000 × 9 = 180,000 µs. Total: 305,000 µs of work every second.
+
+So **ρ = 0.305, about 31%**. It meets the 50% target easily. Note that the 20,000 msgs/s symbol is 29% of the messages but 59% of the work. Placing by count cannot see this.
 
 </details>
 

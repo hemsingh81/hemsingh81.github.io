@@ -114,7 +114,9 @@ A seller in Lyon types **"1 299,00"**. `parseFloat` stops at the space: **€1.0
 
 **11:52.** Twenty-three shoppers have bought a €1,299 espresso machine for €1.30. Pallavi Shah, the payments lead, spends the afternoon cancelling and refunding each order by hand. She uses an idempotency key (an ID that stops a double action) on every refund, so that nobody is also refunded twice.
 
-**12:30.** Vivek writes in the channel. The endpoint that checks if a store name is free is receiving **41,000 requests an hour**: one for every key press, for every seller. Worse, the answers arrive in the wrong order. A seller types "Elektro Haus Berlin". The answer for "Elektro Haus" (taken) arrives *last*. So the form tells her that her free name is taken. She gives up.
+**12:30.** Vivek writes in the channel. The endpoint that checks if a store name is free is receiving **41,000 requests an hour**: one for every key press, for every seller. Worse, the answers arrive in the wrong order.
+
+A seller types "Elektro Haus Berlin". The answer for "Elektro Haus" (taken) arrives *last*. So the form tells her that her free name is taken. She gives up.
 
 **14:05.** French sellers cannot submit at all. The VAT (EU sales tax) number pattern only accepts German numbers.
 
@@ -257,7 +259,9 @@ name.reset(); // back to '', not null
 
 Writing `{ nonNullable: true }` 60 times is boring. So use the **`NonNullableFormBuilder`** (or `inject(FormBuilder).nonNullable`), which applies it to every control it creates. When a control really can be empty, say so with a clear type: `fb.control<number | null>(null)`.
 
-**Why is `form.value` a `Partial` (every field optional)?** Because **disabled controls are left out of `value`**. The type system is honestly telling you that any field may be missing. This is exactly the bug with 112 missing countries. When you need everything, including disabled controls, use **`getRawValue()`**, which returns the full type with no optional fields.
+**Why is `form.value` a `Partial` (every field optional)?** Because **disabled controls are left out of `value`**. The type system is honestly telling you that any field may be missing. This is exactly the bug with 112 missing countries.
+
+When you need everything, including disabled controls, use **`getRawValue()`**, which returns the full type with no optional fields.
 
 > **Key idea:** `form.value` means "the values that the user can edit now". `form.getRawValue()` means "every value in the form". To build data for an API, you almost always want `getRawValue()`, followed by a clear mapping function (a function that converts it).
 
@@ -278,7 +282,9 @@ A **validator** is a function that looks at a control. It returns either `null` 
 
 **Sync validators** (`ValidatorFn`) run at once on every value change. Angular includes `required`, `requiredTrue`, `email`, `min`, `max`, `minLength`, `maxLength` and `pattern`. You write the others, such as an IBAN checksum (a number test that finds typing mistakes).
 
-**Cross-field validators** depend on more than one control: "the VAT number must start with the company's country code". They belong on the **group** that contains both controls. A validator on `vatNumber` alone cannot see `country` cleanly, and it does not run again when `country` changes. The error is stored on the group, so you show it next to the field that it is about.
+**Cross-field validators** depend on more than one control: "the VAT number must start with the company's country code". They belong on the **group** that contains both controls. A validator on `vatNumber` alone cannot see `country` cleanly, and it does not run again when `country` changes.
+
+The error is stored on the group, so you show it next to the field that it is about.
 
 **Conditional validation** ("VAT number is required *if* the seller is VAT registered") is cleanest in reactive forms with **enable and disable**. A disabled control skips validation completely. So you watch `vatRegistered` and call `vatNumber.disable()` or `vatNumber.enable()`. (Now you know why `getRawValue()` matters.)
 
@@ -336,7 +342,9 @@ Multiply 19 by every name that hundreds of sellers try, plus every backspace, an
 
 <details><summary>Answer</summary>
 
-Two requests are **sent**: one during the pause and one for the full name. The first is cancelled when the space bar changes the value, because Angular unsubscribes from the previous validator run and `switchMap` stops the HTTP request. Its answer cannot be used, so "taken" never appears. (The server may still process the cancelled request. Cancelling stops the browser from waiting, not the server from working.)
+Two requests are **sent**: one during the pause and one for the full name. The first is cancelled when the space bar changes the value, because Angular unsubscribes from the previous validator run and `switchMap` stops the HTTP request.
+
+Its answer cannot be used, so "taken" never appears. (The server may still process the cancelled request. Cancelling stops the browser from waiting, not the server from working.)
 
 </details>
 
@@ -397,7 +405,9 @@ protected readonly dirty = toSignal(
 
 ### Reactive forms in a zoneless app
 
-New Angular apps are zoneless (they do not use Zone.js; the default since v21), and components use OnPush by default in v22. Change detection runs when a signal read by a template changes, when a template or host listener runs, or when something calls `markForCheck`. Reactive forms are older than all of this, and that has one effect:
+New Angular apps are zoneless (they do not use Zone.js; the default since v21), and components use OnPush by default in v22. Change detection runs when a signal read by a template changes, when a template or host listener runs, or when something calls `markForCheck`.
+
+Reactive forms are older than all of this, and that has one effect:
 
 > **Watch out!** `setValue()`, `patchValue()` and other changes made by code **do not start change detection by themselves**. The input box still updates (the value accessor writes to the page directly). But anything *else* in the template that reads form state, like `@if (form.invalid)` or an error message, may not update. The angular.dev guide says this about `FormArray.push()` too.
 
@@ -469,7 +479,9 @@ A CVA can also implement the **`Validator`** interface (registered with `NG_VALI
 
 <details><summary>Answer</summary>
 
-Calling `onChange` tells the form that the **user** changed the value. In `writeValue`, that happens during loading. So the control is marked dirty before anyone has typed. The dirty signal becomes true, and the unsaved changes guard runs on an unchanged draft. `writeValue` must only update the display. Clean up values in the mapping function or on the server.
+Calling `onChange` tells the form that the **user** changed the value. In `writeValue`, that happens during loading. So the control is marked dirty before anyone has typed.
+
+The dirty signal becomes true, and the unsaved changes guard runs on an unchanged draft. `writeValue` must only update the display. Clean up values in the mapping function or on the server.
 
 </details>
 
@@ -482,7 +494,9 @@ new Intl.NumberFormat('de-DE').formatToParts(1234567.89);
 // [ {type:'integer', value:'1'}, {type:'group', value:'.'}, ... {type:'decimal', value:','}, ... ]
 ```
 
-Now you know that in `de-DE`, the **group** separator (between thousands) is `.` and the **decimal** separator is `,`. In `fr-FR`, the group separator is a narrow space that does not break across lines, and the decimal is `,`. In `en-IE`, they are `,` and `.`. So parsing means: remove spaces, remove group separators, change the decimal separator to a dot, and check that what is left is a number.
+Now you know that in `de-DE`, the **group** separator (between thousands) is `.` and the **decimal** separator is `,`. In `fr-FR`, the group separator is a narrow space that does not break across lines, and the decimal is `,`.
+
+In `en-IE`, they are `,` and `.`. So parsing means: remove spaces, remove group separators, change the decimal separator to a dot, and check that what is left is a number.
 
 Three more rules turn "parsing" into "handling money":
 
@@ -501,7 +515,9 @@ Three more rules turn "parsing" into "handling money":
 | `en-IE` | 1,29 | 129 | Two digits after: read as €1.29 |
 | `de-DE` | 1,299 | not a number | Three digits after the decimal `,`: `moneyFormat` error |
 
-That last row is correct by design. A German seller with an English habit is asked to check, and the product is not silently listed at €1.30. The row before it shows the price of the rule: an Irish seller who means €129 and types "1,29" gets €1.29. The `min` validator does not catch that. That is why the field shows the parsed amount back when the user leaves it.
+That last row is correct by design. A German seller with an English habit is asked to check, and the product is not silently listed at €1.30. The row before it shows the price of the rule: an Irish seller who means €129 and types "1,29" gets €1.29.
+
+The `min` validator does not catch that. That is why the field shows the parsed amount back when the user leaves it.
 
 > **Limits:** no parser can read a person's mind. The unclear-case rule, the maximum limit and reformatting when the user leaves the field work together. None is enough alone. Also, the **browser** parses only for display. The API still receives whole minor units and rejects anything else ([Fintech · Money in code: integer minor units and decimal](#fin-ledger/h-money-in-code-integer-minor-units-and-decimal)).
 
@@ -682,13 +698,17 @@ This section helps you pick a form style. It also says when a dynamic form is wo
 
 <details><summary>Answer</summary>
 
-(a) Template-driven, or a single control: two fields do not need a tree. (b) Keep it reactive and typed. Move to Signal Forms only when you next change it, with the compat bridges. (c) Signal Forms: it is new, built around signals, with built-in submitting and server errors. (d) A typed core plus a dynamic section from a fixed list of field types. In Signal Forms, the dynamic part is an array or record in the model with `applyEach` rules.
+(a) Template-driven, or a single control: two fields do not need a tree. (b) Keep it reactive and typed. Move to Signal Forms only when you next change it, with the compat bridges. (c) Signal Forms: it is new, built around signals, with built-in submitting and server errors. (d) A typed core plus a dynamic section from a fixed list of field types.
+
+In Signal Forms, the dynamic part is an array or record in the model with `applyEach` rules.
 
 </details>
 
 ### Compared with other frameworks
 
-The popular React choices (React Hook Form, TanStack Form) keep form state outside React's drawing cycle and check it with schema libraries such as Zod. This is close to the idea of Signal Forms: a model plus a schema. Vue's VeeValidate and Svelte's superforms also start from a schema. Angular is different because forms are **part of the framework**, with official rules for custom controls and now signals everywhere.
+The popular React choices (React Hook Form, TanStack Form) keep form state outside React's drawing cycle and check it with schema libraries such as Zod. This is close to the idea of Signal Forms: a model plus a schema.
+
+Vue's VeeValidate and Svelte's superforms also start from a schema. Angular is different because forms are **part of the framework**, with official rules for custom controls and now signals everywhere.
 
 > **How to choose:**
 >
@@ -705,7 +725,9 @@ Here is the rebuilt sign-up form, piece by piece: pure rules first, then checks,
 > [!TIP]
 > Keep the rules in pure functions with no Angular code. Forms and tests can then share them.
 
-This is the rebuilt sign-up form. First, the complete reactive version that was released the week after launch. Then the money input, then the dynamic country sections. Finally, the same core form in Signal Forms, which QuickCart now uses for new forms. All code is Angular 22: standalone, `inject()`, signal inputs, the `host` property and built-in control flow, with the file names from v20 (`money-input.ts`; older projects use `.component.ts`).
+This is the rebuilt sign-up form. First, the complete reactive version that was released the week after launch. Then the money input, then the dynamic country sections.
+
+Finally, the same core form in Signal Forms, which QuickCart now uses for new forms. All code is Angular 22: standalone, `inject()`, signal inputs, the `host` property and built-in control flow, with the file names from v20 (`money-input.ts`; older projects use `.component.ts`).
 
 ### Shared domain types and pure validation
 
@@ -1727,7 +1749,11 @@ stateDiagram-v2
 
 <details><summary>Answer</summary>
 
-`collectErrors` visits the `company` group with the path `company`, sees `errors = { vat: ... }`, and produces an item with `fieldId: 'company'` and the general "Check this field." message, because `describeErrors` does not know the `vat` key. Clicking it moves nowhere, because no element has `id="company"`. There are two small fixes. Teach `describeErrors` the `vat` key. Add a map from group error keys to the field they are about (`{ vat: 'company-vatNumber' }`), which `collectErrors` checks before it uses the group's own path. (Signal Forms avoid this problem: `validateTree` can put a cross-field error directly on the child field.)
+`collectErrors` visits the `company` group with the path `company`, sees `errors = { vat: ... }`, and produces an item with `fieldId: 'company'` and the general "Check this field." message, because `describeErrors` does not know the `vat` key.
+
+Clicking it moves nowhere, because no element has `id="company"`. There are two small fixes. Teach `describeErrors` the `vat` key.
+
+Add a map from group error keys to the field they are about (`{ vat: 'company-vatNumber' }`), which `collectErrors` checks before it uses the group's own path. (Signal Forms avoid this problem: `validateTree` can put a cross-field error directly on the child field.)
 
 </details>
 

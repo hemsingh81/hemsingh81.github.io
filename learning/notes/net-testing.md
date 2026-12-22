@@ -18,7 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-A set of tests is only as good as the real behaviour it checks against. ParcelPath had 2,000 unit tests for its delivery-slot booking service. Every one checked the code against a **mock**: a fake written by the developer, which behaves exactly as the developer believes the real thing behaves. One change depended on how Azure SQL Database really compares strings and really handles two requests at once. The mocks agreed with the bug.
+A set of tests is only as good as the real behaviour it checks against. ParcelPath had 2,000 unit tests for its delivery-slot booking service. Every one checked the code against a **mock**: a fake written by the developer, which behaves exactly as the developer believes the real thing behaves.
+
+One change depended on how Azure SQL Database really compares strings and really handles two requests at once. The mocks agreed with the bug.
 
 The answer is not "fewer unit tests". It is a **portfolio** (a planned mix): each kind of test catches a different kind of mistake, at a cost that you choose.
 
@@ -63,9 +65,13 @@ This story shows a small change that passed every test and still failed in produ
 
 ### Monday 7 December, 16:20: a kind change
 
-At 16:20 on Monday 7 December, the pull request page for `booking-api` showed a row of green ticks and one orange dot. The merge button was already blue. "Nice tidy-up," the reviewer called across the desks, and meant it. Nothing on that screen showed that by Tuesday breakfast 1,870 delivery slots would be too full, and 4,100 parcels would have no slot at all.
+At 16:20 on Monday 7 December, the pull request page for `booking-api` showed a row of green ticks and one orange dot. The merge button was already blue. "Nice tidy-up," the reviewer called across the desks, and meant it.
 
-A developer on the booking team, a careful engineer with two years at ParcelPath, took a ticket from **Devika Menon**, who looks after retailer integrations. A large clothing retailer was moving to ParcelPath's v2 booking API. Its new integration did not send the `Idempotency-Key` header. The retailer repeated calls that timed out. So without a key, ParcelPath would create duplicate bookings.
+Nothing on that screen showed that by Tuesday breakfast 1,870 delivery slots would be too full, and 4,100 parcels would have no slot at all.
+
+A developer on the booking team, a careful engineer with two years at ParcelPath, took a ticket from **Devika Menon**, who looks after retailer integrations. A large clothing retailer was moving to ParcelPath's v2 booking API.
+
+Its new integration did not send the `Idempotency-Key` header. The retailer repeated calls that timed out. So without a key, ParcelPath would create duplicate bookings.
 
 The change to `booking-api` did two sensible things:
 
@@ -74,13 +80,19 @@ The change to `booking-api` did two sensible things:
 
 The pull request had 31 new unit tests. All 2,000 unit tests passed in 41 seconds. The reviewer, a senior engineer, approved it with "lovely, much clearer than the proc".
 
-One stage did fail: the old integration test set, 60 tests that ran against a shared development database, `sqldb-parcelpath-dev`. Its test `Booking_respects_capacity_under_load` failed. That test failed about one run in six anyway, because pipelines of other branches wrote to the same tables. The developer pressed **Rerun failed jobs**, as everyone on the team did several times a week. It passed. The change was deployed at 17:05.
+One stage did fail: the old integration test set, 60 tests that ran against a shared development database, `sqldb-parcelpath-dev`. Its test `Booking_respects_capacity_under_load` failed. That test failed about one run in six anyway, because pipelines of other branches wrote to the same tables.
+
+The developer pressed **Rerun failed jobs**, as everyone on the team did several times a week. It passed. The change was deployed at 17:05.
 
 ### Monday evening: the surge
 
 Between 19:00 and 23:00, retailers send most of the next day's bookings all together. On a December Monday that is hundreds of thousands of booking calls in four hours (illustrative). Two things happened that no test had seen.
 
-**The capacity check let slots become too full.** Two booking requests for the same slot arrived a few milliseconds apart. Both counted 11 bookings with a capacity of 12. Both inserted. The slot now had 13. By default, Azure SQL Database runs `READ COMMITTED` with row versioning (RCSI): readers see the last saved version of a row instead of waiting. So neither request blocked the other. Each read a count that was consistent and committed, but out of date.
+**The capacity check let slots become too full.** Two booking requests for the same slot arrived a few milliseconds apart. Both counted 11 bookings with a capacity of 12. Both inserted.
+
+The slot now had 13. By default, Azure SQL Database runs `READ COMMITTED` with row versioning (RCSI): readers see the last saved version of a row instead of waiting. So neither request blocked the other.
+
+Each read a count that was consistent and committed, but out of date.
 
 ```mermaid
 sequenceDiagram
@@ -99,7 +111,9 @@ sequenceDiagram
 
 *Check-then-act: two steps that look correct, with a gap between them. In a unit test that runs one thing at a time, the gap never opens.*
 
-**The backup key joined different orders.** The clothing retailer's order references are case-sensitive: `kx7Qp2` and `KX7QP2` are orders of two different customers. ParcelPath's `Bookings` table uses the database's default collation, `SQL_Latin1_General_CP1_CI_AS`, where **CI** means case-insensitive (upper and lower case are the same). To Azure SQL, those two references are equal. The second order was treated as a repeat of the first. The API returned the first order's booking reference, and the second parcel never got a slot.
+**The backup key joined different orders.** The clothing retailer's order references are case-sensitive: `kx7Qp2` and `KX7QP2` are orders of two different customers. ParcelPath's `Bookings` table uses the database's default collation, `SQL_Latin1_General_CP1_CI_AS`, where **CI** means case-insensitive (upper and lower case are the same).
+
+To Azure SQL, those two references are equal. The second order was treated as a repeat of the first. The API returned the first order's booking reference, and the second parcel never got a slot.
 
 ### Tuesday 8 December: the depots notice first
 
@@ -125,11 +139,15 @@ timeline
 
 *All numbers on this page are illustrative.*
 
-At 06:30 the route planner found 1,870 slots over capacity. At 07:40 depot managers raised the alarm: vans loaded for Tuesday had up to a fifth more stops than drivers could make. At 09:15 Devika got a call from the clothing retailer: 4,100 orders showed "booked" in their system but were on no van's delivery list. **Tushar Jadhav** deployed the previous release again at 10:30 through the pipeline. That took less time than the discussion about whether to do it.
+At 06:30 the route planner found 1,870 slots over capacity. At 07:40 depot managers raised the alarm: vans loaded for Tuesday had up to a fifth more stops than drivers could make. At 09:15 Devika got a call from the clothing retailer: 4,100 orders showed "booked" in their system but were on no van's delivery list.
+
+**Tushar Jadhav** deployed the previous release again at 10:30 through the pipeline. That took less time than the discussion about whether to do it.
 
 **Harshad Vyas** checked the responses for the joined orders for personal data. The API had returned only the other order's booking reference and slot time, with no names or addresses. So it was recorded and closed as a data quality incident, not a data breach.
 
-Wednesday 9 December was already booked for the twice-peak load test and the go/no-go decision for the tracking API's delivery time feature, from week 1. `booking-api` took part on its previous release, and the test passed. It would have passed on the new release too. A load test measures speed and error rates, and an overbooked slot returns `201 Created` as quickly as any other. As the go/no-go meeting ended, **Shirish Kamble** asked you one question: "How did a change that broke two things pass two thousand tests?"
+Wednesday 9 December was already booked for the twice-peak load test and the go/no-go decision for the tracking API's delivery time feature, from week 1. `booking-api` took part on its previous release, and the test passed.
+
+It would have passed on the new release too. A load test measures speed and error rates, and an overbooked slot returns `201 Created` as quickly as any other. As the go/no-go meeting ended, **Shirish Kamble** asked you one question: "How did a change that broke two things pass two thousand tests?"
 
 ### Why 2,000 tests said yes
 
@@ -151,7 +169,11 @@ Tushar brought the second chart. Over the last 30 days, **8% of pipeline runs on
 
 **The everyday analogy:** a smoke alarm that sounds whenever someone makes toast. Within a week, the family's habit is to wave a cloth at it, not to look for a fire. On the night of a real fire, the cloth still comes out first. "Rerun failed jobs" was ParcelPath's cloth.
 
-That habit turned a real failure into a green tick on Monday. `Booking_respects_capacity_under_load` was the one test that ran two bookings at once against a real database. On this pull request it failed for the real reason, and the rerun passed by luck of timing. The developer did exactly what the pipeline had taught everyone to do. Nobody in the review blamed them, and Shirish said so in writing. **Prachi Naik** had been through the same thing in week 1. On Thursday she sat with the developer and wrote the parallel booking test with them. She was already building the load test gate on the `tracking-api` pipeline, and added a booking case to it.
+That habit turned a real failure into a green tick on Monday. `Booking_respects_capacity_under_load` was the one test that ran two bookings at once against a real database. On this pull request it failed for the real reason, and the rerun passed by luck of timing.
+
+The developer did exactly what the pipeline had taught everyone to do. Nobody in the review blamed them, and Shirish said so in writing. **Prachi Naik** had been through the same thing in week 1.
+
+On Thursday she sat with the developer and wrote the parallel booking test with them. She was already building the load test gate on the `tracking-api` pipeline, and added a booking case to it.
 
 ```mermaid
 pie title Flaky failures over 30 days by cause, illustrative
@@ -182,7 +204,9 @@ On Friday 11 December, four days before peak week starts on 15 December, the tar
 
 <details><summary>Answer</summary>
 
-None of them, honestly, and that is the useful answer. "No mocks for the database" puts the collation where a test *can* see it. But someone still has to write a test that sends `kx7Qp2` and then `KX7QP2`. "Concurrency gets tests" finds the overbooking only after a parallel test exists. The flaky test rule makes a rerun leave a record, but does not write the missing test either. Rules change *where* tests can look. People still decide *what* they look for.
+None of them, honestly, and that is the useful answer. "No mocks for the database" puts the collation where a test *can* see it. But someone still has to write a test that sends `kx7Qp2` and then `KX7QP2`.
+
+"Concurrency gets tests" finds the overbooking only after a parallel test exists. The flaky test rule makes a rerun leave a record, but does not write the missing test either. Rules change *where* tests can look. People still decide *what* they look for.
 
 </details>
 
@@ -197,7 +221,9 @@ You start with a mix of test kinds. Then you meet the tools: real dependencies i
 
 **In plain English:** different tests look at different things. A portfolio means that you decide, for each kind of mistake your service can make, which kind of test should find it. You also decide how much speed and upkeep you will pay for that.
 
-The test pyramid says: many unit tests, fewer integration tests, very few end-to-end tests. It is a good start and a weak rule. The Angular track's [The pyramid and the trophy](#ng-testing/h-the-pyramid-and-the-trophy) explains the two shapes. A .NET API is mostly the connecting code between HTTP, business rules and a database. So most of the risk is in that connecting code, and the middle of the portfolio matters more than the pyramid suggests.
+The test pyramid says: many unit tests, fewer integration tests, very few end-to-end tests. It is a good start and a weak rule. The Angular track's [The pyramid and the trophy](#ng-testing/h-the-pyramid-and-the-trophy) explains the two shapes.
+
+A .NET API is mostly the connecting code between HTTP, business rules and a database. So most of the risk is in that connecting code, and the middle of the portfolio matters more than the pyramid suggests.
 
 Think of it like checking a new delivery van:
 
@@ -207,7 +233,9 @@ Think of it like checking a new delivery van:
 - **Closed-box system tests** are a full test route with every depot open.
 - **Smoke tests** in an environment are the first real delivery on the morning route.
 
-Each finds mistakes that the others cannot. A van that passes every workbench check can still fail to fit the loading area. Where the analogy fails: a van is checked once before it starts work. Your service changes every day, so every check runs again on every change, and you pay its cost hundreds of times a week. That repeated cost is why the cheap layers exist at all.
+Each finds mistakes that the others cannot. A van that passes every workbench check can still fail to fit the loading area. Where the analogy fails: a van is checked once before it starts work.
+
+Your service changes every day, so every check runs again on every change, and you pay its cost hundreds of times a week. That repeated cost is why the cheap layers exist at all.
 
 ```mermaid
 flowchart TB
@@ -266,7 +294,9 @@ Only one row says yes, and only with a test that someone thought to write. For a
 
 <details><summary>Answer</summary>
 
-The 24-hour rule is pure logic: a unit test with `FakeTimeProvider`, including both clock-change weekends. The field crosses between two services. So the consumer's pact (contract file) gets a `movedAt` field with an ISO 8601 UTC format rule, which `booking-api` verifies. Inside `booking-api`, one component test proves that the value comes back from SQL in UTC. No screen test is needed for the rule.
+The 24-hour rule is pure logic: a unit test with `FakeTimeProvider`, including both clock-change weekends. The field crosses between two services. So the consumer's pact (contract file) gets a `movedAt` field with an ISO 8601 UTC format rule, which `booking-api` verifies.
+
+Inside `booking-api`, one component test proves that the value comes back from SQL in UTC. No screen test is needed for the rule.
 
 </details>
 
@@ -280,14 +310,18 @@ The 24-hour rule is pure logic: a unit test with `FakeTimeProvider`, including b
 
 ParcelPath's two bugs came from behaviour inside the database engine. The Databases track covers it in depth. Here is what it means for tests.
 
-**Collation.** A collation decides how text is compared and sorted. `SQL_Latin1_General_CP1_CI_AS` ignores upper and lower case (`CI`) and notices accents (`AS`). It is the default for a new Azure SQL database. In Azure SQL Database, each database has its own data collation and a catalog collation for metadata (data about the data), with no server collation. A C# mock will not copy these effects:
+**Collation.** A collation decides how text is compared and sorted. `SQL_Latin1_General_CP1_CI_AS` ignores upper and lower case (`CI`) and notices accents (`AS`). It is the default for a new Azure SQL database.
+
+In Azure SQL Database, each database has its own data collation and a catalog collation for metadata (data about the data), with no server collation. A C# mock will not copy these effects:
 
 - `WHERE RetailerOrderRef = 'KX7QP2'` matches `kx7Qp2`.
 - A unique index on a CI column rejects `kx7Qp2` if `KX7QP2` exists.
 - SQL Server ignores spaces at the end when comparing with `=`, so `'ABC'` equals `'ABC '`. C# does not.
 - `ORDER BY` follows the collation's rules, not `string.CompareOrdinal`.
 
-**Isolation.** Azure SQL Database has `READ_COMMITTED_SNAPSHOT` **on** by default. So normal `READ COMMITTED` reads see the last committed version of each row and do not wait for writers. SQL Server and Azure SQL Managed Instance have it **off** by default, where readers take shared locks. The T-SQL is the same, but the timing is different. Snapshot isolation (`ALLOW_SNAPSHOT_ISOLATION`) is also on by default in Azure SQL Database and off in SQL Server. How they work, and the problems they allow, are in [RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions) and [Isolation levels and the anomalies they allow](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow).
+**Isolation.** Azure SQL Database has `READ_COMMITTED_SNAPSHOT` **on** by default. So normal `READ COMMITTED` reads see the last committed version of each row and do not wait for writers. SQL Server and Azure SQL Managed Instance have it **off** by default, where readers take shared locks.
+
+The T-SQL is the same, but the timing is different. Snapshot isolation (`ALLOW_SNAPSHOT_ISOLATION`) is also on by default in Azure SQL Database and off in SQL Server. How they work, and the problems they allow, are in [RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions) and [Isolation levels and the anomalies they allow](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow).
 
 **Check-then-act.** "Read the count, decide, write" is a race under any isolation level lower than `SERIALIZABLE`, unless the write itself checks the condition again. With RCSI it happens more easily, because nobody blocks. The fixes are:
 
@@ -297,7 +331,9 @@ ParcelPath's two bugs came from behaviour inside the database engine. The Databa
 
 The general pattern is in [Optimistic concurrency with ETags: no lost updates](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates). The EF Core side is in [Ch 4 · EF Core 10 data access and performance](#net-efcore).
 
-**Query translation.** EF Core turns LINQ into SQL. Some LINQ cannot be turned into SQL and throws an error while running. Some turns into SQL that means something different from the C# you expect, for example comparing with null, or string functions under a collation. The in-memory provider runs the C# version and never tells you.
+**Query translation.** EF Core turns LINQ into SQL. Some LINQ cannot be turned into SQL and throws an error while running. Some turns into SQL that means something different from the C# you expect, for example comparing with null, or string functions under a collation.
+
+The in-memory provider runs the C# version and never tells you.
 
 #### Worked example: one lookup, two answers
 
@@ -326,7 +362,9 @@ The code is the same in both columns. Only the thing it talked to changed.
 
 <details><summary>Answer</summary>
 
-The case sensitivity test in section 6 fails, because the change brings back Monday's bug on purpose. `kx7Qp2` and `KX7QP2` become the same order again, now in code instead of in the collation. That is the test doing its job. The hidden cost is speed. Putting a function around the column stops SQL Server from using the unique index on `(RetailerId, RetailerOrderRef)` to jump to the row (a seek). So every lookup reads far more rows than it needs, and you notice only at peak volume. Tests check answers, not query plans.
+The case sensitivity test in section 6 fails, because the change brings back Monday's bug on purpose. `kx7Qp2` and `KX7QP2` become the same order again, now in code instead of in the collation. That is the test doing its job.
+
+The hidden cost is speed. Putting a function around the column stops SQL Server from using the unique index on `(RetailerId, RetailerOrderRef)` to jump to the row (a seek). So every lookup reads far more rows than it needs, and you notice only at peak volume. Tests check answers, not query plans.
 
 </details>
 
@@ -385,7 +423,9 @@ The unit test project moved in an afternoon. The component test project took two
 
 **The everyday analogy:** VSTest was like a theatre with its own stage crew. Every visiting group's script had to pass through the theatre's own adapter. MTP turns each test project into a travelling group that brings its own stage, lights and crew. So it can perform anywhere, even in a field (`dotnet run`). `dotnet test` is the festival organiser who books the times and collects the reviews. Where the analogy fails: each group brings different equipment. That is why command-line options differ between frameworks and extensions.
 
-For fifteen years, `dotnet test` used **VSTest**. An external program (`vstest.console`) loaded your test DLL through an adapter. **Microsoft.Testing.Platform (MTP)** turns this around. The test framework and the runner are compiled into your test project, which becomes a small program. Features such as TRX reports, code coverage, retries and hang dumps are **extensions**: NuGet packages that you reference, which add command-line options.
+For fifteen years, `dotnet test` used **VSTest**. An external program (`vstest.console`) loaded your test DLL through an adapter. **Microsoft.Testing.Platform (MTP)** turns this around.
+
+The test framework and the runner are compiled into your test project, which becomes a small program. Features such as TRX reports, code coverage, retries and hang dumps are **extensions**: NuGet packages that you reference, which add command-line options.
 
 ```mermaid
 flowchart LR
@@ -606,7 +646,9 @@ Gaps that a container cannot close. The smoke tests in the test environment cove
 - **Features that only Azure has**, such as serverless auto-pause, Hyperscale behaviour and copies in other regions. Whether a SQL Server image matches Azure SQL's newer engine features, such as optimized locking, depends on the version. Check the current docs before you depend on it.
 - **Speed.** A container on a build agent tells you nothing about query plans with production amounts of data.
 
-The same thinking applies to the other containers. Azurite supports the Blob, Queue and Table APIs, but not every feature or error of a real storage account. A Redis container is open-source Redis. Azure Managed Redis has its own clustering rules and modules. So test your cache logic in the container, and your connection and cluster behaviour in the environment.
+The same thinking applies to the other containers. Azurite supports the Blob, Queue and Table APIs, but not every feature or error of a real storage account. A Redis container is open-source Redis.
+
+Azure Managed Redis has its own clustering rules and modules. So test your cache logic in the container, and your connection and cluster behaviour in the environment.
 
 > **Where this stops:** copying settings closes the gaps that you can name. It cannot close the ones that live in the platform. So anything that the smoke tests do not check in Azure is still only a belief.
 
@@ -619,7 +661,9 @@ The same thinking applies to the other containers. Azurite supports the Blob, Qu
 
 <details><summary>Answer</summary>
 
-Usually fewer. With RCSI off, the `COUNT` takes shared locks and can wait behind another request's insert that is not yet committed. This makes the gap between read and write smaller. The race happens less often, so the test may pass with code that has a bug. That is the dangerous direction, and the reason section 3 checks the RCSI setting.
+Usually fewer. With RCSI off, the `COUNT` takes shared locks and can wait behind another request's insert that is not yet committed. This makes the gap between read and write smaller.
+
+The race happens less often, so the test may pass with code that has a bug. That is the dangerous direction, and the reason section 3 checks the RCSI setting.
 
 </details>
 
@@ -690,11 +734,17 @@ sequenceDiagram
 
 *The contract travels through the broker, so neither team has to run the other's service.*
 
-`PactNet` is the .NET version of Pact. Version 5 added Pact Specification v4 and put HTTP and message pacts into one file. 5.1.0 is current at the time of writing. Messages matter for ParcelPath too, because `BookingConfirmed` is a contract with `label-print`. The Messaging track's [Testing a system you can't see](#messaging-schemas/h-testing-a-system-you-can-t-see) covers contracts for events based on schemas. The Angular track's [Contract tests with the .NET API](#ng-testing/h-contract-tests-with-the-net-api) shows the same idea from the front end.
+`PactNet` is the .NET version of Pact. Version 5 added Pact Specification v4 and put HTTP and message pacts into one file. 5.1.0 is current at the time of writing. Messages matter for ParcelPath too, because `BookingConfirmed` is a contract with `label-print`.
 
-The same applies in the other direction at `carrier-gateway`, which calls the carriers' APIs. Carriers will not run your verifier. So the gateway's tests replay recorded carrier responses, and a nightly job checks those recordings against each carrier's test system (sandbox). When a recording no longer matches, the contract has changed, and someone reads the carrier's change notes.
+The Messaging track's [Testing a system you can't see](#messaging-schemas/h-testing-a-system-you-can-t-see) covers contracts for events based on schemas. The Angular track's [Contract tests with the .NET API](#ng-testing/h-contract-tests-with-the-net-api) shows the same idea from the front end.
 
-For the **public** retailer API, consumer-driven contracts do not work. You do not control the retailers' code, and you cannot ask each of them to publish a pact. There, the contract is your OpenAPI document. Create it at build time, and compare it with the version on `main`. Fail the pull request on breaking changes unless the API version changes. Breaking changes are a removed field, a new required field or a narrower type. Devika's team decides when a break is on purpose.
+The same applies in the other direction at `carrier-gateway`, which calls the carriers' APIs. Carriers will not run your verifier. So the gateway's tests replay recorded carrier responses, and a nightly job checks those recordings against each carrier's test system (sandbox).
+
+When a recording no longer matches, the contract has changed, and someone reads the carrier's change notes.
+
+For the **public** retailer API, consumer-driven contracts do not work. You do not control the retailers' code, and you cannot ask each of them to publish a pact. There, the contract is your OpenAPI document.
+
+Create it at build time, and compare it with the version on `main`. Fail the pull request on breaking changes unless the API version changes. Breaking changes are a removed field, a new required field or a narrower type. Devika's team decides when a break is on purpose.
 
 > **Watch out!** Contract tests check shape and agreed meaning, not behaviour. A pact that says "`slotStart` is a string" passes when `slotStart` is in the wrong time zone. Put the meaning into the contract with matchers (format rules, such as an ISO 8601 UTC pattern) and into the provider's own component tests.
 
@@ -761,7 +811,9 @@ The test hangs (never finishes). That form of `Task.Delay` uses the real clock, 
 
 A **flaky test** gives different results with no change to the code or environment. One flaky test is annoying. Many make the whole test set impossible to trust, because people learn that a red result means nothing.
 
-The maths is harsh. Suppose a test set has *n* tests and each fails by chance with probability *p*. Then a run fails by chance with probability 1 − (1 − *p*)^*n*. ParcelPath's 60 shared database tests failed 8% of runs. That means each test was flaky about once in 720 runs. No single test looked bad. Together they made one run in twelve fail.
+The maths is harsh. Suppose a test set has *n* tests and each fails by chance with probability *p*. Then a run fails by chance with probability 1 − (1 − *p*)^*n*.
+
+ParcelPath's 60 shared database tests failed 8% of runs. That means each test was flaky about once in 720 runs. No single test looked bad. Together they made one run in twelve fail.
 
 How you control it:
 
@@ -784,7 +836,9 @@ stateDiagram-v2
 
 *A flaky test has a life cycle with a way out. "Quarantined for ever" is not one of the states.*
 
-**Retries are a tool that can hurt you.** The MTP retry extension (`Microsoft.Testing.Extensions.Retry`) runs failed tests again in a new process, up to a limit. It can stop retrying when too many tests fail (`--retry-failed-tests-max-percentage` or `--retry-failed-tests-max-tests`). That is what you want when the build is really broken. MSTest and NUnit also have `[Retry]` attributes that run inside the same process. ParcelPath's rules:
+**Retries are a tool that can hurt you.** The MTP retry extension (`Microsoft.Testing.Extensions.Retry`) runs failed tests again in a new process, up to a limit. It can stop retrying when too many tests fail (`--retry-failed-tests-max-percentage` or `--retry-failed-tests-max-tests`).
+
+That is what you want when the build is really broken. MSTest and NUnit also have `[Retry]` attributes that run inside the same process. ParcelPath's rules:
 
 - **Never retry unit tests.** A unit test that is flaky has a bug: shared static state, real time or test order.
 - **Retry component tests at most twice**, with the maximum-tests limit. Publish every pass-on-retry as flaky, so it appears in the quarantine report instead of disappearing.
@@ -811,13 +865,17 @@ It fails only if all three attempts fail: (1/3)³ = 1/27. So it passes about 96%
 
 **Code coverage** tells you which lines and branches ran during the tests. It is a good way to find code with no tests at all. It is a weak measure of whether tests are good: a test that calls a method and checks nothing covers it completely. `booking-api` had 86% line coverage on Monday.
 
-With MTP, `Microsoft.Testing.Extensions.CodeCoverage` collects coverage with `--coverage` and writes `coverage`, `xml` or `cobertura` format. Its `IncludeTestAssembly` default is `false` (VSTest's was `true`), so test projects no longer make the numbers look bigger. `coverlet.MTP` is the Coverlet version, with `--coverlet`. From MTP 2.4, suitable collectors can publish minimum coverage limits, and a missed limit makes the run end with exit code 14.
+With MTP, `Microsoft.Testing.Extensions.CodeCoverage` collects coverage with `--coverage` and writes `coverage`, `xml` or `cobertura` format. Its `IncludeTestAssembly` default is `false` (VSTest's was `true`), so test projects no longer make the numbers look bigger. `coverlet.MTP` is the Coverlet version, with `--coverlet`.
+
+From MTP 2.4, suitable collectors can publish minimum coverage limits, and a missed limit makes the run end with exit code 14.
 
 **The everyday analogy:** coverage is a building inspector confirming that they walked through every room. Mutation testing is the fire officer who lights a small, safe fire in each room to see whether the alarm sounds.
 
 **Mutation testing** measures whether the tests would notice a bug. A tool makes small changes to your code. Each changed copy is a **mutant**: `<` becomes `<=`, `&&` becomes `||`, a `return true` becomes `return false`. The tool runs the tests against each one and reports which mutants **survived**, which means no test failed. The **mutation score** is the number of mutants caught (killed) divided by the total.
 
-**Stryker.NET** (`dotnet stryker`) is the .NET tool. Its default limits are high 80, low 60 and break 0. `break-at` makes it end with a failure below a score, which turns it into a gate. `--since` changes only code that differs from a target branch, which makes it cheap enough for pull requests. Its default test runner is VSTest. An MTP runner exists in preview.
+**Stryker.NET** (`dotnet stryker`) is the .NET tool. Its default limits are high 80, low 60 and break 0. `break-at` makes it end with a failure below a score, which turns it into a gate.
+
+`--since` changes only code that differs from a target branch, which makes it cheap enough for pull requests. Its default test runner is VSTest. An MTP runner exists in preview.
 
 When Yatin ran Stryker on the booking business rules, the score was 41%, while line coverage was 86%. One surviving mutant told the whole story. Changing `bookedCount < capacity` to `bookedCount <= capacity` made no test fail. Not one of 2,000 tests booked the last place in a slot and then tried one more.
 
@@ -853,7 +911,9 @@ quadrantChart
 
 **The everyday analogy:** airport security. The scanner beeps in the same way for everyone. The only ways through are to remove the metal, or to be searched by a person who writes down why. A scanner that lets you through when you walk past it twice is not security.
 
-A **quality gate** is a pass or fail check that a change must pass before it moves on. A gate is only worth having if people trust it. So it must be deterministic (the same input always gives the same result). It must have no flaky tests in it. The only ways to turn red into green are changing the code or a recorded decision.
+A **quality gate** is a pass or fail check that a change must pass before it moves on. A gate is only worth having if people trust it. So it must be deterministic (the same input always gives the same result).
+
+It must have no flaky tests in it. The only ways to turn red into green are changing the code or a recorded decision.
 
 ParcelPath's gates on a pull request to `main`:
 
@@ -943,7 +1003,9 @@ Every test has a cost. This section says when each kind is worth it and when it 
 
 <details><summary>Answer</summary>
 
-Not for anything that the database decides. SQLite has different collation, locking and type rules from Azure SQL. So it would bring back ParcelPath's blind spot, only with faster start-up. Fix the speed instead: one SQL Server container for each assembly, data for each test, and test classes in parallel. Agents that cannot run containers are a platform problem for Tushar's team.
+Not for anything that the database decides. SQLite has different collation, locking and type rules from Azure SQL. So it would bring back ParcelPath's blind spot, only with faster start-up.
+
+Fix the speed instead: one SQL Server container for each assembly, data for each test, and test classes in parallel. Agents that cannot run containers are a platform problem for Tushar's team.
 
 </details>
 
@@ -1004,11 +1066,15 @@ Every ParcelPath service keeps this table in its README. Yatin reviews it when a
 
 P(run fails spuriously) = 1 − (1 − *p*)^*n*
 
-ParcelPath's shared database tests: 60 tests, 8% of runs red with no change. So (1 − *p*)^60 = 0.92, which gives *p* ≈ 0.0014 for each test in each run, or about one flaky failure in 720 runs for each test. Halving the number of flaky tests barely changes the run rate. Removing the shared database removes the cause.
+ParcelPath's shared database tests: 60 tests, 8% of runs red with no change. So (1 − *p*)^60 = 0.92, which gives *p* ≈ 0.0014 for each test in each run, or about one flaky failure in 720 runs for each test.
+
+Halving the number of flaky tests barely changes the run rate. Removing the shared database removes the cause.
 
 **Mutation score.** Killed mutants ÷ (total mutants − mutants with no coverage that your settings exclude). Report it for each project, not for the whole solution, so a well-tested library does not hide a weak business area.
 
-**How much to trust a concurrency test.** Suppose a buggy race shows up in one run with probability *q*. Then *k* passing runs in a row on the old code happen with probability (1 − *q*)^*k*. Before you trust a concurrency test, run it 50 times against the buggy commit. It should fail every time, or nearly every time.
+**How much to trust a concurrency test.** Suppose a buggy race shows up in one run with probability *q*. Then *k* passing runs in a row on the old code happen with probability (1 − *q*)^*k*.
+
+Before you trust a concurrency test, run it 50 times against the buggy commit. It should fail every time, or nearly every time.
 
 ### Commands
 
@@ -1042,7 +1108,9 @@ Here you see the booking bug fixed, and the tests that would have caught it, in 
 
 ### 1. The fix: an atomic booking with EF Core 10
 
-There are two changes in `booking-api`. The capacity check became one guarded `UPDATE`. Order references became case-sensitive, with a unique index. Devika first checked 90 days of request logs: no retailer had ever retried with a reference in a different case. So making references exact was safe. Every retailer was told in the v2 API notes.
+There are two changes in `booking-api`. The capacity check became one guarded `UPDATE`. Order references became case-sensitive, with a unique index.
+
+Devika first checked 90 days of request logs: no retailer had ever retried with a reference in a different case. So making references exact was safe. Every retailer was told in the v2 API notes.
 
 ```csharp
 // Booking.Infrastructure/SlotsDbContext.cs (model configuration excerpt)
@@ -1157,7 +1225,9 @@ Two notes for reviewers:
 
 <details><summary>Answer</summary>
 
-If the first commit did not succeed, its `Booking` is still tracked as Added. The retry adds a second `Booking` for the same order. `SaveChangesAsync` tries to insert both, and the unique index rejects the whole batch. So the request fails on exactly the fault that the strategy was meant to handle. Clearing the tracker makes every attempt start clean.
+If the first commit did not succeed, its `Booking` is still tracked as Added. The retry adds a second `Booking` for the same order. `SaveChangesAsync` tries to insert both, and the unique index rejects the whole batch.
+
+So the request fails on exactly the fault that the strategy was meant to handle. Clearing the tracker makes every attempt start clean.
 
 </details>
 
@@ -1418,7 +1488,9 @@ public sealed class CapacityTests(Infra infra)
 
 The assembly fixture `Infra` is passed in through the constructor, which xUnit v3 allows. Creating a factory for each test keeps the example short. In the real test set each test class shares one factory.
 
-The test was run 50 times against the original commit and failed all 50. Against the fix it passed 500 times in a row. That is the proof that the test is worth using as a gate. Proving it on the old commit matters here more than anywhere. 40 requests through `TestServer` overlap less than 40 real retailers do. So you must measure the test's power, not assume it.
+The test was run 50 times against the original commit and failed all 50. Against the fix it passed 500 times in a row. That is the proof that the test is worth using as a gate.
+
+Proving it on the old commit matters here more than anywhere. 40 requests through `TestServer` overlap less than 40 real retailers do. So you must measure the test's power, not assume it.
 
 ### 6. The collation and whitespace tests
 
@@ -1510,7 +1582,9 @@ public sealed class BookingApiConsumerTests
 }
 ```
 
-The regex matchers (text pattern rules) put meaning into the contract. Times are UTC with a `Z`, so a provider that starts returning London local time breaks the pact. On the provider side, `booking-api`'s contract test project starts the API with `WebApplicationFactory` on real Kestrel (`UseKestrel` with port 0). It points the PactNet verifier at it, and sets provider states through an endpoint that exists only in the `ComponentTest` environment.
+The regex matchers (text pattern rules) put meaning into the contract. Times are UTC with a `Z`, so a provider that starts returning London local time breaks the pact. On the provider side, `booking-api`'s contract test project starts the API with `WebApplicationFactory` on real Kestrel (`UseKestrel` with port 0).
+
+It points the PactNet verifier at it, and sets provider states through an endpoint that exists only in the `ComponentTest` environment.
 
 ### 8. An Aspire closed-box test
 
@@ -1667,7 +1741,9 @@ coverage:
 }
 ```
 
-The nightly job runs this in full. Pull requests add `--since`. Stryker's default runner is VSTest, and its MTP runner (`"test-runner": "mtp"`) is in preview. ParcelPath's xUnit v3 projects run on MTP. So Yatin's team keeps a small trial open, to choose between the preview MTP runner and keeping a VSTest adapter reference only for Stryker. Check the current Stryker.NET docs before you copy either.
+The nightly job runs this in full. Pull requests add `--since`. Stryker's default runner is VSTest, and its MTP runner (`"test-runner": "mtp"`) is in preview.
+
+ParcelPath's xUnit v3 projects run on MTP. So Yatin's team keeps a small trial open, to choose between the preview MTP runner and keeping a VSTest adapter reference only for Stryker. Check the current Stryker.NET docs before you copy either.
 
 The mutant that survived in the first nightly report, `BookedCount < Capacity` changed to `<=`. It now has a unit test: book the last place, then one more, and expect `Full`.
 
@@ -1718,11 +1794,19 @@ I would also look at the pipeline's flaky rate. When red often means nothing, pe
 
 **Q2. What is Microsoft.Testing.Platform and what changed in `dotnet test` with .NET 10?**
 
-MTP replaces the external VSTest program with a runner compiled into each test project. So test projects are small programs, and features like TRX, coverage, retry and hang dumps are extensions that you reference. The .NET 10 SDK added a built-in MTP mode to `dotnet test`, turned on in `global.json` with `"test": { "runner": "Microsoft.Testing.Platform" }`. You use `--project`, `--solution` and `--test-modules` to choose what runs, and pass MTP options directly. VSTest mode is still the default. The old `TestingPlatformDotnetTestSupport` bridge is old. A VSTest-only project gives an error in MTP mode, so first move the projects left behind (xUnit v2, for example). In a solution with mixed frameworks, options differ, which is one more reason to choose one.
+MTP replaces the external VSTest program with a runner compiled into each test project. So test projects are small programs, and features like TRX, coverage, retry and hang dumps are extensions that you reference. The .NET 10 SDK added a built-in MTP mode to `dotnet test`, turned on in `global.json` with `"test": { "runner": "Microsoft.Testing.Platform" }`.
+
+You use `--project`, `--solution` and `--test-modules` to choose what runs, and pass MTP options directly. VSTest mode is still the default. The old `TestingPlatformDotnetTestSupport` bridge is old.
+
+A VSTest-only project gives an error in MTP mode, so first move the projects left behind (xUnit v2, for example). In a solution with mixed frameworks, options differ, which is one more reason to choose one.
 
 **Q3. When would you use `WebApplicationFactory`, Testcontainers and Aspire testing, and how do they fit together?**
 
-`WebApplicationFactory` runs one service's real pipeline in memory and lets me replace what is outside it, such as the clock or authentication. Testcontainers gives that service real dependencies: SQL Server, Azurite and Redis, each started once for each test assembly, with tests separated by data. Together they are the component test layer. For an API that works mostly with data, most of the confidence comes from there. Aspire's `DistributedApplicationTestingBuilder` starts the whole app host and tests it from outside. It cannot replace the insides of services, so it is for connections, run every night. None of them replaces a smoke test in Azure for managed identity, networking and Azure SQL's own behaviour.
+`WebApplicationFactory` runs one service's real pipeline in memory and lets me replace what is outside it, such as the clock or authentication. Testcontainers gives that service real dependencies: SQL Server, Azurite and Redis, each started once for each test assembly, with tests separated by data.
+
+Together they are the component test layer. For an API that works mostly with data, most of the confidence comes from there. Aspire's `DistributedApplicationTestingBuilder` starts the whole app host and tests it from outside.
+
+It cannot replace the insides of services, so it is for connections, run every night. None of them replaces a smoke test in Azure for managed identity, networking and Azure SQL's own behaviour.
 
 **Q4. Your pipeline fails 8% of the time on flaky tests. What's your plan?**
 

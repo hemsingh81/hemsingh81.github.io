@@ -270,7 +270,9 @@ No server is needed at request time. App Service and Container Apps would only a
 
 **In plain English:** SWA hosts static files. It also adds sign-in, routing rules, headers and PR previews, all from one config file.
 
-**Everyday example:** a hotel front desk that follows one rule book. It says who may go upstairs, where to send lost guests, and which doors are for staff only. The example is not perfect. The rules are read from top to bottom, and the first matching rule wins. So a rule in the wrong place silently blocks the rules below it.
+**Everyday example:** a hotel front desk that follows one rule book. It says who may go upstairs, where to send lost guests, and which doors are for staff only. The example is not perfect.
+
+The rules are read from top to bottom, and the first matching rule wins. So a rule in the wrong place silently blocks the rules below it.
 
 Static Web Apps (SWA) is made for what PulseBoard is: a folder of static files, plus a little help from the platform. You configure everything in one file, `staticwebapp.config.json`:
 
@@ -381,7 +383,9 @@ az webapp deployment slot swap --resource-group rg-onboarding --name app-onboard
 
 **In plain English:** Container Apps runs your image. It keeps each deploy as a numbered revision, and you can split traffic between revisions.
 
-**Everyday example:** a shipping container. The same sealed box goes on the ship, the train and the lorry. So what you checked at the port is what arrives. The example is not perfect. The box is the same everywhere, but each revision gets its own environment variables and secrets. So "same image" does not always mean "same behaviour".
+**Everyday example:** a shipping container. The same sealed box goes on the ship, the train and the lorry. So what you checked at the port is what arrives.
+
+The example is not perfect. The box is the same everywhere, but each revision gets its own environment variables and secrets. So "same image" does not always mean "same behaviour".
 
 **Azure Container Apps (ACA)** runs your Docker image on a platform that Azure manages. PulseStream Web runs here because Dhruv wants three things:
 
@@ -417,7 +421,9 @@ If errors had doubled, the rollback was the same command, with the old revision 
 
 **Everyday example:** a library keeps last month's editions on a back shelf, so readers who are halfway through can finish. The example is not perfect. A library knows who borrowed what. The archive keeps everything for 30 days, because it cannot know which tabs are still open.
 
-Azure Storage can serve a container (a folder of files) as a **static website**. Alone, it is very basic: no sign-in, no PR previews, no routing rules. But behind Front Door, it is very useful for one job: an **asset archive** that does not delete old files on deploy. A **lifecycle management** rule deletes them after N days. PulseStream uses this for PulseBoard's `/assets/*`, as the version-skew section shows.
+Azure Storage can serve a container (a folder of files) as a **static website**. Alone, it is very basic: no sign-in, no PR previews, no routing rules. But behind Front Door, it is very useful for one job: an **asset archive** that does not delete old files on deploy.
+
+A **lifecycle management** rule deletes them after N days. PulseStream uses this for PulseBoard's `/assets/*`, as the version-skew section shows.
 
 **A real example: Tuesday again.**
 
@@ -432,9 +438,13 @@ Azure Storage can serve a container (a folder of files) as a **static website**.
 
 **In plain English:** Front Door is the one public entrance to both apps. It handles TLS (encryption), keeps copies of files that are safe to share, blocks attacks and sends each path to the right server. Since May 2026 it uses unicast routing: DNS sends each user to a nearby Azure location.
 
-**Everyday example:** the entrance of a building. There is a guard (the WAF), a cloakroom (the cache) and signs to each floor (routing). The cloakroom can freely give out identical coats. It must never give out someone's personal bag. The example is not perfect. A cloakroom worker can see whose bag it is. A cache cannot, unless headers tell it.
+**Everyday example:** the entrance of a building. There is a guard (the WAF), a cloakroom (the cache) and signs to each floor (routing). The cloakroom can freely give out identical coats.
 
-**Azure Front Door** (Standard or Premium) is the global entry point. It does TLS, caching close to users, compression, a **web application firewall (WAF)** and routing by path to different origins (the servers behind it). Gauri owns it. For network basics, see [Networking](#sd-networking). To see how Front Door works with API Management and the BFF, see [Gateways and BFF](#services-gateways).
+It must never give out someone's personal bag. The example is not perfect. A cloakroom worker can see whose bag it is. A cache cannot, unless headers tell it.
+
+**Azure Front Door** (Standard or Premium) is the global entry point. It does TLS, caching close to users, compression, a **web application firewall (WAF)** and routing by path to different origins (the servers behind it).
+
+Gauri owns it. For network basics, see [Networking](#sd-networking). To see how Front Door works with API Management and the BFF, see [Gateways and BFF](#services-gateways).
 
 The tiers, in short:
 - **Standard**: custom WAF rules.
@@ -488,7 +498,9 @@ Instead:
 
 **Everyday example:** three branch libraries, each with its own notice board. You pin a new notice in one branch. The other two still show last week's notice. The example is not perfect. Library visitors usually go to one branch. Your viewers' requests go to different replicas each time.
 
-By default, Next.js keeps its server cache (ISR pages, cached data) **in memory and on the local disk of each instance**. That is fine for one instance. With three Container Apps replicas, each one has its own copy. A `revalidateTag` call (mark this data as old) on replica 1 does not clear the copy on replica 2. So viewers see different versions of a creator profile, depending on which replica answers.
+By default, Next.js keeps its server cache (ISR pages, cached data) **in memory and on the local disk of each instance**. That is fine for one instance. With three Container Apps replicas, each one has its own copy.
+
+A `revalidateTag` call (mark this data as old) on replica 1 does not clear the copy on replica 2. So viewers see different versions of a creator profile, depending on which replica answers.
 
 The Next.js self-hosting guide explains the fix. You write a **custom cache handler** and:
 
@@ -623,7 +635,9 @@ Ways to do it:
 | **Server-injected** | The server adds a JSON `<script type="application/json">` block to the HTML | Server-rendered apps (take care with CSP and escaping) |
 | **Server reads env at request time** | Server Components read `process.env` and pass values as props | Next.js: one image moves through every environment |
 
-For Next.js, the self-hosting guide shows that reading `process.env` during *dynamic* rendering (drawing the page for each request) reads the variable at runtime. The guide says this "allows you to use a singular Docker image that can be promoted through multiple environments". So PulseStream Web stops using `NEXT_PUBLIC_` variables for values that differ between environments. Server Components pass those values instead.
+For Next.js, the self-hosting guide shows that reading `process.env` during *dynamic* rendering (drawing the page for each request) reads the variable at runtime. The guide says this "allows you to use a singular Docker image that can be promoted through multiple environments".
+
+So PulseStream Web stops using `NEXT_PUBLIC_` variables for values that differ between environments. Server Components pass those values instead.
 
 **Secrets stay on servers.** API keys, client secrets and connection strings are kept in **Key Vault** (Azure's secret store).
 
@@ -742,7 +756,9 @@ Rules for frontends:
 
 **Everyday example:** server metrics tell you how fast the kitchen cooks. **Real-user monitoring** tells you what the meal was like when it reached the table: on Savita's cheap phone, on weak mobile data, at 4 pm.
 
-The **Application Insights JavaScript SDK** (a ready-made library) runs in the browser. It collects page views, `fetch`/XHR calls, errors, and your own events and measurements. Microsoft's React plugin adds React helpers: an error boundary that reports errors, a context provider and hooks such as `useTrackEvent`. When this was written, Microsoft Learn listed the packages `@microsoft/applicationinsights-web` and `@microsoft/applicationinsights-react-js`. Check the current names and versions before you install.
+The **Application Insights JavaScript SDK** (a ready-made library) runs in the browser. It collects page views, `fetch`/XHR calls, errors, and your own events and measurements. Microsoft's React plugin adds React helpers: an error boundary that reports errors, a context provider and hooks such as `useTrackEvent`.
+
+When this was written, Microsoft Learn listed the packages `@microsoft/applicationinsights-web` and `@microsoft/applicationinsights-react-js`. Check the current names and versions before you install.
 
 Three things turn this data into answers:
 

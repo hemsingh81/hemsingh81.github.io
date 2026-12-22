@@ -102,9 +102,13 @@ A festival is about to open in a college hall. Note how much Sangam has grown.
 
 **Wednesday, February, 19:30. Two places at once.**
 
-In a college hall in South Kolkata, 1,800 students are on their feet. The Utsav Bangla opening night has just started. Kalyani is on stage with a microphone and her phone. "Post your first fest photo with #UtsavBangla," she tells the crowd. "The best one goes on the big screen at midnight." Behind her, a Sangam feed scrolls on the screen.
+In a college hall in South Kolkata, 1,800 students are on their feet. The Utsav Bangla opening night has just started. Kalyani is on stage with a microphone and her phone.
 
-Eight kilometres away, in a rented office in Sector V, Sangam's nine engineers have built a war room out of beanbags. A borrowed TV shows two Grafana boards. Keerthi has brought Duckworth and a full flask. Lalita has a new napkin folder, because the old one is full. Kishore is on his second Why Book. Ramesh, at the back, is humming.
+"Post your first fest photo with #UtsavBangla," she tells the crowd. "The best one goes on the big screen at midnight." Behind her, a Sangam feed scrolls on the screen.
+
+Eight kilometres away, in a rented office in Sector V, Sangam's nine engineers have built a war room out of beanbags. A borrowed TV shows two Grafana boards. Keerthi has brought Duckworth and a full flask.
+
+Lalita has a new napkin folder, because the old one is full. Kishore is on his second Why Book. Ramesh, at the back, is humming.
 
 The whiteboard still says *"Days since last fan-out incident"*. Keerthi has set it to 0 again, because the new fan-out job had a small retry bug last week. When Kishore asks, she says, "Hoping is not the same as monitoring."
 
@@ -174,7 +178,9 @@ ReplicaRouter.configure do |c|
 end
 ```
 
-Every `GET` (read request) goes to a replica. This includes the one an author makes two seconds after creating a post. Replication is asynchronous (the primary does not wait for the copies). The primary saves, replies, and sends its write-ahead log (WAL) to the replicas. They apply it when they can. In testing, "when they can" had always been under 200 ms.
+Every `GET` (read request) goes to a replica. This includes the one an author makes two seconds after creating a post. Replication is asynchronous (the primary does not wait for the copies).
+
+The primary saves, replies, and sends its write-ahead log (WAL) to the replicas. They apply it when they can. In testing, "when they can" had always been under 200 ms.
 
 ```text
   WAL position (bytes) -->
@@ -340,9 +346,13 @@ replica-1 · pg_stat_activity, backend_type = 'startup'
   wait_event_type: IO    wait_event: DataFileRead    (sampled 50 times: 46 of 50)
 ```
 
-The startup process is PostgreSQL's only replay worker on a replica. In 46 of 50 samples it was waiting on `DataFileRead`. It needs a page that is not in memory, asks the disk, and waits. The disk is at its limit of 3,000 IOPS. CPU is only 22%, so the replica is not busy calculating. It is busy waiting.
+The startup process is PostgreSQL's only replay worker on a replica. In 46 of 50 samples it was waiting on `DataFileRead`. It needs a page that is not in memory, asks the disk, and waits.
 
-On the primary, the same pages sit in a 128 GB cache, and 99.2% are found there. On replica-1, with 32 GB, almost one page in five must come from a slow, limited disk. The festival's writes reached 14 MB/s of log. Replay on replica-1 fell behind and stayed behind. The lag moved between about 9 and 14 seconds as the write rate went up and down.
+The disk is at its limit of 3,000 IOPS. CPU is only 22%, so the replica is not busy calculating. It is busy waiting.
+
+On the primary, the same pages sit in a 128 GB cache, and 99.2% are found there. On replica-1, with 32 GB, almost one page in five must come from a slow, limited disk. The festival's writes reached 14 MB/s of log.
+
+Replay on replica-1 fell behind and stayed behind. The lag moved between about 9 and 14 seconds as the write rate went up and down.
 
 ### Step 4 · Joining duplicates to the reads that caused them
 
@@ -591,9 +601,13 @@ EXPIRE tl:{30051} 2592000                     # 30 days; inactive users drop out
 EXEC
 ```
 
-The score is the time in milliseconds and the member is the post ID. Redis scores can hold whole numbers exactly only up to 2^53. Today's post IDs are small. But Sangam will soon move to 64-bit IDs that contain time and shard (database part), and those do not fit in a score. As the member, the ID is stored as exact text. A missing timeline (an inactive user who returns) is rebuilt from SQL when needed.
+The score is the time in milliseconds and the member is the post ID. Redis scores can hold whole numbers exactly only up to 2^53. Today's post IDs are small.
 
-**5. The replica size rule.** It is written in the infrastructure README in capitals: **a replica is not a discount primary.** Replicas get the same memory and IOPS as the primary, because they apply the same writes to the same pages. A lag alert calls someone at 2 s, and the router removes a replica at 5 s.
+But Sangam will soon move to 64-bit IDs that contain time and shard (database part), and those do not fit in a score. As the member, the ID is stored as exact text. A missing timeline (an inactive user who returns) is rebuilt from SQL when needed.
+
+**5. The replica size rule.** It is written in the infrastructure README in capitals: **a replica is not a discount primary.** Replicas get the same memory and IOPS as the primary, because they apply the same writes to the same pages.
+
+A lag alert calls someone at 2 s, and the router removes a replica at 5 s.
 
 ### The architecture after the fix
 
@@ -653,15 +667,21 @@ These questions test the design choices, such as when to remove a slow replica.
 
 *Asked by Lalita, to the room.*
 
-**Reasoning and trade-offs:** Read-your-writes fixes the cause we saw: the author could not see the post, so they posted again. But networks also cause copies. A phone on crowded festival Wi-Fi sends a post, the reply is lost, and the app tries again. That makes two posts, even with perfect replicas. Users tap twice. Load balancers retry.
+**Reasoning and trade-offs:** Read-your-writes fixes the cause we saw: the author could not see the post, so they posted again. But networks also cause copies. A phone on crowded festival Wi-Fi sends a post, the reply is lost, and the app tries again.
 
-Read-your-writes fixes one cause. An idempotency key fixes all of them, because a repeat carries the same key and the database refuses the second copy. The cost is a unique index (built concurrently), an app change, and an endpoint that returns 200 with the first post on a repeat. Skip it only for actions that are safe to repeat anyway, such as "set my display name to X".
+That makes two posts, even with perfect replicas. Users tap twice. Load balancers retry.
+
+Read-your-writes fixes one cause. An idempotency key fixes all of them, because a repeat carries the same key and the database refuses the second copy. The cost is a unique index (built concurrently), an app change, and an endpoint that returns 200 with the first post on a repeat.
+
+Skip it only for actions that are safe to repeat anyway, such as "set my display name to X".
 
 ### Q2. Why not put the feed JSON behind the CDN too? It's 2,100 requests per second.
 
 *Asked by Kalyani.*
 
-**Reasoning and trade-offs:** A feed is personal. No two users share one. So the CDN would almost never find a match, and you would pay for a layer that only adds delay. Worse, a mistake in the cache key, such as forgetting the user, could show one person's feed to another. That is a privacy incident.
+**Reasoning and trade-offs:** A feed is personal. No two users share one. So the CDN would almost never find a match, and you would pay for a layer that only adds delay.
+
+Worse, a mistake in the cache key, such as forgetting the user, could show one person's feed to another. That is a privacy incident.
 
 Cache what is public and the same for everyone. Images are both, and they never change, so they can be cached for a year. A CDN does help for public items that many people read at once, such as a celebrity's post, with a short TTL (time to keep). Remember this for later in the season.
 
@@ -674,7 +694,9 @@ Cache what is public and the same for everyone. Images are both, and they never 
 - Tonight: 45 posts per second × 180 followers = 8,100 small Redis writes per second.
 - The other way: 2,100 feed reads per second, each joining about 180 followed accounts in SQL.
 
-By request count, reads are 5.2 times more than writes. By cost, the gap is much bigger. So moving work to writing is a good deal. The problem: write cost grows with the author's follower count. For an author with millions of followers, one post means millions of writes. Fan-out on read (collect posts when the feed is opened) is better for very large followings, and for feeds that are rarely read.
+By request count, reads are 5.2 times more than writes. By cost, the gap is much bigger. So moving work to writing is a good deal.
+
+The problem: write cost grows with the author's follower count. For an author with millions of followers, one post means millions of writes. Fan-out on read (collect posts when the feed is opened) is better for very large followings, and for feeds that are rarely read.
 
 ### Q4. Why eject lagging replicas automatically instead of alerting and letting a human decide?
 
@@ -787,7 +809,11 @@ Money figures belong to the story and are illustrative.
 
 The same idea is told with a newspaper office and two printing shops.
 
-Think of a newspaper with one head office (the primary) and two printing shops across town (the replicas). Every story is prepared at head office, then sent to the shops to be printed for local readers. You send a letter to the newspaper. Then you walk to the nearest shop to see it in print, and it is not there yet. The shop is still printing the last edition. So you go back and send it again. Tomorrow there are two copies of your letter.
+Think of a newspaper with one head office (the primary) and two printing shops across town (the replicas). Every story is prepared at head office, then sent to the shops to be printed for local readers.
+
+You send a letter to the newspaper. Then you walk to the nearest shop to see it in print, and it is not there yet. The shop is still printing the last edition.
+
+So you go back and send it again. Tomorrow there are two copies of your letter.
 
 The LSN token is a receipt with the edition number that has your letter. The shop checks the receipt: "We are on edition 341. Your letter is in 342. Please read it at head office." Strangers who do not care about your letter can happily read the shop copy, a few minutes old.
 
@@ -859,7 +885,9 @@ Total image traffic is 8,000 × 75 KB = 600 MB/s. At 96%, the origin serves the 
 
 At 90%, the origin serves 10%: 0.10 × 600 = 60 MB/s, × 8 = **0.48 Gbit/s**. That is 60 ÷ 24 = **2.5 times** more.
 
-Origin load depends on the *miss* ratio, not the hit ratio. From 90% to 96% hits, misses fall from 10% to 4%, which is 2.5 times less. From 96% to 99%, they would fall another 4 times. So a cache key mistake that lowers the hit ratio by a few points can multiply egress and cost.
+Origin load depends on the *miss* ratio, not the hit ratio. From 90% to 96% hits, misses fall from 10% to 4%, which is 2.5 times less. From 96% to 99%, they would fall another 4 times.
+
+So a cache key mistake that lowers the hit ratio by a few points can multiply egress and cost.
 
 </details>
 
@@ -908,7 +936,9 @@ A replica is fresh enough for a user when its replayed LSN is at or past their t
 
 <details><summary>Answer</summary>
 
-All replicas are removed, so the router sends that author's read to the primary, which is correct. But everyone else's reads also go there, with or without a token, because no replica is healthy. The primary must handle all reads until a replica catches up. So the primary needs spare power, replicas need spare capacity, and a lag alert should call someone well before the removal limit.
+All replicas are removed, so the router sends that author's read to the primary, which is correct. But everyone else's reads also go there, with or without a token, because no replica is healthy. The primary must handle all reads until a replica catches up.
+
+So the primary needs spare power, replicas need spare capacity, and a lag alert should call someone well before the removal limit.
 
 </details>
 
@@ -916,7 +946,9 @@ All replicas are removed, so the router sends that author's read to the primary,
 
 <details><summary>Answer</summary>
 
-The unique index never sees a repeat, because every try has a different key. So each retry creates a new post, and the key does nothing. Create the key once per user action, when the post screen opens. Use it again for every retry of that post until the server confirms. Then a retry hits `ON CONFLICT DO NOTHING`, and the server returns the first post with a 200.
+The unique index never sees a repeat, because every try has a different key. So each retry creates a new post, and the key does nothing. Create the key once per user action, when the post screen opens.
+
+Use it again for every retry of that post until the server confirms. Then a retry hits `ON CONFLICT DO NOTHING`, and the server returns the first post with a 200.
 
 </details>
 
@@ -938,7 +970,9 @@ The cookie is a fair emergency fix. It is also right when your database or proxy
 
 <details><summary>Answer</summary>
 
-No. A replica applies every write the primary makes, to the same pages, with only one process. With less memory, its cache hit ratio falls (81% against 99.2% on festival night). Then replay waits for the disk, and with fewer IOPS it cannot keep up. A cheaper replica is fine for analytics that can be minutes late. For pages users see, give it the primary's memory and IOPS.
+No. A replica applies every write the primary makes, to the same pages, with only one process. With less memory, its cache hit ratio falls (81% against 99.2% on festival night).
+
+Then replay waits for the disk, and with fewer IOPS it cannot keep up. A cheaper replica is fine for analytics that can be minutes late. For pages users see, give it the primary's memory and IOPS.
 
 </details>
 
@@ -954,7 +988,9 @@ No. A replica applies every write the primary makes, to the same pages, with onl
 
 <details><summary>Answer</summary>
 
-0.07 × 720 = **about 50 RPS** extra on the primary, for as long as each user's 30 s lasts. The practice test measured 7.2% of reads on the primary. With LSN tokens, most of those reads go back to a replica within one 100 ms check. So on a healthy day the extra load is far below 50 RPS.
+0.07 × 720 = **about 50 RPS** extra on the primary, for as long as each user's 30 s lasts. The practice test measured 7.2% of reads on the primary. With LSN tokens, most of those reads go back to a replica within one 100 ms check.
+
+So on a healthy day the extra load is far below 50 RPS.
 
 </details>
 

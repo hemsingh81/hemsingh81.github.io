@@ -171,7 +171,9 @@ await database.CreateContainerIfNotExistsAsync(props,
 
 **1. Root cause / core challenge**
 
-Throughput in Cosmos DB is not one shared pool that moves to where it is needed. It is cut into physical partitions. One event is one logical partition, so it lives on one physical partition. Learn sets the limit for both at 10,000 RU/s. The spare 88% sits on partitions that the event can never use.
+Throughput in Cosmos DB is not one shared pool that moves to where it is needed. It is cut into physical partitions. One event is one logical partition, so it lives on one physical partition.
+
+Learn sets the limit for both at 10,000 RU/s. The spare 88% sits on partitions that the event can never use.
 
 Each rescue tool stops below that limit:
 
@@ -260,7 +262,9 @@ catch (CosmosException e) when (e.StatusCode == HttpStatusCode.PreconditionFaile
 
 **1. Root cause / core challenge**
 
-A tenant is one customer company. `/tenantId` makes each tenant one logical partition, with two hard limits: 20 GB of storage and 10,000 RU/s. A logical partition never spans physical partitions. Many small tenants hide the problem until one customer grows. At 20 GB, Learn says writes for that key stop. That is a full outage for your biggest customer, during their month end.
+A tenant is one customer company. `/tenantId` makes each tenant one logical partition, with two hard limits: 20 GB of storage and 10,000 RU/s. A logical partition never spans physical partitions.
+
+Many small tenants hide the problem until one customer grows. At 20 GB, Learn says writes for that key stop. That is a full outage for your biggest customer, during their month end.
 
 How to prove it:
 
@@ -349,7 +353,9 @@ flowchart TD
 - **No tenant in the WHERE clause:** the query goes to every partition. Learn warns that giving the prefix only through `PartitionKeyBuilder` "doesn't by itself guarantee efficient routing".
 - **Tenant present:** better, but the course filter still runs on every physical partition the tenant uses. The whole point of the change was to let big tenants use *more* partitions. So the report got worse for exactly those tenants.
 
-Each extra partition costs about 2–3 RU extra, plus index work and extra round trips for next pages. An `ORDER BY` with no matching composite index (an index on several fields) makes the read a scan. So does leaving `courseId` out of a small indexing policy. Pages then hit the 5-second limit for one page, and that is the timeout.
+Each extra partition costs about 2–3 RU extra, plus index work and extra round trips for next pages. An `ORDER BY` with no matching composite index (an index on several fields) makes the read a scan.
+
+So does leaving `courseId` out of a small indexing policy. Pages then hit the 5-second limit for one page, and that is the timeout.
 
 How to prove it:
 
@@ -505,7 +511,9 @@ Learn says clearly what happens next:
 - A query with no partition key filter runs once on every physical partition.
 - You pay at least about 2.5 RU for each partition's index you check, even where nothing matches.
 
-So the cost grows with the number of partitions, not with the number of the customer's orders. With, say, 300 physical partitions (illustrative), the minimum alone is about 750 RU before one order is read. Each split (from more data or more throughput) adds partitions. So it adds RU to every page view. Running the queries in parallel hides only part of the delay.
+So the cost grows with the number of partitions, not with the number of the customer's orders. With, say, 300 physical partitions (illustrative), the minimum alone is about 750 RU before one order is read.
+
+Each split (from more data or more throughput) adds partitions. So it adds RU to every page view. Running the queries in parallel hides only part of the delay.
 
 How to prove it:
 
@@ -732,7 +740,9 @@ A partition key does more than send requests to the right place. The platform tr
 - **Alert rules** that put the hot key into the alert message copied it further: into emails, chat channels and tickets.
 - But `CDBQueryRuntimeStatistics` hides query text and parameters by default.
 
-**What is exposed.** Personal data that directly names people now sits in a store with a different purpose. Different people can see it (operators and SREs, perhaps a SIEM security log tool). It is kept for a different time, and may be copied into a Sentinel data lake. Under UK GDPR, this raises questions about purpose limit, data minimisation and storage limit. The DPO (data protection officer) decides whether it is a breach you must report, not this design.
+**What is exposed.** Personal data that directly names people now sits in a store with a different purpose. Different people can see it (operators and SREs, perhaps a SIEM security log tool). It is kept for a different time, and may be copied into a Sentinel data lake.
+
+Under UK GDPR, this raises questions about purpose limit, data minimisation and storage limit. The DPO (data protection officer) decides whether it is a breach you must report, not this design.
 
 How to prove how far it went:
 
@@ -1201,7 +1211,9 @@ The batch job and the app shared one RU/s budget, with no rules about who goes f
 - Each interest write is cheap, but there are very many. Together they push each physical partition to 100% Normalized RU Consumption.
 - From 7 am, balance point reads wait for the same per-second budget. They get 429s and use up their retries. The app then shows a blank balance instead of an older one.
 
-Priority-based execution became generally available in November 2025. When requests go over the set RU/s, it limits **low priority** requests first. Here, the batch writes would have taken most of the 429s, while balance reads got through. The batch would then have finished even later. That is the right choice for a bank's customers, but it moves the problem to the batch's deadline.
+Priority-based execution became generally available in November 2025. When requests go over the set RU/s, it limits **low priority** requests first. Here, the batch writes would have taken most of the 429s, while balance reads got through.
+
+The batch would then have finished even later. That is the right choice for a bank's customers, but it moves the problem to the batch's deadline.
 
 How to prove it:
 
@@ -1273,7 +1285,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-Priority-based execution (generally available since November 2025) has two levels, High and Low. When a container uses more than its provisioned RU/s, Cosmos DB limits Low requests first. The service default is High. Learn says requests with no priority "are executed with **high** priority". You can change that default for the whole account with the CLI (`--default-priority-level low`).
+Priority-based execution (generally available since November 2025) has two levels, High and Low. When a container uses more than its provisioned RU/s, Cosmos DB limits Low requests first. The service default is High.
+
+Learn says requests with no priority "are executed with **high** priority". You can change that default for the whole account with the CLI (`--default-priority-level low`).
 
 The platform team changed it in their shared library instead, probably through `CosmosClientOptions.PriorityLevel`. Three facts turned that into an outage.
 
@@ -1600,7 +1614,9 @@ log.LogInformation("RU {ru} retrieved {r} output {o} index {ix}",
 
 **1. Root cause / core challenge**
 
-**What a rebuild does.** Learn describes it as online, in place and in the background. How long it takes depends on provisioned throughput, item count and item size. It uses your provisioned RU, but "at a lower priority than your CRUD operations or queries". At midday on a 6 TB container, there was little spare RU, so the work moved very slowly.
+**What a rebuild does.** Learn describes it as online, in place and in the background. How long it takes depends on provisioned throughput, item count and item size. It uses your provisioned RU, but "at a lower priority than your CRUD operations or queries".
+
+At midday on a 6 TB container, there was little spare RU, so the work moved very slowly.
 
 **Why the queries stayed slow.** That is how it is designed. "Queries will only utilize new indexed paths once an index transformation is complete." Until then, queries run exactly as before.
 
@@ -1761,7 +1777,9 @@ This is a relational (table and join) design used in a document database. Learn 
 - 700 ms over 60 reads is about 12 ms each.
 - So the page almost certainly sends them **one after another**: recipe, then ingredients, then suppliers.
 
-The page is read thousands of times for each recipe edit, and allergy notices change rarely. That is the classic case for a **copy made for reading**. The hard part is the second question. A wrong allergy copy is a safety problem, not a small display bug. So the design must limit the time the copy can be old, and show it.
+The page is read thousands of times for each recipe edit, and allergy notices change rarely. That is the classic case for a **copy made for reading**. The hard part is the second question.
+
+A wrong allergy copy is a safety problem, not a small display bug. So the design must limit the time the copy can be old, and show it.
 
 **How to prove it:** SDK diagnostics on the page request show 60 operations in a row. Their total time matches the 700 ms.
 
@@ -1969,7 +1987,9 @@ Choose the change feed pipeline when you need data changes that mirroring cannot
 
 **1. Root cause / core challenge**
 
-Session consistency promises that you read your own writes **within one client session**. Learn says it "assumes a single 'writer' session or sharing the session token for multiple writers". A session token is a small marker of how far your writes have got. Each of the 12 instances has its own `CosmosClient` with its own token cache.
+Session consistency promises that you read your own writes **within one client session**. Learn says it "assumes a single 'writer' session or sharing the session token for multiple writers". A session token is a small marker of how far your writes have got.
+
+Each of the 12 instances has its own `CosmosClient` with its own token cache.
 
 1. Instance A writes the address and gets a new session token.
 2. The next request goes to instance B. With round-robin (taking turns), this happens about 11 times in 12.
@@ -2053,9 +2073,13 @@ ItemResponse<Customer> r = await container.ReadItemAsync<Customer>(
 
 **1. Root cause / core challenge**
 
-The usual `ConsistencyLevel` setting on a request works in one direction only. Learn says consistency "can only be relaxed" (made weaker) for one SDK client or one request. To make it stronger, you must change the account default. So asking for Strong on an Eventual account never gives you more. Depending on SDK version and connection mode, the request is either rejected or the stronger level is just ignored. Test which one your system does. In neither case do you get a stronger read.
+The usual `ConsistencyLevel` setting on a request works in one direction only. Learn says consistency "can only be relaxed" (made weaker) for one SDK client or one request. To make it stronger, you must change the account default.
 
-What the endpoint really got was an Eventual read. Learn says the client reads "any one of the four replicas" in the region, and that replica "could be lagging" (behind). The trading engine saved the completed order (the "fill") only a few milliseconds earlier. So a lagging replica still says "open". If the API reads from a second region, the copy delay between regions adds to that.
+So asking for Strong on an Eventual account never gives you more. Depending on SDK version and connection mode, the request is either rejected or the stronger level is just ignored. Test which one your system does. In neither case do you get a stronger read.
+
+What the endpoint really got was an Eventual read. Learn says the client reads "any one of the four replicas" in the region, and that replica "could be lagging" (behind). The trading engine saved the completed order (the "fill") only a few milliseconds earlier.
+
+So a lagging replica still says "open". If the API reads from a second region, the copy delay between regions adds to that.
 
 Session would not have saved it either. The writer is the trading engine, not the trader's API instance. Learn says that if a client has not written to a physical partition, its reads there "behave as reads with Eventual Consistency".
 
@@ -2122,7 +2146,9 @@ Learn says Strong and Bounded staleness reads cost twice the RU of one-replica r
 
 **1. Root cause / core challenge**
 
-Every level below Strong saves a write on a local majority (three of four replicas), then copies to other regions in the background. That is the 8 ms. Strong waits for a **global majority**. Learn says an operation completes "only after ensuring the operation is committed to all regions in the account". Its stated limit at p99 is 2 × the round-trip time between the two farthest regions, plus 10 ms.
+Every level below Strong saves a write on a local majority (three of four replicas), then copies to other regions in the background. That is the 8 ms. Strong waits for a **global majority**.
+
+Learn says an operation completes "only after ensuring the operation is committed to all regions in the account". Its stated limit at p99 is 2 × the round-trip time between the two farthest regions, plus 10 ms.
 
 The maths:
 
@@ -2194,7 +2220,9 @@ using TransactionalBatchResponse res = await ledger.CreateTransactionalBatch(pk)
 
 **1. Root cause / core challenge**
 
-Eventual gives no promise about order. Learn says a client "might read values older than those values it read in the past". Each poll (repeat request) reads one of four replicas at random. Poll 1 can hit an up-to-date replica and poll 2 a slow one. The page adds new items with "give me everything since my last time stamp", so it mixes views from different moments.
+Eventual gives no promise about order. Learn says a client "might read values older than those values it read in the past". Each poll (repeat request) reads one of four replicas at random.
+
+Poll 1 can hit an up-to-date replica and poll 2 a slow one. The page adds new items with "give me everything since my last time stamp", so it mixes views from different moments.
 
 There is a second cause, about the data model. Learn says read consistency "applies to a single read operation within a logical partition". If posts are partitioned by post ID and replies by reply ID, a reply and its post are in different partitions. **No level except Strong** keeps writes in order across partitions.
 
@@ -2248,9 +2276,13 @@ What each stronger level adds, from cheapest to most expensive:
 
 **1. Root cause / core challenge**
 
-In an account with multi-region writes, each region saves a write on its own local majority and confirms it to the caller at once. It sends the write to the hub (main) region later, and only there is the write "confirmed" for good. Two shops each read `available: 40` and replace it with 39. Both succeed locally. Their ETag checks pass too, because each checks its *own* region's version.
+In an account with multi-region writes, each region saves a write on its own local majority and confirms it to the caller at once. It sends the write to the hub (main) region later, and only there is the write "confirmed" for good.
 
-At the hub, this is a replace conflict (two changes to one item). The default rule is "last writer wins" on `_ts` (the time stamp). The highest value wins the *whole document*, and the other region's reduction disappears. That customer had already paid. Each lost reduction is one unit sold twice. So 1,100 oversold units means 1,100 reductions overwritten during the sale.
+Two shops each read `available: 40` and replace it with 39. Both succeed locally. Their ETag checks pass too, because each checks its *own* region's version.
+
+At the hub, this is a replace conflict (two changes to one item). The default rule is "last writer wins" on `_ts` (the time stamp). The highest value wins the *whole document*, and the other region's reduction disappears.
+
+That customer had already paid. Each lost reduction is one unit sold twice. So 1,100 oversold units means 1,100 reductions overwritten during the sale.
 
 A partial update would not have saved it. Patch joins changes made at the same time only on *different* fields. Learn says: "In case the same property of a document is being concurrently patched across multiple regions, the regular conflict resolution policies apply." Two `incr -1` operations on `/available` still conflict.
 
@@ -2330,7 +2362,9 @@ catch (CosmosException e) when (e.StatusCode == HttpStatusCode.PreconditionFaile
 
 **1. Root cause / core challenge**
 
-If the merge procedure throws an error while running, the documented behaviour is this. The conflicts "are written to the conflicts feed", and "your application then needs to manually resolve" them. The writer is told nothing. Each region had already confirmed its write locally, and conflict handling happens later in the hub region. So the driver app, the rider app and the office system all saw success.
+If the merge procedure throws an error while running, the documented behaviour is this. The conflicts "are written to the conflicts feed", and "your application then needs to manually resolve" them. The writer is told nothing.
+
+Each region had already confirmed its write locally, and conflict handling happens later in the hub region. So the driver app, the rider app and the office system all saw success.
 
 What happened to the data:
 
@@ -2410,7 +2444,9 @@ while (it.HasMoreResults)
 
 Each list entry is one item with a predictable `id` such as "milk". So adding it again is an upsert of the same item. Each region saves writes locally, then sends them later to the hub region to solve conflicts.
 
-The phone deletes milk in region B. Region A has not seen the delete yet, so the laptop's upsert counts as a replace. The hub gets a delete and a replace for one `id`: a **delete conflict**. Learn's "last writer wins" (LWW) rule says the deleted version "always wins" over an insert or replace, whatever the conflict field holds. A later clock time or a custom field cannot help.
+The phone deletes milk in region B. Region A has not seen the delete yet, so the laptop's upsert counts as a replace. The hub gets a delete and a replace for one `id`: a **delete conflict**.
+
+Learn's "last writer wins" (LWW) rule says the deleted version "always wins" over an insert or replace, whatever the conflict field holds. A later clock time or a custom field cannot help.
 
 Three details make this hard to see:
 
@@ -2638,7 +2674,9 @@ The **change feed** is a list of changes to your items. These cases cover readin
 
 **1. Root cause / core challenge**
 
-The change feed processor (a library that reads changes) creates one lease (work claim) for each feed range, which means one for each physical partition. Learn says a lease "is owned by one instance at any time, so the number of instances shouldn't be greater than the number of leases". Four leases means four physical partitions. So 16 of the 20 instances do nothing. Each still checks the lease container: Learn's default is a lease query every 17 seconds. More instances cost the lease container more RUs.
+The change feed processor (a library that reads changes) creates one lease (work claim) for each feed range, which means one for each physical partition. Learn says a lease "is owned by one instance at any time, so the number of instances shouldn't be greater than the number of leases".
+
+Four leases means four physical partitions. So 16 of the 20 instances do nothing. Each still checks the lease container: Learn's default is a lease query every 17 seconds. More instances cost the lease container more RUs.
 
 Why four? Each physical partition serves at most 10,000 RU/s and 50 GB. So this container is at most 40,000 RU/s and under 200 GB.
 
@@ -2718,7 +2756,9 @@ static async Task HandleChangesAsync(ChangeFeedProcessorContext ctx,
 
 **1. Root cause / core challenge**
 
-The "all versions and deletes" (AVAD) feed is built from continuous backup. It goes back only as far as the backup window. Learn says you can read only changes within the continuous backup retention time. Reading older changes "results in an error". The account is on the 7-day tier. Learn now lists three tiers: 7, 30 and 35 days.
+The "all versions and deletes" (AVAD) feed is built from continuous backup. It goes back only as far as the backup window. Learn says you can read only changes within the continuous backup retention time.
+
+Reading older changes "results in an error". The account is on the 7-day tier. Learn now lists three tiers: 7, 30 and 35 days.
 
 The bigger problem is where you can start. AVAD can start only from "now", or from a saved lease or continuation token (a bookmark). It cannot start from the beginning or from a past time. The processor's lease points to day 0, which is outside the window, so reading from it fails.
 
@@ -2939,7 +2979,9 @@ resource acct 'Microsoft.DocumentDB/databaseAccounts@2024-12-01-preview' = {
 - RU/s for reading the feed and for the lease container.
 - Storage for the audit store and compute for the reader.
 
-**When a soft-delete flag with TTL is better.** Learn itself suggests it for latest version mode. The app does not delete the item. It replaces it with `deleted: true`, `deletedBy`, `deletedAt`, `reason` and a `ttl`, such as 30 days. The latest-version feed captures that update, with the full item and the caller. Later the item removes itself. Choose this when:
+**When a soft-delete flag with TTL is better.** Learn itself suggests it for latest version mode. The app does not delete the item. It replaces it with `deleted: true`, `deletedBy`, `deletedAt`, `reason` and a `ttl`, such as 30 days.
+
+The latest-version feed captures that update, with the full item and the caller. Later the item removes itself. Choose this when:
 
 - the audit must record who, why and the full rights record;
 - you need to replay from the start, or keep history for more than 35 days;
@@ -3063,7 +3105,11 @@ if (visible != 0)
 
 Azure Cosmos DB TTL is not "time since creation". Learn defines it as time "from the time that an item was last modified", that is, from `_ts` (the last-change time stamp). It adds that a write or update "sets the `_ts` to the current time, and the TTL for the item to expire begins again".
 
-The container default is about 13 months. Using 395 days (illustrative), that is 395 × 86,400 = 34,128,000 seconds. The nightly job adds details, such as a fraud score or a price code, to every record. Each change moves `_ts` to last night. So in TTL terms, every record is always less than a day old. A record from 2023 has been "changed" about 1,000 times and will never expire. A partial patch is still a write, so switching the job to patch does not help.
+The container default is about 13 months. Using 395 days (illustrative), that is 395 × 86,400 = 34,128,000 seconds. The nightly job adds details, such as a fraud score or a price code, to every record.
+
+Each change moves `_ts` to last night. So in TTL terms, every record is always less than a day old. A record from 2023 has been "changed" about 1,000 times and will never expire.
+
+A partial patch is still a write, so switching the job to patch does not help.
 
 The audit finding is the real failure. A rule based on the creation date was built on a clock based on the change date. Any later writer (a correction, a GDPR flag, a new price) silently keeps the record longer.
 
@@ -3450,7 +3496,9 @@ catch (MongoWriteException e) when (e.WriteError?.Category == ServerErrorCategor
 
 **1. Root cause / core challenge**
 
-In the RU model, every operation costs request units from the same provisioned RU/s. That budget is divided across physical partitions. A pipeline (a chain of query steps) that groups or joins thousands of listings costs as much as thousands of point reads. It uses up the budget, and the site's reads are limited. Learn compares them directly: RU-based Cosmos DB is "optimized for point reads and simple queries". Azure DocumentDB is meant for "advanced aggregation pipelines and complex joins".
+In the RU model, every operation costs request units from the same provisioned RU/s. That budget is divided across physical partitions. A pipeline (a chain of query steps) that groups or joins thousands of listings costs as much as thousands of point reads.
+
+It uses up the budget, and the site's reads are limited. Learn compares them directly: RU-based Cosmos DB is "optimized for point reads and simple queries". Azure DocumentDB is meant for "advanced aggregation pipelines and complex joins".
 
 How to prove it:
 
@@ -3612,7 +3660,9 @@ This is the same lesson as the [whale tenant answer](#sa-m13/h-q649-whale-tenant
 
 **1. Root cause / core challenge**
 
-The scan is right, and Learn says so clearly. The box **Allow Azure services and resources to access this cluster** "allows connections from any Azure service, including from services and hosts in other customer subscriptions". So anyone who can rent a VM in Azure is inside the network boundary. It is the same trap as the PostgreSQL rule in [Q625](#sa-m13/h-q625-allow-azure-services-rule-to-private-access).
+The scan is right, and Learn says so clearly. The box **Allow Azure services and resources to access this cluster** "allows connections from any Azure service, including from services and hosts in other customer subscriptions".
+
+So anyone who can rent a VM in Azure is inside the network boundary. It is the same trap as the PostgreSQL rule in [Q625](#sa-m13/h-q625-allow-azure-services-rule-to-private-access).
 
 The identity set-up makes it worse:
 

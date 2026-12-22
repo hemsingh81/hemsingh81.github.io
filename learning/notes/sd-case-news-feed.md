@@ -760,7 +760,9 @@ public async Task FanOutAsync(PostCreated evt, CancellationToken ct)
 
 **The everyday analogy:** a noticeboard where new notices are added at the top all day. "I was on the fifth notice" becomes wrong when someone adds another. "I was on the lost-cat notice" still works. The difference: the cat notice may be removed. So the cursor also holds a score, to continue from where the notice **would** have been.
 
-Why not use `?page=3`? Because the feed changes while you scroll. Suppose 5 new posts arrive while Kunal is on page 1. With **offset paging** (skip N items), everything moves down by 5. Page 2 now starts with 5 items he has already seen, so he sees duplicates. Worse, deleted items move things up, and he **misses** posts without knowing.
+Why not use `?page=3`? Because the feed changes while you scroll. Suppose 5 new posts arrive while Kunal is on page 1.
+
+With **offset paging** (skip N items), everything moves down by 5. Page 2 now starts with 5 items he has already seen, so he sees duplicates. Worse, deleted items move things up, and he **misses** posts without knowing.
 
 **Cursor paging** says "give me items older than the last one I saw". This stays correct whatever happens at the top.
 
@@ -870,7 +872,9 @@ flowchart TB
   R --> OUT["Ranked snapshot<br/>stored for the session"]
 ```
 
-**Fallbacks (backup plans) are part of the design.** If the ranking service is slow or down, the Feed service stops waiting at 80 ms. It then uses **time order with a small popularity boost**. Users hardly notice. A good-enough feed now is better than a perfect feed after 2 seconds. Wrap the call in a timeout and a circuit breaker (it stops calls to a failing service) ([Chapter 8](#sd-resilience)).
+**Fallbacks (backup plans) are part of the design.** If the ranking service is slow or down, the Feed service stops waiting at 80 ms. It then uses **time order with a small popularity boost**. Users hardly notice.
+
+A good-enough feed now is better than a perfect feed after 2 seconds. Wrap the call in a timeout and a circuit breaker (it stops calls to a failing service) ([Chapter 8](#sd-resilience)).
 
 | Ranking choice | Pros | Cons |
 |---|---|---|
@@ -1155,7 +1159,9 @@ public async Task<SendResult> SendOnceAsync(Notification n, Channel channel, Can
 
 <details><summary>Answer</summary>
 
-Nobody. Users who already got it have dedup keys, so the replay skips them. Very rarely, a user whose key was saved just before the crash never gets it. The real risk is time. If the restart is slow, drop the rest or show it in the app only. Do not remind people after the Drop has started.
+Nobody. Users who already got it have dedup keys, so the replay skips them. Very rarely, a user whose key was saved just before the crash never gets it.
+
+The real risk is time. If the restart is slow, drop the rest or show it in the app only. Do not remind people after the Drop has started.
 
 </details>
 
@@ -1486,7 +1492,9 @@ flowchart TB
 
 **Follow-up 5: "Why not just use Kafka exactly-once and skip the dedup keys?"**
 
-Exactly-once in Kafka covers only processing from Kafka to Kafka. The push provider, the email service and the user's phone are outside that transaction. A sender can call the provider and crash before it records success. No Kafka setting can undo a push that already buzzed a phone. The only real protection is idempotency at the **effect** (a dedup key per channel). See [Messaging Chapter 2](#messaging-delivery).
+Exactly-once in Kafka covers only processing from Kafka to Kafka. The push provider, the email service and the user's phone are outside that transaction. A sender can call the provider and crash before it records success.
+
+No Kafka setting can undo a push that already buzzed a phone. The only real protection is idempotency at the **effect** (a dedup key per channel). See [Messaging Chapter 2](#messaging-delivery).
 
 **Follow-up 6: "How would you A/B test a new ranking model without hurting the feed?"**
 
@@ -1496,7 +1504,9 @@ Exactly-once in Kafka covers only processing from Kafka to Kafka. The push provi
 
 **Follow-up 7: "How do you keep the follower lists consistent when someone unfollows during a fan-out?"**
 
-You do not need to. Unfollow updates both follow containers. The fan-out may still push one post to the person who just unfollowed. For followers-only posts, the **visibility filter at read time** checks the follow link. For public posts, one extra item does no harm. Consistency is checked where it matters (at read), not during fan-out.
+You do not need to. Unfollow updates both follow containers. The fan-out may still push one post to the person who just unfollowed.
+
+For followers-only posts, the **visibility filter at read time** checks the follow link. For public posts, one extra item does no harm. Consistency is checked where it matters (at read), not during fan-out.
 
 **Follow-up 8: "The bell icon shows an unread count. How do you keep it right at this scale?"**
 

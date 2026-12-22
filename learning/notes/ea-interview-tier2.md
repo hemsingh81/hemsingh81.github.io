@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the Enterprise Architecture interview bank: **Q19–Q40**. Tier 1 asked: "do you understand what EA is for, and how to govern without living in an ivory tower (far from real work)?" Tier 2 asks a harder question: **can you connect architecture to money, buying decisions and risk?** Principal and enterprise architect interviews are usually won or lost here. This is where engineers can no longer answer, and senior leaders start to listen.
+This is part 2 of the Enterprise Architecture interview bank: **Q19–Q40**. Tier 1 asked: "do you understand what EA is for, and how to govern without living in an ivory tower (far from real work)?" Tier 2 asks a harder question: **can you connect architecture to money, buying decisions and risk?** Principal and enterprise architect interviews are usually won or lost here.
+
+This is where engineers can no longer answer, and senior leaders start to listen.
 
 The questions cover:
 
@@ -106,7 +108,9 @@ What each phase meant at NexaCorp, in the order you would do it:
 | **Optimize** | Right-size (match the size to the need) the top 20 resources. Turn off non-production at night. Check how much log data is stored. Then commit to reservations or savings plans for the steady base load | Teams, coached by Vandana |
 | **Operate** | Budgets and alerts for each team, cost as one of the triggers for architecture review, a monthly FinOps review with Kamini and Sushant | Vandana, Kamini, Sushant |
 
-The 2025 version of the Framework added **Scopes** as a core part. So a practice can use FinOps for more than public cloud (rented software, licences, data centres, AI spend). It describes **Domains** as the business results of the practice, each made of capabilities. In an interview, name them in general terms. Check the current framework pages before you quote exact names.
+The 2025 version of the Framework added **Scopes** as a core part. So a practice can use FinOps for more than public cloud (rented software, licences, data centres, AI spend). It describes **Domains** as the business results of the practice, each made of capabilities.
+
+In an interview, name them in general terms. Check the current framework pages before you quote exact names.
 
 **What great candidates add:**
 - The phases are a **loop**. Different parts of the systems can be in different phases at the same time.
@@ -120,7 +124,9 @@ The 2025 version of the Framework added **Scopes** as a core part. So a practice
 
 **Interviewer / CTO follow-up:** *Kamini wants 20% off the bill in a quarter. Is that realistic?*
 
-**Answer:** Perhaps, but say how. In a system that grew fast, quick wins often find real savings: unused resources, oversized non-production, disks not attached to anything, log storage, and commitments for the steady base load. But promise a **range** only after two weeks of looking, not before. And link the saving to the growth story: "cost per transaction down", not only "bill down", because the bill should rise if the business grows.
+**Answer:** Perhaps, but say how. In a system that grew fast, quick wins often find real savings: unused resources, oversized non-production, disks not attached to anything, log storage, and commitments for the steady base load.
+
+But promise a **range** only after two weeks of looking, not before. And link the saving to the growth story: "cost per transaction down", not only "bill down", because the bill should rise if the business grows.
 
 **Interviewer / CTO follow-up:** *Where does FinOps report: CFO or CTO?*
 
@@ -134,7 +140,9 @@ The 2025 version of the Framework added **Scopes** as a core part. So a practice
 
 > **The idea:** A total bill doesn't say if you are doing well. Cost per piece of business does.
 
-**Short answer:** Unit economics divides cloud cost by a **business unit of value** (cost per transaction, per customer, per policy). Then you can judge cost against growth. A bill that rises while the unit cost falls is healthy. A rising unit cost is a warning. Choose units that senior leaders already follow, one for each main capability.
+**Short answer:** Unit economics divides cloud cost by a **business unit of value** (cost per transaction, per customer, per policy). Then you can judge cost against growth. A bill that rises while the unit cost falls is healthy.
+
+A rising unit cost is a warning. Choose units that senior leaders already follow, one for each main capability.
 
 **Full answer:**
 
@@ -161,7 +169,9 @@ flowchart TB
   B --> U --> R
 ```
 
-When you charted cost per quote, it explained much of the bill shock. A partner's system was calling the pricing API every time a user typed one letter, and each call ran a model. The fix was to debounce (wait until typing stops) and cache (save and reuse) quotes. This cut cost per quote by more than half (illustrative), with no infrastructure change. No reservation would have found that.
+When you charted cost per quote, it explained much of the bill shock. A partner's system was calling the pricing API every time a user typed one letter, and each call ran a model. The fix was to debounce (wait until typing stops) and cache (save and reuse) quotes.
+
+This cut cost per quote by more than half (illustrative), with no infrastructure change. No reservation would have found that.
 
 > 🔗 **Deep dive:** the same idea at service level, cost per order, is in [Services · Ch 11 · FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters). For the formula for cost per request in AI features, see [Azure AI · The universal cost formula](#azure-tokens-cost/h-part-4-the-universal-cost-formula).
 
@@ -181,7 +191,9 @@ When you charted cost per quote, it explained much of the bill shock. A partner'
 
 **Interviewer / CTO follow-up:** *Cost per transaction went up 15% this month. What do you do?*
 
-**Answer:** I break it into parts: did cost go up, did volume go down, or both? Then I check the causes (a new feature, a price change, a commitment that ended, a change in logging). I talk to the owning team before I talk to Kamini. Then I come back with the cause and the fix together.
+**Answer:** I break it into parts: did cost go up, did volume go down, or both? Then I check the causes (a new feature, a price change, a commitment that ended, a change in logging).
+
+I talk to the owning team before I talk to Kamini. Then I come back with the cause and the fix together.
 
 ---
 
@@ -238,7 +250,9 @@ flowchart TB
   CM --> RULE --> HUB
 ```
 
-Shared costs cannot be tagged to one owner. Examples are the hub network, the Log Analytics workspace (log store) and AKS clusters (Kubernetes) used by several teams. You would divide them by a **written rule**: by use where you can measure it (log GB stored per team, CPU requested per namespace, a team's area in the cluster), and by a fixed share where you cannot. Cost Management's cost allocation rules can move shared subscription or resource group costs to others. Check the current docs for which billing account types support this.
+Shared costs cannot be tagged to one owner. Examples are the hub network, the Log Analytics workspace (log store) and AKS clusters (Kubernetes) used by several teams. You would divide them by a **written rule**: by use where you can measure it (log GB stored per team, CPU requested per namespace, a team's area in the cluster), and by a fixed share where you cannot.
+
+Cost Management's cost allocation rules can move shared subscription or resource group costs to others. Check the current docs for which billing account types support this.
 
 **What great candidates add:**
 - **A few tags that are enforced** are better than many tags that are ignored. Five required tags are enough.
@@ -252,7 +266,9 @@ Shared costs cannot be tagged to one owner. Examples are the hub network, the Lo
 
 **Interviewer / CTO follow-up:** *Some Azure resources don't support tags, or costs don't carry them. Now what?*
 
-**Answer:** Some charges (for example, some marketplace or reservation lines) do not carry resource tags directly. I use Cost Management's tag inheritance (tags passed down) where it applies, divide by subscription or resource group structure, and put the rest through allocation rules. I report the part with no owner openly, as a percentage, with a target.
+**Answer:** Some charges (for example, some marketplace or reservation lines) do not carry resource tags directly. I use Cost Management's tag inheritance (tags passed down) where it applies, divide by subscription or resource group structure, and put the rest through allocation rules.
+
+I report the part with no owner openly, as a percentage, with a target.
 
 **Interviewer / CTO follow-up:** *How do you allocate a shared AKS cluster?*
 
@@ -300,7 +316,9 @@ The trap you should point out: chargeback can **punish good behaviour**. If team
 
 **Interviewer / CTO follow-up:** *Nitin says his team's costs went up because other teams use his payments service. How do you handle that in showback?*
 
-**Answer:** This is why I keep a **provider** view (who runs it) separate from a **consumer** view (who uses it). I show Nitin's team its total cost and its cost per transaction. I show the teams that use it their share, by number of transactions. Nitin is judged on unit cost, not total cost. More use is a success, not a problem.
+**Answer:** This is why I keep a **provider** view (who runs it) separate from a **consumer** view (who uses it). I show Nitin's team its total cost and its cost per transaction. I show the teams that use it their share, by number of transactions.
+
+Nitin is judged on unit cost, not total cost. More use is a success, not a problem.
 
 **Interviewer / CTO follow-up:** *What does a good weekly showback message look like?*
 
@@ -454,7 +472,9 @@ Two things to say clearly in an interview:
 
 > **The idea:** Cost data from different sellers looks different. A shared format lets you compare it in one place.
 
-**Short answer:** **FOCUS** (the FinOps Open Cost and Usage Specification) is an open standard format for cloud cost and usage data. Version 1.2 is generally available, and AWS, Microsoft, Google Cloud and Oracle support it. **FinOps hubs** are part of Microsoft's open-source **FinOps toolkit**. A hub is a reporting platform built on Azure Data Explorer and Data Lake Storage that takes in cost exports in FOCUS format. An EA cares because a shared format makes cost a proper data set that can be joined with other company data.
+**Short answer:** **FOCUS** (the FinOps Open Cost and Usage Specification) is an open standard format for cloud cost and usage data. Version 1.2 is generally available, and AWS, Microsoft, Google Cloud and Oracle support it.
+
+**FinOps hubs** are part of Microsoft's open-source **FinOps toolkit**. A hub is a reporting platform built on Azure Data Explorer and Data Lake Storage that takes in cost exports in FOCUS format. An EA cares because a shared format makes cost a proper data set that can be joined with other company data.
 
 **Full answer:**
 
@@ -553,7 +573,9 @@ The NexaCorp scorecard for notifications (weights add to 100, scores 1–5):
 | Exit and lock-in risk | 15 | 5 | 2 | 4 |
 | **Weighted score** | 100 | **2.80** | **3.90** | **3.15** |
 
-Notifications scored low on making NexaCorp different: customers do not choose NexaCorp because its emails are clever. So the answer was **buy**, with an anti-corruption layer (a translator between our code and theirs) in front, so the supplier can be changed (see Q29). Sign-in went the same way (AuthPilot, already licensed). Pricing and risk models, in contrast, are what makes NexaCorp different, so they stay **built**.
+Notifications scored low on making NexaCorp different: customers do not choose NexaCorp because its emails are clever. So the answer was **buy**, with an anti-corruption layer (a translator between our code and theirs) in front, so the supplier can be changed (see Q29).
+
+Sign-in went the same way (AuthPilot, already licensed). Pricing and risk models, in contrast, are what makes NexaCorp different, so they stay **built**.
 
 > 🔗 **Deep dive:** for build or buy at service level, for messaging and workflow, see [Services · Interview, principal · Q42 · build vs buy](#services-interview-principal/h-q42-build-vs-buy-should-swiftbite-build-its-own-messaging-workflow-or-orchestration-platform). For an example about code libraries, see [Messaging · Ch 3 · Buy, do not build? The library options](#messaging-outbox/h-9-buy-do-not-build-the-library-options).
 
@@ -569,7 +591,9 @@ Notifications scored low on making NexaCorp different: customers do not choose N
 
 **Interviewer / CTO follow-up:** *The team that wanted to build notifications is upset. How do you handle it?*
 
-**Answer:** I show them the scorecard and let them question the weights. Then I give them the interesting part: they own the connection layer, the model of user choices and the event design, which *are* special to NexaCorp. Most engineers want work that matters, not one particular thing to build. I praise the work in public when it ships.
+**Answer:** I show them the scorecard and let them question the weights. Then I give them the interesting part: they own the connection layer, the model of user choices and the event design, which *are* special to NexaCorp.
+
+Most engineers want work that matters, not one particular thing to build. I praise the work in public when it ships.
 
 **Interviewer / CTO follow-up:** *A vendor offers a 40% discount if you sign for three years today. What do you do?*
 
@@ -711,7 +735,9 @@ What the map told NexaCorp:
 
 **Interviewer / CTO follow-up:** *What's the difference between a Wardley map and a capability heatmap?*
 
-**Answer:** A capability heatmap shows **what** the business does and how well. It tells you where to invest. A Wardley map shows **how** a user need is met and how mature each part is. It tells you how to get each part, and when. I use the heatmap to find the problem area (Premium collection), then the Wardley map to decide how to fix it (a thin service on a commodity provider).
+**Answer:** A capability heatmap shows **what** the business does and how well. It tells you where to invest. A Wardley map shows **how** a user need is met and how mature each part is.
+
+It tells you how to get each part, and when. I use the heatmap to find the problem area (Premium collection), then the Wardley map to decide how to fix it (a thin service on a commodity provider).
 
 **Interviewer / CTO follow-up:** *How do you place a component on the evolution axis without arguing forever?*
 
@@ -791,11 +817,17 @@ flowchart TB
 
 **Interviewer / CTO follow-up:** *Should NexaCorp be multi-cloud to avoid lock-in?*
 
-**Answer:** Not as the normal choice. Two clouds double the platform skills, security tools and landing zones, for a benefit we may never need. Accept Azure lock-in for commodity services. Keep data in formats that are easy to move. Use containers and open standards where this is cheap. Look again if a real reason appears (a regulator, a takeover, a requirement from a big customer). Write this as an ADR.
+**Answer:** Not as the normal choice. Two clouds double the platform skills, security tools and landing zones, for a benefit we may never need. Accept Azure lock-in for commodity services.
+
+Keep data in formats that are easy to move. Use containers and open standards where this is cheap. Look again if a real reason appears (a regulator, a takeover, a requirement from a big customer). Write this as an ADR.
 
 **Interviewer / CTO follow-up:** *A key vendor is acquired by a competitor. What happens on Monday?*
 
-**Answer:** Open the exit plan. Check the trigger. Confirm that the data export works today. Tell Jagdish about the risk to data access. Ask the legal team about change-of-control clauses (contract terms for when ownership changes). Start a time-limited study of the fallback option. You do not move on Monday. You make sure that you *could*.
+**Answer:** Open the exit plan. Check the trigger. Confirm that the data export works today.
+
+Tell Jagdish about the risk to data access. Ask the legal team about change-of-control clauses (contract terms for when ownership changes). Start a time-limited study of the fallback option.
+
+You do not move on Monday. You make sure that you *could*.
 
 ---
 
@@ -836,7 +868,9 @@ flowchart TB
   M --> H
 ```
 
-How it is governed: the radar group is three architects plus four senior engineers who take turns. Anyone can suggest a blip (a new item on the radar). To move into **Adopt** you need evidence from a real Trial. Items on **Hold** get a way to move off them and, where it makes sense, a decision in the portfolio review (Q32). The paved road links to the radar: Adopt items have templates.
+How it is governed: the radar group is three architects plus four senior engineers who take turns. Anyone can suggest a blip (a new item on the radar). To move into **Adopt** you need evidence from a real Trial.
+
+Items on **Hold** get a way to move off them and, where it makes sense, a decision in the portfolio review (Q32). The paved road links to the radar: Adopt items have templates.
 
 > 🔗 **Deep dive:** for bringing five front-end frameworks together without rewriting everything at once, see [React · Ch 17 · Architecture at scale and migrations](#react-architecture/h-how-it-works-in-plain-english) and [Angular · Ch 15 · Monorepos and micro-frontends](#ng-micro-frontends/h-how-it-works-in-plain-english).
 
@@ -852,11 +886,15 @@ How it is governed: the radar group is three architects plus four senior enginee
 
 **Interviewer / CTO follow-up:** *A team wants to use a database on Hold for a new service. What happens?*
 
-**Answer:** It is a trigger for the forum (Tier 1, Q15). The team brings an ADR that says why the Adopt options do not fit. Sometimes they are right, the radar was wrong, and I move the item. More often, the talk shows that Azure SQL or Cosmos DB works well. Either way it takes days, not weeks.
+**Answer:** It is a trigger for the forum (Tier 1, Q15). The team brings an ADR that says why the Adopt options do not fit. Sometimes they are right, the radar was wrong, and I move the item.
+
+More often, the talk shows that Azure SQL or Cosmos DB works well. Either way it takes days, not weeks.
 
 **Interviewer / CTO follow-up:** *How does the radar help hiring and security?*
 
-**Answer:** With fewer Adopt technologies, job adverts describe one clear set of tools, and new people learn them in weeks, not months. Jagdish's team updates and scans a small, known set of runtimes (software that runs the code). That is how I would explain the radar to Anirudh: the cost of hiring, and the size of the attack surface (the places an attacker could get in).
+**Answer:** With fewer Adopt technologies, job adverts describe one clear set of tools, and new people learn them in weeks, not months. Jagdish's team updates and scans a small, known set of runtimes (software that runs the code).
+
+That is how I would explain the radar to Anirudh: the cost of hiring, and the size of the attack surface (the places an attacker could get in).
 
 ---
 
@@ -864,7 +902,9 @@ How it is governed: the radar group is three architects plus four senior enginee
 
 > **The idea:** People choose the easiest route. Build the good practice into that route, and they follow it.
 
-**Short answer:** A **paved road** (or golden path) is the supported and easiest way to build and run a service. Templates, pipelines, landing zones, monitoring and security are built in. **Platform engineering** builds and runs it as an internal product. For EA, it is the most powerful governance tool there is. If the paved road contains the principles, teams follow them by default, because it is the fastest way to release.
+**Short answer:** A **paved road** (or golden path) is the supported and easiest way to build and run a service. Templates, pipelines, landing zones, monitoring and security are built in. **Platform engineering** builds and runs it as an internal product.
+
+For EA, it is the most powerful governance tool there is. If the paved road contains the principles, teams follow them by default, because it is the fastest way to release.
 
 **Full answer:**
 
@@ -1068,7 +1108,9 @@ The principle you would state: **spend redesign effort only where the business g
 
 **Interviewer / CTO follow-up:** *Kamini asks why the cloud bill went up after a lift-and-shift. What do you tell her?*
 
-**Answer:** The moved VMs were sized for the peak of the old data centre. They run 24/7 and still need their old licences and updates. So we pay cloud prices for data-centre habits. The savings come from the next steps: right-sizing, autoscale, Hybrid Benefit, reservations and replatforming. I show her the plan and the date of each step.
+**Answer:** The moved VMs were sized for the peak of the old data centre. They run 24/7 and still need their old licences and updates. So we pay cloud prices for data-centre habits.
+
+The savings come from the next steps: right-sizing, autoscale, Hybrid Benefit, reservations and replatforming. I show her the plan and the date of each step.
 
 **Interviewer / CTO follow-up:** *How do you decide the order of modernisation?*
 
@@ -1139,7 +1181,9 @@ How it runs in a large company:
 
 **Interviewer / CTO follow-up:** *Halfway through, run costs are higher than before. Kamini wants to stop. What do you say?*
 
-**Answer:** We predicted this. I show her the forecast line in the business case. Then I show what has already been switched off, the cost line when wave 3 is complete, and what stopping now would cost: two systems with no end date. I offer a decision point: if wave 2 is not delivered by the agreed quarter, the board can stop. Senior leaders accept a bad period they were warned about. They do not accept surprises.
+**Answer:** We predicted this. I show her the forecast line in the business case. Then I show what has already been switched off, the cost line when wave 3 is complete, and what stopping now would cost: two systems with no end date.
+
+I offer a decision point: if wave 2 is not delivered by the agreed quarter, the board can stop. Senior leaders accept a bad period they were warned about. They do not accept surprises.
 
 **Interviewer / CTO follow-up:** *How do you stop the new platform becoming the next LedgerOne?*
 
@@ -1151,7 +1195,9 @@ How it runs in a large company:
 
 > **The idea:** Be exact about the near future and honest about the far one. Show results, and show what you will stop.
 
-**Short answer:** Base it on **results**, not on a list of projects. Use a **now / next / later** layout, where you are less sure the further right you go. Link every item to a capability and a business result. Show what you are stopping. Review it at fixed times. People believe it when you deliver the "now" column on time, not because the "later" column has a lot of detail.
+**Short answer:** Base it on **results**, not on a list of projects. Use a **now / next / later** layout, where you are less sure the further right you go. Link every item to a capability and a business result.
+
+Show what you are stopping. Review it at fixed times. People believe it when you deliver the "now" column on time, not because the "later" column has a lot of detail.
 
 **Full answer:**
 
@@ -1197,7 +1243,9 @@ What makes people believe it:
 
 **Interviewer / CTO follow-up:** *Gayatri says the roadmap takes teams away from features. How do you resolve it?*
 
-**Answer:** Make the split of team time clear. Agree it in quarterly planning, for example 70% product, 20% platform and modernisation, 10% debt. Show what each modernisation item makes possible for product: with one payment service, Gayatri can launch merchant features in one place instead of two. If she still disagrees, Sushant decides, with both cases on one page.
+**Answer:** Make the split of team time clear. Agree it in quarterly planning, for example 70% product, 20% platform and modernisation, 10% debt. Show what each modernisation item makes possible for product: with one payment service, Gayatri can launch merchant features in one place instead of two.
+
+If she still disagrees, Sushant decides, with both cases on one page.
 
 **Interviewer / CTO follow-up:** *The "Now" column slipped. What do you do?*
 
@@ -1211,7 +1259,9 @@ What makes people believe it:
 
 > **The idea:** Teams start in an environment that is already set up safely. Rules then keep it that way.
 
-**Short answer:** A **landing zone** is a ready-made, controlled Azure environment that workloads "land" in. Subscriptions are arranged under a **management group hierarchy** (a tree of folders for subscriptions). Identity, networking, security, logging and policy are already set up. The Cloud Adoption Framework's model separates **platform** landing zones (identity, management, connectivity) from **application** landing zones. **Azure Policy**, set at management group level, applies guardrails automatically to every subscription below it.
+**Short answer:** A **landing zone** is a ready-made, controlled Azure environment that workloads "land" in. Subscriptions are arranged under a **management group hierarchy** (a tree of folders for subscriptions). Identity, networking, security, logging and policy are already set up.
+
+The Cloud Adoption Framework's model separates **platform** landing zones (identity, management, connectivity) from **application** landing zones. **Azure Policy**, set at management group level, applies guardrails automatically to every subscription below it.
 
 **Full answer:**
 
@@ -1275,7 +1325,11 @@ Accelerators (ready starting code) in Bicep and Terraform, and Azure Verified Mo
 
 **Interviewer / CTO follow-up:** *How do you migrate existing workloads into the new landing zones?*
 
-**Answer:** First, run the new policies in **audit** mode on the current subscriptions to see the gap. Move workloads in waves. Start with new and low-risk ones. Then move production payments into the PCI group, with Jagdish's team involved. Some resources can move between subscriptions. Others must be deployed again, which is easier if they are already defined as code. Check the current docs for which resource types support moving.
+**Answer:** First, run the new policies in **audit** mode on the current subscriptions to see the gap. Move workloads in waves. Start with new and low-risk ones.
+
+Then move production payments into the PCI group, with Jagdish's team involved. Some resources can move between subscriptions. Others must be deployed again, which is easier if they are already defined as code.
+
+Check the current docs for which resource types support moving.
 
 **Interviewer / CTO follow-up:** *Who owns policy definitions: platform, security or EA?*
 
@@ -1293,7 +1347,9 @@ One repository, one pipeline.
 
 > **The idea:** Debt competes for money only when people can see it. Give each item an owner and say what it costs.
 
-**Short answer:** (Technical debt is shortcuts in the system that you pay for later.) Martin Fowler's **technical debt quadrant** sorts debt as **reckless (careless) or prudent (sensible)**, and **deliberate or inadvertent (by accident)**. It helps you talk about *how* the debt started, without blame. Across a company, manage it with a **debt register** (a list). Each important item has a capability, an owner, its "interest" (ongoing cost or risk), a fix estimate and a decision. Give it a clear share of team time, and order the work by interest, not by how ugly the code is.
+**Short answer:** (Technical debt is shortcuts in the system that you pay for later.) Martin Fowler's **technical debt quadrant** sorts debt as **reckless (careless) or prudent (sensible)**, and **deliberate or inadvertent (by accident)**. It helps you talk about *how* the debt started, without blame.
+
+Across a company, manage it with a **debt register** (a list). Each important item has a capability, an owner, its "interest" (ongoing cost or risk), a fix estimate and a decision. Give it a clear share of team time, and order the work by interest, not by how ugly the code is.
 
 **Full answer:**
 
@@ -1349,7 +1405,9 @@ This is the register you would introduce, filled in:
 
 **Interviewer / CTO follow-up:** *How do you get Kamini to fund debt repayment?*
 
-**Answer:** Put the interest into her language: running cost (£ a month), delay (weeks of extra lead time on a revenue feature) and risk (audit findings, chance of incidents). TD-01 and TD-03 together make a clear business case: lower running cost, a cheaper audit and a smaller PCI scope. Do not mention cyclomatic complexity (a code complexity score). See [Chapter 9](#ea-exec-communication).
+**Answer:** Put the interest into her language: running cost (£ a month), delay (weeks of extra lead time on a revenue feature) and risk (audit findings, chance of incidents). TD-01 and TD-03 together make a clear business case: lower running cost, a cheaper audit and a smaller PCI scope.
+
+Do not mention cyclomatic complexity (a code complexity score). See [Chapter 9](#ea-exec-communication).
 
 **Interviewer / CTO follow-up:** *Is all reckless debt bad?*
 
@@ -1395,7 +1453,9 @@ flowchart TB
   before --> after
 ```
 
-With a payment provider's hosted fields (input boxes run by the provider) or a redirect (sending the customer to the provider's page), NexaCorp's systems handle **tokens** instead of card numbers. This can make the assessment scope much smaller. The exact self-assessment questionnaire or type of assessment depends on how you connect and on your acquirer (the bank that processes your card payments). So confirm with a qualified assessor.
+With a payment provider's hosted fields (input boxes run by the provider) or a redirect (sending the customer to the provider's page), NexaCorp's systems handle **tokens** instead of card numbers. This can make the assessment scope much smaller.
+
+The exact self-assessment questionnaire or type of assessment depends on how you connect and on your acquirer (the bank that processes your card payments). So confirm with a qualified assessor.
 
 > 🔗 **Deep dive:** for choices about where data is stored, which help with GDPR transfer rules, see [System Design · Ch 11 · Data residency and sovereignty](#sd-multi-region/h-data-residency-and-sovereignty). For deleting personal data from an event log, see [Messaging · Ch 5 · GDPR in an append-only world](#messaging-kafka/h-gdpr-in-an-append-only-world).
 
@@ -1419,7 +1479,9 @@ With a payment provider's hosted fields (input boxes run by the provider) or a r
 
 **Interviewer / CTO follow-up:** *Does the EU AI Act affect NexaCorp?*
 
-**Answer:** Possibly, depending on the use. The Act's high-risk list includes risk assessment and pricing for individual people in life and health insurance, and judging whether a person can repay credit. NexaCorp's cover for small businesses may not be in those. That needs a legal review, and duties about transparency and general-purpose AI can still apply. The Act entered into force on 1 August 2024, with duties starting in stages. Proposals in 2026 would move some high-risk deadlines, so check the current legal status. This leads to Q39.
+**Answer:** Possibly, depending on the use. The Act's high-risk list includes risk assessment and pricing for individual people in life and health insurance, and judging whether a person can repay credit. NexaCorp's cover for small businesses may not be in those.
+
+That needs a legal review, and duties about transparency and general-purpose AI can still apply. The Act entered into force on 1 August 2024, with duties starting in stages. Proposals in 2026 would move some high-risk deadlines, so check the current legal status. This leads to Q39.
 
 ---
 
@@ -1488,7 +1550,9 @@ Purview's product names have been changing (data map, unified catalog, informati
 
 **Interviewer / CTO follow-up:** *A team already has a pilot using real customer data in an unapproved tool. What do you do this week?*
 
-**Answer:** Limit the damage without punishing anyone. Stop new data going in. Work with Jagdish to find out what was shared and whether we must report it. Then move the use case to the approved pattern quickly, so the team does not lose speed. Then ask why they went around the process. Usually the approved way did not exist yet.
+**Answer:** Limit the damage without punishing anyone. Stop new data going in. Work with Jagdish to find out what was shared and whether we must report it.
+
+Then move the use case to the approved pattern quickly, so the team does not lose speed. Then ask why they went around the process. Usually the approved way did not exist yet.
 
 **Interviewer / CTO follow-up:** *Who owns the AI use case register?*
 
@@ -1561,7 +1625,9 @@ How you would report it:
 
 **Interviewer / CTO follow-up:** *Traffic moved is high, but cost hasn't dropped. Why, and what do you do?*
 
-**Answer:** This is the usual long middle effect: the old systems are still running. I check whether the old system is really switched off or only empty of traffic, whether we still pay for its reservations and licences, and whether the new platform is the right size. I make switch-off dates main milestones, and report "cost retired" separately from "traffic moved".
+**Answer:** This is the usual long middle effect: the old systems are still running. I check whether the old system is really switched off or only empty of traffic, whether we still pay for its reservations and licences, and whether the new platform is the right size.
+
+I make switch-off dates main milestones, and report "cost retired" separately from "traffic moved".
 
 **Interviewer / CTO follow-up:** *Anirudh asks: "Are we done yet?" What's your answer?*
 

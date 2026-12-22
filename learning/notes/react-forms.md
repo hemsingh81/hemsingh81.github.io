@@ -24,7 +24,9 @@ A form is like a small database that the user edits by hand. Two decisions matte
 - **who holds the typed text** (React state or the DOM, the page itself);
 - **who owns the rules** (many separate `if`s or one schema).
 
-This chapter moves PulseBoard's Drop form to **React Hook Form v7** with **one Zod 4 schema** (a description of valid data) that the server side shares. It uses **React 19 form Actions** for small forms. It puts **ASP.NET Core ProblemDetails** (standard error answers) on the right fields. It makes every error reachable by keyboard and screen reader.
+This chapter moves PulseBoard's Drop form to **React Hook Form v7** with **one Zod 4 schema** (a description of valid data) that the server side shares. It uses **React 19 form Actions** for small forms.
+
+It puts **ASP.NET Core ProblemDetails** (standard error answers) on the right fields. It makes every error reachable by keyboard and screen reader.
 
 ## Words you need
 
@@ -52,7 +54,9 @@ This section shows a very long form that must work before an important deadline.
 
 On Monday, Aarav Ghosh puts a note above the PulseBoard desks: *"Festive Capsule. Thursday, 19:30 IST. Do not be late."* By Friday, every word of it is tested, and the time most of all.
 
-**Tuesday, 14:02.** Anushka's operations lead is typing the description on a tablet, and each letter appears late. Tejas Iyengar (senior React developer) measures it. Every key press renders the whole `DropForm` again: 40 inputs, 12 variant rows, the live preview and a `validateEverything()` call. That is 46 ms per key press on his laptop, and 190 ms with the CPU slowed 4×. The Performance panel shows an interaction time of **540 ms**. That counts as "poor" for INP (Interaction to Next Paint, the delay from input to screen update; anything over 500 ms is poor).
+**Tuesday, 14:02.** Anushka's operations lead is typing the description on a tablet, and each letter appears late. Tejas Iyengar (senior React developer) measures it. Every key press renders the whole `DropForm` again: 40 inputs, 12 variant rows, the live preview and a `validateEverything()` call.
+
+That is 46 ms per key press on his laptop, and 190 ms with the CPU slowed 4×. The Performance panel shows an interaction time of **540 ms**. That counts as "poor" for INP (Interaction to Next Paint, the delay from input to screen update; anything over 500 ms is poor).
 
 **15:10.** Anushka wants the title "उत्सव Capsule" (a Hindi word plus "Capsule"). The form says *"Title contains invalid characters"*. Someone once wrote `/^[A-Za-z0-9 ]+$/`. The server would have accepted it. They use "Festive Capsule" instead.
 
@@ -72,7 +76,11 @@ On Monday, Aarav Ghosh puts a note above the PulseBoard desks: *"Festive Capsule
 
 The server knew exactly what was wrong, field by field. The screen threw that away. By 17:05 they have guessed their way to a save.
 
-**Thursday, 19:30. Launch.** 1.9 million fans are on the Drop page. It says **"Starts in 5 h 30 m"**. The form had sent `"startsAt": "…T19:30"` with no time zone. Sid's API (Siddharth Nair, backend engineer #1) read it as UTC (world standard time). So the Drop was set for 01:00 the next morning, India time. Ishaan Kapoor (CEO) is on the phone at 19:31. Sid corrects the start time in the database at 19:41. Chat is not kind.
+**Thursday, 19:30. Launch.** 1.9 million fans are on the Drop page. It says **"Starts in 5 h 30 m"**.
+
+The form had sent `"startsAt": "…T19:30"` with no time zone. Sid's API (Siddharth Nair, backend engineer #1) read it as UTC (world standard time). So the Drop was set for 01:00 the next morning, India time.
+
+Ishaan Kapoor (CEO) is on the phone at 19:31. Sid corrects the start time in the database at 19:41. Chat is not kind.
 
 **Friday, the review after the incident.**
 
@@ -141,7 +149,9 @@ flowchart TB
   end
 ```
 
-Do the maths: about 5 key presses a second, at 190 ms each, keeps the tablet's main thread almost always busy. So letters appear late. The **React Compiler** ([Chapter 11](#react-performance)) would skip children whose props did not change. That helps, but the top component and the check of the whole form still run again. Keeping the typed text outside React's rendering removes the work, not just saves it.
+Do the maths: about 5 key presses a second, at 190 ms each, keeps the tablet's main thread almost always busy. So letters appear late. The **React Compiler** ([Chapter 11](#react-performance)) would skip children whose props did not change.
+
+That helps, but the top component and the check of the whole form still run again. Keeping the typed text outside React's rendering removes the work, not just saves it.
 
 > **Boundary check:** this cost grows with the size of the form and the slowness of the device. A login form with five fields, controlled at the top, is perfectly fine. Measure before you change anything.
 
@@ -307,7 +317,9 @@ Register inner fields with template paths, ``register(`variants.${index}.sku`)``
 
 **The everyday analogy:** a booking form that asks about a high chair only after you say "with a child". And a host who checks a table is free while you look, but only confirms it when you book.
 
-**Dependent fields.** The waitlist size field exists only when "Who can buy" is "Waitlist". A small `AccessFields` component reads `access.kind` with `useWatch`, so only it renders again. Rules across fields (end after start) live in the schema. To check field B again when A changes, call `trigger("B")` in A's handler (`register` also has a `deps` option).
+**Dependent fields.** The waitlist size field exists only when "Who can buy" is "Waitlist". A small `AccessFields` component reads `access.kind` with `useWatch`, so only it renders again. Rules across fields (end after start) live in the schema.
+
+To check field B again when A changes, call `trigger("B")` in A's handler (`register` also has a `deps` option).
 
 **Async validation** (is this link taken?) should wait until typing stops, be cancellable, and be treated only as **helpful advice**. The database's unique index (a rule that blocks repeats) decides on submit.
 
@@ -371,13 +383,17 @@ Keep network checks **out of the Zod schema**. A resolver runs the whole schema 
 
 In Zod 4, `z.coerce.number()` also has the input type `unknown`, which makes form typing awkward. Convert at the input and keep the schema strict.
 
-**Error messages and languages (i18n).** Every check takes a message, as text or as `{ error: "..." }` (Zod 4's single error setting; `message` still works but is deprecated). For the global launch ([Chapter 13](#react-a11y-design-system)), you can load a built-in Zod language with `z.config(...)` (check the docs for the list). Or make messages **translation keys** (`"drop.title.tooShort"`) and translate them on screen. PulseStream uses keys, so all product text is in one translation system.
+**Error messages and languages (i18n).** Every check takes a message, as text or as `{ error: "..." }` (Zod 4's single error setting; `message` still works but is deprecated). For the global launch ([Chapter 13](#react-a11y-design-system)), you can load a built-in Zod language with `z.config(...)` (check the docs for the list).
+
+Or make messages **translation keys** (`"drop.title.tooShort"`) and translate them on screen. PulseStream uses keys, so all product text is in one translation system.
 
 **Keep out of the shared schema** anything that needs "now" (device clocks differ), the database ("this link is unique") or permissions ("may sell in Japan"). The server checks those, and they come back as errors. That is section 11.
 
 **Sharing the schema.** It lives in a small package, `@pulse/contracts`. PulseBoard's form checks with it. Parth Desai (full-stack TypeScript developer) checks with the *same import* in the BFF and later in Server Functions.
 
-Sid's API is ASP.NET Core, and C# cannot import a TypeScript schema. So the team shares **tests**: a file of correct and wrong Drops. Both the Zod tests and the API's integration tests run it in CI (the automatic build). If you change a rule on one side, the other side's build fails. Zod 4's `z.toJSONSchema()` can also export the schema for docs or code generation.
+Sid's API is ASP.NET Core, and C# cannot import a TypeScript schema. So the team shares **tests**: a file of correct and wrong Drops. Both the Zod tests and the API's integration tests run it in CI (the automatic build).
+
+If you change a rule on one side, the other side's build fails. Zod 4's `z.toJSONSchema()` can also export the schema for docs or code generation.
 
 ```mermaid
 flowchart LR

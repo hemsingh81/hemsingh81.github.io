@@ -21,7 +21,9 @@ This is the last part of the master index for the book of 1,000 Solution Archite
 
 This part covers Modules 16–20 (Q751–Q1000). Each title is a real production problem with numbers: an outage, a slow point, a security hole or a hard choice. None is a definition.
 
-Every title now has a full answer on its module's answer page. A question number shown as a link goes straight to its answer. [Module 16 answers](#sa-m16) covers Q751–Q800, [Module 17 answers](#sa-m17) covers Q801–Q850 and [Module 18 answers](#sa-m18) covers Q851–Q900. [Module 19 answers](#sa-m19) covers Q901–Q950 and [Module 20 answers](#sa-m20) covers Q951–Q1000. Each answer gives the root cause, the production architectural fix and the key trade-offs. Then comes a follow-up question from a strict senior interviewer (bar-raiser), with a quick answer.
+Every title now has a full answer on its module's answer page. A question number shown as a link goes straight to its answer. [Module 16 answers](#sa-m16) covers Q751–Q800, [Module 17 answers](#sa-m17) covers Q801–Q850 and [Module 18 answers](#sa-m18) covers Q851–Q900.
+
+[Module 19 answers](#sa-m19) covers Q901–Q950 and [Module 20 answers](#sa-m20) covers Q951–Q1000. Each answer gives the root cause, the production architectural fix and the key trade-offs. Then comes a follow-up question from a strict senior interviewer (bar-raiser), with a quick answer.
 
 All companies, workloads and numbers are made up as examples. Product details are as of December 2026; check the current docs before you rely on one. Several questions depend on recent changes:
 
@@ -46,7 +48,9 @@ All companies, workloads and numbers are made up as examples. Product details ar
 
 ## Module 16 · Vector Databases & Hybrid Search Engines (Q751–Q800)
 
-This module tests whether you can run the search engine under a RAG or search product. That means choosing and tuning ANN (approximate nearest neighbour) indexes and compressing vectors without losing recall. It also means merging word and vector results, filtering and separating customers safely, and moving live data to a new embedding model. A bar-raiser listens for people who measure recall against honest correct answers instead of trusting supplier charts. They read memory pressure and sudden slowness as signs of index design. They treat every re-index, filter and shared index as a risk to correctness and security.
+This module tests whether you can run the search engine under a RAG or search product. That means choosing and tuning ANN (approximate nearest neighbour) indexes and compressing vectors without losing recall. It also means merging word and vector results, filtering and separating customers safely, and moving live data to a new embedding model.
+
+A bar-raiser listens for people who measure recall against honest correct answers instead of trusting supplier charts. They read memory pressure and sudden slowness as signs of index design. They treat every re-index, filter and shared index as a risk to correctness and security.
 
 
 > 🔗 **Study first:** [Embeddings and vector indexes](#rag-embeddings-indexes), [Hybrid search and reranking](#rag-hybrid-rerank), [Semantic search and vector stores](#azure-semantic-search), [Production vector data pipelines](#de-vector-pipelines).
@@ -121,7 +125,9 @@ This module tests whether you can run the search engine under a RAG or search pr
 
 ## Module 17 · Data Engineering, ETL & Lakehouse Pipelines (Q801–Q850)
 
-This module tests whether you can run data pipelines that stay correct at large size. It covers Data Factory runtimes and triggers, the move to Fabric Data Factory and its capacity model. It covers Delta Lake's transaction log and file layout, Spark on Databricks and Fabric, change data capture, streaming and the data controls on top. A bar-raiser listens for someone who checks that a green pipeline run is really correct. They can name who owns ordering, keeping time and identity at each step. They fix the data shape before buying a bigger cluster.
+This module tests whether you can run data pipelines that stay correct at large size. It covers Data Factory runtimes and triggers, the move to Fabric Data Factory and its capacity model. It covers Delta Lake's transaction log and file layout, Spark on Databricks and Fabric, change data capture, streaming and the data controls on top.
+
+A bar-raiser listens for someone who checks that a green pipeline run is really correct. They can name who owns ordering, keeping time and identity at each step. They fix the data shape before buying a bigger cluster.
 
 
 > 🔗 **Study first:** [ETL vs ELT and the medallion architecture](#de-elt-medallion), [Azure Data Factory and choosing an orchestrator](#de-adf-orchestration), [Spark internals on Azure Databricks](#de-spark-internals), [Delta Lake, Unity Catalog and streaming](#de-delta-streaming), [Ingesting from operational databases](#de-oltp-ingestion).
@@ -196,7 +202,11 @@ This module tests whether you can run data pipelines that stay correct at large 
 
 ## Module 18 · Authentication, Authorization & Identity Protocols (Q851–Q900)
 
-This module tests whether you can make sign-in and identity work at production size. That means the right OAuth 2.0 and OpenID Connect flow for each client, and tokens that are checked, cached, changed and cancelled correctly. It means access rules that survive growth, and running Microsoft Entra ID, Entra External ID and workload identities as key systems. A bar-raiser listens for someone who reads what is really inside the token and knows which side of a flow owns each failure. They can say how long a stolen or cancelled credential stays useful.
+This module tests whether you can make sign-in and identity work at production size. That means the right OAuth 2.0 and OpenID Connect flow for each client, and tokens that are checked, cached, changed and cancelled correctly.
+
+It means access rules that survive growth, and running Microsoft Entra ID, Entra External ID and workload identities as key systems. A bar-raiser listens for someone who reads what is really inside the token and knows which side of a flow owns each failure.
+
+They can say how long a stolen or cancelled credential stays useful.
 
 
 > 🔗 **Study first:** [Tokens under the hood](#sec-tokens), [OAuth 2.0 and OIDC flows](#sec-oauth-flows), [Entra ID, External ID and authorisation](#sec-entra-authz), [Managed identities and Key Vault](#sec-managed-identity).
@@ -271,7 +281,9 @@ This module tests whether you can make sign-in and identity work at production s
 
 ## Module 19 · Zero-Trust Security, Compliance & DevSecOps (Q901–Q950)
 
-This module tests whether you can make security controls and release systems reliable in production. It covers keys and secrets that change without outages, encryption whose damage limit you chose on purpose. It also covers edge protection that is tuned, not turned off. It covers infrastructure and rules that cannot silently drift, and releases and table changes that can always be rolled back. A bar-raiser listens for people who know every control can fail and can say what happens then. They can show an auditor proof, not good intentions.
+This module tests whether you can make security controls and release systems reliable in production. It covers keys and secrets that change without outages, encryption whose damage limit you chose on purpose. It also covers edge protection that is tuned, not turned off.
+
+It covers infrastructure and rules that cannot silently drift, and releases and table changes that can always be rolled back. A bar-raiser listens for people who know every control can fail and can say what happens then. They can show an auditor proof, not good intentions.
 
 
 > 🔗 **Study first:** [Zero Trust architecture](#sec-zero-trust), [Secure SDLC and incident response](#sec-devsecops), [Infrastructure as code](#az-iac), [GitOps on AKS](#k8s-gitops), [Zero-downtime deployments](#services-deployments), [Zero-downtime schema changes](#db-schema-migrations).
@@ -346,7 +358,9 @@ This module tests whether you can make security controls and release systems rel
 
 ## Module 20 · High Availability, Observability & Live Production Debugging (Q951–Q1000)
 
-This module tests whether you can keep production recoverable and understandable. It covers planning for losing a region and for partial (grey) failure, and collecting telemetry that survives the incident and the bill. It then covers debugging a live .NET 10 service with dumps, traces, packet captures and DMVs until the cause is proven, not guessed. A bar-raiser listens for steps based on evidence: what you capture, with which tool, what you expect and how you confirm it. They also want a blameless habit of fixing the system, not the person.
+This module tests whether you can keep production recoverable and understandable. It covers planning for losing a region and for partial (grey) failure, and collecting telemetry that survives the incident and the bill. It then covers debugging a live .NET 10 service with dumps, traces, packet captures and DMVs until the cause is proven, not guessed.
+
+A bar-raiser listens for steps based on evidence: what you capture, with which tool, what you expect and how you confirm it. They also want a blameless habit of fixing the system, not the person.
 
 
 > 🔗 **Study first:** [OpenTelemetry end to end](#sre-otel), [Multi-window burn-rate alerting](#sre-burn-rate), [KQL for production forensics](#sre-kql), [Postmortems and chaos engineering](#sre-postmortems-chaos), [Business continuity and DR](#az-bcdr).

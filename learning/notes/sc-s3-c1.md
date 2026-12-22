@@ -92,9 +92,13 @@ It's a rainy evening and a photo contest is open. Note how small Sangam still is
 
 **Saturday, late August, 18:00. Salt Lake Sector V, Kolkata.**
 
-It is raining outside Sangam's small office. A projector shows a Grafana board (live graphs) on the wall. Next to it, Ramesh has written **"DEBTS"** on a whiteboard, with four lines under it. These are known shortcuts to fix later. Keerthi has added a small fifth line: *"Days since last fan-out incident: 0"*. Nobody has asked her yet what a fan-out incident is.
+It is raining outside Sangam's small office. A projector shows a Grafana board (live graphs) on the wall. Next to it, Ramesh has written **"DEBTS"** on a whiteboard, with four lines under it.
 
-Tonight is **Aalo**, Sangam's first photo walk between colleges. Students from a dozen colleges have walked around North Kolkata with their phones all afternoon. From 18:00 they post photos with the tag #AaloWalk. Voting closes at 21:00, and the most liked photo wins. A college festival committee has promoted it all week. The prize is a mirrorless camera that Kalyani bought with her own money.
+These are known shortcuts to fix later. Keerthi has added a small fifth line: *"Days since last fan-out incident: 0"*. Nobody has asked her yet what a fan-out incident is.
+
+Tonight is **Aalo**, Sangam's first photo walk between colleges. Students from a dozen colleges have walked around North Kolkata with their phones all afternoon. From 18:00 they post photos with the tag #AaloWalk.
+
+Voting closes at 21:00, and the most liked photo wins. A college festival committee has promoted it all week. The prize is a mirrorless camera that Kalyani bought with her own money.
 
 Kalyani is standing. She always stands during a live launch. "What does the user see?"
 
@@ -338,7 +342,9 @@ GROUP BY 1, 2, 3 ORDER BY 4 DESC;
 (3 rows)
 ```
 
-36 of the 38 active backends (database worker processes) run the feed query. They have no wait event, so they are using CPU, not waiting. 36 queries share four cores, so each gets about a ninth of a core. A 310 ms query then takes nearly 3 s, even before any wait for a Puma thread.
+36 of the 38 active backends (database worker processes) run the feed query. They have no wait event, so they are using CPU, not waiting. 36 queries share four cores, so each gets about a ninth of a core.
+
+A 310 ms query then takes nearly 3 s, even before any wait for a Puma thread.
 
 ### Step 3 · The plan
 
@@ -737,7 +743,9 @@ The cost is running a Redis and a worker program, which is real work for four pe
 
 **Reasoning and trade-offs:** A social network is not quiet for long. Students stay up until 2 a.m. As users spread out, one person's night is another person's evening. Night also does not change how locks work.
 
-A DDL (database structure change) that waits for a lock joins the lock queue. Every later query on that table waits behind it. `lock_timeout = '3s'` makes the DDL give up, so it does not block everyone. The cost is that a deploy can fail and must try again. A planned maintenance time is the right choice when the business truly accepts downtime: internal tools, batch systems, or an announced Sunday time slot.
+A DDL (database structure change) that waits for a lock joins the lock queue. Every later query on that table waits behind it. `lock_timeout = '3s'` makes the DDL give up, so it does not block everyone.
+
+The cost is that a deploy can fail and must try again. A planned maintenance time is the right choice when the business truly accepts downtime: internal tools, batch systems, or an announced Sunday time slot.
 
 ### Q3. Why not cache the feed in Redis now, while we're adding Redis anyway?
 
@@ -759,7 +767,9 @@ Fix the query before you hide it. A cache is right when reads are too many for o
 
 **Reasoning and trade-offs:** The problem was a missing index, not a missing boundary between services. A separate feed service with the same query on the same database fails the same way, plus one more network step.
 
-Four engineers cannot run six services. Splitting turns calls inside one program into network calls that can partly fail. The single app needs discipline inside it: timeouts, background jobs for extra tasks, and query plan reviews. Separate services are right when teams block each other's releases. They are also right when one kind of work must grow or fail alone, so that it cannot take everything else down. Remember that last sentence. It is Chapter 3.
+Four engineers cannot run six services. Splitting turns calls inside one program into network calls that can partly fail. The single app needs discipline inside it: timeouts, background jobs for extra tasks, and query plan reviews.
+
+Separate services are right when teams block each other's releases. They are also right when one kind of work must grow or fail alone, so that it cannot take everything else down. Remember that last sentence. It is Chapter 3.
 
 ## 7 · The cliffhanger
 
@@ -902,7 +912,9 @@ This section shows how every number in this chapter is worked out. Money figures
 
 The same problem is told as a librarian without a card catalogue.
 
-A student asks the college librarian, "What is new from my 93 favourite authors?" The library has no card catalogue. So she walks along every shelf, checks the author of every book and sorts the matching ones by date. With 20,000 books that takes a minute. With 360,000 it takes all afternoon. When 26 students ask at once, the line goes out of the door.
+A student asks the college librarian, "What is new from my 93 favourite authors?" The library has no card catalogue. So she walks along every shelf, checks the author of every book and sorts the matching ones by date.
+
+With 20,000 books that takes a minute. With 360,000 it takes all afternoon. When 26 students ask at once, the line goes out of the door.
 
 The index is a card catalogue sorted by author, then date. She opens 93 drawers and takes the newest cards from the front of each. She is done in seconds. Keyset pagination is the student saying "cards older than this one, please", not "skip the first 780".
 
@@ -970,9 +982,13 @@ In practice, something else would fill up long before 1,540 RPS: likes updating 
 
 <details><summary>Answer</summary>
 
-Each blocked write holds a thread, so threads fill at 6 per second. 20 ÷ 6 = **3.3 seconds** to fill all 20. During the whole build, 6 × 44 = **264 write requests** arrive. Only 20 can hold threads. The rest wait in nginx's queue or time out. Every read behind them finds no thread either.
+Each blocked write holds a thread, so threads fill at 6 per second. 20 ÷ 6 = **3.3 seconds** to fill all 20. During the whole build, 6 × 44 = **264 write requests** arrive.
 
-`lock_timeout` would not have helped here. It limits how long the migration *waits to get* its lock, not how long it keeps it. The `ShareLock` was given at once. `CREATE INDEX CONCURRENTLY` would have helped, because it never blocks writes. `lock_timeout` protects against a different problem: a DDL stuck behind a long transaction, with everyone waiting behind it.
+Only 20 can hold threads. The rest wait in nginx's queue or time out. Every read behind them finds no thread either.
+
+`lock_timeout` would not have helped here. It limits how long the migration *waits to get* its lock, not how long it keeps it. The `ShareLock` was given at once.
+
+`CREATE INDEX CONCURRENTLY` would have helped, because it never blocks writes. `lock_timeout` protects against a different problem: a DDL stuck behind a long transaction, with everyone waiting behind it.
 
 </details>
 
@@ -980,7 +996,9 @@ Each blocked write holds a thread, so threads fill at 6 per second. 20 ÷ 6 = **
 
 <details><summary>Answer</summary>
 
-Page 40 is OFFSET (40 − 1) × 20 = 780, LIMIT 20. So the database builds **800 rows** and returns the last 20. Keyset goes straight to "older than the last post I saw" and reads **20** (at most 20 per followed account with LATERAL). That is 40 times less, and the gap grows with every page.
+Page 40 is OFFSET (40 − 1) × 20 = 780, LIMIT 20. So the database builds **800 rows** and returns the last 20. Keyset goes straight to "older than the last post I saw" and reads **20** (at most 20 per followed account with LATERAL).
+
+That is 40 times less, and the gap grows with every page.
 
 The repeat bug:
 
@@ -999,7 +1017,11 @@ A cursor that says "older than post X" does not move when new posts arrive. So i
 
 <details><summary>Answer</summary>
 
-It blocks writes to the table for the whole build. `INSERT`, `UPDATE` and `DELETE` wait until it ends. Reads continue. On Sangam, every like runs `UPDATE posts SET like_count = like_count + 1`, so likes are writes and they waited. Blocked writes held Puma threads. The 20 threads filled in about 3.3 s. The site returned 502 for 44 s, even though reads were allowed.
+It blocks writes to the table for the whole build. `INSERT`, `UPDATE` and `DELETE` wait until it ends. Reads continue.
+
+On Sangam, every like runs `UPDATE posts SET like_count = like_count + 1`, so likes are writes and they waited. Blocked writes held Puma threads. The 20 threads filled in about 3.3 s.
+
+The site returned 502 for 44 s, even though reads were allowed.
 
 </details>
 
@@ -1007,7 +1029,9 @@ It blocks writes to the table for the whole build. `INSERT`, `UPDATE` and `DELET
 
 <details><summary>Answer</summary>
 
-`Seq Scan on posts p (rows=360000)` with `Buffers: shared hit=39600`. Every row and every page of `posts` is read for every request. The Hash Join then keeps only 8,117 rows (2.3%) and the sort returns 20. Reading 360,000 rows to return 20 is a clear sign of a missing index. All "hit" and no "read" explains why the CPU was full but the disk was quiet.
+`Seq Scan on posts p (rows=360000)` with `Buffers: shared hit=39600`. Every row and every page of `posts` is read for every request. The Hash Join then keeps only 8,117 rows (2.3%) and the sort returns 20.
+
+Reading 360,000 rows to return 20 is a clear sign of a missing index. All "hit" and no "read" explains why the CPU was full but the disk was quiet.
 
 </details>
 
@@ -1031,7 +1055,11 @@ Page 200 is OFFSET 3,980, so the database builds 4,000 rows to return 20. One su
 
 <details><summary>Answer</summary>
 
-The index. Sixteen cores give about 79 RPS (16 ÷ 0.31 ÷ 0.65). That is about two times tonight's peak, for four times the database cost. The scan cost also keeps growing with the table. A resize usually means a failover during the event. The index makes the feed about 78 times cheaper for good. Choose a bigger server only when you cannot change the query, or need a fix in hours, not after a deploy.
+The index. Sixteen cores give about 79 RPS (16 ÷ 0.31 ÷ 0.65). That is about two times tonight's peak, for four times the database cost.
+
+The scan cost also keeps growing with the table. A resize usually means a failover during the event. The index makes the feed about 78 times cheaper for good.
+
+Choose a bigger server only when you cannot change the query, or need a fix in hours, not after a deploy.
 
 </details>
 
@@ -1039,7 +1067,11 @@ The index. Sixteen cores give about 79 RPS (16 ÷ 0.31 ÷ 0.65). That is about t
 
 <details><summary>Answer</summary>
 
-A queue. A background thread dies with Puma and silently loses pushes on every deploy or crash. A queue gives retries with longer waits. Jobs pile up in Redis, not in Puma threads. You can watch the queue length. The cost is one small Redis and a worker. Threads are fine only for tasks you can lose, such as analytics signals.
+A queue. A background thread dies with Puma and silently loses pushes on every deploy or crash. A queue gives retries with longer waits.
+
+Jobs pile up in Redis, not in Puma threads. You can watch the queue length. The cost is one small Redis and a worker.
+
+Threads are fine only for tasks you can lose, such as analytics signals.
 
 </details>
 
@@ -1055,7 +1087,9 @@ A queue. A background thread dies with Puma and silently loses pushes on every d
 
 <details><summary>Answer</summary>
 
-Bandwidth: 60 × 420 KB = 25.2 MB/s, × 8 = **about 202 Mbit/s** across both VMs. That is about 10% of each 1 Gbit/s network card. Threads by Little's law: 60 × 0.12 = **7.2 threads**, more than a third of the 20. The two-minute test showed this was not tonight's cause. But it is a big waste. Phase B removes it by sending signed URLs straight from object storage.
+Bandwidth: 60 × 420 KB = 25.2 MB/s, × 8 = **about 202 Mbit/s** across both VMs. That is about 10% of each 1 Gbit/s network card. Threads by Little's law: 60 × 0.12 = **7.2 threads**, more than a third of the 20.
+
+The two-minute test showed this was not tonight's cause. But it is a big waste. Phase B removes it by sending signed URLs straight from object storage.
 
 </details>
 

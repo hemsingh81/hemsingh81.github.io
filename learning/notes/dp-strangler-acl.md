@@ -84,7 +84,9 @@ It is worse than code. LedgerPro's model has become NexusCommerce's own language
 - **Formats.** Dates arrive as `DDMMYY`. Amounts arrive as ten-digit text with two **implied** decimal places (no decimal point is written), so `0001234500` means 12,345.00. Text arrives in the Windows-1252 character set, and nothing says so.
 - **Behaviour.** A credit note (a document that reduces a bill) can be raised only against a **posted** invoice. Invoice numbers start a new series at the end of the year.
 
-Then there is Ritesh's bug from last month. He built "release credit when the invoice is paid". The wiki said `7Z` meant "posted". He read "posted" as "paid", which was reasonable. So the handler released credit holds on invoices that were posted but **not paid**. For a short time, Trisha's chain had more than double its usual weekly credit. Lavanya Kamath found it in a weekly review.
+Then there is Ritesh's bug from last month. He built "release credit when the invoice is paid". The wiki said `7Z` meant "posted".
+
+He read "posted" as "paid", which was reasonable. So the handler released credit holds on invoices that were posted but **not paid**. For a short time, Trisha's chain had more than double its usual weekly credit. Lavanya Kamath found it in a weekly review.
 
 Ritesh said sorry in the review meeting. Vaibhav Kulshreshtha, the CTO, stopped him.
 
@@ -94,7 +96,9 @@ Ritesh said sorry in the review meeting. Vaibhav Kulshreshtha, the CTO, stopped 
 
 Everyone in the room remembers **Invoicing 2.0**.
 
-In year 1, a separate team spent **nine months** writing invoicing again from zero. The plan was to switch LedgerPro off all at once. By month nine, their list comparing old and new had **312 rows** of LedgerPro behaviours, and **96** were still red. These included credit notes on part-paid invoices, the year-end renumbering, three tax rules for EU suppliers, and a rounding rule nobody could explain. Meanwhile, LedgerPro kept changing under them. The project was stopped. The branch still exists, 4,000 commits behind `main`.
+In year 1, a separate team spent **nine months** writing invoicing again from zero. The plan was to switch LedgerPro off all at once. By month nine, their list comparing old and new had **312 rows** of LedgerPro behaviours, and **96** were still red.
+
+These included credit notes on part-paid invoices, the year-end renumbering, three tax rules for EU suppliers, and a rounding rule nobody could explain. Meanwhile, LedgerPro kept changing under them. The project was stopped. The branch still exists, 4,000 commits behind `main`.
 
 "Never again," says Vaibhav. "No all-at-once switch. Whatever we do must give value in weeks, not quarters."
 
@@ -207,7 +211,9 @@ flowchart TB
   CFG -.-> MONO
 ```
 
-Notice how the work is split. **Issuing** a new invoice never reaches the facade: the checkout saga (a chain of steps) starts it from inside the monolith. So the cohort decision for issuing is stored in **App Configuration** and applied **in code** by Branch by Abstraction (next pattern). The facade only needs **ownership** for existing invoices, and a **stable percentage** for the combined invoice list. The new service can build that list from both systems.
+Notice how the work is split. **Issuing** a new invoice never reaches the facade: the checkout saga (a chain of steps) starts it from inside the monolith. So the cohort decision for issuing is stored in **App Configuration** and applied **in code** by Branch by Abstraction (next pattern).
+
+The facade only needs **ownership** for existing invoices, and a **stable percentage** for the combined invoice list. The new service can build that list from both systems.
 
 #### Data synchronisation: who owns what, when
 
@@ -308,7 +314,9 @@ stateDiagram-v2
 
 **Knowing when to stop.** After a year, Kailash's dashboard shows invoicing is 94% strangled. What is left is LedgerPro's **fixed-asset register** (a list of long-term items the company owns). Two people in finance use it once a quarter.
 
-Moving it would take a quarter of engineering time. Keeping it costs a small ACL endpoint and part of the LedgerPro licence. The decision is not "finish what we started". It is a written cost comparison with a review date. But there is a catch: if that last 10% keeps **all** of LedgerPro's virtual machines, licences and on-call alive, the "small" rest is not small.
+Moving it would take a quarter of engineering time. Keeping it costs a small ACL endpoint and part of the LedgerPro licence. The decision is not "finish what we started".
+
+It is a written cost comparison with a review date. But there is a catch: if that last 10% keeps **all** of LedgerPro's virtual machines, licences and on-call alive, the "small" rest is not small.
 
 > **Boundary check:** The strangler works only where **requests can be redirected**. Where there is no request to redirect (a shared table, a trigger, a direct call deep in code), the pattern stops and you need a seam first.
 
@@ -316,7 +324,9 @@ Moving it would take a quarter of engineering time. Keeping it costs a small ACL
 
 <details><summary>Answer</summary>
 
-Measure **business work**, not code. A good number is the share of invoicing **operations** (issued, paid, disputed, credited) done fully without LedgerPro, weighted by volume. Add the number of **open** `LP-` invoices still draining. Counting endpoints looks better than it is (the easy ones move first), and you cannot count LedgerPro's code anyway. When open `LP-` invoices reach zero for every cohort, the capability is really gone.
+Measure **business work**, not code. A good number is the share of invoicing **operations** (issued, paid, disputed, credited) done fully without LedgerPro, weighted by volume. Add the number of **open** `LP-` invoices still draining.
+
+Counting endpoints looks better than it is (the easy ones move first), and you cannot count LedgerPro's code anyway. When open `LP-` invoices reach zero for every cohort, the capability is really gone.
 
 </details>
 
@@ -406,7 +416,11 @@ Some choices made on purpose:
 
 > 🔗 **Deep dive:** The role of API Management as a gateway is in [Services · Ch 7 — Azure API Management: the reception desk](#services-gateways/h-azure-api-management-the-reception-desk). Canary-style traffic splitting is in [Services · Ch 9 — Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting). Gateway routing as a pattern, with its limits, is in this track's [Chapter 7](#dp-gateway-bff).
 
-**Front Door stays simple.** It keeps one route for `/api/invoices/*` to API Management. If you strangle something with no API Management in front, Front Door can route **by path** to different origin groups, and origin weights can split traffic by percentage. But Front Door cannot read a token claim or an invoice number. Its weighted split also does not keep one customer on one side. Use it for rough moves by path. Use a gateway that understands identity for cohorts and ownership.
+**Front Door stays simple.** It keeps one route for `/api/invoices/*` to API Management. If you strangle something with no API Management in front, Front Door can route **by path** to different origin groups, and origin weights can split traffic by percentage.
+
+But Front Door cannot read a token claim or an invoice number. Its weighted split also does not keep one customer on one side. Use it for rough moves by path.
+
+Use a gateway that understands identity for cohorts and ownership.
 
 **The number maker with no gaps.** The `NX-` series must have no gaps. So you cannot use database sequences or identity columns, which skip numbers when a transaction is rolled back. The usual way is a counter row for each series, increased inside the **same transaction** that saves the invoice:
 
@@ -424,7 +438,9 @@ OUTPUT deleted.NextNumber                          -- the number this invoice ge
 WHERE SeriesCode = 'NX';
 ```
 
-If the transaction is rolled back, the increase is rolled back too, so there is no gap. The price is that invoices in one series are issued **one at a time** (they wait on that row). At NexusCommerce's volume (a few invoices a second at peak) that is fine. At much higher volume you would split the series (by region or legal company). Discuss that with the auditors first.
+If the transaction is rolled back, the increase is rolled back too, so there is no gap. The price is that invoices in one series are issued **one at a time** (they wait on that row).
+
+At NexusCommerce's volume (a few invoices a second at peak) that is fine. At much higher volume you would split the series (by region or legal company). Discuss that with the auditors first.
 
 **The migration plan.**
 
@@ -461,13 +477,21 @@ This pattern swaps one part inside your code. You add an interface, put the old 
 
 ### The core mechanics
 
-**Branch by Abstraction** replaces a part **inside a codebase**, without a version-control branch that lives for a long time. You put an **abstraction** (an interface) in front of the old part. You move every caller to the interface. You build the new implementation behind it in small steps that are merged often. A **toggle** decides which implementation runs. When the new one has taken over, you delete the old one, and often the toggle too.
+**Branch by Abstraction** replaces a part **inside a codebase**, without a version-control branch that lives for a long time. You put an **abstraction** (an interface) in front of the old part. You move every caller to the interface.
 
-Paul Hammant named the method, and Martin Fowler's short article describes it. The name says it: you get the separation of a "branch", but in the **structure of the code**, on `main`, deployed every day. You do not get a branch that moves away from reality for nine months. Such a branch is exactly what killed Invoicing 2.0.
+You build the new implementation behind it in small steps that are merged often. A **toggle** decides which implementation runs. When the new one has taken over, you delete the old one, and often the toggle too.
 
-**An everyday example.** Road works on a busy motorway. Engineers do not close the road for a year to rebuild it. They put out **cones** (the abstraction) that guide cars into the open lanes. They rebuild one lane while cars use the others, move the cones, and repeat. Drivers keep driving all the time. At the end, the cones are removed.
+Paul Hammant named the method, and Martin Fowler's short article describes it. The name says it: you get the separation of a "branch", but in the **structure of the code**, on `main`, deployed every day.
 
-**Why NexusCommerce needs it.** The strangler's facade can only route requests that it can **see**. Issuing an invoice is not a request from outside. It is a method call inside the monolith, from the "issue invoice" step of the checkout saga, straight to `LedgerProClient.CreateInvoice(...)`. There is no URL to redirect. Branch by Abstraction **creates the seam** that the strangler then uses.
+You do not get a branch that moves away from reality for nine months. Such a branch is exactly what killed Invoicing 2.0.
+
+**An everyday example.** Road works on a busy motorway. Engineers do not close the road for a year to rebuild it. They put out **cones** (the abstraction) that guide cars into the open lanes.
+
+They rebuild one lane while cars use the others, move the cones, and repeat. Drivers keep driving all the time. At the end, the cones are removed.
+
+**Why NexusCommerce needs it.** The strangler's facade can only route requests that it can **see**. Issuing an invoice is not a request from outside. It is a method call inside the monolith, from the "issue invoice" step of the checkout saga, straight to `LedgerProClient.CreateInvoice(...)`.
+
+There is no URL to redirect. Branch by Abstraction **creates the seam** that the strangler then uses.
 
 **The steps in plain English:**
 
@@ -606,7 +630,9 @@ What did the parallel run find? In the first week, **3.1%** of drafts were diffe
 
 <details><summary>Answer</summary>
 
-LedgerPro should issue it, because that engine made the draft the buyer was shown. The draft carries `EngineId = "ledgerpro"`. `IssueAsync` routes by the draft's engine, not by the flag's current value. **A toggle decision must stay the same for the whole piece of work.** If you read the flag again at every step, a change in the middle can give an invoice calculated by one engine and issued by the other.
+LedgerPro should issue it, because that engine made the draft the buyer was shown. The draft carries `EngineId = "ledgerpro"`. `IssueAsync` routes by the draft's engine, not by the flag's current value.
+
+**A toggle decision must stay the same for the whole piece of work.** If you read the flag again at every step, a change in the middle can give an invoice calculated by one engine and issued by the other.
 
 </details>
 
@@ -621,7 +647,9 @@ LedgerPro should issue it, because that engine made the draft the buyer was show
 | **Parallel run** | A wrapper around the interface | Copied requests at the gateway (reads only) |
 | **When it ends** | Delete the old class and the flag | Delete the route and the old deployment |
 
-Inside one process, Branch by Abstraction is enough on its own. Across processes, the "new" implementation is often a **client for a new service**. Then the pattern quietly becomes a strangler: the interface stays in the monolith, and the logic moves out behind it. This is NexusCommerce's path. `NativeInvoiceEngine` starts as code inside the monolith. Later it becomes a thin client for the Invoicing service on Container Apps, and no caller notices.
+Inside one process, Branch by Abstraction is enough on its own. Across processes, the "new" implementation is often a **client for a new service**. Then the pattern quietly becomes a strangler: the interface stays in the monolith, and the logic moves out behind it.
+
+This is NexusCommerce's path. `NativeInvoiceEngine` starts as code inside the monolith. Later it becomes a thin client for the Invoicing service on Container Apps, and no caller notices.
 
 ```mermaid
 flowchart LR
@@ -960,7 +988,9 @@ traces
 | order by diffs desc
 ```
 
-Use it with the `invoice_parallel_run.cases` counter to get a **difference rate** (cases with a difference, divided by all cases). NexusCommerce's rule to move a cohort from **Shadowed** to **Pilot**: a difference rate below 0.1% for two weeks. Also, every remaining group of differences is fixed, or signed off by Lavanya (for business rules) or Himani's team (for money).
+Use it with the `invoice_parallel_run.cases` counter to get a **difference rate** (cases with a difference, divided by all cases). NexusCommerce's rule to move a cohort from **Shadowed** to **Pilot**: a difference rate below 0.1% for two weeks.
+
+Also, every remaining group of differences is fixed, or signed off by Lavanya (for business rules) or Himani's team (for money).
 
 **The exact Azure parts:**
 
@@ -979,9 +1009,13 @@ An **anti-corruption layer (ACL)** is a translator between another system's mode
 
 ### The core mechanics
 
-An **Anti-Corruption Layer (ACL)** is a translation layer between your **bounded context** (the part of the system where your model and your words are used) and another system. That system's model is different, old or simply not yours. The ACL turns their ideas into yours on the way in, and yours into theirs on the way out. Eric Evans named it in *Domain-Driven Design*. Microsoft's cloud pattern list also has it as its own pattern.
+An **Anti-Corruption Layer (ACL)** is a translation layer between your **bounded context** (the part of the system where your model and your words are used) and another system. That system's model is different, old or simply not yours.
 
-**An everyday example.** A border post with an **interpreter** and a **customs officer**. The interpreter turns what the visitor says into the local language. The customs officer checks what they carry and stops anything not allowed in. Without the border post, every shop in town would need its own interpreter, and banned goods would appear in the main street.
+The ACL turns their ideas into yours on the way in, and yours into theirs on the way out. Eric Evans named it in *Domain-Driven Design*. Microsoft's cloud pattern list also has it as its own pattern.
+
+**An everyday example.** A border post with an **interpreter** and a **customs officer**. The interpreter turns what the visitor says into the local language. The customs officer checks what they carry and stops anything not allowed in.
+
+Without the border post, every shop in town would need its own interpreter, and banned goods would appear in the main street.
 
 That is exactly what happened at NexusCommerce. Twenty-three files each translated `7Z` in their own way. An unknown `7Y` walked straight in and crashed four of them.
 
@@ -1111,7 +1145,9 @@ The cure is a short set of rules, agreed at the start: **the ACL translates and 
 
 <details><summary>Answer</summary>
 
-Credit should not call the ACL at all. The ACL belongs to the Invoicing context and speaks LedgerPro's language. If Credit calls it, Credit depends on the old system and on the inside of Invoicing. Instead, Invoicing publishes a domain event, `InvoicePaid`, in its own language, for **both** `LP-` and `NX-` invoices. Credit releases holds when it gets that event. So Credit never learns that LedgerPro exists, and does not notice when LedgerPro is switched off.
+Credit should not call the ACL at all. The ACL belongs to the Invoicing context and speaks LedgerPro's language. If Credit calls it, Credit depends on the old system and on the inside of Invoicing.
+
+Instead, Invoicing publishes a domain event, `InvoicePaid`, in its own language, for **both** `LP-` and `NX-` invoices. Credit releases holds when it gets that event. So Credit never learns that LedgerPro exists, and does not notice when LedgerPro is switched off.
 
 </details>
 
@@ -1126,7 +1162,9 @@ Credit should not call the ACL at all. The ACL belongs to the Invoicing context 
 | **Vendor update days** | Redeploy the monolith to change an adapter | Redeploy only the ACL (and mapping changes need no deploy at all) |
 | **Cost** | Nothing extra to run | One more service to deploy, monitor and secure |
 
-NexusCommerce started with the ACL **inside the monolith** (a week of work: move every `7Z` behind a translator). It moved the ACL into its **own service** when both the monolith and the new Invoicing service needed it. The order matters. First stop the damage with a module. Then pay for a service when there is a second user.
+NexusCommerce started with the ACL **inside the monolith** (a week of work: move every `7Z` behind a translator). It moved the ACL into its **own service** when both the monolith and the new Invoicing service needed it.
+
+The order matters. First stop the damage with a module. Then pay for a service when there is a second user.
 
 ```mermaid
 flowchart TB
@@ -1468,7 +1506,9 @@ app.MapHealthChecks("/health/ready");
 app.Run();
 ```
 
-The write endpoints (create invoice, post journal, apply payment) follow one rule: **check before you act**. Each command carries an external reference (`NX-000418`, or the saga's request ID). The ACL records the attempt in its own `acl.SentCommands` table. It first calls LedgerPro's "find by external reference", and sends the write only if LedgerPro does not have it. LedgerPro never learned to handle repeats safely. The ACL does it for LedgerPro.
+The write endpoints (create invoice, post journal, apply payment) follow one rule: **check before you act**. Each command carries an external reference (`NX-000418`, or the saga's request ID). The ACL records the attempt in its own `acl.SentCommands` table.
+
+It first calls LedgerPro's "find by external reference", and sends the write only if LedgerPro does not have it. LedgerPro never learned to handle repeats safely. The ACL does it for LedgerPro.
 
 > 🔗 **Deep dive:** The standard resilience handler and Polly v8 (.NET tools for retries and time limits) are in [Services · Ch 5 — Step 5: Polly v8 resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience). When LedgerPro slows to 30 seconds near month end, the circuit breaker and bulkhead around the ACL keep checkout alive: see this track's [Chapter 9](#dp-resilience).
 

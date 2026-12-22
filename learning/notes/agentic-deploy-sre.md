@@ -18,7 +18,11 @@ After reading this page, you'll be able to:
 
 ## In short
 
-Operations (running live systems) is where an agent's mistakes cost the most. It is also where its strengths help the most. An agent can read a what-if diff (preview of changes) of 400 lines. It can compare the error rates of two versions. It can search 340 alerts to find the one that started the problem. It does all this faster than a tired person at 3 a.m. It should never hold the keys to production (the live system).
+Operations (running live systems) is where an agent's mistakes cost the most. It is also where its strengths help the most. An agent can read a what-if diff (preview of changes) of 400 lines.
+
+It can compare the error rates of two versions. It can search 340 alerts to find the one that started the problem. It does all this faster than a tired person at 3 a.m.
+
+It should never hold the keys to production (the live system).
 
 > **Related tracks:** [Observability and SRE: The PulsePay story and cross-link map](#sre-story); [Observability and SRE: Ch 8 · Calm incident command and on-call](#sre-incident-command).
 
@@ -87,7 +91,11 @@ You answer the second question first: "No agent should be able to block a deploy
 
 It is month 5 of your time at ApexBank, a Thursday. Deepa is asleep, with her phone face down. The change calendar would answer tonight's question at once. It is open in a browser tab that nobody is looking at.
 
-**02:38.** Inside the approved change window (allowed time for changes), Azure Pipelines deploys revision 57 of `fx-rates`. This .NET 8 service gives currency exchange rates to payments, cards and mobile banking. The change record says "Low risk: cache configuration tidy-up". The tidy-up renamed the cache TTL setting (how long saved data stays) from minutes to seconds. But nobody changed the number. It is still `5`. So the rate cache now expires every 5 seconds instead of every 5 minutes.
+**02:38.** Inside the approved change window (allowed time for changes), Azure Pipelines deploys revision 57 of `fx-rates`. This .NET 8 service gives currency exchange rates to payments, cards and mobile banking. The change record says "Low risk: cache configuration tidy-up".
+
+The tidy-up renamed the cache TTL setting (how long saved data stays) from minutes to seconds. But nobody changed the number. It is still `5`.
+
+So the rate cache now expires every 5 seconds instead of every 5 minutes.
 
 **02:41.** The CPU of the `fx-rates` Azure SQL Database reaches 100%.
 
@@ -126,7 +134,9 @@ timeline
     04.31 : Recovered after 1 hour 50 minutes
 ```
 
-There is a second, slower problem. Madhav's platform team has **140 infrastructure tickets** waiting. A Bicep or Terraform change takes a median of **11 days** to be applied. Teams go around the queue. An internal check found **23 production resources** changed by hand in the Azure portal (website) "just this once", with no record in code.
+There is a second, slower problem. Madhav's platform team has **140 infrastructure tickets** waiting. A Bicep or Terraform change takes a median of **11 days** to be applied.
+
+Teams go around the queue. An internal check found **23 production resources** changed by hand in the Azure portal (website) "just this once", with no record in code.
 
 At the leadership meeting, each leader sets a condition:
 - **Girish (CIO):** "If an agent can find that root cause in five minutes, I want it. If an agent can change production at 3 a.m., I want it switched off."
@@ -230,7 +240,9 @@ Offer Chirag the two honest choices:
 
 **The everyday analogy:** plans for making a house bigger. The architect (the agent) can draw anything quickly. The building inspector (lint, policy and what-if) checks the plan against the rules and against the house as it really is. The homeowner (the reviewer) signs. Only the licensed builder (the pipeline) picks up a hammer. The analogy is not perfect: a building inspector checks once, but Azure Policy checks every deployment for ever. That is why it is the last protection and not the first.
 
-**Why agents are good at it.** Bicep and Terraform are long, repeat the same patterns and are well documented. Most changes are small versions of something already in the repo. Microsoft's **Azure Verified Modules** (AVM) give you checked building blocks for both languages. An agent that reads your modules and the documents can draft a correct database module on a private network in minutes. A platform engineer finds this job boring.
+**Why agents are good at it.** Bicep and Terraform are long, repeat the same patterns and are well documented. Most changes are small versions of something already in the repo. Microsoft's **Azure Verified Modules** (AVM) give you checked building blocks for both languages.
+
+An agent that reads your modules and the documents can draft a correct database module on a private network in minutes. A platform engineer finds this job boring.
 
 **Why it is dangerous.** Infrastructure code that *looks right but is wrong* is the worst kind:
 - `publicNetworkAccess: 'Enabled'` copied from a quick start example.
@@ -271,7 +283,9 @@ flowchart LR
 - **Deployment stacks** can block changes to the resources they manage, so even an Owner cannot change them outside the stack. This needs careful design; check the current docs.
 - **Drift detection.** A nightly pipeline runs what-if (or `terraform plan`) against production. If anything differs from code, the agent opens an issue: "3 properties drifted on `psql-swiftlaunch-prod`; here is what changed and the PR that would make the code match."
 
-**Terraform works the same way.** Run `terraform plan -out=tfplan`, then `terraform show -json tfplan`. This gives a list of `resource_changes` with their `actions` that a program can read. A replace shows as `["delete","create"]`, so count those with code. One more rule: **the agent never reads state files** (Terraform's record of what exists). Terraform state can hold secrets in plain text. Only the pipeline identity touches remote state.
+**Terraform works the same way.** Run `terraform plan -out=tfplan`, then `terraform show -json tfplan`. This gives a list of `resource_changes` with their `actions` that a program can read. A replace shows as `["delete","create"]`, so count those with code.
+
+One more rule: **the agent never reads state files** (Terraform's record of what exists). Terraform state can hold secrets in plain text. Only the pipeline identity touches remote state.
 
 **At ApexBank, the agent also drafts the change record.** The change-advisory board (CAB, the team that approves changes) wants a description, a risk level, a test plan and a rollback plan.
 
@@ -337,7 +351,11 @@ A canary sends a small share of real traffic to a new version and watches it bef
 
 > **Watch out!** On Container Apps, a traffic rule with `latestRevision: true` sends **100% of traffic** to a new revision as soon as it is healthy, even in multiple-revision mode. For canaries, send traffic to **named** revisions. The new revision then starts at 0%, and only your pipeline gives it traffic.
 
-**The canary is only as good as the data for each revision.** If your dashboards mix old and new revisions, a canary that fails all of its 10% looks like a small 10% problem. Mark every request with the revision. Container Apps gives the container the revision name in the `CONTAINER_APP_REVISION` environment variable. SwiftLaunch sets it as the OpenTelemetry (standard for app data) `service.version`. It appears as `AppVersion` in the `AppRequests` table. Check this mapping for your exporter version. See [Observability](#services-observability) for the wider setup.
+**The canary is only as good as the data for each revision.** If your dashboards mix old and new revisions, a canary that fails all of its 10% looks like a small 10% problem. Mark every request with the revision.
+
+Container Apps gives the container the revision name in the `CONTAINER_APP_REVISION` environment variable. SwiftLaunch sets it as the OpenTelemetry (standard for app data) `service.version`. It appears as `AppVersion` in the `AppRequests` table.
+
+Check this mapping for your exporter version. See [Observability](#services-observability) for the wider setup.
 
 **The gate is code, not a prompt.** SwiftLaunch's gate compares the canary revision with the stable revision in **the same 15-minute window**. Comparing with yesterday would mix in differences caused by the time of day.
 
@@ -408,7 +426,9 @@ By its own rules, no. Every number passed in its 15-minute window, and a slow le
 
 <details><summary>Answer</summary>
 
-**HOLD.** 41 requests is far below the minimum of 300. So "0% errors" tells us very little. With a 5% failure rate, you would still see zero errors in 41 requests about one time in eight. It is also outside promotion hours. The canary stays at 10% until it has enough traffic and someone is awake. Holding is cheap. Promoting on weak data is how Monday mornings break.
+**HOLD.** 41 requests is far below the minimum of 300. So "0% errors" tells us very little. With a 5% failure rate, you would still see zero errors in 41 requests about one time in eight.
+
+It is also outside promotion hours. The canary stays at 10% until it has enough traffic and someone is awake. Holding is cheap. Promoting on weak data is how Monday mornings break.
 
 </details>
 
@@ -471,7 +491,9 @@ The intake Function groups by two things: the subscription and a 15-minute slot 
 | 02:45:05 | 02:45 | First in a **new** bucket: creates a second incident, queues a run for 02:48 |
 | 02:45 to 02:58, 338 more | 02:45 | Saved; each one joins the second incident |
 
-The slot edge at 02:45 split one storm into two runs. This is the "crude, but cheap" in the code comment, and why the war story below ends with 2 runs, not 1. The second run starts at 02:48 and only sees the alerts saved by then. That is fine: its job is to find the **first** unusual event, and later alerts mostly repeat it. A sliding window would remove the split ("join any open incident for this subscription from the last 15 minutes"). The cost is one read before every write.
+The slot edge at 02:45 split one storm into two runs. This is the "crude, but cheap" in the code comment, and why the war story below ends with 2 runs, not 1. The second run starts at 02:48 and only sees the alerts saved by then.
+
+That is fine: its job is to find the **first** unusual event, and later alerts mostly repeat it. A sliding window would remove the split ("join any open incident for this subscription from the last 15 minutes"). The cost is one read before every write.
 
 > **Boundary check:** the agent that sorts alerts makes the search shorter. It does not make noticing or responding faster. SwiftLaunch's alert at 01:07 went to an inbox that nobody read. A perfect report would wait there until 06:52 with Leela's messages. The first fix is to page a person. Also, the agent can only find causes that leave a sign in tables it may query.
 
@@ -497,7 +519,9 @@ Simon Willison's **lethal trifecta** (three dangerous things together) is privat
 
 ### Part 4 · From triage to a draft hotfix PR
 
-At 3 a.m. the right fix is almost always to **roll back**, not to **fix forward** (ship a new fix). The agent's suggestion, based on the runbook, should say so. But sometimes you cannot roll back: a database migration has run, a partner's API changed, or the bad setting is outside the deploy. Then a small hotfix is the fastest way, and an agent can draft it.
+At 3 a.m. the right fix is almost always to **roll back**, not to **fix forward** (ship a new fix). The agent's suggestion, based on the runbook, should say so. But sometimes you cannot roll back: a database migration has run, a partner's API changed, or the bad setting is outside the deploy.
+
+Then a small hotfix is the fastest way, and an agent can draft it.
 
 **In plain English:** when rolling back is not enough, a second agent writes a small fix as a draft pull request. It is a different agent from the one that read production. It has no access to production. Its fix goes through the same review and canary as any other change.
 
@@ -697,7 +721,9 @@ Each agent then ran on replays of its own share. It was scored on one question: 
 
 ### Part 7 · Post-incident reviews the agent drafts and humans own
 
-A **post-incident review** (PIR) is the written report after an incident, without blame. It covers what happened, the harm, the timeline, the things that helped cause it, and the actions to stop it happening again. Writing a good one takes an engineer half a day. So PIRs get skipped or rushed, and the same incident happens again.
+A **post-incident review** (PIR) is the written report after an incident, without blame. It covers what happened, the harm, the timeline, the things that helped cause it, and the actions to stop it happening again.
+
+Writing a good one takes an engineer half a day. So PIRs get skipped or rushed, and the same incident happens again.
 
 **The everyday analogy:** investigating an air accident. The flight recorders give the timeline with nobody's opinion in it. The investigators decide what it means. The report fixes the system and does not blame the pilot. The analogy is not perfect: a flight recorder never explains anything. An agent does, and it can quickly turn a messy night into a neat story.
 
@@ -717,7 +743,9 @@ It drafts the summary, the harm, a minute-by-minute **UTC timeline**, the sectio
 
 The agent can mark wording that blames a person ("Chirag merged…" becomes "the change was merged…"), but a person gives the final approval.
 
-Then the circle is complete. Every PIR adds or updates a runbook. The runbook MCP server provides it, and next time the agent quotes it. Rekha's team also adds each real incident to the agent's **evaluation set** (test cases). They replay the telemetry and check if the agent finds the same first unusual event. This is how ApexBank answers "how often is it wrong?" (see [Evaluating agents](#agentic-evals)).
+Then the circle is complete. Every PIR adds or updates a runbook. The runbook MCP server provides it, and next time the agent quotes it.
+
+Rekha's team also adds each real incident to the agent's **evaluation set** (test cases). They replay the telemetry and check if the agent finds the same first unusual event. This is how ApexBank answers "how often is it wrong?" (see [Evaluating agents](#agentic-evals)).
 
 #### Worked example: the first draft of PR 958's review
 

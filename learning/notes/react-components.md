@@ -52,7 +52,9 @@ This section shows how a small app ended up with many cards that look almost the
 
 **Month 2. Monday, 10:00.**
 
-Avni Chaturvedi joined two weeks ago as product designer. She will later lead the design system. In her first two weeks, she listed all the UI. Now she pins the list to the wall: **14 card components** (`Card`, `CardV2`, `ProductTile`, `DropCard`, `MiniCard`, `CreatorCard` and eight more). They use **9 border radii (corner sizes), 6 shadows and 4 slightly different purples**.
+Avni Chaturvedi joined two weeks ago as product designer. She will later lead the design system. In her first two weeks, she listed all the UI.
+
+Now she pins the list to the wall: **14 card components** (`Card`, `CardV2`, `ProductTile`, `DropCard`, `MiniCard`, `CreatorCard` and eight more). They use **9 border radii (corner sizes), 6 shadows and 4 slightly different purples**.
 
 She has printed every card at real size and taped them along the meeting room wall. From the door, they look like one design. From a metre away, you see fourteen similar but different cards.
 
@@ -168,7 +170,11 @@ Data went down, one call went up, and nobody changed their own props.
 
 **In plain English:** TypeScript turns your props into a **contract** (agreed rules). The editor checks it on every use. So you catch a wrong or missing input while you type, not a viewer at 21:00.
 
-**An everyday example:** a railway booking form. Fields with a star are required. Some boxes accept only certain values ("lower, middle, upper berth"). The clerk refuses a wrong mix before printing a ticket. The example is not perfect. TypeScript checks only code that it can see at build time. It never checks data that comes from an API while the app runs.
+**An everyday example:** a railway booking form. Fields with a star are required. Some boxes accept only certain values ("lower, middle, upper berth").
+
+The clerk refuses a wrong mix before printing a ticket. The example is not perfect. TypeScript checks only code that it can see at build time.
+
+It never checks data that comes from an API while the app runs.
 
 #### `type` or `interface`?
 
@@ -298,7 +304,9 @@ It is not *wrong*, only extra. Write `export function Card(props: CardProps)`.
 
 **In plain English:** every yes/no prop doubles the number of versions that a component can draw. Most of those versions were never designed or tested.
 
-**An everyday example:** a hotel room with 23 unnamed light switches. Nobody knows what all 23 do together. Avni's six designs are like six named settings on one panel, such as "Reading", "Night" and "Wake up". The example is not perfect. A wrong light does no harm. A wrong card can sell a jacket that does not exist.
+**An everyday example:** a hotel room with 23 unnamed light switches. Nobody knows what all 23 do together. Avni's six designs are like six named settings on one panel, such as "Reading", "Night" and "Wake up".
+
+The example is not perfect. A wrong light does no harm. A wrong card can sell a jacket that does not exist.
 
 The **boolean trap** (too many true/false props) has three costs.
 
@@ -356,7 +364,11 @@ flowchart TB
 
 **In plain English:** **composition** means building a component by putting other components into it, not by setting flags. You have used it in HTML for years. A `select` contains `option` elements. It does not take a `showOption3` attribute.
 
-**An everyday example:** a tiffin (lunch box) carried by a Mumbai dabbawala (lunch delivery worker). It has fixed levels. The carrier delivers it on time without knowing if it holds dal or rotis. The family fills each level. The example is not perfect. A level has a fixed size, but a slot accepts anything React can show. So a caller can put a video in the `eyebrow` slot (the small area above the title). Slots give up control to gain freedom.
+**An everyday example:** a tiffin (lunch box) carried by a Mumbai dabbawala (lunch delivery worker). It has fixed levels. The carrier delivers it on time without knowing if it holds dal or rotis.
+
+The family fills each level. The example is not perfect. A level has a fixed size, but a slot accepts anything React can show.
+
+So a caller can put a video in the `eyebrow` slot (the small area above the title). Slots give up control to gain freedom.
 
 **`children`** is the default slot:
 
@@ -418,7 +430,11 @@ No badge? Do not pass `eyebrow`. There is no more `showBadge`. The card's API sa
 
 `Drop.Root` calculates the shared state once and puts it in a **Context**. Each part reads what it needs. The caller decides which parts appear, in what order and layout.
 
-**An everyday example:** a wedding. The planner (the Root) holds the one schedule. The cook, the DJ and the photographer (the parts) all read it. The family decides which workers to hire and where they stand. The example is not perfect. A worker in the wrong hall can still work something out. A part outside its Root has no schedule at all, so `useDrop()` throws an error.
+**An everyday example:** a wedding. The planner (the Root) holds the one schedule. The cook, the DJ and the photographer (the parts) all read it.
+
+The family decides which workers to hire and where they stand. The example is not perfect. A worker in the wrong hall can still work something out.
+
+A part outside its Root has no schedule at all, so `useDrop()` throws an error.
 
 1. `createContext` creates a channel. Its default value, `null`, means "not inside a Root".
 2. `Drop.Root` puts `<DropContext value={...}>` around its children. Since React 19, the context itself is the provider (`DropContext.Provider` still works).
@@ -474,7 +490,9 @@ const { label, urgent } = useCountdown(drop.endsAt);
 return <span className={urgent ? 'text-danger-500' : ''}>{label}</span>;
 ```
 
-**An everyday example:** a hook is a recipe card that you take home and cook yourself. A render prop is a restaurant kitchen that cooks the meal but sends the waiter to ask, "How would you like your eggs?" The example is not perfect. The kitchen may ask 30 times in one meal, once per row, so your answer must be quick.
+**An everyday example:** a hook is a recipe card that you take home and cook yourself. A render prop is a restaurant kitchen that cooks the meal but sends the waiter to ask, "How would you like your eggs?" The example is not perfect.
+
+The kitchen may ask 30 times in one meal, once per row, so your answer must be quick.
 
 Hooks are now the usual way to share logic. They add no extra layers, you can combine several, and they are easy to test ([Chapter 6](#react-custom-hooks)). Render props are still useful when the component must **own something in the tree** and only hands over part of the drawing:
 
@@ -484,7 +502,9 @@ Hooks are now the usual way to share logic. They add no extra layers, you can co
 
 > **Legacy vs modern:** Before hooks, teams shared logic with render props and **higher-order components** (HOCs: a function that wraps a component), like `withCountdown(DropCard)`. HOCs hid where props came from, had clashing prop names and made very deep trees in DevTools. Today: hooks for logic, render props only when the component must own the loop or the element, and HOCs almost never.
 
-**A worked example: 5,000 chat messages.** During a Mega Drop, the chat holds 5,000 messages, but only about 30 fit on Kunal's screen (illustrative). A virtualised list calls your `renderItem` about 30 times for each scroll position, not 5,000 times. A hook could calculate which rows are visible. But only the list can own the scroll box and the empty spacers that it measures.
+**A worked example: 5,000 chat messages.** During a Mega Drop, the chat holds 5,000 messages, but only about 30 fit on Kunal's screen (illustrative). A virtualised list calls your `renderItem` about 30 times for each scroll position, not 5,000 times.
+
+A hook could calculate which rows are visible. But only the list can own the scroll box and the empty spacers that it measures.
 
 > **Limits:** a render prop is a new inline function on every render of the parent. So a list wrapped in `memo` cannot skip work unless you keep the function the same (or the React Compiler does). Three render props also nest three levels deep. Hooks were created to remove that shape.
 
@@ -504,7 +524,9 @@ Hooks are now the usual way to share logic. They add no extra layers, you can co
 
 The typing method: make the component **generic** over the element type `E`, and take the props of whatever `E` is:
 
-**An everyday example:** an actor wears one costume and plays a doctor in Act 1 and a postman in Act 2. The costume (the classes) stays. The lines (the allowed props) change with the role. The example is not perfect. An audience forgives a postman who talks like a doctor. Keyboards and screen readers do not forgive an `a` that behaves like a `button`.
+**An everyday example:** an actor wears one costume and plays a doctor in Act 1 and a postman in Act 2. The costume (the classes) stays. The lines (the allowed props) change with the role.
+
+The example is not perfect. An audience forgives a postman who talks like a doctor. Keyboards and screen readers do not forgive an `a` that behaves like a `button`.
 
 ```tsx
 import type { ComponentProps, ElementType } from 'react';
@@ -541,7 +563,11 @@ Another way is the **`asChild` pattern** from Radix UI. `<Button asChild><Link t
 
 **In plain English:** there are two choices. In **controlled**, the parent owns the value and the component only shows it. In **uncontrolled**, the component keeps its own value, and the parent only sets the starting value.
 
-**An everyday example:** a hotel thermostat (temperature dial). In a cheap hotel, you turn the dial and the room keeps your setting (uncontrolled). In a smart building, the dial shows what the building says. Turning it sends a request that the system may refuse (controlled). The example is not perfect. A smart building tells you that it refused. A controlled component whose parent ignores `onValueChange` only looks frozen.
+**An everyday example:** a hotel thermostat (temperature dial). In a cheap hotel, you turn the dial and the room keeps your setting (uncontrolled). In a smart building, the dial shows what the building says.
+
+Turning it sends a request that the system may refuse (controlled). The example is not perfect. A smart building tells you that it refused.
+
+A controlled component whose parent ignores `onValueChange` only looks frozen.
 
 You know this from normal HTML inputs:
 
@@ -618,7 +644,11 @@ The useful core remains:
 
 **In plain English:** the whole page can see a normal CSS class. When two rules are equally strong, the one loaded last wins. In a single-page app, the load order depends on where each user has been.
 
-**An everyday example:** a notice board in a student hostel. If two notices have the same title, the newer one on top wins. The Drop team pinned "TIMER: grey". Weeks later, checkout pinned "TIMER: red" for its own timer. The example is not perfect. On a real board you can see both notices. In the browser, you cannot see the losing rule unless you open DevTools.
+**An everyday example:** a notice board in a student hostel. If two notices have the same title, the newer one on top wins. The Drop team pinned "TIMER: grey".
+
+Weeks later, checkout pinned "TIMER: red" for its own timer. The example is not perfect. On a real board you can see both notices.
+
+In the browser, you cannot see the losing rule unless you open DevTools.
 
 CSS was made for documents, not components. Two of its default behaviours cause trouble:
 
@@ -710,7 +740,9 @@ Helpers that make it easier in big projects:
 
 <details><summary>Answer</summary>
 
-Only this one case. The next common name (`.badge`, `.price`, `.title`) in any page loaded later will leak the same way. It affects only users who visited that page first, so QA rarely sees it. Require local styles by design: CSS Modules or Tailwind utilities for component styles, and global CSS only for resets and tokens. Also add a lint or review rule that rejects new global class selectors.
+Only this one case. The next common name (`.badge`, `.price`, `.title`) in any page loaded later will leak the same way. It affects only users who visited that page first, so QA rarely sees it.
+
+Require local styles by design: CSS Modules or Tailwind utilities for component styles, and global CSS only for resets and tokens. Also add a lint or review rule that rejects new global class selectors.
 
 </details>
 
@@ -1206,7 +1238,9 @@ A sold-out Drop can no longer show a working Buy button. The button reads `statu
 
 <details><summary>Answer</summary>
 
-No. `DropStock` reads `DropContext`, and `DropRoot` builds a new value every second (`msLeft` changes). So every reader renders again, with or without `memo`. Splitting the context would stop it: one that rarely changes for `drop` and `status`, and one that ticks, which only `DropTimer` reads. For a small bar it is not worth it. For a heavy chart it is ([Chapter 7](#react-context-state)).
+No. `DropStock` reads `DropContext`, and `DropRoot` builds a new value every second (`msLeft` changes). So every reader renders again, with or without `memo`.
+
+Splitting the context would stop it: one that rarely changes for `drop` and `status`, and one that ticks, which only `DropTimer` reads. For a small bar it is not worth it. For a heavy chart it is ([Chapter 7](#react-context-state)).
 
 </details>
 

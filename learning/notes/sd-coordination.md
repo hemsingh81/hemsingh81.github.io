@@ -140,7 +140,11 @@ Every post, comment, order, message and payout needs an ID. A good ID must be mo
 
 **In plain English:** an ID is a name that must never be given to two things. The hard part at large scale is giving out names on hundreds of machines at once, without the machines asking each other first.
 
-**The everyday comparison:** car number plates. Each region makes its own plates, with a region code in them. So two offices never make the same plate, and they do not need to phone each other. The worker bits in a Snowflake ID are like that region code. One difference: plates do not show when they were made. Snowflake IDs do. That is very useful, and also leaks a little private information.
+**The everyday comparison:** car number plates. Each region makes its own plates, with a region code in them. So two offices never make the same plate, and they do not need to phone each other.
+
+The worker bits in a Snowflake ID are like that region code. One difference: plates do not show when they were made. Snowflake IDs do.
+
+That is very useful, and also leaks a little private information.
 
 
 | Property | Why it matters at PulseStream |
@@ -183,7 +187,9 @@ Your problems are different:
 
 #### Option 3: UUID version 7 (time-ordered)
 
-UUIDv7 (made a standard in RFC 9562 in 2024) is also 128 bits. But it puts a **48-bit Unix timestamp in milliseconds at the front**, and random bits after it. So a UUIDv7 made later sorts later. You still do not need to ask anyone, and you get time order back, so new rows sit close together in the index. In .NET 9 and later, `Guid.CreateVersion7()` makes one.
+UUIDv7 (made a standard in RFC 9562 in 2024) is also 128 bits. But it puts a **48-bit Unix timestamp in milliseconds at the front**, and random bits after it. So a UUIDv7 made later sorts later.
+
+You still do not need to ask anyone, and you get time order back, so new rows sit close together in the index. In .NET 9 and later, `Guid.CreateVersion7()` makes one.
 
 > **Watch out!** Sorting depends on how your database compares GUIDs (another name for UUIDs). SQL Server's `uniqueidentifier` compares the **last six bytes first**. So a UUIDv7 stored there is *not* stored in time order. If you need time order in the index on Azure SQL, store it as `binary(16)`, or use a `bigint` method like Snowflake. Check your own database's sorting rules. Do not guess.
 
@@ -414,7 +420,9 @@ Some jobs need exactly one **leader**: a scheduler, a partition owner, a main (p
 
 **In plain English:** choose exactly one boss. Make sure everyone can tell an old boss's orders from the current boss's orders.
 
-**The everyday comparison:** a ship has one captain, and every change of captain is written in the log book with a number. An order signed "captain number 35" is ignored once captain 36 is in charge, however loudly number 35 shouts. The epoch (term number) is that number. One difference: a crew can see who is in charge. Servers only see the last message they received. So the number must go with every order.
+**The everyday comparison:** a ship has one captain, and every change of captain is written in the log book with a number. An order signed "captain number 35" is ignored once captain 36 is in charge, however loudly number 35 shouts.
+
+The epoch (term number) is that number. One difference: a crew can see who is in charge. Servers only see the last message they received. So the number must go with every order.
 
 **Election with a lease, step by step:**
 1. Every candidate tries to get the same lease (a Blob lease, a database row, or a key).
@@ -461,7 +469,11 @@ Now the opposite case: **A** is cut off.
 
 <details><summary>Answer</summary>
 
-The paused leader. Leader A has a 40-second GC pause. Its lease ends. B takes over and pays creators. Then A wakes and finishes its batch. The lease promised one leader **at a time**. It did not promise that an old leader stops writing. Only the epoch check and the unique key catch A's late writes.
+The paused leader. Leader A has a 40-second GC pause. Its lease ends.
+
+B takes over and pays creators. Then A wakes and finishes its batch. The lease promised one leader **at a time**.
+
+It did not promise that an old leader stops writing. Only the epoch check and the unique key catch A's late writes.
 
 </details>
 
@@ -471,7 +483,9 @@ Leases need a referee. But what if the referee crashes? Then you need a **group*
 
 **In plain English:** consensus keeps one shared notebook across several machines. Once a page is written, it is final. Every machine agrees on it, even if some of them die.
 
-**Comparison:** a committee with an official record book. A decision counts only when a **majority** of members have written it in their copies. If some members leave, the committee keeps working while a majority is still there. Any two majorities of the same committee share at least one member. So two decisions that disagree can never both be approved.
+**Comparison:** a committee with an official record book. A decision counts only when a **majority** of members have written it in their copies. If some members leave, the committee keeps working while a majority is still there.
+
+Any two majorities of the same committee share at least one member. So two decisions that disagree can never both be approved.
 
 **The important number:** to survive **f** failures you need **2f + 1** members. Three nodes survive one failure, and five survive two. Four nodes still survive only one (a majority of four is three). That is why consensus groups have an odd number of members.
 
@@ -548,7 +562,9 @@ sequenceDiagram
     F2-->>L: stored
 ```
 
-**Why it is safe:** an entry is committed only when a majority has it. A new leader can win only with votes from a majority whose logs are at least as up to date. Any two majorities share a member, so the new leader always has every committed entry. Committed entries are never lost or put in a new order.
+**Why it is safe:** an entry is committed only when a majority has it. A new leader can win only with votes from a majority whose logs are at least as up to date. Any two majorities share a member, so the new leader always has every committed entry.
+
+Committed entries are never lost or put in a new order.
 
 **What if the leader crashes halfway?** If the entry reached a majority, it is committed and the next leader has it. If not, it may be written over. The client never got an "ok", so it retries. That retry must be **idempotent**.
 
@@ -1091,7 +1107,9 @@ WHERE @epoch = (SELECT Epoch FROM dbo.JobEpoch WHERE JobName = 'payouts');
 
 <details><summary>Answer</summary>
 
-A leader that is cut off keeps working for up to 5 seconds after its lease ended, while B may already be leading. Ledger writes are rejected because of the epoch. But A's calls that are not fenced (to a payment provider, for example) can still go out. A leader must always step down before the lease can end.
+A leader that is cut off keeps working for up to 5 seconds after its lease ended, while B may already be leading. Ledger writes are rejected because of the epoch. But A's calls that are not fenced (to a payment provider, for example) can still go out.
+
+A leader must always step down before the lease can end.
 
 </details>
 
@@ -1182,7 +1200,9 @@ Use this only where running twice wastes work but does no harm.
 
 ### Singletons with Durable Functions
 
-Each Durable Functions orchestration (a long-running workflow) has an **instance ID**. Start the payout workflow with a fixed ID such as `payout-{year}-W{week}`. Then "one run per week" comes from the platform: check whether that instance exists, and start it only if it does not. **Durable Entities** go further. All actions on one entity (for example `CreatorBalance@42`) run **one at a time**. That is a single writer without building a lock yourself.
+Each Durable Functions orchestration (a long-running workflow) has an **instance ID**. Start the payout workflow with a fixed ID such as `payout-{year}-W{week}`. Then "one run per week" comes from the platform: check whether that instance exists, and start it only if it does not.
+
+**Durable Entities** go further. All actions on one entity (for example `CreatorBalance@42`) run **one at a time**. That is a single writer without building a lock yourself.
 
 **Edge cases and exceptions:**
 

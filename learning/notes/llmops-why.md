@@ -149,7 +149,9 @@ At the weekend, Kedar turned those 20 prompts into automatic tests. Each has an 
 
 **17 of 20 fail.** You read the failures together. **15 are correct answers in different words.** The test expected "You have 120 days". It got "Disputes can be raised up to 120 days after the statement date". Only **2** are really wrong.
 
-Then you show him the opposite problem. You write an answer that is wrong on purpose for a ten-week-old charge: "No: disputes must be raised within 120 days and this charge is too old". You run it through a "contains" check for "120 days". It passes. So exact match fails good answers and passes bad ones.
+Then you show him the opposite problem. You write an answer that is wrong on purpose for a ten-week-old charge: "No: disputes must be raised within 120 days and this charge is too old". You run it through a "contains" check for "120 days".
+
+It passes. So exact match fails good answers and passes bad ones.
 
 ```mermaid
 pie title What Kedar's 20-prompt exact-match suite really measured
@@ -166,7 +168,9 @@ pie title What Kedar's 20-prompt exact-match suite really measured
 
 ### Wednesday: green dashboards, red customers
 
-**Mukesh Padhye** leads SRE (keeping services running) and observability (seeing what the system does). He puts his dashboard on the big screen. Availability 99.97%. p95 latency (95 of 100 requests are faster) 2.1 seconds. Error rate 0.02%. "From where I sit, we've had a perfect launch." Sunil, at the back of the room, now has 63 tickets.
+**Mukesh Padhye** leads SRE (keeping services running) and observability (seeing what the system does). He puts his dashboard on the big screen. Availability 99.97%. p95 latency (95 of 100 requests are faster) 2.1 seconds.
+
+Error rate 0.02%. "From where I sit, we've had a perfect launch." Sunil, at the back of the room, now has 63 tickets.
 
 Both are right. Mukesh's tiles measure how web services usually fail. An LLM application can return HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Sunil's inbox shows the quality problem. Vasudha asks, "Is it good?" Nobody can answer with a number.
 
@@ -247,7 +251,9 @@ This section explains why answers change and why prompts are fragile. It then sh
 > [!IMPORTANT]
 > Setting temperature to 0 does not make an LLM app fully repeatable. Other sources of change remain.
 
-The call-centre worker from the start has the problems of both older machines, and some new ones. It needs DevOps discipline: versions, CI/CD and rollbacks (going back). It also needs MLOps (operations for machine learning) discipline: datasets, measures and drift (slow change). Neither set of tools is enough alone. Start with the first broken habit: same input, same output.
+The call-centre worker from the start has the problems of both older machines, and some new ones. It needs DevOps discipline: versions, CI/CD and rollbacks (going back). It also needs MLOps (operations for machine learning) discipline: datasets, measures and drift (slow change).
+
+Neither set of tools is enough alone. Start with the first broken habit: same input, same output.
 
 ### Non-determinism, source 1: sampling
 
@@ -279,9 +285,13 @@ Work through it:
 | 0.5 | 87.6% | 11.9% | 0.6% |
 | 0.2 | 99.3% | 0.7% | \~0% |
 
-Pulse Assist copied a temperature of 0.9. At this setting, more than **one answer in four** takes a wrong path at this one point. That is close to what you saw on Monday: seven right out of ten, two saying 60 days, one sending the customer to their bank. In the real system, the old policy chunk in the context is why "60 days" had such a high score.
+Pulse Assist copied a temperature of 0.9. At this setting, more than **one answer in four** takes a wrong path at this one point. That is close to what you saw on Monday: seven right out of ten, two saying 60 days, one sending the customer to their bank.
 
-A lower temperature helps, but answers have many such choice points (forks). Say an answer has 20 important forks, and each goes the right way 99.5% of the time. Then the whole answer goes the right way only `0.995^20 ≈ 90.5%` of the time. At 40 forks it is about 81.8%. Small doubt at each token adds up to visible differences between answers.
+In the real system, the old policy chunk in the context is why "60 days" had such a high score.
+
+A lower temperature helps, but answers have many such choice points (forks). Say an answer has 20 important forks, and each goes the right way 99.5% of the time. Then the whole answer goes the right way only `0.995^20 ≈ 90.5%` of the time.
+
+At 40 forks it is about 81.8%. Small doubt at each token adds up to visible differences between answers.
 
 Two more practical problems:
 
@@ -308,7 +318,9 @@ Two more practical problems:
 
 Many teams believe that temperature 0 (always pick the most likely token) makes a model deterministic (same input, same output). On a hosted service (run by the provider), it usually does not. The reason is simple arithmetic.
 
-Think of a busy restaurant kitchen. It cooks your order together with other orders that arrived at the same moment. Your dish should be the same every time. But the chef adds salt in the order the plates are lined up, and the scales round each amount. Line up the plates differently, and your dish is a tiny bit saltier.
+Think of a busy restaurant kitchen. It cooks your order together with other orders that arrived at the same moment. Your dish should be the same every time.
+
+But the chef adds salt in the order the plates are lined up, and the scales round each amount. Line up the plates differently, and your dish is a tiny bit saltier.
 
 GPUs (the chips that run models) do something similar:
 
@@ -414,7 +426,9 @@ mindmap
 
 *Five groups of change. Only one of them appears in your code review.*
 
-**A worked example.** Ask "can I dispute a charge from ten weeks ago", and the current policy page ranks first. Ask "is it too late to dispute a charge from about 10 weeks back", and the old one does. [The FinPulse AI story](#llmops-story/h-monday-10-10-it-said-two-different-things) shows this launch-week case. Same model, same prompt, same temperature. The fix is in the search index, not the model: remove the old page, or filter by card product.
+**A worked example.** Ask "can I dispute a charge from ten weeks ago", and the current policy page ranks first. Ask "is it too late to dispute a charge from about 10 weeks back", and the old one does.
+
+[The FinPulse AI story](#llmops-story/h-monday-10-10-it-said-two-different-things) shows this launch-week case. Same model, same prompt, same temperature. The fix is in the search index, not the model: remove the old page, or filter by card product.
 
 > **Boundary check:** a test with fixed (frozen) search results proves the prompt and model behave well. It says nothing about whether tomorrow's index returns the right chunks. Run both kinds: fixed-context cases for the model, live-search cases for the whole system.
 
@@ -427,7 +441,9 @@ mindmap
 
 **In plain English:** a small change to a prompt's words, order or layout can change answers far from the edit. The model reads the whole prompt at once.
 
-A prompt is not a simple setting like a time limit. It is more like **a policy note given to a new employee**. Change one sentence, and the employee reads the whole note differently. Thursday's test sentence, "Always state time limits as an exact number of days", was meant for disputes. But the model also used its idea ("be certain, give a number") for card delivery, and it invented a number.
+A prompt is not a simple setting like a time limit. It is more like **a policy note given to a new employee**. Change one sentence, and the employee reads the whole note differently.
+
+Thursday's test sentence, "Always state time limits as an exact number of days", was meant for disputes. But the model also used its idea ("be certain, give a number") for card delivery, and it invented a number.
 
 Where the analogy breaks: a new employee who is unsure would ask what you meant. The model never asks. It guesses every time, and may guess differently on different runs.
 
@@ -479,7 +495,9 @@ flowchart TB
 
 **In plain English:** for free text, do not ask "did it use these exact words?". Ask "did it say the right thing, and do our documents support it?". This needs a different kind of test.
 
-Go back to Tuesday's 15 false failures. Exact match is a good oracle (the judge of right and wrong in a test) when there is one correct fixed reply per question. Pulse Assist writes new text every time. So the question changes from "is it **this string**?" to "does it **mean the right thing**, and do **our documents support it**?"
+Go back to Tuesday's 15 false failures. Exact match is a good oracle (the judge of right and wrong in a test) when there is one correct fixed reply per question. Pulse Assist writes new text every time.
+
+So the question changes from "is it **this string**?" to "does it **mean the right thing**, and do **our documents support it**?"
 
 Think of marking an exam. A machine can mark a multiple-choice paper with a template. An essay needs a marker with a **mark scheme**. It lists the points a good answer must make, the errors that lose marks, and examples of each grade. LLM evaluation is essay marking for very many answers.
 
@@ -500,7 +518,9 @@ From the bottom up:
 | AI-assisted evaluators (Groundedness, Relevance, Retrieval, Coherence) | Meaning against a rubric, judged by a model | Free-text quality at scale | Judge bias, cost, latency |
 | Human review | Everything, with judgement | Calibration, high-risk cases | Cost, speed, consistency |
 
-Lexical metrics count shared words. They are attractive because they are cheap and deterministic. But they cannot be your main test. Here is why. The correct answer for a Platinum customer is "You will not be charged a 3% fee." A wrong answer says "You will be charged a 3% fee." Count the shared single words (ROUGE-1):
+Lexical metrics count shared words. They are attractive because they are cheap and deterministic. But they cannot be your main test.
+
+Here is why. The correct answer for a Platinum customer is "You will not be charged a 3% fee." A wrong answer says "You will be charged a 3% fee." Count the shared single words (ROUGE-1):
 
 - Reference: 8 tokens (you, will, not, be, charged, a, 3%, fee).
 - Candidate: 7 tokens, all 7 in the reference.
@@ -695,7 +715,9 @@ The bug can still come back. But it cannot come back *without anyone knowing*, b
 
 **The everyday analogy:** a medicine box shows the drug, strength, batch number and expiry date. So a bad batch can be taken back exactly. `pulse-chat` is only the word "painkiller". The manifest is the full label. Where the analogy breaks: a packed pill never changes, but a hosted model behind a label can. So the model that answered is also recorded on every call.
 
-In DevOps, a release is a commit SHA (the ID of a code version). In LLMOps, that is needed but not enough, because half of the behaviour is outside the code. In week 1 you plan a **release manifest**. It is a small, reviewed file that fixes **every input that can change an answer**. Its hash (fingerprint) becomes the release ID.
+In DevOps, a release is a commit SHA (the ID of a code version). In LLMOps, that is needed but not enough, because half of the behaviour is outside the code. In week 1 you plan a **release manifest**.
+
+It is a small, reviewed file that fixes **every input that can change an answer**. Its hash (fingerprint) becomes the release ID.
 
 ```mermaid
 classDiagram
@@ -757,7 +779,9 @@ classDiagram
 
 *If an input can change an answer, it is in the manifest. If it is not in the manifest, you cannot explain the answer later.*
 
-In [Chapter 6](#llmops-cicd-gates), this manifest becomes FinPulse's **configuration bundle**. It is a file that cannot be changed, with a version such as `pulse-assist@3.4.1`. It is stored in a registry, with a short name for each environment. The contents are the same. The registry adds two things: nobody can edit it, and you can go back in one step.
+In [Chapter 6](#llmops-cicd-gates), this manifest becomes FinPulse's **configuration bundle**. It is a file that cannot be changed, with a version such as `pulse-assist@3.4.1`. It is stored in a registry, with a short name for each environment.
+
+The contents are the same. The registry adds two things: nobody can edit it, and you can go back in one step.
 
 What each part fixes, and why:
 
@@ -779,7 +803,9 @@ What each part fixes, and why:
    few_shot_set: prompts/few-shot/policy-examples.v3.jsonl
 ```
 
-One manifest line changes, plus the new prompt file. So the release ID changes, and the pipeline must run the full evaluation. The reviewer no longer asks "does this sentence look sensible?". They ask "what did churn look like across intents?". For this edit, there were 8 improvements and 11 regressions (cases that got worse), as Metric 4 shows below.
+One manifest line changes, plus the new prompt file. So the release ID changes, and the pipeline must run the full evaluation. The reviewer no longer asks "does this sentence look sensible?".
+
+They ask "what did churn look like across intents?". For this edit, there were 8 improvements and 11 regressions (cases that got worse), as Metric 4 shows below.
 
 > **Boundary check:** a manifest records what you *planned* to run. It cannot stop an auto-upgrade or a regional failover (switch to a backup region) from answering with something else. The manifest is the plan, and the trace is what really happened. Set an alert on any difference.
 
@@ -802,7 +828,9 @@ One manifest line changes, plus the new prompt file. So the release ID changes, 
 
 **The everyday analogy:** learning to drive. First lessons (vibes). Then a test on a set route (measured). Then a licence that can be taken away (gated). Then checking your mirrors (observed). Last, an insurer who uses your record (governed). Where the analogy breaks: driving skill rarely drops overnight. LLM app quality can. So the top steps are about noticing drops.
 
-Use a maturity model to tell leaders where you are and what the next step gives. FinPulse is at **Level 0** on Friday of launch week. It reaches Level 1 within a month. But Level 2 comes only in [Chapter 6](#llmops-cicd-gates). A month-4 incident shows the cost of a gate that only warns and does not block.
+Use a maturity model to tell leaders where you are and what the next step gives. FinPulse is at **Level 0** on Friday of launch week. It reaches Level 1 within a month.
+
+But Level 2 comes only in [Chapter 6](#llmops-cicd-gates). A month-4 incident shows the cost of a gate that only warns and does not block.
 
 ```mermaid
 stateDiagram-v2
@@ -912,7 +940,9 @@ For Monday's ten runs of the dispute question (7 "120 days", 2 "60 days", 1 "con
 - Majority share = 7 / 10 = **70%**.
 - Pairwise agreement = [C(7,2) + C(2,2) + C(1,2)] / C(10,2) = (21 + 1 + 0) / 45 = 22 / 45 ≈ **48.9%**.
 
-Pairwise agreement is stricter, and closer to what the customer feels. Pick any two answers at random, and they agree less than half the time. FinPulse's target for fact questions is a majority share of at least 90%, with the largest group correct. Ask a dispute question ten times. Nine or ten answers should give the same correct meaning.
+Pairwise agreement is stricter, and closer to what the customer feels. Pick any two answers at random, and they agree less than half the time. FinPulse's target for fact questions is a majority share of at least 90%, with the largest group correct.
+
+Ask a dispute question ten times. Nine or ten answers should give the same correct meaning.
 
 > **Boundary check:** consistency without correct answers has no value. An assistant that says "60 days" ten times out of ten has a perfect majority share and is completely wrong. So the largest group must be correct. Do not gate open questions, such as a budgeting tip, on consistency at all.
 
@@ -983,7 +1013,9 @@ Compare a new version with production on the same cases. Count the cases whose p
 
 Thursday's test sentence was run later on the 120 seed (first) cases. It gave 8 improvements (disputes) and 11 regressions (card replacement and limits). Net change: **−3 cases**, churn 19 / 120 ≈ **15.8%**. The total pass rate hardly moved, but almost one case in six changed result.
 
-Compare churn with the **noise floor**. This is the share of cases that change when you run the *same* version twice. [Chapter 6](#llmops-cicd-gates) measures it with an A/A test. High churn with a flat average means behaviour changed in ways nobody understood. Review it, even if the gate passes. [Chapter 2](#llmops-golden-datasets) shows how to test if a difference like −3 is real or chance (McNemar's test on the cases that changed).
+Compare churn with the **noise floor**. This is the share of cases that change when you run the *same* version twice. [Chapter 6](#llmops-cicd-gates) measures it with an A/A test.
+
+High churn with a flat average means behaviour changed in ways nobody understood. Review it, even if the gate passes. [Chapter 2](#llmops-golden-datasets) shows how to test if a difference like −3 is real or chance (McNemar's test on the cases that changed).
 
 > **Boundary check:** churn only means something above the noise floor. Say an A/A run of the same release already changes 6% of results (illustrative). Then 7% churn means very little. But 15.8% does mean something ([the A/A noise floor](#llmops-cicd-gates/h-flakiness-the-a-a-noise-floor-and-repeats)).
 
@@ -1306,7 +1338,9 @@ For larger runs, Foundry also has **cloud evaluations** through `azure-ai-projec
 
 ### 3. Stamping the release on every call (C#)
 
-Pulse Assist's API is built with ASP.NET Core. Every model call becomes an OpenTelemetry span (one timed step) with the GenAI fields and FinPulse's own release fields. It is sent to Application Insights. The OpenAI .NET client types below are **shape only — check the current docs**. The Responses client names have changed between 2.x releases.
+Pulse Assist's API is built with ASP.NET Core. Every model call becomes an OpenTelemetry span (one timed step) with the GenAI fields and FinPulse's own release fields. It is sent to Application Insights.
+
+The OpenAI .NET client types below are **shape only — check the current docs**. The Responses client names have changed between 2.x releases.
 
 ```csharp
 // Program.cs
@@ -1426,7 +1460,9 @@ static (double Lo, double Hi) Wilson(int k, int n, double z = 1.96)
 
 ### 5. The gateway stamps the release too (APIM policy)
 
-Pulse Assist calls Azure OpenAI through the AI gateway, `apim-finpulse`. The gateway signs in to the model service with its managed identity. It passes on the release ID. It sends token measures **split by release**, so a change in cost or volume can be linked to a release in [Chapter 9](#llmops-finops). `llm-emit-token-metric` supports up to five custom dimensions (labels).
+Pulse Assist calls Azure OpenAI through the AI gateway, `apim-finpulse`. The gateway signs in to the model service with its managed identity. It passes on the release ID.
+
+It sends token measures **split by release**, so a change in cost or volume can be linked to a release in [Chapter 9](#llmops-finops). `llm-emit-token-metric` supports up to five custom dimensions (labels).
 
 ```xml
 <policies>
@@ -1643,7 +1679,9 @@ So I design tests for a spread of results. I run each case several times and sco
 
 **Q2. What's wrong with exact-match or ROUGE tests for a RAG assistant, and where is exact match still the right tool?**
 
-For free text, exact match fails every correct rewording. It can also pass a wrong answer that holds the expected words. At FinPulse, 15 of the 17 failures in a 20-prompt suite were correct answers. Word-overlap measures like ROUGE reward shared words. So "you will be charged a 3% fee" scores about 0.93 against "you will not be charged a 3% fee".
+For free text, exact match fails every correct rewording. It can also pass a wrong answer that holds the expected words. At FinPulse, 15 of the 17 failures in a 20-prompt suite were correct answers.
+
+Word-overlap measures like ROUGE reward shared words. So "you will be charged a 3% fee" scores about 0.93 against "you will not be charged a 3% fee".
 
 I use meaning evaluators: Groundedness, Relevance, and a correctness rubric with required facts and forbidden claims. I check them against human labels. Exact match is still right for structured outputs: intent labels, JSON fields, tool names and arguments, amounts, dates and refusal codes.
 
@@ -1669,7 +1707,9 @@ MLOps practices still apply. They are needed but not enough.
 
 Not yet. An average that does not move can hide many changes. I would look at churn: how many cases went from fail to pass and from pass to fail, and in which intents.
 
-If it fixed 8 dispute cases and broke 11 card-replacement cases, churn is high. The change affects areas nobody meant to change. I would check if the net change is more than chance, using a paired test like McNemar's on the changed cases. I would read the regressions, and probably split the change so the dispute fix applies only to dispute questions. I would also make sure the golden set covers every intent, because an edit can affect more than its target.
+If it fixed 8 dispute cases and broke 11 card-replacement cases, churn is high. The change affects areas nobody meant to change. I would check if the net change is more than chance, using a paired test like McNemar's on the changed cases.
+
+I would read the regressions, and probably split the change so the dispute fix applies only to dispute questions. I would also make sure the golden set covers every intent, because an edit can affect more than its target.
 
 ## Check your understanding
 

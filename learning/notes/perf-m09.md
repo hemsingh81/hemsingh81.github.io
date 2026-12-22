@@ -96,7 +96,9 @@ Check it with the scenario's numbers. Little's law says: items in progress = rat
 | 16 | 7,200 s | 12,500 | 16 ÷ 12,500 = 1.3 ms |
 | 64 | 10,200 s | about 8,800 | 64 ÷ 8,800 = 7.3 ms |
 
-Throughput (rows done each second) fell by 29%. Each row now spends about 6 ms more waiting for the page. CPU is at 45%, so the database is not limited by processing power. A bigger tier adds cores. More cores let more sessions hit that page at once. So the DBA's fix can make things worse.
+Throughput (rows done each second) fell by 29%. Each row now spends about 6 ms more waiting for the page. CPU is at 45%, so the database is not limited by processing power.
+
+A bigger tier adds cores. More cores let more sessions hit that page at once. So the DBA's fix can make things worse.
 
 **How to prove it:**
 
@@ -190,7 +192,9 @@ Apply it to the scenario:
 - 28.3 ÷ 12.3 ≈ 2.3. It matches.
 - So each request spends about 2% of its time holding the price-cache lock. This means **no VM of any size can give more than about 50 cores' worth** of this service in one process.
 
-CPU stops at 60% because threads are asleep, waiting for the lock. They are not computing. p99 (99% of requests are faster than this) goes up from 70 to 190 ms. The lock works like one queue with one server. As it gets close to 100% busy, waiting times grow very fast. More cores in one process push it towards that point.
+CPU stops at 60% because threads are asleep, waiting for the lock. They are not computing. p99 (99% of requests are faster than this) goes up from 70 to 190 ms. The lock works like one queue with one server.
+
+As it gets close to 100% busy, waiting times grow very fast. More cores in one process push it towards that point.
 
 Big VMs can also span NUMA nodes (groups of CPU and memory). Then the lock's memory has to travel between CPU sockets, so each hold takes longer. Check the VM size's layout.
 
@@ -285,7 +289,9 @@ Where the 1.1 ms goes:
 3. **Memory and GC.** 64 image buffers instead of 8 use three times the memory. More memory is allocated, so the garbage collector (GC, the automatic memory cleaner) runs more often.
 4. **Possible parallel work inside parallel work.** Some image libraries already use several threads internally. If 64 threads each start more, there are far too many threads. Check your library's settings.
 
-**How to prove it:** test different thread counts on one node with the same fixed set of images: 4, 6, 8, 10, 12, 16 and 32 threads. Record images a second, p99 and memory. Throughput is highest at or just above the number of vCPUs. Above that, throughput falls and p99 goes up. Also compare forced context switches per second at 8 and 64 threads (use `pidstat -w` on the node).
+**How to prove it:** test different thread counts on one node with the same fixed set of images: 4, 6, 8, 10, 12, 16 and 32 threads. Record images a second, p99 and memory. Throughput is highest at or just above the number of vCPUs.
+
+Above that, throughput falls and p99 goes up. Also compare forced context switches per second at 8 and 64 threads (use `pidstat -w` on the node).
 
 **2. Production architectural fix**
 
@@ -1065,7 +1071,9 @@ So with this rule, delay goes down as load goes up. It is worst at night and bes
 | Self-clocking batching | High | Almost the same as no batching | One writer loop to maintain |
 | Delayed durability | Highest | Best | Risk of losing committed payments |
 
-**Where this stops working:** one commit itself may become slow. For example, copying to another region before confirming may take 30 ms. Then self-clocking batches grow even at medium load, and each payment waits up to one commit time. In that case, make commits faster, or split the ledger into partitions so there are several writers.
+**Where this stops working:** one commit itself may become slow. For example, copying to another region before confirming may take 30 ms. Then self-clocking batches grow even at medium load, and each payment waits up to one commit time.
+
+In that case, make commits faster, or split the ledger into partitions so there are several writers.
 
 **Edge cases and exceptions:**
 
@@ -1155,7 +1163,9 @@ flowchart LR
 | Byte-array entries | A little CPU to deserialise | Good | Serialisation code |
 | Bigger cache | Slightly better | Worse | More memory, longer pauses |
 
-**Where this stops working:** the hot set itself may be several GB. An example is a marketplace with very many products that are all viewed about equally. Then a cache inside the process cannot hold it cheaply. Move it outside the managed heap, or into a local sidecar cache (a helper container next to the app). Or accept the Redis call and make it faster.
+**Where this stops working:** the hot set itself may be several GB. An example is a marketplace with very many products that are all viewed about equally. Then a cache inside the process cannot hold it cheaply.
+
+Move it outside the managed heap, or into a local sidecar cache (a helper container next to the app). Or accept the Redis call and make it faster.
 
 **Edge cases and exceptions:**
 
@@ -1196,7 +1206,9 @@ A shared Redis lives outside the feed pods. A rolling deploy replaces pods, not 
 - Redis removes old keys (eviction) on every write that goes over the limit.
 - So each warmed key pushes out an existing one.
 
-Under LRU (least recently used is removed first), a newly written key counts as just used. So every real key not read since the job started now looks "older" than every warmed key. Timelines belong to one viewer each, and are read every few minutes. So the fairly active middle part of the working set is lost. Also, a "top one million" list from yesterday matches poorly with who is online now.
+Under LRU (least recently used is removed first), a newly written key counts as just used. So every real key not read since the job started now looks "older" than every warmed key. Timelines belong to one viewer each, and are read every few minutes.
+
+So the fairly active middle part of the working set is lost. Also, a "top one million" list from yesterday matches poorly with who is online now.
 
 The numbers show the damage:
 
@@ -1655,7 +1667,9 @@ Where the analogy fails: in software, both sides have waiting rooms. The caller 
 
 **1. Root cause / core challenge**
 
-**The trap:** the gap is "between" two services, so people think it is the network. A packet capture (a record of network traffic) proves it is not. 95 − 12 − 2 leaves about **81 ms inside the two programs**. That is before the handler (the code that does the work) starts, after it returns, or in the caller before it sends.
+**The trap:** the gap is "between" two services, so people think it is the network. A packet capture (a record of network traffic) proves it is not. 95 − 12 − 2 leaves about **81 ms inside the two programs**.
+
+That is before the handler (the code that does the work) starts, after it returns, or in the caller before it sends.
 
 Also, you cannot subtract p99 values. The slowest 1% for the caller may not be the same requests as the slowest 1% for the fraud service. You need the times broken down for each request, not two percentiles.
 
@@ -1752,7 +1766,9 @@ Where the analogy fails: a sign stuck at 59 at least looks strange. A histogram 
 
 **The trap:** you think a flat p99 means a stable system. A percentile stuck exactly on a bucket limit is a sign of a problem with the measurement, not the service.
 
-A classic Prometheus-style histogram counts requests in buckets (time ranges). The last bucket is called `+Inf` and has no upper limit. The Prometheus documents say: if a percentile falls in the highest bucket, `histogram_quantile` returns **the upper limit of the second-highest bucket**. Here the last real limit is 1 s. So whenever more than 1% of requests take over 1 s, p99 shows exactly 1.0.
+A classic Prometheus-style histogram counts requests in buckets (time ranges). The last bucket is called `+Inf` and has no upper limit. The Prometheus documents say: if a percentile falls in the highest bucket, `histogram_quantile` returns **the upper limit of the second-highest bucket**.
+
+Here the last real limit is 1 s. So whenever more than 1% of requests take over 1 s, p99 shows exactly 1.0.
 
 So the reported p99 can never be more than 1.0 s. **This dashboard can never show that the 1.2 s target was missed.** It is not a measurement. It is only a flag that means "more than 1% of requests took over a second".
 
@@ -2284,7 +2300,9 @@ Spot capacity is Azure's unused capacity. Learn says clearly:
 - The warning inside the VM, through Scheduled Events, comes up to 30 seconds before (not guaranteed).
 - The capacity available changes by VM size, region and time of day.
 
-A big sale day is not only your peak. It is a peak for many shops in the same region. Their pay-as-you-go demand is what takes spot capacity back. So the chance of eviction goes up just when your traffic goes up. Three quiet months proved nothing. The portal shows eviction rates per hour based on the last 7 days, so it showed quiet weeks.
+A big sale day is not only your peak. It is a peak for many shops in the same region. Their pay-as-you-go demand is what takes spot capacity back.
+
+So the chance of eviction goes up just when your traffic goes up. Three quiet months proved nothing. The portal shows eviction rates per hour based on the last 7 days, so it showed quiet weeks.
 
 Why losing 40% of nodes gave a 6-second p99, not a small slowdown:
 
@@ -2401,7 +2419,9 @@ Where the analogy fails: a database transaction also holds locks. A longer hold 
 
 The database does the same useful work for each approval, but twice as many are open at once. That explains the doubled pool.
 
-The doubled vCores have a second cause. Each open transaction holds its row locks twice as long. So requests that need the same card, merchant or counter rows wait longer. Waiting requests use up workers. The maximum number of workers in Azure SQL grows with vCores (see the resource limits page for your tier). So the team bought vCores to get more workers, not more CPU.
+The doubled vCores have a second cause. Each open transaction holds its row locks twice as long. So requests that need the same card, merchant or counter rows wait longer.
+
+Waiting requests use up workers. The maximum number of workers in Azure SQL grows with vCores (see the resource limits page for your tier). So the team bought vCores to get more workers, not more CPU.
 
 **How to prove it:**
 
@@ -2524,7 +2544,9 @@ The p99 spikes come from cold starts. Each new instance loads the runtime and im
 | Containers that scale with the queue | Lowest cost per image at steady load | Running the cluster, patching and capacity planning |
 | Mix: containers for base, serverless for peaks | Low base cost plus peak handling | Two ways of deploying to keep in step |
 
-**Where this stops working:** traffic may become very uneven, or close to zero for long periods. Then a well-sized cluster would be idle most of the day. With *k* about 4, more than about 75% idle means serverless wins again. Also, a team with no platform skills may find that running the cluster costs as much as it saves.
+**Where this stops working:** traffic may become very uneven, or close to zero for long periods. Then a well-sized cluster would be idle most of the day. With *k* about 4, more than about 75% idle means serverless wins again.
+
+Also, a team with no platform skills may find that running the cluster costs as much as it saves.
 
 **Edge cases and exceptions:**
 
@@ -2653,7 +2675,9 @@ The real business case compares two numbers in the same units:
 
 The move breaks even when 0.30 × *C* = 0.03 × *m* × *R*. Here *C* is compute spend, *R* is revenue and *m* is margin. So compute spend must be at least 0.1 × *m* of online revenue.
 
-With an illustrative 25% contribution margin, compute spend would need to be more than **2.5% of online revenue** before the move even pays for itself. This ignores the cost of moving and of data transfer between regions. Check your own numbers. For most shops, compute is a much smaller share of revenue. So the move, as tested in the pilot, loses money.
+With an illustrative 25% contribution margin, compute spend would need to be more than **2.5% of online revenue** before the move even pays for itself. This ignores the cost of moving and of data transfer between regions.
+
+Check your own numbers. For most shops, compute is a much smaller share of revenue. So the move, as tested in the pilot, loses money.
 
 **How to prove it:**
 
@@ -2759,7 +2783,9 @@ Every team's metric got better, because each team measured only its own part. Th
 | Cost per journey (feed load) | Points to the cause | Needs trace and cost data joined, and careful tagging |
 | Backend-for-frontend combining calls | One mobile round trip | One more service to own. It can become one giant endpoint |
 
-**Where this stops working:** the split may have been made for caching: four small calls that cache very well, instead of one large personal response. Then four calls can be cheaper per user once the edge cache hit rate goes up. Judge by cost per daily active user and feed p95, not by number of requests.
+**Where this stops working:** the split may have been made for caching: four small calls that cache very well, instead of one large personal response. Then four calls can be cheaper per user once the edge cache hit rate goes up.
+
+Judge by cost per daily active user and feed p95, not by number of requests.
 
 **Edge cases and exceptions:**
 
@@ -2795,7 +2821,9 @@ Where the analogy fails: a family can move the washing to the afternoon. A bank 
 
 **The trap:** you improve the biggest user of CPU. But the bill depends on the busiest four-hour period, not on total CPU.
 
-With traditional sub-capacity pricing (pay for part of the machine used), mainframe software charges follow the highest point in the month of the **rolling four-hour average** (R4HA). This is the average use over the last four hours, measured in MSUs (units of mainframe processing). Work outside that busiest period does not change the bill. Illustrative numbers:
+With traditional sub-capacity pricing (pay for part of the machine used), mainframe software charges follow the highest point in the month of the **rolling four-hour average** (R4HA). This is the average use over the last four hours, measured in MSUs (units of mainframe processing).
+
+Work outside that busiest period does not change the bill. Illustrative numbers:
 
 | Window | Before | After the batch work |
 |---|---|---|
@@ -2882,7 +2910,9 @@ Four design mistakes:
 3. **Old and rough data.** Learn says cost data usually arrives within 8 to 24 hours, and budgets are checked every 24 hours. Budgets also do not stop resources by themselves; this action was custom automation. So the control acted on old data in steps of a day, and then kept the limit on during the hours that mattered.
 4. **Wrong target.** It limited the checkout path, not optional spending.
 
-The unit numbers show what the limit cost. Say infrastructure costs about 1% of order value, and contribution margin is about 20% (both illustrative). Then every extra unit of peak spend that serves orders brings back about 20 units of profit. Limiting it to save the overspend lost twenty times more than it saved, even before counting lost customers.
+The unit numbers show what the limit cost. Say infrastructure costs about 1% of order value, and contribution margin is about 20% (both illustrative). Then every extra unit of peak spend that serves orders brings back about 20 units of profit.
+
+Limiting it to save the overspend lost twenty times more than it saved, even before counting lost customers.
 
 **How to prove it:** put these on one chart: the time the automation acted, capacity (replicas, nodes), checkout p99 and orders per minute. Orders per minute should stop rising at the limit while visits keep rising.
 
@@ -2914,7 +2944,9 @@ The unit numbers show what the limit cost. Say infrastructure costs about 1% of 
 | Levels of automation | Saves money where it is safe | Needs careful tagging and sorting |
 | Peak range approved in advance | No surprises for finance | Forecasting work before each event |
 
-**Where this stops working:** the business may have no reliable demand data in near-real time (orders or visits) to compare with cost. Then you cannot build unit-cost alerts, and a person must review spending during events. Also, a real runaway on the money path (a flood of retries that keeps adding servers) still needs an engineering limit.
+**Where this stops working:** the business may have no reliable demand data in near-real time (orders or visits) to compare with cost. Then you cannot build unit-cost alerts, and a person must review spending during events.
+
+Also, a real runaway on the money path (a flood of retries that keeps adding servers) still needs an engineering limit.
 
 **Edge cases and exceptions:**
 
@@ -3290,7 +3322,9 @@ Limit changes are rare compared with payment approvals. So even 80 ms on a limit
 | Wait for both regions before saving | Strongest order | Delay on every change. Availability suffers if the regions cannot talk |
 | Business merge rule | No delay | Only works where the business rule is completely clear |
 
-**Where this stops working:** one home per card fails if limit changes must work from both sides while the regions cannot talk (for example, a freeze that a regulator requires at once). Then both regions accept writes. The safe merge rule ("freeze and reduction win") keeps things correct. So it must be written clearly and tested.
+**Where this stops working:** one home per card fails if limit changes must work from both sides while the regions cannot talk (for example, a freeze that a regulator requires at once). Then both regions accept writes.
+
+The safe merge rule ("freeze and reduction win") keeps things correct. So it must be written clearly and tested.
 
 **Edge cases and exceptions:**
 
@@ -3343,7 +3377,9 @@ Check it with the scenario's numbers:
 
 The document also grows with every join. So each read and replace costs more RUs and takes longer (Learn: the RU charge rises with item size). This makes the window bigger. Learn limits an item to **2 MB**. At about 100 bytes per member (illustrative), the list would break at about 20,000 members anyway.
 
-**What removing the ETag breaks:** two joins both read version 7. Each adds its own member, and the second replace overwrites the first. With about 60% of writes overlapping, most joins at peak would be **lost with no error**. Lost "leave" and "ban" changes mean removed members come back. Delivery and permissions read this list, so that is a privacy problem.
+**What removing the ETag breaks:** two joins both read version 7. Each adds its own member, and the second replace overwrites the first. With about 60% of writes overlapping, most joins at peak would be **lost with no error**.
+
+Lost "leave" and "ban" changes mean removed members come back. Delivery and permissions read this list, so that is a privacy problem.
 
 **How to prove it:**
 
@@ -3374,7 +3410,9 @@ The document also grows with every join. So each read and replace costs more RUs
 | One item per membership | No conflicts. Repeated joins are harmless | Count and member list are built from items. A migration |
 | Hierarchical key | Chats over 20 GB | Queries must include both levels to stay targeted |
 
-**Where this stops working:** the product may need one all-or-nothing action across the whole list, such as "join only if the chat has fewer than 1,000 members". With one item per member, you lose the single check on one document. Then you need a reservation pattern (a counter item updated in the same transactional batch). Learn limits a batch to one logical partition and 100 operations. Or use a soft limit that is checked later.
+**Where this stops working:** the product may need one all-or-nothing action across the whole list, such as "join only if the chat has fewer than 1,000 members". With one item per member, you lose the single check on one document.
+
+Then you need a reservation pattern (a counter item updated in the same transactional batch). Learn limits a batch to one logical partition and 100 operations. Or use a soft limit that is checked later.
 
 **Edge cases and exceptions:**
 
@@ -3543,7 +3581,9 @@ Where the analogy fails: phones do not refuse. At best, the operating system rep
 | Copied "sent" list | Catches most of the replay | Misses the last moments of delay |
 | Drop old low-value pushes | No flood of replays | A few social notifications lost |
 
-**Where this stops working:** collapse IDs only hide duplicates while the first notification is still there. If the user has already swiped it away, a late duplicate may show again. Some second alerts cause harm (for example "your payment of X was taken"). For these, make the message text safe to see twice: state a fact with a reference number, and never ask the user to act.
+**Where this stops working:** collapse IDs only hide duplicates while the first notification is still there. If the user has already swiped it away, a late duplicate may show again. Some second alerts cause harm (for example "your payment of X was taken").
+
+For these, make the message text safe to see twice: state a fact with a reference number, and never ask the user to act.
 
 **Edge cases and exceptions:**
 
@@ -3825,7 +3865,9 @@ So a write that waits for a site 900 km away cannot have a p99 of 5 ms. It canno
 | Wait for a copy within 300 km, background copy to 900 km | About 5 ms is possible | RPO 0 for one site. Seconds of loss if both near sites fail |
 | Local only, background copy to 900 km | Under 5 ms | Seconds of data lost in a disaster |
 
-**Where this stops working:** write volume may be so high that even 15 ms commits cannot keep up. An example is one very busy account that must go through one ledger, one at a time. The round trip then limits that account to about 1 ÷ 0.015 = 66 commits a second. You then need to group the entries for that account, or split it. Moving sites will not help.
+**Where this stops working:** write volume may be so high that even 15 ms commits cannot keep up. An example is one very busy account that must go through one ledger, one at a time.
+
+The round trip then limits that account to about 1 ÷ 0.015 = 66 commits a second. You then need to group the entries for that account, or split it. Moving sites will not help.
 
 **Edge cases and exceptions:**
 
@@ -3870,9 +3912,15 @@ What the test really compared:
 
 Facet counts are the numbers next to filters, such as "Size 9 (120)".
 
-Learn says a Cosmos DB point read (by ID and partition key) of a 1 KB item costs one request unit, and describes responses in single-digit milliseconds. That is a good result for **product details by ID**. Azure SQL can do the same job with a clustered key seek (going straight to the row). The six-table join with no indexes is a scan (reading everything). So the 28 ms shows missing indexes, not a slow SQL.
+Learn says a Cosmos DB point read (by ID and partition key) of a 1 KB item costs one request unit, and describes responses in single-digit milliseconds. That is a good result for **product details by ID**.
 
-The category page is the opposite case. Say the container is partitioned by product ID. Then a query like "category = shoes, size = 9, brand in (...)" has no partition key to filter on. So it **goes to every physical partition**, and pays query costs in each one. Facet counts need `GROUP BY` across partitions. Both RU cost and delay grow with the number of partitions and the size of the result. The real comparison is about this work, not point reads.
+Azure SQL can do the same job with a clustered key seek (going straight to the row). The six-table join with no indexes is a scan (reading everything). So the 28 ms shows missing indexes, not a slow SQL.
+
+The category page is the opposite case. Say the container is partitioned by product ID. Then a query like "category = shoes, size = 9, brand in (...)" has no partition key to filter on.
+
+So it **goes to every physical partition**, and pays query costs in each one. Facet counts need `GROUP BY` across partitions. Both RU cost and delay grow with the number of partitions and the size of the result.
+
+The real comparison is about this work, not point reads.
 
 **Worked example:**
 
@@ -3945,7 +3993,9 @@ Where the analogy fails: the "courier" also adds things the shelf does not, such
 
 **The trap:** you compare the time inside the CICS transaction (the mainframe's transaction system) with the full time seen from the cloud. The test measured a **temporary mixed design**, where the cloud still calls the mainframe for the data.
 
-The 2 ms is measured *inside* the mainframe: from CICS start to finish, next to the data. It does not include how the request reached CICS. The 60 ms is measured from the front door of the cloud API, and it **includes** a mainframe call. So the cloud number contains the mainframe number, plus extra layers.
+The 2 ms is measured *inside* the mainframe: from CICS start to finish, next to the data. It does not include how the request reached CICS. The 60 ms is measured from the front door of the cloud API, and it **includes** a mainframe call.
+
+So the cloud number contains the mainframe number, plus extra layers.
 
 A possible breakdown (illustrative; get the real one from traces):
 
@@ -4177,7 +4227,9 @@ Spend the same effort on the waiting, starting with the biggest expected gain:
 | Hedged calls and time budgets | Large gain at p99 | Extra load from second copies |
 | Rewrite only the ranking core | Small delay gain, possibly large cost saving | Two languages in one service |
 
-**Where this stops working:** profiling at peak may show that the feed really is limited by CPU. An example is a heavy ranking model run for every candidate, taking 60% of the time. Then the Amdahl sum changes. At `p` = 0.6, a tenfold faster core gives 0.4 + 0.06 = 0.46, more than twice as fast. Then a targeted rewrite, or a different model-serving system, is the right investment.
+**Where this stops working:** profiling at peak may show that the feed really is limited by CPU. An example is a heavy ranking model run for every candidate, taking 60% of the time. Then the Amdahl sum changes.
+
+At `p` = 0.6, a tenfold faster core gives 0.4 + 0.06 = 0.46, more than twice as fast. Then a targeted rewrite, or a different model-serving system, is the right investment.
 
 **Edge cases and exceptions:**
 

@@ -21,9 +21,13 @@ After reading this page, you'll be able to:
 
 Tier 1 checked that you know what a double-entry ledger, a NAV and a limit order are. Tier 2 checked that you can model a wallet, a tax lot and a FIX session. Tier 3 checks something harder: **can the firm trust you with its money flow on its worst day?**
 
-These 18 questions (Q39 to Q56) are asked in the final interview round. The roles are principal FinTech architect, a head of trading technology or a capital markets solutions architect. The Chief Risk Officer is often there. At ApexWealth & Trade that is **Damodar Pai**, and he asks most of the follow-ups below. He does not care whether you can repeat the FIX specification. He cares whether a customer can end the day owing money they never agreed to spend, and whether the firm can prove to a regulator what happened.
+These 18 questions (Q39 to Q56) are asked in the final interview round. The roles are principal FinTech architect, a head of trading technology or a capital markets solutions architect. The Chief Risk Officer is often there.
 
-Every answer uses **ApexWealth & Trade**, the FinTech from this track. It works in the US and India. It has a wallet and payments app (year 1), and a robo-advisor with its own funds (year 2). In year 3 it added a trading platform for retail and institutional clients, with an internal crossing engine for fractional and odd-lot orders (year 3). Its earlier crises were:
+At ApexWealth & Trade that is **Damodar Pai**, and he asks most of the follow-ups below. He does not care whether you can repeat the FIX specification. He cares whether a customer can end the day owing money they never agreed to spend, and whether the firm can prove to a regulator what happened.
+
+Every answer uses **ApexWealth & Trade**, the FinTech from this track. It works in the US and India. It has a wallet and payments app (year 1), and a robo-advisor with its own funds (year 2).
+
+In year 3 it added a trading platform for retail and institutional clients, with an internal crossing engine for fractional and odd-lot orders (year 3). Its earlier crises were:
 - the **$14,000** rounding difference;
 - the **$500** wallet balance spent twice;
 - the missed **NorthPeak Industries (NPKIND)** 10-for-1 split across **50,000** portfolios;
@@ -79,7 +83,9 @@ Interviewers at this level usually look for four things:
 3. **Handling the unknown:** when the network, the exchange or the payment provider goes silent, does your design know what it knows?
 4. **Communication:** could both Padmini (CFO) and a junior developer follow you?
 
-Each question below has a **Short answer**, a **Full answer** with ApexWealth numbers and diagrams, **What great candidates add** and **Red flags**. It ends with two or three **Interviewer / Chief Risk Officer follow-ups**. The chapters behind them are [Chapter 8, matching engine internals](#fin-matching-engine) and [Chapter 9, pre-trade risk and settlement](#fin-risk-settlement). The money questions build on [Chapter 2, the ledger](#fin-ledger) and the fund questions on [Chapter 5, NAV](#fin-portfolio-nav).
+Each question below has a **Short answer**, a **Full answer** with ApexWealth numbers and diagrams, **What great candidates add** and **Red flags**. It ends with two or three **Interviewer / Chief Risk Officer follow-ups**. The chapters behind them are [Chapter 8, matching engine internals](#fin-matching-engine) and [Chapter 9, pre-trade risk and settlement](#fin-risk-settlement).
+
+The money questions build on [Chapter 2, the ledger](#fin-ledger) and the fund questions on [Chapter 5, NAV](#fin-portfolio-nav).
 
 ---
 ## Part 1 · Matching and latency
@@ -97,7 +103,9 @@ Each question below has a **Short answer**, a **Full answer** with ApexWealth nu
 
 **Full answer:**
 
-Think of a chess game. You can rebuild it exactly from its list of moves, because chess has no dice and players take turns. The sequencer writes the list of moves. The engine is the board. Suppose the engine looks at nothing except the list (no clock, no random numbers, no second thread). Then any copy of the board given the same moves ends in the same position.
+Think of a chess game. You can rebuild it exactly from its list of moves, because chess has no dice and players take turns. The sequencer writes the list of moves.
+
+The engine is the board. Suppose the engine looks at nothing except the list (no clock, no random numbers, no second thread). Then any copy of the board given the same moves ends in the same position.
 
 Hrishikesh Apte's first crossing engine (year 3, month 3) used many threads and read `DateTime.UtcNow` inside the matching loop. Two replays of the same day gave different fills. So nobody could answer a complaint with certainty.
 
@@ -134,7 +142,11 @@ The design has five rules. Each one exists because something broke without it:
 
 Prices are stored as **whole ticks**: with a tick of $0.01, $50.00 is `5000`. ApexWealth's fractional quantities are stored as whole **micro-shares** (millionths of a share), so 0.4 shares is `400000`. Every comparison uses whole numbers.
 
-**Failover.** The secondary holds the same state, microseconds behind. When the primary misses its heartbeats, an arbiter (a judge process) that holds a lease raises the epoch from 7 to 8 and promotes the secondary. The secondary publishes the outputs after the last out-seq that later systems confirmed. Those systems ignore anything at or below the highest out-seq they have seen, so sending again is harmless. An old primary that is still running (a zombie) still stamps epoch 7, and every receiver rejects it. This is a **fencing token**, explained in [leader election with an epoch](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing).
+**Failover.** The secondary holds the same state, microseconds behind. When the primary misses its heartbeats, an arbiter (a judge process) that holds a lease raises the epoch from 7 to 8 and promotes the secondary.
+
+The secondary publishes the outputs after the last out-seq that later systems confirmed. Those systems ignore anything at or below the highest out-seq they have seen, so sending again is harmless. An old primary that is still running (a zombie) still stamps epoch 7, and every receiver rejects it.
+
+This is a **fencing token**, explained in [leader election with an epoch](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing).
 
 ```mermaid
 flowchart LR
@@ -158,7 +170,13 @@ flowchart LR
   PRI -->|"outputs with epoch"| DC["Drop-copy, OMS, ledger"]
 ```
 
-**The numbers.** A 6.5-hour session with 20,000 inputs a second of about 128 bytes each is 20,000 × 128 × 23,400 ≈ 60 GB of journal per day. That is cheap to keep for years. The cost that matters is the acknowledgement. Waiting for 2 of 3 copies in **different zones** (separate datacentre sites) adds a trip between zones to every reply (usually under 2 ms in Azure; measure your region). For a retail crossing engine, this is a good trade: no acknowledged order is ever lost. A venue that competes on microseconds would keep primary and backup in one building and copy to a disaster recovery site later (asynchronously). Say which one you are building, in [RPO and RTO](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) terms.
+**The numbers.** A 6.5-hour session with 20,000 inputs a second of about 128 bytes each is 20,000 × 128 × 23,400 ≈ 60 GB of journal per day. That is cheap to keep for years.
+
+The cost that matters is the acknowledgement. Waiting for 2 of 3 copies in **different zones** (separate datacentre sites) adds a trip between zones to every reply (usually under 2 ms in Azure; measure your region).
+
+For a retail crossing engine, this is a good trade: no acknowledged order is ever lost. A venue that competes on microseconds would keep primary and backup in one building and copy to a disaster recovery site later (asynchronously).
+
+Say which one you are building, in [RPO and RTO](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) terms.
 
 > **Watch out!** Looping over a hash map in an order you do not control makes the two engines differ over time. So does a different .NET patch version on the secondary. The regular comparison of book hashes (fingerprints) is your smoke alarm.
 
@@ -173,11 +191,15 @@ flowchart LR
 
 **Interviewer / Chief Risk Officer follow-up:** *The primary and secondary book hashes disagree at 11:14. What do you do, live?*
 
-**Answer:** Treat it as a failure of determinism, not a small hardware problem. The arbiter marks the secondary as unhealthy, because it is no longer safe to switch to. Trading continues on the primary, whose outputs customers have already seen. We find the first sequence number where they differ by replaying the window of 10,000 inputs on a third machine. Then we compare program versions, configuration and input bytes. Until it is fixed, Damodar decides whether running without a safe backup is acceptable, or whether we pause crossing and send everything to brokers.
+**Answer:** Treat it as a failure of determinism, not a small hardware problem. The arbiter marks the secondary as unhealthy, because it is no longer safe to switch to. Trading continues on the primary, whose outputs customers have already seen.
+
+We find the first sequence number where they differ by replaying the window of 10,000 inputs on a third machine. Then we compare program versions, configuration and input bytes. Until it is fixed, Damodar decides whether running without a safe backup is acceptable, or whether we pause crossing and send everything to brokers.
 
 **Interviewer / Chief Risk Officer follow-up:** *Why not let each gateway timestamp orders with a precise clock and sort them, instead of a central sequencer?*
 
-**Answer:** Two clocks never agree exactly, and the order of events is what we are selling. Gateways whose clocks differ by a few microseconds would disagree on who was first, and the engine would have to wait for "late" messages anyway. A single sequencer makes "who was first?" a fact, not a measurement. Gateway times are still useful for measuring delay and for audit. See [clocks you can't trust](#sd-coordination/h-part-e-clocks-you-can-t-trust).
+**Answer:** Two clocks never agree exactly, and the order of events is what we are selling. Gateways whose clocks differ by a few microseconds would disagree on who was first, and the engine would have to wait for "late" messages anyway.
+
+A single sequencer makes "who was first?" a fact, not a measurement. Gateway times are still useful for measuring delay and for audit. See [clocks you can't trust](#sd-coordination/h-part-e-clocks-you-can-t-trust).
 
 ---
 
@@ -200,7 +222,11 @@ In year 3, month 3, a customer complained. Two odd-lot sell orders for the ficti
 | 1 | A, sell at $41.25 | 40 | 10:02:13.418204 |
 | 2 | B, sell at $41.25 | 40 | 10:02:13.418226 |
 
-The correct result is that A fills 40 and B waits. What really happened: B filled and A never did, because NPKIND then fell. CrossEngine v1 had a pool of worker threads, with a lock on each price level and another on the order-ID map. A's thread waited for the map lock while a cancel held it. So B joined the $41.25 queue first. A month of logs showed 1,212 priority inversions (later orders placed ahead), and 38 of them cost a customer a fill. The fix was not a better lock. The fix was removing the lock.
+The correct result is that A fills 40 and B waits. What really happened: B filled and A never did, because NPKIND then fell. CrossEngine v1 had a pool of worker threads, with a lock on each price level and another on the order-ID map.
+
+A's thread waited for the map lock while a cancel held it. So B joined the $41.25 queue first. A month of logs showed 1,212 priority inversions (later orders placed ahead), and 38 of them cost a customer a fill.
+
+The fix was not a better lock. The fix was removing the lock.
 
 ```mermaid
 sequenceDiagram
@@ -263,11 +289,17 @@ Two policy choices must be written down, not left to the code.
 
 **Interviewer / Chief Risk Officer follow-up:** *A sell stop on NPKIND triggered off a cached price that was 1.8 seconds old. How does your design stop that?*
 
-**Answer:** Market data enters the engine through the sequencer like any other input. So the engine always knows the sequence and time of its last price for each symbol. A stop order only fires on a **sequenced trade or quote event**, never on a saved "last price". The engine also has an old-data rule for each symbol. If no price has arrived for 1 second in normal hours (an illustrative number, set by how often the stock trades), the symbol is marked old. Then stops are held and market orders are rejected with the reason "market data unavailable". When the feed returns, the first fresh price is checked in sequence. Because it is all in the journal, a replay shows exactly which stops were held and why.
+**Answer:** Market data enters the engine through the sequencer like any other input. So the engine always knows the sequence and time of its last price for each symbol. A stop order only fires on a **sequenced trade or quote event**, never on a saved "last price".
+
+The engine also has an old-data rule for each symbol. If no price has arrived for 1 second in normal hours (an illustrative number, set by how often the stock trades), the symbol is marked old.
+
+Then stops are held and market orders are rejected with the reason "market data unavailable". When the feed returns, the first fresh price is checked in sequence. Because it is all in the journal, a replay shows exactly which stops were held and why.
 
 **Interviewer / Chief Risk Officer follow-up:** *A large client says your throttles are unfair because they send ten times more orders than anyone else. What's your answer?*
 
-**Answer:** Fairness means equal treatment under published rules, not equal results for different amounts of traffic. The limit levels are in the client agreement, set by Damodar's risk policy. A client can ask for a higher level with matching credit limits. We will not let one client's burst add delay to everyone else's orders, because that would quietly move priority in their favour.
+**Answer:** Fairness means equal treatment under published rules, not equal results for different amounts of traffic. The limit levels are in the client agreement, set by Damodar's risk policy. A client can ask for a higher level with matching credit limits.
+
+We will not let one client's burst add delay to everyone else's orders, because that would quietly move priority in their favour.
 
 ---
 
@@ -353,11 +385,17 @@ That is inside the 500 µs target, down from 40 ms. Network time from the custom
 
 **Interviewer / Chief Risk Officer follow-up:** *You've made one thread do all the matching. What happens when that thread is busy for 200 µs on a huge sweep?*
 
-**Answer:** Every order behind it on that book waits. That is on purpose, because price-time priority requires it: you cannot match the next order until the book shows this one. We limit the harm in three ways. Books are split across several engine threads by symbol, so a large order on LUMORA does not delay NPKIND. Order size limits in pre-trade risk limit how many price levels one order can pass through. And we watch the processing time of each book; a book that is often busy gets its own thread.
+**Answer:** Every order behind it on that book waits. That is on purpose, because price-time priority requires it: you cannot match the next order until the book shows this one. We limit the harm in three ways.
+
+Books are split across several engine threads by symbol, so a large order on LUMORA does not delay NPKIND. Order size limits in pre-trade risk limit how many price levels one order can pass through.
+
+And we watch the processing time of each book; a book that is often busy gets its own thread.
 
 **Interviewer / Chief Risk Officer follow-up:** *How do you know the zero-allocation property still holds after next month's release?*
 
-**Answer:** The memory test runs on every pull request that touches the engine. There is also a delay test that replays a real busy day from the journal at a fixed rate. Creating new memory fails the build. A change of more than 10% in p99.9 needs Hrishikesh's approval. In production, any Gen1 collection in the engine process during trading hours calls the on-call engineer.
+**Answer:** The memory test runs on every pull request that touches the engine. There is also a delay test that replays a real busy day from the journal at a fixed rate. Creating new memory fails the build.
+
+A change of more than 10% in p99.9 needs Hrishikesh's approval. In production, any Gen1 collection in the engine process during trading hours calls the on-call engineer.
 
 ---
 
@@ -428,7 +466,9 @@ In plain English: a market order says "buy now at whatever the price is". That i
 3. **hold** buying power at that limit;
 4. move the order through **clear states**, so the hold is always released or turned into a real charge.
 
-**The example, with numbers** (year 3, month 6, from [Chapter 9](#fin-risk-settlement)). Lumora Health (LUMORA) has a reference price of **$50.00** and a best offer of **$50.02**. A customer with a cash account has **$10,000.00** of settled cash and nothing else. She taps "Buy 190 LUMORA at market". At 10:30, surprise results come out, and within **50 milliseconds** the best offer jumps from $50.02 to **$59.03** (+18%).
+**The example, with numbers** (year 3, month 6, from [Chapter 9](#fin-risk-settlement)). Lumora Health (LUMORA) has a reference price of **$50.00** and a best offer of **$50.02**. A customer with a cash account has **$10,000.00** of settled cash and nothing else.
+
+She taps "Buy 190 LUMORA at market". At 10:30, surprise results come out, and within **50 milliseconds** the best offer jumps from $50.02 to **$59.03** (+18%).
 
 | | Old design (what happened) | With a 5% collar and a hold |
 |---|---|---|
@@ -441,11 +481,19 @@ In plain English: a market order says "buy now at whatever the price is". That i
 | Customer balance | $10,000.00 − $3,298.20 − $6,600.00 − $7,592.00 = **−$7,490.20** | $10,000.00, of which $9,983.80 is held; never below zero |
 | Who takes the loss | The broker pays $7,490.20, then asks the customer for it; by the close, 312 accounts were below zero by $412,600 | Nobody |
 
-**Step 1: the collar.** When the order arrives, pre-trade risk takes a **reference price**: the best offer from a fresh quote (under 1 second old). It uses the last trade only within the old-data limit. It applies a collar: 5% for stocks above $3.00, wider for cheaper stocks (illustrative levels; ApexWealth's real values are Damodar's policy). For a buy: limit = reference × (1 + 5%) = $50.02 × 1.05 = $52.521, rounded **down** to the $0.01 tick = **$52.52**. Rounding up would let the customer pay more than the collar promised. For a sell, the limit is reference × 0.95, rounded **up**. The limit is also capped at the upper LULD band.
+**Step 1: the collar.** When the order arrives, pre-trade risk takes a **reference price**: the best offer from a fresh quote (under 1 second old). It uses the last trade only within the old-data limit.
 
-**Step 2: change it to a marketable limit order.** The order leaves ApexWealth as a **limit order at $52.52** (OrdType 2), not a market order (OrdType 1). It is "marketable" because $52.52 is above the best offer, so it normally fills at once at the real market price. The limit matters only when the market moves away fast. ApexWealth sends it as a **Day** order (TimeInForce 0). In a price jump, the app says clearly: "Your order is waiting at $52.52 because the price moved more than 5%." The customer can cancel it or raise the limit, which runs all the checks again. (Some brokers send IOC instead, so nothing waits. In both cases the customer never pays more than the price she was shown.)
+It applies a collar: 5% for stocks above $3.00, wider for cheaper stocks (illustrative levels; ApexWealth's real values are Damodar's policy). For a buy: limit = reference × (1 + 5%) = $50.02 × 1.05 = $52.521, rounded **down** to the $0.01 tick = **$52.52**.
 
-**Step 3: the buying-power hold.** The account group's thread calculates the worst case at the **limit**, not the last price: 190 × $52.52 = $9,978.80, plus a $5.00 fee buffer = $9,983.80. It checks the available buying power (settled cash $10,000.00 minus existing holds $0.00). It places a hold of $9,983.80 and only then sends the order. Both steps are one atomic action on the single writer. So a second order one microsecond later sees $16.20 available, not $10,000.00.
+Rounding up would let the customer pay more than the collar promised. For a sell, the limit is reference × 0.95, rounded **up**. The limit is also capped at the upper LULD band.
+
+**Step 2: change it to a marketable limit order.** The order leaves ApexWealth as a **limit order at $52.52** (OrdType 2), not a market order (OrdType 1). It is "marketable" because $52.52 is above the best offer, so it normally fills at once at the real market price.
+
+The limit matters only when the market moves away fast. ApexWealth sends it as a **Day** order (TimeInForce 0). In a price jump, the app says clearly: "Your order is waiting at $52.52 because the price moved more than 5%." The customer can cancel it or raise the limit, which runs all the checks again. (Some brokers send IOC instead, so nothing waits. In both cases the customer never pays more than the price she was shown.)
+
+**Step 3: the buying-power hold.** The account group's thread calculates the worst case at the **limit**, not the last price: 190 × $52.52 = $9,978.80, plus a $5.00 fee buffer = $9,983.80. It checks the available buying power (settled cash $10,000.00 minus existing holds $0.00).
+
+It places a hold of $9,983.80 and only then sends the order. Both steps are one atomic action on the single writer. So a second order one microsecond later sees $16.20 available, not $10,000.00.
 
 **Step 4: the state machine.** Every change of state moves money in the hold records:
 
@@ -509,13 +557,25 @@ sequenceDiagram
   R-->>C: Your order is waiting at 52.52 because the price moved more than 5 pct
 ```
 
-**What else protects the firm.** The collar protects one order. Firm-wide credit limits under the Market Access Rule and the old-data rule protect the rest. Company results usually come out **outside normal hours**, when many brokers accept only limit orders; this one came at 10:30. In normal hours, **Limit Up-Limit Down** bands (5% for Tier 1 stocks above $3.00, 10% for Tier 2) turn an 18% jump into a limit state. If it does not end within 15 seconds, there is a 5-minute pause. LUMORA is Tier 2, so trades could happen only between $45.00 and $55.00 around its $50.00 reference. But a market order that **waits through the pause** can fill in the reopening auction at the new price. That is how the last 130 shares in the old design filled at $58.40. LULD is the market's control; the collar is ours.
+**What else protects the firm.** The collar protects one order. Firm-wide credit limits under the Market Access Rule and the old-data rule protect the rest. Company results usually come out **outside normal hours**, when many brokers accept only limit orders; this one came at 10:30.
 
-**For margin accounts**, the hold is against margin buying power, not cash. The FINRA Rule 4210 changes replaced the pattern day trader rule with intraday margin standards (from 4 June 2026, with compliance by 20 October 2027). So the state machine is the same, but the buying-power formula is different. Check the current rules before you quote one.
+In normal hours, **Limit Up-Limit Down** bands (5% for Tier 1 stocks above $3.00, 10% for Tier 2) turn an 18% jump into a limit state. If it does not end within 15 seconds, there is a 5-minute pause.
+
+LUMORA is Tier 2, so trades could happen only between $45.00 and $55.00 around its $50.00 reference. But a market order that **waits through the pause** can fill in the reopening auction at the new price.
+
+That is how the last 130 shares in the old design filled at $58.40. LULD is the market's control; the collar is ours.
+
+**For margin accounts**, the hold is against margin buying power, not cash. The FINRA Rule 4210 changes replaced the pattern day trader rule with intraday margin standards (from 4 June 2026, with compliance by 20 October 2027).
+
+So the state machine is the same, but the buying-power formula is different. Check the current rules before you quote one.
 
 **Interviewer / Chief Risk Officer follow-up:** *A customer says, "I chose a market order. Why did you change it into a limit order without asking?"*
 
-**Answer:** We tell customers before they ask. The order screen says "Market orders are protected with a 5% price limit", and the confirmation shows the limit used. Both are in the order-handling terms that Sudha Kelkar's team owns. Without the limit, the LUMORA order filled 60 shares at $54.97 and 130 at $58.40 in the reopening auction. The customer ended at −$7,490.20, money she did not know she was spending. FINRA Rule 5310 asks for reasonable effort to get the best price in the current conditions, and a collar that blocks an 18% jump fits that. A customer who wants a different limit can enter one.
+**Answer:** We tell customers before they ask. The order screen says "Market orders are protected with a 5% price limit", and the confirmation shows the limit used. Both are in the order-handling terms that Sudha Kelkar's team owns.
+
+Without the limit, the LUMORA order filled 60 shares at $54.97 and 130 at $58.40 in the reopening auction. The customer ended at −$7,490.20, money she did not know she was spending. FINRA Rule 5310 asks for reasonable effort to get the best price in the current conditions, and a collar that blocks an 18% jump fits that.
+
+A customer who wants a different limit can enter one.
 
 ---
 
@@ -572,7 +632,9 @@ Five design points matter most:
 4. **Entitlements (who may see what) checked when subscribing.** Venues treat real-time and delayed data differently and often charge per user. So the edge checks rights and logs who saw what. Check each venue's current policies.
 5. **Separate from trading.** Pre-trade risk reads its own numbered reference data, so a slow screen can never cause a wrong collar.
 
-**The 4.1-second old-data incident** (year 3, month 1). The connection between a feed handler and the market data vendor went quiet without disconnecting, and the handler's 30-second heartbeat timeout noticed nothing. The conflator kept sending the last state again, with new frame times, next to a green "Live" dot. In those 4.1 seconds, 112 customers bought NPKIND at market while looking at a $41.20 ask, and filled at an average of $41.95. The fix is **honest times**:
+**The 4.1-second old-data incident** (year 3, month 1). The connection between a feed handler and the market data vendor went quiet without disconnecting, and the handler's 30-second heartbeat timeout noticed nothing. The conflator kept sending the last state again, with new frame times, next to a green "Live" dot.
+
+In those 4.1 seconds, 112 customers bought NPKIND at market while looking at a $41.20 ask, and filled at an average of $41.95. The fix is **honest times**:
 
 ```mermaid
 sequenceDiagram
@@ -592,7 +654,9 @@ sequenceDiagram
   CF-->>FH: health alarm, fail over to B line
 ```
 
-The rule: frames carry the **source time** of the data, never the time of sending. The client calculates age = now − source time (corrected for clock difference using heartbeats) and changes the display when the age passes 2 seconds. The same old-data flag goes to pre-trade risk, which rejects market orders on that symbol (Q42).
+The rule: frames carry the **source time** of the data, never the time of sending. The client calculates age = now − source time (corrected for clock difference using heartbeats) and changes the display when the age passes 2 seconds.
+
+The same old-data flag goes to pre-trade risk, which rejects market orders on that symbol (Q42).
 
 **Build or buy the edge?** ApexWealth chose the managed Azure Web PubSub service for the retail apps (check the current limits for connections and messages per unit before sizing). It chose its own binary edge on AKS for institutional clients. [Web PubSub vs SignalR Service](#sd-networking/h-real-time-on-azure-web-pubsub-vs-signalr-service) and [scaling WebSockets](#sd-scaling/h-scaling-websockets-the-connection-is-state) compare the options.
 
@@ -608,7 +672,9 @@ The rule: frames carry the **source time** of the data, never the time of sendin
 
 **Interviewer / Chief Risk Officer follow-up:** *A client screenshots a price that "never existed" and says they traded on it. How do you answer?*
 
-**Answer:** From the records. Every frame carries a symbol sequence number and source time, and the conflator saves what it published for each symbol. We match the screenshot's number with the normalised feed and the venue's record. It may be a real quote, a delayed one shown without a warning label, or a display bug. If our screen was wrong and the customer acted on it, Sudha's team decides how to put it right. We can prove exactly what we showed and when.
+**Answer:** From the records. Every frame carries a symbol sequence number and source time, and the conflator saves what it published for each symbol. We match the screenshot's number with the normalised feed and the venue's record.
+
+It may be a real quote, a delayed one shown without a warning label, or a display bug. If our screen was wrong and the customer acted on it, Sudha's team decides how to put it right. We can prove exactly what we showed and when.
 
 **Interviewer / Chief Risk Officer follow-up:** *Exchange fees for real-time data are per user. Finance says the bill is too high. What can architecture do?*
 
@@ -631,7 +697,11 @@ The rule: frames carry the **source time** of the data, never the time of sendin
 
 **Full answer:**
 
-In double entry, every transfer writes at least two entries that add up to zero. So 50,000 transfers a second is at least 100,000 entries a second. The problem is not the total; it is the **hot spots**. Every top-up, settlement and payout added a fee to `Revenue:Fees`, and every trade used `Omnibus:Settlement:USD`. One balance row under a lock handles a few thousand updates a second at best (measure yours). So at 50,000, the fee account becomes a queue for the whole ledger. It is the same hot key problem as a flash sale, now in accounting ([hot-key fixes](#sd-replication-sharding/h-hot-key-fixes)).
+In double entry, every transfer writes at least two entries that add up to zero. So 50,000 transfers a second is at least 100,000 entries a second. The problem is not the total; it is the **hot spots**.
+
+Every top-up, settlement and payout added a fee to `Revenue:Fees`, and every trade used `Omnibus:Settlement:USD`. One balance row under a lock handles a few thousand updates a second at best (measure yours). So at 50,000, the fee account becomes a queue for the whole ledger.
+
+It is the same hot key problem as a flash sale, now in accounting ([hot-key fixes](#sd-replication-sharding/h-hot-key-fixes)).
 
 **A quick calculation with 16 shards:**
 
@@ -668,7 +738,9 @@ flowchart LR
 | **Delayed batch posting** | Customer entries post for each transfer; the fee entry goes to a holding (suspense) account on each shard, and a job posts one total every second | House accounts where exact values during the day are not needed | The house balance is one second behind |
 | **Single writer with balance in memory** | One thread owns the account, keeps the balance in memory and journals the entries | Accounts that **need** a balance check, like the omnibus | Limited to what one thread can do, with group commit |
 
-**The customer side stays exact.** The wallet double-spend from year 1, month 2 ($500.00 balance, two $400.00 transfers at once) cannot happen when each account belongs to one shard writer. The writer applies the first $400.00 (balance $100.00) and rejects the second with "insufficient funds", before either is saved. There is no row lock and no race, because there is only one writer. [The Databases track on concurrency](#db-concurrency) covers isolation levels and locking. Here, the single writer means the database only ever gets inserts.
+**The customer side stays exact.** The wallet double-spend from year 1, month 2 ($500.00 balance, two $400.00 transfers at once) cannot happen when each account belongs to one shard writer. The writer applies the first $400.00 (balance $100.00) and rejects the second with "insufficient funds", before either is saved.
+
+There is no row lock and no race, because there is only one writer. [The Databases track on concurrency](#db-concurrency) covers isolation levels and locking. Here, the single writer means the database only ever gets inserts.
 
 **Transfers between shards.** Customer A on shard 3 pays customer B on shard 11. One transaction across two databases is expensive. So split it into two balanced halves through clearing accounts:
 
@@ -702,7 +774,9 @@ Each half balances on its own shard. A check during the day confirms that every 
 
 **Interviewer / Chief Risk Officer follow-up:** *A shard writer crashes mid-batch. What state is the ledger in?*
 
-**Answer:** Exactly the state of the last saved batch. A batch is one database transaction, so either all six transfers in it are saved or none are. The writer replies to callers only after saving, so no caller believes in a transfer that is not there. On restart, the new writer (with a higher epoch, so the old one cannot write) reloads balances from the latest snapshot plus later entries. Callers who timed out retry with the same idempotency key, which either finds the saved transfer or applies it for the first time.
+**Answer:** Exactly the state of the last saved batch. A batch is one database transaction, so either all six transfers in it are saved or none are. The writer replies to callers only after saving, so no caller believes in a transfer that is not there.
+
+On restart, the new writer (with a higher epoch, so the old one cannot write) reloads balances from the latest snapshot plus later entries. Callers who timed out retry with the same idempotency key, which either finds the saved transfer or applies it for the first time.
 
 **Interviewer / Chief Risk Officer follow-up:** *Padmini wants the fee revenue balance to the cent, intraday, for a board slide. Your design posts fees once a second. Is that a problem?*
 
@@ -737,9 +811,13 @@ Reconciliation is like checking your card statement against your receipts, every
 
 The rate is illustrative: mid-market ₹84.00 to the dollar, and ApexWealth's customer rate 1% worse at ₹83.16, as in [Chapter 2](#fin-ledger).
 
-ApexWealth's INR bank balance is ₹2.50 lower than its ledger expects: a **break**. The statement has a ₹2.50 charge line (illustrative). The contract says the firm pays it, and the receiver got the full ₹82,744.20. To fix it: Dr Bank charges expense ₹2.50, Cr Bank INR ₹2.50, with the break ID as a reference. If the charge had been taken from the receiver's money, we would have to repay the customer instead. That is why break types matter.
+ApexWealth's INR bank balance is ₹2.50 lower than its ledger expects: a **break**. The statement has a ₹2.50 charge line (illustrative). The contract says the firm pays it, and the receiver got the full ₹82,744.20.
 
-**Minor units differ by currency.** USD and INR use 2 decimal places, JPY 0, KWD and BHD 3 (ISO 4217). Store whole numbers in minor units with the currency: ₹82,744.20 is `8274420` paise. If the FX provider rounds for each trade and the ledger for each transfer, you will get 1-paisa breaks for ever. So the contract fixes where and how to round. Yogesh's $14,000 was the same kind of bug.
+To fix it: Dr Bank charges expense ₹2.50, Cr Bank INR ₹2.50, with the break ID as a reference. If the charge had been taken from the receiver's money, we would have to repay the customer instead. That is why break types matter.
+
+**Minor units differ by currency.** USD and INR use 2 decimal places, JPY 0, KWD and BHD 3 (ISO 4217). Store whole numbers in minor units with the currency: ₹82,744.20 is `8274420` paise. If the FX provider rounds for each trade and the ledger for each transfer, you will get 1-paisa breaks for ever.
+
+So the contract fixes where and how to round. Yogesh's $14,000 was the same kind of bug.
 
 **The life of a break**, which Venkatesh Gowda's operations team works from:
 
@@ -778,11 +856,15 @@ Timing breaks are the most common and least worrying. A payment sent at 23:58 Ne
 
 **Interviewer / Chief Risk Officer follow-up:** *The FX provider's confirmation file is late every Friday. Your matcher raises 3,000 breaks each weekend. What do you change?*
 
-**Answer:** A missing file is one exception for the whole **feed**, not 3,000 transaction breaks. The matcher first checks that the file is complete (the file is expected, and the record count at its end is correct). It raises one "source missing" alert, while transactions wait in a "pending source" state with their own deadline. Meanwhile we reconcile the cash side through the bank, so if real money is wrong, we still know.
+**Answer:** A missing file is one exception for the whole **feed**, not 3,000 transaction breaks. The matcher first checks that the file is complete (the file is expected, and the record count at its end is correct).
+
+It raises one "source missing" alert, while transactions wait in a "pending source" state with their own deadline. Meanwhile we reconcile the cash side through the bank, so if real money is wrong, we still know.
 
 **Interviewer / Chief Risk Officer follow-up:** *Who can approve a write-off, and why does it matter?*
 
-**Answer:** A write-off moves a difference into an expense account, so it is money leaving the books. It needs two people: the analyst who investigated and a finance approver from Padmini's team. The limits depend on the amount (illustrative: up to $50 for operations leads, up to $5,000 for the financial controller, above that the CFO). The break ID links the approval, the evidence and the ledger entry in the audit trail. Without this two-person rule, write-offs are the easiest place to hide fraud.
+**Answer:** A write-off moves a difference into an expense account, so it is money leaving the books. It needs two people: the analyst who investigated and a finance approver from Padmini's team. The limits depend on the amount (illustrative: up to $50 for operations leads, up to $5,000 for the financial controller, above that the CFO).
+
+The break ID links the approval, the evidence and the ledger entry in the audit trail. Without this two-person rule, write-offs are the easiest place to hide fraud.
 
 ---
 
@@ -850,7 +932,9 @@ The rules that make it work:
 | Webhooks must be safe to repeat and may arrive before your own reply | Handle "paid" for a payout you still think is Sent |
 | The settlement file is the final word | Webhooks get lost; the file does not |
 
-Providers keep idempotency keys only for a limited time (check your provider's current documents), so retries must finish well before that. The UPI collect timeouts in year 1 were the same problem on a different payment system. They were fixed the same way: an Unknown state plus status checks by transaction reference. (NPCI stopped P2P collect requests from 1 October 2025, according to secondary sources, but the pattern applies to every payment system that can time out.) The general theory is in [exactly-once, the myth and the careful version](#messaging-delivery/h-exactly-once-the-myth-and-the-careful-version) and [how an idempotency key works](#services-resilience/h-how-an-idempotency-key-works).
+Providers keep idempotency keys only for a limited time (check your provider's current documents), so retries must finish well before that. The UPI collect timeouts in year 1 were the same problem on a different payment system.
+
+They were fixed the same way: an Unknown state plus status checks by transaction reference. (NPCI stopped P2P collect requests from 1 October 2025, according to secondary sources, but the pattern applies to every payment system that can time out.) The general theory is in [exactly-once, the myth and the careful version](#messaging-delivery/h-exactly-once-the-myth-and-the-careful-version) and [how an idempotency key works](#services-resilience/h-how-an-idempotency-key-works).
 
 **What great candidates add:**
 - A **timer on Unknown**: after 30 minutes it goes to Venkatesh's queue, and the customer sees "processing", not "failed".
@@ -864,11 +948,15 @@ Providers keep idempotency keys only for a limited time (check your provider's c
 
 **Interviewer / Chief Risk Officer follow-up:** *The settlement file shows PO-5521 paid twice. Your ledger shows once. What now?*
 
-**Answer:** Venkatesh's team raises a duplicate break and asks the provider whether the second payout used the same key (their bug) or a different one (ours). The extra $400.00 has left the omnibus account. So we post Dr Receivable (money owed to us) $400.00, Cr Bank clearing $400.00 and start to get it back. The customer is not charged twice; the firm carries the amount owed. If it was our bug, a test now proves that two payouts cannot share one intention.
+**Answer:** Venkatesh's team raises a duplicate break and asks the provider whether the second payout used the same key (their bug) or a different one (ours). The extra $400.00 has left the omnibus account. So we post Dr Receivable (money owed to us) $400.00, Cr Bank clearing $400.00 and start to get it back.
+
+The customer is not charged twice; the firm carries the amount owed. If it was our bug, a test now proves that two payouts cannot share one intention.
 
 **Interviewer / Chief Risk Officer follow-up:** *Why not just make everything synchronous and wait for the provider before writing anything?*
 
-**Answer:** Because then a crash between "provider said paid" and "we wrote it down" loses the record of money that left. If we write the intention first, our ledger always knows about every payout that may exist. Waiting calls are fine for the user's experience, but the saved record must come before the action in the outside system.
+**Answer:** Because then a crash between "provider said paid" and "we wrote it down" loses the record of money that left. If we write the intention first, our ledger always knows about every payout that may exist.
+
+Waiting calls are fine for the user's experience, but the saved record must come before the action in the outside system.
 
 ---
 
@@ -923,7 +1011,11 @@ Two cases need different fixes:
 
 The numbers: 12,400 accounts × about 9 entries since the last snapshot ≈ 112,000 entries to replay, which takes seconds. The slow part is the **comparison**. The double fee explained 12,398 accounts. A separate, older bug explained 2, and these went to the breaks queue and were not "fixed" silently.
 
-**Proving the data is sound.** The entries are in an **Azure SQL Database append-only ledger table**, with automatic digest storage in Blob Storage that cannot be changed. The check calculates the hashes again and fails on any mismatch, so the auditors can see that no entry changed. Then there is a separate check that Padmini signs. The total wallet balances in the rebuilt projection must equal the omnibus bank balance on the partner bank's statement. You subtract a list of payments still on the way. [The event sourcing pattern](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) covers rebuilding read models in general.
+**Proving the data is sound.** The entries are in an **Azure SQL Database append-only ledger table**, with automatic digest storage in Blob Storage that cannot be changed. The check calculates the hashes again and fails on any mismatch, so the auditors can see that no entry changed.
+
+Then there is a separate check that Padmini signs. The total wallet balances in the rebuilt projection must equal the omnibus bank balance on the partner bank's statement. You subtract a list of payments still on the way.
+
+[The event sourcing pattern](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) covers rebuilding read models in general.
 
 **What great candidates add:**
 - **Pause only what is unsafe**: payouts from affected accounts, not the whole platform.
@@ -937,7 +1029,9 @@ The numbers: 12,400 accounts × about 9 entries since the last snapshot ≈ 112,
 
 **Interviewer / Chief Risk Officer follow-up:** *Suppose the entries table itself was corrupted, not just the projection. What is your source of truth then?*
 
-**Answer:** The digests tell us which blocks of entries are sound, and up to which point. After that, we rebuild the damaged period from separate records: the outbox and event log, provider and bank settlement files, and card network files. Every rebuilt entry is marked as rebuilt, with its evidence, and reconciled against the bank, with Padmini and the auditors involved. That pain is exactly why entries are append-only and have digests.
+**Answer:** The digests tell us which blocks of entries are sound, and up to which point. After that, we rebuild the damaged period from separate records: the outbox and event log, provider and bank settlement files, and card network files.
+
+Every rebuilt entry is marked as rebuilt, with its evidence, and reconciled against the bank, with Padmini and the auditors involved. That pain is exactly why entries are append-only and have digests.
 
 **Interviewer / Chief Risk Officer follow-up:** *How do you stop the same bug class from shipping again?*
 
@@ -973,7 +1067,11 @@ NAV per unit is simple: (market value of assets − liabilities, including fees 
 | Units outstanding | 4,000,000 |
 | **NAV per unit** | **$10.7000** |
 
-The crisis in year 2, month 5 broke three of these lines at once: FX taken at the wrong time (85.70 instead of 87.00). There was also a missed $26,750 management fee accrual and an ignored cut-off. The published NAV was $10.7598. That is 0.56% too high and over the 0.50% error limit, and it moved $239,118.73 of value between investors. **The computing work is small**: 500 funds × 400 holdings = 200,000 valuations, which takes seconds. Waiting for inputs and clearing exceptions take the time. So the design is about **dependencies and deadlines**:
+The crisis in year 2, month 5 broke three of these lines at once: FX taken at the wrong time (85.70 instead of 87.00). There was also a missed $26,750 management fee accrual and an ignored cut-off.
+
+The published NAV was $10.7598. That is 0.56% too high and over the 0.50% error limit, and it moved $239,118.73 of value between investors. **The computing work is small**: 500 funds × 400 holdings = 200,000 valuations, which takes seconds.
+
+Waiting for inputs and clearing exceptions take the time. So the design is about **dependencies and deadlines**:
 
 ```mermaid
 flowchart LR
@@ -1019,7 +1117,9 @@ gantt
 | NAV move compared with benchmark | Fund moved 2% more than its benchmark | Missing position, wrong FX |
 | Accrual check | Daily fee accrual differs from rate × net assets ÷ 365 | Missed accrual |
 
-**India adds a second clock.** Under SEBI's rules, the NAV used for a purchase depends on when the money is **realised** (received) in the scheme before the cut-off: 1:30 p.m. for liquid and overnight funds, 3:00 p.m. for others, and 3:00 p.m. for redemptions (withdrawals from the fund). The SEBI (Mutual Funds) Regulations, 2026 replaced the 1996 Regulations from 1 April 2026, so check the current rules. Market close, order cut-off and publication deadline are three different times. Set them for each fund, and never write them into the code.
+**India adds a second clock.** Under SEBI's rules, the NAV used for a purchase depends on when the money is **realised** (received) in the scheme before the cut-off: 1:30 p.m. for liquid and overnight funds, 3:00 p.m. for others, and 3:00 p.m. for redemptions (withdrawals from the fund).
+
+The SEBI (Mutual Funds) Regulations, 2026 replaced the 1996 Regulations from 1 April 2026, so check the current rules. Market close, order cut-off and publication deadline are three different times. Set them for each fund, and never write them into the code.
 
 **Publishing part of the set** is the key operating choice. If 497 funds pass and 3 have exceptions, publish the 497. Holding all 500 punishes every investor in the other 497.
 
@@ -1035,7 +1135,9 @@ gantt
 
 **Interviewer / Chief Risk Officer follow-up:** *At 17:30 you find the FX snapshot for 40 funds was taken at 15:00 instead of 16:00. The publication deadline is 18:00. What do you do?*
 
-**Answer:** Run the 40 funds again with the correct FX set: inputs have versions, so it takes seconds. The tolerance checks run again, and Smita Chandran's fund accounting lead approves. If that cannot finish by 18:00, those 40 are published late, with a notice to distributors, and are not published wrong. A late NAV is an incident; a wrong NAV that people traded on means paying compensation. The other 460 publish on time. Afterwards, we change the FX job to fail loudly if its time is not the set fixing time.
+**Answer:** Run the 40 funds again with the correct FX set: inputs have versions, so it takes seconds. The tolerance checks run again, and Smita Chandran's fund accounting lead approves. If that cannot finish by 18:00, those 40 are published late, with a notice to distributors, and are not published wrong.
+
+A late NAV is an incident; a wrong NAV that people traded on means paying compensation. The other 460 publish on time. Afterwards, we change the FX job to fail loudly if its time is not the set fixing time.
 
 **Interviewer / Chief Risk Officer follow-up:** *Why do customers see "+12%" in the app while the factsheet says "+7%"?*
 
@@ -1062,7 +1164,9 @@ The fix is better labels: show both numbers, named in plain English ("how the fu
 
 A 10-for-1 split is like changing a $10 note for ten $1 coins. The customer's wealth does not change: they have ten times as many shares, each worth a tenth. Quantity × 10, price ÷ 10, total cost the same.
 
-**What went wrong**, for one customer (illustrative numbers). She bought 12 NPKIND shares at $482.00, total cost $5,784.00. Before the open on the ex-date, the custodian's position file correctly showed 120 shares. But ApexWealth's security master had skipped the split record. So the valuation priced those 120 shares at the last price before the split, $482.00.
+**What went wrong**, for one customer (illustrative numbers). She bought 12 NPKIND shares at $482.00, total cost $5,784.00. Before the open on the ex-date, the custodian's position file correctly showed 120 shares.
+
+But ApexWealth's security master had skipped the split record. So the valuation priced those 120 shares at the last price before the split, $482.00.
 
 | | Before split | Ex-date 07:00, system view (wrong) | Ex-date, correct |
 |---|---|---|---|
@@ -1072,7 +1176,9 @@ A 10-for-1 split is like changing a $10 note for ten $1 coins. The customer's we
 | Cost basis per share | $482.00 | $482.00 | $48.20 |
 | Return shown | 0% | **+900%** | 0% |
 
-That was the "+900%" morning for the 38,000 portfolios held in whole shares at the custodian. The other 12,000, fractional positions on ApexWealth's own books, had the opposite fault after the open. Their 1.5 shares were never multiplied by 10 but were priced at the live $48.20. They showed $72.30 instead of $723.00, a **−90%** "loss". Price history also needed changes: a chart that shows $482.00 and then $48.20 looks like a 90% crash. To avoid this, old prices are divided by 10 for display and return calculations.
+That was the "+900%" morning for the 38,000 portfolios held in whole shares at the custodian. The other 12,000, fractional positions on ApexWealth's own books, had the opposite fault after the open. Their 1.5 shares were never multiplied by 10 but were priced at the live $48.20.
+
+They showed $72.30 instead of $723.00, a **−90%** "loss". Price history also needed changes: a chart that shows $482.00 and then $48.20 looks like a 90% crash. To avoid this, old prices are divided by 10 for display and return calculations.
 
 **The replay:**
 
@@ -1089,7 +1195,9 @@ flowchart TB
   DIFF --> REM["Remediation list<br/>trades made on wrong values"]
 ```
 
-**Size.** ApexWealth applied the split by 16:30 the same day. But the wrong values had already been saved in the day's valuations, return series and performance history, which still showed the spike on Wednesday. Plan the replay for the bad case anyway, a split found 40 trading days late: 50,000 × 40 = 2,000,000 portfolio-days to value again. At 2 ms each across 64 workers, that is about a minute. The limit is **safety**, not computing power: batches that are safe to repeat under run R-17, and v2 written beside v1, never over it.
+**Size.** ApexWealth applied the split by 16:30 the same day. But the wrong values had already been saved in the day's valuations, return series and performance history, which still showed the spike on Wednesday. Plan the replay for the bad case anyway, a split found 40 trading days late: 50,000 × 40 = 2,000,000 portfolio-days to value again.
+
+At 2 ms each across 64 workers, that is about a minute. The limit is **safety**, not computing power: batches that are safe to repeat under run R-17, and v2 written beside v1, never over it.
 
 **Two time lines.** The app had already shown 38,000 customers a +900% gain and 12,000 a −90% loss, and the daily valuation snapshots recorded it. You cannot change what was shown, and you should not pretend it did not happen. So the store keeps both:
 
@@ -1098,7 +1206,9 @@ flowchart TB
 | Ex-date | Ex-date, 07:00 | 120 | $482.00 | Original, wrong |
 | Ex-date | Ex-date, 16:30 | 120 | $48.20 | Correction, run R-17 |
 
-"What did we show the customer at 07:30 on the ex-date?" reads the first row. "What was the true position on the ex-date?" reads the newest record for that valid time. This is a **bitemporal** (two time lines) model. [Snapshots and versioning events](#dp-interview-senior/h-q24-event-sourcing-when-do-you-need-snapshots-and-how-do-you-version-events) explains more. Customers see a message at the top: "Your NPKIND history was corrected for a 10-for-1 split."
+"What did we show the customer at 07:30 on the ex-date?" reads the first row. "What was the true position on the ex-date?" reads the newest record for that valid time. This is a **bitemporal** (two time lines) model.
+
+[Snapshots and versioning events](#dp-interview-senior/h-q24-event-sourcing-when-do-you-need-snapshots-and-how-do-you-version-events) explains more. Customers see a message at the top: "Your NPKIND history was corrected for a 10-for-1 split."
 
 **Real effects.** At 10:20 the rebalancer saw the 12,000 fractional portfolios as holding far too little NPKIND and queued buy orders for all of them. Ambika Sawant paused it at 10:31, nine minutes before the orders would have gone to the broker. If they had gone, they would have been real trades at real prices. That is why the replay produces a **list of cases to put right** for Smita and Sudha. For any trade made on wrong data, would the customer be better off if it had not happened, and by how much? That is a compensation decision, not a code change. The tax lots of any such trades need checking too.
 
@@ -1114,7 +1224,9 @@ flowchart TB
 
 **Interviewer / Chief Risk Officer follow-up:** *Halfway through the replay, a worker crashes. Some portfolios are on v2, some aren't. What does the customer see?*
 
-**Answer:** Still v1, for everyone, because the read model does not switch until the whole run is checked. Each write is keyed on (portfolio, date, run ID). So a crashed batch simply runs again and writes over its own part rows with the same values. When all 500 batches are complete and the comparison has no unexplained changes, one atomic change switches the pointer from v1 to v2. To go back, we switch it back.
+**Answer:** Still v1, for everyone, because the read model does not switch until the whole run is checked. Each write is keyed on (portfolio, date, run ID). So a crashed batch simply runs again and writes over its own part rows with the same values.
+
+When all 500 batches are complete and the comparison has no unexplained changes, one atomic change switches the pointer from v1 to v2. To go back, we switch it back.
 
 **Interviewer / Chief Risk Officer follow-up:** *How do you stop the next corporate action being missed?*
 
@@ -1137,7 +1249,9 @@ flowchart TB
 
 Think of 2 million people who each want to swap some apples for oranges at one market stall at 9:30. If they all go at once, the seller raises the price of oranges. Suppose one buyer collects all the orders, pairs up people who want to swap with each other, and then buys the remaining oranges slowly during the day. Then the price hardly moves.
 
-**Last time** (year 2, month 9), the robo-advisor had 182,000 accounts. 141,000 of them sold the Larkspur Total US Equity ETF (LRKUSE) at 09:30 in one burst. The average fill was $89.19 against a $90.00 price on arrival, and the trading cost customers $1,206,600. **The numbers** below are for a model change at 2 million accounts (illustrative). The model moves 3% of every balanced portfolio from the fictional bond ETF **APXBND** to the fictional share ETF **APXEQX**.
+**Last time** (year 2, month 9), the robo-advisor had 182,000 accounts. 141,000 of them sold the Larkspur Total US Equity ETF (LRKUSE) at 09:30 in one burst. The average fill was $89.19 against a $90.00 price on arrival, and the trading cost customers $1,206,600.
+
+**The numbers** below are for a model change at 2 million accounts (illustrative). The model moves 3% of every balanced portfolio from the fictional bond ETF **APXBND** to the fictional share ETF **APXEQX**.
 
 | Step | Value |
 |---|---|
@@ -1153,7 +1267,9 @@ Think of 2 million people who each want to swap some apples for oranges at one m
 | Participation cap | 10% of volume |
 | Days to complete | $180M ÷ $60M = **3 trading days** |
 
-Selling $360M at the open, in an ETF that trades $600M a day, would push 60% of a full day's volume into the first minutes. A widely used rule of thumb says the price effect grows with about the square root of your size compared with the volume. With the cap and netting, ApexWealth trades at 10% participation.
+Selling $360M at the open, in an ETF that trades $600M a day, would push 60% of a full day's volume into the first minutes. A widely used rule of thumb says the price effect grows with about the square root of your size compared with the volume.
+
+With the cap and netting, ApexWealth trades at 10% participation.
 
 ```mermaid
 flowchart LR
@@ -1170,7 +1286,11 @@ flowchart LR
 
 **Fairness across accounts.** Every account that takes part gets a share in proportion (pro-rata) of each day's fills at that day's average price. So no account is filled first because of its ID or size. The rule is written down, and the sharing can be repeated exactly from the fill records.
 
-**Tax.** In the US, the wash sale rule cancels a tax loss in this case: you buy a substantially identical security within 30 days before or after the sale at a loss. This is a 61-day window, and it counts purchases by a spouse or in an IRA. The rebalancer checks recent buys, including dividend reinvestment, before selling a lot at a loss. It uses **specific identification** of lots (choosing which shares to sell) where allowed. The UK uses matching rules instead (same day, next 30 days, then the section 104 pool). These are examples; check the current rules. The tax-loss harvesting crisis in year 2 came from ignoring exactly this: wash sales cancelled $1.87M of the $9.2M of harvested losses.
+**Tax.** In the US, the wash sale rule cancels a tax loss in this case: you buy a substantially identical security within 30 days before or after the sale at a loss. This is a 61-day window, and it counts purchases by a spouse or in an IRA.
+
+The rebalancer checks recent buys, including dividend reinvestment, before selling a lot at a loss. It uses **specific identification** of lots (choosing which shares to sell) where allowed. The UK uses matching rules instead (same day, next 30 days, then the section 104 pool).
+
+These are examples; check the current rules. The tax-loss harvesting crisis in year 2 came from ignoring exactly this: wash sales cancelled $1.87M of the $9.2M of harvested losses.
 
 **Concentration.** ApexWealth's combined holding in APXEQX may be going to exceed an illustrative 5% of the fund's units. Then the plan slows down, or the model team picks another fund. Ambika Sawant owns these limits.
 
@@ -1202,7 +1322,9 @@ quadrantChart
 
 **Interviewer / Chief Risk Officer follow-up:** *On day 2, APXBND falls 3%. Customers who were filled on day 1 got a better price than those filled on day 3. Is that unfair?*
 
-**Answer:** No customer got a better day than another. Each account received a pro-rata share of each day's fills, so every account got the **same mix** of day 1, day 2 and day 3 prices. Filling accounts one after another would give some customers all day 1 prices and others all day 3 prices, and that would be unfair. The rule and the average prices are shown in the confirmations.
+**Answer:** No customer got a better day than another. Each account received a pro-rata share of each day's fills, so every account got the **same mix** of day 1, day 2 and day 3 prices.
+
+Filling accounts one after another would give some customers all day 1 prices and others all day 3 prices, and that would be unfair. The rule and the average prices are shown in the confirmations.
 
 **Interviewer / Chief Risk Officer follow-up:** *Why not just route all 1.4 million account orders to the market as fractional orders and let the broker handle it?*
 
@@ -1226,7 +1348,9 @@ quadrantChart
 
 Settlement is the moment when shares and cash actually change hands. The US standard has been **T+1 since 28 May 2024** under the changed SEC Rule 15c6-1. **Rule 15c6-2** added same-day allocation, confirmation and affirmation for institutional trades. Every manual step that used to happen "tomorrow morning" now has to happen tonight.
 
-**The crisis in year 3, month 6.** On the LUMORA Thursday, Smita's desk spent the evening undoing the fat-finger block (a very large order typed by mistake, Q54). So allocations for **47 other blocks** went out at 22:40 ET, after the 21:00 affirmation target. Trades not affirmed on T could not move into automatic settlement overnight. On Friday morning Venkatesh Gowda's team found **19 settlement fails worth $31.6 million**.
+**The crisis in year 3, month 6.** On the LUMORA Thursday, Smita's desk spent the evening undoing the fat-finger block (a very large order typed by mistake, Q54). So allocations for **47 other blocks** went out at 22:40 ET, after the 21:00 affirmation target.
+
+Trades not affirmed on T could not move into automatic settlement overnight. On Friday morning Venkatesh Gowda's team found **19 settlement fails worth $31.6 million**.
 
 ```mermaid
 gantt
@@ -1292,11 +1416,15 @@ Fails did not disappear; the work moved earlier. ApexWealth's target after the f
 
 **Interviewer / Chief Risk Officer follow-up:** *A client is always late with allocations and refuses to change. What do you do?*
 
-**Answer:** Show the cost and put it in the contract. We show the client their affirmation rate and what their fails cost (funding, penalties where they apply, staff time). We offer the easy way: allocation rules agreed in advance in the OMS. If nothing changes, the agreement can pass the costs on or require money in advance. Damodar sets how much risk we accept; we do not quietly accept a client who keeps causing fails.
+**Answer:** Show the cost and put it in the contract. We show the client their affirmation rate and what their fails cost (funding, penalties where they apply, staff time). We offer the easy way: allocation rules agreed in advance in the OMS.
+
+If nothing changes, the agreement can pass the costs on or require money in advance. Damodar sets how much risk we accept; we do not quietly accept a client who keeps causing fails.
 
 **Interviewer / Chief Risk Officer follow-up:** *How does T+1 change the funding problem for the Apex Balanced Growth Fund?*
 
-**Answer:** The fund pays for US purchases on T+1, so cash must be ready one day earlier. It may sell foreign shares that settle more slowly and buy US shares that settle on T+1. Then it can be short of cash for a day and needs a small overdraft or some spare cash. FX for foreign trades has to be booked on T. That is why the EU and UK change (Q52) matters even to a US fund: it removes some of these gaps.
+**Answer:** The fund pays for US purchases on T+1, so cash must be ready one day earlier. It may sell foreign shares that settle more slowly and buy US shares that settle on T+1. Then it can be short of cash for a day and needs a small overdraft or some spare cash.
+
+FX for foreign trades has to be booked on T. That is why the EU and UK change (Q52) matters even to a US fund: it removes some of these gaps.
 
 ---
 
@@ -1383,11 +1511,15 @@ gantt
 
 **Interviewer / Chief Risk Officer follow-up:** *If the UK SI isn't laid in time and the EU goes live alone, what breaks?*
 
-**Answer:** Work that crosses borders. A client who sells UK shares (T+2) to buy EU shares (T+1) has a one-day money gap. Shares listed in two places may settle on different cycles at each venue. Because the cycle is a setting for each market, the system copes. The risk is in operations, so Venkatesh needs both runbooks and the treasury team covers the gap. Sudha watches the UK law and tells us which setting to turn on.
+**Answer:** Work that crosses borders. A client who sells UK shares (T+2) to buy EU shares (T+1) has a one-day money gap. Shares listed in two places may settle on different cycles at each venue.
+
+Because the cycle is a setting for each market, the system copes. The risk is in operations, so Venkatesh needs both runbooks and the treasury team covers the gap. Sudha watches the UK law and tells us which setting to turn on.
 
 **Interviewer / Chief Risk Officer follow-up:** *Why not just switch everything to T+1 early to be safe?*
 
-**Answer:** Because settling earlier than the market's agreed cycle is not a choice we can make alone. The other party and the settlement system follow the market rule. We can be **ready** early (allocations and affirmations on T, FX on T) without changing the agreed settlement date. Working at T+1 speed in a T+2 market simply means fewer fails.
+**Answer:** Because settling earlier than the market's agreed cycle is not a choice we can make alone. The other party and the settlement system follow the market rule. We can be **ready** early (allocations and affirmations on T, FX on T) without changing the agreed settlement date.
+
+Working at T+1 speed in a T+2 market simply means fewer fails.
 
 ---
 
@@ -1424,7 +1556,9 @@ flowchart LR
 | **Digest storage** | Digests are saved outside the database, so a database admin cannot rewrite history and the digest together | Automatic digest storage writes to immutable Blob Storage or to Azure confidential ledger |
 | **WORM copy** | The raw stream cannot be deleted or changed during the keeping period | A **locked** time-based policy can be made longer but not shorter or deleted; only a locked policy meets SEC Rule 17a-4(f) |
 
-Cohasset Associates has assessed Microsoft's immutable Blob Storage against SEC 17a-4(f), FINRA 4511 and CFTC 1.31(c)-(d); the report is in the Service Trust Center. The keeping period for each record type comes from the rules that apply to ApexWealth in the US and India; Sudha's team owns the list (check the current rules). For investigations with no known end date, a **legal hold** keeps data until someone removes the hold on purpose.
+Cohasset Associates has assessed Microsoft's immutable Blob Storage against SEC 17a-4(f), FINRA 4511 and CFTC 1.31(c)-(d); the report is in the Service Trust Center. The keeping period for each record type comes from the rules that apply to ApexWealth in the US and India; Sudha's team owns the list (check the current rules).
+
+For investigations with no known end date, a **legal hold** keeps data until someone removes the hold on purpose.
 
 **Azure confidential ledger** runs in trusted execution environments (protected hardware). It gives a **Merkle-tree receipt** (a proof built from hashes) for every transaction, and is public or private (public by default, fixed when created). Deleting it is a hard delete, so who can access it matters as much as the WORM policy.
 
@@ -1452,11 +1586,19 @@ An auditor can then see that rule version 31 collared the LUMORA order in Q42 at
 
 **Interviewer / Chief Risk Officer follow-up:** *A regulator asks you to prove an order event from 18 months ago wasn't changed. Walk me through it.*
 
-**Answer:** We fetch the event from the ledger table, and the block it belongs to. We also fetch the stored digest for that period from immutable storage (or the confidential ledger receipt). The check calculates the hashes again from the event up to the digest. If they match, the event is as it was written. We also show the WORM copy of the raw event stream, with its locked retention policy, and the access logs showing that nobody changed the policy. Two separate copies that agree, plus a cryptographic check, is the answer.
+**Answer:** We fetch the event from the ledger table, and the block it belongs to. We also fetch the stored digest for that period from immutable storage (or the confidential ledger receipt). The check calculates the hashes again from the event up to the digest.
+
+If they match, the event is as it was written. We also show the WORM copy of the raw event stream, with its locked retention policy, and the access logs showing that nobody changed the policy.
+
+Two separate copies that agree, plus a cryptographic check, is the answer.
 
 **Interviewer / Chief Risk Officer follow-up:** *An admin with full Azure owner rights goes rogue. What can they still do?*
 
-**Answer:** They can stop **new** events from being written. We find this within minutes, because the check job and alerts on the event rate notice a gap. They cannot change or delete existing records under a locked policy. They cannot rewrite ledger history without breaking the digests stored elsewhere. The remaining defence is in how the organisation works: owner rights are only given just in time with approval. There are alerts on any change to the audit subscription. The digest store is in a separate subscription with separate owners.
+**Answer:** They can stop **new** events from being written. We find this within minutes, because the check job and alerts on the event rate notice a gap. They cannot change or delete existing records under a locked policy.
+
+They cannot rewrite ledger history without breaking the digests stored elsewhere. The remaining defence is in how the organisation works: owner rights are only given just in time with approval. There are alerts on any change to the audit subscription.
+
+The digest store is in a separate subscription with separate owners.
 
 ---
 
@@ -1473,7 +1615,13 @@ An auditor can then see that rule version 31 collared the LUMORA order in Q42 at
 
 **Full answer:**
 
-**The fat finger** (year 3, month 6). A junior execution trader on Smita's desk meant to buy 1,000 LUMORA for the Apex Balanced Growth Fund. The last trade was at $50.00 (about $50,000). A switch for the quantity unit was left on "Thousands" from a bond order form. It sent a VWAP algorithm order for **1,000,000 shares**, about **$50,000,000**. Nothing stopped it. Through the price jump, the LULD pause and the reopening auction at $58.40, it bought **238,000 shares for $13,227,348.00**. Then a desk head finished cancelling the small child orders by hand, 11 minutes 30 seconds after seeing it. The per-order limits from Q42, at Chapter 9's illustrative institutional values, stop it in microseconds:
+**The fat finger** (year 3, month 6). A junior execution trader on Smita's desk meant to buy 1,000 LUMORA for the Apex Balanced Growth Fund. The last trade was at $50.00 (about $50,000).
+
+A switch for the quantity unit was left on "Thousands" from a bond order form. It sent a VWAP algorithm order for **1,000,000 shares**, about **$50,000,000**. Nothing stopped it.
+
+Through the price jump, the LULD pause and the reopening auction at $58.40, it bought **238,000 shares for $13,227,348.00**. Then a desk head finished cancelling the small child orders by hand, 11 minutes 30 seconds after seeing it.
+
+The per-order limits from Q42, at Chapter 9's illustrative institutional values, stop it in microseconds:
 
 | Check | Limit (illustrative, institutional) | Order | Result |
 |---|---|---|---|
@@ -1543,7 +1691,9 @@ Feature flags and kill switches for normal product features are a different, gen
 
 **Interviewer / Chief Risk Officer follow-up:** *Your kill switch fires at 10:02 on a busy morning, and it was a false alarm. What's the cost, and how do you reduce false alarms without weakening it?*
 
-**Answer:** The cost is a few minutes with no trading in the affected area, which is cheap compared with the other risk. We reduce false alarms by limiting the area affected, and by adjusting limits from near-miss data. We also use soft limits that slow traffic before hard limits stop it. We never add a delay before the hard kill, because runaway orders do their damage in the first seconds.
+**Answer:** The cost is a few minutes with no trading in the affected area, which is cheap compared with the other risk. We reduce false alarms by limiting the area affected, and by adjusting limits from near-miss data.
+
+We also use soft limits that slow traffic before hard limits stop it. We never add a delay before the hard kill, because runaway orders do their damage in the first seconds.
 
 **Interviewer / Chief Risk Officer follow-up:** *Who is allowed to press the manual kill?*
 
@@ -1588,7 +1738,9 @@ timeline
 | No automatic stop on runaway orders | Automatic kill on order rate, order-to-fill ratio and order value per minute | Q54 |
 | The firm's own controls were not enough | Market Access Rule controls owned by the risk team, tested daily | Q42, Q54 |
 
-**How to tell the story kindly.** The engineers worked inside a system that let a manual release miss a server, let a flag change its meaning, and had no automatic brake. The point is not who typed what. The point is that the firm's controls did not stop a known kind of failure. ApexWealth looks at its own incidents the same way, including Yogesh Nadkarni's `double` rounding: the code review and the type system let it through. So the fix was in the system.
+**How to tell the story kindly.** The engineers worked inside a system that let a manual release miss a server, let a flag change its meaning, and had no automatic brake. The point is not who typed what.
+
+The point is that the firm's controls did not stop a known kind of failure. ApexWealth looks at its own incidents the same way, including Yogesh Nadkarni's `double` rounding: the code review and the type system let it through. So the fix was in the system.
 
 **The numbers that make it real for Damodar.** If an ApexWealth algorithm ran away at 4 million orders in 45 minutes, that is about 1,500 orders a second. The automatic trigger of 500 orders a second from one strategy (Q54) would fire within the first second, after a few hundred orders at most. With a trigger of $50M a minute for the whole firm, the most money at risk before a stop is limited and known in advance. That is the goal.
 
@@ -1604,11 +1756,17 @@ timeline
 
 **Interviewer / Chief Risk Officer follow-up:** *Our deployments are automated. Why do we still need the build-hash check?*
 
-**Answer:** Because automation can fail too: a node that was offline during the release, a pipeline that retried and skipped one, or a manual emergency fix. The build hash check is a different kind of control: it does not trust the release process, it checks the result. For a deterministic engine (Q39), a different build also breaks replay, so the check protects correct results as well as safety.
+**Answer:** Because automation can fail too: a node that was offline during the release, a pipeline that retried and skipped one, or a manual emergency fix. The build hash check is a different kind of control: it does not trust the release process, it checks the result.
+
+For a deterministic engine (Q39), a different build also breaks replay, so the check protects correct results as well as safety.
 
 **Interviewer / Chief Risk Officer follow-up:** *What would you put on the pre-open checklist?*
 
-**Answer:** Build hashes agree on every node. The limits snapshot is loaded with the expected version. Reference data and today's corporate actions are loaded and reconciled. Market data is fresh on both lines. The kill switch is tested on the test account. The drop copy (a copy of every trade report) is reaching risk. Sessions with brokers are logged on with the expected sequence numbers. Each item is automated where possible and approved by a named person on duty. A red item blocks the open for the affected area.
+**Answer:** Build hashes agree on every node. The limits snapshot is loaded with the expected version. Reference data and today's corporate actions are loaded and reconciled.
+
+Market data is fresh on both lines. The kill switch is tested on the test account. The drop copy (a copy of every trade report) is reaching risk.
+
+Sessions with brokers are logged on with the expected sequence numbers. Each item is automated where possible and approved by a named person on duty. A red item blocks the open for the affected area.
 
 ---
 
@@ -1682,7 +1840,9 @@ flowchart LR
   OMS -.->|"ExpressRoute, only if needed"| EDGE
 ```
 
-**The decision ApexWealth made**: everything in Azure, in one primary region, with a warm (ready) second region for disaster recovery. The crossing engine is on dedicated hosts, and broker connections use private links. Colocation was written down as an option with a trigger. If the firm starts market making or direct market access, where measured delay affects the quality of execution, look at it again. The choice between build, buy and rent, including the cost of leaving, follows [the TCO iceberg](#ea-build-buy/h-tco-the-iceberg-under-the-price-tag).
+**The decision ApexWealth made**: everything in Azure, in one primary region, with a warm (ready) second region for disaster recovery. The crossing engine is on dedicated hosts, and broker connections use private links. Colocation was written down as an option with a trigger.
+
+If the firm starts market making or direct market access, where measured delay affects the quality of execution, look at it again. The choice between build, buy and rent, including the cost of leaving, follows [the TCO iceberg](#ea-build-buy/h-tco-the-iceberg-under-the-price-tag).
 
 **What great candidates add:**
 - A decision you can **reverse**: no cloud-only dependencies on the engine's hot path, so a later move is a new deployment, not a rewrite.
@@ -1696,7 +1856,9 @@ flowchart LR
 
 **Interviewer / Chief Risk Officer follow-up:** *The Azure region has a major outage during market hours. What happens to customers' open orders?*
 
-**Answer:** Open orders at brokers stay live, so the first job is to protect them. Broker sessions use cancel-on-disconnect where the broker supports it (check each broker's terms), with a phone and web portal runbook as backup. The crossing engine's journal is copied to the second region, so no acknowledged order is lost. We switch over by the disaster recovery (DR) plan, reconcile open orders and fills with each broker's drop copy, and only then open again. Customers see a status page, not old prices.
+**Answer:** Open orders at brokers stay live, so the first job is to protect them. Broker sessions use cancel-on-disconnect where the broker supports it (check each broker's terms), with a phone and web portal runbook as backup.
+
+The crossing engine's journal is copied to the second region, so no acknowledged order is lost. We switch over by the disaster recovery (DR) plan, reconcile open orders and fills with each broker's drop copy, and only then open again. Customers see a status page, not old prices.
 
 **Interviewer / Chief Risk Officer follow-up:** *What would make you change your answer and move the engine to colocation?*
 

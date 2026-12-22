@@ -192,7 +192,9 @@ flowchart LR
   LAW --> SEN
 ```
 
-The key idea: **almost everything in that picture is a control-plane object** (a description). A DCR, a maintenance configuration, a backup policy and a policy assignment are small JSON documents in ARM. The real work (collecting logs, installing patches, taking snapshots) happens in the **data plane**, on the machine. Agents and extensions (small add-on programs) do it, reading their instructions from those documents.
+The key idea: **almost everything in that picture is a control-plane object** (a description). A DCR, a maintenance configuration, a backup policy and a policy assignment are small JSON documents in ARM. The real work (collecting logs, installing patches, taking snapshots) happens in the **data plane**, on the machine.
+
+Agents and extensions (small add-on programs) do it, reading their instructions from those documents.
 
 > **Boundary check:** the baseline is a **minimum**, not a limit. It guarantees that every machine is watched, patched and backed up to a basic standard. It does not decide an app's alerts, its restore order or its error budget (allowed failures). Those stay with the team that owns the app.
 
@@ -342,7 +344,9 @@ This is what the merge gave during an incident.
 
 <details><summary>Answer</summary>
 
-Ishwar. The need is **residency** (EU data stays in the EU), not **separation** from other teams. `law-ops-weu` is already in West Europe and exists for exactly this. The team gets resource-context access to their own logs. They do not get an extra workspace to run, pay for or join during incidents. A separate workspace would be right only if a different, stricter access or keeping rule applied to that data alone.
+Ishwar. The need is **residency** (EU data stays in the EU), not **separation** from other teams. `law-ops-weu` is already in West Europe and exists for exactly this.
+
+The team gets resource-context access to their own logs. They do not get an extra workspace to run, pay for or join during incidents. A separate workspace would be right only if a different, stricter access or keeping rule applied to that data alone.
 
 </details>
 
@@ -447,7 +451,9 @@ gantt
   Leeds prod and SQL clusters     :r4, 2026-12-18, 1d
 ```
 
-Each ring is a maintenance configuration with a dynamic scope on the tag `patch-ring`. Teams choose their ring by setting a tag in their IaC. The platform owns the schedules. Urgent patches outside the schedule use a one-off **"patch now"** run on the same scopes. So "how fast can we patch everything?" is answered with a single command, not nine days.
+Each ring is a maintenance configuration with a dynamic scope on the tag `patch-ring`. Teams choose their ring by setting a tag in their IaC. The platform owns the schedules.
+
+Urgent patches outside the schedule use a one-off **"patch now"** run on the same scopes. So "how fast can we patch everything?" is answered with a single command, not nine days.
 
 > **Watch out!** Put **the two nodes of a cluster in different waves**. A dynamic scope that matches `app: wms, env: prod` will happily restart both SQL Server nodes in the same window. Use a second tag (`patch-wave: a` or `b`) or zone-based scopes, so that one copy keeps running during patching.
 
@@ -474,7 +480,9 @@ The answer took nine minutes instead of nine days, and the two exceptions have n
 
 <details><summary>Answer</summary>
 
-First, its **update source is out of date**: the internal package mirror stopped syncing, so the system honestly sees nothing newer. Second, **periodic assessment is not running** on it (not enforced, or the agent is disconnected), so "0" is an old result. A third possibility is a package installed outside the package manager, which no patch tool can see. Check the assessment time first, then the mirror's last sync.
+First, its **update source is out of date**: the internal package mirror stopped syncing, so the system honestly sees nothing newer. Second, **periodic assessment is not running** on it (not enforced, or the agent is disconnected), so "0" is an old result.
+
+A third possibility is a package installed outside the package manager, which no patch tool can see. Check the assessment time first, then the mirror's last sync.
 
 </details>
 
@@ -499,7 +507,9 @@ Azure Backup has two vault types:
 
 Check the current docs for the support list, because workloads move between vault types over time.
 
-A **backup policy** is stored inside a vault. It sets how often (daily, or hourly with the Enhanced policy for VMs), how long to keep copies (daily, weekly, monthly, yearly), and how long to keep snapshots for fast restore. **Policies belong to vaults.** So central control means a few well-designed vaults with a few well-named policies, not one vault per team.
+A **backup policy** is stored inside a vault. It sets how often (daily, or hourly with the Enhanced policy for VMs), how long to keep copies (daily, weekly, monthly, yearly), and how long to keep snapshots for fast restore.
+
+**Policies belong to vaults.** So central control means a few well-designed vaults with a few well-named policies, not one vault per team.
 
 Then there are **four locks** that stop an attacker, or a tired person, from deleting a backup:
 
@@ -606,7 +616,9 @@ sequenceDiagram
   AG->>ARM: Report extension status and heartbeat
 ```
 
-The onboarding service principal (the app identity used to join servers) needs only the **Azure Connected Machine Onboarding** role on the target resource group. After a machine joins, it signs in with its own identity and the joining secret is not needed again. Ishwar stores it in Key Vault, replaces it after each wave, and limits it to one resource group for each Leeds site. Better still, use a joining method without long-lived secrets where your tools support it. Check the current options.
+The onboarding service principal (the app identity used to join servers) needs only the **Azure Connected Machine Onboarding** role on the target resource group. After a machine joins, it signs in with its own identity and the joining secret is not needed again.
+
+Ishwar stores it in Key Vault, replaces it after each wave, and limits it to one resource group for each Leeds site. Better still, use a joining method without long-lived secrets where your tools support it. Check the current options.
 
 **What Arc gives AetherCorp for the Leeds servers:**
 
@@ -693,7 +705,9 @@ The platform must decide **which plans are required everywhere** and which each 
 
 **Policy** turns all of this on at the Landing Zones and Platform management groups (the ALZ library includes initiatives for this). **Continuous export** sends alerts and recommendations to `law-sec-uks`, where Sentinel picks them up. Akhil's team owns the security workspace. Deeper detection and response design is in the [Security and Identity track](#sec-story).
 
-**Worked example:** the build team runs a pool of short-lived build agent VMs. About 400 are created and deleted each day. Defender for Servers Plan 2 is charged per protected server per hour, so the cost follows how often VMs come and go. Akhil and Sunanda compare it with the risk. The agents hold no customer data, but they do hold signing keys.
+**Worked example:** the build team runs a pool of short-lived build agent VMs. About 400 are created and deleted each day. Defender for Servers Plan 2 is charged per protected server per hour, so the cost follows how often VMs come and go.
+
+Akhil and Sunanda compare it with the risk. The agents hold no customer data, but they do hold signing keys.
 
 The decision: Plan 1 for the build pool and Plan 2 everywhere else. It is written down as an exclusion for those resources, with an owner and a review date.
 
@@ -855,7 +869,9 @@ The rule is the same split as in the rest of the landing zone: **the platform te
 
 <details><summary>Answer</summary>
 
-The logistics app team is **Responsible** for responding to Defender alerts on their own resources, so their on-call engineer is called. Akhil's security team is **Accountable**. So a security on-call is called at the same time and has the power to decide on isolation if the threat is real. Payal's operations team is **Consulted**, because isolating a production database affects availability. Nobody calls the platform team unless the investigation shows that the platform itself (firewall, hub, policy) is involved.
+The logistics app team is **Responsible** for responding to Defender alerts on their own resources, so their on-call engineer is called. Akhil's security team is **Accountable**. So a security on-call is called at the same time and has the power to decide on isolation if the threat is real.
+
+Payal's operations team is **Consulted**, because isolating a production database affects availability. Nobody calls the platform team unless the investigation shows that the platform itself (firewall, hub, policy) is involved.
 
 </details>
 
@@ -912,7 +928,9 @@ Use these tables to match an operations requirement to a service.
 
 Now you set up the baseline from code and policy, so new resources get it automatically.
 
-Everything in this chapter is a control-plane resource, so everything is code. Ishwar's rule from [chapter 6](#az-iac) applies: **no operations setting is made in the portal**. The baseline is in the platform repository. It is deployed as a deployment stack at the Platform and Landing Zones management groups, with deny settings, so that nobody can quietly delete a DCR or a Resource Guard.
+Everything in this chapter is a control-plane resource, so everything is code. Ishwar's rule from [chapter 6](#az-iac) applies: **no operations setting is made in the portal**. The baseline is in the platform repository.
+
+It is deployed as a deployment stack at the Platform and Landing Zones management groups, with deny settings, so that nobody can quietly delete a DCR or a Resource Guard.
 
 All property names and API versions below show the **shape only. Check the current API version** and the current provider docs before you copy them.
 
@@ -1290,7 +1308,9 @@ az policy state trigger-scan --no-wait
 
 <details><summary>Answer</summary>
 
-A **remediation**. The monitoring module ends with `azurerm_management_group_policy_remediation`; the backup module does not. So DINE acts only on VMs created or changed after the assignment. The CLI section runs `az policy remediation create` by hand. That works once but is not repeated. Add a remediation resource for `vm_backup_tier1` to the module, and alert on failed remediation deployments, as the war story below says.
+A **remediation**. The monitoring module ends with `azurerm_management_group_policy_remediation`; the backup module does not. So DINE acts only on VMs created or changed after the assignment.
+
+The CLI section runs `az policy remediation create` by hand. That works once but is not repeated. Add a remediation resource for `vm_backup_tier1` to the module, and alert on failed remediation deployments, as the war story below says.
 
 </details>
 

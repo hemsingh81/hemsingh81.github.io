@@ -33,7 +33,9 @@ We start at the Linux kernel (the core of the operating system) and go up. You'l
 - how GitOps (Git controls the cluster) keeps it in order;
 - when you shouldn't use AKS at all, because Azure Container Apps (ACA) can do the job with less effort.
 
-We teach it through one story. You're the new principal platform architect at **CloudCart**. CloudCart is an online grocery and retail marketplace in the UK and the EU. It has started moving 30 services to AKS. Today they run on overloaded virtual machines (VMs) and a mix of App Service plans. The first few services are already on the cluster, and they're already causing trouble.
+We teach it through one story. You're the new principal platform architect at **CloudCart**. CloudCart is an online grocery and retail marketplace in the UK and the EU.
+
+It has started moving 30 services to AKS. Today they run on overloaded virtual machines (VMs) and a mix of App Service plans. The first few services are already on the cluster, and they're already causing trouble.
 
 Every chapter follows the same five steps:
 
@@ -196,7 +198,9 @@ Here you learn what CloudCart sells and what runs behind it. You'll also see why
 
 ### What CloudCart is
 
-CloudCart runs an online marketplace for groceries and household goods in the UK and the EU. Customers order on the web and in the mobile apps. Independent shops and local suppliers list their stock next to CloudCart's own. Delivery slots, replacement items and the loyalty scheme make the basket the most complex object in the business.
+CloudCart runs an online marketplace for groceries and household goods in the UK and the EU. Customers order on the web and in the mobile apps. Independent shops and local suppliers list their stock next to CloudCart's own.
+
+Delivery slots, replacement items and the loyalty scheme make the basket the most complex object in the business.
 
 | Part of the estate | What it is | Why it matters to the platform |
 |---|---|---|
@@ -544,7 +548,9 @@ flowchart LR
 
 Every chapter then ends with two or three war stories (real-life incident stories), an interview corner linked to the three interview banks, key takeaways and sources.
 
-Step 3 is the most valuable part of this track. Most Kubernetes guides tell you what a feature does. But design reviews, outages and interviews depend on knowing when you *shouldn't* use it. They also depend on the limit you didn't know about. Step 4 keeps every chapter honest. If Container Apps would have solved the problem for you, the chapter says so.
+Step 3 is the most valuable part of this track. Most Kubernetes guides tell you what a feature does. But design reviews, outages and interviews depend on knowing when you *shouldn't* use it.
+
+They also depend on the limit you didn't know about. Step 4 keeps every chapter honest. If Container Apps would have solved the problem for you, the chapter says so.
 
 You'll see these boxes in the pages:
 

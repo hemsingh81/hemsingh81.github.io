@@ -131,7 +131,9 @@ No. A modular monolith has module borders that are **enforced**: separate projec
 
 > **The idea:** Every system you build, you must also run. Spend your own effort on what makes your company different, and buy the rest.
 
-**Short answer:** Almost never build things that do not make you different. Buy (or use managed services) for messaging, workflow engines, identity and observability. They are hard and boring, and others do them better. Build only what makes SwiftBite win, such as dispatch and pricing logic. To decide, look at the total cost of ownership, including the people who must run it at 3 a.m.
+**Short answer:** Almost never build things that do not make you different. Buy (or use managed services) for messaging, workflow engines, identity and observability. They are hard and boring, and others do them better.
+
+Build only what makes SwiftBite win, such as dispatch and pricing logic. To decide, look at the total cost of ownership, including the people who must run it at 3 a.m.
 
 **Full answer:**
 
@@ -175,7 +177,9 @@ Lock-in is a cost, not a crime. Keep **business logic** free of SDK types. Put m
 
 > **The idea:** Tech debt is the later cost of an earlier shortcut. You can only manage it once people can see it and what it costs.
 
-**Short answer:** Treat tech debt (old shortcuts that cost you later) like money debt. Make it visible, put a cost on it, and pay the most expensive debt first. I keep a debt list linked to business pain (incidents, delivery time, cost). I keep a fixed part of team time for it. I run modernisation as a plan of small steps that can be measured, never one big rewrite.
+**Short answer:** Treat tech debt (old shortcuts that cost you later) like money debt. Make it visible, put a cost on it, and pay the most expensive debt first. I keep a debt list linked to business pain (incidents, delivery time, cost).
+
+I keep a fixed part of team time for it. I run modernisation as a plan of small steps that can be measured, never one big rewrite.
 
 **Full answer:**
 
@@ -228,7 +232,9 @@ Do not argue in engineering words. Show last quarter's incidents and their cost 
 
 > **The idea:** When parts of a system cannot talk, you choose between refusing and answering with old data. Even on a normal day, you trade speed against freshness.
 
-**Short answer:** CAP says: when the network breaks in two (a partition), a distributed system must choose. It can stay **consistent** (refuse some requests) or stay **available** (answer, maybe with old data). PACELC adds the normal day: **even with no partition**, you trade **delay (latency)** against **consistency**. Different SwiftBite data needs different choices. Payments choose consistency. Menus and rider locations choose availability and speed.
+**Short answer:** CAP says: when the network breaks in two (a partition), a distributed system must choose. It can stay **consistent** (refuse some requests) or stay **available** (answer, maybe with old data). PACELC adds the normal day: **even with no partition**, you trade **delay (latency)** against **consistency**.
+
+Different SwiftBite data needs different choices. Payments choose consistency. Menus and rider locations choose availability and speed.
 
 **Full answer:**
 
@@ -268,7 +274,11 @@ Payments are not available until failover. That is a choice made on purpose. Wit
 
 > **The idea:** Active-active means two regions accept writes. Both may change the same data, so you must plan how to avoid or settle that clash.
 
-**Short answer:** Active-active means both regions take real traffic and writes. It is the strongest option against failure and the most complex. I would let many places write only **some** data (carts, preferences, rider state). Money data keeps one writer, with fast failover. Conflicts are handled by design. Avoid them by splitting data (a home region for each customer or city). Solve the rest with "last writer wins", merge rules or a conflict feed (a list of conflicts).
+**Short answer:** Active-active means both regions take real traffic and writes. It is the strongest option against failure and the most complex. I would let many places write only **some** data (carts, preferences, rider state).
+
+Money data keeps one writer, with fast failover. Conflicts are handled by design. Avoid them by splitting data (a home region for each customer or city).
+
+Solve the rest with "last writer wins", merge rules or a conflict feed (a list of conflicts).
 
 **Full answer:**
 
@@ -332,7 +342,9 @@ About twice the normal compute, plus data moved and copied between regions. Just
 
 > **The idea:** Running the business and studying the business are different kinds of work. Keep heavy reports away from the databases that serve customers.
 
-**Short answer:** Never run heavy reporting on the live service databases. Services send events or data changes to a reporting platform (for example Microsoft Fabric / OneLake, or a data lake with a warehouse), and reports run there. A data mesh (each business area owns its reporting data as a product) makes sense when many areas and teams create data. For a smaller company, one central platform with clear ownership rules is usually enough.
+**Short answer:** Never run heavy reporting on the live service databases. Services send events or data changes to a reporting platform (for example Microsoft Fabric / OneLake, or a data lake with a warehouse), and reports run there.
+
+A data mesh (each business area owns its reporting data as a product) makes sense when many areas and teams create data. For a smaller company, one central platform with clear ownership rules is usually enough.
 
 **Full answer:**
 
@@ -386,7 +398,9 @@ Then every service's internal table design leaks into dozens of reports. The day
 
 > **The idea:** RTO is how long you can be down, and RPO is how much data you can lose. The business chooses them, and only a real drill proves them.
 
-**Short answer:** RTO is how long you may be down. RPO is how much data you may lose. Set them **for each business ability** with the business. Choose the cheapest design that meets them. Prove it with planned disaster recovery (DR) drills that measure real recovery times. A DR plan that was never tested is only a hope.
+**Short answer:** RTO is how long you may be down. RPO is how much data you may lose. Set them **for each business ability** with the business.
+
+Choose the cheapest design that meets them. Prove it with planned disaster recovery (DR) drills that measure real recovery times. A DR plan that was never tested is only a hope.
 
 **Full answer:**
 
@@ -439,7 +453,9 @@ Show the price of each option. "Zero and zero" for checkout means active-active 
 
 > **The idea:** No system needs to be perfect. An error budget says how much failure is allowed, and that guides how fast teams release.
 
-**Short answer:** An SLO is the reliability target that users really need (for example, "99.9% of checkouts succeed within 2 seconds over 28 days"). The error budget is the failure that is allowed (100% minus the SLO). While budget is left, teams release quickly. When it is used up, reliability work comes first. So "release faster" against "be careful" stops being an argument. It becomes a shared rule agreed before.
+**Short answer:** An SLO is the reliability target that users really need (for example, "99.9% of checkouts succeed within 2 seconds over 28 days"). The error budget is the failure that is allowed (100% minus the SLO).
+
+While budget is left, teams release quickly. When it is used up, reliability work comes first. So "release faster" against "be careful" stops being an argument. It becomes a shared rule agreed before.
 
 **Full answer:**
 
@@ -463,7 +479,9 @@ Every company has this fight. Product wants features; SRE (the reliability team)
 | Being used fast | An alert fires on **burn rate** (how fast the budget goes); stop risky launches |
 | Used up | No new features for that service; reliability work until it is back within budget |
 
-**Burn-rate alerts** are the main working tool. Alert when you use the budget many times faster than you can keep up, over both a short and a long time window. This catches fast disasters and slow leaks, without calling someone for every small blip. In Azure, the SLIs come from Application Insights or Azure Monitor metrics, alerts from Azure Monitor alert rules, and dashboards from workbooks or Grafana.
+**Burn-rate alerts** are the main working tool. Alert when you use the budget many times faster than you can keep up, over both a short and a long time window. This catches fast disasters and slow leaks, without calling someone for every small blip.
+
+In Azure, the SLIs come from Application Insights or Azure Monitor metrics, alerts from Azure Monitor alert rules, and dashboards from workbooks or Grafana.
 
 > **Aha!** The great thing about an error budget is that **it allows product teams to take risks**. If checkout has budget left, the team can release the new promo system on Friday without a fight. The reliability team stops being "the team that says no".
 
@@ -483,7 +501,9 @@ Measure current performance for a few weeks. Set the SLO a little below what you
 
 > **The idea:** In an incident, clear roles matter more than clever ideas. First stop the harm, and look for the root cause later.
 
-**Short answer:** I support the incident commander (the person in charge) and do not take over. I put **stopping the harm before finding the cause** (restore service first, understand later). I bring knowledge about dependencies and safe switches. I keep the important people informed through the right channel. Afterwards, I lead a blameless review that fixes the deeper causes.
+**Short answer:** I support the incident commander (the person in charge) and do not take over. I put **stopping the harm before finding the cause** (restore service first, understand later). I bring knowledge about dependencies and safe switches.
+
+I keep the important people informed through the right channel. Afterwards, I lead a blameless review that fixes the deeper causes.
 
 **Full answer:**
 
@@ -533,7 +553,9 @@ Each one gets an owner, a due date and a ticket. They are reviewed every week in
 
 > **The idea:** When every team builds its own setup, everyone is slow. A golden path is an easy, supported way to do the common things.
 
-**Short answer:** A platform team builds an internal product (templates, pipelines, infrastructure modules, standard observability). Feature teams (stream-aligned teams) can then release a new service safely in hours, not weeks. A golden path is the ready-made, supported, recommended way to build and run a service. It is optional, but so easy that almost everyone uses it. Measure the platform by how many developers use it and how fast they become, not by how many tools it owns.
+**Short answer:** A platform team builds an internal product (templates, pipelines, infrastructure modules, standard observability). Feature teams (stream-aligned teams) can then release a new service safely in hours, not weeks. A golden path is the ready-made, supported, recommended way to build and run a service.
+
+It is optional, but so easy that almost everyone uses it. Measure the platform by how many developers use it and how fast they become, not by how many tools it owns.
 
 **Full answer:**
 
@@ -600,7 +622,9 @@ Turn the engineer hours saved into money for the CFO (finance head).
 
 > **The idea:** A standard reduces the number of ways to run things. Pick the simpler platform as the default and require a reason for the exception.
 
-**Short answer:** Make **Container Apps** the standard for most teams. It gives containers, autoscaling (also to zero), revisions, traffic splitting and Dapr, without running Kubernetes yourself. Choose **AKS** when you need full Kubernetes control: custom operators, special networking or scheduling, many GPUs, or a strong platform team to run it. Many organisations use both. Container Apps is the standard, and AKS is the exception that needs a reason.
+**Short answer:** Make **Container Apps** the standard for most teams. It gives containers, autoscaling (also to zero), revisions, traffic splitting and Dapr, without running Kubernetes yourself. Choose **AKS** when you need full Kubernetes control: custom operators, special networking or scheduling, many GPUs, or a strong platform team to run it.
+
+Many organisations use both. Container Apps is the standard, and AKS is the exception that needs a reason.
 
 **Full answer:**
 
@@ -686,7 +710,9 @@ Make each change work with old and new code (expand, then contract). Run them th
 
 > **The idea:** Zero trust means a request is not safe just because it comes from inside. Every caller must prove who it is and may do only what it needs.
 
-**Short answer:** Zero trust means "never trust, always check". No service is trusted only because it is "inside the network". Every call is authenticated (who is it?) and authorised (may it?), with identities that have the smallest rights, and no secrets. On Azure: managed identities everywhere, Entra ID tokens between services, private endpoints for data, separated networks, Key Vault only where secrets cannot be avoided, and constant watching with Defender for Cloud.
+**Short answer:** Zero trust means "never trust, always check". No service is trusted only because it is "inside the network". Every call is authenticated (who is it?) and authorised (may it?), with identities that have the smallest rights, and no secrets.
+
+On Azure: managed identities everywhere, Entra ID tokens between services, private endpoints for data, separated networks, Key Vault only where secrets cannot be avoided, and constant watching with Defender for Cloud.
 
 **Full answer:**
 
@@ -902,7 +928,9 @@ For design decisions, often yes: a "cheaper" part that you run yourself and that
 
 > **The idea:** A central board that approves everything slows everyone. Record decisions near the work and widen the review only when the impact is wide.
 
-**Short answer:** Make decisions close to the work and record them in Architecture Decision Records (ADRs). A small, advising group reviews them only when they cross team borders, are expensive to undo or set a standard. An old-style review board that must approve everything becomes a slow point. An "advice process" with clear rights to decide works for many teams.
+**Short answer:** Make decisions close to the work and record them in Architecture Decision Records (ADRs). A small, advising group reviews them only when they cross team borders, are expensive to undo or set a standard.
+
+An old-style review board that must approve everything becomes a slow point. An "advice process" with clear rights to decide works for many teams.
 
 **Full answer:**
 

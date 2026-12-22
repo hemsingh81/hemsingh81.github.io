@@ -424,9 +424,13 @@ The join's Optimize tab has three settings:
 - **Fixed**: always broadcasts the stream you choose.
 - **Off**.
 
-When the tariff table was 50 MB, someone sensibly chose **Fixed** on the tariff side. Fixed does not check the size again. The table is now 3 GB on disk (compressed, stored by columns). In memory, the lookup table (hash table) is even larger. Every executor (worker process) must hold a full copy, so the executors run out of memory.
+When the tariff table was 50 MB, someone sensibly chose **Fixed** on the tariff side. Fixed does not check the size again. The table is now 3 GB on disk (compressed, stored by columns).
 
-There is a second way to fall into the same trap. The join may compare the call time with `valid_from` and `valid_to`. That is a **non-equi join** (a join that does not use "equals"). Microsoft Learn says a non-equi join *requires* Fixed broadcast of one stream. So you cannot just turn broadcast off. You must change the shape of the join.
+In memory, the lookup table (hash table) is even larger. Every executor (worker process) must hold a full copy, so the executors run out of memory.
+
+There is a second way to fall into the same trap. The join may compare the call time with `valid_from` and `valid_to`. That is a **non-equi join** (a join that does not use "equals").
+
+Microsoft Learn says a non-equi join *requires* Fixed broadcast of one stream. So you cannot just turn broadcast off. You must change the shape of the join.
 
 The growth itself is a clue. A dimension (lookup table) that grows 60 times is usually gaining SCD2 history (old versions of rows) or many extra copied columns.
 
@@ -669,7 +673,9 @@ Use only a delay when you know files are never later than a small limit.
 
 **Tumbling windows use UTC and have a fixed size.** The trigger has no time-zone setting, and the SDK reference says "Only UTC time is currently supported". The frequency is `Minute`, `Hour` or `Month`, so a "daily" window is 24 × `Hour`. You cannot change frequency or interval after you publish.
 
-A Central European trading day starts at 23:00 UTC in winter and at 22:00 UTC in summer. When clocks go forward in spring, the day is **23 hours long** (2026-03-29, 2027-03-28). When clocks go back in autumn, it is **25 hours long** (2026-10-25, 2027-10-31). A 24-hour UTC window can match local days in only one season.
+A Central European trading day starts at 23:00 UTC in winter and at 22:00 UTC in summer. When clocks go forward in spring, the day is **23 hours long** (2026-03-29, 2027-03-28). When clocks go back in autumn, it is **25 hours long** (2026-10-25, 2027-10-31).
+
+A 24-hour UTC window can match local days in only one season.
 
 The problem twice a year usually comes from moving the start time by hand. The window cannot be edited, so someone creates a new trigger with a new `startTime`:
 
@@ -678,7 +684,9 @@ The problem twice a year usually comes from moving the start time by hand. The w
 
 If nobody moves the start time, every summer day is wrong by one hour instead.
 
-**The dependency also starts gold too early.** The daily gold trigger depends on the hourly trigger with `size` `24:00:00`. On a 25-hour day, 24 hourly windows already satisfy it. So gold starts one hour before the last local hour is loaded. Size and offset are fixed lengths of time. They cannot say "all the hours of trading day D".
+**The dependency also starts gold too early.** The daily gold trigger depends on the hourly trigger with `size` `24:00:00`. On a 25-hour day, 24 hourly windows already satisfy it. So gold starts one hour before the last local hour is loaded.
+
+Size and offset are fixed lengths of time. They cannot say "all the hours of trading day D".
 
 **How to prove it.** For each trading day in silver, count the different UTC hours. Compare with the expected 23, 24 or 25. The errors are on the clock-change dates. Git history shows the trigger being created again around those dates.
 
@@ -754,7 +762,9 @@ They run oldest first. **All past windows run before any future window.** So if 
 
 Microsoft Learn says to find what is holding the workers before you raise that setting.
 
-**Self-dependency is the opposite extreme.** With offset `-01:00:00`, window N waits for window N−1 to succeed. That forces one window at a time, whatever `maxConcurrency` says. At 4 minutes per window (illustrative), 17,520 windows take about 49 days. One failure stops everything behind it, and a window waits seven days on its dependency before it fails. Use self-dependency only when hour N needs the output of hour N−1, as in running balances.
+**Self-dependency is the opposite extreme.** With offset `-01:00:00`, window N waits for window N−1 to succeed. That forces one window at a time, whatever `maxConcurrency` says. At 4 minutes per window (illustrative), 17,520 windows take about 49 days.
+
+One failure stops everything behind it, and a window waits seven days on its dependency before it fails. Use self-dependency only when hour N needs the output of hour N−1, as in running balances.
 
 **How to prove it.** The trigger-run monitor shows dozens of windows Running at once. The SQL server shows `THREADPOOL` in `sys.dm_os_wait_stats` and a `work_queue_count` above zero in `sys.dm_os_schedulers`, both exactly from the start time.
 
@@ -910,7 +920,9 @@ Smaller traps:
 - User-assigned managed identities are replaced by the workspace identity.
 - Each different set of values for a parameterised linked service becomes its own connection.
 
-**How to prove it.** Run **Assess and Upgrade**. It changes nothing (read-only). It marks each pipeline as Ready, Needs review, Coming soon or Not compatible. Then match the report with an ARM template export. Count the pipelines that use the managed VNet IR, Execute SSIS Package, `globalParameters(` or tumbling window triggers. That count is your migration plan.
+**How to prove it.** Run **Assess and Upgrade**. It changes nothing (read-only). It marks each pipeline as Ready, Needs review, Coming soon or Not compatible.
+
+Then match the report with an ARM template export. Count the pipelines that use the managed VNet IR, Execute SSIS Package, `globalParameters(` or tumbling window triggers. That count is your migration plan.
 
 **2. Production architectural fix**
 
@@ -1357,7 +1369,9 @@ Spark and the customer reports are counted on one meter. And the people who use 
 
 **How to prove it.** On the Compute page of the Capacity Metrics app, the Throttling charts go above 60 minutes. Opening a time slot shows that Notebook and Spark Job Definition items make up most background use. System events show interactive rejection.
 
-**The claim about preview is out of date.** The Microsoft Learn pages for **On-demand billing for Spark** (old name: Autoscale Billing for Spark) have no preview label. The Fabric Updates blog has announced it as generally available. The separate **on-demand billing** model that is set by category (hybrid and F0 capacities) is still in preview. Confirm it for your region.
+**The claim about preview is out of date.** The Microsoft Learn pages for **On-demand billing for Spark** (old name: Autoscale Billing for Spark) have no preview label. The Fabric Updates blog has announced it as generally available.
+
+The separate **on-demand billing** model that is set by category (hybrid and F0 capacities) is still in preview. Confirm it for your region.
 
 **2. Production architectural fix**
 
@@ -1725,7 +1739,9 @@ Two things often make it worse:
 - **A MERGE condition only on `trip_id`.** Nothing limits which files the MERGE reads. So even a late fare correction for last Tuesday collides with today's writers.
 - **Compaction without deletion vectors.** On such tables, MERGE and OPTIMIZE (including auto compaction) can conflict.
 
-Row-level concurrency (checking conflicts per row) is not a switch you can just turn on here. It finds conflicts by row instead of by file. But Microsoft Learn requires Databricks Runtime 14.3 LTS or above, deletion vectors, and **a table with no partitions**. The liquid clustering page adds that turning off row tracking also turns it off.
+Row-level concurrency (checking conflicts per row) is not a switch you can just turn on here. It finds conflicts by row instead of by file. But Microsoft Learn requires Databricks Runtime 14.3 LTS or above, deletion vectors, and **a table with no partitions**.
+
+The liquid clustering page adds that turning off row tracking also turns it off.
 
 Even then, two jobs that update the *same trip row* still conflict. That is exactly what six streams for trip stages (accepted, started, location, completed, fare, rating) do.
 
@@ -1890,9 +1906,13 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-**Z-order sorts whole partitions again.** It puts each row's four values on one curve that fills all the space. Then it rewrites files so that rows close together on the curve are in the same files. Microsoft Learn says Z-ordering is "not idempotent but aims to be an incremental operation". So its run time may not go down. A repeat run does nothing only on a partition that got *no* new data.
+**Z-order sorts whole partitions again.** It puts each row's four values on one curve that fills all the space. Then it rewrites files so that rows close together on the curve are in the same files.
 
-A card ledger (record of card payments) gets more than new swipes. Payments being settled, reversals and refunds disputed by customers (chargebacks) are MERGEd into weeks of history every night. So most partitions, or the whole table if it has none, count as "changed". They are sorted again in full. That explains nine hours and most of 60 TB rewritten.
+Microsoft Learn says Z-ordering is "not idempotent but aims to be an incremental operation". So its run time may not go down. A repeat run does nothing only on a partition that got *no* new data.
+
+A card ledger (record of card payments) gets more than new swipes. Payments being settled, reversals and refunds disputed by customers (chargebacks) are MERGEd into weeks of history every night. So most partitions, or the whole table if it has none, count as "changed".
+
+They are sorted again in full. That explains nine hours and most of 60 TB rewritten.
 
 **Four columns weaken the grouping.** Microsoft Learn says Z-order "effectiveness drops with each extra column". With four columns mixed, each file still has a wide min/max range on any *one* column. So a filter on `card_id` alone still matches most files. Z-ordering a column without statistics (by default, columns after the first 32) wastes compute.
 
@@ -2049,7 +2069,9 @@ Each group is half right.
 - A Unity Catalog **managed** Delta table, on Databricks Runtime 15.4 LTS or above.
 - **Predictive optimization turned on.**
 
-It reads the table's query history. It changes keys only when the expected saving from skipping files is bigger than the clustering cost. Microsoft Learn lists when it may choose **no keys at all**: the table is too small, the layout already works well, queries are rare, or the jobs use older runtimes. So "AUTO everywhere" does nothing on external tables, without any message, and little on tables that are rarely used.
+It reads the table's query history. It changes keys only when the expected saving from skipping files is bigger than the clustering cost. Microsoft Learn lists when it may choose **no keys at all**: the table is too small, the layout already works well, queries are rare, or the jobs use older runtimes.
+
+So "AUTO everywhere" does nothing on external tables, without any message, and little on tables that are rarely used.
 
 **Keys chosen by hand** fix today's dashboards into the layout. Watch for these bad keys:
 
@@ -2612,9 +2634,15 @@ WHERE f.invoice_date = :d;
 
 The claim in the scenario is correct. Microsoft Learn says Photon (Databricks' fast query engine) is on for serverless compute, SQL warehouses and serverless pipelines. Serverless jobs turn on autoscaling and Photon automatically. But Photon only speeds up the operations that it supports.
 
-**Python UDFs** (your own functions written in Python). The Photon documents say clearly that Photon does not support UDFs, RDD APIs or Dataset APIs. A stage with a Python UDF goes back to the normal Spark engine and sends rows to Python worker processes. On serverless, PySpark UDFs run in isolated sandboxes, each with a fixed 1 GiB memory limit that you cannot change. So these jobs get no gain from Photon, and they pay serverless prices for time spent converting rows.
+**Python UDFs** (your own functions written in Python). The Photon documents say clearly that Photon does not support UDFs, RDD APIs or Dataset APIs. A stage with a Python UDF goes back to the normal Spark engine and sends rows to Python worker processes.
 
-**Stateful streaming** (streams that remember past data). Photon supports only stateless streaming. Serverless notebooks and jobs also accept only `Trigger.AvailableNow()` or the deprecated `Trigger.Once()`. `ProcessingTime` and `Continuous` raise `INFINITE_STREAMING_TRIGGER_NOT_SUPPORTED`. So the moved streams became frequent short runs. Each run pays start-up time, loads its state again and plans again. Performance-optimised mode, the default, is the mode used to keep delay low.
+On serverless, PySpark UDFs run in isolated sandboxes, each with a fixed 1 GiB memory limit that you cannot change. So these jobs get no gain from Photon, and they pay serverless prices for time spent converting rows.
+
+**Stateful streaming** (streams that remember past data). Photon supports only stateless streaming. Serverless notebooks and jobs also accept only `Trigger.AvailableNow()` or the deprecated `Trigger.Once()`.
+
+`ProcessingTime` and `Continuous` raise `INFINITE_STREAMING_TRIGGER_NOT_SUPPORTED`. So the moved streams became frequent short runs. Each run pays start-up time, loads its state again and plans again.
+
+Performance-optimised mode, the default, is the mode used to keep delay low.
 
 **How you pay (no prices).**
 
@@ -2690,7 +2718,9 @@ Serverless compute runs in a network area that Databricks manages (the serverles
 - **Public NAT IPs** (shared public addresses) to everything else. They are published as regional address ranges in `ip-ranges.json`. Updates can be published every 30 days, new IPs can start being used 60 days later, and the old "stable IPs" list is being removed.
 - **Private endpoints** created through a network connectivity configuration (NCC, the settings for serverless networking). These point to Azure resources, such as Azure SQL or storage, not directly to a machine on your premises.
 
-So the network team is right. The default path means allowing changing address ranges for the whole platform, not only your account, into a validated system (formally approved for regulated use) that is not on the internet anyway. What is missing is a private path that you own, from the serverless area into your central (hub) network.
+So the network team is right. The default path means allowing changing address ranges for the whole platform, not only your account, into a validated system (formally approved for regulated use) that is not on the internet anyway.
+
+What is missing is a private path that you own, from the serverless area into your central (hub) network.
 
 **How to prove it:** save a failed test connection from a serverless notebook. Confirm that the workspace's NCC has no gateway or rule for the SQL Server's name. Read the connections that the on-premises firewall dropped.
 
@@ -3413,7 +3443,9 @@ Idempotent writes (safe to repeat) in `foreachBatch` pass two options:
 
 Delta records this pair in the transaction log as a transaction ID. It ignores any write with a pair that it has seen before. That is what makes a repeated batch harmless.
 
-A new checkpoint (saved stream position) **starts batch IDs again at 0**. The code kept the same `txnAppId`, and the log remembers that app ID at, say, version 2,160. So every batch from 0 to 2,160 looks like a duplicate, and is thrown away with no error. Databricks warns about exactly this: with a new checkpoint you must give a different `txnAppId`.
+A new checkpoint (saved stream position) **starts batch IDs again at 0**. The code kept the same `txnAppId`, and the log remembers that app ID at, say, version 2,160. So every batch from 0 to 2,160 looks like a duplicate, and is thrown away with no error.
+
+Databricks warns about exactly this: with a new checkpoint you must give a different `txnAppId`.
 
 With a 10-second trigger, 2,160 batches take about 6 hours (illustrative). After that, writes "start working" again. That explains the six-hour gap.
 
@@ -3500,7 +3532,9 @@ As an illustration:
 - Six weeks is about 8 billion keys.
 - Every micro-batch must then save and upload state of that size, so batches slow down to minutes.
 
-The ten-minute watermark limits the size by **throwing data away**. The stream has one watermark: the newest event time seen, minus 10 minutes. City meters keep that close to "now". A countryside reading that arrives three hours late is older than the watermark. So it is thrown away **before the duplicate check**, even if it is the first and only copy.
+The ten-minute watermark limits the size by **throwing data away**. The stream has one watermark: the newest event time seen, minus 10 minutes. City meters keep that close to "now".
+
+A countryside reading that arrives three hours late is older than the watermark. So it is thrown away **before the duplicate check**, even if it is the first and only copy.
 
 There is no queue for failed messages. The only sign of the loss is in `stateOperators.numRowsDroppedByWatermark`.
 
@@ -3783,7 +3817,9 @@ WHERE customer_id IN (SELECT customer_id FROM gov.erasure_register
                       WHERE status = 'APPROVED');
 ```
 
-**For the data protection officer (DPO). This is not legal advice:** GDPR Article 12(3) asks for action without undue delay and within one month (which can be extended in some cases). A 7-day `VACUUM` period plus storage soft delete fits inside this, if you design for it. The DPO decides whether it is acceptable to keep a backup, not used, until it expires.
+**For the data protection officer (DPO). This is not legal advice:** GDPR Article 12(3) asks for action without undue delay and within one month (which can be extended in some cases). A 7-day `VACUUM` period plus storage soft delete fits inside this, if you design for it.
+
+The DPO decides whether it is acceptable to keep a backup, not used, until it expires.
 
 **3. Key trade-offs**
 

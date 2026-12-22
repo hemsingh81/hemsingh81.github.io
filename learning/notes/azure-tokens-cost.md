@@ -57,7 +57,11 @@ This page shows you how to:
 
 This story shows a bill that was three times bigger than expected, with no new users.
 
-It is the first working day of the month, 08:40. Nandini opens an email from Cost Management. Its subject is "Forecast: 312% of budget". She forwards it to the team with one line: "Before I take this to the managers, tell me what we bought." It is the AirPure team's first month in production. The pilot cost almost nothing. Then the invoice arrived, three times bigger than the estimate. Nobody changed the model. Nobody added users. What happened?
+It is the first working day of the month, 08:40. Nandini opens an email from Cost Management. Its subject is "Forecast: 312% of budget".
+
+She forwards it to the team with one line: "Before I take this to the managers, tell me what we bought." It is the AirPure team's first month in production. The pilot cost almost nothing.
+
+Then the invoice arrived, three times bigger than the estimate. Nobody changed the model. Nobody added users. What happened?
 
 They search for the reason and find:
 

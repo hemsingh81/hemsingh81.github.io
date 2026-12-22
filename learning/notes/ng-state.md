@@ -68,7 +68,9 @@ It is the first weekend of the EU launch sale. Ishita is one of QuickCart's most
 
 She still checks out and pays for three cables. Then she emails support three screenshots: *"Your cart said 2, then 1, then 3. Which one is real?"*
 
-By Monday, support has marked **214 tickets** as "cart count wrong". Hema Wadhwa, the CFO (finance head), sees another problem. Cart abandonment (people leaving without buying) on the EU sale is **11 points** higher than at home. Pallavi Shah leads payments. She tells Hema, "We charged correctly. Only the cart page showed the truth. The other two screens were guessing."
+By Monday, support has marked **214 tickets** as "cart count wrong". Hema Wadhwa, the CFO (finance head), sees another problem. Cart abandonment (people leaving without buying) on the EU sale is **11 points** higher than at home.
+
+Pallavi Shah leads payments. She tells Hema, "We charged correctly. Only the cart page showed the truth. The other two screens were guessing."
 
 ### Four copies, four bugs
 
@@ -246,7 +248,9 @@ An `OnPush` child checks itself again only in three cases:
 - a signal it reads changes;
 - an event fires inside it.
 
-The array after `push` has the same reference, so the child is skipped. An `Eager` (the old default) component is checked on every change-detection pass (Angular's check for changes). So it reads the changed array again and *looks* fine. The bug was always there. The `OnPush` default in v22 only made you see it. [Chapter 11](#ng-change-detection) explains more.
+The array after `push` has the same reference, so the child is skipped. An `Eager` (the old default) component is checked on every change-detection pass (Angular's check for changes). So it reads the changed array again and *looks* fine.
+
+The bug was always there. The `OnPush` default in v22 only made you see it. [Chapter 11](#ng-change-detection) explains more.
 
 </details>
 
@@ -538,7 +542,9 @@ Two small points separate a demo from real production code:
 
 <details><summary>Answer</summary>
 
-2, then 3 after the two taps start. Tap 1 fails: `settle` applies the undo, so the badge goes down to 2. One write is still on the way. Tap 2 succeeds with v18. Nothing else is on the way, so the store changes to v18 and the badge stays at 2. The failed add was undone without touching the good one. Restoring an old copy would have removed both.
+2, then 3 after the two taps start. Tap 1 fails: `settle` applies the undo, so the badge goes down to 2. One write is still on the way.
+
+Tap 2 succeeds with v18. Nothing else is on the way, so the store changes to v18 and the badge stays at 2. The failed add was undone without touching the good one. Restoring an old copy would have removed both.
 
 </details>
 
@@ -555,7 +561,11 @@ QuickCart keeps a copy of the cart in `localStorage`. So the badge shows at once
 - **Save with an `effect`** (effects exist to keep a non-signal API in step). But its first run must not save the empty cart over the copy you have not restored yet.
 - **Never trust saved prices.** The server calculates them again at checkout.
 
-For other tabs, the **`BroadcastChannel`** API lets tabs from the same origin (same website address) send messages. The `storage` event is a backup. It fires in *other* tabs when `localStorage` changes. Send a **hint, not data**: "cart is now version 18". A tab that is behind reloads from the server. Versions make repeated messages harmless. Tab B reloads to 18 and announces 18. Tab A ignores it, because it is not newer.
+For other tabs, the **`BroadcastChannel`** API lets tabs from the same origin (same website address) send messages. The `storage` event is a backup. It fires in *other* tabs when `localStorage` changes.
+
+Send a **hint, not data**: "cart is now version 18". A tab that is behind reloads from the server. Versions make repeated messages harmless.
+
+Tab B reloads to 18 and announces 18. Tab A ignores it, because it is not newer.
 
 > **Boundary check:** `BroadcastChannel` only reaches tabs of the **same origin in the same browser profile**. Ishita's phone and laptop never hear each other. Only the server keeps devices in step.
 

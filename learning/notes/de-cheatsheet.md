@@ -467,7 +467,9 @@ joined = orders_salted.join(promos_salted, ["store_id", "salt"]).drop("salt")
 spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
 ```
 
-Salting (adding a random number to the key) multiplies the other side by the salt count. So use it only when that side is not too big, and only on the busy keys if you can find them. For a total instead of a join: add the salt, make partial totals, then total again without the salt.
+Salting (adding a random number to the key) multiplies the other side by the salt count. So use it only when that side is not too big, and only on the busy keys if you can find them.
+
+For a total instead of a join: add the salt, make partial totals, then total again without the salt.
 
 ## Delta commands
 
@@ -672,7 +674,9 @@ flowchart TD
 
 ## Data contract fields (ODCS)
 
-A data contract is an agreement, with versions, between the team that produces a dataset and the teams that use it. OmniRetail writes contracts in the **Open Data Contract Standard (ODCS)**. It comes from the Bitol project, a Linux Foundation AI and Data project. v3.2.0 is current. The field names below only show the shape. Check the ODCS v3.2.0 schema before you validate against it.
+A data contract is an agreement, with versions, between the team that produces a dataset and the teams that use it. OmniRetail writes contracts in the **Open Data Contract Standard (ODCS)**. It comes from the Bitol project, a Linux Foundation AI and Data project. v3.2.0 is current.
+
+The field names below only show the shape. Check the ODCS v3.2.0 schema before you validate against it.
 
 | Section | Key fields | What OmniRetail puts there |
 |---|---|---|

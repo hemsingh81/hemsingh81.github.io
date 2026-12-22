@@ -101,7 +101,9 @@ Keep the [Pattern boundaries cheat sheet](#dp-cheatsheet) open while you practis
 
 > **The idea:** A pattern is a known answer to a problem that keeps coming back. The question is about size: some patterns shape a few classes, others shape a whole system. The bigger one costs more to change later.
 
-**Short answer:** A design pattern is a named, reusable solution to a common problem **inside a codebase**, at the level of classes and objects (Strategy, Adapter, Decorator). An architecture pattern shapes **a whole system or a big part of it**. It decides how parts are split, how they depend on each other, and how data and messages move (layered, hexagonal, CQRS, saga). The difference is the size, and the cost of changing your mind.
+**Short answer:** A design pattern is a named, reusable solution to a common problem **inside a codebase**, at the level of classes and objects (Strategy, Adapter, Decorator). An architecture pattern shapes **a whole system or a big part of it**.
+
+It decides how parts are split, how they depend on each other, and how data and messages move (layered, hexagonal, CQRS, saga). The difference is the size, and the cost of changing your mind.
 
 **Full answer:**
 
@@ -114,7 +116,9 @@ Both are the same idea at different zoom levels: *a named trade-off that someone
 | **Cost of changing it** | An afternoon | Months | Months, plus a data move (migration) |
 | **NexusCommerce example** | A `VolumeTierDiscount` strategy for Lavanya's pricing rules | Moving from one ASP.NET Core project to a hexagonal modular monolith | Putting a circuit breaker in front of ShipWise |
 
-Some names appear at more than one zoom level, and this confuses people. The **Adapter** design pattern wraps one class so it fits another interface. The adapters in **ports and adapters** do the same job for a whole outside system (PayRail, LedgerPro, SQL). The idea is the same, but the effect of a change is very different.
+Some names appear at more than one zoom level, and this confuses people. The **Adapter** design pattern wraps one class so it fits another interface. The adapters in **ports and adapters** do the same job for a whole outside system (PayRail, LedgerPro, SQL).
+
+The idea is the same, but the effect of a change is very different.
 
 ```mermaid
 mindmap
@@ -216,11 +220,15 @@ In the layered version, the business layer *depends on* the data layer, so datab
 
 **Interviewer follow-up:** *Where does EF Core live in a hexagonal solution?*
 
-**Answer:** In the infrastructure adapter. The core says what it needs (`IOrderRepository`), and the EF Core code lives outside. Many teams accept a practical middle way: the business classes are plain C#, but EF Core *maps* them using configuration classes in infrastructure. So there are no EF attributes in the business code. What you avoid is business code using `DbContext` or `DbSet`.
+**Answer:** In the infrastructure adapter. The core says what it needs (`IOrderRepository`), and the EF Core code lives outside. Many teams accept a practical middle way: the business classes are plain C#, but EF Core *maps* them using configuration classes in infrastructure.
+
+So there are no EF attributes in the business code. What you avoid is business code using `DbContext` or `DbSet`.
 
 **Interviewer follow-up:** *What's the difference between the application layer and the domain layer?*
 
-**Answer:** The domain layer holds business ideas and rules that are true in every use case (an order cannot add lines after confirmation). The application layer runs one use case: load the aggregate, call the domain, save, publish. It has no business rules of its own. If you find an `if` about pricing in a handler, it probably belongs in the domain.
+**Answer:** The domain layer holds business ideas and rules that are true in every use case (an order cannot add lines after confirmation). The application layer runs one use case: load the aggregate, call the domain, save, publish.
+
+It has no business rules of its own. If you find an `if` about pricing in a handler, it probably belongs in the domain.
 
 ---
 
@@ -228,7 +236,9 @@ In the layered version, the business layer *depends on* the data layer, so datab
 
 > **The idea:** Your business code says what it needs through an interface, called a **port**. Separate code, called an **adapter**, connects that port to a real tool. So you can change the tool without changing the rules.
 
-**Short answer:** A **port** is an interface that the application core owns, written in the core's language (`IPaymentGateway.CaptureAsync(orderId, amount)`). An **adapter** is code that connects that port to the outside world (`PayRailPaymentGateway` calling PayRail's SDK). **Driving** adapters call into the core (HTTP endpoints, tests, message handlers). **Driven** adapters are called by the core (database, payments, email).
+**Short answer:** A **port** is an interface that the application core owns, written in the core's language (`IPaymentGateway.CaptureAsync(orderId, amount)`). An **adapter** is code that connects that port to the outside world (`PayRailPaymentGateway` calling PayRail's SDK).
+
+**Driving** adapters call into the core (HTTP endpoints, tests, message handlers). **Driven** adapters are called by the core (database, payments, email).
 
 **Full answer:**
 
@@ -334,7 +344,11 @@ Now, when the PayRail SDK upgrade arrives, Ritesh changes one file, runs the ada
 
 **Interviewer follow-up:** *We might switch from PayRail to another provider. Does this design make that free?*
 
-**Answer:** Cheaper, not free. The core and its tests do not change. You write a second adapter. But a new provider can *behave* differently, not just have a different API (asynchronous captures through webhooks, different decline rules). If the port assumed a capture that answers at once, the port itself may need to change. Ports protect you from changes in words. They cannot protect you from a different business process.
+**Answer:** Cheaper, not free. The core and its tests do not change. You write a second adapter.
+
+But a new provider can *behave* differently, not just have a different API (asynchronous captures through webhooks, different decline rules). If the port assumed a capture that answers at once, the port itself may need to change.
+
+Ports protect you from changes in words. They cannot protect you from a different business process.
 
 **Interviewer follow-up:** *Is an anti-corruption layer the same as an adapter?*
 
@@ -406,7 +420,9 @@ services.AddScoped<IPaymentGateway, PayRailPaymentGateway>();   // the port meet
 
 **Interviewer follow-up:** *Ritesh registered a scoped service inside a singleton and it worked on his laptop. What went wrong in production?*
 
-**Answer:** The singleton kept the first scoped instance for the whole life of the app, so every request shared one `DbContext`. That gives old data, thread safety errors under load and growing memory. It "worked" on the laptop because there was only one request at a time. Scope validation at start-up would have failed early. (It is on by default in Development, and turned on for every environment in the code above.)
+**Answer:** The singleton kept the first scoped instance for the whole life of the app, so every request shared one `DbContext`. That gives old data, thread safety errors under load and growing memory. It "worked" on the laptop because there was only one request at a time.
+
+Scope validation at start-up would have failed early. (It is on by default in Development, and turned on for every environment in the code above.)
 
 **Interviewer follow-up:** *How does dependency inversion help when you later extract a module into a service?*
 
@@ -507,7 +523,9 @@ For **reads that fill screens**, skip the repository and select straight into DT
 
 > **The idea:** Some business rules must be true every time you save. Group the objects that share those rules, and change them only through one main object.
 
-**Short answer:** An **invariant** is a business rule that must *always* be true, not just eventually ("a confirmed order can't gain new lines"). An **aggregate** is a group of objects that are loaded, changed and saved as one unit. So its invariants can be enforced in one transaction. Every change goes through the **aggregate root**, the only object that outsiders may keep a reference to.
+**Short answer:** An **invariant** is a business rule that must *always* be true, not just eventually ("a confirmed order can't gain new lines"). An **aggregate** is a group of objects that are loaded, changed and saved as one unit.
+
+So its invariants can be enforced in one transaction. Every change goes through the **aggregate root**, the only object that outsiders may keep a reference to.
 
 **Full answer:**
 
@@ -596,7 +614,9 @@ Now the interesting case. "An order must not go over the buyer's available credi
 
 Entities keep their identity when they change (order `ORD-1042` is the same order after you add a line). Value objects do not: change the amount and it is a *different* value.
 
-NexusCommerce's early code passed `decimal price` and `string` codes everywhere. This caused three real bugs: a supplier price in EUR was added to a GBP total, a quantity of 7 was accepted for a pack size of 6, and a 3-letter LedgerPro customer code was passed where a buyer GUID was expected. Value objects catch these when the object is created or when the code is compiled:
+NexusCommerce's early code passed `decimal price` and `string` codes everywhere. This caused three real bugs: a supplier price in EUR was added to a GBP total, a quantity of 7 was accepted for a pack size of 6, and a 3-letter LedgerPro customer code was passed where a buyer GUID was expected.
+
+Value objects catch these when the object is created or when the code is compiled:
 
 ```csharp
 // SharedKernel/Money.cs
@@ -651,7 +671,9 @@ Records give you value equality for free. In EF Core, map value objects as **own
 
 > **The idea:** Both kinds of event say that something happened. The difference is who hears it: code inside the same area, or other modules and services.
 
-**Short answer:** A **domain event** records something important that happened, in the past tense and in business words (`OrderConfirmed`, `CreditLimitChanged`). An aggregate raises it, and it is handled **inside the same bounded context**. An **integration event** is a published, versioned contract that crosses a boundary to other modules or services. It usually goes through a broker and must be delivered reliably.
+**Short answer:** A **domain event** records something important that happened, in the past tense and in business words (`OrderConfirmed`, `CreditLimitChanged`). An aggregate raises it, and it is handled **inside the same bounded context**. An **integration event** is a published, versioned contract that crosses a boundary to other modules or services.
+
+It usually goes through a broker and must be delivered reliably.
 
 **Full answer:**
 
@@ -713,7 +735,9 @@ You do not need a library to send domain events. A small dispatcher that finds h
 
 > **The idea:** You keep one application to release, but build strong walls inside it. Each module owns one business area and its data.
 
-**Short answer:** A **modular monolith** is one deployable application split inside into **modules that match business areas** (bounded contexts). Each module owns its data and offers a small public contract that other modules must use. You get most of the team benefits of microservices without the cost of distributed systems: network failures, sagas and many pipelines.
+**Short answer:** A **modular monolith** is one deployable application split inside into **modules that match business areas** (bounded contexts). Each module owns its data and offers a small public contract that other modules must use.
+
+You get most of the team benefits of microservices without the cost of distributed systems: network failures, sagas and many pipelines.
 
 **Full answer:**
 
@@ -778,7 +802,9 @@ Because nobody touches a module's tables, moving it out later is weeks of work, 
 
 **Interviewer follow-up:** *Method calls or events between modules?*
 
-**Answer:** It depends on what you want. Use a contract call when the caller needs an answer to go on (Ordering asks Pricing for a contract price). Use an event when the publisher does not care who reacts. If in-process events go through an outbox from the first day, the flow works without change when a module moves out.
+**Answer:** It depends on what you want. Use a contract call when the caller needs an answer to go on (Ordering asks Pricing for a contract price). Use an event when the publisher does not care who reacts.
+
+If in-process events go through an outbox from the first day, the flow works without change when a module moves out.
 
 ---
 
@@ -788,7 +814,9 @@ Because nobody touches a module's tables, moving it out later is weeks of work, 
 
 > **The idea:** One business action spans several services, so one database transaction can't cover it. You run small steps one by one. If a later step fails, you run actions that cancel the earlier ones.
 
-**Short answer:** A **saga** keeps data consistent across services without a distributed transaction. It splits a business operation into a series of **local transactions**, one per service. If a later step fails, it runs **compensating transactions** that undo the earlier ones in business terms (release the stock, release the credit, refund the payment). The idea comes from Garcia-Molina and Salem's 1987 paper, "Sagas".
+**Short answer:** A **saga** keeps data consistent across services without a distributed transaction. It splits a business operation into a series of **local transactions**, one per service. If a later step fails, it runs **compensating transactions** that undo the earlier ones in business terms (release the stock, release the credit, refund the payment).
+
+The idea comes from Garcia-Molina and Salem's 1987 paper, "Sagas".
 
 **Full answer:**
 
@@ -847,7 +875,9 @@ There are two styles of coordination. **Choreography**: services react to each o
 
 > **The idea:** Changing data and reading data often need different shapes. CQRS separates the two. It is only worth the extra work when they really differ.
 
-**Short answer:** **Command Query Responsibility Segregation** separates the model that **changes** data (commands, enforcing invariants) from the model that **reads** it (queries, shaped for screens and reports). The two sides can share one database or use separate stores kept in step by events. It is worth it when reads and writes differ a lot in shape or load. It is too much for simple CRUD.
+**Short answer:** **Command Query Responsibility Segregation** separates the model that **changes** data (commands, enforcing invariants) from the model that **reads** it (queries, shaped for screens and reports). The two sides can share one database or use separate stores kept in step by events.
+
+It is worth it when reads and writes differ a lot in shape or load. It is too much for simple CRUD.
 
 **Full answer:**
 
@@ -905,7 +935,9 @@ The [senior bank](#dp-interview-senior) goes deep into this.
 
 > **The idea:** Instead of saving only the latest value, you save every change. You can then rebuild the current state and also see the past.
 
-**Short answer:** **Event sourcing** stores the state of an object as a **list of events that you only add to** (`CreditLimitRaised`, `CreditHeld`, `CreditReleased`) and does not overwrite the current state. The current state is rebuilt by replaying the events. You get a perfect audit record and "what was true on 14 March?". The cost is harder querying, versioning and tooling.
+**Short answer:** **Event sourcing** stores the state of an object as a **list of events that you only add to** (`CreditLimitRaised`, `CreditHeld`, `CreditReleased`) and does not overwrite the current state. The current state is rebuilt by replaying the events.
+
+You get a perfect audit record and "what was true on 14 March?". The cost is harder querying, versioning and tooling.
 
 **Full answer:**
 
@@ -950,7 +982,9 @@ public sealed class CreditAccount
 }
 ```
 
-To handle a command: load and replay the stream, check the rules, then add new events with an **expected version**, so another writer cannot slip in between. Projections (read copies) listen to the new events and update read models (this is where CQRS comes in). On Azure, common stores are Cosmos DB (partitioned by stream ID, with the change feed driving projections), Marten on PostgreSQL, or EventStoreDB, now branded KurrentDB (check the current name and licence).
+To handle a command: load and replay the stream, check the rules, then add new events with an **expected version**, so another writer cannot slip in between. Projections (read copies) listen to the new events and update read models (this is where CQRS comes in).
+
+On Azure, common stores are Cosmos DB (partitioned by stream ID, with the change feed driving projections), Marten on PostgreSQL, or EventStoreDB, now branded KurrentDB (check the current name and licence).
 
 > **Watch out!** Someone suggested "event-source everything", including catalogue admin screens. Nobody has ever asked what a product description said last Tuesday. Event sourcing is for areas where **history is the business**: credit, payments, ledgers (account books).
 
@@ -990,7 +1024,9 @@ They are designed to work together. The timeout turns a hang into a failure. The
 
 **Full answer:**
 
-Year 3: ShipWise slowed to **30 seconds** per call. Checkout called it and waited for delivery quotes, with the default 100-second `HttpClient` timeout and no breaker. Every checkout request held a thread while it waited. The thread pool ran out of threads, and checkout went down for **everyone**. Then a simple retry loop (3 attempts, no delay) **tripled** the load on ShipWise exactly when it was struggling: a retry storm.
+Year 3: ShipWise slowed to **30 seconds** per call. Checkout called it and waited for delivery quotes, with the default 100-second `HttpClient` timeout and no breaker. Every checkout request held a thread while it waited.
+
+The thread pool ran out of threads, and checkout went down for **everyone**. Then a simple retry loop (3 attempts, no delay) **tripled** the load on ShipWise exactly when it was struggling: a retry storm.
 
 | Pattern | Question it answers | Misused, it causes |
 |---|---|---|
@@ -1037,7 +1073,9 @@ The other half of the fix was a **fallback** (a plan B): when the breaker is ope
 
 **Interviewer follow-up:** *Where else do retries hide besides your code?*
 
-**Answer:** Azure SDK clients have their own retry rules, Service Bus delivers messages again, API Management can retry calls to backends, and the mobile app may retry too. Retries multiply across layers (3 layers × 3 attempts = up to 27 calls). So choose one layer to own retries for each call path and turn the others down.
+**Answer:** Azure SDK clients have their own retry rules, Service Bus delivers messages again, API Management can retry calls to backends, and the mobile app may retry too. Retries multiply across layers (3 layers × 3 attempts = up to 27 calls).
+
+So choose one layer to own retries for each call path and turn the others down.
 
 ---
 
@@ -1045,7 +1083,9 @@ The other half of the fix was a **fallback** (a plan B): when the breaker is ope
 
 > **The idea:** In distributed systems, the same request or message can arrive twice. Your code must give the same result whether it runs once or twice.
 
-**Short answer:** An operation is **idempotent** if doing it twice has the same effect as doing it once. Distributed systems deliver things *at least once*: clients retry after timeouts, brokers deliver again, saga steps run again. So every handler that changes state must make repeats harmless. Usually that means an **idempotency key** for APIs, and an **inbox** (list of handled message IDs) for consumers.
+**Short answer:** An operation is **idempotent** if doing it twice has the same effect as doing it once. Distributed systems deliver things *at least once*: clients retry after timeouts, brokers deliver again, saga steps run again.
+
+So every handler that changes state must make repeats harmless. Usually that means an **idempotency key** for APIs, and an **inbox** (list of handled message IDs) for consumers.
 
 **Full answer:**
 
@@ -1059,7 +1099,9 @@ This is covered in detail elsewhere, so here is how it fits with the *patterns*:
 | **Claim check** | "File uploaded" can arrive twice. Do not import the catalogue twice. |
 | **Async request-reply** | The client may send the same long job twice |
 
-Trisha's buying system calls `POST /orders`, sometimes times out, and tries again with the **same** `Idempotency-Key`. The first request saved the key with its result. The retry gets the saved result, not a second order. Where you can, prefer operations that are **idempotent by nature**: "set reserved quantity for order 1042 to 12" is safe to repeat. "Add 12 to reserved stock" is not.
+Trisha's buying system calls `POST /orders`, sometimes times out, and tries again with the **same** `Idempotency-Key`. The first request saved the key with its result. The retry gets the saved result, not a second order.
+
+Where you can, prefer operations that are **idempotent by nature**: "set reserved quantity for order 1042 to 12" is safe to repeat. "Add 12 to reserved stock" is not.
 
 > 🔗 **Deep dive:** Already explained in detail in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works) and, for consumers, [Messaging · Ch 2 · Delivery, ordering and idempotency — Idempotency: making repeats harmless](#messaging-delivery/h-idempotency-making-repeats-harmless).
 
@@ -1087,7 +1129,9 @@ Trisha's buying system calls `POST /orders`, sometimes times out, and tries agai
 
 > **The idea:** Both sit between clients and services. A gateway does shared work for every client. A BFF shapes data for one kind of client.
 
-**Short answer:** An **API gateway** is one entry point for *all* clients that handles shared rules: routing, TLS, token checks, rate limits, caching. A **Backend for Frontend** is a backend for *one* kind of client, usually owned by that frontend's team. It combines and reshapes data for that client. They work together: API Management in front, BFFs behind it.
+**Short answer:** An **API gateway** is one entry point for *all* clients that handles shared rules: routing, TLS, token checks, rate limits, caching. A **Backend for Frontend** is a backend for *one* kind of client, usually owned by that frontend's team.
+
+It combines and reshapes data for that client. They work together: API Management in front, BFFs behind it.
 
 **Full answer:**
 
@@ -1141,7 +1185,9 @@ With the buyer BFF, the order summary is **one** call. The BFF calls many servic
 
 > **The idea:** Large files should not travel where they don't fit. One pattern sends a small reference in the message. The other lets the client use storage directly for a short time.
 
-**Short answer:** Both keep large payloads off paths that cannot handle them. **Claim check**: store the payload in a blob and send only a small reference (the "claim ticket") through the broker. **Valet key**: give a client a limited, short-lived token (on Azure, a **user delegation SAS**) to upload or download one blob **directly**, without passing your API servers. Claim check protects the *broker*. Valet key protects the *API*.
+**Short answer:** Both keep large payloads off paths that cannot handle them. **Claim check**: store the payload in a blob and send only a small reference (the "claim ticket") through the broker. **Valet key**: give a client a limited, short-lived token (on Azure, a **user delegation SAS**) to upload or download one blob **directly**, without passing your API servers.
+
+Claim check protects the *broker*. Valet key protects the *API*.
 
 **Full answer:**
 
@@ -1219,7 +1265,9 @@ A user delegation SAS is signed with Microsoft Entra credentials, not the storag
 
 > **The idea:** Tools ask your service two different questions. Is it stuck and in need of a restart? Can it take requests right now?
 
-**Short answer:** The **Health Endpoint Monitoring** pattern offers addresses that load balancers, orchestrators and monitors call to decide if an instance should get traffic. **Liveness** asks "is this process stuck, and should it be restarted?" and checks almost nothing. **Readiness** asks "can this instance serve requests now?" and checks only the things it really cannot work without. Mixing them up causes outages.
+**Short answer:** The **Health Endpoint Monitoring** pattern offers addresses that load balancers, orchestrators and monitors call to decide if an instance should get traffic. **Liveness** asks "is this process stuck, and should it be restarted?" and checks almost nothing.
+
+**Readiness** asks "can this instance serve requests now?" and checks only the things it really cannot work without. Mixing them up causes outages.
 
 **Full answer:**
 
@@ -1316,7 +1364,9 @@ You can undo every step: if the new credit notes go wrong, the facade sends traf
 
 **Interviewer follow-up:** *How do you choose the first slice?*
 
-**Answer:** Clear borders, low risk, real value, and something that teaches you about the old system. Credit notes fit: few links to other systems, fewer of them than invoices, and they often cause trouble for finance. Do not take the most tangled, important piece first. Also do not take one so small that it proves nothing.
+**Answer:** Clear borders, low risk, real value, and something that teaches you about the old system. Credit notes fit: few links to other systems, fewer of them than invoices, and they often cause trouble for finance.
+
+Do not take the most tangled, important piece first. Also do not take one so small that it proves nothing.
 
 **Interviewer follow-up:** *How do you know you're done?*
 

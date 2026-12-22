@@ -210,14 +210,20 @@ Two problems grow on the same evening. See which earlier choices are behind them
 
 Two decisions. Both made sense when they were made.
 
-**1. Pavitra's visibility timeout.** During the move in Chapter 2, 99% of 1080p jobs finished within 14 minutes. So she chose 20: "p99 plus 40%". 4K was only 3% of uploads. There was no heartbeat, because every job finished in time. There was no maximum receive count, because the default had none and nothing failed. Nobody wrote "jobs take under 20 minutes" anywhere a festival planner would read it.
+**1. Pavitra's visibility timeout.** During the move in Chapter 2, 99% of 1080p jobs finished within 14 minutes. So she chose 20: "p99 plus 40%". 4K was only 3% of uploads.
+
+There was no heartbeat, because every job finished in time. There was no maximum receive count, because the default had none and nothing failed. Nobody wrote "jobs take under 20 minutes" anywhere a festival planner would read it.
 
 Some background from the cloud services:
 
 - Amazon SQS (a queue service) uses 30 seconds by default. You can extend it with `ChangeMessageVisibility`. AWS advises a heartbeat that keeps extending it.
 - Azure Service Bus's Peek-Lock lock is 1 minute by default, with a 5-minute maximum. So long jobs there must renew the lock.
 
-**2. Sharada's counter.** `views = views + 1`, from Chapter 1, is correct. Under READ COMMITTED (Postgres's normal safety level), a second update waits for the first to save. Then it checks its `WHERE` condition again on the new row and adds its change. No count is lost. The updates just wait in line. That row had never had more than 40 a second.
+**2. Sharada's counter.** `views = views + 1`, from Chapter 1, is correct. Under READ COMMITTED (Postgres's normal safety level), a second update waits for the first to save.
+
+Then it checks its `WHERE` condition again on the new row and adds its change. No count is lost. The updates just wait in line.
+
+That row had never had more than 40 a second.
 
 The system allowed both:
 
@@ -392,7 +398,9 @@ pgbouncer=# SHOW POOLS;
  chitra   | app   |        60 |       1940 |        60 |       0 |       0 |       8
 ```
 
-In transaction mode, PgBouncer lends a database connection for one transaction. A counter UPDATE that waits for the row lock is still inside its transaction, so it keeps the connection. With 500 new waiting updates a second, all 60 connections are used in 60 ÷ 500 = **0.12 seconds**. Then every request (home, search, `/api/videos/412377`) waits in `cl_waiting`, the oldest for 8 seconds. No video data means no playlist, so 12% of viewers saw a black screen.
+In transaction mode, PgBouncer lends a database connection for one transaction. A counter UPDATE that waits for the row lock is still inside its transaction, so it keeps the connection. With 500 new waiting updates a second, all 60 connections are used in 60 ÷ 500 = **0.12 seconds**.
+
+Then every request (home, search, `/api/videos/412377`) waits in `cl_waiting`, the oldest for 8 seconds. No video data means no playlist, so 12% of viewers saw a black screen.
 
 ### Step 6 · Proof by toggle
 
@@ -592,11 +600,19 @@ UPDATE transcode_tasks SET state = 'done', output_uri = %(uri)s
 -- 0 rows: a newer attempt owns the task. Our output is discarded.
 ```
 
-The worker has a separate heartbeat thread. Every 60 seconds it renews the lease and also extends the message's hidden time. If the renewal changes 0 rows, it stops the converter. A claim that changes 0 rows deletes the message, so a repeated message does no harm. The epoch number is the fencing token from [leader election with a lease plus an epoch](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing).
+The worker has a separate heartbeat thread. Every 60 seconds it renews the lease and also extends the message's hidden time. If the renewal changes 0 rows, it stops the converter.
 
-**3. Idempotent outputs.** Each attempt writes to its own folder: `/v/{id}/p{ver}/_attempts/{task_key}/{epoch}/`. Only the save that passes the epoch check records `output_uri`. The joining step reads only recorded addresses. A repeat run, or a zombie, writes to a folder that nobody will ever read. Finished video files cannot be damaged. A cleanup rule deletes `_attempts/` after seven days.
+A claim that changes 0 rows deletes the message, so a repeated message does no harm. The epoch number is the fencing token from [leader election with a lease plus an epoch](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing).
 
-**4. Retries with a cap and a dead-letter queue.** Wait longer after each failure, with jitter, and try at most 5 times. Then the task is `dead`. A message goes to `transcode-dlq` with the `ffprobe` (file details tool) output and the converter log. A quarantine lane (a separate safe path) tries once more with safer `ffmpeg` settings. If that fails, the creator is told which frame is broken. The media team's on-call person owns the DLQ, with a 24-hour SLO.
+**3. Idempotent outputs.** Each attempt writes to its own folder: `/v/{id}/p{ver}/_attempts/{task_key}/{epoch}/`. Only the save that passes the epoch check records `output_uri`.
+
+The joining step reads only recorded addresses. A repeat run, or a zombie, writes to a folder that nobody will ever read. Finished video files cannot be damaged. A cleanup rule deletes `_attempts/` after seven days.
+
+**4. Retries with a cap and a dead-letter queue.** Wait longer after each failure, with jitter, and try at most 5 times. Then the task is `dead`.
+
+A message goes to `transcode-dlq` with the `ffprobe` (file details tool) output and the converter log. A quarantine lane (a separate safe path) tries once more with safer `ffmpeg` settings. If that fails, the creator is told which frame is broken.
+
+The media team's on-call person owns the DLQ, with a 24-hour SLO.
 
 **5. Counters that aggregate.**
 
@@ -647,7 +663,9 @@ The busiest row now gets 24 ÷ 5 = **4.8 UPDATEs a second** instead of 1,800. Ro
 
 Each has its own PgBouncer pool. So a lock problem in one service cannot use up another's connections.
 
-**7. Comments stay where they moved in September:** Azure Cosmos DB for NoSQL, container `comments`, partition key `/videoId`. All comments for one video are in one logical partition. So "latest 20 for this video" is a cheap query on one partition. The biggest video is far below the 20 GB limit for one logical partition. It worked during the festival. It is a good decision today.
+**7. Comments stay where they moved in September:** Azure Cosmos DB for NoSQL, container `comments`, partition key `/videoId`. All comments for one video are in one logical partition.
+
+So "latest 20 for this video" is a cheap query on one partition. The biggest video is far below the 20 GB limit for one logical partition. It worked during the festival. It is a good decision today.
 
 ### The architecture after the fix
 
@@ -721,7 +739,9 @@ The team asks why they chose these fixes over simpler ones.
 
 *Murali asked this. He has heard "it will work in the end" before.*
 
-**Reasoning and trade-offs:** Short-lived failures (a VM taken back by the cloud, a storage timeout) work on a retry. A poison job fails the same way every time: frame 38,412, all 61 attempts. Retrying it wastes capacity for ever (50 worker-minutes every 20 minutes here). It also hides, because a retried job looks "in progress" on every screen.
+**Reasoning and trade-offs:** Short-lived failures (a VM taken back by the cloud, a storage timeout) work on a retry. A poison job fails the same way every time: frame 38,412, all 61 attempts. Retrying it wastes capacity for ever (50 worker-minutes every 20 minutes here).
+
+It also hides, because a retried job looks "in progress" on every screen.
 
 A limit of 5 attempts, with waiting and jitter, catches almost all short-lived failures. The DLQ is like a lost-property office: the job is kept, with evidence, for a person or a quarantine lane. The costs:
 
@@ -736,23 +756,37 @@ Retrying for ever is better only when failures are surely short-lived and retrie
 
 **Reasoning and trade-offs:** A sharded counter splits one counter into, say, 64 rows. Each count updates a random row, and reading adds all 64 together. Lock waiting is divided by 64 (the one-row limit of 1,300 a second becomes about 83,000, if the database can handle it). Every count is safe on disk once saved.
 
-But it is still one transaction, one disk write and one pooled connection for each view, all on the main database. Reading needs a sum of 64 rows, so you would store the total anyway. Aggregating turns 1,800 counts a second into 4.8 UPDATEs, about 375 times fewer saves. The cost is safety and freshness: a crashed pod loses up to 5 seconds of its counts, and counts are 5 seconds late. View counts are not exact by nature, and fake views are filtered later, so this is an easy choice. The split table is better when you must not lose even one count and need it recorded at once: billing counts, ads you charge for, stock or quota amounts.
+But it is still one transaction, one disk write and one pooled connection for each view, all on the main database. Reading needs a sum of 64 rows, so you would store the total anyway.
+
+Aggregating turns 1,800 counts a second into 4.8 UPDATEs, about 375 times fewer saves. The cost is safety and freshness: a crashed pod loses up to 5 seconds of its counts, and counts are 5 seconds late.
+
+View counts are not exact by nature, and fake views are filtered later, so this is an easy choice. The split table is better when you must not lose even one count and need it recorded at once: billing counts, ads you charge for, stock or quota amounts.
 
 ### Q3. Why do view counts lag by five seconds now? The old ones were instant.
 
 *Gokul asked this. He refreshes the count during premieres.*
 
-**Reasoning and trade-offs:** "Instant" cost a row lock for every view. At the premiere that lock took down the whole API, including the page that shows the count. Exact live counting of 1,800 views a second on one video means 1,800 saves a second, one after another, on one row. That is more than this hardware can do, and wasteful even if it could.
+**Reasoning and trade-offs:** "Instant" cost a row lock for every view. At the premiere that lock took down the whole API, including the page that shows the count. Exact live counting of 1,800 views a second on one video means 1,800 saves a second, one after another, on one row.
 
-Nobody notices a 5-second delay on a number that grows by thousands a minute, and the screen can fill in the steps. The count is now exact within 5 seconds (and up to 5 seconds can be lost if a pod crashes). The viewer's heartbeat returns in a millisecond instead of waiting for a lock. Cost goes down. Exact, immediate counts are needed for money: a wallet balance, seats sold, ads billed. There, every count must be saved and visible before you say yes.
+That is more than this hardware can do, and wasteful even if it could.
+
+Nobody notices a 5-second delay on a number that grows by thousands a minute, and the screen can fill in the steps. The count is now exact within 5 seconds (and up to 5 seconds can be lost if a pod crashes).
+
+The viewer's heartbeat returns in a millisecond instead of waiting for a lock. Cost goes down. Exact, immediate counts are needed for money: a wallet balance, seats sold, ads billed.
+
+There, every count must be saved and visible before you say yes.
 
 ### Q4. Why split into services now? Why not two years ago, or two years from now?
 
 *Sharada asked this. She wrote the big app and likes it.*
 
-**Reasoning and trade-offs:** Two years ago, Chitra was five people who could keep all the code in their heads. Services would have added network calls, release pipelines and API agreements with nobody to own them. That is a lot of process with no benefit. Now 34 people in four teams get in each other's way when they change the database. And a counter that nobody called important took down playback, because both shared one process and one connection pool.
+**Reasoning and trade-offs:** Two years ago, Chitra was five people who could keep all the code in their heads. Services would have added network calls, release pipelines and API agreements with nobody to own them.
 
-Splitting along the parts that failed gives each service its own pool, releases, SLO and owner. So the next counter problem stays in `view-svc`. The costs are real: network delay, new kinds of failure between services, database joins that become API calls, and more on-call rotas. Split by ownership and by what can fail together, not by every noun.
+That is a lot of process with no benefit. Now 34 people in four teams get in each other's way when they change the database. And a counter that nobody called important took down playback, because both shared one process and one connection pool.
+
+Splitting along the parts that failed gives each service its own pool, releases, SLO and owner. So the next counter problem stays in `view-svc`. The costs are real: network delay, new kinds of failure between services, database joins that become API calls, and more on-call rotas.
+
+Split by ownership and by what can fail together, not by every noun.
 
 One big app is still better while one team can understand it all, when the parts need the same kind of scaling, and when a failure in one part has never yet taken down another. Then, clear modules inside one app give most of the benefit at a much lower cost.
 
@@ -946,7 +980,9 @@ The line grows by 1,800 − 1,300 = **500 a second**.
 
 Each waiting update keeps a connection. So 60 connections are used in 60 ÷ 500 = **0.12 seconds**, and every other page waits behind them.
 
-If the disk write takes half the time (0.30 ms), the lock time is 0.17 + 0.30 = 0.47 ms. The limit is 1 ÷ 0.00047 = about 2,128 a second. That only just covers 1,800 (about 85% busy, with long waits), and a premiere with 2,500 a second breaks it again. Tuning raises the limit. Adding counts up first (4.8 updates a second) takes the row out of the busy path.
+If the disk write takes half the time (0.30 ms), the lock time is 0.17 + 0.30 = 0.47 ms. The limit is 1 ÷ 0.00047 = about 2,128 a second. That only just covers 1,800 (about 85% busy, with long waits), and a premiere with 2,500 a second breaks it again.
+
+Tuning raises the limit. Adding counts up first (4.8 updates a second) takes the row out of the busy path.
 
 </details>
 
@@ -968,7 +1004,9 @@ Total real time: 1 + 10 + 3 + 2 = **16 minutes**. Compare 55 minutes for the who
 
 <details><summary>Answer</summary>
 
-When a worker receives a message, the queue hides it from other workers for the visibility timeout. If the worker deletes it in time, it is gone. If not, the queue thinks the worker failed and makes the message visible again, so another worker gets it. Delivery is at-least-once: even within the timeout, a message can sometimes arrive twice.
+When a worker receives a message, the queue hides it from other workers for the visibility timeout. If the worker deletes it in time, it is gone. If not, the queue thinks the worker failed and makes the message visible again, so another worker gets it.
+
+Delivery is at-least-once: even within the timeout, a message can sometimes arrive twice.
 
 </details>
 
@@ -984,7 +1022,9 @@ The second waits for the first to save or cancel. Then it checks its `WHERE` con
 
 <details><summary>Answer</summary>
 
-The lease never ends, so the task is never given to another worker, and the film is stuck as long as the hang lasts. A living heartbeat does not mean the work is moving. The heartbeat should report progress (frames converted since the last beat). If progress stops for a few minutes, it should stop renewing or stop the converter.
+The lease never ends, so the task is never given to another worker, and the film is stuck as long as the hang lasts. A living heartbeat does not mean the work is moving. The heartbeat should report progress (frames converted since the last beat).
+
+If progress stops for a few minutes, it should stop renewing or stop the converter.
 
 </details>
 
@@ -992,7 +1032,9 @@ The lease never ends, so the task is never given to another worker, and the film
 
 <details><summary>Answer</summary>
 
-Broken jobs stop wasting capacity, which is good. But the films in the DLQ are never processed, and nobody notices. Creators see "processing" for ever, and a festival film could miss judging without anyone knowing. A DLQ needs an owner, an SLO, alerts on number and age of jobs, evidence with each message, and a way to send jobs again after a fix.
+Broken jobs stop wasting capacity, which is good. But the films in the DLQ are never processed, and nobody notices. Creators see "processing" for ever, and a festival film could miss judging without anyone knowing.
+
+A DLQ needs an owner, an SLO, alerts on number and age of jobs, evidence with each message, and a way to send jobs again after a fix.
 
 </details>
 
@@ -1000,7 +1042,9 @@ Broken jobs stop wasting capacity, which is good. But the films in the DLQ are n
 
 <details><summary>Answer</summary>
 
-A sharded counter table, or a log of events that is only added to and totalled later. Counts you charge for must not be lost, and in-memory adding can lose up to one write interval if a pod crashes. Splitting the counter into, say, 64 rows spreads the lock waiting, and every count is safe once saved. Views can lose a little. Bills cannot.
+A sharded counter table, or a log of events that is only added to and totalled later. Counts you charge for must not be lost, and in-memory adding can lose up to one write interval if a pod crashes.
+
+Splitting the counter into, say, 64 rows spreads the lock waiting, and every count is safe once saved. Views can lose a little. Bills cannot.
 
 </details>
 
@@ -1008,7 +1052,9 @@ A sharded counter table, or a log of events that is only added to and totalled l
 
 <details><summary>Answer</summary>
 
-No. Short jobs finish well inside any sensible visibility timeout, a repeat costs a few minutes, and two people cannot afford to look after an orchestrator, a task table and lease code. Use a managed queue with a timeout well above the longest job, a safe claim, a limit on receives and a DLQ. Build the DAG when job length or speed targets require it.
+No. Short jobs finish well inside any sensible visibility timeout, a repeat costs a few minutes, and two people cannot afford to look after an orchestrator, a task table and lease code. Use a managed queue with a timeout well above the longest job, a safe claim, a limit on receives and a DLQ.
+
+Build the DAG when job length or speed targets require it.
 
 </details>
 
@@ -1016,7 +1062,9 @@ No. Short jobs finish well inside any sensible visibility timeout, a repeat cost
 
 <details><summary>Answer</summary>
 
-It is received at 0, 20 and 40 minutes. The first worker deletes at 55, before the next end at 60. So there are 3 copies: 3 × 55 = 165 worker-minutes for 55 minutes of real work. That is 110 wasted per film. Across 1,800 films, that is 198,000 wasted worker-minutes. That is why the servers needed 130 hours instead of 47.
+It is received at 0, 20 and 40 minutes. The first worker deletes at 55, before the next end at 60. So there are 3 copies: 3 × 55 = 165 worker-minutes for 55 minutes of real work.
+
+That is 110 wasted per film. Across 1,800 films, that is 198,000 wasted worker-minutes. That is why the servers needed 130 hours instead of 47.
 
 </details>
 

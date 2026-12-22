@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-OAuth 2.0 lets one piece of software get a **limited key** to an API, which can be cancelled, without ever seeing the user's password. OpenID Connect (OIDC) is a thin layer on top that also tells the app **who signed in**. Each "flow" is just a different way to hand over that key. Each way suits a different type of client (app).
+OAuth 2.0 lets one piece of software get a **limited key** to an API, which can be cancelled, without ever seeing the user's password. OpenID Connect (OIDC) is a thin layer on top that also tells the app **who signed in**.
+
+Each "flow" is just a different way to hand over that key. Each way suits a different type of client (app).
 
 - **Authorization Code with PKCE** is the default for anything that a person signs in to: SPAs, mobile apps, desktop apps and server-rendered web apps. PKCE stops anyone else from using a stolen authorisation code.
 - **Implicit is dead** and **ROPC is forbidden.** RFC 9700, the OAuth 2.0 Security Best Current Practice (January 2025), says the implicit grant SHOULD NOT be used and the resource owner password credentials grant MUST NOT be used.
@@ -83,7 +85,9 @@ Content-Type: application/json
 {"error":"invalid_grant","error_description":"AADSTS50076: Due to a configuration change made by your administrator, or because you moved to a new location, you must use multi-factor authentication to access ..."}
 ```
 
-The team built the mobile app three years ago with its own sign-in screen. It took the username and password, sent them straight to the token endpoint with `grant_type=password`, and got tokens back. That is the **Resource Owner Password Credentials** grant, ROPC. It worked because the flow never asked the user for anything except a password. Now Entra ID wants a second factor, and ROPC has no way to show that request.
+The team built the mobile app three years ago with its own sign-in screen. It took the username and password, sent them straight to the token endpoint with `grant_type=password`, and got tokens back. That is the **Resource Owner Password Credentials** grant, ROPC.
+
+It worked because the flow never asked the user for anything except a password. Now Entra ID wants a second factor, and ROPC has no way to show that request.
 
 Within an hour, someone suggests removing the mobile app's client ID from the MFA policy "just until the next release". Mukund says no before Aniket can.
 
@@ -101,7 +105,11 @@ Object.keys(localStorage).filter(k => k.includes('refreshtoken'))
 
 The console prints a key. Its value is the user's refresh token for VaultPay's tenant.
 
-The SPA uses MSAL. A year earlier, someone had set `cacheLocation: "localStorage"` so that merchants "stayed signed in across tabs and after a refresh". That works. It also means that **any** script on the page can read the refresh token and send it anywhere. That could be a hacked analytics tag, a bad browser extension, or the stored XSS in merchant notes that the tester will report in Month 5. An SPA refresh token in Entra ID lasts up to 24 hours. So whoever takes it gets new access tokens for 24 hours, from any machine.
+The SPA uses MSAL. A year earlier, someone had set `cacheLocation: "localStorage"` so that merchants "stayed signed in across tabs and after a refresh". That works.
+
+It also means that **any** script on the page can read the refresh token and send it anywhere. That could be a hacked analytics tag, a bad browser extension, or the stored XSS in merchant notes that the tester will report in Month 5.
+
+An SPA refresh token in Entra ID lasts up to 24 hours. So whoever takes it gets new access tokens for 24 hours, from any machine.
 
 > **Watch out!** "We do not have XSS" is not a security control. It is only a hope, and one day it will be wrong. With 20 services and two frontends, XSS will happen at some point. Design so that the attacker can then act only while the victim's tab is open, and cannot take a credential away.
 
@@ -116,7 +124,9 @@ _ledgerClient.DefaultRequestHeaders.Authorization = AuthenticationHeaderValue.Pa
 var status = await _ledgerClient.GetFromJsonAsync<PaymentStatus>($"/payments/{invoice.PaymentId}");
 ```
 
-To make this work, someone had set up the ledger API to accept tokens whose audience was the *invoices* API. And to make *that* work, the SPA asked Entra ID for a token with the `Ledger.ReadWrite` scope, "in case we need it". So the browser held a token that could write to the ledger. The tester took it from `localStorage` and called the ledger API directly. This skipped every check in the invoices API.
+To make this work, someone had set up the ledger API to accept tokens whose audience was the *invoices* API. And to make *that* work, the SPA asked Entra ID for a token with the `Ledger.ReadWrite` scope, "in case we need it".
+
+So the browser held a token that could write to the ledger. The tester took it from `localStorage` and called the ledger API directly. This skipped every check in the invoices API.
 
 This one design has three problems:
 
@@ -128,11 +138,15 @@ This one design has three problems:
 
 On Tuesday evening, an engineer who wanted to help changed MSAL to `cacheLocation: "memoryStorage"`. There were no more tokens in `localStorage`. The tester's console trick now prints nothing.
 
-On Thursday morning, Brijesh Talwar, the CEO, shows the merchant portal to a possible enterprise customer. Every time he presses F5 (reload) or opens an invoice in a new tab, the portal sends him back to the Microsoft sign-in page. This happens five times in twenty minutes. The customer politely asks if the product is finished.
+On Thursday morning, Brijesh Talwar, the CEO, shows the merchant portal to a possible enterprise customer. Every time he presses F5 (reload) or opens an invoice in a new tab, the portal sends him back to the Microsoft sign-in page.
+
+This happens five times in twenty minutes. The customer politely asks if the product is finished.
 
 Brijesh sends a short message to Shobha Venkat, the CTO: "Fix it without undoing Tuesday's fix."
 
-That is the main design problem of this chapter. **An SPA that uses PKCE and keeps its access token in memory loses the session on every refresh. How do you keep the user signed in without letting XSS reach a refresh token?** You will answer it with the BFF pattern. You will also see the real costs of the browser-only choice.
+That is the main design problem of this chapter. **An SPA that uses PKCE and keeps its access token in memory loses the session on every refresh. How do you keep the user signed in without letting XSS reach a refresh token?** You will answer it with the BFF pattern.
+
+You will also see the real costs of the browser-only choice.
 
 ```mermaid
 timeline
@@ -169,7 +183,11 @@ This section shows each flow and the messages it sends. Start with the roles, th
 
 **In plain English:** OAuth lets an app act for you with a limited key, so it does not need your password. The identity provider gives out the key, the API checks it, and you can take it back at any time.
 
-Think of a hotel valet key (a car key for parking staff). The key starts the car and opens the driver's door, but not the boot or the glovebox. The valet never gets your house keys. OAuth is the same: **delegated (handed over), limited access**, instead of your main key, your password. The comparison stops working in one place. A valet key is the same piece of metal for every valet. An OAuth token is made for one app, one API and one user, and it expires by itself within about an hour.
+Think of a hotel valet key (a car key for parking staff). The key starts the car and opens the driver's door, but not the boot or the glovebox. The valet never gets your house keys.
+
+OAuth is the same: **delegated (handed over), limited access**, instead of your main key, your password. The comparison stops working in one place. A valet key is the same piece of metal for every valet.
+
+An OAuth token is made for one app, one API and one user, and it expires by itself within about an hour.
 
 OAuth has four roles:
 
@@ -243,7 +261,9 @@ Public: the `vpctl` CLI and the iOS app, which run on devices VaultPay doesn't c
 
 You will use this flow more than any other. Here it is for a browser-only SPA, as RFC 10017 calls it, with every HTTP message. Later sections move the same flow into a BFF.
 
-**Step 0: make a PKCE pair.** Before the redirect, the client creates a random **code verifier**: 43 to 128 characters of hard-to-guess text. It hashes the verifier with SHA-256 and base64url-encodes the result to get the **code challenge**. It keeps the verifier secret, in memory or session storage, and sends only the challenge. PKCE is RFC 7636.
+**Step 0: make a PKCE pair.** Before the redirect, the client creates a random **code verifier**: 43 to 128 characters of hard-to-guess text. It hashes the verifier with SHA-256 and base64url-encodes the result to get the **code challenge**.
+
+It keeps the verifier secret, in memory or session storage, and sends only the challenge. PKCE is RFC 7636.
 
 ```ts
 // PKCE in the browser, as MSAL does it internally
@@ -337,9 +357,13 @@ sequenceDiagram
     API-->>SPA: 200 invoices
 ```
 
-**Why PKCE matters.** Without PKCE, anyone who catches the code in step 3 can redeem it. On mobile, a bad app that registers the same custom URL scheme can receive the redirect. In the browser, the code can leak through logs, browser history or a `Referer` header. With PKCE, the code is useless without the verifier, which never left the client. RFC 9700 recommends PKCE for **all** clients, also confidential ones, because it also protects against code injection.
+**Why PKCE matters.** Without PKCE, anyone who catches the code in step 3 can redeem it. On mobile, a bad app that registers the same custom URL scheme can receive the redirect. In the browser, the code can leak through logs, browser history or a `Referer` header.
 
-**Exact redirect URI matching.** RFC 9700 also requires the authorisation server to compare redirect URIs exactly, with no wildcards. Open redirects and wildcard subdomains have caused many real account takeovers, because they let an attacker send the code to a page that they control. In Entra ID, register exact URIs and check them regularly, as [Chapter 3](#sec-entra-authz) shows.
+With PKCE, the code is useless without the verifier, which never left the client. RFC 9700 recommends PKCE for **all** clients, also confidential ones, because it also protects against code injection.
+
+**Exact redirect URI matching.** RFC 9700 also requires the authorisation server to compare redirect URIs exactly, with no wildcards. Open redirects and wildcard subdomains have caused many real account takeovers, because they let an attacker send the code to a page that they control.
+
+In Entra ID, register exact URIs and check them regularly, as [Chapter 3](#sec-entra-authz) shows.
 
 **A real-life example: the stolen code that was useless.** In the second week of the pen test, the tester puts a harmless "analytics" browser extension on a test laptop. It records every URL that the browser visits, including the callback `https://app.vaultpay.example/auth/callback?code=0.AVYA...&state=Zq3nX8...`. This is what each party can do with what it has:
 
@@ -364,7 +388,9 @@ The verifier is 32 random bytes, so an attacker would have to guess 256 bits. Th
 
 <details><summary>Answer</summary>
 
-First, it is saved in `localStorage`. There any script on the page can read it for as long as it stays, and nothing removes it after use. The minimum is `sessionStorage`, with `state` as the key, deleted after redemption. Second, with one fixed key, two tabs that sign in at the same time overwrite each other's verifier, so one of them always fails. The real fix is not to write your own. Use MSAL, or a BFF where the verifier never reaches the browser.
+First, it is saved in `localStorage`. There any script on the page can read it for as long as it stays, and nothing removes it after use. The minimum is `sessionStorage`, with `state` as the key, deleted after redemption.
+
+Second, with one fixed key, two tabs that sign in at the same time overwrite each other's verifier, so one of them always fails. The real fix is not to write your own. Use MSAL, or a BFF where the verifier never reaches the browser.
 
 </details>
 
@@ -447,7 +473,9 @@ sequenceDiagram
     API-->>App: 200
 ```
 
-Sonal's team rebuilds sign-in in two sprints. The app's own username and password screen is removed. In its place is a "Sign in with VaultPay" button. It opens the system screen with Entra ID's own page, then returns to the app. MFA works on day one. Passkeys work too, and merchants turn out to prefer them.
+Sonal's team rebuilds sign-in in two sprints. The app's own username and password screen is removed. In its place is a "Sign in with VaultPay" button.
+
+It opens the system screen with Entra ID's own page, then returns to the app. MFA works on day one. Passkeys work too, and merchants turn out to prefer them.
 
 **A real-life example: one tap, step by step.** A merchant admin on Android taps **Sign in with VaultPay** in version 5.0 of the app:
 
@@ -528,7 +556,11 @@ sequenceDiagram
 
 **In plain English:** a small server next to the web app does the sign-in and keeps the tokens. The browser gets only a cookie that scripts cannot read.
 
-This is the main idea. The browser is the most dangerous place where your code runs. It runs other companies' scripts, extensions and anything that an XSS bug injects. So do not keep credentials there. Put a small server, the **Backend for Frontend**, on the same site as the SPA. The BFF is a **confidential client**. It runs the Authorization Code + PKCE flow and keeps the tokens in a cache on the server. It gives the browser only a session cookie that JavaScript cannot read. When the SPA calls `/api/invoices`, the BFF finds the session, adds the right access token and passes the call on. That passing part is the **token handler**.
+This is the main idea. The browser is the most dangerous place where your code runs. It runs other companies' scripts, extensions and anything that an XSS bug injects.
+
+So do not keep credentials there. Put a small server, the **Backend for Frontend**, on the same site as the SPA. The BFF is a **confidential client**.
+
+It runs the Authorization Code + PKCE flow and keeps the tokens in a cache on the server. It gives the browser only a session cookie that JavaScript cannot read. When the SPA calls `/api/invoices`, the BFF finds the session, adds the right access token and passes the call on. That passing part is the **token handler**.
 
 RFC 10017 (BCP 212, August 2026) ranks the three browser designs in this order:
 
@@ -536,7 +568,11 @@ RFC 10017 (BCP 212, August 2026) ranks the three browser designs in this order:
 2. **Token-mediating backend.** The backend runs the flow and keeps the refresh token, but gives *access tokens* to the browser, which calls APIs directly. It is better than browser-only, because the long-life credential stays on the server. But an XSS attacker can still steal short-life access tokens.
 3. **Browser-based OAuth client.** The SPA does everything itself, as in the previous section. It is acceptable only when the risk is low, and with every protection turned on.
 
-The comparison: the BFF is a cloakroom. You give it your coat (your tokens) and get a numbered ticket (the cookie). The ticket is useless outside this cloakroom. Nobody can steal the coat from you, because you are not carrying it. The comparison stops working in one place. A cloakroom ticket gets your coat back. The BFF's cookie never returns the tokens to you. It only lets the attendant use them for you, on this site, while you are at the counter.
+The comparison: the BFF is a cloakroom. You give it your coat (your tokens) and get a numbered ticket (the cookie). The ticket is useless outside this cloakroom.
+
+Nobody can steal the coat from you, because you are not carrying it. The comparison stops working in one place. A cloakroom ticket gets your coat back.
+
+The BFF's cookie never returns the tokens to you. It only lets the attendant use them for you, on this site, while you are at the counter.
 
 ```mermaid
 sequenceDiagram
@@ -581,7 +617,9 @@ Set-Cookie: __Host-vp-session=CfDJ8N...; Path=/; Secure; HttpOnly; SameSite=Stri
 | `Path=/` | Valid for the whole app | Required by the `__Host-` prefix |
 | `__Host-` prefix | The browser requires `Secure`, `Path=/` and *no* `Domain` attribute | A sister subdomain overwriting or reading the cookie |
 
-**`Strict` or `Lax`?** With `Strict`, the browser does not send the cookie when the user arrives from another site, for example by clicking a link in an email. For an SPA, that is usually fine. The HTML page does not need the cookie, and the SPA's own `fetch` calls are same-site, so they carry it. If your BFF also renders pages on the server that need the session on first arrival, use `Lax`. It sends the cookie on top-level `GET` navigations only.
+**`Strict` or `Lax`?** With `Strict`, the browser does not send the cookie when the user arrives from another site, for example by clicking a link in an email. For an SPA, that is usually fine.
+
+The HTML page does not need the cookie, and the SPA's own `fetch` calls are same-site, so they carry it. If your BFF also renders pages on the server that need the session on first arrival, use `Lax`. It sends the cookie on top-level `GET` navigations only.
 
 The OIDC handler's own short-life **correlation and nonce cookies** are a special case. With `response_mode=form_post`, Entra ID's page *posts* the code back to your site, from another site. Those cookies must be `SameSite=None; Secure`, or the callback fails. ASP.NET Core sets them correctly. Do not change them to `Strict` to make them "safer".
 
@@ -638,7 +676,9 @@ flowchart LR
 
 <details><summary>Answer</summary>
 
-Yes. The click from the email comes from another site, so that one request arrives without the cookie. But it only gets `index.html`, which needs no session. The SPA then calls `GET /bff/user` from the page itself. That is a same-site request, so the browser attaches the cookie, and the BFF returns his name and roles. `Strict` causes a problem only when the first request needs the session, such as a server-rendered page. In that case you choose `Lax`.
+Yes. The click from the email comes from another site, so that one request arrives without the cookie. But it only gets `index.html`, which needs no session.
+
+The SPA then calls `GET /bff/user` from the page itself. That is a same-site request, so the browser attaches the cookie, and the BFF returns his name and roles. `Strict` causes a problem only when the first request needs the session, such as a server-rendered page. In that case you choose `Lax`.
 
 </details>
 
@@ -662,7 +702,9 @@ stateDiagram-v2
 
 ### The follow-up: an SPA that forgets you on refresh
 
-Back to Thursday's demo. The SPA uses PKCE correctly. It keeps the access token in memory, because Tuesday's fix took it out of `localStorage`. But memory is cleared on every page load. On F5, the SPA starts with nothing, so MSAL sends Brijesh to sign in again. A new tab is a new page, with new, empty memory.
+Back to Thursday's demo. The SPA uses PKCE correctly. It keeps the access token in memory, because Tuesday's fix took it out of `localStorage`.
+
+But memory is cleared on every page load. On F5, the SPA starts with nothing, so MSAL sends Brijesh to sign in again. A new tab is a new page, with new, empty memory.
 
 There are only four ways to solve this, and each one has a cost.
 
@@ -670,13 +712,19 @@ There are only four ways to solve this, and each one has a cost.
 
 **The everyday analogy:** memory storage is like writing the door code on your hand in ink that washes off. Nobody can read it from your coat pocket. But every time you wash your hands (press F5), it is gone and you must ask reception again.
 
-**Option A: the BFF.** Move the tokens to the server. The `HttpOnly` cookie survives reloads and new tabs, because the browser stores it, and JavaScript still cannot read it. On F5, the SPA calls `GET /bff/user`, gets the user's name and roles from the session, and continues. None of the user's tokens are in the browser at all. This is RFC 10017's first choice, and VaultPay uses it for the merchant portal and the admin tools.
+**Option A: the BFF.** Move the tokens to the server. The `HttpOnly` cookie survives reloads and new tabs, because the browser stores it, and JavaScript still cannot read it. On F5, the SPA calls `GET /bff/user`, gets the user's name and roles from the session, and continues.
 
-**Option B: MSAL with memory storage plus silent renew.** Keep the browser-only design. On load, when the cache is empty, call MSAL's `ssoSilent`. MSAL opens a **hidden iframe** (an invisible inner page) to Entra ID's authorise endpoint with `prompt=none`. If the user still has a session cookie at `login.microsoftonline.com`, Entra ID returns a code to the iframe, and MSAL swaps it for new tokens. There is no visible redirect. The refresh token is only in memory while the page is open.
+None of the user's tokens are in the browser at all. This is RFC 10017's first choice, and VaultPay uses it for the merchant portal and the admin tools.
+
+**Option B: MSAL with memory storage plus silent renew.** Keep the browser-only design. On load, when the cache is empty, call MSAL's `ssoSilent`. MSAL opens a **hidden iframe** (an invisible inner page) to Entra ID's authorise endpoint with `prompt=none`.
+
+If the user still has a session cookie at `login.microsoftonline.com`, Entra ID returns a code to the iframe, and MSAL swaps it for new tokens. There is no visible redirect. The refresh token is only in memory while the page is open.
 
 The problem: seen from inside your page, `login.microsoftonline.com` is a **third-party** context. Safari and Firefox block third-party cookies by default. Chrome's plans have changed several times, so check the current state. When the cookie is blocked, the iframe gets "login required", and the silent renew fails.
 
-**Option B2: memory storage plus a redirect bounce.** When the iframe fails, make the same `prompt=none` request as a full-page redirect. First-party cookies work there. So the user goes to Entra ID and straight back, signed in, in about a second, with a visible flash. It works everywhere. But every F5 is a round trip, and links to inner pages need care to restore the state.
+**Option B2: memory storage plus a redirect bounce.** When the iframe fails, make the same `prompt=none` request as a full-page redirect. First-party cookies work there. So the user goes to Entra ID and straight back, signed in, in about a second, with a visible flash.
+
+It works everywhere. But every F5 is a round trip, and links to inner pages need care to restore the state.
 
 **Option C: MSAL with `sessionStorage`.** Tokens survive F5 in the same tab, but not in new tabs. Any XSS can read them, the same as with `localStorage`, only limited to one tab. It is MSAL's default, and most browser-only apps really use it. It is a trade-off, not a fix.
 
@@ -736,7 +784,9 @@ quadrantChart
     localStorage: [0.9, 0.1]
 ```
 
-**VaultPay's decision.** The merchant portal moves money and the admin tools give refunds, so both go behind a BFF (option A). One read-only internal dashboard is used only on managed devices. It keeps MSAL in memory and renews with a redirect bounce (option B2). This is a written exception in the risk register, reviewed every six months. Nothing uses `localStorage` any more, and a lint rule (an automatic code check) fails the build if `cacheLocation` is set to it.
+**VaultPay's decision.** The merchant portal moves money and the admin tools give refunds, so both go behind a BFF (option A). One read-only internal dashboard is used only on managed devices. It keeps MSAL in memory and renews with a redirect bounce (option B2).
+
+This is a written exception in the risk register, reviewed every six months. Nothing uses `localStorage` any more, and a lint rule (an automatic code check) fails the build if `cacheLocation` is set to it.
 
 > **Aha!** The BFF does not make XSS harmless. An attacker with a script on your page can still call `/api/payouts` through the BFF while the victim's tab is open. What the BFF removes is *taking data away*. Nothing that the attacker steals works anywhere else, or after the tab closes. So instead of "rotate every merchant's session", your task is only "fix the XSS bug". Use it together with CSP and output encoding from [Chapter 7](#sec-owasp-web-api).
 
@@ -782,7 +832,9 @@ client_id=7e57bff0-merchant-bff
 &client_assertion=eyJhbGciOiJSUzI1NiIs...
 ```
 
-**Rotation** means every refresh returns a *new* refresh token, and the client must use the new one next time. **Reuse detection** works like this: if an old token ever comes back, the authorisation server assumes that someone stole it. It cannot tell the thief from the real client. So it cancels the whole token family (all tokens in the chain), and both must sign in again. RFC 9700 requires refresh tokens for public clients to be either **sender-constrained** or **rotated**.
+**Rotation** means every refresh returns a *new* refresh token, and the client must use the new one next time. **Reuse detection** works like this: if an old token ever comes back, the authorisation server assumes that someone stole it.
+
+It cannot tell the thief from the real client. So it cancels the whole token family (all tokens in the chain), and both must sign in again. RFC 9700 requires refresh tokens for public clients to be either **sender-constrained** or **rotated**.
 
 ```mermaid
 sequenceDiagram
@@ -827,7 +879,9 @@ Entra ID gives a new refresh token every time you use one. How strictly it detec
 
 <details><summary>Answer</summary>
 
-Without single-flight, all 14 calls refresh with the same token. The first call rotates it. The other 13 look like replays, and the server may cancel the whole family, so the user is signed out in the middle of a click. With single-flight, one call refreshes. The other 13 wait for it and retry with the new token. There is one token-endpoint call and no sign-out.
+Without single-flight, all 14 calls refresh with the same token. The first call rotates it. The other 13 look like replays, and the server may cancel the whole family, so the user is signed out in the middle of a click.
+
+With single-flight, one call refreshes. The other 13 wait for it and retry with the new token. There is one token-endpoint call and no sign-out.
 
 </details>
 
@@ -862,7 +916,9 @@ client_id=5ca1ab1e-export-job
 
 The `/.default` scope means "every application permission that an admin has given this app for this API". App-only flows cannot ask for single scopes, because there is no user to consent (agree).
 
-With a managed identity, the workload does not call Entra ID's token endpoint at all. It asks the platform. On a VM, that is the Instance Metadata Service (IMDS) at `169.254.169.254`. It answers only requests that have `Metadata: true` and do not have `X-Forwarded-For`. This protects against SSRF. App Service, Functions and Container Apps have a local identity endpoint instead, given by environment variables. `Azure.Identity` hides the difference.
+With a managed identity, the workload does not call Entra ID's token endpoint at all. It asks the platform. On a VM, that is the Instance Metadata Service (IMDS) at `169.254.169.254`.
+
+It answers only requests that have `Metadata: true` and do not have `X-Forwarded-For`. This protects against SSRF. App Service, Functions and Container Apps have a local identity endpoint instead, given by environment variables. `Azure.Identity` hides the difference.
 
 ```mermaid
 sequenceDiagram
@@ -901,7 +957,9 @@ No. A shared identity means shared permissions. The export job could schedule pa
 
 ### On-Behalf-Of: APIs calling APIs for a user
 
-Wednesday's problem: the invoices API needs data from the ledger API *for this user*, and the ledger must still be able to check the user's permissions. If you pass the token on, the ledger must accept tokens made for someone else. If you use client credentials, you lose the user: the ledger sees only "the invoices API".
+Wednesday's problem: the invoices API needs data from the ledger API *for this user*, and the ledger must still be able to check the user's permissions. If you pass the token on, the ledger must accept tokens made for someone else.
+
+If you use client credentials, you lose the user: the ledger sees only "the invoices API".
 
 **In plain English:** the middle API gives the user's token to Entra ID and gets a new one for the next API. The new token still names the user, but has a narrower permission and the next API as its audience.
 
@@ -1016,7 +1074,9 @@ sequenceDiagram
 
 The client that keeps asking (polling) must wait for the `interval`, and wait longer on `slow_down`. It stops on `authorization_declined` or `expired_token`.
 
-The weak point is clear: **the user signs in on one device, and a different device gets the tokens**. An attacker can start a device code flow and send the victim a believable message ("enter this code to join the meeting"). When the victim signs in, the attacker gets tokens. Microsoft has publicly reported real device code phishing campaigns. So:
+The weak point is clear: **the user signs in on one device, and a different device gets the tokens**. An attacker can start a device code flow and send the victim a believable message ("enter this code to join the meeting").
+
+When the victim signs in, the attacker gets tokens. Microsoft has publicly reported real device code phishing campaigns. So:
 
 - Use device code only where no browser-based flow is possible.
 - Block it everywhere else. Conditional Access has an **authentication flows** condition. It can block device code flow for everyone except named users, apps or locations. Check the current docs for its status and options.
@@ -1036,7 +1096,9 @@ VaultPay allows device code for exactly one app, the `vpctl` support CLI, only f
 
 <details><summary>Answer</summary>
 
-No. When the CLI runs where there is a browser, the better flow is Authorization Code with PKCE and a loopback redirect to `http://localhost` on a random port, as RFC 8252 describes. Then the sign-in and the tokens stay on the same device. Device code should be the backup for SSH sessions on the jump box, where there is no browser. Then you can narrow the Conditional Access exception to that use.
+No. When the CLI runs where there is a browser, the better flow is Authorization Code with PKCE and a loopback redirect to `http://localhost` on a random port, as RFC 8252 describes. Then the sign-in and the tokens stay on the same device.
+
+Device code should be the backup for SSH sessions on the jump box, where there is no browser. Then you can narrow the Conditional Access exception to that use.
 
 </details>
 
@@ -1087,11 +1149,15 @@ Microsoft's own documentation advises against ROPC with Entra ID for the same re
 
 People often confuse these three ideas.
 
-**Scopes (delegated permissions)** describe what an **app** may do **for a signed-in user**. `Invoices.Read` on VaultPay's invoices API means "this app may read invoices, as the user, within what the user can see". They appear in `scp`. The *real* permission is where both overlap: the app's scope **and** the user's own rights. A scope never lets an app see more than the user could.
+**Scopes (delegated permissions)** describe what an **app** may do **for a signed-in user**. `Invoices.Read` on VaultPay's invoices API means "this app may read invoices, as the user, within what the user can see". They appear in `scp`.
+
+The *real* permission is where both overlap: the app's scope **and** the user's own rights. A scope never lets an app see more than the user could.
 
 **App roles** describe what a **user** or an **app** *is*. Given to a user, `Merchant.Admin` says the user may manage their merchant. Given to an app (an **application permission**), `Invoices.Export.All` says the app may export every invoice, with no user involved. Both appear in `roles`.
 
-**Consent** is the saved agreement that an app may have a set of delegated scopes. A user can consent for themselves to low-risk scopes, if the tenant settings allow it. An admin can consent for the whole tenant. Application permissions always need admin consent. In Entra ID, consent becomes an `oauth2PermissionGrant` (delegated) or an `appRoleAssignment` (application) on the client's service principal.
+**Consent** is the saved agreement that an app may have a set of delegated scopes. A user can consent for themselves to low-risk scopes, if the tenant settings allow it. An admin can consent for the whole tenant.
+
+Application permissions always need admin consent. In Entra ID, consent becomes an `oauth2PermissionGrant` (delegated) or an `appRoleAssignment` (application) on the client's service principal.
 
 ```mermaid
 erDiagram
@@ -1119,7 +1185,11 @@ erDiagram
 
 **`.default`.** Asking for `api://vaultpay-invoices/.default` means "all permissions already agreed for this API". Client credentials require it. It is also useful for OBO and for apps whose permissions an admin has agreed in advance.
 
-**Consent phishing.** An attacker registers a multi-tenant app called "VaultPay Invoice Helper". It asks for `Mail.Read` and `offline_access`, and the attacker sends merchants a link. One click on "Accept" gives the attacker a long-life refresh token for the user's mailbox. No password is stolen, and MFA was passed. Defences: let users consent only to verified publishers and low-risk permissions. Turn on the **admin consent workflow**, so users can ask for access instead of giving it. Review the given permissions regularly. [Chapter 3](#sec-entra-authz) sets these for the whole tenant.
+**Consent phishing.** An attacker registers a multi-tenant app called "VaultPay Invoice Helper". It asks for `Mail.Read` and `offline_access`, and the attacker sends merchants a link. One click on "Accept" gives the attacker a long-life refresh token for the user's mailbox.
+
+No password is stolen, and MFA was passed. Defences: let users consent only to verified publishers and low-risk permissions. Turn on the **admin consent workflow**, so users can ask for access instead of giving it.
+
+Review the given permissions regularly. [Chapter 3](#sec-entra-authz) sets these for the whole tenant.
 
 **A real-life example: the overlap in action.** The café's part-time bookkeeper does not have the `Merchant.Admin` role. She opens the admin screens. The app has admin consent for `Payouts.Approve`. She presses **Approve**:
 
@@ -1314,7 +1384,9 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-With memory storage, add renewal when the app starts. Try `ssoSilent` with a `loginHint` that you kept in `sessionStorage` (a username is not a credential). If the iframe is blocked, fall back to a redirect with `prompt: 'none'`. The interceptor attaches tokens only to URLs in `protectedResourceMap`. So a call to another company's URL never gets a VaultPay token.
+With memory storage, add renewal when the app starts. Try `ssoSilent` with a `loginHint` that you kept in `sessionStorage` (a username is not a credential). If the iframe is blocked, fall back to a redirect with `prompt: 'none'`.
+
+The interceptor attaches tokens only to URLs in `protectedResourceMap`. So a call to another company's URL never gets a VaultPay token.
 
 > 🔗 **Frontend implementation:** The merchant portal uses the BFF, not MSAL. So its Angular side is plain `HttpClient` with the XSRF header and no tokens at all: see [HTTP, interceptors and security](#ng-http/h-the-production-code). The single-flight refresh idea is in [how it works in plain English](#ng-http/h-how-it-works-in-plain-english).
 
@@ -1598,7 +1670,9 @@ app.MapGet("/invoices/{id:guid}", async (Guid id, ClaimsPrincipal user, InvoiceS
 }).RequireAuthorization("Invoices.Read.User");
 ```
 
-The ledger may need consent or a stronger sign-in (a Conditional Access claims challenge). Then the OBO call throws an error. The API must return a `401` with a `WWW-Authenticate` header that carries the challenge, so that the BFF can send the user back to Entra ID. `Microsoft.Identity.Web` has helpers to build that response. Check the current docs for their names in 4.x.
+The ledger may need consent or a stronger sign-in (a Conditional Access claims challenge). Then the OBO call throws an error. The API must return a `401` with a `WWW-Authenticate` header that carries the challenge, so that the BFF can send the user back to Entra ID.
+
+`Microsoft.Identity.Web` has helpers to build that response. Check the current docs for their names in 4.x.
 
 On the ledger side, the ledger API's validation now checks two things that it could not check before: `aud` is the ledger, and `azp` is one of the apps allowed to call it for a user.
 
@@ -1645,7 +1719,11 @@ az rest --method POST \
 
 ### 6. Client credentials with a federated credential trusting a managed identity
 
-Some calls cannot use a managed identity directly. In [Chapter 3](#sec-entra-authz), VaultPay's customer accounts move to an **Entra External ID** tenant. A worker in the workforce subscription then needs to call Microsoft Graph in that *other* tenant. A managed identity belongs to one tenant. The answer is a multi-tenant app registration with a **federated identity credential that trusts the managed identity**. The worker gets a managed identity token and presents it as a client assertion. No secret exists anywhere. Using a managed identity as a federated credential is generally available, for single-tenant and cross-tenant use.
+Some calls cannot use a managed identity directly. In [Chapter 3](#sec-entra-authz), VaultPay's customer accounts move to an **Entra External ID** tenant. A worker in the workforce subscription then needs to call Microsoft Graph in that *other* tenant.
+
+A managed identity belongs to one tenant. The answer is a multi-tenant app registration with a **federated identity credential that trusts the managed identity**. The worker gets a managed identity token and presents it as a client assertion.
+
+No secret exists anywhere. Using a managed identity as a federated credential is generally available, for single-tenant and cross-tenant use.
 
 ```bash
 # Trust the worker's managed identity as a credential for the app registration (shape only, check the docs)

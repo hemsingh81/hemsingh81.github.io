@@ -55,7 +55,11 @@ A language model only knows what it learned in training. Retrieval-Augmented Gen
 
 > Simple rule: if the answer is in documents that you own and that change over time, try RAG before fine-tuning (extra training of the model).
 
-**An example from daily life:** an exam where books are allowed. A student without the book answers from memory, and guesses when memory fails. A student with the book opens the right page first. The comparison is not exact. The student chooses the pages. In RAG, **your code** chooses them. If it chooses the wrong pages, the model answers from them just as smoothly.
+**An example from daily life:** an exam where books are allowed. A student without the book answers from memory, and guesses when memory fails. A student with the book opens the right page first.
+
+The comparison is not exact. The student chooses the pages. In RAG, **your code** chooses them.
+
+If it chooses the wrong pages, the model answers from them just as smoothly.
 
 **A real example with numbers.** Three questions reach DocuMind's support bot on the same morning:
 
@@ -104,7 +108,11 @@ There are two halves:
 1. **Indexing (offline):** load the source files, split them into chunks, turn each chunk into an embedding vector (a list of numbers for its meaning), and store it.
 2. **Querying (online):** embed the question, find the closest chunks, put them in the prompt, and generate the answer.
 
-**An example from daily life:** a library. The librarian works at night, listing new books and putting them on shelves (indexing). The reader comes in the morning, checks the list and takes three books (querying). The comparison is not exact. A librarian notices a book on the wrong shelf. An indexing job does not. It stores whatever it gets, at 2 a.m., without any warning.
+**An example from daily life:** a library. The librarian works at night, listing new books and putting them on shelves (indexing). The reader comes in the morning, checks the list and takes three books (querying).
+
+The comparison is not exact. A librarian notices a book on the wrong shelf. An indexing job does not.
+
+It stores whatever it gets, at 2 a.m., without any warning.
 
 **A real example with numbers.** One support question goes through both halves. The numbers are **illustrative**:
 
@@ -149,7 +157,9 @@ First split by structure (headings, paragraphs, the edges of emails). Then split
 
 **In plain English:** a chunk is the piece you search and give to the model. If it is too small, it loses the context that gives it meaning. If it is too big, the one useful sentence is hidden among other text.
 
-**An example from daily life:** cutting a recipe book into small cards. If you cut at the end of each recipe, every card is useful. If you cut every 200 words, one card ends "fold in the" and the next starts "egg whites, then bake". The comparison is not exact. A cook would notice the bad cut. A retriever (the search part) scores each card alone. It does not know that the other half exists.
+**An example from daily life:** cutting a recipe book into small cards. If you cut at the end of each recipe, every card is useful. If you cut every 200 words, one card ends "fold in the" and the next starts "egg whites, then bake".
+
+The comparison is not exact. A cook would notice the bad cut. A retriever (the search part) scores each card alone. It does not know that the other half exists.
 
 **A real example with numbers.** One contract clause, cut in two ways (illustrative). The question uses "terminate for convenience", which means end the contract without a special reason.
 
@@ -203,7 +213,9 @@ answer = llm.invoke(
 
 **In plain English:** this is the whole pipeline in fifteen lines. Split, embed and store once. Then, for each question, get four chunks and tell the model to answer only from them.
 
-**An example from daily life:** a home kitchen that cooks for four people. Everything is in one room and one cook does every job. It is perfect to show that the recipe works. The comparison is not exact: a kitchen for four cannot cook for four hundred just by working faster. The production version (below and in [Ch 4](#rag-ingestion)) splits up the jobs.
+**An example from daily life:** a home kitchen that cooks for four people. Everything is in one room and one cook does every job. It is perfect to show that the recipe works.
+
+The comparison is not exact: a kitchen for four cannot cook for four hundred just by working faster. The production version (below and in [Ch 4](#rag-ingestion)) splits up the jobs.
 
 **A real example with numbers.** Follow the numbers in the code:
 
@@ -240,7 +252,11 @@ The **sources**. The code joins `d.page_content` and throws away `d.metadata`, s
 
 **In plain English:** grounding means the answer may only say what the found text says. It must also show where the text says it. If the text does not hold the answer, the right answer is "I don't know".
 
-**An example from daily life:** an expert speaking in court. A good expert says "exhibit 14, page 41", and the judge opens that page. (An exhibit is a document shown as evidence.) The comparison is not exact. A dishonest person knows when they are making things up. A model does not. So a made-up citation sounds exactly like a real one. Code must check it. Asking the model nicely is not enough.
+**An example from daily life:** an expert speaking in court. A good expert says "exhibit 14, page 41", and the judge opens that page. (An exhibit is a document shown as evidence.) The comparison is not exact.
+
+A dishonest person knows when they are making things up. A model does not. So a made-up citation sounds exactly like a real one.
+
+Code must check it. Asking the model nicely is not enough.
 
 **A real example.** Three questions with one grounded prompt:
 
@@ -263,7 +279,9 @@ The second row is the one that wins trust. When a bot says "I can't confirm", th
 
 <details><summary>Answer</summary>
 
-Probably not. The model is doing its job: it refuses when the context does not hold the answer. Look at **retrieval**. Maybe an index run failed, a filter now removes too much, or there is a new embedding model. More refusals with the same accuracy is a warning about retrieval. That is why you put it on a graph.
+Probably not. The model is doing its job: it refuses when the context does not hold the answer. Look at **retrieval**.
+
+Maybe an index run failed, a filter now removes too much, or there is a new embedding model. More refusals with the same accuracy is a warning about retrieval. That is why you put it on a graph.
 
 </details>
 
@@ -279,7 +297,9 @@ You cannot improve what you do not measure. Make a small set of real questions w
 
 Tools like LangSmith let you run that set after every change to chunking, prompts or models. Then you see quality drops before users do.
 
-**An example from daily life:** a practice exam with a marking guide. You do not judge a student by the one question they answered well in class. You mark the same paper every term. The comparison is not exact. Students do not change the exam. Your users do: new products, new questions, new wording. The paper needs new questions every month.
+**An example from daily life:** a practice exam with a marking guide. You do not judge a student by the one question they answered well in class. You mark the same paper every term.
+
+The comparison is not exact. Students do not change the exam. Your users do: new products, new questions, new wording. The paper needs new questions every month.
 
 **A real example.** A golden set (checked test questions) of five questions, after a chunking change (illustrative):
 

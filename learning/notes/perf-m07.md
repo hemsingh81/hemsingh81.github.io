@@ -80,7 +80,9 @@ Some root-cause sections end with a **worked example**. It puts the scenario's n
 
 **1. Root cause / core challenge**
 
-A **percentile** is the value that a given share of measurements fall below. p99 = 1.8 s means 99% of calls finish faster than 1.8 s, and 1% take 1.8 s or longer. The **average** (mean) is the total time divided by the number of calls. It says nothing about how bad the slow ones are.
+A **percentile** is the value that a given share of measurements fall below. p99 = 1.8 s means 99% of calls finish faster than 1.8 s, and 1% take 1.8 s or longer. The **average** (mean) is the total time divided by the number of calls.
+
+It says nothing about how bad the slow ones are.
 
 The team is thinking about single calls. Shoppers feel whole sessions. Assume the calls do not affect each other:
 
@@ -89,7 +91,9 @@ The team is thinking about single calls. Shoppers feel whole sessions. Assume th
 3. 0.99 to the power 10 is about 0.904. Then 0.904 to the power 7 is about 0.495.
 4. So about **49.5% of sessions see no slow call, and about 50.5% see at least one.**
 
-The "edge case" (rare case) reaches half of all shoppers. The same sum at p99.9 is 1 − 0.999 to the power 70, about **6.8%**. Suppose you want 99% of 70-call sessions to have no slow call. Then each call must be fast at about the **p99.986** level, because 0.99986 to the power 70 is about 0.99.
+The "edge case" (rare case) reaches half of all shoppers. The same sum at p99.9 is 1 − 0.999 to the power 70, about **6.8%**. Suppose you want 99% of 70-call sessions to have no slow call.
+
+Then each call must be fast at about the **p99.986** level, because 0.99986 to the power 70 is about 0.99.
 
 It gets worse when a page sends calls at the same time (in parallel). The page waits for the slowest one, so the slowest calls decide the page time.
 
@@ -167,7 +171,9 @@ Here is the sum with the scenario's numbers, using 100,000 requests as an exampl
 2. A fifth of those take over 600 ms: 1,000 requests.
 3. 1,000 of 100,000 is **1%**. So the slowest 1% of all requests is made only of these. The true p99 is about **600 ms**.
 
-Now the wrong way, with illustrative numbers. Say the 38 healthy pods show a p99 of 120 ms, and the 2 bad pods show 900 ms. The average is (38 × 120 + 2 × 900) / 40 = (4,560 + 1,800) / 40, about **159 ms**. The dashboard's 150 ms is exactly this kind of number.
+Now the wrong way, with illustrative numbers. Say the 38 healthy pods show a p99 of 120 ms, and the 2 bad pods show 900 ms. The average is (38 × 120 + 2 × 900) / 40 = (4,560 + 1,800) / 40, about **159 ms**.
+
+The dashboard's 150 ms is exactly this kind of number.
 
 **How to prove it:** work out p99 over all requests from raw telemetry. Then work it out per pod, and show each pod's share of traffic next to its p99. The two bad pods are easy to see in both.
 
@@ -448,7 +454,9 @@ Very slow requests like these usually have a clear cause:
 
 **1. Root cause / core challenge**
 
-A **KPI** (key performance indicator) is the number leaders use to make decisions. This one is a **mean across all calls**. So every call counts the same. It may be a feed load that a person waits for. Or it may be a **presence heartbeat** (a tiny "I'm online" message the app sends every few seconds). When the mix of calls changes, the mean changes even if no call gets faster. This is called a **mix shift**.
+A **KPI** (key performance indicator) is the number leaders use to make decisions. This one is a **mean across all calls**. So every call counts the same.
+
+It may be a feed load that a person waits for. Or it may be a **presence heartbeat** (a tiny "I'm online" message the app sends every few seconds). When the mix of calls changes, the mean changes even if no call gets faster. This is called a **mix shift**.
 
 Here it is with illustrative numbers:
 
@@ -525,7 +533,9 @@ Step by step, with illustrative shares:
 2. Even if all their basket and checkout views took over 3 s, that is 4% of views. It is under the 5% that p95 ignores.
 3. So the overall p95 stays under 1 s. But the shoppers who bring **35% of revenue** get the worst experience.
 
-The cause is **latency that grows with input size**. As an illustration, say pricing and promotion rules take about 40 ms per line, one line at a time. Then 60 lines × 40 ms = 2.4 s. Add a 0.6 s base and you get 3 s. A 10-item basket costs 0.4 + 0.6 = 1 s.
+The cause is **latency that grows with input size**. As an illustration, say pricing and promotion rules take about 40 ms per line, one line at a time. Then 60 lines × 40 ms = 2.4 s.
+
+Add a 0.6 s base and you get 3 s. A 10-item basket costs 0.4 + 0.6 = 1 s.
 
 **How to prove it:** draw p95 against basket size groups (1-20, 21-40, 41-60, 61+). If the line goes up in steps, each item adds cost. A trace of a 60-item basket shows the same span repeated for every line.
 
@@ -635,7 +645,9 @@ A shard is one slice of the search index. The page sends to all of them at once 
 2. Chance all 20 are: 0.99 to the power 20. 0.99 to the power 10 is about 0.904, and 0.904 squared is about 0.818.
 3. So about **18% of searches** wait 400 ms or more. That is nearly one in five, not one in a hundred.
 
-The first claim is wrong for two reasons. Averaging percentiles has no meaning ([Q314](#perf-m07/h-q314-averaging-pod-p99s-hides-a-600-ms-tail)). Also, a shard's p99 is only about the page's p82. Say you want the page to go over 400 ms only 1% of the time. Then each shard needs to meet 400 ms at about p99.95 (0.9995 to the power 20 is about 0.99).
+The first claim is wrong for two reasons. Averaging percentiles has no meaning ([Q314](#perf-m07/h-q314-averaging-pod-p99s-hides-a-600-ms-tail)). Also, a shard's p99 is only about the page's p82.
+
+Say you want the page to go over 400 ms only 1% of the time. Then each shard needs to meet 400 ms at about p99.95 (0.9995 to the power 20 is about 0.99).
 
 The second claim is also wrong. The page's middle value (median) is near each shard's p96 or p97, far above 40 ms.
 
@@ -665,7 +677,9 @@ The fix:
 
 **1. Root cause / core challenge**
 
-**Little's law** works for any stable system (one where arrivals and departures are in balance). The average number of items inside (L) equals the arrival rate (λ, "lambda") times the average time each spends inside (W): **L = λ × W**. It works for any queue or service and any spread of times. You must only measure all three at the same start and end points.
+**Little's law** works for any stable system (one where arrivals and departures are in balance). The average number of items inside (L) equals the arrival rate (λ, "lambda") times the average time each spends inside (W): **L = λ × W**.
+
+It works for any queue or service and any spread of times. You must only measure all three at the same start and end points.
 
 Step by step:
 
@@ -950,7 +964,11 @@ The backlog does not shrink at 1,000 a second. It shrinks at the headroom, 100 a
 | Time to drain | 540,000 ÷ 100 | 5,400 s = **90 minutes** |
 | Orders that arrive during the drain | 900 × 5,400 | 4.86 million |
 
-"About ten minutes" is half true. The queue is first-in, first-out. So an order that arrives just as the consumers restart has 540,000 ahead of it. It waits 540,000 ÷ 1,000 = 540 s, about 9 minutes. So **no single order is more than about ten minutes late**. But that delay shrinks by only about 6 seconds each minute. So orders stay late for 90 minutes. About 5.4 million orders are affected, not 540,000.
+"About ten minutes" is half true. The queue is first-in, first-out. So an order that arrives just as the consumers restart has 540,000 ahead of it.
+
+It waits 540,000 ÷ 1,000 = 540 s, about 9 minutes. So **no single order is more than about ten minutes late**. But that delay shrinks by only about 6 seconds each minute.
+
+So orders stay late for 90 minutes. About 5.4 million orders are affected, not 540,000.
 
 The general rule: **drain time = backlog ÷ (capacity − arrival rate)**. At 90% utilisation (900 of 1,000), every minute of outage needs nine minutes to recover. At 50% utilisation it would need one.
 
@@ -1018,7 +1036,11 @@ Plain words first:
 - Variance (spread): 2,883.8 − 13.9² = 2,883.8 − 193.2 = 2,690.6.
 - C² = 2,690.6 ÷ 193.2 ≈ **13.9**, so (1 + 13.9) ÷ 2 ≈ **7.5**.
 
-So at the same 70% utilisation, this mixed queue waits about **7.5 times longer** than a queue of typical jobs. Why it happens: videos arrive at random, so sometimes several arrive together. Take an example pool of 100 workers. Little's law says busy workers = arrival rate × time each is held. So videos hold about 60 workers on average (0.25 a second × 240 s). But bursts push that to 75 or more. Then photos behind waiting videos wait for whole videos to finish. That causes the 3-minute p99.
+So at the same 70% utilisation, this mixed queue waits about **7.5 times longer** than a queue of typical jobs. Why it happens: videos arrive at random, so sometimes several arrive together. Take an example pool of 100 workers.
+
+Little's law says busy workers = arrival rate × time each is held. So videos hold about 60 workers on average (0.25 a second × 240 s). But bursts push that to 75 or more.
+
+Then photos behind waiting videos wait for whole videos to finish. That causes the 3-minute p99.
 
 **How to prove it:** split queue wait and busy workers by job type. The photo p99 spikes should happen at the same times as video bursts, not as total load.
 
@@ -1093,7 +1115,11 @@ A count is not a time:
 | 500 a second (evening peak) | 10,000 ÷ 500 = **20 s** |
 | 50 a second (early morning) | 10,000 ÷ 50 = 200 s |
 
-At peak, say all six queues are just under the alarm. Then the waits add up to 6 × 20 s = **120 s**. That is the two minutes in the scenario, even before any processing time. So the alarms are too loose at peak (they allow twice the journey target). Off-peak they mean nothing. And they measure whether each team is comfortable, not the promise to the customer. Alarms on counts spread because tools show counts by default. For example, KEDA's Service Bus scaler scales on the active message count. Nobody actually chose this as a standard.
+At peak, say all six queues are just under the alarm. Then the waits add up to 6 × 20 s = **120 s**. That is the two minutes in the scenario, even before any processing time.
+
+So the alarms are too loose at peak (they allow twice the journey target). Off-peak they mean nothing. And they measure whether each team is comfortable, not the promise to the customer.
+
+Alarms on counts spread because tools show counts by default. For example, KEDA's Service Bus scaler scales on the active message count. Nobody actually chose this as a standard.
 
 **How to prove it:** record when each order is accepted and when it is sent to the warehouse. The spread of the difference at peak is the real figure. For each step (hop), record each message's wait (time it left the queue minus time it entered).
 
@@ -1111,7 +1137,9 @@ At peak, say all six queues are just under the alarm. Then the waits add up to 6
 - **Budgets lead to discussions.** Teams with slow steps will want more of the 60 s. The journey owner decides using data, and reviews it every quarter.
 - **Clocks disagree.** Comparing times from different machines includes clock error. Use the broker's (queue server's) own time of arrival where you can, and keep spare time in the budget.
 
-**Where this stops working:** when steps run in parallel or repeat (an order waiting for a payment reply, or held because an item is out of stock). Then the total time is not a simple sum. You need to measure the critical path (the chain that decides the total) for each order from traces, not from stacked budgets.
+**Where this stops working:** when steps run in parallel or repeat (an order waiting for a payment reply, or held because an item is out of stock). Then the total time is not a simple sum.
+
+You need to measure the critical path (the chain that decides the total) for each order from traces, not from stacked budgets.
 
 **Edge cases and exceptions:**
 
@@ -1161,7 +1189,9 @@ The platform team assumed a diversity factor of 3 ÷ 1.6 ≈ 1.9. That is true o
 | Extra over 15 minutes | 1.4A × 900 s | equal to 1,260 seconds of average traffic |
 | If A = 400 MB a second | 1.4 × 400 × 900 | about 504 GB not accepted on time |
 
-The key question is **where the extra goes**. A broker with a fixed limit on incoming data does not queue the extra for you. For example, Event Hubs (Azure's streaming service) throttles (refuses) incoming data above the throughput units you bought, with a server-busy error. So the 504 GB builds up in the sending apps' memory, on phones that retry, or is lost. How each app behaves when throttled decides whether users lose messages.
+The key question is **where the extra goes**. A broker with a fixed limit on incoming data does not queue the extra for you. For example, Event Hubs (Azure's streaming service) throttles (refuses) incoming data above the throughput units you bought, with a server-busy error.
+
+So the 504 GB builds up in the sending apps' memory, on phones that retry, or is lost. How each app behaves when throttled decides whether users lose messages.
 
 **How to prove it before the night:** in a load test, replay each app's traffic moved onto the same 15 minutes. Count throttled requests per app.
 
@@ -1252,7 +1282,11 @@ With parallel calls, the page time is the **longest** of the calls, not their su
 
 If the calls ran one after another, the reviews work would have saved 210 ms. But they run in parallel. On a typical request, reviews finished 160 ms before pricing. So at p50 the page never waited for reviews.
 
-Two more points matter. First, **the critical path moves**. Cut pricing from 450 ms to 200 ms and the page does not get 250 ms faster. It only drops to the next slowest call (just under 300 ms). Second, **the slowest requests differ from typical ones**. At p99, each service has its own slow moments. So reviews may sometimes have finished last. That is why you measure each call's share of the critical path at each percentile. Do not reason from medians (middle values) only.
+Two more points matter. First, **the critical path moves**. Cut pricing from 450 ms to 200 ms and the page does not get 250 ms faster.
+
+It only drops to the next slowest call (just under 300 ms). Second, **the slowest requests differ from typical ones**. At p99, each service has its own slow moments.
+
+So reviews may sometimes have finished last. That is why you measure each call's share of the critical path at each percentile. Do not reason from medians (middle values) only.
 
 **2. Production architectural fix**
 
@@ -1330,7 +1364,9 @@ The cost is not the work Redis (a cache server) does. It is the trip.
 | How much faster than batched | 100 µs ÷ 100 ns | about 1,000 times |
 | Compared with one unbatched round trip (illustrative 0.5 to 1 ms) | 0.5 ms ÷ 100 ns | 5,000 to 10,000 times |
 
-So moving the data into the process frees about 4 ms, 16% of the 25 ms time budget. It also removes a dependency. A Redis failover (switch to a backup server) can no longer stop card approvals. The data suits this: 300 MB fits in memory, it changes once a day, and every instance needs all of it.
+So moving the data into the process frees about 4 ms, 16% of the 25 ms time budget. It also removes a dependency. A Redis failover (switch to a backup server) can no longer stop card approvals.
+
+The data suits this: 300 MB fits in memory, it changes once a day, and every instance needs all of it.
 
 **How to prove it:** add a timed span around the group of lookups in the scorer's traces. Compare it with the latency Redis measures on its server side. If the server says microseconds and the client says milliseconds, the time goes on the network and client work.
 
@@ -1468,7 +1504,11 @@ Plain words first:
 | Documented maximum for one D16s_v5 node | from Learn | 12.5 Gbit/s |
 | Nodes needed at 100% of the limit | 173 ÷ 12.5 | about **14 nodes**, with nothing spare |
 
-Azure gives each VM (virtual machine) a maximum network bandwidth based on its size. It is measured on **egress** (traffic leaving the VM), over all its network cards (NICs), to all destinations. An API that sends 14 MB per page has a lot of egress. When every node hits its limit at once, the extra data waits in send buffers and TCP (the network protocol) slows down. So latency rises while CPU stays idle at 35%, because the CPU is waiting for the network. Learn (Microsoft's documentation) also says these limits are maximums, not guarantees.
+Azure gives each VM (virtual machine) a maximum network bandwidth based on its size. It is measured on **egress** (traffic leaving the VM), over all its network cards (NICs), to all destinations. An API that sends 14 MB per page has a lot of egress.
+
+When every node hits its limit at once, the extra data waits in send buffers and TCP (the network protocol) slows down. So latency rises while CPU stays idle at 35%, because the CPU is waiting for the network.
+
+Learn (Microsoft's documentation) also says these limits are maximums, not guarantees.
 
 What does a category grid really need? Name, price, one image link, rating and a few labels. That is about 2 KB a product (illustrative).
 
@@ -1613,12 +1653,18 @@ Plain words first:
 - A **cache miss** is a read that must go to storage.
 - **p99** is the time that 99% of reads beat.
 
-While the working set fits in memory, almost every read comes from memory. So p99 reflects query work. When it no longer fits, some reads must go to storage. Here is a rough sum, step by step. It assumes all data is used about equally. If some data is used much more, things are better. If large scans read everything, things are worse.
+While the working set fits in memory, almost every read comes from memory. So p99 reflects query work. When it no longer fits, some reads must go to storage.
+
+Here is a rough sum, step by step. It assumes all data is used about equally. If some data is used much more, things are better. If large scans read everything, things are worse.
 
 - Share of the working set that cannot stay in memory: (70 − 64) ÷ 70 ≈ **8.6%**.
 - Say a read touches two data pages (illustrative; the upper index levels stay in memory). The chance of at least one miss is 1 − 0.914 × 0.914 ≈ **16%**.
 
-That is the sudden jump (cliff). **p99 only looks at the slowest 1%**. When fewer than 1% of reads go to storage, p99 is a memory time. Once more than 1% do (here about 16%), p99 becomes a storage time. Storage is about ten or more times slower. Microsoft Learn gives about 5 to 10 ms for Azure SQL Database General Purpose storage. For the local SSD (fast disk) of Business Critical it gives about 1 to 2 ms on average. Two or three misses one after another, at 5 to 10 ms each, explain 28 ms.
+That is the sudden jump (cliff). **p99 only looks at the slowest 1%**. When fewer than 1% of reads go to storage, p99 is a memory time.
+
+Once more than 1% do (here about 16%), p99 becomes a storage time. Storage is about ten or more times slower. Microsoft Learn gives about 5 to 10 ms for Azure SQL Database General Purpose storage.
+
+For the local SSD (fast disk) of Business Critical it gives about 1 to 2 ms on average. Two or three misses one after another, at 5 to 10 ms each, explain 28 ms.
 
 It can be worse. If pages that will be needed again soon are removed, the cache **thrashes** (keeps removing and reloading). Then there are more misses than the simple share. This is very likely if batch jobs or new merger reports read rarely used data through the same cache.
 
@@ -2265,7 +2311,11 @@ The time to send data grows with its size. Take an example link of 10 Gbit/s, ab
 - A 1 KB value takes about **0.001 ms** to send.
 - A 1.5 MB value takes 1.5 ÷ 1,250 seconds = **1.2 ms**, before any waiting.
 
-Now the total load on the link. Say there are 5,000 page reads a second, 600 KB each on average (illustrative). That is 3 GB a second, about **24 Gbit/s**. This is more than the example link. So the cache needs several nodes (servers), each running near its limit. As a link gets close to 100% use, waiting time rises sharply. Any busy server slows down by the same queueing rule.
+Now the total load on the link. Say there are 5,000 page reads a second, 600 KB each on average (illustrative). That is 3 GB a second, about **24 Gbit/s**.
+
+This is more than the example link. So the cache needs several nodes (servers), each running near its limit. As a link gets close to 100% use, waiting time rises sharply.
+
+Any busy server slows down by the same queueing rule.
 
 Big values hurt **everyone** on these nodes in three ways:
 
@@ -2846,7 +2896,9 @@ Three terms:
 | Before | 200 | 2,000/s | 200 ÷ 2,000 = 0.1 s |
 | After | 800 | 2,000/s | 800 ÷ 2,000 = 0.4 s |
 
-Average time went up four times, and so did p99. The service was **saturated** (completely full). Its **bottleneck** (the narrowest point, which sets everyone's speed) was busy all the time. The limit only controlled how many orders wait in front of it. The 600 extra orders each wait 600 ÷ 2,000 = 0.3 s. That is exactly the extra 300 ms.
+Average time went up four times, and so did p99. The service was **saturated** (completely full). Its **bottleneck** (the narrowest point, which sets everyone's speed) was busy all the time.
+
+The limit only controlled how many orders wait in front of it. The 600 extra orders each wait 600 ÷ 2,000 = 0.3 s. That is exactly the extra 300 ms.
 
 A common example (illustrative): there are 100 database connections, and each holds an order transaction for 50 ms. One connection does 1 ÷ 0.05 = 20 orders a second, so 100 do 2,000. A bigger limit at the front door cannot create a 101st connection.
 
@@ -2939,7 +2991,9 @@ At the evening peak, take a 16-core node (illustrative) that receives 150 search
 | Before | 16 × 12.5 = 200/s | 150 ÷ 200 = 75% |
 | After | 16 × 6.25 = 100/s | 150 ÷ 100 = 150% |
 
-At 75%, searches wait a little. A simple queueing model says average waiting is about ρ ÷ (1 − ρ) times the service time, where ρ is utilisation. That is 3 at 75% and 9 at 90%. At 150%, work arrives faster than it can ever be finished. So the queue grows until timeouts stop it. That is the worse p99.
+At 75%, searches wait a little. A simple queueing model says average waiting is about ρ ÷ (1 − ρ) times the service time, where ρ is utilisation. That is 3 at 75% and 9 at 90%.
+
+At 150%, work arrives faster than it can ever be finished. So the queue grows until timeouts stop it. That is the worse p99.
 
 **How to prove it:** load-test at the peak rate with 1, 2, 4 and 8 threads. For each, record the throughput while p99 stays on target.
 
@@ -3078,7 +3132,9 @@ Message size changes what you measure. Assume the vendors' "tiny" messages were 
 | Group, A, 2 KB | 700,000 | 700,000 × 2,048 = about 1.43 GB/s |
 | Group, B, 2 KB | 900,000 | 900,000 × 2,048 = about 1.84 GB/s |
 
-The vendor test measured **the overhead of each message**. The group's test moves about seven times more data and measures **bandwidth** (disk and network). With three stored copies of each message, B's cluster writes about 3 × 1.84 = 5.5 GB/s. Also, A loses 65% of its advertised number and B only 25%. A's latency starts rising early as load grows.
+The vendor test measured **the overhead of each message**. The group's test moves about seven times more data and measures **bandwidth** (disk and network). With three stored copies of each message, B's cluster writes about 3 × 1.84 = 5.5 GB/s.
+
+Also, A loses 65% of its advertised number and B only 25%. A's latency starts rising early as load grows.
 
 **2. Production architectural fix**
 
@@ -3105,7 +3161,9 @@ Report it for each type of workload, not as one number.
 
 Use a shared, open test tool. The OpenMessaging Benchmark Framework supports Kafka, Pulsar, RabbitMQ, RocketMQ, NATS Streaming, Redis and Pravega. Each workload sets message size, rate and partitions. It reports p50 to p99.99.
 
-**What to do at company level:** the platform architecture board owns the standard. The messaging platform team runs the tests in the group's own cloud subscription. Vendors may first review their settings in writing. Score in this order: usable throughput per unit of cost, spare capacity above the 30 teams' forecast peak and behaviour during recovery, then features.
+**What to do at company level:** the platform architecture board owns the standard. The messaging platform team runs the tests in the group's own cloud subscription. Vendors may first review their settings in writing.
+
+Score in this order: usable throughput per unit of cost, spare capacity above the 30 teams' forecast peak and behaviour during recovery, then features.
 
 **3. Key trade-offs**
 
@@ -3352,7 +3410,9 @@ When failures are mixed in, the median describes something else. Sort 100 reques
 - Positions 41 to 100: the 60 successful posts.
 - The median, position 50, is the 10th fastest success. That is about the **17th percentile of successes** (10 ÷ 60).
 
-So "median 60 ms" means "the fastest sixth of successful posts took 60 ms". That tells you nothing. The mean is wrong too. If successes stayed at 180 ms, the mean becomes 0.4 × 3 + 0.6 × 180 = 1.2 + 108 = **about 109 ms**. It looks like a 40% improvement during an outage.
+So "median 60 ms" means "the fastest sixth of successful posts took 60 ms". That tells you nothing. The mean is wrong too.
+
+If successes stayed at 180 ms, the mean becomes 0.4 × 3 + 0.6 × 180 = 1.2 + 108 = **about 109 ms**. It looks like a 40% improvement during an outage.
 
 It also works the other way. A downstream service may **time out** after 10 s instead of refusing. Then failures push latency up, and engineers search for slowness that is really an error.
 
@@ -3507,7 +3567,9 @@ Terms:
 - **USE** is Utilisation, Saturation and Errors for a **shared resource**, such as a database, cache, message broker or node pool (group of servers).
 - To **localise** an incident is to find which part is broken.
 
-Most of the 50 minutes was spent translating. 50 ÷ 8 = **about 6 minutes per service** to find the dashboard, understand it and ask its owner. With a standard view, each service takes one look. It also removes building work. 600 ÷ 80 = **7.5 services per team**, each with hand-made dashboards to look after.
+Most of the 50 minutes was spent translating. 50 ÷ 8 = **about 6 minutes per service** to find the dashboard, understand it and ask its owner. With a standard view, each service takes one look.
+
+It also removes building work. 600 ÷ 80 = **7.5 services per team**, each with hand-made dashboards to look after.
 
 **2. Production architectural fix**
 
@@ -3770,7 +3832,9 @@ The standard:
 
 <details><summary>Answer</summary>
 
-The event loop: it is one thread, so it uses one core. When that core is 100% busy, the pod shows 1 ÷ 4 = 25% CPU. An autoscaler that targets 60% of 4 vCPU (2.4 vCPU) can never start, because the process cannot use much more than one. Latency rises while three vCPUs do nothing. Request 1 vCPU per pod, or run one worker process per core. Scale on requests per second or event-loop utilisation. See [Q347](#perf-m07/h-q347-single-threaded-presence-service-at-25-percent-cpu).
+The event loop: it is one thread, so it uses one core. When that core is 100% busy, the pod shows 1 ÷ 4 = 25% CPU. An autoscaler that targets 60% of 4 vCPU (2.4 vCPU) can never start, because the process cannot use much more than one.
+
+Latency rises while three vCPUs do nothing. Request 1 vCPU per pod, or run one worker process per core. Scale on requests per second or event-loop utilisation. See [Q347](#perf-m07/h-q347-single-threaded-presence-service-at-25-percent-cpu).
 
 </details>
 
@@ -3778,7 +3842,11 @@ The event loop: it is one thread, so it uses one core. When that core is 100% bu
 
 <details><summary>Answer</summary>
 
-Memory runs out, so some reads go to storage. While under 1% of reads go to storage, p99 is a memory time. Once more than 1% do, p99 becomes a storage time, which is ten or more times slower. In [Q334](#perf-m07/h-q334-ledger-working-set-outgrows-memory-overnight), the working set is 70 GB and memory is 64 GB. About 8.6% is not cached. A read that touches two pages misses about 16% of the time, far above 1%. So reads went from 4 ms to 28 ms overnight.
+Memory runs out, so some reads go to storage. While under 1% of reads go to storage, p99 is a memory time. Once more than 1% do, p99 becomes a storage time, which is ten or more times slower.
+
+In [Q334](#perf-m07/h-q334-ledger-working-set-outgrows-memory-overnight), the working set is 70 GB and memory is 64 GB. About 8.6% is not cached. A read that touches two pages misses about 16% of the time, far above 1%.
+
+So reads went from 4 ms to 28 ms overnight.
 
 </details>
 
@@ -3800,7 +3868,9 @@ See [Q338](#perf-m07/h-q338-six-hour-ttl-expires-30-million-entries-at-once).
 
 <details><summary>Answer</summary>
 
-Nothing. Error rate is failures ÷ requests that arrived. Blocked requests never arrive, so they are in neither number. With 10,000 orders forecast per minute, 3,000 disappear while the panel still shows 0.1% of 7,000: seven errors. p99 looks fine for the same reason. You only see it if you chart the rate against a normal level and count at each step: edge, gateway, checkout, confirmed orders. See [Q353](#perf-m07/h-q353-orders-fall-30-percent-while-every-dashboard-is-green).
+Nothing. Error rate is failures ÷ requests that arrived. Blocked requests never arrive, so they are in neither number.
+
+With 10,000 orders forecast per minute, 3,000 disappear while the panel still shows 0.1% of 7,000: seven errors. p99 looks fine for the same reason. You only see it if you chart the rate against a normal level and count at each step: edge, gateway, checkout, confirmed orders. See [Q353](#perf-m07/h-q353-orders-fall-30-percent-while-every-dashboard-is-green).
 
 </details>
 
@@ -3808,7 +3878,9 @@ Nothing. Error rate is failures ÷ requests that arrived. Blocked requests never
 
 <details><summary>Answer</summary>
 
-The shared pool, with bulkheads (limits per scheme). In a small pool, a burst finds its four workers busy while others are idle. There is about a 51% chance of waiting and about 306 ms average wait. With 64 in one pool, it is about 1.8% and under 1 ms. But limit each scheme (say 12 workers) and set a timeout on every scheme call. A gateway that slows to 30 s would need 5 × 30 = 150 workers and would fill a pool with no limits. See [Q322](#perf-m07/h-q322-sixteen-small-worker-pools-versus-one-shared-pool).
+The shared pool, with bulkheads (limits per scheme). In a small pool, a burst finds its four workers busy while others are idle. There is about a 51% chance of waiting and about 306 ms average wait.
+
+With 64 in one pool, it is about 1.8% and under 1 ms. But limit each scheme (say 12 workers) and set a timeout on every scheme call. A gateway that slows to 30 s would need 5 × 30 = 150 workers and would fill a pool with no limits. See [Q322](#perf-m07/h-q322-sixteen-small-worker-pools-versus-one-shared-pool).
 
 </details>
 
@@ -3816,7 +3888,11 @@ The shared pool, with bulkheads (limits per scheme). In a small pool, a burst fi
 
 <details><summary>Answer</summary>
 
-Make it depend on load. Eight threads cut p50 from 80 to 20 ms, but each search uses about 160 ms of CPU, not 80. On a 16-core node (illustrative), capacity halves from 200 to 100 searches a second. So at 150 a second, utilisation goes from 75% to 150%. At 75%, the wait is about 3 service times, by ρ ÷ (1 − ρ). At 150%, the queue never stops growing. Use many slices when cores are idle, and one when the node is nearly full. See [Q350](#perf-m07/h-q350-parallel-segment-search-cuts-p50-but-costs-throughput).
+Make it depend on load. Eight threads cut p50 from 80 to 20 ms, but each search uses about 160 ms of CPU, not 80. On a 16-core node (illustrative), capacity halves from 200 to 100 searches a second.
+
+So at 150 a second, utilisation goes from 75% to 150%. At 75%, the wait is about 3 service times, by ρ ÷ (1 − ρ). At 150%, the queue never stops growing.
+
+Use many slices when cores are idle, and one when the node is nearly full. See [Q350](#perf-m07/h-q350-parallel-segment-search-cuts-p50-but-costs-throughput).
 
 </details>
 
@@ -3836,7 +3912,9 @@ At peak, 120 − 75 = 45 calls a second cannot start. Agree a rate and a respons
 
 <details><summary>Answer</summary>
 
-Chance that all 30 are faster than p99: 0.99 to the power 30. 0.99 to the power 10 is about 0.904, and 0.904 cubed is about 0.739. So about **26%** of sessions get a slow call. At p99.9, 0.999 to the power 30 is about 0.970, so about **3%**. Making fewer calls helps as much as fixing the slow ones: with 70 calls at p99, about half of sessions would be hit. See [Q313](#perf-m07/h-q313-shoppers-meet-the-p99-on-every-visit).
+Chance that all 30 are faster than p99: 0.99 to the power 30. 0.99 to the power 10 is about 0.904, and 0.904 cubed is about 0.739. So about **26%** of sessions get a slow call.
+
+At p99.9, 0.999 to the power 30 is about 0.970, so about **3%**. Making fewer calls helps as much as fixing the slow ones: with 70 calls at p99, about half of sessions would be hit. See [Q313](#perf-m07/h-q313-shoppers-meet-the-p99-on-every-visit).
 
 </details>
 

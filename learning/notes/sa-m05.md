@@ -320,7 +320,9 @@ The platform decides the first option for you. Two-phase commit (2PC) is not ava
 
 Even where 2PC exists, it ties the availability of the systems together. Both sides hold locks while the coordinator decides. If the coordinator fails, they are left not knowing the result.
 
-The real mistake is in the board's starting idea. "Money must be atomic" is about the **ledger rule**: balances, holds and entries always agree. That needs atomicity (all or nothing) in **one** place. It does not need it across the card approval service's session data. Card networks already work like a saga: first a hold, then clearing, then settlement (final payment).
+The real mistake is in the board's starting idea. "Money must be atomic" is about the **ledger rule**: balances, holds and entries always agree. That needs atomicity (all or nothing) in **one** place.
+
+It does not need it across the card approval service's session data. Card networks already work like a saga: first a hold, then clearing, then settlement (final payment).
 
 **2. Production architectural fix**
 
@@ -767,7 +769,9 @@ This is shape only. Check the current docs for column types that ledger tables d
 
 **1. Root cause / core challenge**
 
-The rule that decides this is: **no car is booked twice for overlapping times**. Checking fleet availability and making the reservation must happen as one step (atomic). In one database, that is one local transaction. If you split it across services, it becomes a saga. Then you get every problem from [Q207](#sa-m05/h-q207-isolation-countermeasures-for-controlled-medicine-stock): holds, expiry, undo steps and checking jobs. You would build isolation by hand to solve a problem that you made yourself.
+The rule that decides this is: **no car is booked twice for overlapping times**. Checking fleet availability and making the reservation must happen as one step (atomic). In one database, that is one local transaction.
+
+If you split it across services, it becomes a saga. Then you get every problem from [Q207](#sa-m05/h-q207-isolation-countermeasures-for-controlled-medicine-stock): holds, expiry, undo steps and checking jobs. You would build isolation by hand to solve a problem that you made yourself.
 
 The numbers do not force a split either:
 
@@ -926,9 +930,13 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-A check costs what it *reads*, not what it *returns*. Published rows were never removed. The query for unpublished rows (`WHERE PublishedUtc IS NULL ORDER BY Id`) has no small index to jump to. So it scans a 90-million-row clustered index (the whole table). At 5 checks a second per relay copy, that is 432,000 scans a day per copy, even when nothing is found.
+A check costs what it *reads*, not what it *returns*. Published rows were never removed. The query for unpublished rows (`WHERE PublishedUtc IS NULL ORDER BY Id`) has no small index to jump to.
 
-The delay has a second cause. The relay sends and marks **one row at a time**. So its speed is limited by the number of trips to the server. At the evening peak, new rows arrive faster than it sends them, and the backlog grows to 4 minutes. Meanwhile, the checking uses CPU that order writes need.
+So it scans a 90-million-row clustered index (the whole table). At 5 checks a second per relay copy, that is 432,000 scans a day per copy, even when nothing is found.
+
+The delay has a second cause. The relay sends and marks **one row at a time**. So its speed is limited by the number of trips to the server.
+
+At the evening peak, new rows arrive faster than it sends them, and the backlog grows to 4 minutes. Meanwhile, the checking uses CPU that order writes need.
 
 To prove it:
 
@@ -993,7 +1001,9 @@ The lock column means no transaction stays open during the send. If a relay cras
 
 **1. Root cause / core challenge**
 
-The team used a document **delete** as the signal for cancellation. The default change feed mode, **latest version**, records only new and updated items. Learn says that deletes are not captured, and that a deleted item is no longer available in the feed. Items removed by TTL (time to live, automatic expiry) do not appear either. So nothing reached the relay, and nothing reached the warehouses.
+The team used a document **delete** as the signal for cancellation. The default change feed mode, **latest version**, records only new and updated items. Learn says that deletes are not captured, and that a deleted item is no longer available in the feed.
+
+Items removed by TTL (time to live, automatic expiry) do not appear either. So nothing reached the relay, and nothing reached the warehouses.
 
 There is a second gap behind this one. Latest version mode gives only the **newest** version of an item. So several changes between two reads can merge into one. A relay that compares states can miss a step. The real mistake is treating database changes as the event format.
 
@@ -1064,7 +1074,9 @@ TransactionalBatchResponse r = await container
 
 The high-availability design was **three active readers with no owner**. Each copy reads every waiting row and publishes it. So every event goes out three times. If each send creates `MessageId = Guid.NewGuid()`, Service Bus duplicate detection cannot help.
 
-Even if copies claim rows, two copies can publish events that follow each other, for the same subscriber, at the same time. "Activate" from copy B can then reach the topic before "Provisioned" from copy A. The order is decided at the moment a message **joins the queue**, and nobody owns that moment for one subscriber.
+Even if copies claim rows, two copies can publish events that follow each other, for the same subscriber, at the same time. "Activate" from copy B can then reach the topic before "Provisioned" from copy A.
+
+The order is decided at the moment a message **joins the queue**, and nobody owns that moment for one subscriber.
 
 Simple leader election adds a third risk. A leader can freeze on a GC pause (memory clean-up) or a network split. It can then run past its lease (timed lock) and keep publishing beside the new leader. That is split brain (two leaders at once).
 
@@ -1141,7 +1153,9 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-A timeout tells you **nothing certain**. The app cannot tell "it never happened" from "it happened, but the reply was lost". Here the money was taken, then the gateway or the mobile network lost the reply. The app then retried a `POST` that was not idempotent. The server saw a new request and took the money again.
+A timeout tells you **nothing certain**. The app cannot tell "it never happened" from "it happened, but the reply was lost". Here the money was taken, then the gateway or the mobile network lost the reply.
+
+The app then retried a `POST` that was not idempotent. The server saw a new request and took the money again.
 
 Common causes:
 
@@ -1309,7 +1323,9 @@ A list held in memory remembers only what *this process* has seen since *it* sta
 - **Event Hubs.** Ownership of partitions moves to the new instances. Learn says a new owner continues "at the checkpoint" (saved position) that the last owner saved. Every event after that point is sent again to an instance whose list is empty.
 - **Service Bus.** In peek-lock mode, a message is delivered again if its lock expires, or the receiver closes before finishing it. This repeats up to the max delivery count (10 by default), often to another instance.
 
-Going from 4 to 20 does not happen in one step. Instances arrive in groups, and each group causes partitions to move again. That is why members get points two or three times, not only twice. Even one instance can add points twice after a crash. This is because the check and the points update are not saved together with the checkpoint. The £40,000 is the number from the scenario.
+Going from 4 to 20 does not happen in one step. Instances arrive in groups, and each group causes partitions to move again. That is why members get points two or three times, not only twice.
+
+Even one instance can add points twice after a crash. This is because the check and the points update are not saved together with the checkpoint. The £40,000 is the number from the scenario.
 
 To prove it:
 
@@ -1778,7 +1794,11 @@ The personal data (name, address, date of birth, medical details) sits *inside* 
 - **No separation.** Facts about the policy, such as the price (premium), cover and dates, are mixed with facts about the person.
 - **No data map.** Nobody can list every store that holds data about person X: read views, search indexes, caches, broker retention, lake tables and backups.
 
-Put two cautions in your answer. The 30 days matches the UK GDPR reply time of one month. And erasure has limits: an insurer may have to keep some claim records by law. So the data protection officer (DPO) decides *which* fields go, and engineering makes sure they go everywhere. Microsoft Learn's Event Sourcing pattern names both solutions. One is to keep personal data outside the event store and point to it. The other is to crypto-shred it with a key per person (delete the key, so nobody can read the data).
+Put two cautions in your answer. The 30 days matches the UK GDPR reply time of one month. And erasure has limits: an insurer may have to keep some claim records by law.
+
+So the data protection officer (DPO) decides *which* fields go, and engineering makes sure they go everywhere. Microsoft Learn's Event Sourcing pattern names both solutions. One is to keep personal data outside the event store and point to it.
+
+The other is to crypto-shred it with a key per person (delete the key, so nobody can read the data).
 
 To prove the gap, search every store for one test person.
 
@@ -1860,7 +1880,9 @@ Three data shapes share one name with no version number. So the replay reads eve
 | v2 (2024) | `itemId`, `quantity`, `stackSize`, where `quantity` counts stacks | It reads without errors, but stacks are counted as single items. This is the wrong count. |
 | v3 (now) | `sku`, `units`, `source` | This is the only shape the code knows. |
 
-The crash is the lucky failure. The wrong count is a change of *meaning* made under the same name. A tolerant reader (code that accepts missing fields) filled the gaps with default values and gave wrong numbers with no error. Learn's Event Sourcing pattern lists tolerant reading, clear versions and upcasting (converting old events to the new shape). It calls rewriting stored history a last resort.
+The crash is the lucky failure. The wrong count is a change of *meaning* made under the same name. A tolerant reader (code that accepts missing fields) filled the gaps with default values and gave wrong numbers with no error.
+
+Learn's Event Sourcing pattern lists tolerant reading, clear versions and upcasting (converting old events to the new shape). It calls rewriting stored history a last resort.
 
 To prove it:
 
@@ -1954,9 +1976,13 @@ The requirement sounds like event sourcing, but it is really two smaller needs:
 - **An audit trail:** who changed what, and when, kept for 7 years, if possible with proof against tampering.
 - **State at a past time:** the order and its lines as the system held them on 3 March.
 
-Neither needs events as the main record. Event sourcing is worth its cost when the business needs the *reason* ("why did this change?"). It also pays off for replay into new read views, or several consumers of business events. Learn's pattern page warns that it is complex, expensive to move to or from, and not right for teams without event-driven experience.
+Neither needs events as the main record. Event sourcing is worth its cost when the business needs the *reason* ("why did this change?"). It also pays off for replay into new read views, or several consumers of business events.
 
-One detail matters a lot. Does "as it was on 3 March" mean *what the system had recorded* on that day (system time)? Or what was *in effect* on that day, including later changes dated back to it (business time)? Temporal tables (tables that keep old row versions) answer the first. The second needs clear effective dates, whichever option you choose.
+Learn's pattern page warns that it is complex, expensive to move to or from, and not right for teams without event-driven experience.
+
+One detail matters a lot. Does "as it was on 3 March" mean *what the system had recorded* on that day (system time)? Or what was *in effect* on that day, including later changes dated back to it (business time)?
+
+Temporal tables (tables that keep old row versions) answer the first. The second needs clear effective dates, whichever option you choose.
 
 To decide, first collect the ten real audit and past-date questions from the purchasing and compliance teams.
 
@@ -2137,7 +2163,9 @@ These cases are about where to draw the lines between services, who owns which d
 
 **1. Root cause / core challenge**
 
-The group split the code but not the data. With 22 services on the same tables, the database design is the real contract between them, and nobody versions it. Learn says clearly that if a shared schema changes, "the change must be coordinated across every service that relies on that database". That is why releases happen together once a month. It is a distributed monolith at the data level.
+The group split the code but not the data. With 22 services on the same tables, the database design is the real contract between them, and nobody versions it. Learn says clearly that if a shared schema changes, "the change must be coordinated across every service that relies on that database".
+
+That is why releases happen together once a month. It is a distributed monolith at the data level.
 
 Learn also says that sharing a database *server* is fine. Sharing schemas and tables is the problem. So first fix ownership and access paths. Do not start by buying 22 databases.
 
@@ -2232,7 +2260,9 @@ Stop at the schema fence for areas that change little. Separate databases are wo
 
 Yes, the border between them is almost certainly wrong. Learn's checklist for microservice borders says that if a split makes two services "overly chatty", their functions "might belong in the same service". Its data guidance adds: "Merge the two services or refactor their functionality."
 
-Eleven calls, waiting each time, in both directions, means each service needs the other's data to answer its own questions. The usual cause is splitting by noun ("course" and "enrolment") instead of by job and user. Course ends up holding schedules, deadlines and progress rules that make sense only for an enrolled student. Enrolment then has to call back for them.
+Eleven calls, waiting each time, in both directions, means each service needs the other's data to answer its own questions. The usual cause is splitting by noun ("course" and "enrolment") instead of by job and user.
+
+Course ends up holding schedules, deadlines and progress rules that make sense only for an enrolled student. Enrolment then has to call back for them.
 
 The costs add up:
 
@@ -2320,7 +2350,9 @@ Learn lists the costs clearly:
 - it needs "a mature DevOps culture";
 - teams should "carefully evaluate" whether they have the skills.
 
-Its advice on borders adds: "When in doubt, start with more coarse-grained microservices" (bigger ones). Its list of bad practices warns against splitting before you understand the business area. Day one is exactly when you understand it least. So the 30 borders will be wrong, and wrong borders across a network are expensive to move (see [Q228](#sa-m05/h-q228-chatty-course-and-enrolment-services)). AKS also adds a platform to run: upgrades, node pools, ingress (incoming traffic) and policy.
+Its advice on borders adds: "When in doubt, start with more coarse-grained microservices" (bigger ones). Its list of bad practices warns against splitting before you understand the business area. Day one is exactly when you understand it least.
+
+So the 30 borders will be wrong, and wrong borders across a network are expensive to move (see [Q228](#sa-m05/h-q228-chatty-course-and-enrolment-services)). AKS also adds a platform to run: upgrades, node pools, ingress (incoming traffic) and policy.
 
 To prove it, ask for the map of business areas and the user journeys. Count how many services one "quote to bind" journey (from price quote to active policy) touches. Compare the platform's running cost and manual work with what the team can manage.
 
@@ -2403,7 +2435,9 @@ One BFF for three kinds of user experience is really a general-purpose API with 
 
 Sam Newman, who named the pattern, warns that this model leads to "highly bloated code".
 
-The 40-minute outage shows the link between them at run time. A mobile change touched a shared playback path. Examples are the reply format, or the choice of DRM (copy protection) licence and manifest (video file list). TV apps update slowly and accept little change, so they broke. Nothing was deployed per client type, so nothing could be rolled back per client type.
+The 40-minute outage shows the link between them at run time. A mobile change touched a shared playback path. Examples are the reply format, or the choice of DRM (copy protection) licence and manifest (video file list).
+
+TV apps update slowly and accept little change, so they broke. Nothing was deployed per client type, so nothing could be rolled back per client type.
 
 The bigger warning sign is *why* splitting looks frightening. If the "repeated code" means access rights, DRM rules or playback decisions, then business logic is living in the BFF. That is what has to move.
 
@@ -2567,7 +2601,9 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-The BFF treats all nine calls as equally required and waits for the slowest one. So the home screen takes as long as the slowest of the nine calls. If some calls run one after another, it is even worse: their times add up. So 3.2 s is simply the suggestions service's 3 s plus everything else.
+The BFF treats all nine calls as equally required and waits for the slowest one. So the home screen takes as long as the slowest of the nine calls. If some calls run one after another, it is even worse: their times add up.
+
+So 3.2 s is simply the suggestions service's 3 s plus everything else.
 
 Running out of connections follows from Little's law (a simple queue formula): connections in use = request rate × time each one is held. Take an example instance that serves 300 home screen loads a second:
 
@@ -2650,7 +2686,11 @@ var recs = WithFallback(recsClient.GetAsync(userId, cts.Token), () => cache.Last
 
 **1. Root cause / core challenge**
 
-The team moved the *behaviour* without moving the *ownership*. Two sets of code now apply their own rules to the same rows. A typical case: the new service reserves stock when an order is placed. But the old system reduces stock when the order is picked from the shelf. Add a unit conversion that rounds differently, or an old database trigger that the new code does not know about. Then you get double reductions, lost updates and growing differences. A 2% gap is what two sets of rules on one table look like.
+The team moved the *behaviour* without moving the *ownership*. Two sets of code now apply their own rules to the same rows. A typical case: the new service reserves stock when an order is placed.
+
+But the old system reduces stock when the order is picked from the shelf. Add a unit conversion that rounds differently, or an old database trigger that the new code does not know about. Then you get double reductions, lost updates and growing differences.
+
+A 2% gap is what two sets of rules on one table look like.
 
 Learn's Strangler Fig pattern warns you to plan for data stores that both systems use. Its database example has one rule at its centre. At any moment, exactly one system is the owner (system of record) of a given set of data.
 
@@ -2724,7 +2764,9 @@ stateDiagram-v2
 
 **1. Root cause / core challenge**
 
-A strangler facade (a front door that moves traffic step by step) controls only the traffic that goes through it. The migration changed the *routing* but not who can *reach* the old system. The old host name still works on the public internet, and the old web servers still accept internet traffic. The new permission check lives in the gateway's `validate-jwt` rule and in the new service, so the old path never sees it. The team said a route was done when "the route points at the new service". It should have been "the old path is closed".
+A strangler facade (a front door that moves traffic step by step) controls only the traffic that goes through it. The migration changed the *routing* but not who can *reach* the old system. The old host name still works on the public internet, and the old web servers still accept internet traffic.
+
+The new permission check lives in the gateway's `validate-jwt` rule and in the new service, so the old path never sees it. The team said a route was done when "the route points at the new service". It should have been "the old path is closed".
 
 If the new renewals service is also public and trusts the gateway to check permissions, it is the next way around.
 
@@ -2792,9 +2834,13 @@ exit $fail
 
 **1. Root cause / core challenge**
 
-The first 70% was the loosely linked outer part: routes that mostly read data, had clear borders and were easy to move. The last 30% is the core. There, booking records, seat stock and fare rules share tables and call each other. Moving one route at a time does not work there, because you cannot cut anything at the front door without also cutting the data. So "30% left" measures traffic, not work. And the plan never said what happens at the core.
+The first 70% was the loosely linked outer part: routes that mostly read data, had clear borders and were easy to move. The last 30% is the core. There, booking records, seat stock and fare rules share tables and call each other.
 
-The cost is real: £180,000 × 12 = £2.16 million a year to keep both systems running. Much of it, such as old hosting, licences and support, does not fall until the old system is *fully* off. The 60 routing rules are a second cost. Each one is a place for a bypass (see [Q234](#sa-m05/h-q234-legacy-endpoint-bypasses-the-strangler-facade)) or a routing bug.
+Moving one route at a time does not work there, because you cannot cut anything at the front door without also cutting the data. So "30% left" measures traffic, not work. And the plan never said what happens at the core.
+
+The cost is real: £180,000 × 12 = £2.16 million a year to keep both systems running. Much of it, such as old hosting, licences and support, does not fall until the old system is *fully* off.
+
+The 60 routing rules are a second cost. Each one is a place for a bypass (see [Q234](#sa-m05/h-q234-legacy-endpoint-bypasses-the-strangler-facade)) or a routing bug.
 
 To prove it:
 
@@ -2860,18 +2906,24 @@ To prove it:
 
 **1. Root cause / core challenge**
 
-A slow service that you depend on is worse than a dead one. A dead one fails in milliseconds. A slow one holds a thread, a socket and a request place for every call. By Little's law (a simple queue formula), work in progress equals arrival rate × time per request. As an example, at 400 bets/s:
+A slow service that you depend on is worse than a dead one. A dead one fails in milliseconds. A slow one holds a thread, a socket and a request place for every call.
+
+By Little's law (a simple queue formula), work in progress equals arrival rate × time per request. As an example, at 400 bets/s:
 
 - Normal work in progress is 400 × 0.25 s = 100 requests.
 - At 10 s, it is 4,000.
 
 Then connection pools, queues and the odds checker's own backlog all fill up.
 
-A p99 of exactly 30 s is a clue. (p99 means 99 of 100 requests are faster.) It matches the defaults of .NET's standard resilience handler (10 s timeout per try, three retries, 30 s total timeout). This suggests that nobody changed the client settings. Every bet waited the full time, and the retries added load on a struggling checker.
+A p99 of exactly 30 s is a clue. (p99 means 99 of 100 requests are faster.) It matches the defaults of .NET's standard resilience handler (10 s timeout per try, three retries, 30 s total timeout).
+
+This suggests that nobody changed the client settings. Every bet waited the full time, and the retries added load on a struggling checker.
 
 Learn's Circuit Breaker pattern warns that long timeouts block threads before a breaker (a switch that stops calls) opens.
 
-The 20 minutes of slowness after recovery is backlog, not the checker. Requests waiting in Kestrel (the web server), the thread pool and the HTTP connection pool are still served in the order they arrived. Most of those users have already given up. So the API spends 20 minutes doing work that nobody is waiting for.
+The 20 minutes of slowness after recovery is backlog, not the checker. Requests waiting in Kestrel (the web server), the thread pool and the HTTP connection pool are still served in the order they arrived.
+
+Most of those users have already given up. So the API spends 20 minutes doing work that nobody is waiting for.
 
 To prove it:
 
@@ -3008,7 +3060,9 @@ new HttpCircuitBreakerStrategyOptions
 
 **1. Root cause / core challenge**
 
-The team used an availability pattern without first asking what kind of service it was. A fallback (backup action) should answer "what is the safest useful thing to do without this?" For a suggestions service, the answer is "show nothing". For a permission check service, it is "deny". "Allow" turned a 12-minute outage into a 12-minute data leak.
+The team used an availability pattern without first asking what kind of service it was. A fallback (backup action) should answer "what is the safest useful thing to do without this?" For a suggestions service, the answer is "show nothing".
+
+For a permission check service, it is "deny". "Allow" turned a 12-minute outage into a 12-minute data leak.
 
 This is "broken object-level authorisation" (people can see records that are not theirs) from the OWASP API Top 10, caused by configuration. It usually comes from a general wrapper (`catch → return true`). Or it comes from a shared fallback rule, copied from a client unrelated to security.
 
@@ -3081,9 +3135,13 @@ FallbackAction = args => Outcome.FromResultAsValueTask(
 
 **1. Root cause / core challenge**
 
-Retries multiply from layer to layer. Suppose each of 5 layers makes 1 try plus 3 retries. Then one tap can become 4^5 = 1,024 tries at the database. If "three times" means three tries in total, it is 3^5 = 243. Learn's guidance on temporary faults gives the two-layer version: three retries on both calls "adds up to nine".
+Retries multiply from layer to layer. Suppose each of 5 layers makes 1 try plus 3 retries. Then one tap can become 4^5 = 1,024 tries at the database.
 
-Most of that work is wasted. An upper layer's timeout is shorter than the retry series below it. So it sends a new request while lower layers are still retrying the old one. When the 40 s failover ends, the database does not meet 2,000 RPS (requests per second). It meets a wall of new connections and repeated work. It slows down, timeouts fire again, and the storm keeps itself going for 14 minutes.
+If "three times" means three tries in total, it is 3^5 = 243. Learn's guidance on temporary faults gives the two-layer version: three retries on both calls "adds up to nine".
+
+Most of that work is wasted. An upper layer's timeout is shorter than the retry series below it. So it sends a new request while lower layers are still retrying the old one.
+
+When the 40 s failover ends, the database does not meet 2,000 RPS (requests per second). It meets a wall of new connections and repeated work. It slows down, timeouts fire again, and the storm keeps itself going for 14 minutes.
 
 There is also a hidden sixth layer. `SqlConnection` has its own connection retry (`ConnectRetryCount`, default 1). Learn warns that adding application retries on top multiplies again, for example 4 × 3 = 12.
 
@@ -3154,7 +3212,9 @@ flowchart TD
 
 The network problem ended for every gateway at the same moment. So every retry timer started together. A fixed 5 s wait keeps them in step for ever: 50,000 connection tries arrive in the same second, then nothing for 4 s.
 
-IoT Hub limits the *rate* of new device connections, not only the total. For Free, B1 and S1 hubs, the limit is the higher of 100/s or 12/s per unit. Learn's own example says 100,000 devices on one S1 unit need at least about 16 minutes. On a one-unit S1 hub, 50,000 devices need at least 50,000 ÷ 100 = 500 s, even if they arrive perfectly evenly.
+IoT Hub limits the *rate* of new device connections, not only the total. For Free, B1 and S1 hubs, the limit is the higher of 100/s or 12/s per unit. Learn's own example says 100,000 devices on one S1 unit need at least about 16 minutes.
+
+On a one-unit S1 hub, 50,000 devices need at least 50,000 ÷ 100 = 500 s, even if they arrive perfectly evenly.
 
 Above the limit, IoT Hub first makes requests wait ("traffic shaping"), then rejects them with `429 ThrottlingException`. Rejected gateways try again on the next tick, still all together. Each tick wastes most of its tries, and the crowd drains slowly over 25 minutes.
 
@@ -3220,7 +3280,9 @@ static TimeSpan NextDelay(int attempt, TimeSpan baseDelay, TimeSpan cap)
 
 **1. Root cause / core challenge**
 
-Two kinds of work, with very different speeds, share **one set of slots** (places for running work). One is about a hundred times slower than the other or more. Little's law (a simple queue formula) says work in progress equals arrival rate × time in the system. A PDF call that takes 40 seconds holds its slot 400 times longer than a 100 ms dashboard query. So a small month-end rush of exports fills every slot, and the dashboards wait behind it.
+Two kinds of work, with very different speeds, share **one set of slots** (places for running work). One is about a hundred times slower than the other or more. Little's law (a simple queue formula) says work in progress equals arrival rate × time in the system.
+
+A PDF call that takes 40 seconds holds its slot 400 times longer than a 100 ms dashboard query. So a small month-end rush of exports fills every slot, and the dashboards wait behind it.
 
 The slots hide in three places:
 
@@ -3309,7 +3371,11 @@ flowchart LR
 
 **1. Root cause / core challenge**
 
-This is Learn's Noisy Neighbor antipattern (one customer's load hurts others). The shared worker pool is **first come, first served**. So speed goes to whoever sends the most. An import at 400 RPS fills the queue faster than workers empty it, and every small customer's request waits behind it. Nothing separates *interactive* work (a person waiting) from *bulk* work (large imports). And nothing limits one customer's share. Learn says the fix is resource control: quotas, throttling and placement, not only more capacity.
+This is Learn's Noisy Neighbor antipattern (one customer's load hurts others). The shared worker pool is **first come, first served**. So speed goes to whoever sends the most.
+
+An import at 400 RPS fills the queue faster than workers empty it, and every small customer's request waits behind it. Nothing separates *interactive* work (a person waiting) from *bulk* work (large imports). And nothing limits one customer's share.
+
+Learn says the fix is resource control: quotas, throttling and placement, not only more capacity.
 
 The speed promise (SLA) risk goes both ways. The largest customer is also hurt, because its own screen queries wait behind its own import.
 
@@ -3514,7 +3580,9 @@ A lease (timed lock) excludes others only **as the lock service sees it**, not a
 
 Even a check "am I still the leader?" before sending does not help. The pause can happen between the check and the send (a race).
 
-The lease ID does not help either. It only protects writes to *that blob*: a write with an old lease ID fails. The payment receiving endpoint knows nothing about blob leases. Learn's Leader Election pattern says this clearly: a lease that expires does not stop the old process. So make the receiving system check ownership and reject writes from old leaders, and make repeated operations idempotent.
+The lease ID does not help either. It only protects writes to *that blob*: a write with an old lease ID fails. The payment receiving endpoint knows nothing about blob leases.
+
+Learn's Leader Election pattern says this clearly: a lease that expires does not stop the old process. So make the receiving system check ownership and reject writes from old leaders, and make repeated operations idempotent.
 
 What is missing is **fencing**: a number that only goes up, given with each new leadership, and checked by the system that does the action. Martin Kleppmann's post on distributed locking explains this.
 
@@ -3584,9 +3652,13 @@ sequenceDiagram
 
 **1. Root cause / core challenge**
 
-A consensus cluster (servers that must agree) with 2f + 1 members survives f failures, because every decision needs a majority. Three members need two. With a 2 + 1 split, the main region holds the majority. So if it is lost, one member remains, and it can never form a quorum (enough members to decide). The cluster chose safety over staying available, as it should. A single survivor that gave out locks could clash with the old majority when it came back.
+A consensus cluster (servers that must agree) with 2f + 1 members survives f failures, because every decision needs a majority. Three members need two. With a 2 + 1 split, the main region holds the majority.
 
-The deeper fault is this: **two regions can never hold a quorum that survives the loss of either region**. One side always has the majority (2 + 1), or neither side does (2 + 2). You need a third separate failure area. The etcd FAQ (etcd is a consensus data store) adds that 4 members survive no more failures than 3.
+So if it is lost, one member remains, and it can never form a quorum (enough members to decide). The cluster chose safety over staying available, as it should. A single survivor that gave out locks could clash with the old majority when it came back.
+
+The deeper fault is this: **two regions can never hold a quorum that survives the loss of either region**. One side always has the majority (2 + 1), or neither side does (2 + 2).
+
+You need a third separate failure area. The etcd FAQ (etcd is a consensus data store) adds that 4 members survive no more failures than 3.
 
 To prove it:
 
@@ -3665,7 +3737,9 @@ If a few minutes without locks during a region loss is acceptable, stay in one r
 
 **1. Root cause / core challenge**
 
-A heartbeat protocol (regular "I am alive" messages) lets each server decide who leads from **its own view**. It thinks: "I haven't heard from the leader for N seconds, so I'll lead." In a network split, both sides hear nothing, and both make themselves leader. A missing heartbeat cannot show whether the other server is dead or only unreachable. So no timeout value fixes this.
+A heartbeat protocol (regular "I am alive" messages) lets each server decide who leads from **its own view**. It thinks: "I haven't heard from the leader for N seconds, so I'll lead." In a network split, both sides hear nothing, and both make themselves leader.
+
+A missing heartbeat cannot show whether the other server is dead or only unreachable. So no timeout value fixes this.
 
 A safe election needs two things that the home-made design does not have:
 

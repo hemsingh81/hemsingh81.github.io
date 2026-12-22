@@ -21,7 +21,9 @@ After reading this page, you'll be able to:
 
 A .NET web server is like a small kitchen with a few cooks. The **thread pool** (a shared set of worker threads) is the cooks. Every request is a ticket that a cook must pick up. So is every piece of code that runs after an `await`.
 
-If a cook stands at the oven waiting for one dish, that cook cannot take another ticket. When every cook is waiting, the tickets pile up. These include the tickets that would finish the dishes the cooks are waiting for. That is **thread pool starvation**. Its most common cause is **sync-over-async** (`.Result`, `.Wait()`, `GetAwaiter().GetResult()` on a task: stopping a thread until async work ends).
+If a cook stands at the oven waiting for one dish, that cook cannot take another ticket. When every cook is waiting, the tickets pile up. These include the tickets that would finish the dishes the cooks are waiting for.
+
+That is **thread pool starvation**. Its most common cause is **sync-over-async** (`.Result`, `.Wait()`, `GetAwaiter().GetResult()` on a task: stopping a thread until async work ends).
 
 The parts, from code to container:
 
@@ -71,7 +73,9 @@ This story starts with one small change. It shows how that change made the track
 
 ### Tuesday 1 December, morning: a one-line improvement
 
-At 12:10 on your first day, a graph on Sumedha's second screen showed a number that nobody at ParcelPath had seen before: **14 seconds** for one parcel lookup. The CPU graph next to it was almost flat. Two hours earlier, the change that caused it looked like the smallest and most helpful change of the week.
+At 12:10 on your first day, a graph on Sumedha's second screen showed a number that nobody at ParcelPath had seen before: **14 seconds** for one parcel lookup. The CPU graph next to it was almost flat.
+
+Two hours earlier, the change that caused it looked like the smallest and most helpful change of the week.
 
 You joined ParcelPath on Tuesday 1 December, two weeks before peak week. **Shirish Kamble**, the CTO, gave you the tour in one sentence: "Peak starts on the 15th, and `tracking-api` is the page that the whole country refreshes." [The ParcelPath story](#net-story) tells the full first week. This chapter studies its first incident in detail.
 
@@ -107,7 +111,9 @@ Everything around her said yes:
 
 ### Tuesday 12:10: fourteen seconds
 
-Lunch time is a daily peak for tracking: people check their parcels on their phones. By 11:55, traffic was rising towards about **4 million lookups an hour**, about **1,100 a second** (illustrative), across the **12 replicas** of `tracking-api`. Some delivery windows were not in the cache yet. Each of those lookups now held a pool thread while it waited for a carrier.
+Lunch time is a daily peak for tracking: people check their parcels on their phones. By 11:55, traffic was rising towards about **4 million lookups an hour**, about **1,100 a second** (illustrative), across the **12 replicas** of `tracking-api`.
+
+Some delivery windows were not in the cache yet. Each of those lookups now held a pool thread while it waited for a carrier.
 
 ```mermaid
 flowchart LR
@@ -152,13 +158,17 @@ timeline
 - **The carrier ETA calls** took a few hundred milliseconds, 240 ms for a typical lookup. That is nowhere near 14 seconds.
 - **Scaling out did not help at all.** The rule based on HTTP requests increased `tracking-api` from 12 replicas to its maximum of **30**. Each new replica downloaded a large image, started, and starved within seconds. The readiness probes (health checks) used the same starved pool, so they timed out. The restarted replicas began again with one worker thread.
 
-At 12:20 Sumedha opened a console on one replica and ran `dotnet-counters`. By 12:27, two numbers showed the cause: the thread pool queue was in the thousands, and the thread count was rising by a few every second. The deployment history showed only one change since the morning. At **12:31**, **Tushar Jadhav**, the platform lead, moved all traffic to the previous revision. By 12:38 p99 was back under 300 ms.
+At 12:20 Sumedha opened a console on one replica and ran `dotnet-counters`. By 12:27, two numbers showed the cause: the thread pool queue was in the thousands, and the thread count was rising by a few every second.
+
+The deployment history showed only one change since the morning. At **12:31**, **Tushar Jadhav**, the platform lead, moved all traffic to the previous revision. By 12:38 p99 was back under 300 ms.
 
 ### Tuesday afternoon: proving it
 
 Knowing the cause is not the same as understanding it. That afternoon, you and Sumedha decided to measure how it happened, so you could test the fix against it.
 
-**Yatin Shirodkar**, the test and quality lead, recreated lunch time in the load-test environment. He used one replica with **0.5 vCPU and 1 Gi**, its share of the 11:55 traffic, and a fake carrier that answered in 240 ms, with some slower answers. Tushar ran the same image on his machine with `--cpus=0.5 --memory=1g` and connected the diagnostic tools through a shared diagnostic port. Within two minutes, `dotnet-counters` showed the same thing Sumedha had seen:
+**Yatin Shirodkar**, the test and quality lead, recreated lunch time in the load-test environment. He used one replica with **0.5 vCPU and 1 Gi**, its share of the 11:55 traffic, and a fake carrier that answered in 240 ms, with some slower answers.
+
+Tushar ran the same image on his machine with `--cpus=0.5 --memory=1g` and connected the diagnostic tools through a shared diagnostic port. Within two minutes, `dotnet-counters` showed the same thing Sumedha had seen:
 
 ```text
 [System.Runtime]  replica at 0.5 vCPU, 3 min into burst
@@ -271,7 +281,9 @@ sequenceDiagram
 
 **In plain English:** the pool keeps a small number of threads ready and adds more only slowly, because extra threads use memory and CPU time even when they do nothing. This is a good thing until something blocks.
 
-**An everyday comparison:** an agency sends extra cooks one at a time, about one second apart, however long the queue at the door is. That is sensible on a normal evening. On a night when every cook is stuck waiting, the queue grows much faster than the agency sends help. The comparison is not perfect: the agency has a fast lane. When it sees a cook blocked while waiting for a task, it sends the first few extra cooks at once. Only after that does the delay start.
+**An everyday comparison:** an agency sends extra cooks one at a time, about one second apart, however long the queue at the door is. That is sensible on a normal evening. On a night when every cook is stuck waiting, the queue grows much faster than the agency sends help.
+
+The comparison is not perfect: the agency has a fast lane. When it sees a cook blocked while waiting for a task, it sends the first few extra cooks at once. Only after that does the delay start.
 
 The pool's rules, from Learn's threading configuration and starvation tutorial:
 
@@ -296,7 +308,9 @@ flowchart TD
 
 *The pool is designed for short CPU work, not for holding waiting threads. Anything that blocks pays the delay for new threads.*
 
-Why is it so slow? Because more threads are not free. Each one needs a stack (8 MB reserved by default on Linux, used only as needed). More threads mean more switching between them, and one more stack for the GC to check. A pool that added threads at once would turn every blocking bug into a memory bug.
+Why is it so slow? Because more threads are not free. Each one needs a stack (8 MB reserved by default on Linux, used only as needed).
+
+More threads mean more switching between them, and one more stack for the GC to check. A pool that added threads at once would turn every blocking bug into a memory bug.
 
 > **Boundary check:** adding threads is a safety net for blocking that happens now and then. It is not a plan for capacity. It recovers in seconds to minutes, but a lunch-time burst arrives in seconds. If your design needs the pool to grow to handle normal traffic, the design is blocking.
 
@@ -374,7 +388,9 @@ An example: the same delivery-window call written in three ways, with 90 request
 
 **In plain English:** an `async` method can pause in the middle, give its thread back, and later continue from the same place, maybe on a different thread.
 
-**An everyday comparison:** a bookmark. You stop reading at the end of a chapter, put the book down and do something else. Later, anyone in the house can pick up the book at the bookmark and continue. The comparison is not perfect: a bookmark is free. The first time a method really pauses, its state is copied to the heap, which costs a small memory allocation.
+**An everyday comparison:** a bookmark. You stop reading at the end of a chapter, put the book down and do something else. Later, anyone in the house can pick up the book at the bookmark and continue.
+
+The comparison is not perfect: a bookmark is free. The first time a method really pauses, its state is copied to the heap, which costs a small memory allocation.
 
 When you write an `async` method, the C# compiler rewrites it as a **state machine**: a struct with a `MoveNext()` method, fields for your local variables, and a number that remembers which `await` it reached.
 
@@ -402,7 +418,9 @@ stateDiagram-v2
 
 *While the method is Suspended, it holds no thread at all. That is the whole point.*
 
-So the async version of the delivery-window enricher needs a thread only for the microseconds of CPU work before and after the call. With carrier calls at 240 ms and 90 requests a second, the replica needs about **90 × 0.003 s of CPU ≈ 0.3 of a core** (illustrative), not 22 blocked threads. That stays true when the carrier slows to several seconds.
+So the async version of the delivery-window enricher needs a thread only for the microseconds of CPU work before and after the call. With carrier calls at 240 ms and 90 requests a second, the replica needs about **90 × 0.003 s of CPU ≈ 0.3 of a core** (illustrative), not 22 blocked threads.
+
+That stays true when the carrier slows to several seconds.
 
 Two results of this matter for design:
 
@@ -419,13 +437,19 @@ Two results of this matter for design:
 
 > **Interview tip:** if asked "does `await` create a thread?", say no. It *frees* one. The work that the `await` waits for (a network connection, a timer) needs no thread while it is pending. A thread is used again only to run the continuation.
 
-**Runtime Async** shipped with **.NET 11** (GA on 10 November 2026, an STS release with C# 15). The runtime itself now understands async methods, and does not depend only on the state machine that the compiler creates. This promises clearer stack traces and cheaper pauses. It changes the cost of `await`, not the rules in this chapter. ParcelPath stays on .NET 10 LTS through peak. Check the current docs to see how a project turns it on before you depend on it.
+**Runtime Async** shipped with **.NET 11** (GA on 10 November 2026, an STS release with C# 15). The runtime itself now understands async methods, and does not depend only on the state machine that the compiler creates.
+
+This promises clearer stack traces and cheaper pauses. It changes the cost of `await`, not the rules in this chapter. ParcelPath stays on .NET 10 LTS through peak.
+
+Check the current docs to see how a project turns it on before you depend on it.
 
 ### ConfigureAwait in ASP.NET Core
 
 **In plain English:** `ConfigureAwait(false)` says "when this finishes, continue wherever is convenient". It only matters when there is an *inconvenient* place to return to, and ASP.NET Core has no such place.
 
-**An everyday comparison:** after lunch you return to your own desk, or you use any free desk. In an office where nobody has a fixed desk, "please return me to my own desk" means nothing. The comparison is not perfect: libraries do not know which office they will be used in, so they still ask for "any desk", to be safe.
+**An everyday comparison:** after lunch you return to your own desk, or you use any free desk. In an office where nobody has a fixed desk, "please return me to my own desk" means nothing.
+
+The comparison is not perfect: libraries do not know which office they will be used in, so they still ask for "any desk", to be safe.
 
 A **synchronisation context** decides where a continuation runs. A WPF or WinForms app has one that sends continuations back to the UI (screen) thread. Classic ASP.NET on .NET Framework had one for each request. `ConfigureAwait(false)` says "I do not need to return to the context. Run my continuation anywhere."
 
@@ -444,7 +468,9 @@ Removing it needs care. If you remove `ConfigureAwait(false)` from code that sti
 
 **In plain English:** both types mean "a result that may arrive later". `Task` is the safe normal choice. `ValueTask` saves a memory allocation on some busy paths, but you must follow strict rules and use it only once.
 
-**An everyday comparison:** a `Task` is a printed receipt. You can copy it, pass it around and check it twice. A pooled `ValueTask` is a ticket from a cloakroom (coat room). After you use it, the cloakroom gives the same ticket to the next guest. If you show it again, you may walk away with their coat. The comparison is not perfect: many `ValueTask`s are not pooled at all, so wrong use often "works" in tests and fails only under load.
+**An everyday comparison:** a `Task` is a printed receipt. You can copy it, pass it around and check it twice. A pooled `ValueTask` is a ticket from a cloakroom (coat room).
+
+After you use it, the cloakroom gives the same ticket to the next guest. If you show it again, you may walk away with their coat. The comparison is not perfect: many `ValueTask`s are not pooled at all, so wrong use often "works" in tests and fails only under load.
 
 A `Task` is a class. Each async method that pauses creates one, plus the copied state machine. For most code that is fine: the allocation is very small compared with a network call.
 
@@ -473,7 +499,11 @@ ParcelPath's choice: `ITrackingEnricher.EnrichAsync` returns `ValueTask`, becaus
 
 **In plain English:** cancellation lets the caller say "stop, I do not need this any more". A budget is a cancellation that happens after a set time. Neither does anything unless the cancelled code listens.
 
-**An everyday comparison:** kitchen timers. Each cook gets a timer for their dish. When it rings, they serve what they have ("delivery window updating") and move on. A cook with headphones never hears it. That is code that ignores the token. The comparison is not perfect: a timer cannot un-cook a dish. Cancelling a call that already reached the carrier does not undo what the carrier did.
+**An everyday comparison:** kitchen timers. Each cook gets a timer for their dish. When it rings, they serve what they have ("delivery window updating") and move on.
+
+A cook with headphones never hears it. That is code that ignores the token. The comparison is not perfect: a timer cannot un-cook a dish.
+
+Cancelling a call that already reached the carrier does not undo what the carrier did.
 
 A `CancellationToken` is a polite request to stop. Nothing is cancelled unless the code checks the token, or passes it to something that does: `HttpClient`, EF Core, `Task.Delay`, `Channel` reads and writes.
 
@@ -536,7 +566,9 @@ Without the budget, the same request would have waited 1.8 s for the carrier's a
 
 **In plain English:** a concurrency limit sets how many requests can be worked on at once. So a burst becomes a short queue and then quick refusals, instead of thousands of half-done requests fighting for everything.
 
-**An everyday comparison:** a restaurant has 40 tables and a short bench by the door. When the bench is full, the host says "sorry, we are full tonight" at once. A hundred people do not stand in the dining room. The comparison is not perfect: diners leave when you refuse them. Clients often retry at once, so a refusal should include `Retry-After`.
+**An everyday comparison:** a restaurant has 40 tables and a short bench by the door. When the bench is full, the host says "sorry, we are full tonight" at once. A hundred people do not stand in the dining room.
+
+The comparison is not perfect: diners leave when you refuse them. Clients often retry at once, so a refusal should include `Retry-After`.
 
 Async removes the thread cost of waiting. It does not remove the cost of the *thing* you are waiting for. Without a limit, a burst becomes 5,000 calls to the carrier at once, 5,000 open SQL commands, or 5,000 response buffers in memory.
 
@@ -562,7 +594,9 @@ The limiter's 400 permits are much higher than both, on purpose. It does nothing
 
 **In plain English:** a channel is a queue inside one process. One part of the code puts items in, another takes them out, and a bounded channel (one with a size limit) decides what happens when it is full.
 
-**An everyday comparison:** a moving belt from the loading door to the sorting machine. When the belt is full, the person loading either waits (`Wait`) or throws parcels off the end (the drop modes). The comparison is not perfect: parcels on a real belt survive a power cut. Items in a channel are lost when the process restarts.
+**An everyday comparison:** a moving belt from the loading door to the sorting machine. When the belt is full, the person loading either waits (`Wait`) or throws parcels off the end (the drop modes). The comparison is not perfect: parcels on a real belt survive a power cut.
+
+Items in a channel are lost when the process restarts.
 
 A `Channel<T>` is an async queue between a producer and a consumer. Writers call `WriteAsync`. Readers call `ReadAllAsync`, or `WaitToReadAsync` and then `TryRead`. It is the right tool to hand work from a request to a background worker inside one process.
 
@@ -648,7 +682,9 @@ ParcelPath puts these rules in its review checklists:
 
 **In plain English:** the garbage collector frees memory that your code does not use any more. It is fastest when most objects live only a short time.
 
-**An everyday comparison:** bins in a restaurant. The small kitchen bin (gen0) is emptied every few minutes. The big bin at the back (gen2) is emptied once a week. Large items (the large object heap) go in a skip that is emptied only with the weekly collection. The comparison is not perfect: emptying a bin does not stop the kitchen. A GC pauses your .NET threads for a short time, even if most of the gen2 work runs in the background.
+**An everyday comparison:** bins in a restaurant. The small kitchen bin (gen0) is emptied every few minutes. The big bin at the back (gen2) is emptied once a week.
+
+Large items (the large object heap) go in a skip that is emptied only with the weekly collection. The comparison is not perfect: emptying a bin does not stop the kitchen. A GC pauses your .NET threads for a short time, even if most of the gen2 work runs in the background.
 
 The .NET GC works in **generations** (age groups). Most objects die young, so it collects young objects often and old ones rarely.
 
@@ -659,7 +695,9 @@ The .NET GC works in **generations** (age groups). Most objects die young, so it
 
 Every GC pauses .NET threads for a short time. `dotnet.gc.pause.time` is the total pause time since start. Its change over one minute shows how much time is lost to pauses. (The `System.Runtime` meter in .NET 9+ has no "% time in GC" counter. Calculate it from the pause time.)
 
-An example (illustrative). An older version of the history endpoint built each response as one string of about 120 KB. That is more than 85,000 bytes, so every response went to the large object heap. At 85 responses a second, that is about 10 MB of large objects every second, collected only with gen2. So gen2 GCs ran much more often than the service's real long-lived data needed. Streaming the JSON to the response removed the large allocations, and gen2 collections became rare again.
+An example (illustrative). An older version of the history endpoint built each response as one string of about 120 KB. That is more than 85,000 bytes, so every response went to the large object heap.
+
+At 85 responses a second, that is about 10 MB of large objects every second, collected only with gen2. So gen2 GCs ran much more often than the service's real long-lived data needed. Streaming the JSON to the response removed the large allocations, and gen2 collections became rare again.
 
 **Edge cases and exceptions:**
 
@@ -670,7 +708,9 @@ An example (illustrative). An older version of the history endpoint built each r
 
 **In plain English:** the three modes differ in how many heaps the GC keeps and who does the collecting. That decides how much memory a service keeps and how its pauses behave under load.
 
-**An everyday comparison:** Workstation GC is one cleaner for the whole office, who stops their other work when someone calls. Server GC is one cleaner on each floor, each with their own cupboard. DATAS is a manager who starts with one cleaner and hires more only when the mess keeps growing faster than the cleaning. The comparison is not perfect: hiring takes time. During a sudden burst, DATAS may run a few GCs before it adds heaps.
+**An everyday comparison:** Workstation GC is one cleaner for the whole office, who stops their other work when someone calls. Server GC is one cleaner on each floor, each with their own cupboard. DATAS is a manager who starts with one cleaner and hires more only when the mess keeps growing faster than the cleaning.
+
+The comparison is not perfect: hiring takes time. During a sudden burst, DATAS may run a few GCs before it adds heaps.
 
 | Mode | Heaps | Default for | Suits |
 |---|---|---|---|
@@ -700,7 +740,9 @@ A deeper look at the choice for each service (tuned DATAS, classic Server GC or 
 
 **In plain English:** when a .NET process starts in a container, it reads the container's CPU and memory limits and sets the size of the thread pool and the GC from them. When you choose the limits, you choose how the runtime behaves.
 
-**An everyday comparison:** you move into an empty flat. You measure the rooms on the first day and buy furniture to fit. The comparison is not perfect: .NET measures only once, at start-up. On Container Apps that is fine, because a size change creates a new revision and new processes. On a platform that resizes a running container, the runtime's plan can be out of date.
+**An everyday comparison:** you move into an empty flat. You measure the rooms on the first day and buy furniture to fit. The comparison is not perfect: .NET measures only once, at start-up.
+
+On Container Apps that is fine, because a size change creates a new revision and new processes. On a platform that resizes a running container, the runtime's plan can be out of date.
 
 .NET knows that it is in a container and makes its decisions from the container's limits. The Kubernetes side (requests, limits, CFS throttling, the OOM killer) is taught in [.NET in containers: GC settings that matter](#k8s-pod-lifecycle/h-net-in-containers-gc-settings-that-matter) and [OOMKilled: what the kernel sees](#k8s-pod-lifecycle/h-oomkilled-what-the-kernel-sees). In short:
 
@@ -870,7 +912,9 @@ When the problem is a hang (nothing responds) and not a slowdown, a dump answers
 
 ### KQL: request time versus dependency time
 
-The quickest proof in production needs no tools, only Application Insights. If requests get slower but their calls to other services do not, the time was spent waiting in a queue in the process. This shows the shape only, so check your table and column names. The query language is taught in [KQL for production forensics](#sre-kql).
+The quickest proof in production needs no tools, only Application Insights. If requests get slower but their calls to other services do not, the time was spent waiting in a queue in the process. This shows the shape only, so check your table and column names.
+
+The query language is taught in [KQL for production forensics](#sre-kql).
 
 ```kusto
 // Shape only: workspace-based Application Insights tables
@@ -1102,7 +1146,9 @@ app.MapGet("/v1/tracking/{trackingNumber}",
 app.Run();
 ```
 
-The minimal API's `CancellationToken` parameter is `HttpContext.RequestAborted`, which the timeout middleware cancels at 800 ms. The limiter's `PermitLimit` came from Yatin's load test: the number of requests in progress at which p99 started to rise, plus some extra space. Limits shared across replicas, and limits per retailer, are a separate design ([Distributed limits: Azure Managed Redis](#sd-resilience/h-distributed-limits-azure-managed-redis)).
+The minimal API's `CancellationToken` parameter is `HttpContext.RequestAborted`, which the timeout middleware cancels at 800 ms. The limiter's `PermitLimit` came from Yatin's load test: the number of requests in progress at which p99 started to rise, plus some extra space.
+
+Limits shared across replicas, and limits per retailer, are a separate design ([Distributed limits: Azure Managed Redis](#sd-resilience/h-distributed-limits-azure-managed-redis)).
 
 ### 3. C#: the scan buffer with real backpressure
 
@@ -1203,7 +1249,11 @@ app.MapPost("/v1/scans", async (CarrierScan scan, ScanBuffer buffer,
 });
 ```
 
-Register `ScanBuffer` as a singleton and `ScanPublisher` with `AddHostedService`. Since .NET 6, an exception that nobody handles in a `BackgroundService` stops the host by default. That is what you want here: a dead publisher with a full buffer would make every writer wait for ever. The `RunContinuationsAsynchronously` flag matters more than it seems. Without it, finishing 100 waiting requests would run their next code on the publisher's thread, one after another ([Inline TaskCompletionSource continuations freeze the feed](#sa-m09/h-q404-inline-taskcompletionsource-continuations-freeze-the-feed)). Clean shutdown with work in progress is in [Ten-minute batches killed on every deployment](#sa-m09/h-q448-ten-minute-batches-killed-on-every-deployment). Service Bus batching and message settlement are in [Service Bus](#messaging-service-bus).
+Register `ScanBuffer` as a singleton and `ScanPublisher` with `AddHostedService`. Since .NET 6, an exception that nobody handles in a `BackgroundService` stops the host by default. That is what you want here: a dead publisher with a full buffer would make every writer wait for ever.
+
+The `RunContinuationsAsynchronously` flag matters more than it seems. Without it, finishing 100 waiting requests would run their next code on the publisher's thread, one after another ([Inline TaskCompletionSource continuations freeze the feed](#sa-m09/h-q404-inline-taskcompletionsource-continuations-freeze-the-feed)). Clean shutdown with work in progress is in [Ten-minute batches killed on every deployment](#sa-m09/h-q448-ten-minute-batches-killed-on-every-deployment).
+
+Service Bus batching and message settlement are in [Service Bus](#messaging-service-bus).
 
 ### 4. C#: spans and pooled buffers where they earn their keep
 
@@ -1371,7 +1421,9 @@ dotnet_diagnostic.VSTHRD100.severity = error # avoid async void methods
 dotnet_diagnostic.CA2007.severity = none
 ```
 
-The `VSTHRD` rules come from the `Microsoft.VisualStudio.Threading.Analyzers` package (shape only — check the current rule list and severities). With `TreatWarningsAsErrors` in the pipeline, Prachi's delivery-window change would have failed the build, with a message that explained why. That is a much kinder teacher than a 14-second lunch time. The pipeline side, and the burst load test as a release gate, are in Ch 9 and Ch 10: [Azure DevOps multi-stage YAML pipelines](#net-azure-devops) and [Testing and quality gates for .NET services](#net-testing).
+The `VSTHRD` rules come from the `Microsoft.VisualStudio.Threading.Analyzers` package (shape only — check the current rule list and severities). With `TreatWarningsAsErrors` in the pipeline, Prachi's delivery-window change would have failed the build, with a message that explained why.
+
+That is a much kinder teacher than a 14-second lunch time. The pipeline side, and the burst load test as a release gate, are in Ch 9 and Ch 10: [Azure DevOps multi-stage YAML pipelines](#net-azure-devops) and [Testing and quality gates for .NET services](#net-testing).
 
 ### Production checklist
 
@@ -1409,37 +1461,61 @@ Use this section to practise. Each question comes with a model answer, so try yo
 
 **Q1. Why does sync-over-async cause high latency with low CPU, and why doesn't scaling out fix it?**
 
-Each request takes a pool thread and blocks it in `.Result` while the I/O is running. The I/O finishes on the network, but its continuation also needs a pool thread. All are blocked, so it waits behind new requests. The pool starts with the processor count. After that, it adds threads slowly, about one or two a second after a quick first rise. So latency grows with time, while CPU stays low because the threads are waiting, not working.
+Each request takes a pool thread and blocks it in `.Result` while the I/O is running. The I/O finishes on the network, but its continuation also needs a pool thread. All are blocked, so it waits behind new requests.
 
-Scaling out adds replicas that each start with a very small pool, get their share of the burst at once, and starve in the same way. If probes use the same pool, restarts make it worse. The fix is async all the way. A higher `MinThreads` is only a temporary patch. I would prove it with `dotnet-counters` (queue length up, thread count rising slowly) and `dotnet-stack` (threads in `GetResultCore`).
+The pool starts with the processor count. After that, it adds threads slowly, about one or two a second after a quick first rise. So latency grows with time, while CPU stays low because the threads are waiting, not working.
+
+Scaling out adds replicas that each start with a very small pool, get their share of the burst at once, and starve in the same way. If probes use the same pool, restarts make it worse.
+
+The fix is async all the way. A higher `MinThreads` is only a temporary patch. I would prove it with `dotnet-counters` (queue length up, thread count rising slowly) and `dotnet-stack` (threads in `GetResultCore`).
 
 **Q2. When would you return `ValueTask` instead of `Task`?**
 
-When the method is called very often and usually finishes without waiting, such as a cache hit or a buffered read, and callers will await it exactly once. It avoids creating a task on the fast path, and can use a pooled source on the waiting path. The price is strict rules: never await it twice, never store it, and never read `.Result` before it finishes. A pooled source is reused, so a second reader can get another caller's result. For public APIs and most app code, I return `Task`. I would change only after measurements show that the allocations matter.
+When the method is called very often and usually finishes without waiting, such as a cache hit or a buffered read, and callers will await it exactly once. It avoids creating a task on the fast path, and can use a pooled source on the waiting path.
+
+The price is strict rules: never await it twice, never store it, and never read `.Result` before it finishes. A pooled source is reused, so a second reader can get another caller's result. For public APIs and most app code, I return `Task`.
+
+I would change only after measurements show that the allocations matter.
 
 **Q3. Do you need `ConfigureAwait(false)` in ASP.NET Core?**
 
-Not in application code. ASP.NET Core has no synchronisation context, so continuations already run on any pool thread, and `ConfigureAwait(false)` changes nothing. In libraries that may run under WPF, WinForms or classic ASP.NET, I still use it, because there it avoids deadlocks and extra jumps back to the context. It never fixes sync-over-async on ASP.NET Core: the blocked thread is still blocked. .NET 8's `ConfigureAwaitOptions` adds `ForceYielding` and `SuppressThrowing` for low-level code.
+Not in application code. ASP.NET Core has no synchronisation context, so continuations already run on any pool thread, and `ConfigureAwait(false)` changes nothing. In libraries that may run under WPF, WinForms or classic ASP.NET, I still use it, because there it avoids deadlocks and extra jumps back to the context.
+
+It never fixes sync-over-async on ASP.NET Core: the blocked thread is still blocked. .NET 8's `ConfigureAwaitOptions` adds `ForceYielding` and `SuppressThrowing` for low-level code.
 
 **Q4. How do you implement a timeout on a downstream call correctly?**
 
-With cancellation, not by giving up on the wait. I create a linked token source from the request's token, call `CancelAfter` with the call's budget, pass the linked token to the call, and dispose the source. If the budget ends while the request is still alive, I show less for optional data, or fail fast for required data. If the request's own token fired, I let the exception continue.
+With cancellation, not by giving up on the wait. I create a linked token source from the request's token, call `CancelAfter` with the call's budget, pass the linked token to the call, and dispose the source.
+
+If the budget ends while the request is still alive, I show less for optional data, or fail fast for required data. If the request's own token fired, I let the exception continue.
 
 `Task.WhenAny` with a delay, or `WaitAsync`, only stop the waiting: the call keeps running and keeps its connection. At the endpoint, the request timeouts middleware cancels `RequestAborted` at the endpoint's limit. `HttpClient.Timeout`'s default of 100 seconds stays as a last safety limit.
 
 **Q5. Bounded or unbounded channel, and which full mode?**
 
-Almost always bounded. An unbounded channel turns a slow consumer into memory with no limit, and finally an OOMKill, which loses everything that was confirmed. The full mode is a business choice. `Wait` gives backpressure. It is right when the producer can slow down or be told to retry, as when ParcelPath's carrier webhooks get 503 with `Retry-After`. `DropOldest` or `DropNewest` suit data where only the latest value matters, such as positions or telemetry. Nothing that has been confirmed or billed may be dropped. I would also make sure that a failed consumer stops the host or raises an alert, because a dead consumer with a full bounded channel makes every writer hang.
+Almost always bounded. An unbounded channel turns a slow consumer into memory with no limit, and finally an OOMKill, which loses everything that was confirmed. The full mode is a business choice.
+
+`Wait` gives backpressure. It is right when the producer can slow down or be told to retry, as when ParcelPath's carrier webhooks get 503 with `Retry-After`. `DropOldest` or `DropNewest` suit data where only the latest value matters, such as positions or telemetry.
+
+Nothing that has been confirmed or billed may be dropped. I would also make sure that a failed consumer stops the host or raises an alert, because a dead consumer with a full bounded channel makes every writer hang.
 
 **Q6. A container is OOMKilled but the managed heap is well under its limit. What's happening?**
 
-The GC's heap hard limit, by default 75% of the container limit, covers only the GC heap. The kernel counts the whole process: native memory from TLS, drivers or native libraries, thread stacks, compiled code and the runtime. If these grow, usually with more requests at once, the process passes the container limit. The kernel kills it, with no exception and no dump. I would compare `dotnet.process.memory.working_set` with `dotnet.gc.last_collection.memory.committed_size` to see the part that is not GC. I would limit the number of requests at once, plan the 25% on purpose, and collect evidence from outside the container before the limit is reached, for example with a dotnet-monitor sidecar.
+The GC's heap hard limit, by default 75% of the container limit, covers only the GC heap. The kernel counts the whole process: native memory from TLS, drivers or native libraries, thread stacks, compiled code and the runtime.
+
+If these grow, usually with more requests at once, the process passes the container limit. The kernel kills it, with no exception and no dump. I would compare `dotnet.process.memory.working_set` with `dotnet.gc.last_collection.memory.committed_size` to see the part that is not GC.
+
+I would limit the number of requests at once, plan the 25% on purpose, and collect evidence from outside the container before the limit is reached, for example with a dotnet-monitor sidecar.
 
 **Q7. What is DATAS, and when would you turn it off?**
 
-Dynamic Adaptation To Application Sizes. It is a Server GC mode, on by default since .NET 9. It starts with one heap, grows and shrinks the number of heaps with load, and limits the gen0 budget from the size of live data. So the heap follows the app, not the machine's cores. Learn's tests show 2–3% lower peak throughput for over 80% less working set.
+Dynamic Adaptation To Application Sizes. It is a Server GC mode, on by default since .NET 9. It starts with one heap, grows and shrinks the number of heaps with load, and limits the gen0 budget from the size of live data.
 
-I would keep it on for most services in containers. For a service where latency matters, with traffic bursts and its own spare memory, I would first tune it (a lower target TCP, larger gen0 growth in .NET 10). Only if p99 in bursts still misses the SLO would I change that one service to classic Server GC, with a memory limit and a limited number of heaps. I would never turn it off for all services to get a better test score.
+So the heap follows the app, not the machine's cores. Learn's tests show 2–3% lower peak throughput for over 80% less working set.
+
+I would keep it on for most services in containers. For a service where latency matters, with traffic bursts and its own spare memory, I would first tune it (a lower target TCP, larger gen0 growth in .NET 10).
+
+Only if p99 in bursts still misses the SLO would I change that one service to classic Server GC, with a memory limit and a limited number of heaps. I would never turn it off for all services to get a better test score.
 
 ## Check your understanding
 

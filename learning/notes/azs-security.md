@@ -82,7 +82,11 @@ flowchart LR
 
 This story starts with a security questionnaire that asks for proof. The team has to show what protects its data.
 
-Tuesday, 08:50. Pushpa forwards an email. The subject says "Vendor security assessment: please complete within 15 working days". The attachment is a spreadsheet with 140 rows and a column called **Evidence** (proof). Her note on top says only: "This is the pilot. Can we answer it honestly?" Nobody in the Manchester office is sure. That is the honest answer, and this chapter starts there.
+Tuesday, 08:50. Pushpa forwards an email. The subject says "Vendor security assessment: please complete within 15 working days".
+
+The attachment is a spreadsheet with 140 rows and a column called **Evidence** (proof). Her note on top says only: "This is the pilot. Can we answer it honestly?" Nobody in the Manchester office is sure.
+
+That is the honest answer, and this chapter starts there.
 
 It is month 6. Horizon Learn is HorizonCloud's video learning product. It has just won its first large business pilot (a trial). A large UK insurer wants 8,000 employees to take compliance training (required rule training) on the platform.
 
@@ -140,7 +144,9 @@ timeline
 
 **In plain English:** Entra ID is the company's list of people, plus the system that checks them at the door. It signs staff in and decides what extra proof to ask for. It gives out short-lived passes. Every app, and Azure itself, trusts these passes.
 
-**Microsoft Entra ID** (the old name is Azure Active Directory) is Microsoft's cloud identity service and directory (a list of users and things). It holds your staff, groups, devices, apps and service principals (identities for apps). It signs people in and applies your sign-in rules. It issues tokens that every Microsoft cloud service and your own apps trust.
+**Microsoft Entra ID** (the old name is Azure Active Directory) is Microsoft's cloud identity service and directory (a list of users and things). It holds your staff, groups, devices, apps and service principals (identities for apps).
+
+It signs people in and applies your sign-in rules. It issues tokens that every Microsoft cloud service and your own apps trust.
 
 **An everyday comparison:** think of the reception desk and badge office of an office building:
 
@@ -169,7 +175,9 @@ Don't use it for:
 - **Detailed business permissions.** App roles and groups answer broad questions, such as "is this person a course author?". They cannot answer "may this author edit *this* course?". Your application must check that.
 - **Old LDAP or Kerberos apps** (older sign-in protocols), unless you add Microsoft Entra Domain Services (managed AD DS) or keep a domain controller. Entra ID itself uses OpenID Connect, OAuth 2.0 and SAML, not LDAP.
 
-**Compared with related services:** Active Directory Domain Services on your own servers is the old building. Entra Connect or Cloud Sync is the corridor between the old and new buildings. Entra External ID is the separate customer entrance. Entra ID Governance adds access reviews and joiner and leaver workflows. Check the current licensing to see what it includes.
+**Compared with related services:** Active Directory Domain Services on your own servers is the old building. Entra Connect or Cloud Sync is the corridor between the old and new buildings. Entra External ID is the separate customer entrance.
+
+Entra ID Governance adds access reviews and joiner and leaver workflows. Check the current licensing to see what it includes.
 
 > **Know the limit:** Entra ID proves who someone is and issues tokens. It does not decide what they may do inside your app. Conditional Access runs at sign-in and token refresh, not on every API call. So a stolen token stays valid until it expires. The exception: a resource that supports CAE sees a critical event first.
 
@@ -381,7 +389,9 @@ You can set it up in two ways:
 - An **external tenant** is a separate tenant built for customers. It has self-service sign-up and sign-in pages with your brand. It offers social sign-in, email one-time passcodes, collecting user details and user flows (the sign-up steps). HorizonCloud's shoppers and learners go here. The external tenant setup is generally available (fully released).
 - **B2B collaboration in a workforce tenant** invites partner staff into your normal tenant as guests. This is how HorizonCloud's video encoding agency gets into the content management system.
 
-**An everyday comparison:** a department store. The staff entrance at the back (the workforce tenant) has badges, keycards and a security desk. The customer entrance at the front (the external tenant) is built for thousands of strangers. They walk in, get a loyalty card in a minute and walk out. You would not use one door for both.
+**An everyday comparison:** a department store. The staff entrance at the back (the workforce tenant) has badges, keycards and a security desk. The customer entrance at the front (the external tenant) is built for thousands of strangers.
+
+They walk in, get a loyalty card in a minute and walk out. You would not use one door for both.
 
 The comparison is not perfect. A store's two doors lead into the same building. The two tenants are separate buildings. A staff account does not exist in the customer tenant. Conditional Access in one tenant has no effect in the other.
 
@@ -856,7 +866,9 @@ Another common failure is a wrong subject in a federated credential. It says `re
 - **Keys:** RSA and EC keys used for encrypting, wrapping (encrypting another key) and signing. Keys protected by an HSM (hardware security module, a secure chip device) never leave the hardware in readable form. Your code sends data to the vault, and the vault does the work.
 - **Certificates:** X.509 certificates. The vault manages their lifetime and renews them automatically from connected certificate authorities.
 
-**An everyday comparison:** a bank's room of private lock boxes. Your app, known by its managed identity, can open only its own box. Every opening is logged. If someone empties a box by mistake, the bank keeps the contents aside for weeks (soft delete). If you asked for it, the bank will not destroy anything early, even if the account owner asks (purge protection).
+**An everyday comparison:** a bank's room of private lock boxes. Your app, known by its managed identity, can open only its own box. Every opening is logged.
+
+If someone empties a box by mistake, the bank keeps the contents aside for weeks (soft delete). If you asked for it, the bank will not destroy anything early, even if the account owner asks (purge protection).
 
 The comparison is not perfect. A bank gives you what is in your box. For HSM-protected keys, Key Vault never does. Your app sends data in and gets the result back. The key never leaves.
 
@@ -933,7 +945,9 @@ Don't use it when:
 - your app would **read a secret on every request**. Key Vault throttles (limits) the number of calls to each vault. Keep secrets in memory and reload them when they rotate. Check the current service limits page for the numbers.
 - you want **one vault for everything**. Use one vault per app per environment per region. In a shared vault, every identity with access can see every other app's secrets. One throttled app also slows everyone down.
 
-**Managed HSM or Key Vault Premium?** Choose Premium unless you have a specific need for your own dedicated hardware or control of the security domain. Managed HSM has a fixed hourly price for the pool, even when you do not use it. It also adds a duty. If you lose the security domain and the required number of its keys, nobody can recover what is in the HSM.
+**Managed HSM or Key Vault Premium?** Choose Premium unless you have a specific need for your own dedicated hardware or control of the security domain. Managed HSM has a fixed hourly price for the pool, even when you do not use it.
+
+It also adds a duty. If you lose the security domain and the required number of its keys, nobody can recover what is in the HSM.
 
 ```mermaid
 flowchart TD
@@ -1125,7 +1139,11 @@ resource vault 'Microsoft.KeyVault/vaults@2026-02-01' = {
 1. **Cloud security posture management (CSPM)** answers "is everything set up safely?". It keeps checking your resources against a benchmark (a standard checklist). It gives you a **secure score**, lists recommendations (suggested fixes) and links findings to legal and industry standards.
 2. **Cloud workload protection (CWP)** answers "is something attacking us right now?". Separate plans watch servers, containers, storage, databases, APIs, Key Vault, App Service and AI services. They raise **security alerts**.
 
-**An everyday comparison:** a building. CSPM is the building inspector who walks round once a day with a checklist. The fire door on floor 3 is held open. The alarm panel on floor 5 has no battery. CWP is the guard on each floor who reacts when someone really tries a door at 03:00. You need the inspector everywhere. You hire guards for the floors that hold something valuable.
+**An everyday comparison:** a building. CSPM is the building inspector who walks round once a day with a checklist. The fire door on floor 3 is held open.
+
+The alarm panel on floor 5 has no battery. CWP is the guard on each floor who reacts when someone really tries a door at 03:00. You need the inspector everywhere.
+
+You hire guards for the floors that hold something valuable.
 
 The comparison is not perfect. This inspector writes the report but never fixes the door. This guard sounds the alarm but does not chase anyone. Policy and your teams do the fixing. Sentinel and the on-call team do the chasing.
 
@@ -1241,7 +1259,9 @@ sequenceDiagram
 
 #### Worked example: from 400 findings to the five that matter
 
-In Sanika's first week on Foundational CSPM, the dashboard shows 412 recommendations and a secure score of 41% (illustrative). Reading all of them from the top would take a month. Instead, she sorts them by how many score points each fix gives back. For each one she asks one question: "does this lead to customer data?"
+In Sanika's first week on Foundational CSPM, the dashboard shows 412 recommendations and a secure score of 41% (illustrative). Reading all of them from the top would take a month. Instead, she sorts them by how many score points each fix gives back.
+
+For each one she asks one question: "does this lead to customer data?"
 
 | Finding | Leads to customer data? | Fix | Owner |
 |---|---|---|---|
@@ -1524,7 +1544,9 @@ resource kvRbacOnly 'Microsoft.Authorization/policyDefinitions@2023-04-01' = {
 }
 ```
 
-This rule also blocks a request that leaves the property out, because a missing field does not equal `true`. This is on purpose. It forces every template to write `enableRbacAuthorization: true`, which matches the Key Vault standard above. There is also a built-in definition for the same rule. Check whether it fits before you keep a custom one.
+This rule also blocks a request that leaves the property out, because a missing field does not equal `true`. This is on purpose. It forces every template to write `enableRbacAuthorization: true`, which matches the Key Vault standard above.
+
+There is also a built-in definition for the same rule. Check whether it fits before you keep a custom one.
 
 Assignments, fix-up jobs and an exemption with the CLI:
 
@@ -1741,7 +1763,9 @@ Sanika asked the agency to delete the list, recorded the incident, and moved the
 
 #### Configure it
 
-Sensitivity labels and DLP policies are Microsoft 365 items at tenant level. They are not Azure resources, so there is no `az` command or Bicep resource for them. You manage them in the Purview portal, or as code through **Security & Compliance PowerShell**. These cmdlets (PowerShell commands) have existed for a long time. But parameter details change, so treat this as shape only and check the current cmdlet reference.
+Sensitivity labels and DLP policies are Microsoft 365 items at tenant level. They are not Azure resources, so there is no `az` command or Bicep resource for them. You manage them in the Purview portal, or as code through **Security & Compliance PowerShell**.
+
+These cmdlets (PowerShell commands) have existed for a long time. But parameter details change, so treat this as shape only and check the current cmdlet reference.
 
 ```powershell
 Connect-IPPSSession -UserPrincipalName security-admin@horizoncloud.example

@@ -97,9 +97,15 @@ It's salary morning again, in a new war room. Look at the new numbers.
 
 **The 1st, 08:58. A meeting room with glass walls in Lower Parel.**
 
-Kosh has 45 people now, and a war room (incident room) with a glass wall. On the glass is the T-account (debit and credit sketch) that Vimala drew after the load test, drawn again after the office move. It has one row on the credit side, `900001 H-FEES-INCOME`, with forty-one arrows pointing at it. Under it she wrote: *"312.5 a second. Then what?"* Nobody answered. The load test "passed".
+Kosh has 45 people now, and a war room (incident room) with a glass wall. On the glass is the T-account (debit and credit sketch) that Vimala drew after the load test, drawn again after the office move.
 
-At 08:58 twelve salary files are waiting. P-0042's is first: 180,000 riders. Then come eleven employers with 740,000 more. Mallika is on call. Ketan is there, because fraudsters test new accounts on salary day. Jaya has a new tab in `RECON_FINAL_v7_REALFINAL.xlsx` called `PAYDAY_INTRADAY`. Padma is reading Jaya's 08:30 report, with the brass *tijori* next to her keyboard.
+It has one row on the credit side, `900001 H-FEES-INCOME`, with forty-one arrows pointing at it. Under it she wrote: *"312.5 a second. Then what?"* Nobody answered. The load test "passed".
+
+At 08:58 twelve salary files are waiting. P-0042's is first: 180,000 riders. Then come eleven employers with 740,000 more.
+
+Mallika is on call. Ketan is there, because fraudsters test new accounts on salary day. Jaya has a new tab in `RECON_FINAL_v7_REALFINAL.xlsx` called `PAYDAY_INTRADAY`.
+
+Padma is reading Jaya's 08:30 report, with the brass *tijori* next to her keyboard.
 
 | Item | Value | How we got it |
 |---|---|---|
@@ -127,7 +133,9 @@ As always, the reads are not the hard part. They go to the replicas that Chapter
 
 This shows the single app and database as they stand today.
 
-The app is still one Django monolith (one single app), `kosh-api`. It now runs on 80 pods (copies of the app), each with a pool of 25 connections. That is up to 2,000 connections to a primary set to `max_connections = 2000`. PgBouncer was set up for testing last month and never switched on: "we've never come close".
+The app is still one Django monolith (one single app), `kosh-api`. It now runs on 80 pods (copies of the app), each with a pool of 25 connections. That is up to 2,000 connections to a primary set to `max_connections = 2000`.
+
+PgBouncer was set up for testing last month and never switched on: "we've never come close".
 
 ```mermaid
 flowchart LR
@@ -184,7 +192,9 @@ That review was the chance to spot the house rows. It is easy to see why nobody 
 - The general `post_journal()` treated every account the same way. In Chapter 1, that was its strength.
 - The forecast that took payouts from 140 to 1,600 a second only looked at capacity: CPU, IOPS (disk operations per second), connections. Nobody asked *which rows* every payout touches.
 
-There is a deeper point, and Vimala will say it at 10:15. Even before the fee, every payout already locked `900002 H-PAYOUT-CLEARING`. At 1,600 payouts a second, that row alone would have hit the same limit of 312.5. The fee did not create the narrow gate. It moved the queue to 900001, the hot row with the lowest number in lock order. The real mistake was older: keeping a live balance under lock for accounts whose balance controls nothing. The system allowed it.
+There is a deeper point, and Vimala will say it at 10:15. Even before the fee, every payout already locked `900002 H-PAYOUT-CLEARING`. At 1,600 payouts a second, that row alone would have hit the same limit of 312.5.
+
+The fee did not create the narrow gate. It moved the queue to 900001, the hot row with the lowest number in lock order. The real mistake was older: keeping a live balance under lock for accounts whose balance controls nothing. The system allowed it.
 
 ### Live incident timeline
 
@@ -283,7 +293,9 @@ SELECT wait_event_type, wait_event, state, count(*)
  Lock            | transactionid | active              |    22
 ```
 
-1,912 of 2,000 connections are waiting for a heavyweight lock. This is a queue for a row lock. The first one waiting for a row shows `transactionid`: it waits for the holder to finish. Everyone behind it shows `tuple`. Add 44 idle in transaction and 38 working, and the total is 1,994. The database is not busy. It is waiting.
+1,912 of 2,000 connections are waiting for a heavyweight lock. This is a queue for a row lock. The first one waiting for a row shows `transactionid`: it waits for the holder to finish.
+
+Everyone behind it shows `tuple`. Add 44 idle in transaction and 38 working, and the total is 1,994. The database is not busy. It is waiting.
 
 ### Step 3 · The blocking tree
 
@@ -308,7 +320,9 @@ SELECT h.pid, a.query_id, left(a.query, 60)
 | Other | 20 |
 | **Total** | **1,912** |
 
-There are two rows: the fees account and the biggest client's employer account. Nothing waits for `900002 H-PAYOUT-CLEARING`. Subhash is puzzled until Vimala draws the lock order: 900001 always comes before 900002. Only the holder of 900001 can reach 900002, so the queue forms at the first hot row. Chapter 1's deadlock rule turned a deadlock risk into one neat, very long queue.
+There are two rows: the fees account and the biggest client's employer account. Nothing waits for `900002 H-PAYOUT-CLEARING`. Subhash is puzzled until Vimala draws the lock order: 900001 always comes before 900002.
+
+Only the holder of 900001 can reach 900002, so the queue forms at the first hot row. Chapter 1's deadlock rule turned a deadlock risk into one neat, very long queue.
 
 ### Step 4 · Throughput through the gate
 
@@ -376,7 +390,9 @@ SELECT relid::regclass, phase, heap_blks_scanned, heap_blks_total
 --  posting | scanning heap | 1,204,118 | 15,728,640
 ```
 
-The vacuum is scanning the table and using about 4% of disk work. The lock of a plain (non-FULL) vacuum does not block row updates, and nothing in the blocking tree points to it. Mallika cancels it anyway, and the number of waiters does not change. **Ruled out.** The vacuum starts again at 11:00, because 410 million rows need it.
+The vacuum is scanning the table and using about 4% of disk work. The lock of a plain (non-FULL) vacuum does not block row updates, and nothing in the blocking tree points to it. Mallika cancels it anyway, and the number of waiters does not change.
+
+**Ruled out.** The vacuum starts again at 11:00, because 410 million rows need it.
 
 ### Red herring: "We need a bigger database"
 
@@ -397,9 +413,13 @@ A login writes a session row on the primary, so logins failed like everything el
 
 ### The root cause
 
-There were two kinds of hot rows. They got 1,600 and 650 requests a second, but each row can pass only 312.5 a second. Requests waiting for a lock kept holding their database connections. There were 2,000 connections and no pooler, so the queue used them all in 1.2 seconds. A problem on two rows became an outage for the whole company.
+There were two kinds of hot rows. They got 1,600 and 650 requests a second, but each row can pass only 312.5 a second. Requests waiting for a lock kept holding their database connections.
 
-The blocking tree shows the split: 1,288 waiters on the fees row, 604 on the employer row and 20 elsewhere, 1,912 in total. The fees row was hot because every payout locked it. Without the fee, the clearing row would have been the hot one. The employer row was hot because each salary credit was its own journal.
+There were 2,000 connections and no pooler, so the queue used them all in 1.2 seconds. A problem on two rows became an outage for the whole company.
+
+The blocking tree shows the split: 1,288 waiters on the fees row, 604 on the employer row and 20 elsewhere, 1,912 in total. The fees row was hot because every payout locked it. Without the fee, the clearing row would have been the hot one.
+
+The employer row was hot because each salary credit was its own journal.
 
 ## 5 · The two-phase fix
 
@@ -450,7 +470,9 @@ def post_journal(client_id, idem_key, req, postings):
 
 Every posting is still written, and the trigger still checks that the journal balances. What stops is the lock and update on rows whose balance decides nothing. A payout now locks only one row: the customer's.
 
-The 09:40 surprise: in transaction mode, PgBouncer lends a server connection for one transaction only. So session settings and session locks do not stay with you. Session-level advisory locks (locks your own code defines, tied to one connection) are on its "never supported" list. The statement job took `pg_advisory_lock()` on one server connection and released it on another. So the unlock returned false and the lock was never freed. Changing to `pg_advisory_xact_lock()` fixed it by lunchtime.
+The 09:40 surprise: in transaction mode, PgBouncer lends a server connection for one transaction only. So session settings and session locks do not stay with you. Session-level advisory locks (locks your own code defines, tied to one connection) are on its "never supported" list.
+
+The statement job took `pg_advisory_lock()` on one server connection and released it on another. So the unlock returned false and the lock was never freed. Changing to `pg_advisory_xact_lock()` fixed it by lunchtime.
 
 Mallika planned the salary restart:
 
@@ -470,7 +492,9 @@ The last credit arrived at 10:40.
 4. **Connections are limited.** Share them through a pool, work out its size with Little's law, and never let waiting requests keep them.
 5. **One writer owns the ledger.** Clear ownership, separate pools, and one place for the rules.
 
-**1. House accounts become append-only.** Nothing checks the balance of `H-FEES-INCOME` or `H-PAYOUT-CLEARING`, so nothing needs to lock them. Their postings are added like everyone else's. Their balance is calculated when needed, not stored and updated. [The Finance Domain track explains why two transfers at the same time cannot both pass a money check on one row](#fin-ledger/h-concurrency-why-two-400-transfers-can-t-both-pass). The lesson here is the other side of that: if there is no check, there is no need for the lock.
+**1. House accounts become append-only.** Nothing checks the balance of `H-FEES-INCOME` or `H-PAYOUT-CLEARING`, so nothing needs to lock them. Their postings are added like everyone else's.
+
+Their balance is calculated when needed, not stored and updated. [The Finance Domain track explains why two transfers at the same time cannot both pass a money check on one row](#fin-ledger/h-concurrency-why-two-400-transfers-can-t-both-pass). The lesson here is the other side of that: if there is no check, there is no need for the lock.
 
 ```sql
 CREATE TABLE house_balance_rollup (
@@ -502,7 +526,11 @@ SELECT r.balance_paise + COALESCE(SUM(CASE p.direction WHEN 'C' THEN p.amount_pa
  GROUP BY r.balance_paise;
 ```
 
-Vimala insists on one detail. `posting_id` comes from a sequence (an automatic counter). The number is given at insert time, not at commit time. So a posting with a lower id can be committed *after* one with a higher id. If the rollup jumped straight to the highest id it could see, a late lower id would be missed for ever. So the `:watermark` (the point the rollup counts up to) is the highest id that was visible 10 seconds earlier. `statement_timeout` and `idle_in_transaction_session_timeout` limit ledger transactions to a few seconds. So by then every lower id has been committed or cancelled.
+Vimala insists on one detail. `posting_id` comes from a sequence (an automatic counter). The number is given at insert time, not at commit time.
+
+So a posting with a lower id can be committed *after* one with a higher id. If the rollup jumped straight to the highest id it could see, a late lower id would be missed for ever.
+
+So the `:watermark` (the point the rollup counts up to) is the highest id that was visible 10 seconds earlier. `statement_timeout` and `idle_in_transaction_session_timeout` limit ledger transactions to a few seconds. So by then every lower id has been committed or cancelled.
 
 **2. The one house account that controls decisions is split.** Next quarter, instant payouts move to a float (money paid in advance) at a second partner bank, called `H-PARTNER-PREFUND` in the ledger. Its balance *does* control decisions: a payout cannot be sent if the float cannot cover it. So it cannot be append-only. Instead it is split:
 
@@ -546,7 +574,11 @@ func PostSalaryRun(ctx context.Context, l LedgerClient, run PayrollRun) error {
 }
 ```
 
-P-0042's 180,000 credits become 180 journals. Each takes about 45 ms (1,001 postings, 1,001 balance rows locked in id order, one WAL write). So the employer row is locked for 180 × 45 ms = **8.1 seconds** in total, instead of 180,000 separate locks. The idempotency key is made from the run details, not random. So if loading crashes, you can simply start again, and batches already committed return the saved result. Subhash underlines "deterministic" (same input, same key) twice in the Why Book. He does not yet know how important it will be in Chapter 6.
+P-0042's 180,000 credits become 180 journals. Each takes about 45 ms (1,001 postings, 1,001 balance rows locked in id order, one WAL write). So the employer row is locked for 180 × 45 ms = **8.1 seconds** in total, instead of 180,000 separate locks.
+
+The idempotency key is made from the run details, not random. So if loading crashes, you can simply start again, and batches already committed return the saved result. Subhash underlines "deterministic" (same input, same key) twice in the Why Book.
+
+He does not yet know how important it will be in Chapter 6.
 
 **4. `posting` split by month (partitioned).** It has 410 million rows today and grows by about 1 billion a year. With one partition per month:
 
@@ -706,7 +738,9 @@ The next salary day is calm. Then a new festival comes into view.
 
 **Six weeks later. A Wednesday, 17:45.**
 
-The next salary day ran with 1.3 million accounts, a 3 ms hot-row p99 and no incident. Padma sent all twelve HR heads the practice-test numbers before they asked. Mallika's wall of mystery alerts has one fewer: `pg_conn_high_warn` is gone, replaced by a real alert on how long clients wait in PgBouncer. Subhash's Why Book has 95 pages. Jaya has rebuilt the house-accounts tab of `RECON_FINAL_v7_REALFINAL.xlsx` using the rollups. She says it now balances "faster than I can drink tea".
+The next salary day ran with 1.3 million accounts, a 3 ms hot-row p99 and no incident. Padma sent all twelve HR heads the practice-test numbers before they asked. Mallika's wall of mystery alerts has one fewer: `pg_conn_high_warn` is gone, replaced by a real alert on how long clients wait in PgBouncer.
+
+Subhash's Why Book has 95 pages. Jaya has rebuilt the house-accounts tab of `RECON_FINAL_v7_REALFINAL.xlsx` using the rollups. She says it now balances "faster than I can drink tea".
 
 Kosh Together, the joint family account, has been in beta (early testing) for a month: two wallets, with one shared overdraft limit on a joint parent account. Mallika has added a nightly check of the balances.
 
@@ -792,13 +826,17 @@ This section works out the row limit, connections and allowed downtime.
 
 The same problem is told as a single fee counter at a busy station.
 
-It is the evening before Diwali at a big railway station. Every passenger, on any train, is told they need one stamp from a single "fee counter" before boarding. The clerk at that counter is fast: about 3 seconds for each stamp. But there is only one clerk, and two thousand people want a stamp every minute.
+It is the evening before Diwali at a big railway station. Every passenger, on any train, is told they need one stamp from a single "fee counter" before boarding. The clerk at that counter is fast: about 3 seconds for each stamp.
+
+But there is only one clerk, and two thousand people want a stamp every minute.
 
 - Opening more platforms does not help. Everyone still queues for the same stamp.
 - Hiring porters to bring people to the queue faster only makes it longer.
 - The crowd fills the whole station until nobody can reach the ticket windows or the exits, while the trains are half empty.
 
-The fix is to ask what the stamp is for. Nobody checks it at the gate. So stop stamping. The clerk keeps a count sheet and updates it every ten seconds from the tickets sold. For the one counter where the stamp really is checked, open sixteen windows. And for families travelling together, sell one group ticket, not a thousand single tickets.
+The fix is to ask what the stamp is for. Nobody checks it at the gate. So stop stamping.
+
+The clerk keeps a count sheet and updates it every ten seconds from the tickets sold. For the one counter where the stamp really is checked, open sixteen windows. And for families travelling together, sell one group ticket, not a thousand single tickets.
 
 Where the comparison fails: you can see a crowded station, and people complain loudly. Requests waiting for a lock are invisible. CPU is 23%, the dashboards look calm, and the first sign is that logins fail for reasons that have nothing to do with logins.
 
@@ -856,7 +894,9 @@ One row works like one counter: only one transaction at a time holds the lock. T
 - At 3.2 ms: 1 ÷ 0.0032 = **312.5 payouts a second**.
 - At 2.8 ms: 1 ÷ 0.0028 = **357 a second**, a 14% improvement.
 
-Salary morning needed 1,600 payouts a second through that row. Utilisation would fall from 1,600 ÷ 312.5 = 5.1 to 1,600 ÷ 357 = 4.5. Above 1, the queue grows for as long as demand lasts. So the faster disk only changes how quickly the pool fills: queue growth on that row drops from 1,287.5 to 1,243 a second. It would not have saved salary morning. Removing the lock (append-only) or adding rows (sub-accounts) changes the answer. A faster disk only improves it slightly.
+Salary morning needed 1,600 payouts a second through that row. Utilisation would fall from 1,600 ÷ 312.5 = 5.1 to 1,600 ÷ 357 = 4.5. Above 1, the queue grows for as long as demand lasts.
+
+So the faster disk only changes how quickly the pool fills: queue growth on that row drops from 1,287.5 to 1,243 a second. It would not have saved salary morning. Removing the lock (append-only) or adding rows (sub-accounts) changes the answer. A faster disk only improves it slightly.
 
 </details>
 
@@ -923,7 +963,9 @@ Nothing bad. 900001 is now append-only (`maintain_balance = false`). So a postin
 
 <details><summary>Answer</summary>
 
-The lock wait goes away, and so does the check. Payouts are no longer refused when the float cannot cover them. So Kosh could send money it has not paid in advance, and the partner would reject it or the float would go below zero. Append-only is only for balances that control no decision. Balances that control decisions need sub-accounts with floors.
+The lock wait goes away, and so does the check. Payouts are no longer refused when the float cannot cover them. So Kosh could send money it has not paid in advance, and the partner would reject it or the float would go below zero.
+
+Append-only is only for balances that control no decision. Balances that control decisions need sub-accounts with floors.
 
 </details>
 
@@ -939,7 +981,9 @@ Append-only. Credits to it control no decision, so there is no reason to lock an
 
 <details><summary>Answer</summary>
 
-`pg_advisory_xact_lock`, taken at the start of the job's transaction. It is freed automatically when the transaction ends. So it works when PgBouncer gives each transaction a different server connection. A session-level lock can be taken on one connection and released on another, so it is never freed. If the job needs a lock across many transactions, run it through a small session-mode pool instead.
+`pg_advisory_xact_lock`, taken at the start of the job's transaction. It is freed automatically when the transaction ends. So it works when PgBouncer gives each transaction a different server connection.
+
+A session-level lock can be taken on one connection and released on another, so it is never freed. If the job needs a lock across many transactions, run it through a small session-mode pool instead.
 
 </details>
 
@@ -947,7 +991,9 @@ Append-only. Credits to it control no decision, so there is no reason to lock an
 
 <details><summary>Answer</summary>
 
-Each sub-account passes 312.5 a second. At ρ = 0.5, each should carry at most 156.25 a second. 4,000 ÷ 156.25 = 25.6, so 26 sub-accounts. In practice, round up to 32 so the hash spreads evenly. With sixteen, each would get 4,000 ÷ 16 = 250, ρ = 0.8, which leaves little room if the spread is uneven.
+Each sub-account passes 312.5 a second. At ρ = 0.5, each should carry at most 156.25 a second. 4,000 ÷ 156.25 = 25.6, so 26 sub-accounts. In practice, round up to 32 so the hash spreads evenly.
+
+With sixteen, each would get 4,000 ÷ 16 = 250, ρ = 0.8, which leaves little room if the spread is uneven.
 
 </details>
 

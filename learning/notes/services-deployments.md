@@ -292,7 +292,9 @@ Four slot features that you must know:
 
 *(Slots need the Standard tier or higher; the number of slots depends on the tier. Check current limits.)*
 
-**On Front Door: blue-green for the whole environment.** Sometimes "blue" and "green" are complete stacks (say, two Container Apps environments, or two regions). Put both behind **Azure Front Door** as origins with **weights** (or in separate origin groups). Switch by changing the weights from 100/0 to 0/100. DNS does not change, and Front Door switches quickly.
+**On Front Door: blue-green for the whole environment.** Sometimes "blue" and "green" are complete stacks (say, two Container Apps environments, or two regions). Put both behind **Azure Front Door** as origins with **weights** (or in separate origin groups).
+
+Switch by changing the weights from 100/0 to 0/100. DNS does not change, and Front Door switches quickly.
 
 **On Container Apps:** in multiple-revision mode, deploy the new revision with 0% traffic. Test it through its **revision label URL**. Then move traffic from 0 to 100. This is blue-green with revisions.
 
@@ -308,7 +310,9 @@ Four slot features that you must know:
 
 The example has a limit. Real kitchens have separate fridges. Blue and green almost always share one database, cache and broker. So going back to the first kitchen works only if green has not changed the shared fridge.
 
-**Worked example.** Dev deploys partner portal v5 to `staging` at 14:00. He runs swap with preview (production's settings are applied, with no partners yet), tests it quickly, and finishes the swap at 14:08. At 14:31 Spice Route Kitchen reports that the photo upload button is gone. Dev swaps back. By 14:32 everyone is on v4, which was still warm in the staging slot.
+**Worked example.** Dev deploys partner portal v5 to `staging` at 14:00. He runs swap with preview (production's settings are applied, with no partners yet), tests it quickly, and finishes the swap at 14:08. At 14:31 Spice Route Kitchen reports that the photo upload button is gone.
+
+Dev swaps back. By 14:32 everyone is on v4, which was still warm in the staging slot.
 
 > **Boundary check:** blue-green is a fast **switch**, not a slow one. At the swap, 100% of users move. So a bug in a rare case is found with everyone watching. Use it together with flags when you need a small blast radius.
 
@@ -607,7 +611,9 @@ In production, the bundle connects with a managed identity (Ch 10), not with a p
 
 > **Aha!** The old trick "just roll back the code" works only if the database is **backward-compatible** (old code still works with it). Expand-and-contract is what makes every other method in this chapter truly safe.
 
-**The everyday example:** replacing a busy road bridge. You build the new bridge next to the old one, move the traffic across, wait, and only then remove the old one. The example has a limit. Cars use one bridge at a time, but your code often writes to **both** columns at once. Keeping two copies of the data the same is the hard part.
+**The everyday example:** replacing a busy road bridge. You build the new bridge next to the old one, move the traffic across, wait, and only then remove the old one. The example has a limit.
+
+Cars use one bridge at a time, but your code often writes to **both** columns at once. Keeping two copies of the data the same is the hard part.
 
 > **Boundary check:** expand-and-contract takes **several releases and weeks**, not minutes. Some changes (the type of a primary key, splitting a huge table) are projects of their own. The deeper guide is in [Expand and contract: the four phases](#db-schema-migrations/h-expand-and-contract-the-four-phases).
 
@@ -663,7 +669,9 @@ One large app and many small services are released in different ways.
 | **Rollback** | Roll back everything | Roll back one service, if its API stayed compatible |
 | **Pipelines** | One | Many; shared templates and doing things the same way become essential |
 
-The Friday incident was really a **microservices problem**. The Android app and the Ordering service were **deployed separately**. So Ordering had to keep working with an older client. In a monolith whose pages are built on the server, both would have shipped together. With separate mobile apps, **old clients live for months**. Your APIs must accept them (Ch 7 covers API versions).
+The Friday incident was really a **microservices problem**. The Android app and the Ordering service were **deployed separately**. So Ordering had to keep working with an older client.
+
+In a monolith whose pages are built on the server, both would have shipped together. With separate mobile apps, **old clients live for months**. Your APIs must accept them (Ch 7 covers API versions).
 
 > **Aha!** In a distributed system, **"what version is running?" has many answers at the same time**. Design every change so that old and new can live side by side. That is the real meaning of "independently deployable".
 

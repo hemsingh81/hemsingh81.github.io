@@ -461,7 +461,9 @@ The total is about 2.7 seconds. The model takes three quarters of it. Human appr
 
 <details><summary>Answer</summary>
 
-With no plan, the app gives up at 2.5 seconds, but the backend keeps working. Sameer sees an error, and the work is wasted. He should see the plain ticket with a `MODEL_TIMEOUT` reason code, or a "draft in progress" message. Set the backend's time limit **shorter** than the app's timeout. Always finish with a reason code. [Ch 6](#azure-production/h-retries-timeouts-and-streaming) uses the same idea of one timeout inside another.
+With no plan, the app gives up at 2.5 seconds, but the backend keeps working. Sameer sees an error, and the work is wasted. He should see the plain ticket with a `MODEL_TIMEOUT` reason code, or a "draft in progress" message.
+
+Set the backend's time limit **shorter** than the app's timeout. Always finish with a reason code. [Ch 6](#azure-production/h-retries-timeouts-and-streaming) uses the same idea of one timeout inside another.
 
 </details>
 
@@ -547,7 +549,9 @@ The percentages are illustrative. Every one of these bugs looked fine in a demo.
 
 <details><summary>Answer</summary>
 
-It breaks rule 3 (the model's own confidence is a guess), rule 12 (no action without a person's click) and probably rule 13. Work out confidence in code: quotes found, order checked, citations valid. If you want auto-send, start with one low-risk type of reply. Measure it against the answer key and against how often Sameer edits drafts (rule 14).
+It breaks rule 3 (the model's own confidence is a guess), rule 12 (no action without a person's click) and probably rule 13. Work out confidence in code: quotes found, order checked, citations valid. If you want auto-send, start with one low-risk type of reply.
+
+Measure it against the answer key and against how often Sameer edits drafts (rule 14).
 
 </details>
 

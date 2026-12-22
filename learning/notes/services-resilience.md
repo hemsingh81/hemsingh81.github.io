@@ -265,13 +265,17 @@ flowchart TB
 
 ### Idempotent consumers: the inbox
 
-The broker sometimes delivers a message again. An **idempotent consumer** saves the ID of each message it has processed in a **processed-messages (inbox) table**. It does this **in the same database transaction** as the work. If the message arrives again, the insert fails. The consumer then acknowledges (confirms) the message and does not repeat the work.
+The broker sometimes delivers a message again. An **idempotent consumer** saves the ID of each message it has processed in a **processed-messages (inbox) table**. It does this **in the same database transaction** as the work.
+
+If the message arrives again, the insert fails. The consumer then acknowledges (confirms) the message and does not repeat the work.
 
 **In plain English:** the consumer keeps a list of every message it has handled. It writes the list in the same transaction as the work. So it sees a repeat and skips it.
 
 **The everyday example:** a guest list at a wedding party. A guest comes back in from the car park. The usher sees the name is already ticked and does not give them a second table.
 
-Service Bus also has **duplicate detection**. A sender sets a `MessageId`, and the queue or topic has duplicate detection turned on. Service Bus then drops any message with a `MessageId` it saw within a **time window that you set**. The default is 10 minutes (check the current maximum). This is useful, but it does **not** replace idempotent consumers:
+Service Bus also has **duplicate detection**. A sender sets a `MessageId`, and the queue or topic has duplicate detection turned on. Service Bus then drops any message with a `MessageId` it saw within a **time window that you set**.
+
+The default is 10 minutes (check the current maximum). This is useful, but it does **not** replace idempotent consumers:
 
 - It only catches duplicates **sent** to the broker within the window. It does not catch a second delivery **after** a consumer crashes.
 - It only works if the sender sets a **meaningful** `MessageId` (not a new GUID for each send).
@@ -304,7 +308,11 @@ Retries are like medicine. The right amount helps. Too much does great harm.
 - **A small limit:** 2–4 attempts for calls a user is waiting for. Users will not wait 30 seconds anyway.
 - **A retry budget:** across a service, retries should be only a small part of the traffic (say, at most 10–20% extra). If everything is failing, retrying everything only doubles the load on a failing service.
 
-**Retry storms** happen when every layer retries. The mobile app retries 3×. APIM retries 3×. Ordering retries 3×. Payments retries 3×. One failing call becomes **3 × 3 × 3 × 3 = 81** calls to PayFlow. A good rule: **retry at one layer only**. Usually this is the layer closest to the failing service. The other layers should fail fast.
+**Retry storms** happen when every layer retries. The mobile app retries 3×. APIM retries 3×.
+
+Ordering retries 3×. Payments retries 3×. One failing call becomes **3 × 3 × 3 × 3 = 81** calls to PayFlow.
+
+A good rule: **retry at one layer only**. Usually this is the layer closest to the failing service. The other layers should fail fast.
 
 **A worked example: the retry times for one call.** The base wait is 200 ms, with exponential backoff, full jitter and two retries (random values are illustrative):
 
@@ -337,7 +345,9 @@ A call with no timeout may wait forever. There are two kinds of timeout:
 - **Attempt timeout:** how long one try may take (for example 2 s).
 - **Total timeout (deadline):** how long the whole operation may take, with retries included (for example 8 s).
 
-**Deadline propagation** (passing the time limit down): say the user's request has 8 seconds in total, and Ordering has already used 5. Ordering should tell Payments "you have 3 seconds". Payments should not start a new 8-second limit. In .NET you mostly do this with a `CancellationToken` that carries the deadline into every call. gRPC has built-in deadline headers.
+**Deadline propagation** (passing the time limit down): say the user's request has 8 seconds in total, and Ordering has already used 5. Ordering should tell Payments "you have 3 seconds". Payments should not start a new 8-second limit.
+
+In .NET you mostly do this with a `CancellationToken` that carries the deadline into every call. gRPC has built-in deadline headers.
 
 **In plain English:** decide early how long you will wait. Tell every service below you how much time is left.
 
@@ -403,7 +413,9 @@ The fuse example has one difference. A house fuse stays off until a person reset
 
 **In plain English:** give each service you depend on its own limited share of your resources. Then one bad service cannot use them all.
 
-**A worked example: choosing the size of the Promotions bulkhead.** Promotions normally answers in 100 ms. So 50 calls at once per instance can handle about 500 calls a second. When Promotions slows to 2 seconds, the same 50 slots handle only 25 a second. Call 26 is rejected at once, and checkout uses full price. Without the bulkhead, waiting calls would pile up with no limit. They would hold threads and connections that checkout needs.
+**A worked example: choosing the size of the Promotions bulkhead.** Promotions normally answers in 100 ms. So 50 calls at once per instance can handle about 500 calls a second. When Promotions slows to 2 seconds, the same 50 slots handle only 25 a second.
+
+Call 26 is rejected at once, and checkout uses full price. Without the bulkhead, waiting calls would pile up with no limit. They would hold threads and connections that checkout needs.
 
 > **Boundary check:** bulkheads and load shedding **reject** work to protect the rest. So someone gets a worse answer. Decide early which work you can drop (recommendations, labels) and which you cannot (checkout, payments).
 
@@ -545,7 +557,9 @@ await db.SaveChangesAsync();              // 1. commit to SQL
 await sender.SendMessageAsync(evt);       // 2. publish to Service Bus
 ```
 
-What if the program crashes between 1 and 2? The order exists, but nobody hears about it: no payment, no restaurant, no rider. If you swap the lines, you get the opposite bug: an event for an order that was never saved. This is the **dual-write problem**. You cannot write to two different systems as one all-or-nothing step.
+What if the program crashes between 1 and 2? The order exists, but nobody hears about it: no payment, no restaurant, no rider. If you swap the lines, you get the opposite bug: an event for an order that was never saved.
+
+This is the **dual-write problem**. You cannot write to two different systems as one all-or-nothing step.
 
 **The everyday example:** you plan to post a letter after you write in your diary. If the phone rings in between, you forget the letter. With the outbox, you write the letter on the diary page itself. A postman reads the diary every few seconds and posts anything not yet posted.
 
@@ -1049,7 +1063,9 @@ Note: the row locks only last inside a transaction. In production, put the selec
 
 > **Watch out!** Sent, but not marked. `SaveChangesAsync` may fail after a successful send. Then the next loop sends the same rows again. This is the normal at-least-once case. The same `MessageId` and the consumers' inbox handle it.
 
-**Cosmos DB version:** write the order document and an "event" document in the same logical partition, using a **transactional batch**. Then a **change feed** processor publishes new events to Service Bus (the change feed is a list of changes in the database). An Azure Function with a Cosmos DB trigger also works. Here the change feed *is* your outbox reader.
+**Cosmos DB version:** write the order document and an "event" document in the same logical partition, using a **transactional batch**. Then a **change feed** processor publishes new events to Service Bus (the change feed is a list of changes in the database).
+
+An Azure Function with a Cosmos DB trigger also works. Here the change feed *is* your outbox reader.
 
 ### Step 9: the inbox on the consumer side
 

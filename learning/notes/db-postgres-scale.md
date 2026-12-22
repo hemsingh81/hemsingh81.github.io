@@ -64,11 +64,17 @@ A campaign starts, pods multiply and the server refuses new connections.
 
 ### Month 5, Thursday 19:02: the campaign starts
 
-It is 19:01 on a Thursday in month 5. In the office kitchen, someone has leaned a laptop against the kettle so the whole floor can watch ShopScale's first national TV advert. **Rukmini Oak** is not watching the advert. She is watching the database connection graph on her second screen, because someone should. Sixty seconds until the advert starts.
+It is 19:01 on a Thursday in month 5. In the office kitchen, someone has leaned a laptop against the kettle so the whole floor can watch ShopScale's first national TV advert. **Rukmini Oak** is not watching the advert.
 
-Month 5 opens with ShopScale's first national TV campaign. Marketing has warned everyone. The platform team has prepared. The ledger API and the events ingest (receiving) service both run on Azure Kubernetes Service. Their Horizontal Pod Autoscalers have been raised so each can go from 12 pods to 60. (How the autoscaler decides is in the Kubernetes and AKS track, [Autoscaling](#k8s-autoscaling).)
+She is watching the database connection graph on her second screen, because someone should. Sixty seconds until the advert starts.
 
-The database server is the same one as in month 4: an Azure Database for PostgreSQL flexible server, PostgreSQL 18, General Purpose, 16 vCores (virtual CPUs). Its `max_connections` is **1,000** in this example (the default and the maximum depend on the server size; check the current docs for yours). Nobody changed it, because nobody thought the database would be the problem. **Kamala Sundaram** had spent month 4 making the ledger small again. The server was using only 25% CPU.
+Month 5 opens with ShopScale's first national TV campaign. Marketing has warned everyone. The platform team has prepared.
+
+The ledger API and the events ingest (receiving) service both run on Azure Kubernetes Service. Their Horizontal Pod Autoscalers have been raised so each can go from 12 pods to 60. (How the autoscaler decides is in the Kubernetes and AKS track, [Autoscaling](#k8s-autoscaling).)
+
+The database server is the same one as in month 4: an Azure Database for PostgreSQL flexible server, PostgreSQL 18, General Purpose, 16 vCores (virtual CPUs). Its `max_connections` is **1,000** in this example (the default and the maximum depend on the server size; check the current docs for yours).
+
+Nobody changed it, because nobody thought the database would be the problem. **Kamala Sundaram** had spent month 4 making the ledger small again. The server was using only 25% CPU.
 
 At 19:02 the advert is shown. Page views go up ten times in ninety seconds.
 
@@ -122,7 +128,9 @@ pie title The 1000 connection slots at 19.10
 
 ### 19:20: the query that was holding everything
 
-Of the 146 active connections, 91 are running the same statement. It is a new feature, released the week before by the risk team. It is an internal search. Fraud analysts use it to find ledger entries by details stored in the `metadata` JSONB column, such as which acquiring bank processed the payment and which risk checks it triggered.
+Of the 146 active connections, 91 are running the same statement. It is a new feature, released the week before by the risk team. It is an internal search.
+
+Fraud analysts use it to find ledger entries by details stored in the `metadata` JSONB column, such as which acquiring bank processed the payment and which risk checks it triggered.
 
 ```sql
 SELECT entry_id, merchant_id, amount, created_at
@@ -134,7 +142,9 @@ ORDER  BY created_at DESC
 LIMIT  50;
 ```
 
-During the campaign, the fraud team is watching for card-testing attacks and refreshing the search every few seconds. Each run is a **parallel sequential scan**: it reads the whole 60 GB ledger using several processes, because no index can answer `metadata->>'acquirer' = ...`. Each run takes 40 to 50 seconds and uses four processes. The developer had tested it on a test copy with 200,000 rows, where it took 30 milliseconds. Nothing in the release process compared that with production's 310 million rows.
+During the campaign, the fraud team is watching for card-testing attacks and refreshing the search every few seconds. Each run is a **parallel sequential scan**: it reads the whole 60 GB ledger using several processes, because no index can answer `metadata->>'acquirer' = ...`.
+
+Each run takes 40 to 50 seconds and uses four processes. The developer had tested it on a test copy with 200,000 rows, where it took 30 milliseconds. Nothing in the release process compared that with production's 310 million rows.
 
 ### 19:45: the events table nobody can query
 
@@ -153,7 +163,9 @@ By 20:30 Rukmini and Kamala have made it stable with three emergency steps:
 2. **Limit the pods' pools** by changing `Max Pool Size` to 15 in the ledger API's connection string and releasing it.
 3. **Turn on the built-in PgBouncer**, by changing a server parameter on flexible server, and point the events ingest service at port 6432.
 
-The next morning, **Prakash Bhandari** asks the question every CTO asks after an outage like this: "Do we need a bigger database?" Your answer in the review is no. The server had spare CPU until the flood of connections and the sequential scans started. The review finds four design gaps, and none of them is the size of the server:
+The next morning, **Prakash Bhandari** asks the question every CTO asks after an outage like this: "Do we need a bigger database?" Your answer in the review is no. The server had spare CPU until the flood of connections and the sequential scans started.
+
+The review finds four design gaps, and none of them is the size of the server:
 
 - **No pooling on the server side.** Every pod's pool connected straight to the server. So the number of server processes grew with the number of pods, not with the amount of work.
 - **No limit that linked autoscaling to the database.** The autoscaler's maximum came from marketing's traffic estimate, not from how many connections the database could serve.
@@ -197,9 +209,15 @@ This section covers pooling, index types, plan reading, partitioning and ways to
 - **CPU and competition.** Every new snapshot has to count every connection. The operating system has to schedule every process. Competition for locks and buffers grows with the number of processes trying to run at once. More active connections give more work done, up to about a small multiple of the CPU count. Then it stays flat, then it **falls**.
 - **Setting up a connection.** A new connection means creating a process, a TLS handshake and a sign-in check. With Entra authentication (see [Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings)) there is a token to check too. That is milliseconds per connection. It is fine once, but terrible thousands of times a minute when many pods restart.
 
-A pool on the client side, like Npgsql's, reuses connections **inside one process**. It cannot share connections **between** pods. Sixty pods with sixty pools means sixty separate sets of server processes. A **server-side pooler** sits between all the pods and the database. It accepts thousands of cheap client connections and shares a few dozen real server connections among them.
+A pool on the client side, like Npgsql's, reuses connections **inside one process**. It cannot share connections **between** pods. Sixty pods with sixty pools means sixty separate sets of server processes.
 
-**The everyday comparison:** a taxi stand. Without a pooler, every passenger (client connection) gets their own taxi (server process), which then waits outside their house all day in case they want to go somewhere. With a pooler, there is a stand with forty taxis. A passenger takes the next free one for one trip and gives it back when they arrive. The comparison is not perfect. A taxi is given back when the passenger gets out. A pooled connection is given back only when the *transaction* ends. So a client that opens a transaction and goes quiet keeps its taxi waiting.
+A **server-side pooler** sits between all the pods and the database. It accepts thousands of cheap client connections and shares a few dozen real server connections among them.
+
+**The everyday comparison:** a taxi stand. Without a pooler, every passenger (client connection) gets their own taxi (server process), which then waits outside their house all day in case they want to go somewhere. With a pooler, there is a stand with forty taxis.
+
+A passenger takes the next free one for one trip and gives it back when they arrive. The comparison is not perfect. A taxi is given back when the passenger gets out.
+
+A pooled connection is given back only when the *transaction* ends. So a client that opens a transaction and goes quiet keeps its taxi waiting.
 
 #### Little's law: how many server connections you actually need
 
@@ -211,13 +229,17 @@ For the ledger API at the campaign's busiest moment:
 - **W**: about 8 ms per transaction, from `BEGIN` to `COMMIT`, once the JSONB search is fixed.
 - **L** = 2,400 × 0.008 = **about 19 transactions running at any moment**.
 
-So the ledger API needs about 20 busy server connections on average. Add spare room for bursts and slow moments, and a pool of **40** is plenty. Compare that with 854 idle connections on campaign night. A well-known starting point from the PostgreSQL community wiki says the same: active connections of about **(CPU cores × 2) + effective disks**. For 16 vCores that is a few dozen. More than that means more competition, not more work done.
+So the ledger API needs about 20 busy server connections on average. Add spare room for bursts and slow moments, and a pool of **40** is plenty. Compare that with 854 idle connections on campaign night.
+
+A well-known starting point from the PostgreSQL community wiki says the same: active connections of about **(CPU cores × 2) + effective disks**. For 16 vCores that is a few dozen. More than that means more competition, not more work done.
 
 > **Aha!** The question is not "how many clients do I have?" but "how many transactions are running at the same moment?" There can be hundreds of pods. A healthy OLTP database rarely has more than a few dozen transactions at the same time. A pooler turns the first number into the second.
 
 #### Worked example: Little's law explains the 91
 
-Use the same law in reverse on campaign night. The fraud team as a whole refreshed the search about twice a second, and each run took about 45 seconds. L = 2 × 45 = **about 90 searches running**, which is almost exactly the 91 sessions Rukmini found. Nobody ran "too many" searches. Each search was just 3,000 times too slow. Little's law turned the slowness straight into connections.
+Use the same law in reverse on campaign night. The fraud team as a whole refreshed the search about twice a second, and each run took about 45 seconds. L = 2 × 45 = **about 90 searches running**, which is almost exactly the 91 sessions Rukmini found.
+
+Nobody ran "too many" searches. Each search was just 3,000 times too slow. Little's law turned the slowness straight into connections.
 
 > **Check the limits:** a pooler adds room for more clients, not more capacity. If every server connection is busy with a 45-second search, the next transaction waits, however clever the pooler is. Pooling fixes idle connections. Only faster queries fix busy ones.
 
@@ -239,9 +261,15 @@ Use the same law in reverse on campaign night. The fraud team as a whole refresh
 
 **In plain English:** PgBouncer acts like the database. Clients connect to it. It lends each one a real server connection only for as long as the chosen mode allows. Then it takes it back for someone else.
 
-**The everyday comparison:** how a restaurant gives out tables. Session mode books you a table for the whole evening, even while you step outside. Transaction mode seats you for one course, and your next course may be at another table. Statement mode seats you for one bite. The comparison is not perfect. Diners notice when they move tables. Your application will not notice until it depends on something it left at the last table.
+**The everyday comparison:** how a restaurant gives out tables. Session mode books you a table for the whole evening, even while you step outside. Transaction mode seats you for one course, and your next course may be at another table.
 
-**PgBouncer** is a small connection pooler with a single thread. It speaks the same network protocol as PostgreSQL, so clients connect to it as if it were the database. It keeps pools of real server connections, one pool for each **(database, user)** pair, and lends them out. It has three **pool modes**. They differ in *when* a server connection is given back:
+Statement mode seats you for one bite. The comparison is not perfect. Diners notice when they move tables.
+
+Your application will not notice until it depends on something it left at the last table.
+
+**PgBouncer** is a small connection pooler with a single thread. It speaks the same network protocol as PostgreSQL, so clients connect to it as if it were the database. It keeps pools of real server connections, one pool for each **(database, user)** pair, and lends them out.
+
+It has three **pool modes**. They differ in *when* a server connection is given back:
 
 | Mode | The server connection is returned when... | Do session features work? | Sharing |
 |---|---|---|---|
@@ -308,7 +336,9 @@ The 1,800 ledger and events clients cost 55 server processes. The slow search qu
 
 **In plain English:** with transaction pooling, you do not really have your own "session". Each transaction may run on a different server process. Anything you stored on the process, and not in the transaction, is left behind for someone else.
 
-**The everyday comparison:** hot-desking (no fixed desk). Each morning you get any free desk. Anything you left in the drawer yesterday is a surprise for someone else today. The comparison is not perfect. In an office you would notice that the desk is different. With a pooler the "desk" changes silently between two lines of your code.
+**The everyday comparison:** hot-desking (no fixed desk). Each morning you get any free desk. Anything you left in the drawer yesterday is a surprise for someone else today.
+
+The comparison is not perfect. In an office you would notice that the desk is different. With a pooler the "desk" changes silently between two lines of your code.
 
 Under transaction pooling, one client **session** uses many server backends. Anything that lives in a backend's session, and not inside one transaction, either leaks to the next client or disappears for this one.
 
@@ -381,7 +411,9 @@ Nobody wrote a bug in step 3. The setting was left behind in step 1, and the poo
 
 **In plain English:** sizing a pool means three separate choices: how many clients may connect, how many real connections each pool may use, and how long a client may wait for one.
 
-**The everyday comparison:** a bank branch. The doors let in up to 5,000 customers (`max_client_conn`). 40 counter staff serve current accounts (`default_pool_size`). Anyone who has waited 10 seconds is told to come back later (`query_wait_timeout`). The comparison is not perfect. Bank customers who are sent away go home. Clients with retries come straight back, so every timeout can add one more customer to the queue.
+**The everyday comparison:** a bank branch. The doors let in up to 5,000 customers (`max_client_conn`). 40 counter staff serve current accounts (`default_pool_size`). Anyone who has waited 10 seconds is told to come back later (`query_wait_timeout`).
+
+The comparison is not perfect. Bank customers who are sent away go home. Clients with retries come straight back, so every timeout can add one more customer to the queue.
 
 PgBouncer's sizing has three numbers that people mix up. On flexible server they are server parameters starting with `pgbouncer.` (the general shape only — check the current docs for the exact list and defaults):
 
@@ -477,7 +509,9 @@ flowchart LR
 
 *Skip scan turns one impossible range scan into a few possible ones. It helps only when the skipped column has few different values.*
 
-On PostgreSQL 18, `EXPLAIN ANALYZE` shows how many separate searches of the index were made (as "Index Searches"). That is how you see a skip scan happening. With 4 regions it is a big win. On `merchant_id`, with 90,000 different merchants, it would be 90,000 searches, and the planner will not choose it. So skip scan saves you creating a second index when the first column has few values. It does not replace a good column order.
+On PostgreSQL 18, `EXPLAIN ANALYZE` shows how many separate searches of the index were made (as "Index Searches"). That is how you see a skip scan happening. With 4 regions it is a big win.
+
+On `merchant_id`, with 90,000 different merchants, it would be 90,000 searches, and the planner will not choose it. So skip scan saves you creating a second index when the first column has few values. It does not replace a good column order.
 
 #### GIN: the index at the back of the book
 
@@ -519,7 +553,11 @@ WHERE metadata @> '{"acquirer": "acq-eu-2", "risk": {"flags": ["3ds_challenge"]}
 
 Or, if one field is searched much more than the others, give it its own **expression index** (below). ShopScale did both.
 
-GIN has costs. Inserting one row can add dozens of index keys, so GIN writes are expensive. To reduce that, GIN collects new entries in a **pending list** (`fastupdate`, on by default). It merges them in one go during vacuum, or when the list is bigger than `gin_pending_list_limit`. That makes inserts cheaper. But now and then an insert is slow, or a search that must read a long pending list is slow. On tables with many writes, tune the limit, or turn `fastupdate` off and accept steady, slightly slower writes.
+GIN has costs. Inserting one row can add dozens of index keys, so GIN writes are expensive. To reduce that, GIN collects new entries in a **pending list** (`fastupdate`, on by default).
+
+It merges them in one go during vacuum, or when the list is bigger than `gin_pending_list_limit`. That makes inserts cheaper. But now and then an insert is slow, or a search that must read a long pending list is slow.
+
+On tables with many writes, tune the limit, or turn `fastupdate` off and accept steady, slightly slower writes.
 
 GIN also powers **full-text search** (`tsvector @@ tsquery`). With the `pg_trgm` extension's `gin_trgm_ops`, it also does **part-of-text and similar-text search** (`LIKE '%abc%'`, `ILIKE`, similarity). The fraud team's "merchant name contains" box uses a trigram (three-letter piece) index.
 
@@ -540,7 +578,9 @@ CREATE TABLE ledger.payout_periods (
 );
 ```
 
-A unique index cannot say "no overlap". This constraint can. The database enforces it even when many writes happen at once, which checks in the application cannot promise. **SP-GiST** is a related type that splits space into parts. It suits data with natural parts that do not overlap, such as IP ranges. You will rarely meet it.
+A unique index cannot say "no overlap". This constraint can. The database enforces it even when many writes happen at once, which checks in the application cannot promise.
+
+**SP-GiST** is a related type that splits space into parts. It suits data with natural parts that do not overlap, such as IP ranges. You will rarely meet it.
 
 #### BRIN: the label on each shelf
 
@@ -568,9 +608,15 @@ The size difference is huge. On one month of `events.page_views` (about 170 mill
 - a B-tree on `viewed_at` is about 5 GB,
 - a BRIN index on the same column is much smaller than a megabyte.
 
-BRIN makes inserts almost free. But BRIN works only when the column's order **matches the order of the rows on disk**. Check `pg_stats.correlation` for the column. Close to 1 or -1 is good. Close to 0 means BRIN will scan almost everything. If updates and deletes let new rows go into old pages, this match is lost. That is one more reason to make event tables insert-only and partitioned.
+BRIN makes inserts almost free. But BRIN works only when the column's order **matches the order of the rows on disk**. Check `pg_stats.correlation` for the column.
 
-PostgreSQL 14 added `minmax_multi` operator classes, which keep several ranges per group, so some out-of-order data is fine. It also added `bloom` operator classes for equality on columns with no order. Set `autosummarize = on` so new page groups are summarised quickly. Otherwise the newest data, which dashboards query most, is the worst indexed until vacuum runs.
+Close to 1 or -1 is good. Close to 0 means BRIN will scan almost everything. If updates and deletes let new rows go into old pages, this match is lost.
+
+That is one more reason to make event tables insert-only and partitioned.
+
+PostgreSQL 14 added `minmax_multi` operator classes, which keep several ranges per group, so some out-of-order data is fine. It also added `bloom` operator classes for equality on columns with no order. Set `autosummarize = on` so new page groups are summarised quickly.
+
+Otherwise the newest data, which dashboards query most, is the worst indexed until vacuum runs.
 
 #### Partial indexes: only the rows you ask about
 
@@ -583,7 +629,9 @@ CREATE INDEX CONCURRENTLY ix_entries_awaiting_settlement
   WHERE settlement_batch_id IS NULL;
 ```
 
-The settlement job's query must include a condition that fits the index's condition (`WHERE settlement_batch_id IS NULL AND merchant_id = $1`), or the planner will not use it. Remember the lesson from [Chapter 5](#db-postgres-mvcc): a column in an index's `WHERE` clause counts as an indexed column for HOT. So changing `settlement_batch_id` is never a HOT update. That is fine here, because it changes only once per row.
+The settlement job's query must include a condition that fits the index's condition (`WHERE settlement_batch_id IS NULL AND merchant_id = $1`), or the planner will not use it. Remember the lesson from [Chapter 5](#db-postgres-mvcc): a column in an index's `WHERE` clause counts as an indexed column for HOT.
+
+So changing `settlement_batch_id` is never a HOT update. That is fine here, because it changes only once per row.
 
 #### Expression indexes: index the value you compute
 
@@ -676,7 +724,9 @@ quadrantChart
 
 **In plain English:** `EXPLAIN` shows the plan. `ANALYZE` runs it and records what really happened. `BUFFERS` counts the pages each step touched. Together they are the receipt for a query.
 
-**The everyday comparison:** a shop receipt with the store-room log attached. It shows what you bought, what it cost, and how many trips to the back each item needed. The comparison is not perfect. A receipt is exact. In a parallel plan the per-loop numbers are averages, so multiply by `loops` before you trust a total.
+**The everyday comparison:** a shop receipt with the store-room log attached. It shows what you bought, what it cost, and how many trips to the back each item needed. The comparison is not perfect.
+
+A receipt is exact. In a parallel plan the per-loop numbers are averages, so multiply by `loops` before you trust a total.
 
 [Chapter 3](#db-execution-plans) teaches execution plans on SQL Server. PostgreSQL's plans have the same ideas (operators, estimated vs actual, join types). They are text that you read **from the innermost, most indented step outwards**.
 
@@ -750,7 +800,9 @@ Planning Time: 0.390 ms
 Execution Time: 13.951 ms
 ```
 
-The result went from 7.8 million pages to about 2,000, and from 48 seconds to 14 milliseconds. The index returns rows already in `created_at DESC` order, so no sort is needed, and the `Limit` stops the scan after 50 matches. The planner chose the B-tree expression index, not the GIN index, because with the time range and the `LIMIT` it was cheaper. The GIN index is useful for the analysts' one-off searches that do not start with the acquirer.
+The result went from 7.8 million pages to about 2,000, and from 48 seconds to 14 milliseconds. The index returns rows already in `created_at DESC` order, so no sort is needed, and the `Limit` stops the scan after 50 matches.
+
+The planner chose the B-tree expression index, not the GIN index, because with the time range and the `LIMIT` it was cheaper. The GIN index is useful for the analysts' one-off searches that do not start with the acquirer.
 
 Other lines worth knowing:
 
@@ -788,7 +840,9 @@ Other lines worth knowing:
 
 **Partitioning** splits one large table into smaller real tables, called **partitions**, under one name. Queries and inserts go to the parent table. PostgreSQL sends each row to the right partition. When it can, it reads only the partitions that a query needs.
 
-**The everyday comparison:** a filing cabinet with one drawer for each month. You open only the drawers for the months you ask about. When a month is no longer needed, you take out the whole drawer. The comparison is not perfect. A person can search a cabinet by anything. PostgreSQL skips drawers only when the query uses the partition key (the column the table is split by). If you ask by merchant, it opens all thirteen.
+**The everyday comparison:** a filing cabinet with one drawer for each month. You open only the drawers for the months you ask about. When a month is no longer needed, you take out the whole drawer.
+
+The comparison is not perfect. A person can search a cabinet by anything. PostgreSQL skips drawers only when the query uses the partition key (the column the table is split by). If you ask by merchant, it opens all thirteen.
 
 PostgreSQL has three ways to partition:
 
@@ -969,7 +1023,9 @@ gantt
 
 **In plain English:** a read replica is a copy of the database that is updated all the time and answers read-only queries. So reports and dashboards no longer compete with payments.
 
-**The everyday comparison:** a newspaper printed at local printing sites. The story is written once at head office and sent to printers in other places. Readers there get the same paper without queuing at head office, a little later. The comparison is not perfect. A late edition says so on the front page. A replica that is behind gives no sign unless you ask it.
+**The everyday comparison:** a newspaper printed at local printing sites. The story is written once at head office and sent to printers in other places. Readers there get the same paper without queuing at head office, a little later.
+
+The comparison is not perfect. A late edition says so on the front page. A replica that is behind gives no sign unless you ask it.
 
 A **read replica** on flexible server is a physical copy of the primary that is updated asynchronously (a little after). It stays current by streaming the WAL. It accepts read-only queries. ShopScale moved three things to a replica, each through its own PgBouncer pool:
 
@@ -1022,7 +1078,9 @@ The fix is routing. For a few seconds after a write, that merchant's reads go to
 
 **In plain English:** an elastic cluster spreads one database over several PostgreSQL servers. A coordinator knows which server holds which rows and sends each query to the right place.
 
-**The everyday comparison:** a chain of warehouses with one central office that sends out orders. An order for one customer goes to the warehouse that holds that customer's goods. For an order of "everything in red", the office phones every warehouse and combines the answers. The comparison is not perfect. Warehouses ship on their own, but a transaction that touches two nodes (servers) needs them to agree, which costs extra round trips.
+**The everyday comparison:** a chain of warehouses with one central office that sends out orders. An order for one customer goes to the warehouse that holds that customer's goods. For an order of "everything in red", the office phones every warehouse and combines the answers.
+
+The comparison is not perfect. Warehouses ship on their own, but a transaction that touches two nodes (servers) needs them to agree, which costs extra round trips.
 
 Everything so far makes one PostgreSQL server go further. At some point it will not be enough: the write rate, the active data or the storage grows beyond the largest server size. The next step on Azure is **elastic clusters**, flexible server's managed **Citus**.
 
@@ -1057,7 +1115,9 @@ flowchart LR
 
 *Month 5's target system. The elastic cluster is drawn with a dashed line on purpose. It is an option that ShopScale keeps open, not something it has built.*
 
-For ShopScale, the candidate table is `events.page_views`. It would be distributed by `merchant_id`, so each merchant's analytics stay on one node, and still partitioned by time underneath. The ledger is a poor candidate. Its transactions change a merchant's balance and a platform account together, and transactions across nodes are slower and more complex. General advice on choosing a shard key, and the hot-shard trap (one overloaded piece; merchant **40017** alone makes 9% of page views), is in [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key). The pattern itself is in [Pattern: sharding](#dp-sharding-index-static/h-pattern-sharding).
+For ShopScale, the candidate table is `events.page_views`. It would be distributed by `merchant_id`, so each merchant's analytics stay on one node, and still partitioned by time underneath. The ledger is a poor candidate.
+
+Its transactions change a merchant's balance and a platform account together, and transactions across nodes are slower and more complex. General advice on choosing a shard key, and the hot-shard trap (one overloaded piece; merchant **40017** alone makes 9% of page views), is in [Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key). The pattern itself is in [Pattern: sharding](#dp-sharding-index-static/h-pattern-sharding).
 
 > **Watch out!** Distributing tables changes how fast your SQL can be. Queries that include the distribution column go to one node and are fast. Queries that do not go to every node. Joins between distributed tables are cheap only when the matching rows are **on the same node** (co-located), by the same distribution column. Test your top twenty queries before you commit.
 
@@ -1360,7 +1420,11 @@ $$;
 CALL events.maintain_page_view_partitions();
 ```
 
-The procedure uses a plain `DETACH`, because `DETACH ... CONCURRENTLY` cannot run inside a procedure's transaction block. For the very largest partitions, run the concurrent form from a script instead. Run the procedure every day with the `pg_cron` extension (add it to the allowed list and check the docs for which database it must run in on flexible server). Alert if next month's partition does not exist by the 20th. The `pg_partman` extension does the same job with more options, if it is on your server's list of supported extensions.
+The procedure uses a plain `DETACH`, because `DETACH ... CONCURRENTLY` cannot run inside a procedure's transaction block. For the very largest partitions, run the concurrent form from a script instead.
+
+Run the procedure every day with the `pg_cron` extension (add it to the allowed list and check the docs for which database it must run in on flexible server). Alert if next month's partition does not exist by the 20th.
+
+The `pg_partman` extension does the same job with more options, if it is on your server's list of supported extensions.
 
 ### 6. Read replica and monitoring
 
@@ -1429,7 +1493,9 @@ Full model answers with follow-ups are in [Interview bank · Tier 2](#db-intervi
 
 **Q1. Your pods autoscale and PostgreSQL starts returning "too many clients". What do you do?**
 
-Short term: limit the client pool sizes and the autoscaler's maximum, and find what is making connections slow, because slow queries make pools grow. Then put a server-side pooler in front. On flexible server that is the built-in PgBouncer on port 6432 in transaction mode. Size the server pools with Little's law (transactions per second × average transaction time, plus spare room). Then the server runs a few dozen busy connections instead of a thousand idle ones. Raising `max_connections` or making the server bigger usually makes it worse, because less work gets done when too many processes compete.
+Short term: limit the client pool sizes and the autoscaler's maximum, and find what is making connections slow, because slow queries make pools grow. Then put a server-side pooler in front. On flexible server that is the built-in PgBouncer on port 6432 in transaction mode.
+
+Size the server pools with Little's law (transactions per second × average transaction time, plus spare room). Then the server runs a few dozen busy connections instead of a thousand idle ones. Raising `max_connections` or making the server bigger usually makes it worse, because less work gets done when too many processes compete.
 
 **Q2. What breaks under PgBouncer transaction pooling?**
 
@@ -1446,7 +1512,9 @@ Fixes: `SET LOCAL` or role-level settings, transaction-level advisory locks, poo
 
 **Q3. A JSONB search does a sequential scan even though there's a GIN index on the column. Why?**
 
-Most often the query uses `->>` with `=`. That takes out text and asks a B-tree question that GIN cannot answer. GIN on JSONB answers containment (`@>`), key existence (`?`, with `jsonb_ops` only) and JSON path operators. Change it to `@>`, or add an expression B-tree on `(metadata->>'acquirer')` if that field is searched most. Then confirm with `EXPLAIN (ANALYZE, BUFFERS)`: check that "Rows Removed by Filter" and the total buffers go down.
+Most often the query uses `->>` with `=`. That takes out text and asks a B-tree question that GIN cannot answer. GIN on JSONB answers containment (`@>`), key existence (`?`, with `jsonb_ops` only) and JSON path operators.
+
+Change it to `@>`, or add an expression B-tree on `(metadata->>'acquirer')` if that field is searched most. Then confirm with `EXPLAIN (ANALYZE, BUFFERS)`: check that "Rows Removed by Filter" and the total buffers go down.
 
 **Q4. How would you handle a 2-billion-row events table that's queried by recent time and deleted after 13 months?**
 
@@ -1458,7 +1526,9 @@ Most often the query uses `->>` with `=`. That takes out text and asks a B-tree 
 
 **Q5. When would you choose BRIN over B-tree?**
 
-When the table is very large, the column follows the order rows were inserted (check that `pg_stats.correlation` is close to 1), and queries ask for ranges, such as time windows on an events table that only gets new rows. BRIN is tiny and almost free to maintain. But it is lossy (not exact), so every match is checked again, and it is useless on columns whose values are spread all over the table. For single-row lookups or random columns, use B-tree.
+When the table is very large, the column follows the order rows were inserted (check that `pg_stats.correlation` is close to 1), and queries ask for ranges, such as time windows on an events table that only gets new rows.
+
+BRIN is tiny and almost free to maintain. But it is lossy (not exact), so every match is checked again, and it is useless on columns whose values are spread all over the table. For single-row lookups or random columns, use B-tree.
 
 ## Check your understanding
 

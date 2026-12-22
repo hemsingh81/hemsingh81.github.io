@@ -221,7 +221,9 @@ Not one fix needs a smarter model. All six are about identity, network and setti
 
 <details><summary>Answer</summary>
 
-It breaks "verify explicitly", and "assume breach" too. "Inside the network" is the old idea of a castle with water around it: everyone inside is trusted. Any hijacked system or tricked agent inside the network could call the server with no identity. The logs could not say who did it. Each MCP server should check an Entra token that was issued for that server (its audience).
+It breaks "verify explicitly", and "assume breach" too. "Inside the network" is the old idea of a castle with water around it: everyone inside is trusted. Any hijacked system or tricked agent inside the network could call the server with no identity.
+
+The logs could not say who did it. Each MCP server should check an Entra token that was issued for that server (its audience).
 
 </details>
 
@@ -322,7 +324,9 @@ sequenceDiagram
 
 Notice two things.
 
-First, **the developer's token never reaches Foundry**. The gateway checks it, then replaces it with its own managed identity. The MCP authorisation rules say the same for MCP servers: check who the token is for, and never pass a caller's token on to the next service. A token made for the gateway is useless anywhere else. So if it leaks, the possible damage is very small.
+First, **the developer's token never reaches Foundry**. The gateway checks it, then replaces it with its own managed identity. The MCP authorisation rules say the same for MCP servers: check who the token is for, and never pass a caller's token on to the next service.
+
+A token made for the gateway is useless anywhere else. So if it leaks, the possible damage is very small.
 
 Second, **the gateway logs facts about the call, not prompts**. Who called, from which cost centre, which model, how many tokens, what status. Prompts contain source code and sometimes worse. They do not belong in a log that 40 people can search.
 
@@ -398,7 +402,9 @@ So SwiftLaunch's answer to question 14.5 can be honest **and** calm: one reporte
 
 ### APIM as the AI gateway
 
-Why have a gateway at all? Without one, every team connects Claude straight to Foundry and you get the trial again: 31 keys, no limits, one line on the bill. A gateway is **one front door for every model call**. At that door you apply the same five things to everyone: identity, limits, counting, routing and content checks.
+Why have a gateway at all? Without one, every team connects Claude straight to Foundry and you get the trial again: 31 keys, no limits, one line on the bill. A gateway is **one front door for every model call**.
+
+At that door you apply the same five things to everyone: identity, limits, counting, routing and content checks.
 
 **The everyday analogy:** a company mail room. Every parcel goes through one door. There it is signed for, weighed, charged to a department and checked for danger before it leaves the building. The analogy is not perfect: a mail room can open a suspicious parcel and look inside. The gateway only sees the request, and it must not log what is inside it. The Security track's [APIM as the AI gateway](#sec-owasp-llm/h-apim-as-the-ai-gateway) covers the threats to language models at this door.
 
@@ -434,9 +440,15 @@ A slower leak is different. For example, 11 times **one** engineer's day average
 
 > **Watch out!** Check your APIM tier (price level) carefully. ApexBank needed **both** internal-mode networking and `llm-token-limit` support for the Anthropic Messages API. Together they leave few choices. At the time of writing, this points to Premium v2. Check the current docs for tier features before you buy anything.
 
-**Token counts for charging teams.** The `llm-emit-token-metric` policy sends the number of prompt and completion (answer) tokens to Application Insights, with labels you choose: cost centre, model, API. Check whether it reads Anthropic Messages usage fields on your tier. If it does not, there is a backup: read the `usage` object from the response in an outbound policy, and send it with the general `emit-metric` policy, or log it to Event Hubs. Claude Code streams its answers, so test with streaming turned on. Reading usage from a stream is harder than from one JSON body.
+**Token counts for charging teams.** The `llm-emit-token-metric` policy sends the number of prompt and completion (answer) tokens to Application Insights, with labels you choose: cost centre, model, API. Check whether it reads Anthropic Messages usage fields on your tier.
 
-**Sharing load and staying up.** A backend pool (a group of servers) spreads traffic across two Foundry deployments, for example in two US regions, with priorities and a **circuit breaker**. A circuit breaker stops sending traffic to a backend that keeps failing (for example, returning 429 because it is throttled) for a rest period. If data residency matters, keep both deployments in the same data zone.
+If it does not, there is a backup: read the `usage` object from the response in an outbound policy, and send it with the general `emit-metric` policy, or log it to Event Hubs. Claude Code streams its answers, so test with streaming turned on.
+
+Reading usage from a stream is harder than from one JSON body.
+
+**Sharing load and staying up.** A backend pool (a group of servers) spreads traffic across two Foundry deployments, for example in two US regions, with priorities and a **circuit breaker**. A circuit breaker stops sending traffic to a backend that keeps failing (for example, returning 429 because it is throttled) for a rest period.
+
+If data residency matters, keep both deployments in the same data zone.
 
 **Managed identity to the backend.** APIM signs in to Foundry with its own managed identity, using the `authentication-managed-identity` policy. Local key sign-in is turned off on Foundry. There is no key to leak, and the developer's token stops at the gateway.
 
@@ -451,7 +463,9 @@ Plan for two limits:
 
 Check the current limits and category names.
 
-**Content safety.** Foundry has **no built-in content filtering for Claude**. If you need it, add Azure AI Content Safety. ApexBank needs it for its internal assistant products, less so for coding. Use either the `llm-content-safety` policy (check its Anthropic support) or a `send-request` call to Content Safety and Prompt Shields. The [Azure in production](#azure-production) page covers Content Safety itself.
+**Content safety.** Foundry has **no built-in content filtering for Claude**. If you need it, add Azure AI Content Safety. ApexBank needs it for its internal assistant products, less so for coding.
+
+Use either the `llm-content-safety` policy (check its Anthropic support) or a `send-request` call to Content Safety and Prompt Shields. The [Azure in production](#azure-production) page covers Content Safety itself.
 
 **MCP control.** APIM can also offer REST APIs as MCP servers, and control existing MCP servers. ApexBank puts its MCP servers behind the same gateway. So tool calls get the same identity checks, limits and logs as model calls.
 
@@ -529,7 +543,11 @@ flowchart TB
   lock["Lock keys<br/>allowManaged...Only and disableBypassPermissionsMode"] -.->|"lower layers can't add permission rules,<br/>hooks, MCP servers or bypass mode"| dev
 ```
 
-**Short-lived passes with `apiKeyHelper`.** Instead of a key in an environment variable, Claude Code runs a script you name and uses its output as the login. ApexBank's helper calls `az account get-access-token` for the gateway. The token lasts about an hour and works nowhere except the gateway. If the device no longer passes company rules, Conditional Access stops giving tokens and Claude Code stops working on that device. Check the current docs for how `apiKeyHelper` works with the Foundry provider settings in your version. If it does not fit your setup, there are other choices: a launcher that sets `ANTHROPIC_FOUNDRY_AUTH_TOKEN`, or the Azure default credential chain.
+**Short-lived passes with `apiKeyHelper`.** Instead of a key in an environment variable, Claude Code runs a script you name and uses its output as the login. ApexBank's helper calls `az account get-access-token` for the gateway.
+
+The token lasts about an hour and works nowhere except the gateway. If the device no longer passes company rules, Conditional Access stops giving tokens and Claude Code stops working on that device. Check the current docs for how `apiKeyHelper` works with the Foundry provider settings in your version.
+
+If it does not fit your setup, there are other choices: a launcher that sets `ANTHROPIC_FOUNDRY_AUTH_TOKEN`, or the Azure default credential chain.
 
 **The sandbox on the device.** Claude Code's sandbox puts limits on files and network around shell commands. It uses Seatbelt on macOS and bubblewrap on Linux and WSL2 (Linux inside Windows). ApexBank turns it on with `failIfUnavailable: true`, and allows network access only to the internal package stores and the gateway. Two limits shape the design:
 
@@ -585,7 +603,9 @@ Nothing the developer types can weaken the policy. That is what Shalini's questi
 
 Nothing useful happens. `allowManagedMcpServersOnly` means only servers on the managed approved list load, so the new server is ignored (check the current docs for exactly how Claude Code reports this).
 
-The right way is the paved road. They ask the platform team for the server. The team reviews its code, tool descriptions, sign-in method and data flows (the supply chain checks in Chapter 11). If it is approved, it goes behind the gateway and into `managed-mcp.json`, or into a plugin in the private store. Then everyone gets the same reviewed version.
+The right way is the paved road. They ask the platform team for the server. The team reviews its code, tool descriptions, sign-in method and data flows (the supply chain checks in Chapter 11).
+
+If it is approved, it goes behind the gateway and into `managed-mcp.json`, or into a plugin in the private store. Then everyone gets the same reviewed version.
 
 </details>
 
@@ -599,7 +619,9 @@ Code written by agents runs in two places, and each needs its own sandbox.
 
 **On a developer's machine**, Claude Code's own sandbox (above) covers every shell command.
 
-**On the server**, ApexBank runs headless agents built with the Claude Agent SDK: a nightly test writer, a bot that upgrades dependencies (libraries you use) and a data quality checker that writes small Python scripts. Claude Managed Agents is not available on Foundry, so ApexBank hosts these itself on Container Apps jobs. When one needs to **run** code it wrote, the code goes to **Azure Container Apps dynamic sessions**:
+**On the server**, ApexBank runs headless agents built with the Claude Agent SDK: a nightly test writer, a bot that upgrades dependencies (libraries you use) and a data quality checker that writes small Python scripts.
+
+Claude Managed Agents is not available on Foundry, so ApexBank hosts these itself on Container Apps jobs. When one needs to **run** code it wrote, the code goes to **Azure Container Apps dynamic sessions**:
 
 - **Groups (pools) of ready sandboxes.** A session starts in much less than a second, because the pool keeps some ready.
 - **Hyper-V isolation.** Each session is its own small virtual machine, not only a container that shares the system core.
@@ -665,7 +687,9 @@ The rule is short: **agents suggest, people approve**. ApexBank enforces it at t
 
 Changes written by agents are not a new kind of change. They are changes. What is different is the **evidence**, which the agent can put together better than most people do.
 
-Under all three gates is **separation of duties**: the identity that writes cannot be the identity that approves. In Azure DevOps, the agent's service principal (its software account) can open pull requests but is not in any approver group. The policy that lets authors approve their own changes is off. Microsoft Entra Agent ID, an identity system for AI agents, may later give each agent its own identity with a sponsor. Some features need extra licences, so check its current status before you design around it.
+Under all three gates is **separation of duties**: the identity that writes cannot be the identity that approves. In Azure DevOps, the agent's service principal (its software account) can open pull requests but is not in any approver group.
+
+The policy that lets authors approve their own changes is off. Microsoft Entra Agent ID, an identity system for AI agents, may later give each agent its own identity with a sponsor. Some features need extra licences, so check its current status before you design around it.
 
 > **Enterprise tip:** Show the auditor the gate, not the policy document. "Here is the branch policy, here is the environment approval, here is the log of who approved build 4471" closes a finding. "We have a policy that says people review AI code" opens one.
 
@@ -718,7 +742,9 @@ Generated code raises questions that the legal team will ask sooner or later. Ha
 
 ### The paved road
 
-Controls alone do not win. If the approved way takes three weeks and a ticket, people go back to personal accounts. Shadow AI (tools used without approval) returns. Madhav's answer is **platform engineering**: treat the agent platform as a product for your own company, and build a **paved road**, where the easiest way to work is also the safe way.
+Controls alone do not win. If the approved way takes three weeks and a ticket, people go back to personal accounts. Shadow AI (tools used without approval) returns.
+
+Madhav's answer is **platform engineering**: treat the agent platform as a product for your own company, and build a **paved road**, where the easiest way to work is also the safe way.
 
 **The everyday analogy:** a university lawn with a muddy diagonal path worn across it. Putting a fence on it just moves the mud. The clever grounds team paves the diagonal. The analogy is not perfect: students find the shortest walk by themselves. Developers also need to **be told** the road exists. That is what champions (keen helpers) and office hours are for.
 
@@ -1066,7 +1092,9 @@ resource gatewayCanCallFoundry 'Microsoft.Authorization/roleAssignments@2022-04-
 }
 ```
 
-The Bicep does not show two things. First, the central network (hub) owns the private DNS zones, and Azure Policy creates the records, exactly as in the [Services security chapter](#services-security). Second, test name lookup from inside the spoke (the team's network) **before** you turn off public access. If not, you find out the hard way that a zone was not linked.
+The Bicep does not show two things. First, the central network (hub) owns the private DNS zones, and Azure Policy creates the records, exactly as in the [Services security chapter](#services-security). Second, test name lookup from inside the spoke (the team's network) **before** you turn off public access.
+
+If not, you find out the hard way that a zone was not linked.
 
 ### 2. APIM policy: identity, limits, metering and no passthrough
 

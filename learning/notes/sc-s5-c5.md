@@ -90,7 +90,9 @@ Vimala fixed it:
 - The ledger was split into 64 shards.
 - Jaya's spreadsheet became `recon-svc`.
 
-Then Mallika noticed the DR (disaster recovery) screen: the backup copies were up to 3.4 seconds behind. Padma arrived with a letter from the regulator. It asked for demonstrable RPO zero (proof that no data is lost). There were also six Kosh Core partner banks and forty million debit cards. "Zero," she said. "Not 'about zero'."
+Then Mallika noticed the DR (disaster recovery) screen: the backup copies were up to 3.4 seconds behind. Padma arrived with a letter from the regulator. It asked for demonstrable RPO zero (proof that no data is lost).
+
+There were also six Kosh Core partner banks and forty million debit cards. "Zero," she said. "Not 'about zero'."
 
 Arvind told the board that the synchronous standbys gave RPO zero. Vimala's question, "zone or region?", never appeared on the board's slide.
 
@@ -210,7 +212,9 @@ postgresql:
 
 At peak, each cluster writes about 937 journals a second. Each needs about 5 KB of WAL, so that is about 4.7 MB a second. A limit of 64 MB behind therefore means about **13.6 seconds of money** that a switch-over is allowed to lose.
 
-Patroni's documents say this. In `synchronous_mode`, the tool will not promote a standby "unless it is certain that the standby contains all transactions". In asynchronous mode, the cluster "is allowed to lose some committed transactions", up to the limit `maximum_lag_on_failover`. Step 2 of runbook R-7 is the moment when a promise ("nothing is lost") turns into a number ("lose up to this much").
+Patroni's documents say this. In `synchronous_mode`, the tool will not promote a standby "unless it is certain that the standby contains all transactions". In asynchronous mode, the cluster "is allowed to lose some committed transactions", up to the limit `maximum_lag_on_failover`.
+
+Step 2 of runbook R-7 is the moment when a promise ("nothing is lost") turns into a number ("lose up to this much").
 
 ## 3 · The mistake and the war room
 
@@ -375,7 +379,9 @@ The delay seen at switch-over was at most 3.6 s × 4.7 MB/s ≈ 17 MB, well unde
 
 ### Red herring: "the card network is down"
 
-At 19:12 Ketan and half the room think the card network itself has failed, because declines jumped everywhere at once. But the network's status page is green. More important, the reason codes on the STIP messages say "issuer unavailable / timeout". So the network was working and answering *for* Kosh, because Kosh was not answering. This idea is ruled out in four minutes.
+At 19:12 Ketan and half the room think the card network itself has failed, because declines jumped everywhere at once. But the network's status page is green. More important, the reason codes on the STIP messages say "issuer unavailable / timeout".
+
+So the network was working and answering *for* Kosh, because Kosh was not answering. This idea is ruled out in four minutes.
 
 ### Red herring: "Kafka lost the events"
 
@@ -471,7 +477,9 @@ kosh-routing deny --cluster ledger-07-ci --role primary     # no traffic, ever, 
 
 It took 31 hours. On the card side, the 428,000 stand-in advices were recorded as accept-only entries. After that, 3,870 cards were below zero, ₹1.9 crore in total, and went to debt collection.
 
-Vimala pins a printout of GitHub's 2018 incident report on the wall. A 43-second network cut led to a switch across the country. Some writes were left on the old side. GitHub chose 24 hours of weaker service on purpose, to protect the data. "Seconds of lag," she says, "become a day of reconciliation. Every time."
+Vimala pins a printout of GitHub's 2018 incident report on the wall. A 43-second network cut led to a switch across the country. Some writes were left on the old side.
+
+GitHub chose 24 hours of weaker service on purpose, to protect the data. "Seconds of lag," she says, "become a day of reconciliation. Every time."
 
 ### Phase B · The permanent fix
 
@@ -486,7 +494,11 @@ The team had been building `kosh-ledger-v2` since the regulator's letter, ninete
 5. **Data stays in the right country by design**: Indian payment data stays in India.
 6. **Move with no downtime**, with a tested way to go back.
 
-**1. `kosh-ledger-v2`: a consensus-replicated ledger.** Consensus means the copies agree by voting. There are 64 shards. Each shard is a **5-replica Raft group placed 2+2+1** across Central India, South India and Jio India West. CockroachDB (a database) documents the same shape for surviving a region. A save needs 3 of the 5 copies to have it safely on disk. So at least one confirmation always comes from outside the leader's region.
+**1. `kosh-ledger-v2`: a consensus-replicated ledger.** Consensus means the copies agree by voting. There are 64 shards.
+
+Each shard is a **5-replica Raft group placed 2+2+1** across Central India, South India and Jio India West. CockroachDB (a database) documents the same shape for surviving a region. A save needs 3 of the 5 copies to have it safely on disk.
+
+So at least one confirmation always comes from outside the leader's region.
 
 - **Normal speed.** The leader is in Central India. The quorum (the needed majority) is the leader, its local follower and the nearest South India copy. The round trip (RTT) is 20 ms. Commit ≈ 20 ms + about 1 ms to write to disk (fsync) + a 2 ms wait to group requests ≈ 23 ms. With slow cases included: **p50 24 ms and p99 38 ms**.
 - **Speed when a region is down.** Lose Central India, and South India's 2 + Jio India West's 1 = 3 copies remain: still a majority. The new leader in South India must wait for Jio India West (RTT 41 ms). So the minimum is about 44 ms, and **p99 is about 61 ms**.
@@ -833,7 +845,9 @@ Lost journals = rate × delay = 15,000 × 3.2 = 48,000. Value: 48,000 × ₹6,60
 
 At 13.6 seconds of delay (the most the 64 MB limit allowed): 15,000 × 13.6 = 204,000 journals, about ₹134.7 crore at the same average.
 
-The lesson: a delay limit does not keep you safe. It is the amount of loss you have approved in advance. Kosh's delay was small that night only because WAL copying was healthy; nothing in the design promised that. With v2, a region failure loses nothing, whatever the load, because a save is confirmed only after a copy outside the region has it.
+The lesson: a delay limit does not keep you safe. It is the amount of loss you have approved in advance. Kosh's delay was small that night only because WAL copying was healthy; nothing in the design promised that.
+
+With v2, a region failure loses nothing, whatever the load, because a save is confirmed only after a copy outside the region has it.
 
 </details>
 
@@ -877,7 +891,9 @@ Card approval budget: 8 + 3 + 25 + 61 + 5 = 102 ms at p99. That is still inside 
 
 <details><summary>Answer</summary>
 
-It tells you that saves on the main database do not wait for this copy. If the main database is lost and this copy is promoted, every transaction it had not yet received is lost. The loss grows with the delay at the moment of switching. A save waits only for confirmation from `sync` or `quorum` copies.
+It tells you that saves on the main database do not wait for this copy. If the main database is lost and this copy is promoted, every transaction it had not yet received is lost.
+
+The loss grows with the delay at the moment of switching. A save waits only for confirmation from `sync` or `quorum` copies.
 
 </details>
 
@@ -885,7 +901,9 @@ It tells you that saves on the main database do not wait for this copy. If the m
 
 <details><summary>Answer</summary>
 
-`pg_rewind` makes an old main database match the new one after their histories (timelines) split. The old one ends up like a fresh copy of the new one. The old databases held the only copies of the 48,000 journals saved after the split. Rewinding them would have written over those changes, and deleted the data that Operation Three Seconds needed to record again.
+`pg_rewind` makes an old main database match the new one after their histories (timelines) split. The old one ends up like a fresh copy of the new one. The old databases held the only copies of the 48,000 journals saved after the split.
+
+Rewinding them would have written over those changes, and deleted the data that Operation Three Seconds needed to record again.
 
 </details>
 
@@ -893,7 +911,9 @@ It tells you that saves on the main database do not wait for this copy. If the m
 
 <details><summary>Answer</summary>
 
-After Central India is lost, 3 of 5 copies remain (2 South India, 1 Jio India West), just a majority. Losing one more leaves 2 of 5, which is no majority. So the shard refuses writes. It stays correct, on purpose (the CP choice). Card approvals continue through `auth-standin` and its advice log. Transfers on that shard fail until a copy is restored.
+After Central India is lost, 3 of 5 copies remain (2 South India, 1 Jio India West), just a majority. Losing one more leaves 2 of 5, which is no majority. So the shard refuses writes.
+
+It stays correct, on purpose (the CP choice). Card approvals continue through `auth-standin` and its advice log. Transfers on that shard fail until a copy is restored.
 
 </details>
 
@@ -901,7 +921,9 @@ After Central India is lost, 3 of 5 copies remain (2 South India, 1 Jio India We
 
 <details><summary>Answer</summary>
 
-They compete with live traffic for the same shard leaders and saving capacity. So live card approvals slow down or time out just as the system recovers, and the network may start its own STIP again. Replay must have a speed limit and a lower priority than live approvals. This is the trap in the stand-in replay question in the performance track.
+They compete with live traffic for the same shard leaders and saving capacity. So live card approvals slow down or time out just as the system recovers, and the network may start its own STIP again.
+
+Replay must have a speed limit and a lower priority than live approvals. This is the trap in the stand-in replay question in the performance track.
 
 </details>
 
@@ -917,7 +939,9 @@ By default, choose PostgreSQL with `ANY 2` quorum replication across regions, an
 
 <details><summary>Answer</summary>
 
-From saved copies labelled "as of", while the switch is happening. Balance reads are SHEDDABLE_PLUS: they matter to customers but decide no money. Sending them to the new leaders adds load exactly when saving capacity is lowest. Money decisions still read the true ledger. Screen reads can be a few seconds old, with the time shown.
+From saved copies labelled "as of", while the switch is happening. Balance reads are SHEDDABLE_PLUS: they matter to customers but decide no money. Sending them to the new leaders adds load exactly when saving capacity is lowest.
+
+Money decisions still read the true ledger. Screen reads can be a few seconds old, with the time shown.
 
 </details>
 
@@ -925,7 +949,9 @@ From saved copies labelled "as of", while the switch is happening. Balance reads
 
 <details><summary>Answer</summary>
 
-Little's law: number in progress (L) = arrivals per second (λ) × time each takes (W). So L = 15,000 × 0.038 = 570 journals in progress at p99 time. With groups of up to 8,000 postings per round across 64 shards, that is under 9 journals per shard on average. So group commit keeps each shard's queue short and the batching wait small.
+Little's law: number in progress (L) = arrivals per second (λ) × time each takes (W). So L = 15,000 × 0.038 = 570 journals in progress at p99 time. With groups of up to 8,000 postings per round across 64 shards, that is under 9 journals per shard on average.
+
+So group commit keeps each shard's queue short and the batching wait small.
 
 </details>
 
@@ -933,7 +959,9 @@ Little's law: number in progress (L) = arrivals per second (λ) × time each tak
 
 <details><summary>Answer</summary>
 
-Approvals: 0.61 × 702,000 = 428,220, about 428,000 advices, each recorded as accept-only. A 60-second outage at 4,500 attempts a second gives 270,000 attempts. At the same 61%, that is about 164,700 approvals to replay. A shorter outage means fewer advices, but each one still needs a replay that is safe to repeat, keyed by its authorisation ID.
+Approvals: 0.61 × 702,000 = 428,220, about 428,000 advices, each recorded as accept-only. A 60-second outage at 4,500 attempts a second gives 270,000 attempts. At the same 61%, that is about 164,700 approvals to replay.
+
+A shorter outage means fewer advices, but each one still needs a replay that is safe to repeat, keyed by its authorisation ID.
 
 </details>
 

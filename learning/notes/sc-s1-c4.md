@@ -24,9 +24,13 @@ Here's the whole chapter in brief. A **shard** is one part of a data store that 
 > [!TIP]
 > Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
-Haat now has 11.5 million users. Its first Black Friday Bazaar opens at midnight in New York. Every page shows one featured product, the Golden Runner sneaker. So every request reads the same Redis key (Redis is a very fast in-memory store). One key lives on one shard (one part of the Redis cluster). That shard runs out of CPU in 12 seconds.
+Haat now has 11.5 million users. Its first Black Friday Bazaar opens at midnight in New York. Every page shows one featured product, the Golden Runner sneaker.
 
-That alone would only make the site slow. What made it an outage was that everyone tried to help. The app, the backend-for-frontend layer (a server that serves one kind of app) and the catalog service each retried three times. They had no jitter (random wait) and no shared budget. Three layers of three tries can mean 27 calls for one user action. Shard 7 was asked for 2 million operations a second, but its limit is about 140,000. Checkout success fell to 22%, for 22 minutes.
+So every request reads the same Redis key (Redis is a very fast in-memory store). One key lives on one shard (one part of the Redis cluster). That shard runs out of CPU in 12 seconds.
+
+That alone would only make the site slow. What made it an outage was that everyone tried to help. The app, the backend-for-frontend layer (a server that serves one kind of app) and the catalog service each retried three times.
+
+They had no jitter (random wait) and no shared budget. Three layers of three tries can mean 27 calls for one user action. Shard 7 was asked for 2 million operations a second, but its limit is about 140,000. Checkout success fell to 22%, for 22 minutes.
 
 **The fix:**
 
@@ -77,7 +81,9 @@ The Diwali "Mahotsav" sale broke Haat for 14 minutes:
 
 Nobody was oversold. The fix was PgBouncer (shares database connections), single-flight rebuilds (only one request rebuilds), a Redis gate in front of 16 stock buckets, a waiting room, and four services split from the one big app (monolith).
 
-Then, on 8 March 2027, Ajay shared a panel in the team channel. One Redis shard of six was at 91% CPU, serving 151,000 operations a second. One key caused it: `prod:v5:120077`, the Golden Runner, "featured on every page". Shyam did not see the panel. He was busy announcing that Haat was going global. A Black Friday Bazaar would open at midnight in New York, with a target of 10 million users.
+Then, on 8 March 2027, Ajay shared a panel in the team channel. One Redis shard of six was at 91% CPU, serving 151,000 operations a second. One key caused it: `prod:v5:120077`, the Golden Runner, "featured on every page".
+
+Shyam did not see the panel. He was busy announcing that Haat was going global. A Black Friday Bazaar would open at midnight in New York, with a target of 10 million users.
 
 ## 1 · The scene and the scale numbers
 
@@ -85,7 +91,9 @@ It's the morning of the sale. These numbers are far bigger than in earlier chapt
 
 **Friday 26 November 2027, 10:15 IST. Haat's Bengaluru office, fourth floor.**
 
-The floor is very quiet, like a railway platform five minutes before a big train arrives. Bhavani Menon, now the SRE (site reliability) lead, has built a wall of 14 panels on the big screen. A laptop beside her shows a video call with the new on-call engineer in the US. He is making tea in New Jersey at a quarter to midnight.
+The floor is very quiet, like a railway platform five minutes before a big train arrives. Bhavani Menon, now the SRE (site reliability) lead, has built a wall of 14 panels on the big screen.
+
+A laptop beside her shows a video call with the new on-call engineer in the US. He is making tea in New Jersey at a quarter to midnight.
 
 At 10:30 IST it will be 05:00 UTC and **exactly midnight in New York**. Then the Bazaar opens:
 
@@ -629,7 +637,9 @@ The cost: 16 writes for each update. For a moment after a write, readers of diff
 
 #### 3. Sharding carts and orders by user
 
-The core database server (64 vCPU) was writing 22,000 cart changes and 6,500 orders a second. The orders table had 58 million rows and 760 GB, growing 9% a month. There was no bigger machine to buy. The team chose the **user** as the shard key (the value that decides the shard), because carts and orders are read and written per user.
+The core database server (64 vCPU) was writing 22,000 cart changes and 6,500 orders a second. The orders table had 58 million rows and 760 GB, growing 9% a month. There was no bigger machine to buy.
+
+The team chose the **user** as the shard key (the value that decides the shard), because carts and orders are read and written per user.
 
 ```sql
 -- logical shard: 1,024 slots, mapped onto 16 physical clusters (64 each)
@@ -825,7 +835,9 @@ The cost of the user key: views "per cooperative" and "per product" become read 
 
 Tailing means following every change as it happens. A devil's advocate argues the other side on purpose.
 
-**Reasoning and trade-offs:** Following raw tables makes your table design public. Every column rename breaks readers you have never met. An outbox sends **events you chose on purpose**, in the same transaction as the change. So an event exists only if the change was saved. You also choose the key, so events of one order stay in order. The cost is a table to clean up and a little extra writing.
+**Reasoning and trade-offs:** Following raw tables makes your table design public. Every column rename breaks readers you have never met. An outbox sends **events you chose on purpose**, in the same transaction as the change.
+
+So an event exists only if the change was saved. You also choose the key, so events of one order stay in order. The cost is a table to clean up and a little extra writing.
 
 **Reading raw table changes (CDC) wins** for copying data and search indexing, where the reader really wants the row. That is why `catalog.cdc` still feeds OpenSearch.
 
@@ -833,7 +845,9 @@ Tailing means following every change as it happens. A devil's advocate argues th
 
 In choreography, each service reacts to events on its own, with no manager.
 
-**Reasoning and trade-offs:** Checkout has a strict order, hard time limits and undo steps that run in reverse. With choreography, the full flow exists only across four services' subscriptions. To answer "where is order X stuck?" you must read four sets of logs. A manager (orchestrator) keeps one state per checkout, in one row, with one timer system for time limits. The cost is a central service that must almost never go down.
+**Reasoning and trade-offs:** Checkout has a strict order, hard time limits and undo steps that run in reverse. With choreography, the full flow exists only across four services' subscriptions. To answer "where is order X stuck?" you must read four sets of logs.
+
+A manager (orchestrator) keeps one state per checkout, in one row, with one timer system for time limits. The cost is a central service that must almost never go down.
 
 **Choreography wins** for side tasks where order does not matter: the email, analytics and loyalty points after `OrderPaid`.
 
@@ -1061,7 +1075,9 @@ Fewer retries also let shard 7 recover sooner. Then more first tries work, so th
 
 <details><summary>Answer</summary>
 
-Keys are split into 16,384 hash slots, using CRC16 of the key modulo 16,384 (the remainder). Each key is in exactly one slot, and each slot is served by exactly one master. Moving slots never splits a slot or a key. So 180,000 GETs a second for one key all go to one master, whose main thread handles them one by one.
+Keys are split into 16,384 hash slots, using CRC16 of the key modulo 16,384 (the remainder). Each key is in exactly one slot, and each slot is served by exactly one master. Moving slots never splits a slot or a key.
+
+So 180,000 GETs a second for one key all go to one master, whose main thread handles them one by one.
 
 </details>
 
@@ -1083,7 +1099,9 @@ Services do not retry each other, except one hedged read for safe-to-repeat call
 
 <details><summary>Answer</summary>
 
-Every service below it uses a default deadline counted from when it got the call, not the real time left. Inner services keep working on requests the client has already given up. This wastes capacity exactly when it is short. Nothing breaks in a visible way; load is just dropped less well. That is why the shared library passes the header on, and a test fails any service that drops it.
+Every service below it uses a default deadline counted from when it got the call, not the real time left. Inner services keep working on requests the client has already given up. This wastes capacity exactly when it is short.
+
+Nothing breaks in a visible way; load is just dropped less well. That is why the shared library passes the header on, and a test fails any service that drops it.
 
 </details>
 
@@ -1091,7 +1109,9 @@ Every service below it uses a default deadline counted from when it got the call
 
 <details><summary>Answer</summary>
 
-It handles the event twice: double loyalty points, two thank-you emails, a sales counter that is too high. An outbox with Kafka delivers at least once, so duplicates are normal. The fix is an inbox. Add the event ID to a processed-events table in the same transaction as the action. If the insert fails because the ID is already there, skip the event.
+It handles the event twice: double loyalty points, two thank-you emails, a sales counter that is too high. An outbox with Kafka delivers at least once, so duplicates are normal. The fix is an inbox.
+
+Add the event ID to a processed-events table in the same transaction as the action. If the insert fails because the ID is already there, skip the event.
 
 </details>
 
@@ -1099,7 +1119,9 @@ It handles the event twice: double loyalty points, two thank-you emails, a sales
 
 <details><summary>Answer</summary>
 
-The fixed file on the CDN, with an L1 cache behind it. The widget is the same for everyone and can be a few seconds old, so the CDN serves it with no cost to Haat's servers. The L1 covers the reads that still happen on the server side. Key copies are better when there are many different hot keys that must stay in Redis and cannot all go to the CDN.
+The fixed file on the CDN, with an L1 cache behind it. The widget is the same for everyone and can be a few seconds old, so the CDN serves it with no cost to Haat's servers.
+
+The L1 covers the reads that still happen on the server side. Key copies are better when there are many different hot keys that must stay in Redis and cannot all go to the CDN.
 
 </details>
 
@@ -1107,7 +1129,9 @@ The fixed file on the CDN, with an L1 cache behind it. The widget is the same fo
 
 <details><summary>Answer</summary>
 
-`user_id`. Almost every order query is for one user, so it touches one shard, and users spread evenly. `sku_id` would make the Golden Runner one hot shard, which repeats the hot-key problem in Postgres. `cooperative_id` is uneven: one cooperative has 4% of orders and the top 10 have 31%. Views per cooperative become a read model.
+`user_id`. Almost every order query is for one user, so it touches one shard, and users spread evenly. `sku_id` would make the Golden Runner one hot shard, which repeats the hot-key problem in Postgres.
+
+`cooperative_id` is uneven: one cooperative has 4% of orders and the top 10 have 31%. Views per cooperative become a read model.
 
 </details>
 
@@ -1115,7 +1139,9 @@ The fixed file on the CDN, with an L1 cache behind it. The widget is the same fo
 
 <details><summary>Answer</summary>
 
-3 × 3 × 3 × 1 = **27×**. Removing retries from the innermost layer takes four layers from 81× to 27×. Removing them everywhere except the user's app gives 3 × 1 × 1 × 1 = **3×**. The problem is that the layers multiply. So the fix is to change the design, not to use a smaller number at one layer.
+3 × 3 × 3 × 1 = **27×**. Removing retries from the innermost layer takes four layers from 81× to 27×. Removing them everywhere except the user's app gives 3 × 1 × 1 × 1 = **3×**.
+
+The problem is that the layers multiply. So the fix is to change the design, not to use a smaller number at one layer.
 
 </details>
 

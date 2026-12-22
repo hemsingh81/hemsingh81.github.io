@@ -19,7 +19,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-[Tier 1](#k8s-interview-tier1) checked that you know what a pod, a probe and a request are. [Tier 2](#k8s-interview-tier2) checked that you can set up Azure CNI, Gateway API, Workload Identity, KEDA and Flux. Tier 3 checks whether **people can trust you with a production platform on its worst day**. For example: pods die and nobody knows why, an upgrade is stuck at 2 a.m., a whole region goes down, or the CTO asks whether the company should use Kubernetes at all.
+[Tier 1](#k8s-interview-tier1) checked that you know what a pod, a probe and a request are. [Tier 2](#k8s-interview-tier2) checked that you can set up Azure CNI, Gateway API, Workload Identity, KEDA and Flux. Tier 3 checks whether **people can trust you with a production platform on its worst day**.
+
+For example: pods die and nobody knows why, an upgrade is stuck at 2 a.m., a whole region goes down, or the CTO asks whether the company should use Kubernetes at all.
 
 These 18 questions (Q39 to Q56) are for a final interview round for a principal platform engineer, a staff SRE (site reliability engineer) or a Kubernetes architect. Most are investigation or scenario questions. The interviewer wants to see you reason in three steps:
 
@@ -27,7 +29,9 @@ These 18 questions (Q39 to Q56) are for a final interview round for a principal 
 - to **evidence** (which command, which metric, which log line);
 - to **a fix that lasts** (YAML, policy and a guardrail, so it cannot happen again).
 
-Every answer uses **CloudCart**, the UK and EU online grocery marketplace from this track. It has about 40 engineers and 30 .NET and Node.js services. The `aks-cloudcart-prod-uks` cluster is in UK South, with `system`, `apps` and `batch` pools plus NAP. It uses Azure CNI Overlay with Cilium, Gateway API on app routing, KEDA on the `orders` queue and Flux. Since month 10, the loyalty squad also uses Azure Container Apps.
+Every answer uses **CloudCart**, the UK and EU online grocery marketplace from this track. It has about 40 engineers and 30 .NET and Node.js services. The `aks-cloudcart-prod-uks` cluster is in UK South, with `system`, `apps` and `batch` pools plus NAP.
+
+It uses Azure CNI Overlay with Cilium, Gateway API on app routing, KEDA on the `orders` queue and Flux. Since month 10, the loyalty squad also uses Azure Container Apps.
 
 The questions are in five parts:
 
@@ -91,11 +95,17 @@ Each question below has a **Short answer**, a **Full answer** with CloudCart dia
 - a node or network event;
 - a bad base image.
 
-Read the **last state** (exit code and reason) and the **events** before the logs. In CloudCart's month 2 case, liveness probes checked the database. A 20-second database failover failed every liveness probe. The kubelet restarted every container, and the restart waits turned a short problem into a 23-minute outage. The fix: liveness checks only the process, readiness shows the dependencies, startup probes cover slow starts, and a policy keeps it that way.
+Read the **last state** (exit code and reason) and the **events** before the logs. In CloudCart's month 2 case, liveness probes checked the database. A 20-second database failover failed every liveness probe.
+
+The kubelet restarted every container, and the restart waits turned a short problem into a 23-minute outage. The fix: liveness checks only the process, readiness shows the dependencies, startup probes cover slow starts, and a policy keeps it that way.
 
 **Full answer:**
 
-First, what `CrashLoopBackOff` really is. It is not a crash. It is the kubelet **waiting** before it restarts a container that has stopped again and again. The wait starts at about 10 seconds and doubles at each restart, up to 5 minutes. It resets after the container runs well for a while (newer releases have been changing these defaults; check the current docs for your version). So a pod in `CrashLoopBackOff` is mostly a pod that is *not running*, on purpose.
+First, what `CrashLoopBackOff` really is. It is not a crash. It is the kubelet **waiting** before it restarts a container that has stopped again and again.
+
+The wait starts at about 10 seconds and doubles at each restart, up to 5 minutes. It resets after the container runs well for a while (newer releases have been changing these defaults; check the current docs for your version).
+
+So a pod in `CrashLoopBackOff` is mostly a pod that is *not running*, on purpose.
 
 ```mermaid
 stateDiagram-v2
@@ -195,11 +205,17 @@ Also add a guardrail. A policy rule in the GitOps pipeline fails a pull request 
 
 **Interviewer follow-up:** *Should liveness probes exist at all?*
 
-**Answer:** Only when a restart really fixes a certain failure, such as a deadlock or a stuck event loop, and the probe can find it cheaply. Many services are better without one. If the process crashes, the container exits and restarts anyway. A bad liveness probe is worse than none, because it turns short dependency problems into restarts. My default for CloudCart's .NET services is a liveness probe on a very simple endpoint inside the process, with a generous threshold, plus a startup probe so slow starts do not fail it.
+**Answer:** Only when a restart really fixes a certain failure, such as a deadlock or a stuck event loop, and the probe can find it cheaply. Many services are better without one. If the process crashes, the container exits and restarts anyway.
+
+A bad liveness probe is worse than none, because it turns short dependency problems into restarts. My default for CloudCart's .NET services is a liveness probe on a very simple endpoint inside the process, with a generous threshold, plus a startup probe so slow starts do not fail it.
 
 **Interviewer follow-up:** *Only one pod of `checkout-api` is crash-looping, with exit 1 and no useful log. What next?*
 
-**Answer:** Compare it with a healthy copy: same image digest, same node pool, same config? Run `kubectl get pod -o yaml` for both and compare. If the problem is one node (a bad mount or DNS), cordon the node and let the pod move. If the app exits before it logs, run the image with the same settings in a temporary debug container. Or use `kubectl debug --copy-to` to replace the start command, so the container stays alive and you can inspect config files and env vars. A silent exit 1 is usually configuration: a missing env var or a Key Vault mount that did not sync.
+**Answer:** Compare it with a healthy copy: same image digest, same node pool, same config? Run `kubectl get pod -o yaml` for both and compare. If the problem is one node (a bad mount or DNS), cordon the node and let the pod move.
+
+If the app exits before it logs, run the image with the same settings in a temporary debug container. Or use `kubectl debug --copy-to` to replace the start command, so the container stays alive and you can inspect config files and env vars.
+
+A silent exit 1 is usually configuration: a missing env var or a Key Vault mount that did not sync.
 
 ---
 
@@ -207,7 +223,9 @@ Also add a guardrail. A policy rule in the GitOps pipeline fails a pull request 
 
 > **The idea:** A graph shows samples, but the kernel watches all the time. A short memory jump can happen between two samples.
 
-**Short answer:** `OOMKilled` means the **kernel** killed the container because its cgroup reached `memory.max` (the limit). Dashboards that measure once a minute miss a spike that lasts a few seconds. They also often show a different number (working set) from the one the kernel enforces. At midnight, `basket-api` loads the next day's promotion rules into a memory cache with no size limit. Since the loyalty campaign started, the cache grew from 40,000 to 310,000 rules. During the reload, the old and new caches exist together for a short time, so memory jumps past the 512 MiB limit for a few seconds.
+**Short answer:** `OOMKilled` means the **kernel** killed the container because its cgroup reached `memory.max` (the limit). Dashboards that measure once a minute miss a spike that lasts a few seconds. They also often show a different number (working set) from the one the kernel enforces.
+
+At midnight, `basket-api` loads the next day's promotion rules into a memory cache with no size limit. Since the loyalty campaign started, the cache grew from 40,000 to 310,000 rules. During the reload, the old and new caches exist together for a short time, so memory jumps past the 512 MiB limit for a few seconds.
 
 The fix:
 
@@ -218,7 +236,9 @@ The fix:
 
 **Full answer:**
 
-Bhaskar Joglekar did nothing wrong. His service used the defaults that the template gave every container in month 2: a 128 MiB request and a 512 MiB limit, whatever the service did. `basket-api` used about 420 MiB on a normal day, and nothing alerted on it. The defaults allowed it. (The full story is in [Chapter 3](#k8s-pod-lifecycle).)
+Bhaskar Joglekar did nothing wrong. His service used the defaults that the template gave every container in month 2: a 128 MiB request and a 512 MiB limit, whatever the service did. `basket-api` used about 420 MiB on a normal day, and nothing alerted on it.
+
+The defaults allowed it. (The full story is in [Chapter 3](#k8s-pod-lifecycle).)
 
 What really happens when a container is `OOMKilled`:
 
@@ -254,7 +274,11 @@ Why the dashboard was wrong:
 - **Which number.** The kernel enforces total cgroup memory, including some page cache (file data held in memory). Dashboards usually show `container_memory_working_set_bytes`, which leaves out inactive file cache. RSS alone is even lower. Use working set as your main signal, but know that it is not the exact number the kernel compares with `memory.max`.
 - **Averages.** An average over three replicas hides the one that died.
 
-Why .NET did not save it: the .NET runtime knows it is in a container. By default it sets the hard limit of the GC heap (managed memory) to a percentage of the container's memory limit (75 per cent, unless you set `GCHeapHardLimit` or `GCHeapHardLimitPercent`). That limit covers only the managed heap. With a 512 MiB container limit, 75 per cent left too little room for native memory, thread stacks and the runtime itself. A reload that doubled the cache for a moment did not fit in either part. A heap limit makes the GC clean up earlier. It cannot make a cache with no limit fit.
+Why .NET did not save it: the .NET runtime knows it is in a container. By default it sets the hard limit of the GC heap (managed memory) to a percentage of the container's memory limit (75 per cent, unless you set `GCHeapHardLimit` or `GCHeapHardLimitPercent`).
+
+That limit covers only the managed heap. With a 512 MiB container limit, 75 per cent left too little room for native memory, thread stacks and the runtime itself. A reload that doubled the cache for a moment did not fit in either part.
+
+A heap limit makes the GC clean up earlier. It cannot make a cache with no limit fit.
 
 The evidence:
 
@@ -288,7 +312,9 @@ env:
     value: "0x46"                            # hex: 70 per cent of the container limit
 ```
 
-Then the design fix. The promotions cache got a size limit and a rule for removing old entries. The reload now builds the new cache step by step and swaps it in, instead of holding two full copies at once. Bhaskar also added a metric for the number of cache entries. So growth like the loyalty campaign's is visible weeks before it hurts.
+Then the design fix. The promotions cache got a size limit and a rule for removing old entries. The reload now builds the new cache step by step and swaps it in, instead of holding two full copies at once.
+
+Bhaskar also added a metric for the number of cache entries. So growth like the loyalty campaign's is visible weeks before it hurts.
 
 And the detection fix. Add an alert on **OOM kill events** (from Container insights' `KubeEvents` or the kubelet's restart reasons). Add an alert on **working set above 85 per cent of the limit for 2 minutes**. Do not alert on average memory.
 
@@ -316,11 +342,15 @@ flowchart LR
 
 **Interviewer follow-up:** *A Node.js service is OOMKilled but its heap is only 200 MiB in heap snapshots. Where's the rest?*
 
-**Answer:** Outside the V8 heap (V8 is Node's JavaScript engine). Buffers and native memory (image processing, compression, TLS), the code area, thread stacks and memory from native add-ons all count against the cgroup but not against the heap. Also, Node's default old-space size may not match the container limit. So set `--max-old-space-size` to about 70 to 75 per cent of the limit, to leave room for everything else. Then measure RSS and working set, not only the heap.
+**Answer:** Outside the V8 heap (V8 is Node's JavaScript engine). Buffers and native memory (image processing, compression, TLS), the code area, thread stacks and memory from native add-ons all count against the cgroup but not against the heap.
+
+Also, Node's default old-space size may not match the container limit. So set `--max-old-space-size` to about 70 to 75 per cent of the limit, to leave room for everything else. Then measure RSS and working set, not only the heap.
 
 **Interviewer follow-up:** *Why not use VPA in auto mode and let it fix sizing?*
 
-**Answer:** VPA's recommendations are a good input, and I run it in recommendation mode for every service. Auto mode changes requests by recreating pods (or by resizing in place where supported). This can conflict with HPA on the same metric and causes changes during busy times. At CloudCart, VPA recommends, a weekly review applies changes through Git, and HPA or KEDA owns the number of replicas.
+**Answer:** VPA's recommendations are a good input, and I run it in recommendation mode for every service. Auto mode changes requests by recreating pods (or by resizing in place where supported). This can conflict with HPA on the same metric and causes changes during busy times.
+
+At CloudCart, VPA recommends, a weekly review applies changes through Git, and HPA or KEDA owns the number of replicas.
 
 ---
 
@@ -328,7 +358,9 @@ flowchart LR
 
 > **The idea:** The control plane judges a node by its reports. Silence can mean a sick agent, a full resource or a broken network path.
 
-**Short answer:** `NotReady` means the control plane no longer hears from the **kubelet** (or the kubelet says it is not healthy). After a short grace period, the node controller taints the node. After the pods' waiting period (toleration, 300 seconds by default), their pods are evicted and placed elsewhere. StatefulSet pods are different: they wait until the node is confirmed gone. Common causes:
+**Short answer:** `NotReady` means the control plane no longer hears from the **kubelet** (or the kubelet says it is not healthy). After a short grace period, the node controller taints the node. After the pods' waiting period (toleration, 300 seconds by default), their pods are evicted and placed elsewhere.
+
+StatefulSet pods are different: they wait until the node is confirmed gone. Common causes:
 
 - the kubelet or containerd has too little memory or CPU;
 - disk or process ID shortage;
@@ -406,7 +438,9 @@ Here is what CloudCart's node told Indira Bhagat, the on-call SRE:
 | Kernel log | "Out of memory: Killed process ... containerd" | Node-level OOM killed containerd |
 | Pods on node | 31, of which 4 were `BestEffort` from a debug Deployment | Nothing limited their memory |
 
-The root cause: to reproduce a flash sale bug, a developer had deployed a load generator tool into the `catalog` namespace, with no requests or limits. The namespace had no LimitRange (a gap from before the namespace template). During the sale, the tool and the real traffic together pushed node memory past what kubelet eviction could free in time. The kernel's node-level OOM killer then picked processes by their OOM score, and containerd lost.
+The root cause: to reproduce a flash sale bug, a developer had deployed a load generator tool into the `catalog` namespace, with no requests or limits. The namespace had no LimitRange (a gap from before the namespace template).
+
+During the sale, the tool and the real traffic together pushed node memory past what kubelet eviction could free in time. The kernel's node-level OOM killer then picked processes by their OOM score, and containerd lost.
 
 ```mermaid
 flowchart TB
@@ -438,7 +472,11 @@ Fixes, in order:
 
 **Interviewer follow-up:** *All 40 nodes in the `apps` pool go NotReady at once. What changes in your thinking?*
 
-**Answer:** It is almost certainly not 40 separate node failures. It is something shared: a network change (NSG, UDR, firewall policy, private DNS for a private cluster's API address), an expired credential, a bad node image rollout, or an Azure platform event. I would check the activity log for recent network changes, test the path from one node to the API server, check Azure Service Health for the region, and see whether system pool nodes are affected too. I would not reimage anything until I knew. Reimaging 40 nodes into the same broken network fixes nothing.
+**Answer:** It is almost certainly not 40 separate node failures. It is something shared: a network change (NSG, UDR, firewall policy, private DNS for a private cluster's API address), an expired credential, a bad node image rollout, or an Azure platform event.
+
+I would check the activity log for recent network changes, test the path from one node to the API server, check Azure Service Health for the region, and see whether system pool nodes are affected too.
+
+I would not reimage anything until I knew. Reimaging 40 nodes into the same broken network fixes nothing.
 
 **Interviewer follow-up:** *How would you stop a single bad pod from taking a node down again?*
 
@@ -459,7 +497,9 @@ For code you really cannot trust or predict, use a separate node pool, or a sand
 
 > **The idea:** Delay before a connection begins points to finding the address. Look at how the pod turns the name into an address.
 
-**Short answer:** Time spent before the connection starts is **DNS** (name lookup). In Kubernetes, each pod's `/etc/resolv.conf` has `ndots:5` by default. So a name with fewer than five dots is first tried with every **search domain**. `api.partner.example.com` becomes up to five lookups, each for both A and AAAA records, and most of them are sure to fail. Add a busy CoreDNS, queries passed on to Azure DNS, and sometimes a lost UDP packet because of a conntrack race (the resolver then waits 5 seconds), and p99 becomes very high.
+**Short answer:** Time spent before the connection starts is **DNS** (name lookup). In Kubernetes, each pod's `/etc/resolv.conf` has `ndots:5` by default. So a name with fewer than five dots is first tried with every **search domain**.
+
+`api.partner.example.com` becomes up to five lookups, each for both A and AAAA records, and most of them are sure to fail. Add a busy CoreDNS, queries passed on to Azure DNS, and sometimes a lost UDP packet because of a conntrack race (the resolver then waits 5 seconds), and p99 becomes very high.
 
 The fix:
 
@@ -556,7 +596,11 @@ spec:
 
 **Interviewer follow-up:** *Private endpoint names for Cosmos DB resolve to public IPs from some pods. Same problem?*
 
-**Answer:** A different problem in the same layer. This is the private DNS zone chain. The pod resolves through CoreDNS to Azure DNS at `168.63.129.16`. Azure DNS returns the private IP only if the `privatelink` zone is linked to the VNet of the node (or a custom DNS server forwards correctly). Check the zone's VNet links and any custom DNS in the VNet settings. The full explanation is in [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16).
+**Answer:** A different problem in the same layer. This is the private DNS zone chain. The pod resolves through CoreDNS to Azure DNS at `168.63.129.16`.
+
+Azure DNS returns the private IP only if the `privatelink` zone is linked to the VNet of the node (or a custom DNS server forwards correctly). Check the zone's VNet links and any custom DNS in the VNet settings.
+
+The full explanation is in [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16).
 
 **Interviewer follow-up:** *How do you prove the fix worked?*
 
@@ -575,7 +619,11 @@ spec:
 - the kubelet sends the container SIGTERM (the stop signal);
 - the endpoint controllers remove the pod from the EndpointSlice. Then kube-proxy (or Cilium's eBPF tables) on every node, and the ingress controller, have to see this change and apply it.
 
-The first takes milliseconds. The second takes from about a second to many seconds when busy. In this gap, the app has already stopped listening or closed its kept-open (keep-alive) connections, but the ingress still sends it requests. The Linux kernel answers a new connection on a closed port with RST (reset). A request on a connection that the app just closed also gets a reset. So the ingress returns 502. The spike lasts as long as the rollout (about 30 seconds) because every old pod adds its own errors.
+The first takes milliseconds. The second takes from about a second to many seconds when busy. In this gap, the app has already stopped listening or closed its kept-open (keep-alive) connections, but the ingress still sends it requests.
+
+The Linux kernel answers a new connection on a closed port with RST (reset). A request on a connection that the app just closed also gets a reset. So the ingress returns 502.
+
+The spike lasts as long as the rollout (about 30 seconds) because every old pod adds its own errors.
 
 The fix:
 
@@ -620,11 +668,19 @@ sequenceDiagram
 - **New connections to a closed port.** Once Kestrel (the .NET web server) or Node's `server.close()` stops listening, nothing is listening on port 8080. A new connection request (SYN) to that port gets a **TCP RST**. NGINX logs `connect() failed (111: Connection refused) while connecting to upstream` and returns 502.
 - **Requests on a kept-open connection that the app just closed.** NGINX keeps idle connections to the app open, to reuse them. When the app shuts down, it closes them (FIN). NGINX may pick one and write a request just before it processes the FIN. Then the app's kernel answers with RST. NGINX logs `upstream prematurely closed connection` or `recv() failed (104: Connection reset by peer)`, and returns 502. The same problem also happens **without** a deployment when the app's idle keep-alive timeout is *shorter* than the proxy's. That is why some teams see a few 502s all day.
 
-**Step 3: the kube-proxy layer.** For traffic through a ClusterIP Service, kube-proxy changes the Service IP to a pod IP with DNAT (address rewriting) rules. Until kube-proxy on *the caller's node* has updated its rules, new connections can still go to the stopping pod. Existing connections stay fixed to the old pod IP by **conntrack** (connection table) entries, whatever the rules say. Cilium's eBPF dataplane does the same job with tables instead of iptables chains. It is faster, but still not instant. NGINX Ingress usually skips the ClusterIP and sends directly to pod IPs from the EndpointSlices. So for ingress traffic, the race is with NGINX's own endpoint update, not with kube-proxy. In both cases: **removal takes time to reach everyone, and SIGTERM is immediate**.
+**Step 3: the kube-proxy layer.** For traffic through a ClusterIP Service, kube-proxy changes the Service IP to a pod IP with DNAT (address rewriting) rules. Until kube-proxy on *the caller's node* has updated its rules, new connections can still go to the stopping pod.
+
+Existing connections stay fixed to the old pod IP by **conntrack** (connection table) entries, whatever the rules say. Cilium's eBPF dataplane does the same job with tables instead of iptables chains. It is faster, but still not instant.
+
+NGINX Ingress usually skips the ClusterIP and sends directly to pod IPs from the EndpointSlices. So for ingress traffic, the race is with NGINX's own endpoint update, not with kube-proxy. In both cases: **removal takes time to reach everyone, and SIGTERM is immediate**.
 
 **Step 4: why readiness does not help.** A failing readiness probe *would* remove the pod, but the pod is already being removed. The problem is how *fast* removal happens compared with SIGTERM. Even if you made the readiness endpoint return 503 on SIGTERM, noticing it would take `periodSeconds × failureThreshold`, and the app would already be gone.
 
-**Step 5: why 30 seconds, every time.** With 12 replicas, `maxSurge: 25%` and `maxUnavailable: 25%`, the rollout replaces pods in groups of three over about 30 seconds. Each stopping pod causes a burst of 502s. The burst lasts as long as the gap before everyone knows, about one to a few seconds, and longer when the API server is busy with the rollout. The bursts overlap and look like one 30-second spike on a chart with 10-second detail. It happens "every single time" because it is not random: the race exists at every pod stop.
+**Step 5: why 30 seconds, every time.** With 12 replicas, `maxSurge: 25%` and `maxUnavailable: 25%`, the rollout replaces pods in groups of three over about 30 seconds. Each stopping pod causes a burst of 502s.
+
+The burst lasts as long as the gap before everyone knows, about one to a few seconds, and longer when the API server is busy with the rollout. The bursts overlap and look like one 30-second spike on a chart with 10-second detail.
+
+It happens "every single time" because it is not random: the race exists at every pod stop.
 
 > **Interview tip:** the status code is evidence. NGINX and Application Gateway return **502** when the app refuses or resets a connection. Envoy (Istio, the app routing Gateway API and AGC's traffic layer) usually returns **503** with response flags such as `UC` (connection to the app ended) or `UF` (connection to the app failed). If the candidate's story does not match the status code, ask which proxy they have.
 
@@ -736,7 +792,9 @@ builder.WebHost.ConfigureKestrel(k =>
 });
 ```
 
-For Node.js, you must handle the signal. A Node process with no SIGTERM handler exits at once on SIGTERM. If it runs behind a shell script as PID 1 (the first process), it may never get the signal, and is killed with SIGKILL when the grace period ends. Run `node` directly as the start command (exec form). On SIGTERM, call `server.close()` and wait for current requests. Set `server.keepAliveTimeout` higher than the proxy's idle timeout.
+For Node.js, you must handle the signal. A Node process with no SIGTERM handler exits at once on SIGTERM. If it runs behind a shell script as PID 1 (the first process), it may never get the signal, and is killed with SIGKILL when the grace period ends.
+
+Run `node` directly as the start command (exec form). On SIGTERM, call `server.close()` and wait for current requests. Set `server.keepAliveTimeout` higher than the proxy's idle timeout.
 
 And the ingress side. For the old NGINX Ingress controller that CloudCart ran then (now replaced, see Q47), the proxy's idle timeout must be **shorter** than the app's:
 
@@ -753,7 +811,9 @@ data:
   proxy-next-upstream-tries: "2"
 ```
 
-CloudCart now runs Gateway API on Istio, and the same rule applies. Envoy's idle timeout to the app must be shorter than the app's keep-alive timeout. Set retries on connection failure for routes that are safe to repeat. Whether you set retries on the `HTTPRoute` itself or in an implementation policy depends on your Gateway API version and implementation; check the current docs.
+CloudCart now runs Gateway API on Istio, and the same rule applies. Envoy's idle timeout to the app must be shorter than the app's keep-alive timeout. Set retries on connection failure for routes that are safe to repeat.
+
+Whether you set retries on the `HTTPRoute` itself or in an implementation policy depends on your Gateway API version and implementation; check the current docs.
 
 **What great candidates add:**
 - They say clearly that **readiness controls joining, not leaving**, and that this race exists in every Kubernetes cluster. It is not an AKS bug.
@@ -770,11 +830,17 @@ CloudCart now runs Gateway API on Istio, and the same rule applies. Envoy's idle
 
 **Interviewer follow-up:** *Doesn't Kubernetes now handle this with the EndpointSlice `terminating` and `serving` conditions?*
 
-**Answer:** These conditions help proxies choose better. A stopping pod is marked `ready: false`, `terminating: true`, and `serving` shows whether it would still pass readiness. Some proxies use this to keep sending traffic to stopping-but-serving pods when there are no others, which helps when you have only one replica. But the conditions travel the same path with the same delay. So the race between SIGTERM and the routers finding out remains. The app must still keep serving during that time.
+**Answer:** These conditions help proxies choose better. A stopping pod is marked `ready: false`, `terminating: true`, and `serving` shows whether it would still pass readiness. Some proxies use this to keep sending traffic to stopping-but-serving pods when there are no others, which helps when you have only one replica.
+
+But the conditions travel the same path with the same delay. So the race between SIGTERM and the routers finding out remains. The app must still keep serving during that time.
 
 **Interviewer follow-up:** *The same 502s appear when a node is drained during an AKS upgrade. Same fix?*
 
-**Answer:** Yes. An eviction during a drain is just a pod deletion with a PDB check first. preStop and the grace period work the same way. Upgrades need two extra things. The PDB must allow progress (Q45). And if the **ingress controller's own pods** are on the drained node, they need the same treatment. Also the Azure Load Balancer health probe must mark them down before they exit. So ingress or gateway pods get their own preStop delay, longer than the load balancer's probe interval times its unhealthy threshold.
+**Answer:** Yes. An eviction during a drain is just a pod deletion with a PDB check first. preStop and the grace period work the same way. Upgrades need two extra things.
+
+The PDB must allow progress (Q45). And if the **ingress controller's own pods** are on the drained node, they need the same treatment. Also the Azure Load Balancer health probe must mark them down before they exit.
+
+So ingress or gateway pods get their own preStop delay, longer than the load balancer's probe interval times its unhealthy threshold.
 
 **Interviewer follow-up:** *How do you stop the next team from shipping without the fix?*
 
@@ -800,11 +866,15 @@ Then the dashboard alert on 5xx during deploys catches a step backwards, instead
 2. Upgrade non-production clusters and soak (wait and watch).
 3. Then in production, the **control plane first**, then **node pools one at a time**.
 
-Set the **max surge**, a **drain timeout** and a **soak time** between nodes on purpose. Make sure PDBs allow progress, apps stop cleanly (Q43), and the maintenance window is outside busy shopping hours. Keep Kubernetes version upgrades apart from **node image** upgrades. Automate both with channels or Fleet Manager update runs. Keep stop rules and a way back (a new node pool on the old version, or a blue-green cluster for risky jumps).
+Set the **max surge**, a **drain timeout** and a **soak time** between nodes on purpose. Make sure PDBs allow progress, apps stop cleanly (Q43), and the maintenance window is outside busy shopping hours. Keep Kubernetes version upgrades apart from **node image** upgrades.
+
+Automate both with channels or Fleet Manager update runs. Keep stop rules and a way back (a new node pool on the old version, or a blue-green cluster for risky jumps).
 
 **Full answer:**
 
-AKS supports 1.35 to 1.37 right now (1.34 on LTS only), and the portal and CLI choose N-1 by default. CloudCart moved to 1.37 in month 11. The next one is 1.38, expected on AKS in February 2027. AKS does not let you skip minor versions on a supported cluster. So if you fall behind, one upgrade becomes several, with a deadline pushing you.
+AKS supports 1.35 to 1.37 right now (1.34 on LTS only), and the portal and CLI choose N-1 by default. CloudCart moved to 1.37 in month 11. The next one is 1.38, expected on AKS in February 2027.
+
+AKS does not let you skip minor versions on a supported cluster. So if you fall behind, one upgrade becomes several, with a deadline pushing you.
 
 The order of steps:
 
@@ -886,11 +956,15 @@ These things decide whether "customers notice nothing":
 
 **Interviewer follow-up:** *How do you roll back a minor-version upgrade?*
 
-**Answer:** You cannot downgrade the control plane in place. So plan the way back before you start. For node pools, create a new pool on the old version (if the version gap rules still allow it) and move workloads with taints. For the whole cluster, the real way back is a blue-green cluster (Q46). So risky jumps go blue-green, and normal ones go in place with a long test in staging.
+**Answer:** You cannot downgrade the control plane in place. So plan the way back before you start. For node pools, create a new pool on the old version (if the version gap rules still allow it) and move workloads with taints.
+
+For the whole cluster, the real way back is a blue-green cluster (Q46). So risky jumps go blue-green, and normal ones go in place with a long test in staging.
 
 **Interviewer follow-up:** *Why not just turn on the `stable` auto-upgrade channel and forget about it?*
 
-**Answer:** Auto-upgrade channels are good for patch versions and node images. For minor versions, I want to control the staging soak, the deprecated API check and the change window, and I want dev and staging to go first. Fleet Manager update runs (Q49) give me that order across clusters automatically. That is a better way of "not forgetting".
+**Answer:** Auto-upgrade channels are good for patch versions and node images. For minor versions, I want to control the staging soak, the deprecated API check and the change window, and I want dev and staging to go first.
+
+Fleet Manager update runs (Q49) give me that order across clusters automatically. That is a better way of "not forgetting".
 
 ---
 
@@ -925,7 +999,9 @@ sequenceDiagram
   Note over UP,POD: The drain loops until the drain timeout, then the upgrade fails or the node is left cordoned
 ```
 
-At CloudCart it first happened two months before you arrived. The contractor's node pool upgrade hung on a one-replica service ([Chapter 2](#k8s-control-plane)). It happened again with `search-indexer`, a one-replica StatefulSet that feeds the three-replica `search` cluster. Its PDB was copied from `search`, with `minAvailable: 1`. With one replica, "at least one available" means "never evict". The PDB protected nothing (a node failure would still take the only replica down) but blocked every planned disruption.
+At CloudCart it first happened two months before you arrived. The contractor's node pool upgrade hung on a one-replica service ([Chapter 2](#k8s-control-plane)). It happened again with `search-indexer`, a one-replica StatefulSet that feeds the three-replica `search` cluster.
+
+Its PDB was copied from `search`, with `minAvailable: 1`. With one replica, "at least one available" means "never evict". The PDB protected nothing (a node failure would still take the only replica down) but blocked every planned disruption.
 
 The four deadlock shapes:
 
@@ -980,11 +1056,15 @@ spec:
 
 **Interviewer follow-up:** *A team says their service genuinely can't run two replicas, because it holds a lock. What do you do?*
 
-**Answer:** First, question it. Most "only one copy" needs can use leader election (the copies pick one leader) with two replicas, where only the leader works. If it really must be one, accept a short planned outage at each node drain. Do not add a PDB. Put it on a pool that is upgraded in a window the business accepts, and make sure it starts fast. Write it down as an exception with an owner and a review date.
+**Answer:** First, question it. Most "only one copy" needs can use leader election (the copies pick one leader) with two replicas, where only the leader works. If it really must be one, accept a short planned outage at each node drain.
+
+Do not add a PDB. Put it on a pool that is upgraded in a window the business accepts, and make sure it starts fast. Write it down as an exception with an owner and a review date.
 
 **Interviewer follow-up:** *Your upgrade passes the PDB check but still takes nine hours. Why?*
 
-**Answer:** Usually long grace periods and slow starts, multiplied by the number of nodes. If each node waits for pods with 300-second grace periods and slow-starting replacements, plus a soak, a 40-node pool takes hours. Fixes: raise surge (with enough quota and IPs), shorten grace periods that do not need to be long, start apps faster (smaller images, readiness that shows the real state), and upgrade pools in separate windows.
+**Answer:** Usually long grace periods and slow starts, multiplied by the number of nodes. If each node waits for pods with 300-second grace periods and slow-starting replacements, plus a soak, a 40-node pool takes hours.
+
+Fixes: raise surge (with enough quota and IPs), shorten grace periods that do not need to be long, start apps faster (smaller images, readiness that shows the real state), and upgrade pools in separate windows.
 
 ---
 
@@ -1063,7 +1143,9 @@ These details decide success:
 
 **Interviewer follow-up:** *What does blue-green cost, and how do you justify it?*
 
-**Answer:** About double the compute during the overlap (days, not weeks) plus engineers' time. With CloudCart's illustrative numbers that is a few thousand pounds. Compare that with a failed in-place network change with no way back during trading hours. I decide per change: high risk and no in-place rollback means blue-green. A normal change goes in place.
+**Answer:** About double the compute during the overlap (days, not weeks) plus engineers' time. With CloudCart's illustrative numbers that is a few thousand pounds. Compare that with a failed in-place network change with no way back during trading hours.
+
+I decide per change: high risk and no in-place rollback means blue-green. A normal change goes in place.
 
 **Interviewer follow-up:** *Could Fleet Manager do this for you?*
 
@@ -1088,7 +1170,9 @@ The hard parts are annotation behaviours with no direct equal, different default
 
 **Full answer:**
 
-These facts set the deadline. The Kubernetes project announced the retirement of ingress-nginx on 2025-11-11. Best-effort maintenance ended in March 2026, and there have been no releases or CVE (security flaw) fixes since. On AKS, the app routing add-on's managed NGINX got patches only until 2026-11-30, which has now passed. An unpatched proxy on the internet is a risk that grows every week. ingress-nginx has had serious security flaws in how it handles annotations and admission (the "IngressNightmare" issues made public in March 2025 are a well-known example). So the risk of attack is real.
+These facts set the deadline. The Kubernetes project announced the retirement of ingress-nginx on 2025-11-11. Best-effort maintenance ended in March 2026, and there have been no releases or CVE (security flaw) fixes since.
+
+On AKS, the app routing add-on's managed NGINX got patches only until 2026-11-30, which has now passed. An unpatched proxy on the internet is a risk that grows every week. ingress-nginx has had serious security flaws in how it handles annotations and admission (the "IngressNightmare" issues made public in March 2025 are a well-known example). So the risk of attack is real.
 
 CloudCart's work in Chapter 5 had already chosen the target. The migration plan:
 
@@ -1174,7 +1258,9 @@ Remember that NGINX says **502** where Envoy says **503** when a connection to t
 
 **Interviewer follow-up:** *Some teams ask to keep NGINX "just for our service". What do you say?*
 
-**Answer:** No, and I give a date. An unpatched proxy on the internet is a risk for the whole platform, not a team's choice. I would help them with the behaviour they depend on (usually a rewrite or a snippet). If something really cannot be expressed, it becomes app code, or a small proxy that the team owns with a support plan. It does not become a frozen copy of NGINX.
+**Answer:** No, and I give a date. An unpatched proxy on the internet is a risk for the whole platform, not a team's choice. I would help them with the behaviour they depend on (usually a rewrite or a snippet).
+
+If something really cannot be expressed, it becomes app code, or a small proxy that the team owns with a support plan. It does not become a frozen copy of NGINX.
 
 **Interviewer follow-up:** *Why Gateway API rather than another Ingress controller?*
 
@@ -1188,7 +1274,9 @@ Remember that NGINX says **502** where Envoy says **503** when a connection to t
 
 > **The idea:** The choice comes from how long the business can be down and how much data it can lose. Data is harder than clusters.
 
-**Short answer:** Active-active means both regions serve traffic. Active-passive means one serves and one waits. Start from **RTO and RPO for each business capability**, not from clusters. RTO is how long you may be down. RPO is how much data you may lose. Clusters are the easy part, because you can rebuild them from Git. The hard part is **data**.
+**Short answer:** Active-active means both regions serve traffic. Active-passive means one serves and one waits. Start from **RTO and RPO for each business capability**, not from clusters.
+
+RTO is how long you may be down. RPO is how much data you may lose. Clusters are the easy part, because you can rebuild them from Git. The hard part is **data**.
 
 - Run stateless layers **active-active** where the data layer supports writes in several regions or accepts slightly old reads (browsing the catalogue, the basket on a multi-region database).
 - Run **active-passive** where only one place may write (checkout and payments on a database with a failover group).
@@ -1230,7 +1318,9 @@ How to choose between the shapes:
 - **Active-passive (warm)** keeps a smaller second cluster running, with workloads deployed but scaled down. NAP and KEDA can scale it up in minutes. It is cheaper, but you only know it works if you practise it.
 - **Cold (rebuild from Git)** is the cheapest and slowest. Fine for internal tools, not for checkout.
 
-Choose the region with care. UK South's paired region is UK West, which has often had less capacity and fewer zone-redundant options. Check zone support, VM size availability and AKS features in any candidate region before you commit. EU data residency rules for EU customers may mean you need an EU region for some data anyway.
+Choose the region with care. UK South's paired region is UK West, which has often had less capacity and fewer zone-redundant options. Check zone support, VM size availability and AKS features in any candidate region before you commit.
+
+EU data residency rules for EU customers may mean you need an EU region for some data anyway.
 
 **What great candidates add:**
 - They name the **hidden dependencies on one region**: the registry (copy `crcloudcart` to other regions), Key Vault, private DNS zones, the Entra workload identities (global, but federated credentials point at one cluster's issuer), and the CI runners. See [The hidden regional dependencies](#az-bcdr/h-the-hidden-regional-dependencies).
@@ -1328,11 +1418,15 @@ When it is not worth it: one or two clusters with a simple upgrade order. A runb
 
 **Interviewer follow-up:** *A stage fails halfway through an update run. What happens, and what do you do?*
 
-**Answer:** The run stops at that stage, so later stages do not start. I treat it like any failed upgrade. Check which cluster and node failed and why (often a PDB or quota, as in Q45). Fix the cause, then continue or start a new run. Production stages come last and separately. So a failure in staging protects production by design.
+**Answer:** The run stops at that stage, so later stages do not start. I treat it like any failed upgrade. Check which cluster and node failed and why (often a PDB or quota, as in Q45).
+
+Fix the cause, then continue or start a new run. Production stages come last and separately. So a failure in staging protects production by design.
 
 **Interviewer follow-up:** *Why not put every application on the hub and place it everywhere?*
 
-**Answer:** Because app rollout needs gradual delivery on each cluster, health checks and config for each region. GitOps with Kustomize overlays and Argo Rollouts already does this well. Placement is very good for basics that are the same everywhere. Putting every app on one hub also means that if the hub fails, you cannot deploy anything.
+**Answer:** Because app rollout needs gradual delivery on each cluster, health checks and config for each region. GitOps with Kustomize overlays and Argo Rollouts already does this well. Placement is very good for basics that are the same everywhere.
+
+Putting every app on one hub also means that if the hub fails, you cannot deploy anything.
 
 ---
 
@@ -1345,7 +1439,9 @@ When it is not worth it: one or two clusters with a simple upgrade order. A runb
 - **IaC:** the cluster, pools, identities, federated credentials, DNS, Gateway;
 - **Git:** every Kubernetes object, applied in layers with Flux dependencies.
 
-Images are in a registry copied to other regions, secrets come from Key Vault, and state lives outside the cluster. Then a rebuild is "run the pipeline, wait for Flux", and you **measure** it in a game day. CloudCart measured about 70 minutes on the first practice, and about 35 after fixing what the practice found.
+Images are in a registry copied to other regions, secrets come from Key Vault, and state lives outside the cluster. Then a rebuild is "run the pipeline, wait for Flux", and you **measure** it in a game day.
+
+CloudCart measured about 70 minutes on the first practice, and about 35 after fixing what the practice found.
 
 **Full answer:**
 
@@ -1422,7 +1518,9 @@ The search index (Q51) was rebuilt at the same time. By design, checkout did not
 
 > **The idea:** First ask whether this data can be rebuilt from somewhere else. That answer decides how much protection it needs.
 
-**Short answer:** First decide what kind of data it is. Is it **authoritative** (the only copy) or **derived** (you can rebuild it from a true source)? CloudCart's search index is derived from the catalogue database. So its disaster recovery is a **rebuild plus a recent snapshot** (a disk copy) to make the rebuild faster. It does not need live copying between regions.
+**Short answer:** First decide what kind of data it is. Is it **authoritative** (the only copy) or **derived** (you can rebuild it from a true source)? CloudCart's search index is derived from the catalogue database.
+
+So its disaster recovery is a **rebuild plus a recent snapshot** (a disk copy) to make the rebuild faster. It does not need live copying between regions.
 
 - Inside a region, use **ZRS disks** (copied across zones) or replicas spread across zones, so a zone failure does not leave a volume stuck.
 - Across regions, rebuild in the second region or restore from snapshots copied there.
@@ -1483,7 +1581,9 @@ Run databases on Kubernetes only with an operator you trust, a team that knows t
 
 **Interviewer follow-up:** *What would make you move search off AKS entirely?*
 
-**Answer:** If a managed search service meets the needs for features and result quality, the team would lose a StatefulSet, disks, snapshots and engine upgrades, and pay a monthly bill instead. I would run a short trial to compare result quality and cost. The decision rule is the same as in [Chapter 11](#k8s-aks-vs-aca): AKS only on a hard requirement.
+**Answer:** If a managed search service meets the needs for features and result quality, the team would lose a StatefulSet, disks, snapshots and engine upgrades, and pay a monthly bill instead. I would run a short trial to compare result quality and cost.
+
+The decision rule is the same as in [Chapter 11](#k8s-aks-vs-aca): AKS only on a hard requirement.
 
 ---
 
@@ -1493,7 +1593,13 @@ Run databases on Kubernetes only with an operator you trust, a team that knows t
 
 > **The idea:** A node can reserve addresses before any pod uses them. So a subnet can be full while the machines look idle.
 
-**Short answer:** With **flat Azure CNI**, every pod gets a VNet IP. Each node **reserves** IPs for its maximum number of pods when it joins. CloudCart's first `snet-aks` subnet was a /24. That is 251 usable addresses after Azure keeps five. Each node needs 31 (30 pods plus the node). So only **8 nodes** fit, including surge nodes. At 02:00 on a Saturday the autoscaler tried to add a ninth node for the nightly price import, and the node image upgrade needed a surge node. Neither could get addresses. The fix is **Azure CNI Overlay** (pods get addresses from a private pod range that uses no VNet space; only nodes do) with **Cilium**. Also make an address plan that counts every user of VNet IPs: nodes, surge, internal load balancers, private endpoints, gateways and ACA environments.
+**Short answer:** With **flat Azure CNI**, every pod gets a VNet IP. Each node **reserves** IPs for its maximum number of pods when it joins. CloudCart's first `snet-aks` subnet was a /24.
+
+That is 251 usable addresses after Azure keeps five. Each node needs 31 (30 pods plus the node). So only **8 nodes** fit, including surge nodes.
+
+At 02:00 on a Saturday the autoscaler tried to add a ninth node for the nightly price import, and the node image upgrade needed a surge node. Neither could get addresses. The fix is **Azure CNI Overlay** (pods get addresses from a private pod range that uses no VNet space; only nodes do) with **Cilium**.
+
+Also make an address plan that counts every user of VNet IPs: nodes, surge, internal load balancers, private endpoints, gateways and ACA environments.
 
 **Full answer:**
 
@@ -1626,7 +1732,9 @@ To see it early next time: AKS cost analysis (an add-on that splits cluster cost
 
 **Interviewer follow-up:** *Where do spot nodes fit?*
 
-**Answer:** Spot nodes are cheap but Azure can take them back. Use them for work that can be stopped: the `batch` pool, CI runners and some KEDA queue consumers that save their progress. Use taints so only workloads that accept this go there, with a fallback to normal nodes. Never for checkout or anything with a PDB that expects calm evictions, because spot gives very little warning.
+**Answer:** Spot nodes are cheap but Azure can take them back. Use them for work that can be stopped: the `batch` pool, CI runners and some KEDA queue consumers that save their progress. Use taints so only workloads that accept this go there, with a fallback to normal nodes.
+
+Never for checkout or anything with a PDB that expects calm evictions, because spot gives very little warning.
 
 **Interviewer follow-up:** *How do you stop a KEDA scaler from ever doing this again?*
 

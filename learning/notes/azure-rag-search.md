@@ -521,7 +521,9 @@ The troubleshooting chunk wins, as in the judges example.
 
 ### The semantic ranker: the expert second opinion
 
-After hybrid search, the **semantic ranker** takes the top results (up to 50). A Microsoft language model that understands the question reads them again and puts them in a new order. Each result gets a **reranker score** from 0 to 4. That score is very useful as a **threshold** (minimum score). Below it, treat the chunk as "not relevant enough".
+After hybrid search, the **semantic ranker** takes the top results (up to 50). A Microsoft language model that understands the question reads them again and puts them in a new order. Each result gets a **reranker score** from 0 to 4.
+
+That score is very useful as a **threshold** (minimum score). Below it, treat the chunk as "not relevant enough".
 
 Here is the whole hybrid + semantic path that the Python below runs:
 
@@ -808,7 +810,9 @@ flowchart TB
   merge --> ans["Grounded answer<br/>citations still checked in code"]
 ```
 
-On Azure, this is called **Foundry IQ**. You define **knowledge sources** (an existing search index, Blob Storage, OneLake, the web and others). You group them into a **knowledge base**. Agents in Foundry Agent Service ([Chapter 4](#azure-agents)) can use the knowledge base as a tool. Other apps can call it through its API, also through MCP (a standard way to connect tools to models).
+On Azure, this is called **Foundry IQ**. You define **knowledge sources** (an existing search index, Blob Storage, OneLake, the web and others). You group them into a **knowledge base**.
+
+Agents in Foundry Agent Service ([Chapter 4](#azure-agents)) can use the knowledge base as a tool. Other apps can call it through its API, also through MCP (a standard way to connect tools to models).
 
 > **Watch out!** Foundry IQ is changing fast. At the time of writing, the main agentic retrieval features are **generally available** in recent REST API versions. Some features are still **in preview**, for example certain answer-writing options and some knowledge source types. Which features are GA depends on the API version. Check Microsoft Learn's "Agentic retrieval overview" before you design around one feature.
 

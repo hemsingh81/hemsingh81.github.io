@@ -85,9 +85,17 @@ A one-line migration blocks writes for minutes. The review explains why.
 
 ### Month 8, Tuesday 14:05: a one-line migration
 
-At 14:06 on a quiet Tuesday, Rukmini is eating a sandwich. Her phone alerts her: checkout error rate 38%. She opens the dashboard. CPU is 12%. Log write is 4%. Data IO (disk reading and writing) is almost flat. The database looks idle. In the deploy channel, the pipeline (the automatic release system) posted one line a minute earlier: "Migration 20260804_TidyCustomerEmail: running". Nobody has connected the two yet.
+At 14:06 on a quiet Tuesday, Rukmini is eating a sandwich. Her phone alerts her: checkout error rate 38%. She opens the dashboard.
 
-ShopScale's checkout database is now an Azure SQL Database on the vCore model. `dbo.Orders` holds about **400 million rows**. `dbo.OrderLines` holds about **2 billion**. The fraud team wants every order to have a customer email. Then they can match orders across merchants (sellers). The column `dbo.Orders.CustomerEmail` already exists, but it is `nvarchar(256) NULL`. A developer on the fraud team cleans it up in an EF Core migration:
+CPU is 12%. Log write is 4%. Data IO (disk reading and writing) is almost flat.
+
+The database looks idle. In the deploy channel, the pipeline (the automatic release system) posted one line a minute earlier: "Migration 20260804_TidyCustomerEmail: running". Nobody has connected the two yet.
+
+ShopScale's checkout database is now an Azure SQL Database on the vCore model. `dbo.Orders` holds about **400 million rows**. `dbo.OrderLines` holds about **2 billion**.
+
+The fraud team wants every order to have a customer email. Then they can match orders across merchants (sellers). The column `dbo.Orders.CustomerEmail` already exists, but it is `nvarchar(256) NULL`.
+
+A developer on the fraud team cleans it up in an EF Core migration:
 
 ```csharp
 migrationBuilder.AlterColumn<string>(
@@ -169,7 +177,11 @@ Gangadhar Shenoy stopped the migration at 14:17. He knew one thing that saved Sh
 
 ### The incident review
 
-Prakash Bhandari asked what every CTO asks: "Who ran a migration in the middle of the day?" Rukmini Oak ran the blameless review (find the cause, do not blame people). She answered correctly: the pipeline did, exactly as it was designed to. The developer made a reasonable change. EF Core generated a correct script. The review checklist did not ask "what lock does this take, and for how long?". The test database had 50,000 rows. **The system allowed it.**
+Prakash Bhandari asked what every CTO asks: "Who ran a migration in the middle of the day?" Rukmini Oak ran the blameless review (find the cause, do not blame people). She answered correctly: the pipeline did, exactly as it was designed to.
+
+The developer made a reasonable change. EF Core generated a correct script. The review checklist did not ask "what lock does this take, and for how long?".
+
+The test database had 50,000 rows. **The system allowed it.**
 
 The review found five gaps:
 
@@ -358,7 +370,11 @@ Microsoft's docs call an operation **size-of-data** if its cost grows with the n
 | `CREATE INDEX ... WITH (ONLINE = ON)` | Size-of-data, but online | Short S at the start, short Sch-M at the end | Writes continue during the build |
 | `ALTER TABLE ... SWITCH PARTITION` | Metadata-only | Sch-M on both tables, brief | Supports `WAIT_AT_LOW_PRIORITY` |
 
-An analogy for the `NOT NULL DEFAULT` trick. The librarian does not write "0" on every page of every book. Instead, the catalogue card says "if a book has nothing for this field, read it as 0". New rows store the value. Old rows are read using the card. That is why it is instant. It works only when the default is the same for every row.
+An analogy for the `NOT NULL DEFAULT` trick. The librarian does not write "0" on every page of every book. Instead, the catalogue card says "if a book has nothing for this field, read it as 0".
+
+New rows store the value. Old rows are read using the card. That is why it is instant.
+
+It works only when the default is the same for every row.
 
 > **Aha!** "Metadata-only" describes the **work**, not the **locks**. `sp_rename` and `ADD` nullable column are instant once they have the Sch-M lock. Getting that lock is a separate problem. It caused the first five minutes of the freeze.
 
@@ -450,7 +466,9 @@ SET statement_timeout = '15s';   -- and never let a "metadata-only" change run l
 ALTER TABLE ledger.entries ADD COLUMN settlement_batch_id bigint;
 ```
 
-The pattern in both engines is **fail fast, back off, retry**. Try for a few seconds and let go. Wait a short random extra time (jitter). Try again. After a set number of tries, give up so a person can find the long transaction. A failed migration is not a problem. A waiting one is an outage.
+The pattern in both engines is **fail fast, back off, retry**. Try for a few seconds and let go. Wait a short random extra time (jitter).
+
+Try again. After a set number of tries, give up so a person can find the long transaction. A failed migration is not a problem. A waiting one is an outage.
 
 ```mermaid
 stateDiagram-v2
@@ -867,7 +885,9 @@ The 14:05 migration tried to change 400 million rows in one command. A backfill 
 - The log can be cleared between batches.
 - The job can stop and continue after any batch.
 
-**Why key ranges, not `TOP` with `ORDER BY`.** `WHERE OrderLineId BETWEEN @from AND @to` jumps straight to the rows in the clustered index, at a known cost. `UPDATE TOP (10000) ... WHERE UnitPriceUsd IS NULL` must search for the next 10,000 nulls. Later in the job, it reads further past rows already done. So batch 150,000 is much slower than batch 1.
+**Why key ranges, not `TOP` with `ORDER BY`.** `WHERE OrderLineId BETWEEN @from AND @to` jumps straight to the rows in the clustered index, at a known cost. `UPDATE TOP (10000) ... WHERE UnitPriceUsd IS NULL` must search for the next 10,000 nulls.
+
+Later in the job, it reads further past rows already done. So batch 150,000 is much slower than batch 1.
 
 **Why control the speed.** Azure SQL Database limits the **log write rate** (how fast the change record is written) for each service level. A fast backfill takes log capacity away from checkout. On Business Critical or Hyperscale, it also makes replicas and geo-secondaries (copies in another region) fall behind. After every batch, ShopScale's backfill measures:
 
@@ -925,7 +945,9 @@ A PostgreSQL backfill has one extra cost: **every updated row becomes a new row 
 
 ### Shadow tables: when the shape changes too much
 
-Expand and contract in place works when you add columns or tables. Sometimes the table's **basic physical design** must change. Examples are a new clustered key, or a new primary key type. Others are moving from a random GUID key to an increasing number, or partitioning a heap (a table with no clustered index). You cannot "add a second clustered index". For these, you build a **shadow table**: a full copy with the new shape, kept up to date, then swapped in.
+Expand and contract in place works when you add columns or tables. Sometimes the table's **basic physical design** must change. Examples are a new clustered key, or a new primary key type.
+
+Others are moving from a random GUID key to an increasing number, or partitioning a heap (a table with no clustered index). You cannot "add a second clustered index". For these, you build a **shadow table**: a full copy with the new shape, kept up to date, then swapped in.
 
 **In plain English:** when the table itself must change shape, build a full new copy beside it. Keep the copy up to date while you fill it. Then switch the names in one moment.
 
@@ -965,7 +987,9 @@ Things to watch:
 - The sync triggers must be removed (or reversed) at the same time.
 - If both tables have **identical** structure and are on the same filegroup (storage group), `ALTER TABLE ... SWITCH` is a cleaner metadata-only swap. It supports `WAIT_AT_LOW_PRIORITY`.
 
-In PostgreSQL, the `pg_repack` extension (add-on) does this automatically for a same-shape rebuild: a log table filled by triggers, a copy, and a short ACCESS EXCLUSIVE swap. PostgreSQL 19 builds in **`REPACK (CONCURRENTLY)`** to rebuild a bloated table without a long exclusive lock. Check the current docs for its options, and which extensions your Azure Database for PostgreSQL flexible server version allows. For a *different* shape, you still build the shadow table yourself, often using logical replication (copying row changes) or triggers to sync.
+In PostgreSQL, the `pg_repack` extension (add-on) does this automatically for a same-shape rebuild: a log table filled by triggers, a copy, and a short ACCESS EXCLUSIVE swap. PostgreSQL 19 builds in **`REPACK (CONCURRENTLY)`** to rebuild a bloated table without a long exclusive lock.
+
+Check the current docs for its options, and which extensions your Azure Database for PostgreSQL flexible server version allows. For a *different* shape, you still build the shadow table yourself, often using logical replication (copying row changes) or triggers to sync.
 
 > **Watch out!** A shadow table doubles the table's storage until the old one is deleted. On Azure SQL, it doubles the log of every write during the sync. Before you start (not at 80% copied), check you have room for maximum size, log speed and tempdb.
 
@@ -980,7 +1004,9 @@ In PostgreSQL, the `pg_repack` extension (add-on) does this automatically for a 
 
 **In plain English:** Cosmos DB lets you write any shape. So your code must know which shapes exist.
 
-Cosmos DB for NoSQL never asks for a schema. So teams may think they have none. They do. It lives in the app code that reads documents, and it changes each time a property is renamed. Jyoti Mahajan's catalogue and cart team met this in month 8 too. The payments rounding work meant cart lines had to move from `price` to `unitPriceUsd` plus a `currency`.
+Cosmos DB for NoSQL never asks for a schema. So teams may think they have none. They do.
+
+It lives in the app code that reads documents, and it changes each time a property is renamed. Jyoti Mahajan's catalogue and cart team met this in month 8 too. The payments rounding work meant cart lines had to move from `price` to `unitPriceUsd` plus a `currency`.
 
 The Cosmos DB pattern has three parts:
 
@@ -1379,7 +1405,9 @@ For Flyway, a config file next to `V42__add_index_concurrently.sql` sets `execut
 
 ### 9. EF Core 10: safe migrations
 
-EF Core 10 no longer puts **all** pending migrations in a single transaction. This reverses the EF Core 9 behaviour. It is good for zero downtime, because one slow migration no longer holds locks for all the others. But if something fails halfway, earlier migrations stay applied. Make each migration safe on its own. Check the current docs for exactly how each one is wrapped.
+EF Core 10 no longer puts **all** pending migrations in a single transaction. This reverses the EF Core 9 behaviour. It is good for zero downtime, because one slow migration no longer holds locks for all the others.
+
+But if something fails halfway, earlier migrations stay applied. Make each migration safe on its own. Check the current docs for exactly how each one is wrapped.
 
 ```csharp
 public partial class Expand_UnitPriceUsd : Migration
@@ -1508,7 +1536,9 @@ Here you practise explaining this chapter's ideas, as you would in an interview.
 
 **Q1. An `ALTER TABLE ADD COLUMN` that should take milliseconds froze a production table for five minutes. What happened?**
 
-The change was metadata-only, but it still needed the table's strongest lock: Sch-M in SQL Server, or ACCESS EXCLUSIVE in PostgreSQL. A long query held a lock that allows reads but conflicts with DDL (Sch-S, or ACCESS SHARE). So the `ALTER` waited. Every new query waited behind it, because it cannot jump the queue. The fix is a lock timeout on the DDL session (`SET LOCK_TIMEOUT`, `lock_timeout`) with retries, `WAIT_AT_LOW_PRIORITY` where supported, and finding the long transaction. More cases like this are in [Tier 3](#db-interview-tier3).
+The change was metadata-only, but it still needed the table's strongest lock: Sch-M in SQL Server, or ACCESS EXCLUSIVE in PostgreSQL. A long query held a lock that allows reads but conflicts with DDL (Sch-S, or ACCESS SHARE).
+
+So the `ALTER` waited. Every new query waited behind it, because it cannot jump the queue. The fix is a lock timeout on the DDL session (`SET LOCK_TIMEOUT`, `lock_timeout`) with retries, `WAIT_AT_LOW_PRIORITY` where supported, and finding the long transaction. More cases like this are in [Tier 3](#db-interview-tier3).
 
 **Q2. Walk me through renaming a column on a 2-billion-row table with zero downtime.**
 
@@ -1533,7 +1563,11 @@ Every step before contract can be undone.
 
 **Q4. How do you evolve a schema in Cosmos DB, where there's no `ALTER`?**
 
-Give every document a `schemaVersion`. Readers accept every live version and upgrade in memory. Writers always write the newest. For old documents nobody touches, a change feed processor reads from the beginning. It replaces old items using an `If-Match` ETag, so a user's write at the same time wins. It uses low-priority requests to protect users. If the partition key itself must change, there are two options. Compare the GA change partition key feature with a container-to-container copy. Use all versions and deletes mode if deletes matter.
+Give every document a `schemaVersion`. Readers accept every live version and upgrade in memory. Writers always write the newest.
+
+For old documents nobody touches, a change feed processor reads from the beginning. It replaces old items using an `If-Match` ETag, so a user's write at the same time wins. It uses low-priority requests to protect users.
+
+If the partition key itself must change, there are two options. Compare the GA change partition key feature with a container-to-container copy. Use all versions and deletes mode if deletes matter.
 
 [Tier 3](#db-interview-tier3) has interview cases on the backfill race, investigating lock queues and a full 2-billion-row split. [Tier 1](#db-interview-tier1) covers lock types and isolation basics.
 
