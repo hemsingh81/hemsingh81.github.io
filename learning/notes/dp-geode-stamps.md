@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How NexusCommerce stops one giant tenant slowing everyone, survives the loss of a whole region and keeps EU data in the EU. It copies its stack into deployment stamps, serves the global catalogue from geodes, and runs active-active without losing writes.
 ---
 
+This chapter is about running your system in many places at once. You'll compare deployment stamps, geodes and active-active regions. It matters when one deployment reaches its limits, or when customers live far away.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Tell a deployment stamp apart from a geode
+- Decide which data to split and which to copy
+- Keep data in the right region by where you place it
+- Explain how multi-region writes can lose data
+- Weigh the cost of each copy against what it gives you
+
 ## In short
 
 Sometimes one shared deployment (one running copy of your system) cannot grow, isolate or survive any more. Then you stop making it bigger and start making **copies**.
@@ -37,6 +49,8 @@ This chapter teaches all three and where each one stops working. It also shows h
 | Front Door | The Azure global entry point that routes users |
 
 ## The architectural crisis
+
+This section shows a successful platform in one region. New customers in far-away countries then expose its limits.
 
 **Year 4.** NexusCommerce is a success, and the success has shown its limits.
 
@@ -112,6 +126,10 @@ You draw three boxes:
 > 🔗 **Deep dive:** The physics and theory behind multi-region (RPO, RTO, the DR ladder, CRDTs, version vectors) are already explained in [System Design · Ch 11 · Multi-region and disaster recovery — The core mechanism in plain English](#sd-multi-region/h-the-core-mechanism-in-plain-english). This chapter assumes you know them. It focuses on the **patterns** and how they **work together**.
 
 ## Pattern: Deployment Stamps
+
+A **stamp** is a complete copy of the app that serves its own group of customers. When one stamp is full, you add another from the same template.
+
+**Think of it like this:** a shop chain opens a new branch instead of making one shop bigger.
 
 ### The core mechanics
 
@@ -749,6 +767,8 @@ stateDiagram-v2
 
 ## Pattern: Geode
 
+A **geode** is one of several copies in different regions that share the same data. Any of them can answer a request. Put shared, non-personal data here.
+
 ### The core mechanics
 
 **In plain English:** a **geode** (short for *geographical node*) is a copy of a backend in one region. **Every copy can serve any request from any user.** No user has a "home" copy. A buyer in Sydney and a buyer in Frankfurt are each served by the nearest healthy geode. This only works because the data behind the geodes is **copied to every region**. A global router (Front Door) sends each user to the closest healthy geode. If one fails, the next closest takes over, and users do not notice.
@@ -1057,6 +1077,13 @@ public sealed class LocalReplicaHealthCheck(CosmosClient client, IConfiguration 
 **Search in a geode.** If catalogue search uses Azure AI Search, each geode region needs its own search service, filled from its local Cosmos DB copy. Search services do not copy themselves between regions. So plan an indexer (or a change-feed pusher) for each region. Expect each region's index to be a little behind the write region. Check the current indexer support for your data source.
 
 ## Pattern: Multi-region active-active
+
+**Active-active** means more than one region serves live traffic at the same time. The hard part is writing data without conflicts.
+
+> [!WARNING]
+> "Last writer wins" (LWW) throws away writes by design. Use it only where losing a write is acceptable.
+
+Also remember that active-active does not protect you from bad data. A mistake can be copied too, so you still need backups and validation.
 
 ### The core mechanics
 
@@ -1465,6 +1492,8 @@ journey
 
 ## How these patterns combine
 
+Stamps and geodes solve different problems, and you can use both. This section shows how they fit.
+
 The three patterns answer three different questions. NexusCommerce needs all three answers at the same time:
 
 - **Deployment Stamps:** *whose* data lives where, and how far can one failure spread?
@@ -1539,6 +1568,8 @@ timeline
 
 ## Production guardrails
 
+Check this list before you add a region.
+
 **Stamps**
 
 - [ ] One template for every stamp. No special cases for one stamp in infrastructure code.
@@ -1573,6 +1604,8 @@ timeline
 
 ## War stories
 
+These stories show problems with moving tenants, shared parts and copied mistakes.
+
 > **Production war story: the stamp that wasn't the problem.** Two months after the stamps went live, sign-ins started failing in every stamp at once. Nothing was wrong inside any stamp.
 >
 > A certificate used to sign NexusCommerce's own internal service tokens was kept in **one** shared Key Vault in the UK. A mistaken change to the access policy removed every stamp's permission to read it. Eight perfectly separate stamps, one shared secret, 100% blast radius.
@@ -1590,6 +1623,8 @@ timeline
 > Nakul Sood added a check to the catalogue import (a sensible price range per unit). This is the Quarantine idea from [Chapter 12](#dp-ops-security), used on data.
 
 ## Interview corner
+
+Practise these interview questions. Try an answer of your own first.
 
 **1. What's the difference between a deployment stamp and a geode?**
 A stamp serves only the tenants placed in it, over its own separate data. So it gives separation, residency and a limited blast radius. A geode can serve any user, over data copied to every region. So it gives speed and availability. Stamps answer "whose data is where?". Geodes answer "how close can I serve this read?".
@@ -1620,6 +1655,37 @@ More questions at every level: [Junior and mid-level](#dp-interview-junior), [Se
 - **Strict rules need one writer or an allocation**, agreed with the people who own the promise.
 - **Active-active does not protect you from bad data.** Backups, validation and stamps do.
 - **Know what each copy costs and buys**, and be able to show it to a CFO in one table.
+
+## Check your knowledge
+
+**1. What is the short difference between stamps and geodes?**
+
+<details><summary>Show answer</summary>
+
+Stamps split data: each stamp holds its own customers. Geodes copy data: each one can serve the same shared data.
+
+</details>
+
+**2. What does static stability mean for a stamp?**
+
+<details><summary>Show answer</summary>
+
+The stamp keeps serving even when the control plane is down.
+
+</details>
+
+**3. How do you get live regions without write conflicts?**
+
+<details><summary>Show answer</summary>
+
+Make the system active-active but give each record one writer. Crossed stamp pairs do this.
+
+</details>
+
+## Next steps
+
+- [Gatekeeper, federated identity, health endpoints and external configuration](#dp-ops-security)
+- [Sharding, index table and static content hosting](#dp-sharding-index-static)
 
 ## Sources
 

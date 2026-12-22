@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How NexusCommerce passes a large retailer's security audit in six weeks with six operational patterns. They are gatekeeper, federated identity, health endpoint monitoring, external configuration store, throttling and quarantine. Each has its limits and its Azure and C# implementation.
 ---
 
+This chapter is about keeping a platform safe and easy to run. You'll learn patterns for access, health checks, settings, traffic limits and uploaded files. Customers and auditors expect proof that these work.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a gatekeeper separates the internet from your backends
+- Describe what federated identity moves to the customer
+- Design health checks that fail only when that helps
+- Manage settings and secrets safely
+- Limit traffic fairly and quarantine uploads until they're checked
+
 ## In short
 
 Some patterns do not change what your system *does*. They change whether people can **trust** it and **run** it. This chapter covers six of them from Microsoft's cloud design patterns catalogue. One security audit forces NexusCommerce to use all six:
@@ -41,6 +53,8 @@ Each one is easy to describe and easy to get slightly wrong. So the limits matte
 | Fail closed | If a check cannot run, refuse the request |
 
 ## The architectural crisis
+
+This section shows a big new customer and a security test with serious findings. Each pattern in this chapter answers part of the problem.
 
 **Year 3, month 7. Monday, 08:30.**
 
@@ -107,6 +121,10 @@ You match each finding with a pattern:
 > **Aha!** Ritesh owns the health endpoint. He was hurt by this gap, so he gets the job of closing it. This is the fastest way to turn an embarrassing moment into real skill, as long as a senior person reviews the work.
 
 ## Pattern: Gatekeeper
+
+A **gatekeeper** is a separate front layer that checks requests before they reach your backends. Backends accept traffic only from it.
+
+**Think of it like this:** a guard at a building's front desk checks visitors but holds no office keys.
 
 ### The core mechanics
 
@@ -416,6 +434,11 @@ app.Run();
 
 ## Pattern: Federated Identity
 
+Users sign in with their own company's identity system, and your app trusts the result. You then store no passwords for them.
+
+> [!IMPORTANT]
+> Your list of allowed customers and your claims mapping are security boundaries. Treat changes to them with care.
+
 ### The core mechanics
 
 **In plain English:** **federated identity** means your application **does not check passwords**. It trusts one or more **identity providers** (IdPs): services whose job is to sign people in.
@@ -689,6 +712,8 @@ Then tell the retailer the exact window in writing. Then it is a documented fact
 > 🔗 **Deep dive:** How every service checks tokens with Microsoft.Identity.Web, and calls other services with a managed identity, is shown in [Services · Ch 7 — Tokens in every service](#services-gateways/h-tokens-in-every-service). Managed identities are explained in [Services · Ch 10 — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
 ## Pattern: Health Endpoint Monitoring
+
+A health endpoint is an address that tells others whether your service can do its job. The right checks depend on who is asking.
 
 ### The core mechanics
 
@@ -1005,6 +1030,11 @@ template: {
 
 ## Pattern: External Configuration Store
 
+Settings live in one store outside your code, so you can change them without a new build. A change can still break things.
+
+> [!CAUTION]
+> Keep secrets in Key Vault and keep only references in settings. Treat any secret that was in source control as stolen.
+
 ### The core mechanics
 
 **In plain English:** an **external configuration store** moves settings out of each application's deployment package into one **central, controlled store**.
@@ -1279,6 +1309,8 @@ That is why NexusCommerce also checks settings **in the pipeline** before import
 
 ## Pattern: Throttling
 
+**Throttling** limits how much one caller can use. It stops one customer's heavy traffic from hurting the others.
+
 ### The core mechanics
 
 **In plain English:** with **throttling**, the service controls **how much of its resources each consumer may use**. It also decides **what happens when a consumer goes over**: refuse the request, delay it, give a cheaper version, or move it to the back of the queue. A *consumer* can be a tenant, a client app, a user or an integration. The limits usually come from a plan or a contract.
@@ -1548,6 +1580,8 @@ app.MapPost("/api/prices/calculate", async (
 > 🔗 **Deep dive:** Throttling seen from the other side, when Service Bus throttles *you*, is explained in [Messaging · Ch 4 · Azure Service Bus — Throughput, throttling and the bill](#messaging-service-bus/h-10-throughput-throttling-and-the-bill). A KQL query that shows who is being throttled is in [Agentic SDLC · Ch 9 — KQL: showback, throttling and an audit detection](#agentic-enterprise/h-7-kql-showback-throttling-and-an-audit-detection).
 
 ## Pattern: Quarantine
+
+New files wait in a separate place until they're checked. Only checked files move to where the app can use them.
 
 ### The core mechanics
 
@@ -1830,6 +1864,8 @@ public sealed class ContentValidator : IContentValidator
 
 ## How these patterns combine
 
+The patterns work as layers around the same platform. This section shows the path through them.
+
 Each pattern closed one finding. Together they make one path that every request and every file follows. Here are a buyer's API call and a supplier's upload, side by side:
 
 ```mermaid
@@ -1909,6 +1945,8 @@ timeline
 
 ## Production guardrails
 
+Use this list to collect evidence that each protection works.
+
 **Gatekeeper**
 
 - [ ] No backend has public ingress. An Azure Policy blocks new public addresses on Container Apps environments and data stores.
@@ -1961,6 +1999,8 @@ timeline
 
 ## War stories
 
+These stories show how checks, settings and rules can cause problems themselves.
+
 > **Production war story: the "temporary" debug entry.** Four months after the audit, Azure Policy flagged a Container Apps app with public ingress. An engineer had turned it on for the invoicing service "for ten minutes" to debug a LedgerPro callback, and forgot.
 >
 > The gatekeeper was fine, but the invoicing service could be reached around it. The policy ran in **audit** mode, so it only reported and did not stop anything. Charu changed the policy to **deny** for production subscriptions. She also added a written, time-limited way to debug callbacks through APIM.
@@ -1974,6 +2014,8 @@ timeline
 > Charu's team had planned for this. The WAF logs showed exactly which rule and which JSON field. One exclusion for that field went out within the hour. The lesson they wrote down: **detection mode first, real traffic in the logs, then prevention**. Your users' real data is stranger than any attacker's test text.
 
 ## Interview corner
+
+Practise these interview questions. Give your own answer first.
 
 **1. What's the difference between an API gateway and a gatekeeper?**
 An API gateway is about **routing, aggregation and offloading** (Chapter 7). A gatekeeper is about a **security boundary**: a separate, strongly protected server in its own trust zone. It checks and cleans requests and has no access to data. APIM can do both jobs. But it only works as a gatekeeper if the backends cannot be reached except through it.
@@ -2004,6 +2046,38 @@ More questions at every level: [Junior and mid-level](#dp-interview-junior), [Se
 - **Throttling keeps a tenant's problem inside that tenant.** It cannot make a real peak smaller. That needs isolation.
 - **Quarantine makes "uploaded" and "usable" two different places**, with a one-way door that fails closed.
 - **Evidence is part of the work.** Every pattern here should produce a test or a log that an auditor can read.
+
+## Check your knowledge
+
+**1. A service's own database check fails in every region. Should the region be marked unhealthy?**
+
+<details><summary>Show answer</summary>
+
+A health check should fail only if the caller has somewhere better to send traffic. If every region has the same fault, moving traffic doesn't help.
+
+</details>
+
+**2. The gatekeeper already checked the request. Can the service skip its own checks?**
+
+<details><summary>Show answer</summary>
+
+No. The gatekeeper is the first line, never the only one. Check again in the service.
+
+</details>
+
+**3. Can throttling make a real traffic peak smaller?**
+
+<details><summary>Show answer</summary>
+
+No. It keeps one tenant's problem inside that tenant. A real peak needs isolation.
+
+</details>
+
+## Next steps
+
+- [Geode, deployment stamps and multi-region active-active](#dp-geode-stamps)
+- [API gateway, BFF, aggregation and offloading](#dp-gateway-bff)
+- [The architect's pattern selection matrix](#dp-selection-matrix)
 
 ## Sources
 

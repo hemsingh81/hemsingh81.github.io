@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Replace invoicing based on LedgerPro without another all-at-once rewrite. Route work at the edge with a strangler fig, swap implementations inside the code with branch by abstraction, and keep LedgerPro's "7Z" world out of the domain with an anti-corruption layer.
 ---
 
+This chapter shows how to replace an old system a small piece at a time. You'll also learn how to stop the old system's ideas from spreading into new code. It matters because a single big rewrite is very risky.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain Strangler Fig, Branch by Abstraction and Anti-Corruption Layer
+- Route work between the old and new systems safely
+- Run old and new code side by side and compare results
+- Design a layer that translates but never decides
+- Decide when to stop replacing
+
 ## In short
 
 Three patterns for living with a system you cannot switch off, and for slowly leaving it.
@@ -37,6 +49,8 @@ The rule that links them: **route at the edge, swap in the code, translate at th
 | Idempotent | Safe to repeat, with the same result |
 
 ## The architectural crisis
+
+This section shows one new status code stopping many jobs. It reveals how far an old system's ideas have spread into the new code.
 
 ### Tuesday, 10:12, year 2
 
@@ -136,6 +150,10 @@ timeline
 > **Aha!** The rewrite did not fail because the team was weak. It failed because an all-at-once replacement must match **every** behaviour of the old system **before** it gives **any** value, while the old system keeps changing. These three patterns break that trap. You give value piece by piece, and the old system shrinks while you learn its secrets.
 
 ## Pattern: Strangler Fig
+
+You put a router in front of the old system. Then you move one slice at a time to the new system, until the old part has little or nothing left to do.
+
+**Think of it like this:** you repair a road one lane at a time, so traffic keeps moving.
 
 ### The core mechanics
 
@@ -438,6 +456,8 @@ gantt
 > **Try this yourself:** Before you write any new code, put the facade in front and send 100% to the old path for two weeks. Use the gateway logs to answer: which operations are called most, by whom, and how slowly? That is your slice plan, built from data, not from the company chart.
 
 ## Pattern: Branch by Abstraction
+
+This pattern swaps one part inside your code. You add an interface, put the old code behind it, and then add the new code beside it.
 
 ### The core mechanics
 
@@ -951,6 +971,11 @@ Use it with the `invoice_parallel_run.cases` counter to get a **difference rate*
 > **Try this yourself:** Before you turn on the new engine for anyone, run the parallel run at 100% for **one hour** in a test environment with replayed traffic, and read every difference. The groups you see in that hour are your work list for the next sprint.
 
 ## Pattern: Anti-Corruption Layer
+
+An **anti-corruption layer (ACL)** is a translator between another system's model and yours. It keeps strange codes and names out of your business code.
+
+> [!IMPORTANT]
+> An ACL translates and never decides. If it gets a code it doesn't know, it marks it "needs review" and doesn't fail.
 
 ### The core mechanics
 
@@ -1533,6 +1558,8 @@ resource acl 'Microsoft.App/containerApps@2024-03-01' = {
 
 ## How these patterns combine
 
+The three patterns work at different places: the edge, the code and the border. This section shows how they fit in one migration.
+
 The three patterns are layers of one migration. Each answers a different question.
 
 | Layer | Pattern | Question it answers | Where it lives |
@@ -1589,6 +1616,11 @@ quadrantChart
 
 ## Production guardrails
 
+Use this checklist during a migration.
+
+> [!CAUTION]
+> Don't write to both systems directly. Send what the old system still needs through an outbox, and check it every night.
+
 - [ ] An **empty strangler** first: facade in front, 100% to the old system, starting numbers recorded.
 - [ ] Every item has **one owner** at a time, and you can see the owner in its **ID**.
 - [ ] New work routes by **cohort or stable hash**. Existing work routes by **owner**. No random percentages for items with state.
@@ -1608,6 +1640,8 @@ quadrantChart
 
 ## War stories
 
+These stories show migrations that went wrong, and why.
+
 > **Production war story:** **The strangler that shared a table.** Early in the migration, to "save a sprint", the new engine gave out invoice numbers by reading and updating LedgerPro's own invoice table directly over the VPN. It worked in testing. In production, LedgerPro has a night job that renumbers (it runs only when a financial period closes). It rewrote the table and gave out again 41 numbers that the new engine had already used. The auditors found duplicate invoice numbers in that month's sample. **Fix:** a separate `NX-` series owned fully by the new service, agreed in writing with the auditors, and a rule that no new code may connect to LedgerPro's database. **Lesson:** a strangler that writes into the old system's tables is not strangling anything. It is two systems sharing one body, and the older one has tricks you have not found yet.
 
 > **Production war story:** **The parallel run that broke month-end.** The first comparison worker did not trust the draft it was given. To be "fair", it asked LedgerPro for a **new** draft before comparing. It sampled 100% during the month-end close. That doubled the SOAP traffic to LedgerPro just when finance was posting thousands of journals. LedgerPro ran out of sessions, calls timed out, and finance closed a day late. Himani was not happy. **Fix:** the worker compares with the LedgerPro result the main path already got. Sampling dropped to 10%. The parallel run now pauses by itself in the last two business days of the month. **Lesson:** a parallel run must add load only to the **new** system. If it calls the old one twice, it is a load test you did not plan.
@@ -1615,6 +1649,8 @@ quadrantChart
 > **Production war story:** **The rewrite that threw away the bug fixes.** This one is a well-known public story, not a NexusCommerce one. In April 2000, Joel Spolsky's essay "Things You Should Never Do, Part I" argued that Netscape's decision to rewrite its browser from zero was a disaster for its business. His main point: old, ugly code holds years of hard-won fixes for real problems. A rewrite throws that knowledge away while competitors keep releasing. The 96 red rows of Invoicing 2.0 were exactly that knowledge. **Lesson:** the strangler, branch by abstraction and the parallel run exist so that you **keep** the old system's knowledge while you replace its code, one tested slice at a time.
 
 ## Interview corner
+
+Practise these interview questions aloud before you read the answers.
 
 **Q: What's the difference between the Strangler Fig, Branch by Abstraction and an Anti-Corruption Layer?**
 A: They work at different layers. The strangler **routes requests** between old and new systems at a facade. Branch by Abstraction **swaps implementations** behind an interface inside the code, controlled by toggles. The ACL **translates models** at the boundary, so the old system's ideas do not leak into yours. Real migrations usually use all three together. There is more at [Interview bank · Junior and mid-level](#dp-interview-junior).
@@ -1643,6 +1679,37 @@ A: When moving what is left costs more than keeping it behind the ACL, **and** k
 - **A parallel run is a tool to discover requirements.** It found three unwritten business rules in a week.
 - **An ACL translates. It never decides.** Unknown codes become "needs review", not errors, and an architecture test keeps the leak closed.
 - **Know when to stop**, and write down the decision with its cost.
+
+## Check your knowledge
+
+**1. Which pattern routes requests between the old and new system at the edge?**
+
+<details><summary>Show answer</summary>
+
+Strangler Fig. Branch by Abstraction swaps parts inside the code, and the ACL translates at the border.
+
+</details>
+
+**2. Why is a parallel run useful?**
+
+<details><summary>Show answer</summary>
+
+It finds requirements nobody wrote down. In this chapter, it found three business rules in a week.
+
+</details>
+
+**3. What should an ACL do with an unknown status code?**
+
+<details><summary>Show answer</summary>
+
+Mark it "needs review" and carry on. It must not crash, and it must not make a business decision.
+
+</details>
+
+## Next steps
+
+- [API gateway, BFF, aggregation and offloading](#dp-gateway-bff)
+- [CQRS and event sourcing](#dp-cqrs-event-sourcing)
 
 ## Sources
 

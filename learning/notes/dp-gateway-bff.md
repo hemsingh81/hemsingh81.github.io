@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How NexusCommerce turned a mobile screen with 11 calls, nine home-made JWT checks and two expiring certificates into one edge. It uses Gateway Routing, Gateway Aggregation, Gateway Offloading and Backends for Frontends, each with clear limits.
 ---
 
+This chapter is about the front door of your system, where client apps call your services. You'll learn four patterns that live there. Choosing well keeps apps fast and keeps business rules in the right place.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Tell the four edge patterns apart
+- Design an aggregated read with critical and optional parts
+- Choose which work to move to the gateway
+- Decide when a client needs its own backend (BFF)
+- Spot a gateway that is becoming a "god service"
+
 ## In short
 
 The edge of a distributed system (where clients enter) is where four separate patterns meet. Most teams mix them into one box called "API gateway".
@@ -38,6 +50,8 @@ Each pattern has a limit. The most expensive mistake on this page is letting the
 | Offload | Move shared work from services to the gateway |
 
 ## The architectural crisis
+
+This section shows a phone app that needs many calls to draw one screen. That hurts users, and it is the problem this chapter solves.
 
 **Year 2. NexusCommerce has finished the hard part.** Orders, Credit and Payments run as a saga (a chain of steps with undo steps) ([Chapter 3](#dp-saga)). Supplier reports read from their own read models ([Chapter 4](#dp-cqrs-event-sourcing)). Product images come straight from Blob Storage ([Chapter 5](#dp-sharding-index-static)). Invoicing talks to LedgerPro only through an anti-corruption layer (a translation layer) ([Chapter 6](#dp-strangler-acl)). There are nine services, each with a clear owner.
 
@@ -160,6 +174,10 @@ journey
 > 🔗 **Deep dive:** The basics of gateways, BFFs and API Management are in [Services · Ch 7 · Gateways, APIs and discovery](#services-gateways). That page covers the hotel reception tour, APIM tiers, YARP set-up, passing tokens on and API versions. This chapter does not repeat them. It treats each edge pattern as a separate design decision, with its own triggers, limits and ways to fail.
 
 ## Pattern: Gateway Routing
+
+The client calls one address, and the gateway sends each request to the right service.
+
+**Think of it like this:** a post room reads the address on the envelope and passes it on. It does not open the letter.
 
 ### The core mechanics
 
@@ -386,6 +404,11 @@ public sealed class RouteCoverageTests
 > 🔗 **Deep dive:** How to choose between Front Door, Application Gateway and Traffic Manager is in [Services · Ch 7 · Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins). How services find each other *behind* the gateway is in [Services · Ch 7 · Service discovery on each Azure platform](#services-gateways/h-service-discovery-on-each-azure-platform). A YARP reverse proxy with active health checks is built in [System Design · Ch 2 · Code: YARP as a reverse proxy with health checks](#sd-load-balancing/h-code-yarp-as-a-reverse-proxy-with-health-checks).
 
 ## Pattern: Gateway Aggregation
+
+The gateway, or a service at the edge, calls several services and returns one answer. Use it for reads that feed one screen under one deadline.
+
+> [!CAUTION]
+> More calls mean more ways to fail. You need time budgets, circuit breakers and only one layer that retries.
 
 ### The core mechanics
 
@@ -872,6 +895,11 @@ public static class ReorderScreen
 
 ## Pattern: Gateway Offloading
 
+Here the gateway takes over work that every service would repeat, such as certificates and token checks. The work must need no business knowledge.
+
+> [!IMPORTANT]
+> Services still check data-level permissions themselves. The gateway check is not enough.
+
 ### The core mechanics
 
 **Gateway Offloading** moves shared, specialist work out of every service and into the gateway layer. There it is done **once**, by people who specialise in it. The classic list: ending TLS, managing certificates, web application firewall (WAF) rules, checking tokens, rate limits, CORS, request size limits, compression and correlation headers (an ID to follow a request).
@@ -1212,6 +1240,8 @@ The Node and Python services cannot use that package. This problem of many langu
 > **Production war story:** *(Illustrative.)* A team added a new API in APIM by copying the rule file of an old one. The old file came from before the global rules existed, so it had no `<base />`. For three weeks that API skipped the JWT check. Only the service's own check protected it. That is exactly why "check at every step" exists. **Lesson:** check rule files in CI, and keep the check in the service even when the gateway "covers it".
 
 ## Pattern: Backends for Frontends
+
+A **BFF** is a backend made for one kind of client experience, such as a mobile app. The client team owns it. It shapes and combines data for that client.
 
 ### The core mechanics
 
@@ -1630,6 +1660,8 @@ Microsoft publishes guidance and samples for this with ASP.NET Core and YARP. Th
 
 ## How these patterns combine
 
+The four patterns can sit in different layers of the edge. This section shows how to place them.
+
 The four patterns are not four products. They are four **jobs**, and the skill is putting each in the right layer. This is where NexusCommerce ended up:
 
 | Layer | Routing | Aggregation | Offloading | Client shaping |
@@ -1703,6 +1735,8 @@ The results, six weeks later:
 
 ## Production guardrails
 
+Check this list before real clients use the edge.
+
 - [ ] Every public host has **one** managed certificate at the edge, and every certificate anywhere has an alert on days until expiry.
 - [ ] Services have **internal access only**. APIM rejects requests without your Front Door profile's ID. Front Door reaches APIM over Private Link.
 - [ ] The APIM global rules **delete** identity headers sent by clients before setting them from checked claims.
@@ -1724,6 +1758,8 @@ The results, six weeks later:
 
 ## War stories
 
+These stories show real and illustrative problems at the edge.
+
 > **Production war story: the 27 calls.** *(NexusCommerce, illustrative.)* In month 3 after the edge work, Pricing had a slow afternoon after a bad index change. The mobile app retried failed screens up to 3 times. A helpful engineer had added a `retry` rule in APIM with 3 attempts "for resilience". The BFF's resilience handler also allowed 3 attempts for Pricing. So one tap on Reorder could become 3 × 3 × 3 = **27** calls to Pricing. Pricing went from slow to down in four minutes. The whole Reorder screen went down with it, because prices are critical. **Lesson:** retry in **one** layer. Choose the one closest to the failing service that knows whether a repeat is safe. Here that is the BFF. The app shows a retry button, and APIM does not retry at all.
 
 > 🔗 **Deep dive:** The maths of a retry storm is worked through in [System Design · Ch 8 · How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm). The full design of retries, jitter (random waits) and budgets is in [Chapter 9](#dp-resilience).
@@ -1733,6 +1769,8 @@ The results, six weeks later:
 > **Production war story: one API to rule them all.** *(A well-known public pattern, described generally.)* Netflix has written publicly about its early REST API, one size for all. It struggled to serve hundreds of device types, each wanting different shapes and round-trip patterns. Its answer was to let **device and UI teams write server-side adapter code** for their own clients. This is the BFF idea with another name. In later years it described moving parts of its design to a **federated GraphQL** layer. **Lesson:** both moves gave the client teams power over shaping. Which method is better depends on how many clients you have and what your teams can run.
 
 ## Interview corner
+
+Practise these interview questions, then compare with the model answers.
 
 1. **"Gateway Routing, Gateway Aggregation, Gateway Offloading and BFF: aren't they all just 'an API gateway'?"**
    No. They are four jobs that often share one product. Routing hides the layout of services. Aggregation reduces client round trips. Offloading puts identical shared work in one place. BFF gives each client experience its own shaping layer, owned by that client's team. You can put them in different layers, and you should: offloading at Front Door and APIM, aggregation and shaping in BFFs. *(More in [Interview bank · Junior and mid-level](#dp-interview-junior).)*
@@ -1759,6 +1797,37 @@ The results, six weeks later:
 - Delete identity headers sent by clients **before** you set them from checked claims, and lock the origin so nothing can skip the edge.
 - **Client teams** own **BFFs**, one per **experience**. BFFs shape and combine. Services check permission and filter.
 - A gateway or BFF that collects pricing, credit or writes across services has become a **god service**. Move rules down into the domain.
+
+## Check your knowledge
+
+**1. A route depends on a value in the request body and a database lookup. Is that gateway routing?**
+
+<details><summary>Show answer</summary>
+
+No. That is business logic. Gateway Routing reads the envelope, never the letter.
+
+</details>
+
+**2. One optional part of an aggregated screen fails. What should happen?**
+
+<details><summary>Show answer</summary>
+
+Return an honest partial response. Decide with the product team which parts are critical and which are optional.
+
+</details>
+
+**3. What is the warning sign that a BFF has become a god service?**
+
+<details><summary>Show answer</summary>
+
+It collects pricing, credit or writes across services. Move those rules down into the domain.
+
+</details>
+
+## Next steps
+
+- [Sidecar, ambassador and compute resource consolidation](#dp-sidecar-ambassador)
+- [Circuit breaker, bulkhead, timeout and retry with jitter](#dp-resilience)
 
 ## Sources
 

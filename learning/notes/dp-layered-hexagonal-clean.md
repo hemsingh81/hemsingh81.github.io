@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How NexusCommerce moved its pricing rules out of stored procedures, EF entities and SDK calls. It compares layered, hexagonal and clean architecture, with strict limits on when each helps and when simple CRUD is better.
 ---
 
+This chapter is about how to arrange the code inside one application. You'll compare three styles and learn when each one is worth its cost. It matters because the right shape lets you change and test business rules safely.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare layered, hexagonal and clean architecture by the direction of dependencies
+- Choose a style for each area of an application
+- Explain ports and adapters, and design a port that hides vendor types
+- Recognise when simple CRUD is the better choice
+- Enforce the dependency rule in the build
+
 ## In short
 
 All three styles answer one question: **which way do your dependencies point?** A dependency means "this code needs that thing to work".
@@ -34,6 +46,8 @@ With the second way, you can replace the database, the web framework and the Pay
 | Stored procedure | Program code that lives and runs inside the database |
 
 ## The architectural crisis
+
+This section shows the problem before the solution. NexusCommerce is at month 2. Notice how hard it has become to change and test the pricing rules.
 
 It is **month 2**. NexusCommerce has eleven paying buyers, about 300 suppliers, and one ASP.NET Core app that uses one Azure SQL database. The team built it quickly, and that was correct. Nobody is sorry about the speed. Everybody is starting to be sorry about the structure.
 
@@ -101,6 +115,8 @@ This chapter shows how you got there. It also shows where you chose **not** to d
 > 🔗 **Deep dive:** How a tidy monolith slowly becomes a mess, one sensible shortcut at a time, is told in [Services · Ch 1 · The humble monolith — The big ball of mud](#services-monolith/h-the-big-ball-of-mud). Here we look at the structure patterns that stop it.
 
 ## Pattern: Layered (N-tier) architecture
+
+This is the first and most common style. Code is cut into layers, and each layer uses the ones below it. Learn it first, because the next two styles change its main weakness.
 
 ### The core mechanics
 
@@ -354,6 +370,8 @@ app.MapGet("/reports/supplier-sales", async (AdminDbContext db, Guid supplierId,
 > **Try this yourself:** Choose one controller in your own code. Count how many of its requests pass through every layer while no layer does real work. If it is most of them, the layers only add steps there. It is fine to say so.
 
 ## Pattern: Hexagonal architecture (ports and adapters)
+
+This style puts the business rules in the middle. Outside systems connect to them through **ports** (interfaces) and **adapters** (the code that plugs in). You use it when you want to replace or fake an outside system easily.
 
 ### The core mechanics
 
@@ -722,6 +740,11 @@ internal sealed class PayRailOptions
 > 🔗 **Deep dive:** [Services · Ch 10 · Security, secrets and governance — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist) teaches managed identities and Key Vault properly.
 
 ## Pattern: Clean architecture
+
+This style arranges the inside of the application in layers that point inwards. It helps when rules are rich, change often and live a long time.
+
+> [!CAUTION]
+> Don't use it everywhere. On CRUD screens, reports and prototypes, it adds cost and gives little back.
 
 ### The core mechanics
 
@@ -1730,6 +1753,8 @@ On **App Service**, the same idea is an app setting whose value is a Key Vault r
 
 ## How these patterns combine
 
+You don't pick one style for the whole system. This section shows how one codebase can use several, each in its own area.
+
 You do not choose one of the three patterns once for everything. A healthy codebase uses **several at once**, chosen for each area. They work well together, and with the patterns in later chapters.
 
 ```mermaid
@@ -1763,6 +1788,11 @@ How they fit together:
 
 ## Production guardrails
 
+This is a checklist to use before you go live. Each item protects the structure after the first release.
+
+> [!IMPORTANT]
+> Make the build enforce the dependency rule with project references and architecture tests. A rule that lives only in a wiki is easy to break.
+
 - [ ] Each module or area has a written decision: layered, hexagonal or clean, and **why**.
 - [ ] Domain projects have **no package references**, except perhaps very small helper libraries.
 - [ ] Every vendor SDK is used from **exactly one adapter folder**, and an architecture test enforces this.
@@ -1779,6 +1809,8 @@ How they fit together:
 
 ## War stories
 
+These short stories show what went wrong in practice. Read them to learn the traps before you meet them.
+
 > **Production war story: the penny that wasn't.** During the week of shadow mode, Darshan's compare job found that **0.3% of quote lines** differed. The new engine and the stored procedure differed by exactly one penny.
 >
 > - The cause: .NET's `Math.Round` and `decimal.Round` use **banker's rounding** by default (a half goes to the even number). T-SQL's `ROUND` sends a half away from zero.
@@ -1793,6 +1825,8 @@ How they fit together:
 > **Production war story: nine projects for a notes field.** The supplier notes feature in the boundaries section is a pattern seen across the industry: clean architecture templates used for CRUD. The cost is not the first build. It is every change after that, and the time each new developer needs to learn where things go. NexusCommerce now has a short rule in its pull request template: "If this feature has no business rule except input checks, it does not get its own Domain project."
 
 ## Interview corner
+
+These are interview questions with model answers. Try to answer each one yourself before you read the answer.
 
 1. **What's the difference between layered and hexagonal architecture?** In layered architecture, dependencies point down to the data layer, so business logic depends on the database. In hexagonal architecture, there is only inside and outside. The application defines ports in its own language, and adapters outside implement them. So the business logic depends on nothing outside. Practise the follow-ups in [Interview bank · Junior and mid-level](#dp-interview-junior).
 2. **What's a driving port vs a driven port? Give an example of each.** A driving (primary) port is how the outside asks the application to do something. An example is a `QuoteAsync` use case called by an HTTP endpoint or a test. A driven (secondary) port is something the application needs from outside. An example is `IPaymentGateway`, implemented by a PayRail adapter. Driving adapters call the core. The core calls driven ports.
@@ -1815,6 +1849,37 @@ How they fit together:
 - Enforce the rule in the **build** with project references and NetArchTest, not in a wiki.
 - Hosting is a separate choice. The same clean module runs on Container Apps or App Service, with Azure SQL and Key Vault through managed identity.
 - Next: turn each area into a strictly bounded module with its own model of "Customer" in [Chapter 2](#dp-modular-monolith-ddd). To see the whole track on one page, read the [pattern boundaries cheat sheet](#dp-cheatsheet) and [the NexusCommerce story](#dp-story).
+
+## Check your knowledge
+
+**1. Which way do dependencies point in layered architecture, and in clean architecture?**
+
+<details><summary>Show answer</summary>
+
+In layered architecture they point down, towards the database. In clean architecture they point inwards, towards the business rules.
+
+</details>
+
+**2. Why should a port never return vendor types?**
+
+<details><summary>Show answer</summary>
+
+A port must speak the application's language. If it returns vendor types, the vendor's ideas reach the core, so the port protects nothing.
+
+</details>
+
+**3. A supplier admin screen only creates and edits records. Does it need clean architecture?**
+
+<details><summary>Show answer</summary>
+
+No. Simple layered code is enough for CRUD. Clean architecture is worth it for rich, changing, long-lived rules.
+
+</details>
+
+## Next steps
+
+- [Modular monolith and DDD building blocks](#dp-modular-monolith-ddd)
+- [Pattern boundaries cheat sheet](#dp-cheatsheet)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Split NexusCommerce's order data with a carefully chosen shard key. Answer supplier questions with an index table fed by the change feed, not with queries to every partition. Move product images and price-list PDFs off the app servers to Blob Storage behind Azure Front Door.
 ---
 
+This chapter is about where your data lives and how you find it quickly. You'll learn to split data, to add a lookup copy and to serve files from near the user. These choices are hard to change later.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a shard key and know what it makes expensive
+- Use an index table to answer questions the key cannot
+- Keep an index up to date and measure its lag
+- Serve static files from the edge without showing old versions
+- Protect private files from the shared cache
+
 ## In short
 
 This chapter is about **where the data lives, and which questions it can answer cheaply**.
@@ -37,6 +49,8 @@ What links them: **decide which reads must be cheap, then pay for that decision 
 | Purge | Remove a stored copy from the CDN |
 
 ## The architectural crisis
+
+This section shows a database rejecting requests on a busy morning. The choice of key was good once. Then a new kind of question appeared.
 
 ### Monday, 08:52, year 2
 
@@ -143,6 +157,10 @@ flowchart LR
 > **Aha!** Nobody made a bad decision here. `/buyerId` was the right key for the queries that existed in year 1. Shard keys do not go bad. **New questions** appear that the key was never built to answer. Your job is to see the new question before it reaches production.
 
 ## Pattern: Sharding
+
+**Sharding** splits one large set of data into many parts. A **shard key** is the value that decides which part holds each item.
+
+**Think of it like this:** a library splits books across rooms by author name. Searching by title then means visiting every room.
 
 ### The core mechanics
 
@@ -580,6 +598,11 @@ Alert on the **share** of RU used by the top key, not only on the container tota
 > **Try this yourself:** In the Cosmos DB Data Explorer, run the supplier query twice: once with only `supplierId` in the filter, then with `buyerId` added. Open **Query Stats** and compare the request charge and the number of partitions touched. That one screenshot will win more design arguments than any diagram.
 
 ## Pattern: Index Table
+
+An **index table** is a second copy of some data, stored under a different key. It lets you find data without searching every part.
+
+> [!IMPORTANT]
+> Read from the index, but act on the source. The index can be a little behind.
 
 ### The core mechanics
 
@@ -1085,6 +1108,11 @@ flowchart LR
 
 ## Pattern: Static Content Hosting
 
+Files that rarely change, such as images and PDFs, go straight from storage through servers near the user. Your app servers don't have to send them.
+
+> [!CAUTION]
+> Private files must skip the edge cache. A cache that ignores the query string also ignores the access token in it.
+
 ### The core mechanics
 
 **Static Content Hosting** means putting files that are the **same for every visitor** (images, PDFs, fonts, JavaScript files) in a storage service that can send them directly over HTTP, usually behind a CDN. Your application stops handling those files. It only gives out **URLs**.
@@ -1547,6 +1575,8 @@ stateDiagram-v2
 
 ## How these patterns combine
 
+All three answer one question: which reads must be cheap? This section shows how they work together.
+
 The three patterns in this chapter are not separate fixes. They are one design decision seen from three sides: **make the expensive questions cheap by paying on the write side, and keep files away from your app servers.**
 
 - **Sharding creates the problem that Index Table solves.** Once you pick `buyerId`, supplier questions become fan-outs. The index table is the planned, paid-for answer.
@@ -1610,6 +1640,8 @@ timeline
 
 ## Production guardrails
 
+Check this list before your data layout goes live.
+
 - [ ] Every container has a written **shard key decision**: the queries it makes cheap and the queries it makes expensive.
 - [ ] Alerts on RU share **per partition key** and storage **per logical partition**, not only container totals.
 - [ ] Queries on busy paths **must** include the shard key or use an index. The query router refuses all others.
@@ -1630,6 +1662,8 @@ timeline
 
 ## War stories
 
+These stories show what goes wrong with keys and caches.
+
 > **Production war story:** **The index that fell 40 minutes behind.** In autumn of year 2, NexusCommerce added a regional chain and loaded two years of its old orders: three million documents in one hour. All of them went through the change feed. The maintainer's plan allowed at most 10 copies, so it could not use all its leases, and lag grew to 40 minutes. In those 40 minutes, supplier boards showed no new orders, and three suppliers called support, sure their accounts were broken. **Fix:** bulk loads now write with `"type": "import"` at a limited speed. The maintainer skips them on the live path, and a separate one-time job indexes them. The board's freshness label turns amber after 60 seconds. **Lesson:** size the index maintainer for your **biggest burst of writes**, not your normal day. Lag that users can see is much better than lag they find out by themselves.
 
 > **Production war story:** **The logo that would not die.** Before the versioned pipeline, a supplier changed its brand, and someone uploaded the new logo over `logo.png`, which was served with `max-age=31536000`. Front Door was purged in minutes. Browsers were not, because **you cannot purge a browser**. For weeks, returning buyers saw the old logo. **Fix:** names with a content hash for everything with a long TTL, and a CI check that rejects uploads to an existing path. **Lesson:** "immutable" is a promise. If you break it once, the caches you do not control will keep you to it.
@@ -1637,6 +1671,8 @@ timeline
 > **Production war story:** **The contract price list on the public edge.** During the year-3 security audit ([Chapter 12](#dp-ops-security)), a tester found something. A contract PDF downloaded once with a valid SAS could be downloaded again **without** one, from the CDN host name. A helpful engineer had added `/contracts/*` to the media route "for speed", and the route ignored query strings. The edge stored the first allowed copy under the plain path. Nothing had yet leaked to a real outsider. **Fix:** the route was deleted, the edge purged, and a policy check now fails any Front Door route whose origin path includes a private container. **Lesson:** a cache key that ignores the query string also ignores the SAS in it.
 
 ## Interview corner
+
+Practise these interview questions before you read the answers.
 
 **Q: What's the difference between sharding, table partitioning and read replicas?**
 A: Read replicas **copy** all the data to grow **reads**. Table partitioning splits a table **inside one database** to make it easier to manage. It adds no write capacity. Sharding splits rows **across machines**, so it grows writes and storage. The price is cross-shard queries and transactions. Try replicas and a bigger server first. There is more at [Interview bank · Junior and mid-level](#dp-interview-junior).
@@ -1666,6 +1702,38 @@ A: The file was replaced in place under a long `max-age`, so the edge and browse
 - **The index can become the bottleneck.** Use index keys with many values and levels. Never index by a status with five values.
 - **Static content belongs at the edge, under names that never change content.** Purge pointers, not files. Keep old versions longer than your longest-living link.
 - **Private files skip the edge cache.** A cache that ignores the query string also ignores the SAS in it.
+
+## Check your knowledge
+
+**1. What happens to a query that doesn't include the shard key?**
+
+<details><summary>Show answer</summary>
+
+It has to fan out, which means asking many partitions. That makes it expensive. An index table can turn it into a lookup.
+
+</details>
+
+**2. You read an item from an index table and want to change it. What do you do?**
+
+<details><summary>Show answer</summary>
+
+Act on the source data, not the index copy. The index may lag behind.
+
+</details>
+
+**3. How do you stop users seeing an old product photo?**
+
+<details><summary>Show answer</summary>
+
+Give each version a new file name, so a name never changes content. Purge pointers, not files.
+
+</details>
+
+## Next steps
+
+- [Claim check, asynchronous request-reply and valet key](#dp-claim-check-async)
+- [CQRS and event sourcing](#dp-cqrs-event-sourcing)
+- [Geode, deployment stamps and multi-region active-active](#dp-geode-stamps)
 
 ## Sources
 

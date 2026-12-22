@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: ShipWise slows to 30 seconds and drags checkout down with it. NexusCommerce learns timeout, retry with backoff, jitter and a budget, circuit breaker and bulkhead (plus fallback and hedging). It learns where each one belongs, the order they stack in a Polly v8 pipeline, and how to prove them with Azure Load Testing and Chaos Studio.
 ---
 
+This chapter is about surviving a service that is slow or failing. You'll learn timeouts, retries, circuit breakers, bulkheads, fallbacks and hedging. Without them, one slow dependency can stop your whole system.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a slow dependency is so dangerous
+- Set timeouts that fit inside each other
+- Retry safely with backoff, jitter and limits
+- Choose between a circuit breaker, a bulkhead, a fallback and hedging
+- Put the patterns in the right order and test them
+
 ## In short
 
 A slow dependency (a system you call) is more dangerous than a dead one. A dead one fails fast. A slow one quietly takes your threads, connections and patience until you have none left.
@@ -33,6 +45,8 @@ This chapter turns six small patterns (timeout, retry with backoff and jitter, c
 | Replica | One running copy of a service |
 
 ## The architectural crisis
+
+This section shows checkout waiting on a slow delivery company API. Watch how waiting requests use up resources.
 
 ### Year 3, a Monday in the spring trade season
 
@@ -181,6 +195,11 @@ mindmap
 > **Boundary check:** none of these patterns makes ShipWise faster. They decide how much of NexusCommerce ShipWise may take down with it.
 
 ## Pattern: Timeout
+
+A **timeout** is the longest time you are willing to wait. Set it first, because every other pattern depends on it.
+
+> [!IMPORTANT]
+> A timeout means "unknown", not "failed". The other system may still have done the work.
 
 ### The core mechanics
 
@@ -353,6 +372,11 @@ The API Management policy for the checkout operations:
 > **Try this yourself:** list every part between a buyer's browser and ShipWise, and write down its timeout. If an outer number is smaller than an inner one, you have found a zombie-work bug. If you cannot find a number at all, you have found a 100-second default.
 
 ## Pattern: Retry with exponential backoff and jitter
+
+A retry tries a failed call again. **Backoff** means waiting longer each time. **Jitter** adds a random amount, so clients don't all retry together.
+
+> [!CAUTION]
+> Retry at one layer only, and only calls that are safe to repeat.
 
 ### The core mechanics
 
@@ -669,6 +693,10 @@ Each delivery makes up to 3 calls (1 + 2 retries), and the message is delivered 
 
 ## Pattern: Circuit Breaker
 
+A circuit breaker stops calls to a dependency that keeps failing. It gives that system time to recover.
+
+**Think of it like this:** the fuse box in a house cuts the power before the wires get too hot.
+
 ### The core mechanics
 
 **In plain English:** a circuit breaker watches the calls to one dependency. When too many of them fail, it **stops making the calls** for a while and fails them at once. Then it carefully lets one test call through, to see if the dependency has recovered.
@@ -906,6 +934,8 @@ At 09:00 on Monday, traffic jumps and new replicas start. There are two likely c
 
 ## Pattern: Bulkhead
 
+A **bulkhead** limits how many resources one dependency can use. If it goes slow, the rest of the app keeps working.
+
 ### The core mechanics
 
 **In plain English:** a bulkhead gives each dependency, workload or customer its **own limited share** of your resources. So one of them can only use up its own share. When the share is full, extra work is rejected **at once**, and does not queue until everything drowns.
@@ -1108,6 +1138,8 @@ resource ediBulkWorker 'Microsoft.App/containerApps@2024-03-01' = {
 
 ## Pattern: Fallback
 
+A fallback is what you show or do when the call fails. It must be honest, so users know what they are seeing.
+
 ### The core mechanics
 
 **In plain English:** a fallback is the answer you give when the real answer is not available: a cached value, a default, a smaller feature, or a clear "not right now". The people who own the business meaning decide it **in advance**. The code does not invent it at 10:07.
@@ -1210,6 +1242,8 @@ builder.Services.AddResiliencePipeline<string, ShippingQuote>("shipping-quote", 
 
 ## Pattern: Hedging
 
+Hedging sends a second copy of a slow request and uses the first answer. Use it only for reads that are safe to repeat.
+
 ### The core mechanics
 
 **In plain English:** when a call takes longer than usual, send a **second copy** to another replica or region, and use the answer that arrives first. It fights the **slow tail** (the 1% of calls that hit a bad moment), not outages.
@@ -1282,6 +1316,8 @@ builder.Services.AddHttpClient<ShipWiseRatesHedgedClient>()
 The routing API, the option names and the pipeline order per endpoint have changed between versions. So treat the code as a shape and check the docs. And keep the two clients separate: the hedged client for prices, and a client without hedging for anything with side effects.
 
 ## How these patterns combine
+
+The order of these patterns matters. This section shows the order and the reason for it.
 
 Each pattern alone fixes one link of the 10:03 chain. Together they form a pipeline, and the **order** in the pipeline matters as much as the patterns.
 
@@ -1607,6 +1643,8 @@ flowchart TB
 
 ## Production guardrails
 
+Check this list before you trust your settings.
+
 - [ ] Every remote call is **async all the way**, with a `CancellationToken` passed to the bottom. No `.Result`, `.Wait()` or `.GetAwaiter().GetResult()` on request paths.
 - [ ] Every dependency has its **own** typed or named `HttpClient`, its own connection pool, and its own resilience pipeline.
 - [ ] Each pipeline has an **attempt timeout** based on the healthy p99.9 and a **total timeout** based on the caller's budget. Outer timeouts are always longer than inner ones, all the way to the browser.
@@ -1624,6 +1662,8 @@ flowchart TB
 
 ## War stories
 
+These stories show resilience settings that caused trouble.
+
 > **Production war story: the bulkhead sized on a quiet week.** Two months after the fix, someone tidying the settings cut the ShipWise compartment from 24 to 8 slots per replica, based on August traffic. On the first day of the autumn trade show, the number of price calls doubled. ShipWise was perfectly healthy, but **14% of quotes** came back as estimates, because the compartment was full. Lavanya saw it first: "Why are so many quotes estimates today?" **Fix:** sizes are now calculated with Little's Law at the **peak** of the last 90 days, with 3× spare. An alert fires when bulkhead rejections are over 1% while the breaker is closed. That almost always means "compartment too small", not "ShipWise sick".
 
 > **Production war story: the fallback that lied.** Before Lavanya's rate card rule, someone made a well-meant change: a cache fallback. "If ShipWise fails, use again the last quote we got for the same route", keyed by the starting and ending postcode. The key ignored the **weight group**. During four days of on-and-off ShipWise trouble, pallets of paint were priced like one small parcel. About 1,900 orders were charged too little for freight. The quotes looked like live ShipWise answers, so nobody noticed until the invoices were checked. Himani's question at the review was short: "Why did the system tell buyers something it did not know?" **Fix:** fallbacks come from the contract rate card, by weight group, are labelled as estimates, and have their own dashboard.
@@ -1631,6 +1671,8 @@ flowchart TB
 > **Production war story: two pipelines, one client.** NexusCommerce started using a shared "service defaults" project. It added the standard resilience handler to every `HttpClient` through `ConfigureHttpClientDefaults`. Then the ShipWise client added its own handler on top. So there were two pipelines, one on the other: up to 3 × 3 = 9 tries per quote, two breakers with different limits, and a 30-second default total timeout outside the carefully chosen 4-second one. The slowdown load test found it before production: the simulator saw 2.6× normal traffic, not 1.1×. **Fix:** remove inherited handlers before adding your own, and add a check at start-up that logs every client's resilience handlers, so a stack of them is easy to see.
 
 ## Interview corner
+
+Practise these interview questions aloud, then compare your answers.
 
 1. **Why is a slow dependency often worse than a dead one?** A dead dependency fails fast, so callers free their resources at once. A slow one holds threads, connections and memory for the whole wait. By Little's Law, the number of calls in progress grows with the delay, until shared resources run out and other features fail too. Timeouts and bulkheads limit that. There is more in the [junior and mid-level bank](#dp-interview-junior).
 2. **In what order do you put timeout, retry, circuit breaker and bulkhead in a Polly v8 pipeline, and why?** The first strategy added is the outermost. The order is: fallback (business), total timeout, concurrency limiter, retry, circuit breaker, attempt timeout. The breaker inside the retry sees every try. The attempt timeout inside the breaker counts as a failure. The total timeout outside the retry limits the whole operation. The limiter outside the retry counts logical calls and does not retry rejections. See the [senior bank](#dp-interview-senior).
@@ -1650,6 +1692,37 @@ flowchart TB
 - **Hedge only reads that are safe to repeat**, with a limit, and only while the dependency is healthy.
 - **Order matters:** fallback, total timeout, bulkhead, retry, breaker, attempt timeout. Give a reason for every change.
 - **Prove it:** load tests with added slowdowns, pass rules agreed with the business, and dashboards that show effort, not only results.
+
+## Check your knowledge
+
+**1. In what order do the patterns go, from outside to inside?**
+
+<details><summary>Show answer</summary>
+
+Fallback, total timeout, bulkhead, retry, breaker, then attempt timeout.
+
+</details>
+
+**2. What is the difference between a retry limit and a retry budget?**
+
+<details><summary>Show answer</summary>
+
+A retry limit protects the user's request. A retry budget protects the dependency from too much extra traffic.
+
+</details>
+
+**3. When is hedging safe to use?**
+
+<details><summary>Show answer</summary>
+
+Only for reads that are safe to repeat, with a limit, and only while the dependency is healthy.
+
+</details>
+
+## Next steps
+
+- [Claim check, asynchronous request-reply and valet key](#dp-claim-check-async)
+- [Sidecar, ambassador and compute resource consolidation](#dp-sidecar-ambassador)
 
 ## Sources
 

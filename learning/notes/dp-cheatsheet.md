@@ -5,6 +5,17 @@ date: 2026-12-02
 summary: Every pattern in the track in one line with its hard limit, the ten pattern pairs people mix up, seven decision trees, a complexity budget, a list of bad designs and ten questions to ask before adding any pattern.
 ---
 
+This page is a quick reference for every pattern in the track. Use it to remind yourself what a pattern does and where it stops working. Keep it open during a design review.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find any pattern and its hard boundary quickly
+- Tell apart the patterns that people mix up
+- Use a decision tree to narrow your choice
+- Ask ten questions before you add a pattern
+
 ## In short
 
 Keep this page open during a design review. It is the track's `cheatsheet/pattern-boundaries.md`. It covers every pattern taught in the NexusCommerce story, plus the rest of Microsoft's Cloud Design Patterns catalogue, one line each. After that come:
@@ -22,6 +33,8 @@ The page is short on purpose. Every row links to the chapter that teaches the pa
 > **Aha!** If you remember only one column from the big tables, remember **Hard boundary**. It is the point where the pattern stops being worth its cost, or stops working. Most architecture mistakes are not from using the wrong pattern. They come from using the right pattern past its boundary.
 
 ## Every pattern on one line
+
+The tables below give one line for each pattern, grouped by theme. Pay most attention to the **Hard boundary** column.
 
 How to read each row:
 
@@ -128,6 +141,8 @@ Microsoft's catalogue does not include these. But almost every distributed patte
 | **Dead-letter queue** | Broken (poison) messages block or repeat forever | Every queue and subscription | — | A DLQ with no owner and no replay tool silently loses data | Service Bus dead-letter subqueue | [Messaging Ch 8 · Dead-letter queues](#messaging-failures/h-dead-letter-queues-the-lost-property-office) |
 
 ## Boundary pairs people confuse
+
+These patterns look alike but solve different problems. Read a pair when you're not sure which one you need.
 
 Interviewers like these pairs, and design reviews often get them wrong. For each pair there is a clear difference, a table and a one-line boundary check.
 
@@ -383,6 +398,8 @@ flowchart LR
 
 ## Decision trees
 
+A decision tree is a set of questions that leads you to a choice. Start at the top and follow your answers.
+
 There are seven trees, one for each family of decisions. Start at the top question and answer honestly.
 
 ### 1. Structuring the inside
@@ -572,6 +589,8 @@ flowchart TB
 
 ## Complexity budget
 
+Every pattern adds parts to run and understand. This section helps you limit that cost.
+
 Every pattern uses part of your team's **complexity budget**. These are the things the team must learn, run, monitor and fix at 3 a.m. Spend the budget where the benefit is high. Every costly pattern must have a crisis that justifies it.
 
 The two charts below place each pattern by complexity (left to right) and benefit (bottom to top). **The positions are opinions**, for a platform like NexusCommerce in year 3 with several domain teams. Your situation will move the dots.
@@ -633,6 +652,8 @@ How to spend the budget:
 
 ## Anti-pattern quick list
 
+This is a short list of common bad designs. Check your own design against it.
+
 | # | Anti-pattern | The smell | The one-line fix | Chapter |
 |---|---|---|---|---|
 | 1 | **Big-bang rewrite** | "We will switch over when the new system is finished" | Strangler fig plus an ACL, one slice at a time | [6](#dp-strangler-acl) |
@@ -667,6 +688,8 @@ How to spend the budget:
 
 ## The 10 questions before adding any pattern
 
+Ask these before you add anything new. They help you avoid patterns you don't need.
+
 The NexusCommerce architecture review board asks these questions about every proposal. Each question has a person in the room who will ask it if you do not.
 
 1. **What crisis does this fix, in numbers?** Name the incident, the measurement or the deadline. "It is best practice" is not an answer. *(Vaibhav)*
@@ -697,6 +720,11 @@ Decision:         <accepted, rejected or deferred, by whom, when>
 ```
 
 > **Try this yourself:** Take the last pattern your team added. Fill in this template for it now. If you cannot answer questions 1, 3 and 10, discuss it at your next architecture review.
+
+## Next steps
+
+- [The architect's pattern selection matrix](#dp-selection-matrix)
+- [The NexusCommerce story and cross-link map](#dp-story)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How NexusCommerce turned one shared codebase into strictly bounded modules with their own models, aggregates, domain events and honest repositories, and how one module was later moved out to Container Apps and Service Bus.
 ---
 
+This chapter shows how to split one application into modules with real walls. You'll also learn the Domain-Driven Design (DDD) pieces that go inside them. This matters because shared code and shared tables make every change risky.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what makes a monolith modular
+- Find bounded contexts with simple tests
+- Design small aggregates that protect business rules
+- Compare domain events with integration events
+- Decide when you need a repository on top of EF Core
+
 ## In short
 
 A **modular monolith** is one deployable (released unit) made of modules with real walls:
@@ -41,6 +53,8 @@ Do this well in one process, where the compiler helps you. Then moving a service
 | Eventual consistency | Data becomes correct after a short delay |
 
 ## The architectural crisis
+
+It is month 8, and 14 developers share one codebase. This section shows how one small change can affect many areas. That is the problem the chapter solves.
 
 It is **month 8**. NexusCommerce has 64 buyers, about 1,100 suppliers and **14 developers**. The pricing core from [Chapter 1](#dp-layered-hexagonal-clean) is clean and tested. Everything else still shares:
 
@@ -143,6 +157,11 @@ mindmap
 > 🔗 **Deep dive:** [Services · Ch 2 · Breaking the monolith — Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple) introduces the basics of DDD: ubiquitous language, subdomains, bounded contexts, aggregates and context mapping. [Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams) shows the workshop for finding split points. This chapter expects you to know those. It goes deeper into boundaries, translation, aggregate size and event timing.
 
 ## Pattern: Modular monolith
+
+You still release one application, but it is divided into modules. Each module owns its own code and data. Others can use only its public contract.
+
+> [!IMPORTANT]
+> A module never reads another module's tables. It asks through a contract, listens to an event or keeps its own copy.
 
 ### The core mechanics
 
@@ -803,6 +822,8 @@ The service's managed identity gets the *Azure Service Bus Data Receiver* role o
 
 ## Pattern: Bounded contexts and context mapping
 
+This section tells you where the module walls should go. A **bounded context** is an area where each word has one clear meaning. Draw the walls there first.
+
 ### The core mechanics
 
 A **bounded context** is a boundary inside which one model and one set of words stay consistent. Inside the Credit context, "customer" means a credit account with a limit. Every class, table, test and talk uses it that way. Cross into Invoicing and the same word means a company that receives bills. Neither is wrong. They are different models of different things that happen to use the same word.
@@ -1092,6 +1113,8 @@ Ritesh wrote the Credit backfill and its checks. Later he said it was "the ticke
 - **Azure API Center** can list each context's APIs (and their versions), so teams find contracts instead of reading each other's code. Check the current docs for event message shape support. NexusCommerce keeps AsyncAPI documents for its integration events in the same repository as the contracts.
 
 ## Pattern: Aggregates
+
+An **aggregate** is a group of objects that change together and follow the same rules. It answers one question: what must be saved in one transaction?
 
 ### The core mechanics
 
@@ -1507,6 +1530,11 @@ public class OrderTests
 
 ## Pattern: Domain events
 
+A **domain event** records something that happened in the business. Other code can react to it, so the first part doesn't need to know who listens.
+
+> [!CAUTION]
+> A handler that runs before commit must not send emails. If the transaction rolls back, the email has already gone.
+
 ### The core mechanics
 
 A **domain event** is a record that something happened in the domain, something a business expert cares about. Its name is in the past tense: `OrderSubmitted`, `CreditHoldPlaced`, `StockReserved`. It is a **fact**. Nobody can refuse it. They can only react to it.
@@ -1819,6 +1847,8 @@ internal sealed class ServiceBusTransport(ServiceBusClient client) : IIntegratio
 
 ## Pattern: Repository and Unit of Work
 
+These two patterns are about loading and saving. EF Core already does much of this work, so the question is when to add more.
+
 ### The core mechanics
 
 These are two patterns from Martin Fowler's *Patterns of Enterprise Application Architecture* (2002). People use them everywhere, and misuse them almost as often.
@@ -2052,6 +2082,8 @@ internal sealed class OrderListQuery(OrdersDbContext db)
 
 ## How these patterns combine
 
+The five patterns depend on each other. This section shows which one decides what.
+
 The five patterns in this chapter fit inside each other. They also connect to Chapter 1 below them and to Chapters 3 to 6 above them:
 
 ```mermaid
@@ -2088,6 +2120,8 @@ How the parts depend on each other:
 
 ## Production guardrails
 
+Use this checklist to keep the module walls strong over time.
+
 - [ ] Every module has a `Contracts` project under its own namespace root, and everything else is `internal`.
 - [ ] Architecture tests check project references, type dependencies and public types, and they **block merges**.
 - [ ] The shared kernel has a fixed limit on public types, and the team discusses every addition.
@@ -2104,6 +2138,8 @@ How the parts depend on each other:
 - [ ] Every module has a written score for how ready it is to move out, checked every quarter. Then the question "microservices?" is answered with data.
 
 ## War stories
+
+These stories show what happens when a wall or a timing rule is broken.
 
 > **Production war story: the confirmation for an order that never existed.** In month 9, a developer added a handler for `OrderSubmitted` that sent the buyer a confirmation email. It was a domain event handler inside the module, so it ran **before commit**.
 >
@@ -2130,6 +2166,8 @@ How the parts depend on each other:
 
 ## Interview corner
 
+Practise these interview questions aloud. Try your own answer first, then compare.
+
 1. **What is a modular monolith, and why might you choose it over microservices?** It is one deployable split into modules. Each owns a bounded context, a public contract and its own data, and the build enforces the boundaries. You get ownership and clear split points, without network failures, distributed data and extra operations work. You can still move a module out later, because the split point already exists. Practise the follow-ups in [Interview bank · Junior and mid-level](#dp-interview-junior).
 2. **How do you decide the boundary of an aggregate?** Start with invariants that must be true at the same moment. Find the smallest group of objects that must change together to keep them true. Refer to other aggregates by ID. Make rules across aggregates eventual. Then check the size against clashes between users and load size. A strong answer gives an example of an aggregate that was too big, like a buyer account that held every order. More in [Interview bank · Senior](#dp-interview-senior).
 3. **What's the difference between a domain event and an integration event, and when should each be dispatched?** Domain events stay inside one context and use domain types. They can be sent before commit, to update other aggregates in the same transaction. Integration events are public, versioned contracts made of simple types. They are written to an outbox in the same transaction and delivered at least once after commit, so consumers must be idempotent. Never publish a domain event straight to a broker.
@@ -2154,6 +2192,38 @@ How the parts depend on each other:
 - EF Core's `DbContext` **is** a repository and a unit of work. Add repositories for each aggregate only where they hide something. Never add a generic one.
 - One transaction, one aggregate, one module. When that is true, moving a module out to Container Apps and Service Bus is a change of transport, not a rewrite.
 - Next: when a flow across Orders, Credit, Payments and Inventory fails halfway, you need the saga in [Chapter 3](#dp-saga). The [pattern boundaries cheat sheet](#dp-cheatsheet) sums up the limits for the whole track.
+
+## Check your knowledge
+
+**1. What are the three ways modules may talk to each other?**
+
+<details><summary>Show answer</summary>
+
+A synchronous contract call, an integration event, or a local copy built from events. Never by reading each other's tables.
+
+</details>
+
+**2. The word "customer" means four different things in four areas. What do you build?**
+
+<details><summary>Show answer</summary>
+
+Four models in four bounded contexts, joined by one shared ID. Don't build one large `Customer` class.
+
+</details>
+
+**3. Why are generic repositories over EF Core a bad idea?**
+
+<details><summary>Show answer</summary>
+
+EF Core's `DbContext` already acts as a repository and unit of work. Add a repository for an aggregate only where it hides something.
+
+</details>
+
+## Next steps
+
+- [The saga pattern](#dp-saga)
+- [Layered vs hexagonal vs clean architecture](#dp-layered-hexagonal-clean)
+- [Pattern boundaries cheat sheet](#dp-cheatsheet)
 
 ## Sources
 

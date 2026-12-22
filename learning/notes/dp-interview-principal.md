@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen principal and architect level questions, Q41 to Q58, on combining, limiting and undoing design patterns at NexusCommerce's size. Each has a model answer, red flags and follow-ups that test pattern limits.
 ---
 
+This page is for practising principal and architect interview questions. They ask you to design whole parts of a platform and defend your choices. Say your answer aloud first, then compare.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Combine patterns across a platform, each with one clear job
+- State the consistency you promise for each screen
+- Plan legacy, sharding and region changes with a way back
+- Decide who owns shared parts such as gateways and settings
+- Challenge a design and remove patterns that don't earn their cost
+
 ## In short
 
 This is the top level of the Design Patterns interview bank. The [junior and mid-level bank](#dp-interview-junior) checks that you know what each pattern does. The [senior bank](#dp-interview-senior) checks that you can build it and handle its unusual cases. This page checks something harder: **can you choose, combine, limit and remove patterns across a whole platform, many teams and several years?**
@@ -49,6 +61,8 @@ The **boundary sentence** is the habit that makes principal answers different: e
 ## Composition and platform shape
 
 ### Q41. How do you compose patterns for a whole platform like NexusCommerce, and in what order?
+
+> **The idea:** A platform is not one pattern. Each business area has its own pressures. Add a pattern only where a pressure calls for it, and give it one clear job.
 
 **Short answer:** Start from the pressures on each business area, not from a list of patterns. Give every pattern one seam (join) and one job. Climb the ladder from the cheapest option only when measurements demand it. Plan the order so that each step can be undone. Different areas get different patterns. The platform, principles and golden paths (standard ready-made ways) stay the same.
 
@@ -143,6 +157,8 @@ Each ADR lists when to look again ("revisit if supplier dashboard p95 is over 2 
 
 ### Q42. Checkout spans seven teams. Saga orchestration or choreography, and how does it hold up at scale?
 
+> **The idea:** A long process across many teams needs a clear owner. The reactions that follow it can stay independent. The owner decides the order of steps, not each team's rules.
+
 **Short answer:** Orchestrate the important business process that needs compensations and a view from start to end. Choreograph the loosely linked reactions after it. One team owns the orchestrator, which knows the *order* of steps but none of the *rules*. Participants own their steps, behind command APIs that are safe to repeat.
 
 **Full answer:**
@@ -219,6 +235,8 @@ stateDiagram-v2
 
 ### Q43. Himani needs a tamper-evident history of every credit-limit change. Would you event-source the Credit domain in a regulated setting?
 
+> **The idea:** Event sourcing keeps every change, so it suits data where the history itself matters. It is costly, so apply it to the smallest part that needs it.
+
 **Short answer:** Use event sourcing for the **credit limit aggregate** only, because there the history *is* the business: who raised whose limit, under which policy, and why. Do not use it for the rest of Credit. Add tamper evidence with hash-chaining and an archive that cannot be changed. Keep personal data out of events (or crypto-shred it), and answer every query from projections.
 
 **Full answer:**
@@ -275,6 +293,8 @@ Each event records the actor, a reason code, the **policy version** that allowed
 ---
 
 ### Q44. With CQRS in place, what consistency do you actually promise users, and how do you keep the promise?
+
+> **The idea:** "Eventually consistent" is not a promise a user understands. Say what each screen shows and how fresh it is. Then measure whether you keep that promise.
 
 **Short answer:** Promise consistency **for each screen**, in user words:
 
@@ -350,6 +370,8 @@ The fallback is rate-limited, so a projection outage cannot flood the write mode
 
 ### Q45. Orders are partitioned by buyer, supplier queries fan out and the biggest buyer runs hot. Design the sharding strategy and reshard without downtime.
 
+> **The idea:** There are two different problems here. One query has to search every partition, and one buyer overloads a partition. Each problem needs its own fix.
+
 **Short answer:** Separate the two problems. Asking every partition for one supplier is a **query** problem: solve it with an index table by supplier. Trisha's hot partition is a **write spread** problem: solve it with a hierarchical partition key, such as tenant then store. Reshard (change how data is split) like this:
 
 1. Build the new container.
@@ -418,6 +440,8 @@ Reads switch first, because a wrong read can be fixed and a wrong write cannot. 
 ## Legacy, integration and the edge
 
 ### Q46. LedgerPro has no seams: a shared database, a nightly SOAP batch and cryptic status codes. How do you strangle it?
+
+> **The idea:** A **seam** is a place where you can step in and change behaviour. An old system with no seams needs them built first. Only then can you move work away.
 
 **Short answer:** Create seams (points where you can step in) before moving anything:
 
@@ -502,6 +526,8 @@ The dotted line is **legacy mimic**: while finance keeps LedgerPro as the offici
 
 ### Q47. Seven teams and three client apps. Who owns the API gateway and the BFFs?
 
+> **The idea:** Ownership should follow who knows what. A platform team can run the shared front door. The teams that know a client or a business area own their parts.
+
 **Short answer:** The platform team owns the gateway as a *product*: the instance, shared policy pieces, safety rules and the deployment pipeline. Business teams own their API definitions and routes, and ship them themselves through pull requests (APIOps). Each client team owns its own BFF. Business logic belongs to none of these layers. It stays in the business services.
 
 **Full answer:**
@@ -568,6 +594,8 @@ APIM's workspaces feature lets teams manage their own APIs inside a shared insta
 
 ### Q48. Nine services in C#, Node and Python need retries, mTLS and secrets. Sidecar, shared library or service mesh?
 
+> **The idea:** Ask who needs to know what. Work that depends on your app's logic belongs in your code. Work that is the same in every language can run beside it.
+
 **Short answer:** Ask where the knowledge is. Tasks that need knowledge of the app, such as retries that depend on safe repeats, belong in a library or app code. Tasks that don't, such as mTLS, loading secrets and pub/sub connections in three languages, belong in a sidecar like Dapr. Use a full service mesh only when you need the same traffic rules across many services on AKS and have a team to run it.
 
 **Full answer:**
@@ -633,6 +661,8 @@ One checked limit shapes the plan: on Container Apps, Azure upgrades the managed
 ## Resilience and large payloads
 
 ### Q49. Design the resilience pipeline for checkout's call to ShipWise, with a retry budget across every layer.
+
+> **The idea:** Every layer that retries adds more calls. So you plan all layers together, with one time limit and a cap on extra traffic. It also helps to ask whether checkout must wait at all.
 
 **Short answer:** First, take ShipWise off the critical path of checkout: book shipments in the background. For the calls that remain:
 
@@ -731,6 +761,8 @@ The order matters: total timeout outermost, then retry, then breaker, then the t
 
 ### Q50. A supplier uploads a 200 MB catalogue. Claim check, large broker messages or streaming?
 
+> **The idea:** A large file should not pass through your API or your message broker. Let it go straight to storage, check it, and send only a reference.
+
 **Short answer:** None of the file's bytes go through the broker.
 
 1. The supplier uploads directly to a quarantine storage account with a short user delegation SAS (valet key).
@@ -802,6 +834,8 @@ The claim check has four rules at NexusCommerce:
 
 ### Q51. Expanding into the EU and APAC: deployment stamps, geode or multi-region active-active?
 
+> **The idea:** These options solve different problems. Sort the data first: who owns it, who reads it and who may change it. Then choose for each type.
+
 **Short answer:** They answer different questions, so you combine them by type of data.
 
 - **Stamps** give units of size, a place for each tenant and limited damage.
@@ -858,6 +892,8 @@ Routing uses a small **stamp directory** (which buyer has which home stamp). It 
 ---
 
 ### Q52. Trisha's promotion slows down every other buyer. Design tenant isolation and noisy-neighbour protection.
+
+> **The idea:** A **noisy neighbour** is a tenant whose heavy use slows others. No single limit is enough, so you protect tenants at several layers.
 
 **Short answer:** Use several layers of defence:
 
@@ -922,6 +958,8 @@ Rate limits use the tenant claim in the token as the key, never the IP address, 
 ---
 
 ### Q53. EU buyer data must stay in the EU, but catalogue, identity and fraud checks are global. How do you design it?
+
+> **The idea:** Some data must stay in its region, and some services serve everyone. Sort the data by type first. Then control what is allowed to leave the region.
 
 **Short answer:** First sort the data into types. Personal and order data stays in an EU stamp. Global services only ever see data that is not personal, is pseudonymised (names replaced by codes) or is combined. Copy global reference data *into* the region, and do not send regional data *out*. Remember that residency also covers logs, backups, caches, disaster recovery copies and support access. Check the legal details with a lawyer and do not guess.
 
@@ -990,6 +1028,8 @@ Enforce it, do not only write it down: Azure Policy with allowed locations for e
 
 ### Q54. How do you govern external configuration and feature flags across forty services?
 
+> **The idea:** A setting change can break production as easily as a code change. With many services, you need one store, a clear owner and a review for each change.
+
 **Short answer:** Use one store (App Configuration) with Key Vault references for secrets, reached with managed identity. Change it through pull requests with checks, with labels per environment and stamp. Every flag has an owner, a type and an end date. Flags roll out stamp by stamp, and removing a flag is part of "done". Treat a settings change like a deployment: canaried, audited and possible to undo.
 
 **Full answer:**
@@ -1050,6 +1090,8 @@ App Configuration supports replicas and snapshots. Check the current docs for th
 ---
 
 ### Q55. A large retailer's security audit is in six weeks. Design a zero-trust gatekeeper for the public API.
+
+> **The idea:** **Zero trust** means no request is trusted just because of where it comes from. A front layer checks requests, and every service still checks again.
 
 **Short answer:** Put a gatekeeper in front of everything and make it impossible to go around:
 
@@ -1115,6 +1157,8 @@ Federated identity means that buyers' staff sign in with their company account a
 ## Undoing mistakes
 
 ### Q56. How do you detect a distributed monolith, and how do you undo one without a rewrite?
+
+> **The idea:** A **distributed monolith** looks like separate services but must change and deploy together. Look for proof in your data, then fix a few services at a time.
 
 **Short answer:** Find it with data. The signs are:
 
@@ -1197,6 +1241,8 @@ The plan, one group at a time:
 
 ### Q57. When would you merge services back together, and how do you do it safely?
 
+> **The idea:** Splitting services is a choice you can reverse. If two services always change together, keeping them apart costs more than it gives.
+
 **Short answer:** Merge services when they:
 
 - change together;
@@ -1268,6 +1314,8 @@ This is a known move, not a failure. Segment's engineers wrote in public in 2018
 ## The full architecture-review round
 
 ### Q58. You chair the architecture review board. Run the review of a proposal that uses every fashionable pattern at once.
+
+> **The idea:** A review should start from the problem, not from the patterns. Each pattern must show why it is needed. A smaller design that meets the same goals is better.
 
 The situation: the Fulfilment team proposes *"An event-sourced, CQRS, choreographed fulfilment flow across nine new services, with multi-region writes so APAC buyers get fast updates."* You have 45 minutes.
 

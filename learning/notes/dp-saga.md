@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: NexusCommerce's checkout failed half-way across Orders, Credit, Payments and Inventory. The team then learned to design sagas on purpose, with undo steps, a late point of no return, isolation protections, and a Durable Functions orchestrator instead of a chain of seven event handlers.
 ---
 
+This chapter is about a business action that spans several services. You'll learn how to finish it, or undo it cleanly, when one step fails. Without this, money and stock can be left in a half-done state.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain a saga and its compensations
+- Order saga steps around the pivot transaction
+- Choose between choreography and orchestration
+- Design compensations as real business actions
+- Protect against problems caused by missing isolation
+
 ## In short
 
 A **saga** replaces one big database transaction with a chain of small local ones. Each step has a **compensation**, a business action that cancels it. You can run the chain in two ways:
@@ -41,6 +53,8 @@ This chapter is about the choices that basic tutorials leave out:
 > **Related tracks:** [Finance Domain: Ch 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments); [Finance Domain: Ch 9 · Pre-trade risk, post-trade settlement and market protections](#fin-risk-settlement).
 
 ## The architectural crisis
+
+This section shows a checkout that fails halfway. Watch what happens to the card payment and the credit hold when nobody owns the whole flow.
 
 ### Monday 08:47, year 1: the spring restock
 
@@ -162,6 +176,11 @@ journey
 ```
 
 ## Pattern: Saga
+
+A **saga** is a chain of local transactions, one in each service. If a step fails early, you run actions that cancel the finished steps. You need it because no single database can lock them all.
+
+> [!IMPORTANT]
+> A saga is not isolated. Other actions can see and use half-done states, so you must plan for that.
 
 ### The core mechanics
 
@@ -390,6 +409,8 @@ app.MapPost("/credit/holds", async (ReserveCredit cmd, ReserveCreditHandler hand
 > 🔗 **Deep dive:** [Messaging · Ch 8 · Poison messages, DLQs and sagas — 8. Other orchestration options on Azure](#messaging-failures/h-8-other-orchestration-options-on-azure) compares the orchestration engines (Dapr Workflow, MassTransit state machines, NServiceBus sagas and hand-built options). Check the licence terms of commercial libraries before you use one.
 
 ## Pattern: Choreography
+
+This is one way to run a saga. No central controller exists: each service reacts to events from others. It suits short, simple flows.
 
 ### The core mechanics
 
@@ -685,6 +706,8 @@ On the old code, the first test fails with `Event cycle: CreditReserved -> Order
 > **Try this yourself:** Add a third test. For every event whose name ends in `Failed` or `Rejected`, check that **at least one** handler reads it. It is a rough check, but it would have caught `StockReservationFailed` on the first day.
 
 ## Pattern: Orchestration
+
+This is the other way. One **orchestrator** (a coordinator) decides which step runs next. It suits longer flows with money or deadlines.
 
 ### The core mechanics
 
@@ -1255,6 +1278,8 @@ If the reminder wins, call a `RemindController` activity, then race the other tw
 
 ## Pattern: Compensating Transaction
 
+A **compensation** is a new business action that cancels the effect of an earlier one. This section shows how to design it, because a simple database rollback isn't possible.
+
 ### The core mechanics
 
 The **Compensating Transaction** pattern has its own page in Microsoft's Cloud Design Patterns catalogue. It is the "undo" half of a saga, treated as its own design problem. Its job applies when a flow that becomes consistent over time fails half-way. It must **reverse the effects of the steps already finished**, in business terms. Those steps have already committed, and other people may have seen them.
@@ -1469,6 +1494,11 @@ await db.SaveChangesAsync(ct);
 ```
 
 ## Pattern: Transaction types and isolation countermeasures
+
+Each saga step has a type, and the type tells you what happens on failure. This section also shows ways to reduce problems from half-done states.
+
+> [!TIP]
+> Reserve, don't commit. Holds, authorisations and drafts are cheap to release, and nobody notices.
 
 ### The core mechanics
 
@@ -1775,6 +1805,8 @@ var request = new CheckoutRequest(
 
 ## How these patterns combine
 
+The patterns fit together as one design. This section helps you decide which parts your flow needs.
+
 No pattern in this chapter works alone. This is how NexusCommerce's checkout fits together after the new design, with patterns from earlier and later chapters added:
 
 ```mermaid
@@ -1839,6 +1871,8 @@ quadrantChart
 
 ## Production guardrails
 
+Check these items before a saga goes live.
+
 - [ ] Every saga has a written step table: step, owner, type (compensable, pivot, retriable), compensation, and what the buyer sees.
 - [ ] There is exactly one pivot, placed after every step that is likely to fail.
 - [ ] Every step and compensation takes an idempotency key built from the saga instance and the step name.
@@ -1858,6 +1892,8 @@ quadrantChart
 
 ## War stories
 
+These stories show how sagas fail in real use. Each one has a lesson you can reuse.
+
 > **Production war story: the deployment that rewrote history.** In year 2, a pull request moved `ReserveStock` before `ReserveCredit` "because stock fails more often". It was a good idea, released the wrong way. It changed the order of awaits in the running orchestrator.
 >
 > - 1,140 checkouts were in progress, most waiting for credit control.
@@ -1876,6 +1912,8 @@ quadrantChart
 > **Production war story: the apology that nobody needed.** The first compensation orchestration sent a "We're sorry, your order couldn't be completed" email for **every** compensated checkout. This included buyers who had left at the card step seconds earlier. 9,000 buyers got apologies for orders that they never thought they had placed. Lavanya's inbox filled with "what order?". The lesson: compensate only what the buyer could see. NexusCommerce now sends the email only if the saga reached `AwaitingApproval` or later. At that point the buyer was told "we're processing your order".
 
 ## Interview corner
+
+Practise these interview questions. Give your own answer before you read the model one.
 
 **What did the 1987 *Sagas* paper propose, and why does it matter for microservices?**
 Split a long transaction into a list of short ones, each with a compensating transaction. Promise that either all of them run, or the first part runs and then its compensations run in reverse. It was made for one database, to avoid long locks. Microservices use it again because there is no shared database at all. More basics are in the [junior and mid-level interview bank](#dp-interview-junior).
@@ -1903,6 +1941,38 @@ It is wrong when the data is in one database (use a local transaction). It is wr
 - Make up for the missing isolation with **semantic locks, commutative updates, reread value, version files, pessimistic ordering and by-value routing**.
 - Make choreography safe with an **architecture test for loops**. Make orchestration safe with **versioned, deterministic orchestrators** on a durable backend like the Durable Task Scheduler.
 - If the data is in one database, **a saga is too much**. Use the transaction you already have.
+
+## Check your knowledge
+
+**1. What happens when a step fails before the pivot?**
+
+<details><summary>Show answer</summary>
+
+The saga runs compensations for the finished steps, newest first. This is backward recovery.
+
+</details>
+
+**2. What happens when a step fails after the pivot?**
+
+<details><summary>Show answer</summary>
+
+The saga doesn't go back. It retries until the remaining steps succeed. This is forward recovery.
+
+</details>
+
+**3. Who owns the step order and who owns the business rules in an orchestrated saga?**
+
+<details><summary>Show answer</summary>
+
+The orchestrator owns the order of steps. Each participant owns its own rules.
+
+</details>
+
+## Next steps
+
+- [CQRS and event sourcing](#dp-cqrs-event-sourcing)
+- [Modular monolith and DDD building blocks](#dp-modular-monolith-ddd)
+- [Circuit breaker, bulkhead, timeout and retry with jitter](#dp-resilience)
 
 ## Sources
 

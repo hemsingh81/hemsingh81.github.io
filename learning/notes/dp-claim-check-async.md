@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: A 200 MB supplier catalogue breaks Service Bus, a 4-minute price list times out over HTTP, and every upload passes through the API servers. NexusCommerce learns claim check, asynchronous request-reply and valet key. It learns their limits and builds them on Azure with user delegation SAS, Event Grid, Service Bus, Durable Functions and Web PubSub.
 ---
 
+This chapter is about large data and slow work. You'll learn how to move big files and long jobs without blocking your API or your message queue. These problems appear as soon as customers upload large files.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Use a claim check to keep messages small
+- Design a long-running request that replies later
+- Give a client short, limited access to storage with a valet key
+- Plan who owns a stored file and when it is deleted
+- Check uploaded files before you trust them
+
 ## In short
 
 Do not put big things or slow things inside messages or HTTP requests. This chapter has three patterns for that.
@@ -36,6 +48,8 @@ All three have one idea. Keep the fast paths small. Move heavy and slow work to 
 | CORS | A browser rule about which websites may call a server |
 
 ## The architectural crisis
+
+This section shows a catalogue import that worked for two years. Then the files became much bigger. Notice where the whole file travels.
 
 ### Year 3, supplier onboarding week
 
@@ -126,6 +140,10 @@ Vaibhav wrote three questions, one for each failure:
 > **Boundary check:** none of these patterns makes the work smaller. They move the data and the waiting to services designed for them. That only helps if you also manage what happens there: how long things live, who can access them, and cleanup.
 
 ## Pattern: Claim Check
+
+You store the large data in storage and send only a reference in the message. The receiver uses the reference to fetch the data.
+
+**Think of it like this:** you leave a coat at a cloakroom and carry only the ticket.
 
 ### The core mechanics
 
@@ -591,6 +609,11 @@ Originals are kept for about 13 months. Himani wants to answer supplier price di
 
 ## Pattern: Asynchronous Request-Reply
 
+The API accepts the request, says "I'm working on it", and gives an address to check. The client asks again later for the result.
+
+> [!IMPORTANT]
+> Polling the status is the source of truth. Push messages and webhooks are only extra hints.
+
 ### The core mechanics
 
 **In plain English:** some requests take too long to keep a connection open. Split such a request in two.
@@ -1042,6 +1065,11 @@ Sixty jobs polled every 10 seconds make about 6 requests per second. So most of 
 
 ## Pattern: Valet Key
 
+A **valet key** is a short-lived link with limited rights to one file. The client can upload or download directly from storage, so large files skip your API.
+
+> [!WARNING]
+> A leaked link works until it expires. Keep expiry to a few minutes and give the fewest permissions.
+
 ### The core mechanics
 
 **In plain English:** do not move files through your servers. Give the client a key that lets it talk to Storage **directly**. The key works only for one file, one action, and a few minutes. Your API still decides who may do what. Storage moves the data and enforces the key.
@@ -1356,6 +1384,8 @@ In year 3, the claim-check Function only checks the size and the upload record. 
 
 ## How these patterns combine
 
+The three patterns often work together in one upload flow. This section shows how.
+
 The three patterns make one pipeline (a chain of steps):
 
 - The valet key gets the big file into Storage.
@@ -1453,6 +1483,8 @@ The next Friday, the price list took the same 4 minutes to build. Nobody noticed
 
 ## Production guardrails
 
+Check this list before large files reach production.
+
 - [ ] No endpoint accepts large request bodies. Uploads go straight to Blob Storage with a valet key, and `MaxRequestBodySize` stays at its default or lower.
 - [ ] Every SAS is a **user delegation SAS** for **one blob**, with the fewest permissions, **HTTPS only**, a short expiry, and a key that lives longer than it. Shared-key access is **disabled** on the account.
 - [ ] Signing identities have data roles only for the **containers they sign for**. Uploads and downloads use **separate** identities.
@@ -1468,6 +1500,8 @@ The next Friday, the price list took the same 4 minutes to build. Nobody noticed
 - [ ] Durable activities pass **references**, not large payloads. Orchestration history is deleted on a schedule.
 
 ## War stories
+
+These stories show forgotten files, long-lived links and too many status calls.
 
 > **Production war story: the orphan farm (a pile of forgotten files).** In the first year of claim checks, nobody wrote lifecycle rules: "we will clean up later". Every catalogue import stayed forever. So did every new upload after a validation error, and every test upload from staging that pointed at production storage.
 >
@@ -1489,6 +1523,8 @@ The next Friday, the price list took the same 4 minutes to build. Nobody noticed
 
 ## Interview corner
 
+Practise these interview questions before you read the answers.
+
 1. **What problem does the claim-check pattern solve, and what new problems does it create?** It moves payloads that are too large (or too sensitive) for the broker into Blob Storage and sends a small reference instead. The new problems are these. Two systems must stay consistent (orphans and dangling references). The payload must be kept longer than every copy of the message. The reference must be checked (the confused deputy). No single consumer owns the cleanup. More in the [junior and mid-level bank](#dp-interview-junior).
 2. **Design an API for a job that takes 4 minutes.** `POST` returns `202 Accepted` with `Location` and `Retry-After`. The job ID comes from an idempotency key. The status endpoint is a cheap read that checks the owner and returns progress, then `303 See Other` to the result. Failures are `200` with a failed state. Push or webhooks are optional hints. Results expire. Durable Functions can be the engine, behind a facade. See the [senior bank](#dp-interview-senior).
 3. **How do you let users upload 200 MB files without them passing through your API?** Use a valet key. The API checks the user is allowed, chooses the blob name and signs a user delegation SAS for that one blob (create and write, HTTPS, 30 minutes). The client uploads blocks directly. Event Grid tells the backend on commit. The backend checks size, format and malware scan before processing.
@@ -1507,6 +1543,37 @@ The next Friday, the price list took the same 4 minutes to build. Nobody noticed
 - **A valet key is one blob, the fewest permissions, a few minutes, HTTPS.** It is signed by a managed identity, and that identity's own roles limit what the SAS can do.
 - **Short expiry is the real way to revoke.** Revoking keys for the whole account is a last resort, and it breaks honest clients too.
 - **Storage enforces access. Your backend still has to check trust:** size, format and malware scanning happen after every upload.
+
+## Check your knowledge
+
+**1. Which should you write first, the blob or the message that points to it?**
+
+<details><summary>Show answer</summary>
+
+Write the blob first, then the message. Otherwise the receiver may look for data that isn't there yet.
+
+</details>
+
+**2. What should an API return when it accepts a long job?**
+
+<details><summary>Show answer</summary>
+
+`202` with `Location` and `Retry-After`. The client then checks the status endpoint.
+
+</details>
+
+**3. Storage allowed the upload. Is the file now safe to use?**
+
+<details><summary>Show answer</summary>
+
+No. Storage only enforces access. Your backend must still check size and format, and scan for malware.
+
+</details>
+
+## Next steps
+
+- [Gatekeeper, federated identity, health endpoints and external configuration](#dp-ops-security)
+- [Circuit breaker, bulkhead, timeout and retry with jitter](#dp-resilience)
 
 ## Sources
 

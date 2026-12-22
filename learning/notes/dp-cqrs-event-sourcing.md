@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Supplier dashboards block the checkout tables, an auditor asks for the history of every credit limit, and someone suggests event sourcing for everything. NexusCommerce learns when to split reads from writes, when a materialized view is enough, and why event sourcing belongs only in the credit ledger.
 ---
 
+This chapter is about reading and writing data in different ways. You'll meet CQRS, materialized views and event sourcing. They matter when reports slow down writes, or when you must keep a full history.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose the right level of CQRS for a problem
+- Design a materialized view that you can rebuild
+- Explain how event sourcing stores changes
+- Decide where event sourcing is worth its cost
+- Measure projection lag and rebuild time
+
 ## In short
 
 **CQRS** uses one model for reads and another for writes. This can be as small as two sets of classes over one database, or as big as two separate stores. A **materialized view** is a read model that you calculate ahead of time, so a query becomes a simple lookup. **Event sourcing** stores every change as an event that never changes. The current state is worked out from these events.
@@ -39,6 +51,8 @@ This chapter is about where to draw the lines:
 | Outbox | A table of messages saved with the data, sent later |
 
 ## The architectural crisis
+
+This section shows a supplier dashboard that slows down checkout. Look for two separate causes: a bug and a design problem.
 
 ### 09:02, month 15: the supplier rush
 
@@ -105,6 +119,8 @@ Three problems, three different tools:
 | "Show me every change and the state at 16:00" for credit | **Event sourcing**, for the credit ledger only |
 
 ## Pattern: CQRS
+
+**CQRS** means Command Query Responsibility Segregation: you separate the code that changes data from the code that reads it. It has several levels. Start at the simplest one that solves your problem.
 
 ### The core mechanics
 
@@ -310,6 +326,11 @@ app.MapGet("/buyers/{buyerId:guid}/orders/{orderId:guid}",
 > **Watch out!** Never let the backup path become the normal path. Count how often it runs. If it runs for more than a small share of reads, your projector is too slow. Then your read load has moved back to the write database without you noticing.
 
 ## Pattern: Materialized View
+
+A **materialized view** is a copy of data, prepared in the shape the reader needs. It makes reads fast, because the hard work happens before anyone asks.
+
+> [!IMPORTANT]
+> Use read models for looking, not for deciding. Approvals and limits must read the write model.
 
 ### The core mechanics
 
@@ -579,6 +600,10 @@ The autoscale limit above is only an example. Set it from measured RU/s, and che
 > **Try this yourself:** Add a `ttl` (time to live, after which data is deleted) of 400 days to contribution documents, and keep day totals for ever. What does that do to your ability to rebuild old days? Where would you need to read from instead?
 
 ## Pattern: Event Sourcing
+
+With event sourcing, you store every change as an event. The current state is worked out from those events. It is worth it where history is important to the business.
+
+**Think of it like this:** a bank statement lists every payment in and out. The balance comes from that list.
 
 ### The core mechanics
 
@@ -1305,6 +1330,8 @@ First, fix the integration. The events describe real behaviour, and that behavio
 
 ## Boundary note: event-carried state transfer vs event notification
 
+This short section compares two kinds of event message. The difference is how much data the event carries to its readers.
+
 People use "event-driven" to mean many different things. Martin Fowler's 2017 article split it into four. Two of them are this chapter's patterns (event sourcing and CQRS). The other two are about **what you put in the events you send to other services**. That is where event-sourced systems most often go wrong.
 
 | Style | The event carries | The consumer | Use it for |
@@ -1340,6 +1367,8 @@ flowchart LR
 > **Boundary check:** If another team's code reads your event store's documents directly, you no longer own your domain model. Always translate at the edge.
 
 ## How these patterns combine
+
+You can use these patterns alone or together. This section shows how they connect.
 
 This is how this chapter's patterns fit inside NexusCommerce in year 2, with the earlier chapters:
 
@@ -1382,6 +1411,11 @@ flowchart TB
 
 ## Production guardrails
 
+Check this list before you rely on a read model or an event store.
+
+> [!TIP]
+> Make every projection safe to repeat. Then a repeated event cannot count the same sale twice.
+
 - [ ] Every read model has a written **source of truth** and a tested **way to rebuild**.
 - [ ] Read models are never used for decisions that need exact current values (approvals, limits, stock).
 - [ ] Every projection is **safe to repeat** (version or number check) and **handles events out of order**.
@@ -1400,6 +1434,8 @@ flowchart TB
 
 ## War stories
 
+These stories show how views and events go wrong in real use.
+
 > **Production war story: the dashboard that doubled Prerna's sales.** The first supplier projector **added to** daily totals. In month 17, a deploy bug made the projector crash after it updated Cosmos DB but before it completed the Service Bus message. Each time the message came again, the same order was added again. Prerna emailed Lavanya, happy but doubtful: "Did we really sell 1,240 tins of primer yesterday?" They had not. It was 620. The fix was the contribution-and-calculate-again design in this chapter. Upserts cannot count twice, and a day that is calculated again repairs itself.
 
 > **Production war story: the six-hour rebuild.** The first full rebuild of the buyer order-tracking view replayed 140 million events through one projector copy. It took six hours. The old view had to stay live, and the new one could not be used yet. The second time, the team built into a new container and split the work by partition-key range across several copies. Live events went into both versions. It took 70 minutes. The lesson: **measure rebuild time before you need it**, and treat it like any other recovery time goal.
@@ -1407,6 +1443,8 @@ flowchart TB
 > **Production war story: the event nobody could read.** While tidying code, someone renamed the C# record `CreditLimitChanged` to `CreditLimitAdjusted`. The code used the CLR type name as the stored `type`. New events got the new name, and suddenly every **old** event failed to load. The audit projection stopped. The replay tool failed on the first event of every stream. Nothing was lost, because stored events never change. But it took a day to add a type map that maps both names to one type. Since then, stored type names are a contract. A unit test checks it by loading a sample of every old event type.
 
 ## Interview corner
+
+Practise these interview questions. Try each answer yourself first.
 
 **What's the difference between CQRS and event sourcing?**
 CQRS splits the model you write with from the model you read with. Event sourcing stores changes as a log that never changes, and works out state from it. CQRS is often used without event sourcing. Event sourcing almost always needs CQRS, because the log cannot answer list queries. For the basics, see the [junior and mid-level interview bank](#dp-interview-junior). The classic version is [Services · Senior Q24](#services-interview-senior/h-q24-what-is-cqrs-and-when-is-it-worth-it).
@@ -1433,6 +1471,37 @@ Use crypto-shredding. Encrypt personal fields with a key for each person, wrappe
 - **Event sourcing** is worth it where history is the business: NexusCommerce's credit ledger, and nothing else.
 - To run it well you need **optimistic concurrency, snapshots as caches, upcasters, clear type names, private domain events, translated integration events and crypto-shredding**.
 - Measure **projection lag** and **rebuild time** like any other service goal.
+
+## Check your knowledge
+
+**1. Do you always need a second database for CQRS?**
+
+<details><summary>Show answer</summary>
+
+No. Level 1 uses separate query code on the same database, and it solves most problems. Move to a separate store only when you need to.
+
+</details>
+
+**2. A credit approval needs the current limit. Which model should it read?**
+
+<details><summary>Show answer</summary>
+
+The write model. Read models can be behind, so they are for looking, not deciding.
+
+</details>
+
+**3. Why is calculating a total again safer than adding to it?**
+
+<details><summary>Show answer</summary>
+
+A repeated event cannot count twice when you calculate from contributions that are safe to repeat. The view can also repair itself.
+
+</details>
+
+## Next steps
+
+- [Strangler fig, branch by abstraction and anti-corruption layer](#dp-strangler-acl)
+- [The saga pattern](#dp-saga)
 
 ## Sources
 

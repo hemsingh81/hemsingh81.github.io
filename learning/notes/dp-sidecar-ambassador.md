@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: How NexusCommerce stopped nine services in three languages from each building their own retries, mTLS and secrets, handled LedgerPro's fragile protocol, and cut forty idle containers to eight deployables, using the Sidecar, Ambassador and Compute Resource Consolidation patterns.
 ---
 
+This chapter is about where a piece of behaviour should run. You'll compare sidecars, ambassadors and shared compute. It matters because the wrong choice costs resources or lets one workload hurt another.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Decide between a sidecar and a shared library
+- Explain what an ambassador owns, and what it must not own
+- Plan connection and replica budgets for an ambassador
+- Choose which workloads can safely share compute
+- Keep the critical path on its own capacity
+
 ## In short
 
 These three patterns are about **where code runs**, not what it does.
@@ -37,6 +49,8 @@ Each one saves real work, and each has a hard limit. Sidecars cost resources on 
 | Container App | An Azure service that runs containers |
 
 ## The architectural crisis
+
+This section shows many services doing the same jobs in different ways. Compare the rows in the table to see the problem.
 
 **Year 2, a few weeks after the edge work in [Chapter 7](#dp-gateway-bff).** North-south traffic (from clients into the platform) is finally clean: one edge, one certificate, one token check. Charu Bedi, the SRE and platform lead, is proud of it for exactly nine days.
 
@@ -146,6 +160,10 @@ flowchart TB
 > 🔗 **Deep dive:** What a container is, how Container Apps environments, revisions and workload profiles work, and how the compute options compare, are in [Services · Ch 8 · Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment). Dapr's building blocks and pub/sub model are taught in [Messaging · Ch 9 · Dapr: the universal travel adapter](#messaging-dapr-keda/h-dapr-the-universal-travel-adapter). This chapter teaches neither again. It treats Sidecar, Ambassador and Consolidation as **design decisions** with limits.
 
 ## Pattern: Sidecar
+
+A **sidecar** is a helper process that runs next to your service. It does one job that every service needs, without changing your code much.
+
+**Think of it like this:** a motorbike sidecar rides with the bike and goes everywhere it goes.
 
 ### The core mechanics
 
@@ -483,6 +501,11 @@ But mTLS answers "**which workload** is calling", not "**may it do this**". Nexu
 > 🔗 **Deep dive:** Tokens with app roles and mTLS are compared, with why mature systems use both, in [Services · Ch 10 · Step 5: services prove who they are to each other](#services-security/h-step-5-services-prove-who-they-are-to-each-other).
 
 ## Pattern: Ambassador
+
+An **ambassador** is a helper that talks to one remote system for you. It handles the connection details, so your code can stay simple.
+
+> [!IMPORTANT]
+> An ambassador owns **how** to talk, never **what** the talk means. Translating meaning is the job of the anti-corruption layer.
 
 ### The core mechanics
 
@@ -902,6 +925,11 @@ The budget check runs in CI over the parameter files of every LedgerPro caller. 
 > **Watch out!** **Ambassadors in jobs.** A job run ends when its containers exit. An ambassador that serves for ever can keep a run "running" until it times out. NexusCommerce's reconciliation job wraps its main command so that it calls the ambassador's `/quitquitquit` endpoint when it is done. Before you depend on this, check how your platform decides that a job with several containers has finished, and whether it has its own sidecar life cycle.
 
 ## Pattern: Compute Resource Consolidation
+
+This pattern puts several small workloads on shared compute to reduce waste. First delete dead workloads, then decide what may share.
+
+> [!CAUTION]
+> Pack workloads together only if they can fail together, scale together and share permissions.
 
 ### The core mechanics
 
@@ -1331,6 +1359,8 @@ Each handler does as little as possible: check the vendor's signature, write the
 
 ## How these patterns combine
 
+All three are choices about placement. This section shows how they work together.
+
 The three patterns are about **placement**: where an ability runs, compared with the code that needs it. With the edge patterns of [Chapter 7](#dp-gateway-bff), they give a full map of "where does this concern live?"
 
 | Concern | North-south, clients to services | East-west, service to service | Outbound to one legacy system |
@@ -1388,6 +1418,8 @@ timeline
 
 ## Production guardrails
 
+Check these items before you run sidecars or shared compute in production.
+
 - [ ] Every Dapr component is **scoped** to the apps that need it. Secret store components use an identity per app where permissions differ.
 - [ ] Services wait for the sidecar's health endpoint before they say they are ready, and finish their work before the sidecar stops.
 - [ ] A contract test in CI uses each service through its sidecar (call, publish, read a secret). Then a managed runtime upgrade that changes behaviour shows up in staging first.
@@ -1406,6 +1438,8 @@ timeline
 
 ## War stories
 
+These stories show what happens when a helper or a shared host is not planned.
+
 > **Production war story: the ambassador that multiplied.** *(NexusCommerce, illustrative.)* Two months after the ambassador went live, month-end came with more waiting work than usual. At 23:20 an engineer raised the `maxReplicas` of `ledger-integration` from 2 to 6 in the portal "to clear it faster". This skipped the pipeline and its budget check. Six replicas × 1 session, plus the reconciliation and payout jobs, made 8 sessions against a limit of 4. LedgerPro returned `E1201`. This time the ambassador did exactly what it was built for. It **did not retry**, opened its circuit and sent an alert. The account was not locked. But the 6 replicas sat half-idle with open circuits until Kailash scaled back down. **Lesson:** a budget checked only in CI can be skipped with one click in the portal. NexusCommerce added an Azure Policy that blocks changes to `maxReplicas` on budgeted apps outside the pipeline. It also made the ambassador **report its session count**, so the budget shows on the dashboard.
 
 > **Production war story: the import that slowed checkout.** *(NexusCommerce, illustrative.)* In the first consolidation step, the new supplier import job was put on the same Dedicated workload profile as Orders, "because the servers had spare capacity". At 09:00 on a Monday, three large suppliers uploaded catalogues at once. Ten import runs read spreadsheets at full speed on the same servers as the Orders replicas. Checkout's p99 rose from 120 ms to 900 ms for 25 minutes, and Trisha's chain opened a support ticket. **Lesson:** put batch work with batch work, and keep the critical path on its own capacity. The import job moved to the Consumption profile that afternoon. The "critical" profile got a rule: Orders, Credit and Payments only.
@@ -1413,6 +1447,8 @@ timeline
 > **Production war story: the industry's own sidecar boundary.** *(A well-known public pattern, described generally.)* A sidecar proxy in every pod made service meshes popular, and also expensive. Every pod paid CPU and memory for a proxy, and the order of start and stop caused hard-to-find failures. Two public answers followed. **Kubernetes** added built-in support for sidecar containers, so a sidecar can start before the main container and stop after it. **Istio** added an "ambient" mode that moves most of the proxy work from a sidecar per pod to a part per server, with optional proxies per service for layer-7 features. **Lesson:** even the projects that made sidecars popular have set limits on them. Check the current status and versions of both before you design around them.
 
 ## Interview corner
+
+Practise these interview questions. Answer each one before you read the model answer.
 
 1. **"When would you use a sidecar instead of a shared library?"**
    When the system uses several languages, the ability must work the same in every one, or you cannot change the application. With one language, a library is cheaper, faster and easier to debug: no extra process, no extra step, testable in a unit test. A sidecar is a library in its own process. You pay one step and one process to be free of the language. *(More in [Interview bank · Junior and mid-level](#dp-interview-junior).)*
@@ -1439,6 +1475,37 @@ timeline
 - **Compute Resource Consolidation** starts with deleting dead workloads and turning idle loops into jobs. Pack together only workloads that can fail together, scale together and share permissions.
 - Merging services back into **modules** is a fair design move, not a defeat.
 - Keep the **critical path** on its own capacity. Shared kitchens are for food brands that can survive each other's fires.
+
+## Check your knowledge
+
+**1. All your services use one language. Do you need a sidecar for shared behaviour?**
+
+<details><summary>Show answer</summary>
+
+Usually not. A library usually wins with one language. A sidecar pays off when many languages need the same ability.
+
+</details>
+
+**2. What happens to connections when each replica has its own ambassador?**
+
+<details><summary>Show answer</summary>
+
+They multiply. Write down the budget, fix the replica counts, and check it in CI and policy.
+
+</details>
+
+**3. What is the first step in compute consolidation?**
+
+<details><summary>Show answer</summary>
+
+Delete dead workloads and turn idle loops into jobs. Only then think about packing workloads together.
+
+</details>
+
+## Next steps
+
+- [Circuit breaker, bulkhead, timeout and retry with jitter](#dp-resilience)
+- [API gateway, BFF, aggregation and offloading](#dp-gateway-bff)
 
 ## Sources
 

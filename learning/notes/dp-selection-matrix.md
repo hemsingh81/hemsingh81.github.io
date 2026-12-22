@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: In year 4, the architecture review board turns twelve chapters of patterns into one selection matrix, five worked combinations, a map of patterns that fight each other, and 34 anti-patterns (common mistakes) with the fix for each.
 ---
 
+This chapter helps you pick the few patterns a problem really needs. It also shows which patterns fight each other. Too many patterns make a system harder to run, so choosing well matters.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Start from a problem and find a matching pattern
+- Weigh the cost and limit of each pattern
+- Spot pattern pairs that work against each other
+- Recognise common anti-patterns and fix them
+- Prepare for an architecture review
+
 ## In short
 
 Knowing forty patterns is the easy part. The architect's real job is different:
@@ -42,6 +54,8 @@ This chapter gives you:
 | Lockstep | Several services must be released together |
 
 ## The architectural crisis
+
+This section shows a system with a very large number of parts. The question is which parts still earn their place.
 
 ### Tuesday, 08:50: the poster with forty-one boxes
 
@@ -114,6 +128,11 @@ You write one rule on the whiteboard:
 Those six items became the six columns of the matrix below. By lunchtime, the ARB had a list of what to keep, what to remove and what never to do again.
 
 ## The selection matrix
+
+This is a comparison table. Start with the problem column, then read across to the cost, the limit and the Azure service.
+
+> [!TIP]
+> If your problem is not in the first column, you probably don't need a new pattern.
 
 ### How to read it
 
@@ -294,6 +313,8 @@ The hard boundary is the moment of checkout. The price a buyer *pays* must be ca
 </details>
 
 ## How real architectures combine patterns
+
+These worked examples show several patterns used together in NexusCommerce.
 
 Real systems never use only one pattern. They use a few, and each guards a different **seam**. A seam is a place where you can change behaviour without editing everything around it: the network edge, a code interface, a data model, a message, a point in time.
 
@@ -604,6 +625,11 @@ The same rules held in all five combinations:
 
 ## Pattern interactions and conflicts
 
+Some pairs of patterns help each other. Others cause trouble together. This section shows both kinds.
+
+> [!CAUTION]
+> Two patterns doing the same job, such as two layers of retries, can cause an incident.
+
 Patterns do not just add up. Some pairs **help** each other: together they are stronger than apart. Others **fight**: each is fine alone, but together they cause incidents. Most of the ARB's incident list came from the second kind.
 
 ```mermaid
@@ -703,6 +729,8 @@ The ARB's rule: a global service may be in a stamp's request path only if the st
 > 🔗 **Deep dive:** Failure domains (areas that fail together) and the DR ladder are already explained in detail in [System Design · Ch 11 · Multi-region and disaster recovery — Failure domains: what exactly are you protecting against?](#sd-multi-region/h-failure-domains-what-exactly-are-you-protecting-against).
 
 ## The anti-pattern guide
+
+An **anti-pattern** is a common mistake. Each entry shows its sign, its cause and its fix.
 
 An **anti-pattern** is a solution that looks sensible, is common, and reliably makes things worse. Each one below has:
 
@@ -947,6 +975,8 @@ This keeps checkout working and never creates an invoice without a legal tax amo
 
 ## The review checklist
 
+These are the questions a review board asks about a design.
+
 The ARB does not review everything. It reviews **one-way doors**: decisions that are expensive to undo, such as a new data store, a partition key, a workflow across teams, a new region or a new platform part. **Two-way doors** (easy to undo) stay with the teams.
 
 ```mermaid
@@ -1045,6 +1075,8 @@ stateDiagram-v2
 
 ## Complexity budget
 
+A **complexity budget** is a limit on added parts. It makes you pay attention to the cost of each one.
+
 Himani asked, "which boxes am I paying for that we don't need?". She needed an answer in words that finance understands. The ARB borrowed the idea of an error budget and created a **complexity budget**.
 
 Each pattern costs points:
@@ -1099,6 +1131,8 @@ Himani's cloud spending fell 17%, while order volume kept growing.
 
 ## War stories
 
+These stories show choices that went wrong.
+
 > **Production war story:** *The release train of seven services.* For release 4.12, seven services had to be released together: Credit, CreditHold, CreditLimitHistory, Orders, Pricing, Invoicing and the buyer BFF. All seven shared `Common.Domain.Money`.
 >
 > Darshan's team studied one year of commits to see which services change together. The three credit services changed together in 91% of pull requests.
@@ -1120,6 +1154,8 @@ Himani's cloud spending fell 17%, while order volume kept growing.
 > Neither story says "microservices are bad". Both say the boundary was in the wrong place *for that workload*. The teams had the evidence and the courage to move it.
 
 ## Interview corner
+
+Practise these interview questions aloud.
 
 **Q: How do you decide between two patterns that both solve the problem?**
 A: Compare them using the matrix columns, with your real numbers: complexity cost, the consistency users will see, and how close you are to each pattern's hard boundary. Choose the cheaper one that stays inside its boundary for the next 18 months. Write down what would make you switch. More in [Q41 of the principal bank](#dp-interview-principal/h-q41-how-do-you-compose-patterns-for-a-whole-platform-like-nexuscommerce-and-in-what-order).
@@ -1143,6 +1179,11 @@ A: Only one-way doors: new data stores, partition keys, workflows across teams, 
 - The most dangerous incidents come from **pattern pairs that fight**: retries with sagas, CQRS with read-your-own-writes, stamps with global services.
 - Anti-patterns are usually **good patterns used outside their limit**: CQRS on CRUD, event sourcing for audit, an ACL with business rules.
 - Make decisions easy to undo and **visible**: ADRs with dates or triggers to look again, fitness functions in CI, and a complexity budget that rewards removing patterns.
+
+## Next steps
+
+- [Pattern boundaries cheat sheet](#dp-cheatsheet)
+- [The NexusCommerce story and cross-link map](#dp-story)
 
 ## Sources
 

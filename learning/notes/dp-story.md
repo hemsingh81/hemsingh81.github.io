@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: The starting idea, the people, the list of crises and the growth of the system. It is a design patterns course told as a story, with a map of every link into the Services, Messaging, System Design and Agentic SDLC tutorials.
 ---
 
+This page introduces the story that the whole Design Patterns track follows. You'll meet the company, its people and the problems they face. It helps you see why each pattern is needed before you study it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe NexusCommerce and how its system grows
+- Explain the three rules on the whiteboard
+- Follow the five steps used in each chapter
+- Choose a reading path that fits your need
+- Find deep dives without reading the same topic twice
+
 ## In short
 
 This track teaches **architectural design patterns** (proven ways to shape a system):
@@ -41,6 +53,11 @@ Some topics are already taught in depth on this site. Examples are the outbox, i
 | Deployment stamp | A complete copy of the app that serves a group of tenants |
 
 ## Month 2: the rule that took three weeks
+
+The story starts with one simple pricing rule that is very hard to release. Watch where the rule lives in the code.
+
+> [!IMPORTANT]
+> Remember the three whiteboard rules: no big-bang rewrites, no pattern without a crisis, and a written boundary for every pattern.
 
 It is month 2, a Thursday, 4:10 p.m. Lavanya Kamath is drawing the same table on the whiteboard. This is the third week in a row.
 
@@ -107,6 +124,8 @@ The whole track follows from that whiteboard photo. Over the next four years, Ne
 **The first crisis, and the fix for it, is [Chapter 1](#dp-layered-hexagonal-clean).**
 
 ## The premise
+
+This section describes the business and why its rules are a good way to learn architecture.
 
 ### What NexusCommerce is
 
@@ -198,6 +217,8 @@ NexusCommerce's architecture grows in four stages. Each stage adds a pattern onl
 
 ## Meet the cast
 
+These people appear in every chapter. Each one has a role and cares about something different.
+
 These people build NexusCommerce. Each one has the same role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
@@ -229,6 +250,8 @@ These are the outside systems. All of them are invented.
 | **TaxCalc** | The tax API | Every invoice needs it, and nobody here controls it |
 
 ## The crisis map
+
+The table below lists every problem in story order, with the patterns it leads to.
 
 Every chapter starts with a crisis. This is the full list, in story order:
 
@@ -285,6 +308,10 @@ journey
 ```
 
 ## How the architecture evolves
+
+The system changes in four stages. Each change answers a real problem.
+
+**Think of it like this:** a small shop adds rooms only when it has no space left.
 
 These are four moments in NexusCommerce's life. Each change answers a crisis. No change is made only because it is popular.
 
@@ -445,6 +472,11 @@ timeline
 
 ## The 5-step pattern mastery loop
 
+Every chapter teaches a pattern in the same order. Once you know the order, you can find what you need quickly.
+
+> [!TIP]
+> Spend extra time on step 3, Pattern boundaries. It tells you when not to use a pattern.
+
 Chapters 1 to 12 teach every pattern with the same five steps, in the same order. After a few times, you will start using these steps on your own designs.
 
 ```mermaid
@@ -497,6 +529,8 @@ You will see these boxes in every chapter:
 The NexusCommerce incidents are illustrative (made up to teach). They are the kinds of failures that happen on real systems, told through one company. The Azure services, .NET features and patterns are real. The code targets .NET 10, the current long-term-support release (November 2025). Azure changes fast. So check feature names and limits against Microsoft Learn before you build.
 
 ## The cross-link map
+
+Some topics are already taught elsewhere on this site. These tables show where, and what this track adds.
 
 This track has one main rule: **do not write the same thing twice**. This site already has deep tutorials on:
 
@@ -616,6 +650,8 @@ The tables below list every topic that this track links to. They show the exact 
 
 ## Master table of contents
 
+This is the list of all pages in the track, with one line about each.
+
 | # | Page | One line |
 |---|---|---|
 | — | [The NexusCommerce story and cross-link map](#dp-story) | The starting idea, people, crisis list, system growth and every link out of this track (you are here) |
@@ -638,6 +674,8 @@ The tables below list every topic that this track links to. They show the exact 
 | III | [Interview bank · Principal and architect](#dp-interview-principal) | Choosing patterns, rules for teams and whole-platform design rounds |
 
 ## Choose your reading path
+
+Pick the order that matches what you need this month.
 
 Start with what you need this month:
 
@@ -677,6 +715,8 @@ flowchart TB
 | 10 | Principal bank | One full design round: NexusCommerce in three regions, from crisis to selection matrix |
 
 ## Vocabulary
+
+These are the main terms of the track, in plain words, with the chapter that teaches each one.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -727,6 +767,8 @@ flowchart TB
 
 ## A promise before you begin
 
+Every pattern is a trade: you gain something and you lose something. This section explains how to think about that.
+
 This track rarely says "always" or "never". Every pattern is a trade (you gain something and lose something). The trade changes with:
 
 - the size of the team;
@@ -744,6 +786,40 @@ The goal is not to memorise forty patterns. The goal is to look at a design and 
 Now back to month 2. There is a stored procedure, a vendor SDK in 40 files, and three lines on a whiteboard. Let's follow the first line.
 
 **Next:** [Chapter 1 · Layered vs hexagonal vs clean architecture](#dp-layered-hexagonal-clean)
+
+## Check your knowledge
+
+**1. What are the three rules written on the whiteboard?**
+
+<details><summary>Show answer</summary>
+
+No big-bang rewrites. No pattern without a crisis. Every pattern has a written boundary.
+
+</details>
+
+**2. What does a pattern's boundary tell you?**
+
+<details><summary>Show answer</summary>
+
+It says when to use the pattern, when not to, and where it breaks.
+
+</details>
+
+**3. A topic is already taught elsewhere on this site. What does a chapter do?**
+
+<details><summary>Show answer</summary>
+
+It explains briefly how the topic fits this pattern, doesn't teach it again, and links to the deep dive.
+
+</details>
+
+## Summary
+
+- The track teaches design patterns through one company, NexusCommerce, as it grows.
+- Every pattern starts with a crisis and ends with a written boundary.
+- The team changes one part at a time and releases every week.
+- Each chapter follows the same five steps.
+- Deep-dive links point to topics that are already taught on this site.
 
 ## Sources
 

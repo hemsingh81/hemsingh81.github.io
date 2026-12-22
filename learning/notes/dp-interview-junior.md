@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Eighteen junior and mid-level design pattern questions, from "what is a pattern?" to the strangler fig. Each has a short answer, a full NexusCommerce answer, red flags (warning signs) and likely interviewer follow-ups.
 ---
 
+This page is for practising interview questions about design patterns at junior and mid level. Try each question yourself first. Then compare your answer with the one given.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain layered, hexagonal and clean architecture
+- Describe the main Domain-Driven Design building blocks
+- Explain saga, CQRS and event sourcing in simple words
+- Say how retries, timeouts and circuit breakers work together
+- Answer questions about gateways, large files, health checks and migration
+
 ## In short
 
 This is part 1 of the Design Patterns interview bank: **Q1–Q18, the patterns every working engineer should be able to explain and defend**. It covers:
@@ -87,6 +99,8 @@ Keep the [Pattern boundaries cheat sheet](#dp-cheatsheet) open while you practis
 
 ### Q1. What is a design pattern, and how is it different from an architecture pattern?
 
+> **The idea:** A pattern is a known answer to a problem that keeps coming back. The question is about size: some patterns shape a few classes, others shape a whole system. The bigger one costs more to change later.
+
 **Short answer:** A design pattern is a named, reusable solution to a common problem **inside a codebase**, at the level of classes and objects (Strategy, Adapter, Decorator). An architecture pattern shapes **a whole system or a big part of it**. It decides how parts are split, how they depend on each other, and how data and messages move (layered, hexagonal, CQRS, saga). The difference is the size, and the cost of changing your mind.
 
 **Full answer:**
@@ -144,6 +158,8 @@ The most important thing to say in an interview: **a pattern is never the goal**
 ---
 
 ### Q2. Compare layered, hexagonal and clean architecture.
+
+> **The idea:** All three styles try to keep business rules apart from technical details. To compare them, ask one thing: which way do the dependencies point?
 
 **Short answer:** All three separate business logic from technical details.
 
@@ -209,6 +225,8 @@ In the layered version, the business layer *depends on* the data layer, so datab
 ---
 
 ### Q3. Explain ports and adapters with a C# example.
+
+> **The idea:** Your business code says what it needs through an interface, called a **port**. Separate code, called an **adapter**, connects that port to a real tool. So you can change the tool without changing the rules.
 
 **Short answer:** A **port** is an interface that the application core owns, written in the core's language (`IPaymentGateway.CaptureAsync(orderId, amount)`). An **adapter** is code that connects that port to the outside world (`PayRailPaymentGateway` calling PayRail's SDK). **Driving** adapters call into the core (HTTP endpoints, tests, message handlers). **Driven** adapters are called by the core (database, payments, email).
 
@@ -326,6 +344,8 @@ Now, when the PayRail SDK upgrade arrives, Ritesh changes one file, runs the ada
 
 ### Q4. What is dependency inversion, and what is a composition root?
 
+> **The idea:** Important rules should not depend on small technical details. Both depend on an interface instead. One place at start-up then connects the interface to the real class.
+
 **Short answer:**
 
 - The **Dependency Inversion Principle** says high-level rules (the pricing rules) should not depend on low-level details (SQL, PayRail). Both should depend on abstractions (interfaces), and the **high-level side owns the abstraction**.
@@ -397,6 +417,8 @@ services.AddScoped<IPaymentGateway, PayRailPaymentGateway>();   // the port meet
 ## Domain modelling building blocks
 
 ### Q5. What are the repository and unit of work patterns, and what is the generic repository trap?
+
+> **The idea:** A repository loads and saves business objects. A unit of work saves all the changes together. EF Core already does much of both, so an extra wrapper needs a good reason.
 
 **Short answer:** A **repository** lets the business code load and save **aggregates** (groups of objects saved together) like a collection, using business words (`GetAsync(OrderId)`, `Add(order)`). It hides how they are stored. A **unit of work** tracks everything changed during one business operation and saves it all together or not at all. In EF Core, `DbContext` is already a unit of work and `DbSet` is already a generic repository. The **generic repository trap** is wrapping EF in an `IRepository<T>` for every table. This adds a layer without adding meaning.
 
@@ -483,6 +505,8 @@ For **reads that fill screens**, skip the repository and select straight into DT
 
 ### Q6. What is an aggregate, and what is an invariant?
 
+> **The idea:** Some business rules must be true every time you save. Group the objects that share those rules, and change them only through one main object.
+
 **Short answer:** An **invariant** is a business rule that must *always* be true, not just eventually ("a confirmed order can't gain new lines"). An **aggregate** is a group of objects that are loaded, changed and saved as one unit. So its invariants can be enforced in one transaction. Every change goes through the **aggregate root**, the only object that outsiders may keep a reference to.
 
 **Full answer:**
@@ -564,6 +588,8 @@ Now the interesting case. "An order must not go over the buyer's available credi
 
 ### Q7. What is a value object, and why not just use primitives?
 
+> **The idea:** Some things matter only for their value, like an amount of money. Giving each one its own type puts the checks in one place, so wrong values are harder to create.
+
 **Short answer:** A **value object** is defined by its values, has no identity and cannot change: two `Money(120.00, "GBP")` values are equal and can replace each other. Using value objects in place of raw `decimal`s and `string`s (that habit is called **primitive obsession**) puts checks and behaviour in one place. Wrong states then cannot even be created.
 
 **Full answer:**
@@ -622,6 +648,8 @@ Records give you value equality for free. In EF Core, map value objects as **own
 ---
 
 ### Q8. What is a domain event, and how is it different from an integration event?
+
+> **The idea:** Both kinds of event say that something happened. The difference is who hears it: code inside the same area, or other modules and services.
 
 **Short answer:** A **domain event** records something important that happened, in the past tense and in business words (`OrderConfirmed`, `CreditLimitChanged`). An aggregate raises it, and it is handled **inside the same bounded context**. An **integration event** is a published, versioned contract that crosses a boundary to other modules or services. It usually goes through a broker and must be delivered reliably.
 
@@ -682,6 +710,8 @@ You do not need a library to send domain events. A small dispatcher that finds h
 ---
 
 ### Q9. What is a modular monolith, and why would you choose one?
+
+> **The idea:** You keep one application to release, but build strong walls inside it. Each module owns one business area and its data.
 
 **Short answer:** A **modular monolith** is one deployable application split inside into **modules that match business areas** (bounded contexts). Each module owns its data and offers a small public contract that other modules must use. You get most of the team benefits of microservices without the cost of distributed systems: network failures, sagas and many pipelines.
 
@@ -756,6 +786,8 @@ Because nobody touches a module's tables, moving it out later is weeks of work, 
 
 ### Q10. What is a saga?
 
+> **The idea:** One business action spans several services, so one database transaction can't cover it. You run small steps one by one. If a later step fails, you run actions that cancel the earlier ones.
+
 **Short answer:** A **saga** keeps data consistent across services without a distributed transaction. It splits a business operation into a series of **local transactions**, one per service. If a later step fails, it runs **compensating transactions** that undo the earlier ones in business terms (release the stock, release the credit, refund the payment). The idea comes from Garcia-Molina and Salem's 1987 paper, "Sagas".
 
 **Full answer:**
@@ -813,6 +845,8 @@ There are two styles of coordination. **Choreography**: services react to each o
 
 ### Q11. What is CQRS, and when is it worth it?
 
+> **The idea:** Changing data and reading data often need different shapes. CQRS separates the two. It is only worth the extra work when they really differ.
+
 **Short answer:** **Command Query Responsibility Segregation** separates the model that **changes** data (commands, enforcing invariants) from the model that **reads** it (queries, shaped for screens and reports). The two sides can share one database or use separate stores kept in step by events. It is worth it when reads and writes differ a lot in shape or load. It is too much for simple CRUD.
 
 **Full answer:**
@@ -868,6 +902,8 @@ The [senior bank](#dp-interview-senior) goes deep into this.
 ---
 
 ### Q12. What is event sourcing?
+
+> **The idea:** Instead of saving only the latest value, you save every change. You can then rebuild the current state and also see the past.
 
 **Short answer:** **Event sourcing** stores the state of an object as a **list of events that you only add to** (`CreditLimitRaised`, `CreditHeld`, `CreditReleased`) and does not overwrite the current state. The current state is rebuilt by replaying the events. You get a perfect audit record and "what was true on 14 March?". The cost is harder querying, versioning and tooling.
 
@@ -942,6 +978,8 @@ To handle a command: load and replay the stream, check the rules, then add new e
 
 ### Q13. Retry vs circuit breaker vs timeout: what does each one do, and how do they work together?
 
+> **The idea:** Each tool answers a different question. How long do I wait? Should I try again? Should I stop calling for a while?
+
 **Short answer:**
 
 - A **timeout** limits how long you wait for one call.
@@ -1005,6 +1043,8 @@ The other half of the fix was a **fallback** (a plan B): when the breaker is ope
 
 ### Q14. What is idempotency, and why do distributed patterns depend on it?
 
+> **The idea:** In distributed systems, the same request or message can arrive twice. Your code must give the same result whether it runs once or twice.
+
 **Short answer:** An operation is **idempotent** if doing it twice has the same effect as doing it once. Distributed systems deliver things *at least once*: clients retry after timeouts, brokers deliver again, saga steps run again. So every handler that changes state must make repeats harmless. Usually that means an **idempotency key** for APIs, and an **inbox** (list of handled message IDs) for consumers.
 
 **Full answer:**
@@ -1044,6 +1084,8 @@ Trisha's buying system calls `POST /orders`, sometimes times out, and tries agai
 ## The edge and big payloads
 
 ### Q15. What's the difference between an API gateway and a Backend for Frontend (BFF)?
+
+> **The idea:** Both sit between clients and services. A gateway does shared work for every client. A BFF shapes data for one kind of client.
 
 **Short answer:** An **API gateway** is one entry point for *all* clients that handles shared rules: routing, TLS, token checks, rate limits, caching. A **Backend for Frontend** is a backend for *one* kind of client, usually owned by that frontend's team. It combines and reshapes data for that client. They work together: API Management in front, BFFs behind it.
 
@@ -1096,6 +1138,8 @@ With the buyer BFF, the order summary is **one** call. The BFF calls many servic
 ---
 
 ### Q16. What are the claim check and valet key patterns, and how do they differ?
+
+> **The idea:** Large files should not travel where they don't fit. One pattern sends a small reference in the message. The other lets the client use storage directly for a short time.
 
 **Short answer:** Both keep large payloads off paths that cannot handle them. **Claim check**: store the payload in a blob and send only a small reference (the "claim ticket") through the broker. **Valet key**: give a client a limited, short-lived token (on Azure, a **user delegation SAS**) to upload or download one blob **directly**, without passing your API servers. Claim check protects the *broker*. Valet key protects the *API*.
 
@@ -1173,6 +1217,8 @@ A user delegation SAS is signed with Microsoft Entra credentials, not the storag
 
 ### Q17. What is health endpoint monitoring, and what's the difference between liveness and readiness?
 
+> **The idea:** Tools ask your service two different questions. Is it stuck and in need of a restart? Can it take requests right now?
+
 **Short answer:** The **Health Endpoint Monitoring** pattern offers addresses that load balancers, orchestrators and monitors call to decide if an instance should get traffic. **Liveness** asks "is this process stuck, and should it be restarted?" and checks almost nothing. **Readiness** asks "can this instance serve requests now?" and checks only the things it really cannot work without. Mixing them up causes outages.
 
 **Full answer:**
@@ -1220,6 +1266,8 @@ app.MapHealthChecks("/health/ready", new() { Predicate = c => c.Tags.Contains("r
 ---
 
 ### Q18. What is the strangler fig pattern?
+
+> **The idea:** You replace an old system one piece at a time. Requests move to the new code when each piece is ready.
 
 **Short answer:** The **strangler fig** replaces a legacy (old) system **bit by bit**:
 
@@ -1293,6 +1341,14 @@ You can undo every step: if the new credit notes go wrong, the facade sends traf
 | Claim check protects what? | The broker, from large payloads |
 | Valet key on Azure? | A very limited, short-lived user delegation SAS |
 | Should liveness check the database? | No |
+
+## Summary
+
+- A pattern is a trade, so say what it gives and what it costs.
+- Keep business rules apart from technical details, with dependencies pointing inwards.
+- Aggregates protect rules that must always be true.
+- Across services, use sagas and make every handler safe to repeat.
+- Replace old systems piece by piece, not all at once.
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-02
 summary: Twenty-two senior design pattern questions on sagas, read models, partitioning, migration, the edge, sidecars, resilience pipelines, stamps and configuration. Each has follow-ups that test pattern limits and unusual cases.
 ---
 
+This page is for practising senior-level questions about design patterns. These questions ask you to choose, compare and handle failure. Try each one aloud before you read the answer.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design sagas that stay safe when steps fail or overlap
+- Explain read models, event versioning and partition keys
+- Plan a migration with old and new systems side by side
+- Decide what belongs at the edge and what stays in services
+- Choose resilience and scaling patterns and state their limits
+
 ## In short
 
 This is part 2 of the Design Patterns interview bank: **Q19–Q40, the senior level**. Junior questions ask "what is it?". Senior questions ask "where does it break, what does it cost, and what do you combine it with?" Every question uses a real NexusCommerce crisis from [the story](#dp-story). Every follow-up pushes on a **pattern boundary** (limit): the exact point where a pattern stops helping and starts hurting.
@@ -52,6 +64,8 @@ Keep the [Pattern boundaries cheat sheet](#dp-cheatsheet) open while you practis
 ## Sagas in depth
 
 ### Q19. Choreography vs orchestration: how do you choose, and when does each one break?
+
+> **The idea:** A flow across services needs someone to decide the next step. Either each service reacts to events by itself, or one coordinator tells them what to do. The longer the flow, the more a single owner helps.
 
 **Short answer:** In **choreography**, each service reacts to events and sends its own, and nobody owns the flow. In **orchestration**, a coordinator sends commands and tracks the state.
 
@@ -123,6 +137,8 @@ Keeping orchestrations short makes emptying them quick.
 
 ### Q20. Explain compensatable, pivot and retriable transactions. How do you order saga steps?
 
+> **The idea:** Saga steps are not all equal. Some can be undone, one is the point of no return, and some must finish after it. Put risky steps early, while undoing is still possible.
+
 **Short answer:** This is Chris Richardson's grouping.
 
 - **Compensatable** transactions can be undone in business terms.
@@ -184,6 +200,8 @@ The key move is splitting PayRail into **authorise** (can be undone by voiding i
 ---
 
 ### Q21. Sagas have no isolation. What anomalies does that cause, and how do semantic locks and other countermeasures help?
+
+> **The idea:** Each saga step is saved at once, so others can see unfinished work. That causes odd results, such as one change overwriting another. You add your own protections, such as marking a record as pending.
 
 **Short answer:** Each local transaction is saved at once, so other requests can see and act on a saga's half-done state. That causes:
 
@@ -254,6 +272,8 @@ The fixes, matched to each problem:
 
 ### Q22. Where does the transactional outbox fit inside a saga, and what still goes wrong?
 
+> **The idea:** A service often has to save data and send a message. These are two separate writes, and one can fail. The outbox saves the message together with the data, then sends it later.
+
 **Short answer:** Every saga participant that updates its database **and** sends a message (an event, a reply or the next command) has two writes. The outbox turns this into one local transaction. An inbox makes the receiver safe to repeat. An orchestrator like Durable Functions saves *its own* state, but an activity's effect is not saved together with the orchestrator's history. So activities must be safe to repeat too. Compensations and replies need the outbox just as much as forward steps.
 
 **Full answer:**
@@ -311,6 +331,8 @@ These things can still go wrong, even with an outbox:
 ## Read models, event stores and views
 
 ### Q23. How do you design CQRS read models, and how do you handle eventual consistency in the UX?
+
+> **The idea:** A read model is a copy shaped for one kind of question. It is updated after the write, so it can be behind for a moment. The screen should be honest about that.
 
 **Short answer:** Design one read model for each query need, shaped and keyed exactly as it is read. Build it with projectors (the code that fills it) that are safe to repeat and track the source version. Make it rebuildable from zero. Measure the delay of the projection as a main metric. On the screen, never pretend there is no delay:
 
@@ -378,6 +400,8 @@ Never change a live read model in place under load.
 
 ### Q24. Event sourcing: when do you need snapshots, and how do you version events?
 
+> **The idea:** In event sourcing, you rebuild state from stored events. A snapshot is a shortcut for long histories. Old events can't be edited, so new code must still be able to read them.
+
 **Short answer:** Snapshots are a cache to speed up long streams: save the state at version N and replay only later events. Add them only when replay time really hurts, and first prefer **short streams by design**. Events cannot be changed, so versioning means:
 
 - add optional fields (readers ignore what they do not know);
@@ -441,6 +465,8 @@ private static CreditLimitChanged ToV2(CreditLimitChangedV1 v1) =>
 
 ### Q25. What is the materialized view pattern, and how is it different from a CQRS read model, an index table and a cache?
 
+> **The idea:** All four keep data close to hand in another form. Compare them by asking what each holds, what it is for and whether you can rebuild it.
+
 **Short answer:** A **materialized view** is a copy of data from one or more sources, calculated in advance and shaped for a query. It is updated when the sources change, and can be fully rebuilt from them. A CQRS read model is often built as a materialized view, but you can use materialized views without CQRS. An **index table** is a small materialized view for looking up by another key. A **cache** is a copy in the *same* shape, filled only when needed and removable. It is not a designed projection.
 
 **Full answer:**
@@ -487,6 +513,8 @@ Totals are where materialized views cause trouble: "add 12 to Tuesday's total" c
 ## Partitioning and the edge of storage
 
 ### Q26. How do you choose a shard key, and what do you do about hot partitions?
+
+> **The idea:** A shard key decides which partition holds each item. A good key spreads the load and keeps common queries in one place. A **hot partition** is one that gets much more traffic than the others.
 
 **Short answer:** Choose a key with **many different values** (high cardinality) that spreads storage and load evenly, **and** keeps your most common queries and transactions inside one partition. No key serves every way of reading. For the other ways, keep copies of the data partitioned differently (index tables, materialized views). For hot partitions (one partition with too much load): find them per partition. Then use hierarchical keys (keys in levels), spread writes with added suffixes, or give the very large tenant its own space.
 
@@ -537,6 +565,8 @@ What NexusCommerce did:
 ---
 
 ### Q27. How do you keep an index table consistent with the primary data?
+
+> **The idea:** An index table is a second copy, updated after the main data. It can be late or wrong for a while. So you need updates that are safe to repeat, and a way to rebuild.
 
 **Short answer:** An index table is a second store keyed by another field, which points to (or copies) the main records. It is almost always updated **in the background** (asynchronously), so it is eventually consistent. Design for delay, deletes, key changes, wrong order and drift (slowly becoming different):
 
@@ -595,6 +625,8 @@ sequenceDiagram
 ---
 
 ### Q28. How do you design static content hosting, and how does cache busting work?
+
+> **The idea:** Files that don't change can sit close to users. The hard part is making browsers fetch a new version. A new file name for new content solves that.
 
 **Short answer:** Serve static files (scripts, styles, product images, public documents) from **Blob Storage behind Azure Front Door**, not from app servers.
 
@@ -661,6 +693,8 @@ az storage blob upload --account-name nexusstatic --container-name '$web' --file
 
 ### Q29. In a strangler migration, how do you route traffic and keep data in sync between legacy and new?
 
+> **The idea:** During a gradual migration, old and new systems run together. For each item, you must know which system handles it and which one owns its data.
+
 **Short answer:** Route at a front (facade) with clear rules that you can undo (by path, then tenant, then percentage). Keep routing **sticky per business item** (the same item always goes the same way). For data:
 
 - exactly **one system of record** (main owner) for each item at any time;
@@ -719,6 +753,8 @@ Edge cases worth naming:
 ---
 
 ### Q30. Branch by abstraction vs feature flags: what's the difference, and how do they work together?
+
+> **The idea:** Both let unfinished work live safely in the main code. One is about how you structure the code for a replacement. The other is a switch you turn while the system runs.
 
 **Short answer:** **Branch by abstraction** is a way of writing code to replace a part while everyone works on the main branch:
 
@@ -782,6 +818,8 @@ internal sealed class FlaggedTaxCalculator(
 ---
 
 ### Q31. How do you design an anti-corruption layer?
+
+> **The idea:** An anti-corruption layer is a translator at the border with another system. It stops that system's names and codes from spreading into your own code.
 
 **Short answer:** An **anti-corruption layer** (ACL) is a translation border. It lets a business area use an old or outside system without copying its model. It is made of:
 
@@ -866,6 +904,8 @@ internal static class StatusTranslator
 
 ### Q32. A gateway or BFF aggregates five calls. How do you handle partial failures?
 
+> **The idea:** One screen may need data from several services, and any of them can fail. Decide first which parts the screen can't live without.
+
 **Short answer:** Mark each downstream call as **required** or **optional**. Run them in parallel under one overall deadline, with a timeout for each call. If a required part fails, fail the response. If an optional part fails, return a well-formed response that clearly marks what is missing (and maybe a cached fallback). Never combine *writes*. Never cache a partial response as if it were complete.
 
 **Full answer:**
@@ -946,6 +986,8 @@ static async Task<T?> Optional<T>(Func<Task<T>> call) where T : class
 
 ### Q33. What should you offload to API Management (auth, TLS, rate limiting), and what must stay in the services?
 
+> **The idea:** The gateway can do work that is the same for every service. Anything that needs business knowledge, such as who may see this order, stays in the service.
+
 **Short answer:** Offload work that is the same everywhere and fits a policy:
 
 - ending TLS and managing certificates;
@@ -1014,6 +1056,8 @@ Check the APIM policy reference for the exact expression syntax and for which ti
 
 ### Q34. Sidecar vs ambassador: what's the difference?
 
+> **The idea:** Both are helpers that run beside your app. One word describes where the helper is deployed. The other describes what job it does: handling outgoing calls.
+
 **Short answer:** A **sidecar** is a deployment pattern: a helper process placed next to the app. It lives and dies with the app on the same host, and adds abilities (monitoring, settings, mTLS, Dapr). An **ambassador** is a role: a separate proxy (go-between) that handles the app's **outgoing** calls to a remote service (retries, circuit breaking, TLS, routing, protocol translation). An ambassador is often deployed as a sidecar, but most sidecars are not ambassadors.
 
 **Full answer:**
@@ -1060,6 +1104,8 @@ flowchart LR
 ---
 
 ### Q35. What are the trade-offs of Dapr on Azure Container Apps?
+
+> **The idea:** Dapr gives your services ready-made building blocks through a local helper. On Container Apps, Azure runs it for you. That saves work but limits your control.
 
 **Short answer:** Dapr gives services in many languages the same building blocks through local HTTP or gRPC: service calls with mTLS, pub/sub, state, bindings and secrets. Resiliency rules are settings, and you can swap components without changing code. On Container Apps it is **managed**: Azure upgrades the Dapr version and you cannot fix (pin) it. Only **GA (fully released) Tier 1 and Tier 2 components** are supported. You also accept abstractions that offer only what all products share, an extra network step and one more runtime to learn.
 
@@ -1116,6 +1162,8 @@ scopes:
 ## Resilience under load
 
 ### Q36. How do you order a Polly v8 resilience pipeline, and what is a retry budget?
+
+> **The idea:** Resilience steps wrap around each other, so their order changes the behaviour. A **retry budget** limits how much extra traffic retries can add.
 
 **Short answer:** Polly v8 runs strategies in the order you add them, and the first one added is the **outermost**. A good order is: concurrency or rate limiter → **total timeout** → **retry** → **circuit breaker** → **attempt timeout**. This is also the order of the standard resilience handler. A **retry budget** limits retries to a small share of normal traffic (say 10% extra). So during an outage, retries cannot multiply the load on a dependency that is already struggling.
 
@@ -1186,6 +1234,8 @@ services.AddHttpClient<ShipWiseClient>()
 
 ### Q37. What is the bulkhead pattern, and how do you size and place bulkheads?
 
+> **The idea:** A bulkhead splits resources into separate compartments. If one fills up, the others keep working. The name comes from the walls inside a ship.
+
 **Short answer:** **Bulkheads** split resources so that overload or failure in one part cannot use up the rest, like sealed sections in a ship. Place them:
 
 - per **dependency** (limits on calls at once and on connections);
@@ -1235,6 +1285,8 @@ The same idea works at larger sizes. Supplier reports run in their own Container
 ---
 
 ### Q38. How do you implement asynchronous request-reply with Durable Functions, and what are the edge cases?
+
+> **The idea:** A long job should not keep the caller waiting. The API accepts it, gives back a status address, and the caller checks that address later.
 
 **Short answer:** The client sends a POST for a job. The API starts an orchestration and returns **202 Accepted**, with a `Location` header that points to a status endpoint, and a `Retry-After` hint. The client keeps asking (polls). When the job is done, the status endpoint returns the result, or a **303 See Other** that points to it. Durable Functions has this HTTP API built in. The tricky cases are:
 
@@ -1312,6 +1364,8 @@ The status endpoint is your own function. It checks that the caller owns the job
 
 ### Q39. What are deployment stamps, and how are they different from geodes and plain scale-out?
 
+> **The idea:** All three add capacity, but in different ways. Ask whether each copy has its own data, shares one set of data, or serves copied data.
+
 **Short answer:** A **deployment stamp** is a full, separate copy of the application (compute, data, messaging) that serves some of the tenants. You scale by adding stamps, and a global routing layer sends each tenant to its stamp. Stamps:
 
 - limit how far a failure spreads;
@@ -1374,6 +1428,8 @@ Practise it and automate it. It is the riskiest regular task in a stamp design.
 ---
 
 ### Q40. How do you design external configuration and feature flags, and what goes wrong?
+
+> **The idea:** Settings can live outside the app and change without a new release. That is powerful, but a bad setting can break production, so treat changes with care.
 
 **Short answer:** Move settings out of the app into **Azure App Configuration**:
 
@@ -1450,6 +1506,14 @@ app.UseAzureAppConfiguration();
 | HTTP status for a partial aggregated response? | 200 with a list of missing parts, not 206 |
 | Outermost strategy in a pipeline? | The concurrency or rate limiter |
 | Where to read a flag in an orchestration? | Once, in an activity or as input |
+
+## Summary
+
+- Start with when a pattern fits, then say where it breaks.
+- Assume partial failure and repeated messages in every distributed design.
+- Give each item of data one clear owner.
+- Copies of data can lag, so plan how to show, measure and rebuild them.
+- Keep business rules out of gateways, proxies and translation layers.
 
 ## Sources
 
