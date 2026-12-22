@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: At 40 to 60 million users PulseStream hits duplicate IDs, a split-brain payout job and comments in the wrong order, so this chapter explains ID generation, distributed locks and fencing tokens, leader election, Raft and Paxos, and logical clocks, with Azure blueprints and C#.
 ---
 
+When many servers work together, they must agree on names, turns and order. This page shows why that is hard. You also learn safe ways to do it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Choose a way to create unique IDs without one central counter.
+- Explain why a distributed lock is a lease, and what fencing adds.
+- Prevent split brain with leader election and consensus.
+- Explain why you can't use wall clocks to order events.
+
 ## In short
 
 With one database and one server, three things were free:
@@ -44,6 +55,8 @@ On Azure the building blocks are Blob leases, `sp_getapplock`, Cosmos DB ETags, 
 | Causality | One event caused another |
 
 ## The scaling crisis
+
+This section tells the story of three bugs in one week. They look different, but they share one cause: something that was safe on one server was not safe on many.
 
 PulseStream has just passed **40 million daily active users**. Over the last year, Tanvi Reddy split the comments, posts and orders tables across **16 shards** (Chapter 4). Everything looked fine. Then one week brought three bugs, and all three were the same kind of bug.
 
@@ -113,6 +126,13 @@ A post-mortem is a review after a failure. Ira Deshpande (CTO) writes three line
 This chapter explains those fixes.
 
 ## The core mechanism in plain English
+
+This section solves the three problems in five parts: IDs, locks, leaders, consensus and clocks.
+
+**Think of it like this:** one person at one desk can hand out ticket numbers easily. With many desks, the desks need a rule, or two people get the same number.
+
+> [!IMPORTANT]
+> A lock across servers is a lease with an end time. A paused process can still act after its lease ends, so use fencing tokens or make the action safe to repeat.
 
 ### Part A: giving everything a unique name
 
@@ -711,6 +731,8 @@ Friday's fix needed no special clocks:
 
 ## Trade-offs and alternatives
 
+Each tool here has a price. These tables compare ID schemes, locks, leader election, consensus and clocks.
+
 ### Unique IDs
 
 | Scheme | Sortable by time | Size | Coordination | Index locality | Guessable | Hidden costs |
@@ -780,6 +802,8 @@ Friday's fix needed no special clocks:
 </details>
 
 ## The Azure blueprint and code
+
+Here you see how PulseStream put it all together with Azure services and C# code. Most of the time, you use a service that already does the hard part.
 
 This is how PulseStream put it all together.
 
@@ -1268,6 +1292,8 @@ public static class VectorClock
 
 ## Back-of-the-envelope
 
+A quick calculation shows how many IDs the chosen scheme can make, and how long it lasts.
+
 **How many Snowflake IDs can we make?**
 - Per worker: 4,096 per millisecond = **4.1 million per second**.
 - With all 1,024 workers: about **4.2 billion per second**.
@@ -1301,6 +1327,11 @@ Easily: one worker makes about 4.1 million IDs a second. The limit is the other 
 
 ## Production war stories
 
+This story shows how a wrong clock can break the order of messages.
+
+> [!CAUTION]
+> A restored or restarted server can have a wrong clock. An ID generator that trusts it can create IDs in the wrong order.
+
 > **Production war story: the restored VM that travelled back in time.** A chat-server VM was restored from a snapshot after a disk fault. For the first minute, before NTP corrected it, its clock was 11 minutes in the past. Its Snowflake generator did not compare with a saved last time, because the process was brand new. It gave out IDs that sorted **11 minutes earlier** than messages already in the feed. So new messages appeared far back in the past. Fix: generators do not start until the clock is checked and healthy. Worker slots are leased new, with a recorded "minimum timestamp".
 
 > **Production war story: the lock that lasted longer than its owner.**
@@ -1316,6 +1347,8 @@ Easily: one worker makes about 4.1 million IDs a second. The limit is the other 
 > **Production war story: the order numbers that gave away sales.** PulseStream's first order numbers were in sequence. A sneaker reselling forum noticed. They placed one small order at the start and one at the end, and posted live estimates of how many pairs each Drop sold, minute by minute. A bot also tried `/orders/1` and upwards. Permission checks held, so no customer data leaked. But the business data did. Fix: random public order codes. The Snowflake ID is kept internal.
 
 ## Interview corner
+
+These are common questions on IDs, locks and clocks. Say your answer first, then read the one given.
 
 **Q: Why not just use UUIDv4 for everything?**
 A: It is unique without any coordination. But it is 16 bytes and random. So new rows go to scattered places in B-tree indexes, and every index and foreign key is twice as big. For busy tables, prefer IDs in time order (Snowflake, UUIDv7, ULID). More in the [Tier 1 bank](#sd-interview-tier1).
@@ -1390,6 +1423,11 @@ A unique constraint on `(CreatorId, PayoutWeek)` in the payout ledger. The secon
 - **Split brain** comes from nodes that decide on their own who leads. Use one referee or a majority, epochs, and stepping down by itself.
 - **Consensus** (Raft, Paxos) gives agreement even with failures, using 2f + 1 nodes. Use systems that have it. Do not build it.
 - **Wall clocks can be wrong.** Use monotonic clocks to measure how long, and sequencers or logical clocks for order.
+
+## Next steps
+
+- [Chapter 10 · Blobs, search and data pipelines](#sd-data-pipelines)
+- [Chapter 7 · CAP, PACELC and consistency models](#sd-consistency)
 
 ## Sources
 

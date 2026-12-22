@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How PulseStream survives losing a whole Azure region at 100 million daily users. It covers RPO and RTO, the levels of disaster recovery, sending users to the right region, data across regions, fixing conflicting writes with CRDTs, and failover that you have really practised.
 ---
 
+A whole Azure region can stop working. This page shows you how to prepare for that day. You decide how fast to recover, how much data you can lose and what it will cost.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain RPO and RTO, and set them for each feature.
+- Compare the five disaster recovery strategies.
+- Route users to a healthy region.
+- Handle writes that conflict between regions.
+- Plan and practise a failover and a failback.
+
 ## In short
 
 Availability zones (separate buildings in one region) protect you if one building catches fire. **Regions** (large areas with many data centres) protect you if all the data centres in one city area stop working. This chapter explains how to run PulseStream in more than one region. It covers:
@@ -38,6 +50,8 @@ The answer is rarely "make everything active-active" (all regions serve users al
 | Split brain | Two places both think they are the primary |
 
 ## The scaling crisis
+
+This section tells the story of a region that stops answering during a sale. The backup region is far too small.
 
 **19:13 IST, a Saturday.** Nikhil's incident call has forty-six people on it, and nobody is talking. On the shared screen, a map of PulseStream's traffic glows red over India. On Ishaan's phone, Anushka's countdown has just reached zero. 40 million fans are pressing Buy. "Front Door is sending everything to South India," Gauri says. "South India just is not answering." Ira unmutes. "How much capacity do we have down there?" A long pause. "Ten per cent."
 
@@ -78,6 +92,11 @@ That is this chapter.
 > **Production war story:** the region failing did not cause the 22-minute outage by itself. Regions do fail. The outage came from three decisions made in calm times: a standby that was mostly cold, a database failover policy that nobody had practised, and data that was never designed for two writers. **You design DR (disaster recovery) in calm times and test it in calm times, or you do not have it.**
 
 ## The core mechanism in plain English
+
+This section builds a multi-region plan step by step. You name the failure, set targets, pick a strategy, route users and then handle the data.
+
+> [!IMPORTANT]
+> A disaster recovery plan that you have never practised is only a hope. Run drills.
 
 ### Failure domains: what exactly are you protecting against?
 
@@ -616,6 +635,8 @@ A DR plan that has not been practised is only a **hope written down**. Practise 
 
 ## Trade-offs and alternatives
 
+Faster recovery costs more money and adds complexity. These tables help you choose a strategy, a routing method and a data layout.
+
 ### Choosing a DR strategy
 
 | | Backup & restore | Pilot light | Warm standby | Active-passive | Active-active |
@@ -654,6 +675,11 @@ A DR plan that has not been practised is only a **hope written down**. Practise 
 > **Aha!** Multi-writer cannot protect one thing: a **global constraint** (a limit for the whole world), such as "we only have 10,000 pairs of sneakers". Two regions each selling "the last pair" is a conflict that no CRDT can undo. One pair of shoes cannot go to two people. That is why PulseStream's **Drop inventory stays single-writer** (or is split into a share for each region, covered in [Case study 2](#sd-case-flash-sale)).
 
 ## The Azure blueprint and code
+
+Here you see how PulseStream grew from two regions to three. You also see the Azure services, settings and code for it.
+
+> [!WARNING]
+> Last-writer-wins conflict handling drops one of two writes made at the same time. Don't use it for data you can't lose.
 
 ### PulseStream's journey: two regions, then three
 
@@ -1076,6 +1102,8 @@ Last drill: <date>   Last measured RTO: <x min>
 
 ## Back-of-the-envelope
 
+These rough estimates show the price of running in many regions: waiting time, data transfer and spare capacity.
+
 These are rough estimates.
 
 **1. Cross-region write latency.** A checkout makes 4 writes, one after another. With synchronous replication from Central India to West Europe (~120 ms round trip):
@@ -1141,6 +1169,8 @@ This comparison should choose your plan, not fashion.
 
 ## Production war stories
 
+This story shows why a health check must test what users really need.
+
 > **Production war story: the health check that lied.** In a drill, PulseStream turned off the West Europe database. Front Door kept sending users to West Europe for 40 minutes, because `/healthz` returned 200: the web server was fine. Users got errors on every write. The fix: `/healthz/ready` tests a cheap read **and** write through the real services behind it, with a short timeout. Also, each region checks its own services, so one shared global service cannot mark every region unhealthy at once.
 
 > **Production war story: the "last" sneakers sold twice.** Before the inventory redesign, a test with two active regions sold **the final pair** of a Drop in both India and Europe within 30 ms. Each region reduced its own copy of `stock = 1` to 0 and sent it to the other. LWW picked one value: `0`. The database looked fine. Two customers had confirmation emails for one pair of shoes. The fix: Drop inventory has a **single writer**, or is split into **a share for each region** (India gets 4,000 pairs, Europe 3,500, US 2,500, adjusted from one central place). See [Case study 2](#sd-case-flash-sale).
@@ -1148,6 +1178,8 @@ This comparison should choose your plan, not fashion.
 > **Production war story: a well-known public one.** In February 2017, a large cloud provider's file storage service in one large region went down for several hours. A command meant to remove a few servers removed far more than planned. Many sites that used only that region broke. Famously, this included the provider's own status page. The lessons apply to everyone: **do not let critical paths depend on one region**. Make sure your status page does not depend on the thing it reports on. Put safety limits on tools that can remove servers.
 
 ## Interview corner
+
+These are common questions about regions and recovery. Answer aloud first, then compare.
 
 **Q: Active-active means zero data loss. True?**
 False. Active-active means **no standby to wake up**, so RTO is low. Data loss depends on replication. Async replication between active regions still loses the writes not yet copied when a region dies. Zero RPO needs synchronous replication (slow between regions), or a design where losing the last writes does no harm (data that is safe to repeat or can be calculated again).
@@ -1225,6 +1257,11 @@ With two regions, each must run at 50% of its capacity or less. With three, each
 8. Prevent **split brain** with one source of truth, fencing and a witness.
 9. Decide **who presses the failover button** before you need it. Failback is a planned migration, not an automatic reaction.
 10. **Untested DR is a hope, not a plan.**
+
+## Next steps
+
+- [Chapter 7 · CAP, PACELC and consistency models](#sd-consistency)
+- [Chapter 8 · Rate limiting and fault tolerance](#sd-resilience)
 
 ## Sources
 

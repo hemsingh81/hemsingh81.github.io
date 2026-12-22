@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The five rate-limiting algorithms with code and Redis Lua scripts for distributed limits, then the fault-tolerance toolkit (timeouts and deadlines, retries with jitter and budgets, circuit breakers, bulkheads, load shedding, hedging and backpressure) on Azure.
 ---
 
+Sometimes more requests arrive than you can handle, or a service you depend on becomes slow. This page shows you how to limit the load and contain the failure. Then one broken part does not stop everything.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare the five rate limiting algorithms.
+- Limit requests across many servers and in several layers.
+- Set timeouts and retries that don't make things worse.
+- Use circuit breakers, bulkheads and load shedding.
+
 ## In short
 
 Every system has a top speed.
@@ -41,6 +52,8 @@ If you get these wrong, a busy day becomes an outage (the system stops working) 
 | Thread / connection pool | A shared set of workers, or of open network links |
 
 ## The scaling crisis
+
+This section shows a big sale where PulseStream causes its own outage.
 
 ### 20 million users, a headphone Drop, and the outage PulseStream inflicted on itself
 
@@ -88,6 +101,8 @@ This chapter explains that whiteboard.
 
 ## The core mechanism in plain English
 
+This section splits the topic in two. Rate limiting controls what comes in. Fault tolerance controls what happens when something inside fails.
+
 Think of a hospital emergency department on a festival night.
 
 - At the door, staff decide who comes in, and how fast. That is **rate limiting**.
@@ -97,6 +112,11 @@ Both answer one question: **when demand or failure is more than you can handle, 
 
 
 ## Part A: Rate limiting
+
+This part is about saying "no" or "slow down" in a fair way. You learn five algorithms, then where to apply them.
+
+> [!IMPORTANT]
+> With many servers, each one can't keep its own count. The limit needs a shared store with safe, single-step updates.
 
 ### Why limit at all?
 
@@ -587,6 +607,11 @@ Rate limits alone do not stop a serious bot network with 400,000 accounts. Use t
 
 ## Part B: Fault tolerance
 
+This part is about staying useful when something fails. It covers timeouts, retries, breakers, bulkheads and giving simpler answers.
+
+> [!WARNING]
+> Retries at several layers multiply the load on a service that is already struggling. Retry at one layer only, with a limit.
+
 Rate limiting controls what comes **in**. Fault tolerance controls what happens **inside** when a service you depend on behaves badly.
 
 > 🔗 **Deep dive:** this part explains each tool only at system design level. For how each pattern works inside, its limits and its full Polly (.NET library) setup, see [Design Patterns · Resilience patterns](#dp-resilience). It goes much deeper on [timeouts](#dp-resilience/h-pattern-timeout), [retries](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter), [circuit breakers](#dp-resilience/h-pattern-circuit-breaker) and [bulkheads](#dp-resilience/h-pattern-bulkhead).
@@ -1036,6 +1061,8 @@ Lines 5 and 8 together: retry at one layer with a budget, and stop the app from 
 
 ## Trade-offs and alternatives
 
+These tables tell you when to use each protection and when not to.
+
 ### Rate limiting
 
 | | |
@@ -1111,6 +1138,8 @@ Lines 5 and 8 together: retry at one layer with a budget, and stop the app from 
 > - Decide **before** it happens what to shed and what simpler answer to give.
 
 ## The Azure blueprint and code
+
+Here you see each protection with Azure services and .NET code, from the edge to the calls to other services.
 
 ```mermaid
 flowchart TB
@@ -1344,6 +1373,8 @@ request.Headers.Add("Idempotency-Key", $"order-{orderId}-attempt-group-1");
 
 ## Back-of-the-envelope
 
+These estimates show the Redis work needed for rate limiting. They also show how large a retry storm can become.
+
 ### How much Redis does rate limiting at 1 million requests per second need?
 
 PulseStream at peak has **1,000,000 API requests per second**. A shared token bucket checks every one.
@@ -1402,6 +1433,8 @@ The load drops from 48× to about 1.1×. That one change would have kept PaySetu
 
 ## Production war stories
 
+This story shows why a limit by IP address alone can block real users.
+
 > **Production war story: the university that couldn't buy sneakers.** PulseStream's first per-IP limit was 60 checkouts per minute per IP. During a Drop, it blocked a whole university, because thousands of students shared one public IP. Meanwhile the bot network used many home IPs, with fewer than 5 requests per IP. **Fix:** per-IP limits at the edge only against floods (thousands per minute). The real limits are **per verified account**, at the gateway and in the order step.
 
 > **Production war story: the breaker that never closed.** The search dependency's circuit breaker had a break time of 60 seconds. When half-open, it allowed just **one** trial call. That call hit an empty cache and took 3 seconds. This was longer than the timeout per try, so the breaker opened again. This happened again and again. Search stayed "down" for 40 minutes after the dependency had fully recovered. **Fix:** half-open now allows a small group of trial calls and judges the share that fail. Trial calls also get a longer timeout.
@@ -1409,6 +1442,8 @@ The load drops from 48× to about 1.1×. That one change would have kept PaySetu
 > **Production war story: the health check that got rate-limited.** A new global limiter was added to **every** web address, including `/healthz` (the health check). Under load, the load balancer's health checks got 429. So servers were marked unhealthy and removed. The other servers got more load, and more checks failed. Healthy servers were removed one after another. **Fix:** health and readiness addresses are clearly left out of rate limiting and load shedding.
 
 ## Interview corner
+
+These are common questions about limits and failures. Answer aloud first, then compare.
 
 **Q: Token bucket vs leaky bucket: what's the difference?**
 A: A token bucket allows bursts up to its capacity and keeps an average rate. A leaky bucket (queue type) makes the output a fixed, smooth rate by holding requests in a queue. Use a token bucket for APIs that people use. Use a leaky bucket in front of a weak service with a strict rate limit.
@@ -1479,6 +1514,11 @@ Its own container app. A bigger pool does not help if the shared resource is thr
 - **Breakers** stop calls to a failing service. **Bulkheads** stop a failing service from using up everything.
 - **Shed by priority, give simpler answers when needed, and limit every buffer.**
 - **Hedge** only idempotent reads, to cut the slow tail.
+
+## Next steps
+
+- [Chapter 9 · IDs, locks, consensus and clocks](#sd-coordination)
+- [Chapter 6 · Distributed caching](#sd-caching)
 
 ## Sources
 

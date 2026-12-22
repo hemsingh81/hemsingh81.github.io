@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Design PulseStream's direct messages and creator group chats for 100 million daily users, covering WebSocket gateways, per-conversation ordering, delivery and read receipts, offline sync, presence, typing indicators, media, storage tiering, end-to-end encryption trade-offs and the Azure blueprint.
 ---
 
+Chat apps feel simple, but the system behind them is not. This case study designs PulseStream's chat from the first question to the Azure services. You learn how to deliver messages in order, without duplicates, to millions of people.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Turn a chat idea into clear requirements and a size estimate.
+- Design messaging with client IDs, sequence numbers and safe retries.
+- Handle offline users, group chats, presence and receipts.
+- Explain the trade-offs behind each main choice.
+
 ## In short
 
 Chat looks simple: a box, a send button, a message bubble. But inside, it is one of the hardest products in system design. It needs:
@@ -42,6 +53,8 @@ This case study designs PulseStream's DMs (direct messages) and creator chats fo
 
 ## The story
 
+This short story shows the problem from the user's side. A weak network turns one message into three orders.
+
 It is 21:40 on a Tuesday, on a crowded local train leaving Pune. Kunal types "Yes, I'll take it" to a seller and presses send. Just then the train goes through a deep cut in the hills, and the signal drops. The message shows a clock, then a red "!". He taps retry. Twice. The next morning, three identical parcels are at his door. Ira also gets a refund complaint with the subject "Your chat sold me three sneakers".
 
 It is year 5. PulseStream launched DMs as a "small feature" in year 2. Sid Nair built it in one sprint. Messages were HTTP POSTs into SQL, and the app asked for new ones every 3 seconds. It worked for 50,000 people. Now 40 million people use chat every day, and creators want group chats with their fans.
@@ -62,6 +75,8 @@ Gauri Patil, the network and edge engineer, is already drawing load balancers on
 > **Aha!** The first lesson of chat: **polling is the wrong method**. In chat, the server must push messages to the app. The second lesson: **time does not give you order**. Order comes from a sequence number that the server gives, not from clocks ([Chapter 9](#sd-coordination)).
 
 ## Step 1 · Requirements
+
+Here you decide what the system must do, how well it must do it, and what you leave out.
 
 ### Functional requirements
 
@@ -131,6 +146,8 @@ The two mobile network steps take most of the time. The server side has about 50
 
 ## Step 2 · Back-of-the-envelope
 
+This step is a quick estimate of users, messages, storage and connections. The hidden load from receipts and presence is often larger than you expect.
+
 First the assumptions, then the maths. The method is in [Numbers every engineer should know](#sd-numbers).
 
 **The everyday analogy:** a caterer counting for a wedding. Plates are easy to count. The cups, napkins and trips to the bin are what overflow. In chat, messages are the plates. Connections, heartbeats and receipts are the napkins.
@@ -197,6 +214,8 @@ Heartbeats become three times more: 15,000,000 ÷ 10 = **1.5 million a second**.
 </details>
 
 ## Step 3 · API design
+
+This step defines how apps talk to the system. Chat uses a WebSocket, which is an open two-way connection, and normal HTTPS.
 
 Chat uses **two interfaces**: a WebSocket for live traffic, and normal HTTPS for history, setup and media.
 
@@ -272,6 +291,8 @@ Now every retry has a **new** idempotency key. So the server cannot tell a retry
 
 ## Step 4 · Data model
 
+Here you choose where each kind of data lives and how it is split up.
+
 **The everyday analogy:** a filing cabinet with one drawer per conversation, and one folder per month inside each drawer. To read the newest page, you open one drawer and the front folder. You never search the whole cabinet.
 
 | Store | Data | Partition / key | Notes |
@@ -343,6 +364,11 @@ erDiagram
 
 ## Step 5 · High-level design
 
+This step joins the parts into one picture. Follow one message from the sender to the receiver.
+
+> [!IMPORTANT]
+> Save the message first, then push it. Live delivery may lose packets, so the device must be able to fetch what it missed.
+
 ```mermaid
 flowchart TB
   subgraph Clients
@@ -407,6 +433,8 @@ A clock on the message. His app reconnects to another gateway and sends the **sa
 </details>
 
 ## Step 6 · Deep dives
+
+This step looks closely at the hard parts, one at a time. They include connections, ordering, receipts, groups, presence and security.
 
 ### Deep dive 1 · Connection management at 15 million sockets
 
@@ -964,6 +992,8 @@ Buyer–seller chats around Drops attract many scams. Controls, cheapest first:
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
+This step asks what breaks first and what you do about it. A **bottleneck** is the part that limits the whole system.
+
 | Failure or bottleneck | What happens | Mitigation |
 |---|---|---|
 | A gateway crashes | 50,000 users disconnected; live packets lost | Save-first design; clients reconnect with random delay and sync by `afterSeq`; presence through node TTL |
@@ -1002,6 +1032,8 @@ So ordering stays simple (one region writes each conversation), and users still 
 - **Receipts and presence:** combine more. By default, show presence only for close friends.
 
 ## The Azure blueprint
+
+Here you match the design to Azure services and settings.
 
 ### Managed vs self-managed WebSockets
 
@@ -1093,6 +1125,8 @@ flowchart TB
 
 ## Trade-offs we chose
 
+This table shows each decision, what was rejected and why.
+
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
 | Transport | WebSockets | Polling; long polling | The server needs to push; polling cost 3.3M requests per second for nothing |
@@ -1107,6 +1141,11 @@ flowchart TB
 | Gateways | Run our own on AKS for chat; Web PubSub for in-app hints | Managed everywhere; own everywhere | Control at extreme scale; simple elsewhere |
 
 ## Interviewer follow-ups
+
+These questions test your design. Answer each one aloud before you read on.
+
+> [!TIP]
+> Never order messages by time. Use the sequence number that each conversation gives.
 
 **Follow-up 1: "A gateway node dies with 50,000 users on it. Walk me through the next 60 seconds."**
 
@@ -1241,6 +1280,11 @@ Web PubSub (or SignalR Service). Move only when cost, protocol or routing forces
 7. **Small groups and creator channels are different systems**: fan-out on write or on read. It is the celebrity problem again.
 8. **E2EE is a product decision with real costs** for search, moderation and history on several devices.
 9. **Managed or self-managed gateways** is a choice between scale and control. Start managed; move when the numbers force you.
+
+## Next steps
+
+- [Case study 5 · Video upload and streaming](#sd-case-video)
+- [Chapter 9 · IDs, locks, consensus and clocks](#sd-coordination)
 
 ## Sources
 

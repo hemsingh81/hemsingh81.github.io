@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How PulseStream's single database grew from 100K to 5 million users with read replicas, read-your-writes fixes, sharding, consistent hashing and hot-key fixes for a celebrity creator, all on Azure.
 ---
 
+One database can only hold so much and do so much. This page shows you two ways to grow: keeping copies of your data and splitting it into parts. Each one brings new problems, and you learn how to handle them.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between replication and partitioning.
+- Fix the problems that replication lag causes for users.
+- Choose a shard key and handle a very busy key.
+- Explain how consistent hashing moves fewer keys.
+- Plan a change to your sharding without downtime.
+
 ## In short
 
 One database cannot keep up forever. Then you have two tools.
@@ -41,6 +53,8 @@ This chapter shows how both tools work, how to fix their side effects, and how t
 | p99 | 99 out of 100 requests are faster than this time |
 
 ## The scaling crisis
+
+This section shows one database reaching its limit. Read copies fix one problem and create another. Then writes become the next limit.
 
 **Month 12. 180,000 users.** The web servers are stateless (they keep no user data) and scale very well ([Chapter 3](#sd-scaling)). There is one problem. Every web server talks to **one Azure SQL database**.
 
@@ -105,6 +119,13 @@ Ira Deshpande is the CTO. In the review after the incident, she says it simply: 
 This chapter is about that.
 
 ## The core mechanism in plain English
+
+This section covers copying first and splitting second. You learn about leaders, lag, failover, shard keys, hotspots and resharding.
+
+**Think of it like this:** copying is like giving several people the same book. Splitting is like giving each person different chapters.
+
+> [!IMPORTANT]
+> The shard key is very hard to change later. Choose it with care.
 
 ### Why replicate?
 
@@ -641,6 +662,8 @@ With change capture, the old layout stays the only source of truth. The new one 
 
 ## Trade-offs and alternatives
 
+Each way of copying or splitting data has a cost. These tables compare the main choices.
+
 ### Replication topologies
 
 | | Single-leader | Multi-leader | Leaderless |
@@ -716,6 +739,11 @@ Multi-leader would give little benefit here and would add conflict rules for not
 | **Hidden cost** | Jobs that compare and fix differences | Tools and practice runs |
 
 ## The Azure blueprint and code
+
+Here you see PulseStream's data layer on Azure. It covers Azure SQL, PostgreSQL, Cosmos DB and some C# patterns.
+
+> [!CAUTION]
+> Copies that update later can be behind. Don't read them when a user must see their own change at once.
 
 ### Azure architecture at a glance
 
@@ -1103,6 +1131,8 @@ public static TNode PickRendezvous<TNode>(string key, IReadOnlyList<TNode> nodes
 
 ## Back-of-the-envelope
 
+This section estimates how many shards you need. It checks write rate, storage, one very busy post and replica lag.
+
 **Tanvi's sizing question at 5 million users:** how many shards does engagement data need, for writes **and** storage, for the next three years?
 
 **Step 1: write rate.**
@@ -1162,6 +1192,8 @@ Lag is not only "network delay". It is also about **speed**: how fast the replic
 
 ## Production war stories
 
+This example story shows how a failover can lose the newest writes.
+
 **The failover that lost the last 4 seconds.** *(Illustrative, based on a common pattern.)* A team used asynchronous geo-replication. During an incident, they forced a failover. The new primary was 4 seconds behind. A few hundred orders that customers saw as confirmed did not exist after the switch.
 
 **Lesson:**
@@ -1183,6 +1215,8 @@ Lag is not only "network delay". It is also about **speed**: how fast the replic
 **Lesson:** a shard key that always grows sends all new writes to one place.
 
 ## Interview corner
+
+These are common questions on copying and splitting data. Try each answer yourself first.
 
 **Q: What's the difference between replication and partitioning?**
 A: Replication **copies** the same data to several machines. This gives availability and read scaling. Partitioning **splits** data so each machine holds a part. This gives write and storage scaling. Real systems do both: each shard is also replicated.
@@ -1260,6 +1294,11 @@ Fixed logical partitions plus a directory. Then resharding means moving whole pa
 - **Consistent hashing** moves about 1/N of keys on a change. **Virtual nodes** make the spread even. Never use `% N` for anything that grows.
 - **Many logical partitions on fewer machines, plus a directory:** then resharding means moving whole partitions.
 - On Azure, for relational data: **SQL read scale-out, Hyperscale named replicas, failover groups**. Or use **Cosmos DB** with careful partition keys, **hierarchical keys** for very large creators, and **session tokens** for read-your-writes.
+
+## Next steps
+
+- [Chapter 5 · SQL vs NoSQL and storage engines](#sd-storage-engines)
+- [Chapter 7 · CAP, PACELC and consistency models](#sd-consistency)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Designing PulseStream's pls.to share links for 100 million daily users, from start to finish, and the distributed rate limiter that protects them, and every other PulseStream API, from floods of requests.
 ---
 
+A URL shortener turns a long link into a short one. This case study looks small but teaches big ideas. You also design a rate limiter that stops any one caller from using too much.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Estimate traffic and storage before you design.
+- Create short codes that don't clash and can't be guessed.
+- Serve very busy links with layers of cache.
+- Count clicks without slowing down redirects.
+- Design a rate limiter that works across many servers.
+
 ## In short
 
 A URL shortener looks like a small weekend project. You take a long URL and give back a short code. When someone clicks, you redirect them (send them to the long URL).
@@ -40,6 +52,8 @@ Anyone on the internet can flood a public endpoint (a public web address of your
 
 ## The story
 
+This story shows why PulseStream needs short links: the long ones look broken in captions.
+
 It is year 5. PulseStream has just reached **100 million daily active users**. Every video, every Drop and every creator profile has a **Share** button. Until now, that button made URLs like this:
 
 ```plaintext
@@ -69,6 +83,8 @@ So this case study has two parts:
 > Designing both teaches you most of Part II and Part III of this track.
 
 ## Step 1 · Requirements
+
+Here you list what the shortener and the rate limiter must do, and how well.
 
 A good design starts with questions, not with drawing boxes. (For an interview, see [the 45-minute framework](#sd-interview-framework).)
 
@@ -140,6 +156,8 @@ If links could be repointed, a link that passed every safety check could later b
 > **Watch out!** "Can a link's destination change after it is created?" sounds like a small product question. It decides your **caching strategy**, your **HTTP status code** and your **abuse model** (how people could misuse it). Always ask it early.
 
 ## Step 2 · Back-of-the-envelope
+
+This step shows that reads are far more common than writes. That fact shapes the whole design.
 
 Do quick, rough maths first. Then the design fits the real size, not a guess. (For the method and the speed numbers, see [Numbers every engineer should know](#sd-numbers).)
 
@@ -279,6 +297,8 @@ Creation still works, because it retries. But it is time to give new links 8-cha
 
 ## Step 3 · API design
 
+This step defines the calls to create and follow a link, and how the limiter is used.
+
 **In plain English:** two public calls matter: create a link, and follow a link. All other calls are for owners and admins.
 
 **The everyday analogy:** a coat counter has two windows, "leave a coat" and "collect a coat". On a busy night, only the collect window has a queue. That is why `GET /{code}` is built for speed, and `POST /v1/links` is built for care.
@@ -372,6 +392,8 @@ This is mostly harmless. But the click reports are split between the two links, 
 </details>
 
 ## Step 4 · Data model
+
+Here you decide how links, click totals and limiter data are stored.
 
 ### Links (Cosmos DB for NoSQL, container `links`)
 
@@ -509,6 +531,8 @@ erDiagram
 
 ## Step 5 · High-level design
 
+This step shows the two paths. Clicks must be very fast, and link creation must be careful.
+
 **In plain English:** clicks and link creations take different paths. A click passes through layers of caches and never waits for anything slow. A creation passes through the limiter and safety checks, then writes to the database.
 
 **The everyday analogy:** a toll gate on a motorway, with a FASTag lane and a cash lane. Most cars pass quickly through the tag lane (the edge cache). The cash lane is slower but rarely used (Cosmos DB). Creating a link is like the office where you apply for a new tag: first checks, then paperwork.
@@ -565,6 +589,11 @@ That is why disabling also purges Front Door, and why the LRU TTL is short. The 
 </details>
 
 ## Step 6 · Deep dives
+
+This step covers short codes, redirects, caching, safety, analytics and then the rate limiter.
+
+> [!IMPORTANT]
+> Never let click counting slow down a redirect. Send the event in the background.
 
 ### Deep dive 1: generating the short code
 
@@ -1258,6 +1287,8 @@ app.Use(async (ctx, next) =>
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
+This step lists what can break, what users see and what you do.
+
 **The everyday analogy:** a stadium writes its exit plan before match day, gate by gate. Each row below is one gate: what gets blocked, what people see, and what the staff do.
 
 | What breaks | What you see | What we do about it |
@@ -1299,6 +1330,8 @@ Redirects have the edge. Analytics can be late or lose events without users noti
 </details>
 
 ## The Azure blueprint
+
+Here you match each job to an Azure service and see why it was chosen.
 
 **In plain English:** the edge, a full set of services in each region, and a shared data layer. Each part is chosen for one job.
 
@@ -1433,6 +1466,11 @@ The students share only a few public IPs. So after about 1,000 requests from one
 - [ ] Before each big Drop, load test 10× peak on one code, and a Redis failover, with [Azure Load Testing](#services-scale) and Chaos Studio.
 ## Trade-offs we chose
 
+This table shows each choice and what you give up for it.
+
+> [!CAUTION]
+> A permanent redirect (301) can be saved by browsers. Then you lose click counts and can't easily disable a bad link.
+
 | Decision | We chose | We gave up | Why it is right for PulseStream |
 |---|---|---|---|
 | Code generation | Random + conditional create | One shared code for identical URLs | No coordination, cannot be guessed, simple |
@@ -1444,6 +1482,8 @@ The students share only a few public IPs. So after about 1,000 requests from one
 | Redis down | Fail open (local backup) for most rules, closed for security | The same behaviour everywhere | Users can keep working, and safety is kept where it matters |
 
 ## Interviewer follow-ups
+
+These questions test edge cases. Answer each one aloud first.
 
 **1. "Two users shorten the same URL at the same instant. What happens?"**
 With random codes, they just get two different codes. There is no conflict.
@@ -1560,6 +1600,12 @@ The read in Europe came before the data was copied there, and the "not found" an
 - **Never let analytics slow the busy path.** Events go to Event Hubs in the background. Owners read ready-made totals. Unique visitors use HyperLogLog.
 - **Rate limit in layers:** the edge for floods, the gateway for partner keys, the service library for business rules.
 - **Make the limiter atomic** with a Lua script. Keep it in the local region. Split hot keys. Decide **fail open or closed for each rule**.
+
+## Next steps
+
+- [Case study 2 · Global flash-sale checkout](#sd-case-flash-sale)
+- [Chapter 8 · Rate limiting and fault tolerance](#sd-resilience)
+- [Chapter 6 · Distributed caching](#sd-caching)
 
 ## Sources
 

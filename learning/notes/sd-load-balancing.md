@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Why one server is a single point of failure, how L4 and L7 load balancers decide where each request goes, which balancing algorithm fits which traffic, how health checks and TLS work at the balancer, and which Azure load balancer to pick.
 ---
 
+One server can fail, and it can only do so much work. A load balancer lets you use several servers as if they were one. This page shows you how it works and how to set it up well.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what a load balancer does and why you need more than one server.
+- Compare L4 and L7 balancing.
+- Choose a balancing algorithm, including for long-lived connections.
+- Set up health checks and draining that don't cause an outage.
+- Choose between the Azure load balancing services.
+
 ## In short
 
 When you have two or more servers, something must decide **which server gets each request**. That part is a load balancer.
@@ -38,6 +50,8 @@ This chapter takes PulseStream from 1,000 to 10,000 users, and from one server t
 | Zone | A separate data centre building inside one region |
 
 ## The scaling crisis
+
+This section shows PulseStream with one server just before a big live sale. It is the moment the team learns that one server is not enough.
 
 **Month 3. 4,000 users.**
 
@@ -77,6 +91,8 @@ You write three problems on the board:
 3. **TLS, health and routing** are handled by hand on every server.
 
 ## The core mechanism in plain English
+
+This section explains how a load balancer works. You learn what it can see, how it picks a server and how it knows a server is healthy.
 
 ### Why a load balancer?
 
@@ -505,6 +521,11 @@ One load balancer machine is also a single point of failure. The answers:
 
 ## Trade-offs and alternatives
 
+These tables compare L4 with L7, the algorithms, the TLS modes and sticky sessions.
+
+> [!TIP]
+> Keep servers **stateless** when you can, which means they keep no user data between requests. Then any server can serve any user.
+
 ### L4 vs L7
 
 | | L4 | L7 |
@@ -552,6 +573,11 @@ Fix it by balancing each request:
 **How to choose:** always keep no user data on servers for HTTP APIs. Use stickiness only for connections that really hold state, and then best through a managed service.
 
 ## The Azure blueprint and code
+
+Here you see PulseStream's layout on Azure, the main balancing services and some C# code.
+
+> [!CAUTION]
+> Keep readiness checks local. If every server checks a shared database, one short database problem can remove all servers at once.
 
 PulseStream's month-10 layout at 10,000 users:
 
@@ -822,6 +848,8 @@ app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("r
 
 ## Back-of-the-envelope
 
+This section estimates how many servers you need. It also shows the cost of uneven balancing.
+
 **1. How many app instances for 10,000 users?**
 
 ```text
@@ -853,6 +881,8 @@ That last line is why PulseStream moved sockets to **Web PubSub**. Sending so ma
 **3. Cost of uneven load.** There are 3 servers, and month 8 split the sockets 3,900 / 1,500 / 100. The busiest server had **2.1×** its fair share. To keep the busiest one under 70% CPU, you need about 2.1× the capacity that you really need. So good balancing multiplies your capacity.
 
 ## Production war stories
+
+These stories show how balancing and health checks can go wrong in real use.
 
 **1. The rolling restart that put everything on app-1 (PulseStream, month 8).** Explained above. The fix:
 
@@ -891,6 +921,8 @@ sequenceDiagram
 **3. The certificate that nobody owned (PulseStream, month 9).** One VM's certificate, installed by hand, expired. One in three calls failed for nine hours. The fix: certificates moved into Key Vault, and Application Gateway now does TLS termination and re-encryption with automatically renewed certificates. An Azure Monitor alert now fires 30 days before any expiry. This type of outage is very common, even at very large companies. Expired certificates are a classic cause of downtime, and it is fully preventable.
 
 ## Interview corner
+
+These are common load balancing questions. Say your answer aloud before you read the one given.
 
 **Q: L4 vs L7 load balancing?**
 L4 shares connections using IPs and ports, without reading the content. It is fast and works with any protocol. L7 reads HTTP and shares requests. It routes by path, host or headers, and has WAF and TLS features. → [Tier 1](#sd-interview-tier1)
@@ -957,6 +989,11 @@ Re-encryption. The gateway must read requests for routing and WAF, and every ste
 - **Readiness checks** must be local, or a short problem in a shared service becomes a full outage. Drain connections on every release.
 - **TLS**: encrypt again from end to end, keep certificates in Key Vault with automatic renewal, and alert before expiry.
 - On Azure: **Front Door** for global HTTP, **Application Gateway** (or Application Gateway for Containers) for regional L7, **Load Balancer** for L4, **API Management** for API policies.
+
+## Next steps
+
+- [Chapter 3 · Scaling out and statelessness](#sd-scaling)
+- [Chapter 1 · Networking, DNS, CDNs and the edge](#sd-networking)
 
 ## Sources
 

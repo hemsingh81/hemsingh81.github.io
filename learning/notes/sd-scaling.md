@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Why adding servers is not enough by itself, where hidden state is kept, why sticky sessions cause problems, and how to autoscale PulseStream from 10K to 100K users on Azure.
 ---
 
+When traffic grows, you can add more servers. That only works if any server can handle any request. This page shows you how to get there and how to add servers automatically.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare scaling up with scaling out.
+- Find hidden state and move it to shared stores.
+- Configure autoscale for surprises and for known events.
+- Shut down a server without users noticing.
+
 ## In short
 
 Adding servers helps only if **any server can handle any request**. That is what **stateless** means.
@@ -42,6 +53,8 @@ Once they are shared, scaling out (adding servers) is mostly about choosing a fe
 | Immutable | Never changed after it is built; only replaced |
 
 ## The scaling crisis
+
+This section shows autoscale switched on, and a viral video that still causes trouble.
 
 **Month 11. 41,000 users.** PulseStream runs on **four app servers** behind the Application Gateway (a load balancer) that you set up in [Chapter 2](#sd-load-balancing). Autoscale is switched on, with a maximum of 12. Everyone feels quietly proud.
 
@@ -108,6 +121,11 @@ Ishaan Kapoor, the CEO, has one question: "Anushka says she will do a live Drop 
 This chapter answers that question.
 
 ## The core mechanism in plain English
+
+This section explains what **stateless** means: a server keeps nothing you would miss. Then it covers sessions, WebSockets, autoscale and safe shutdown.
+
+> [!IMPORTANT]
+> Scale out fast and scale in slowly. Never let one server be special.
 
 ### Vertical vs horizontal scaling: a bigger truck or more trucks
 
@@ -606,6 +624,8 @@ With immutable servers, the fix would be a new image or an App Configuration val
 
 ## Trade-offs and alternatives
 
+These tables compare the ways to scale, to keep session data and to trigger autoscale.
+
 ### Vertical vs horizontal scaling
 
 | | Vertical | Horizontal |
@@ -692,6 +712,11 @@ flowchart TB
 - Set the **maximum** at what the database can handle.
 
 ## The Azure blueprint and code
+
+Here you see a stateless web tier on Azure. It covers the compute choices, their settings and C# code.
+
+> [!CAUTION]
+> Set a maximum number of instances that your database can survive. Too many servers can overload it.
 
 ### PulseStream's stateless web tier
 
@@ -1141,6 +1166,8 @@ public sealed class LiveHub : Hub
 
 ## Back-of-the-envelope
 
+This section works out how many instances a known event needs, and whether autoscale can add them in time.
+
 **Ishaan's question:** "Next month is Anushka's live Drop, with three times last month's audience. How many instances do we need?"
 
 **Step 1: peak load.**
@@ -1223,6 +1250,8 @@ A mid-sized Redis tier can easily handle that. Choose the size by memory **and**
 
 ## Production war stories
 
+This example story shows what happens when a timer runs on every copy of your app.
+
 **The ten digest emails.** *(Illustrative, but very common.)* After scale-out, a nightly `BackgroundService` timer ran on every instance. Users got one email from each instance. Many emails bounced or were reported as spam. This harmed the reputation of the sending domain for weeks.
 
 **Fix:** move scheduled work to a single runner (a Container Apps job or an Azure Functions timer). Or take a **lease**, so only one instance runs it ([Chapter 9](#sd-coordination)).
@@ -1242,6 +1271,8 @@ A mid-sized Redis tier can easily handle that. Choose the size by memory **and**
 **Lesson:** the gap between the two limits keeps autoscale stable.
 
 ## Interview corner
+
+These are common questions about stateless services and sticky sessions.
 
 **Q: What does "stateless service" mean, and is any real service truly stateless?**
 A: No useful system is free of state. "Stateless" means the **instance** keeps nothing a user would miss if it disappeared. State lives in shared stores (Redis, databases, blob storage) or in signed tokens that the client carries. Any instance can serve any request.
@@ -1318,6 +1349,11 @@ Readiness changes to 503 during shutdown, so traffic stops. Liveness stays healt
 - **Autoscale:** out fast and big, in slow and small. Use separate limits, cooldowns and scheduled profiles for known events. Set a maximum that protects the database.
 - **Graceful shutdown:** readiness to 503, drain, hand work back, and exit before the grace period ends.
 - **Immutable servers:** replace them, never change them by hand.
+
+## Next steps
+
+- [Chapter 4 · Replication, partitioning and sharding](#sd-replication-sharding)
+- [Chapter 2 · Load balancers, proxies and gateways](#sd-load-balancing)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: At 60 to 80 million users, video uploads block PulseStream's API, LIKE searches time out and reports slow down the live system, so this chapter covers uploads straight to storage with SAS, uploads in chunks, inverted indexes and BM25, and batch and stream processing, with Azure Blob Storage, Event Grid, Azure AI Search, Event Hubs, Stream Analytics and Databricks.
 ---
 
+Large files, text search and reports don't fit well in one API and one database. This page shows where that work should go. It helps you keep your app fast as the data grows.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Send large uploads straight to storage instead of through your API.
+- Explain how an inverted index makes text search fast.
+- Compare batch processing with stream processing.
+- Keep analytics work away from your production database.
+
 ## In short
 
 At first, everything goes through the API and into SQL. Three kinds of data become too big for that design:
@@ -37,6 +48,8 @@ On Azure: Blob Storage with user delegation SAS and block uploads, Event Grid, A
 | Replay | Read old events again from the start |
 
 ## The scaling crisis
+
+This section shows three incidents in one week: a large upload, a slow search box and a late dashboard. Each one comes from data that outgrew the simple design.
 
 **18:52, a Tuesday in late October.** In the Pune office, the bandwidth (network traffic) graph on the big screen has shot straight up. Sid reads Anushka's latest story aloud from his phone, in a flat voice: "Third time. From zero. Is anyone at PulseStream awake?" Thirty million people have just read it. Ira keeps looking at the API dashboard. "Comments are at fourteen seconds," she says. "Why are *comments* slow because of *videos*?"
 
@@ -88,6 +101,10 @@ At 21:14, during the Drop, a data analyst wants fresher numbers. They run a heav
 Ira Deshpande (CTO) sums up the review: "We have three different kinds of work (files, search, analytics). We have been pushing all of them through the same API and the same database. Each needs its own path."
 
 ## The core mechanism in plain English
+
+This section has three parts, one for each problem: big files, search and data processing.
+
+**Think of it like this:** a post office doesn't ask the manager to carry every parcel. The manager gives you a slip, and you take the parcel straight to the loading bay.
 
 ### Part A: big files belong in blob storage, not in your API
 
@@ -601,6 +618,8 @@ Logic changes. Bugs happen. Keep raw events in the lake unchanged (immutable), s
 
 ## Trade-offs and alternatives
 
+These tables compare the ways to upload, search and process data. Use them to see when a simple option is still enough.
+
 ### Uploads
 
 | | Why | When to use | When NOT to use | Advantages | Disadvantages | Hidden costs |
@@ -634,6 +653,11 @@ Logic changes. Bugs happen. Keep raw events in the lake unchanged (immutable), s
 Add more complex parts only when a clear requirement needs them.
 
 ## The Azure blueprint and code
+
+Here you see PulseStream's data platform on Azure. The code shows upload permissions, resumable uploads, events, search indexing and stream processing.
+
+> [!IMPORTANT]
+> Give the app a short-lived SAS for one blob only. A **SAS** is a signed link that allows limited access to storage.
 
 PulseStream's data platform after two weeks of incidents:
 
@@ -1007,6 +1031,8 @@ per_minute = (events
 
 ## Back-of-the-envelope
 
+This section gives a rough size for daily uploads and traffic. The numbers show why the files must not pass through your API servers.
+
 This section is a rough estimate.
 
 **Uploads at 100M DAU:**
@@ -1040,6 +1066,11 @@ This section is a rough estimate.
 
 ## Production war stories
 
+This story shows how a storage rule can make old files hard to reach.
+
+> [!CAUTION]
+> Choose a storage tier by last access time, not by last change. Old videos are never changed, but people may still watch them.
+
 > **Production war story: the old video that went offline.** A lifecycle rule moved any rendition not **modified** for 90 days to Archive. Videos are never changed after transcoding. So every video older than 90 days went to Archive. A year later, Anushka's anniversary post linked her first ever video. It was in Archive. Bringing it back takes hours, and millions of people saw an error. Fix: choose the tier by **last access time**, never archive media that viewers can watch, and keep a "pin hot" tag for creators' featured content.
 
 > **Production war story: the reindex that emptied search.** To add a new field, an engineer deleted the live `posts` index and created it again. They planned to refill it "in a few minutes". Refilling 900 million documents took 40 minutes. During that time, every search returned nothing, in the middle of a Drop. Fix: build `posts-v4` next to `posts-v3`, fill and check it, then change the app's active index setting. The old index stays for a day so you can go back.
@@ -1047,6 +1078,8 @@ This section is a rough estimate.
 > **Production war story: the metro tunnel undercount.** The first Drop dashboard allowed events to be only 10 seconds late. Phones in metro tunnels and on weak mobile data send events in groups, minutes later. Those events were thrown away. The live dashboard showed 6% fewer Drop sales than the next day's batch report. Finance did not trust either number. Fix: measure how late events really are, set the tolerance to cover 99.7% of events, mark live numbers as "not final", and compare them with batch.
 
 ## Interview corner
+
+These are common questions about uploads, search and pipelines. Try each one before you read the answer.
 
 **Q: Why shouldn't users upload videos through your API servers?**
 A: The API runs out of bandwidth and memory. Uploads compete with normal requests. And you pay to move every byte twice. Give a short-lived SAS with very limited access, and let the app upload directly to Blob Storage, in chunks that can be resumed. See the [Tier 1 bank](#sd-interview-tier1).
@@ -1114,6 +1147,11 @@ Renditions are never changed after transcoding. So "90 days since modified" arch
 - **Search needs an inverted index**, analyzers and BM25. Feed it from your database with an outbox or change feed, and rebuild it next to the old one.
 - **Batch for complete results, stream for fresh results.** Count by event time, set a watermark, and make outputs idempotent.
 - **Keep analytics away from production.** Event Hubs, the lake and replicas exist so that dashboards cannot break checkout.
+
+## Next steps
+
+- [Case study 5 · Video upload and streaming](#sd-case-video)
+- [Chapter 11 · Multi-region and disaster recovery](#sd-multi-region)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Why network partitions cannot be avoided, what CAP and PACELC really say, all the consistency models from linearizability to eventual, quorums, and how to choose the right consistency for each feature on Azure Cosmos DB, Azure SQL and Redis.
 ---
 
+**Consistency** is about whether all copies of your data show the same value. This page helps you decide how fresh each piece of data must be. A wrong choice can sell stock you don't have, or make your app slow.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain CAP correctly, and what PACELC adds to it.
+- Compare the consistency models from strongest to weakest.
+- Choose a consistency level for each feature.
+- Use quorums, session tokens and ETags to protect data.
+
 ## In short
 
 When your data lives in more than one place, **the copies can disagree**. One day a network partition (a break in the network) will cut them off from each other. While it lasts, you must choose:
@@ -37,6 +48,8 @@ Even when the network is healthy, every request trades **latency (waiting time) 
 | RU (request unit) | Cosmos DB's unit of cost for a read or write |
 
 ## The scaling crisis
+
+This section shows what happens when two regions disagree about stock. It is the problem that the rest of the chapter solves.
 
 ### 10 million users, and a Drop that sold 340 pairs of sneakers PulseStream didn't have
 
@@ -80,6 +93,13 @@ The review after the incident comes down to one question, which you will answer 
 Likes can be different for two minutes. Stock cannot be wrong even for a millisecond. The system used the **same** consistency for both, and that was the bug.
 
 ## The core mechanism in plain English
+
+This section explains the words behind the trade-off. You start with network partitions, then CAP and PACELC, and then the levels in between.
+
+**Think of it like this:** two shop assistants each keep their own note of the stock. If they can't talk, they can stop selling, or sell and risk selling the same item twice.
+
+> [!IMPORTANT]
+> Shown data can be old. Decisions, such as selling the last item, must be strong.
 
 ### Why network partitions are unavoidable
 
@@ -552,6 +572,8 @@ Systems like Cassandra let you choose for each query: `ONE`, `QUORUM`, `LOCAL_QU
 
 ## Trade-offs and alternatives
 
+Stronger consistency costs more time and availability. These tables show when each level is worth that price.
+
 ### Strong consistency (linearizable)
 
 | | |
@@ -624,6 +646,11 @@ Systems like Cassandra let you choose for each query: `ONE`, `QUORUM`, `LOCAL_QU
 </details>
 
 ## The Azure blueprint and code
+
+Here you see how to set consistency on Azure. It covers Cosmos DB levels, session tokens, ETags, Azure SQL and Redis.
+
+> [!WARNING]
+> Redis replication is asynchronous. The primary can confirm a write and then lose it, so don't rely on it alone for strict rules.
 
 ### The PulseStream consistency map on Azure
 
@@ -1000,6 +1027,8 @@ await tx.CommitAsync(ct);
 
 ## Back-of-the-envelope
 
+This section puts a price on strong consistency. You work out the extra waiting time and the extra request units, using illustrative numbers.
+
 ### What does strong consistency cost in latency?
 
 Take PulseStream's two regions plus a third one for voting: **Central India**, **Southeast Asia** and **South India**. Use these **illustrative** round-trip times (RTT). Measure your own, because they change with the network routes:
@@ -1067,6 +1096,8 @@ Paying for double throughput for data that does not need it wastes real money ev
 
 ## Production war stories
 
+This story shows a real effect of eventual consistency that a user can see. The data was fine, but the screen looked wrong.
+
 > **Production war story: the leaderboard that went backwards.** PulseStream's "Top creators this week" leaderboard (rank list) read from the nearest Cosmos DB region, with eventual consistency. During a creator contest, a creator refreshed the page. She saw her rank go from 3rd to 5th to 3rd. She said PulseStream was cheating in the contest. The data itself was fine. The reads were jumping between replicas that were behind by different amounts.
 >
 > **Fix:** bounded staleness for the contest leaderboard, and a "last updated 20:14:05" time on screen. Users accept old data when they can see its age. They do not accept time going backwards.
@@ -1080,6 +1111,8 @@ Paying for double throughput for data that does not need it wastes real money ev
 > **Fix:** the shift-change transaction now reads with `UPDLOCK` at serializable isolation. A test runs both sign-offs at the same time and checks that one of them is refused.
 
 ## Interview corner
+
+These are common interview questions on consistency. Answer each one aloud first, then compare.
 
 **Q: Explain CAP in one sentence, correctly.**
 A: When a network partition separates replicas, a system must choose. It can refuse some requests and stay consistent, or answer all requests and let copies differ. When there is no partition, PACELC adds that you still trade latency against consistency.
@@ -1158,6 +1191,12 @@ No. The banner can be a second old for millions of viewers. Checkout protects th
 - **Quorums** (R + W > N) give an overlap, not guaranteed linearizability.
 - On Azure, use **Cosmos DB session** as the default. For strict rules, use **strong conditional writes** in one write location (Azure SQL or ETags). Use **Redis and eventual** for counters.
 - **Shown data can be old. Decisions must be strong.**
+
+## Next steps
+
+- [Chapter 9 · IDs, locks, consensus and clocks](#sd-coordination)
+- [Chapter 11 · Multi-region and disaster recovery](#sd-multi-region)
+- [Chapter 4 · Replication, partitioning and sharding](#sd-replication-sharding)
 
 ## Sources
 

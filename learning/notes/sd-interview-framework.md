@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: A time-boxed framework for system design interviews, from clarifying requirements to deep dives, with a scoring rubric by level, a full mock interview on PulseStream's trending hashtags, the anti-patterns to avoid and a three-week prep plan.
 ---
 
+A system design interview tests how you think, not only what you know. This page gives you a method with a time limit for each step. You can practise it until it feels normal.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an interviewer looks for at each level.
+- Follow eight timed steps in a 45-minute interview.
+- Lead the discussion and still follow the interviewer.
+- Answer "what if" questions with options and trade-offs.
+
 ## In short
 
 A system design interview is not a quiz with one right answer. It is **45 minutes where someone watches how you think**:
@@ -44,6 +55,8 @@ This page gives you:
 
 ## What interviewers actually assess
 
+This section shows the signals an interviewer scores. Knowing them helps you spend your time well.
+
 Imagine the interviewer with a score sheet with six boxes. They do not check if you chose the same database as they would. They check for **signals** (signs of skill).
 
 | Signal | What they look for | The question in their head |
@@ -72,6 +85,11 @@ The rubric (scoring table) changes with the job level you apply for.
 > **Aha!** For senior level and higher, **the interviewer's hints are also a test**. "Have you thought about what happens if that cache goes down?" is not small talk. It means "go deep here now". Strong candidates hear the hint, accept it and change direction: "Good point, let me look at that failure case."
 
 ## The time-boxed framework
+
+**Time-boxed** means each step gets a fixed amount of time. There are eight steps from questions to summary.
+
+> [!IMPORTANT]
+> Don't start by drawing boxes. Ask questions first, so you design the right thing.
 
 Forty-five minutes goes very fast. Give each step a time limit and watch the clock.
 
@@ -175,6 +193,8 @@ Go through the design and look for:
 Sum up in 30 seconds: "Here is the design, here is why, and here is what I would do next with more time: many regions, abuse detection (finding misuse), and a check of exact vs rough counting." Ending with **what you would improve** shows good judgement.
 
 ## A full mock interview: PulseStream's trending hashtags
+
+A **mock interview** is a practice interview. Watch how the candidate leads, uses numbers and takes hints.
 
 Here is a full 45-minute interview, made shorter. **I** is the interviewer; **C** is the candidate. See how the candidate leads, uses numbers and follows hints.
 
@@ -375,6 +395,8 @@ flowchart LR
 
 ## Driving vs being driven
 
+This section shows how to lead the interview without ignoring the interviewer.
+
 A strong candidate **leads** the interview. They set the plan, say when they move on, and watch the time. For example: "The overall design is clear now. I would like to go deep on the counting. Is that OK?"
 
 But leading does not mean ignoring the interviewer. The best steps:
@@ -386,6 +408,8 @@ But leading does not mean ignoring the interviewer. The best steps:
 If you are stuck, **think aloud**. "I am comparing two options here: A, which is simpler but has this problem, and B…" Silence gets zero. Thinking aloud gets points even if you do not reach the answer.
 
 ## Handling "what if…" follow-ups
+
+Follow-up questions show your level. Here is a four-step way to answer any of them.
 
 The follow-up questions decide your level. This pattern works every time:
 
@@ -405,6 +429,8 @@ Example: "What if the cache cluster goes down?"
 
 ## Anti-patterns that sink strong engineers
 
+An **anti-pattern** is a common habit that causes harm. This table shows what to do instead.
+
 | Anti-pattern | What it looks like | Why it hurts | Do this instead |
 |---|---|---|---|
 | **Jumping to boxes** | Drawing Kafka and Redis in minute one | You design before you know the problem | Spend 5 minutes on requirements first |
@@ -418,6 +444,11 @@ Example: "What if the cache cluster goes down?"
 | **Ignoring the hint** | Interviewer asks about hot keys; candidate continues with login | You missed the most important signal | Change at once to what they asked |
 
 ## Talking about Azure without sounding vendor-locked
+
+This section shows how to name Azure services while keeping the focus on ideas.
+
+> [!TIP]
+> Say the idea first, the Azure product second and another option third.
 
 You will often interview at companies that use other clouds, or with people who care about ideas, not products. The method: **idea first, product second, other options third.**
 
@@ -442,6 +473,8 @@ You will often interview at companies that use other clouds, or with people who 
 
 ## Every classic question has one "make-or-break" deep dive
 
+Most design questions depend on one main difficulty. This table helps you find it early.
+
 Most interview problems look different, but each one depends on **one main difficulty**. Find it early and spend your deep-dive time there.
 
 | Classic question | The make-or-break deep dive | The trap most candidates fall into | Read |
@@ -461,6 +494,8 @@ Most interview problems look different, but each one depends on **one main diffi
 > **Mini-challenge:** cover the middle column. For each question, say the make-or-break deep dive aloud before you look. If you can do all eleven, you are well prepared.
 
 ## A reusable answer template
+
+This template is a page you can fill in for any design question.
 
 Copy this into your notes. Practise filling it in for any problem.
 
@@ -503,6 +538,8 @@ Copy this into your notes. Practise filling it in for any problem.
 
 ## A three-week preparation plan
 
+This plan spreads practice over three weeks, with a spoken mock interview at the end of each week.
+
 Fifteen to thirty minutes on weekdays, longer at weekends. Each week ends with a timed mock interview, spoken aloud.
 
 **Week 1: the building blocks**
@@ -542,6 +579,45 @@ Fifteen to thirty minutes on weekdays, longer at weekends. Each week ends with a
 | 21 | Rest, then one final mock | **Mock 3:** a random case study, with a friend playing interviewer |
 
 > **Try this yourself:** record your mock interviews (sound is enough). Listen once. You will hear the long silences, the requirements you skipped and the "um, so basically" habits. You never notice these while speaking. One listen is worth five more practice runs.
+
+## Check your knowledge
+
+**1. What should you do before you draw any boxes?**
+
+<details><summary>Show answer</summary>
+
+Ask questions to find the requirements. Look for the two or three requirements that decide the design.
+
+</details>
+
+**2. Which step gets the most time in the 45 minutes?**
+
+<details><summary>Show answer</summary>
+
+The deep dives, at about 15 minutes. You choose two or three of the hardest parts, or follow the interviewer.
+
+</details>
+
+**3. How do you answer a "what if" follow-up?**
+
+<details><summary>Show answer</summary>
+
+Repeat the case and name its effect. Then give two options with their costs, choose one and say what you would monitor.
+
+</details>
+
+## Summary
+
+- The interviewer scores how you think, not whether you pick the same database.
+- Ask about requirements first, then estimate the size.
+- Keep to the time limits, and give the deep dives the most time.
+- Lead the discussion, but follow when the interviewer wants another area.
+- Name the idea first, then the Azure product, then another option.
+
+## Next steps
+
+- [Numbers every engineer should know](#sd-numbers)
+- [Interview bank · Tier 1, core building blocks](#sd-interview-tier1)
 
 ## Sources
 

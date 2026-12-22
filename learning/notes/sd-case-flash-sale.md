@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Designing PulseStream Drops, where 5 million people around the world press Buy on 10,000 limited sneakers at 18:00 IST. The system must not oversell, must not crash, and must not let bots win.
 ---
 
+In a flash sale, millions of people want a few items at the same second. This case study shows how to sell exactly the right number, fairly, without the system falling over. You learn to remove load before it reaches the hard part.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Estimate the crowd and see which layer must do the work.
+- Design a waiting room and a fair lottery.
+- Claim stock so that you never sell more than you have.
+- Handle payment timeouts, bots and failures during the sale.
+- Plan the steps for the day of a big sale.
+
 ## In short
 
 A flash sale is a short sale of a few items that many people want. It has the hardest kind of traffic in online shopping: **millions of people, one product, one second**.
@@ -45,6 +57,8 @@ The answer is a set of ideas. Each one removes load before it reaches the hard p
 
 ## The story
 
+This story shows last month's sale failing and selling more items than it had.
+
 It is Monday, 09:10, three weeks before the Drop (a timed limited sale). The big-room screen shows last month's hoodie Drop:
 
 - the request graph shoots straight up at 18:00:00;
@@ -68,6 +82,8 @@ Ira looks at you. "I want three things. We never sell a pair we do not have. The
 > **Aha!** The number of orders is tiny. 10,000 orders is a slow afternoon for PulseStream. The problem is the **ratio**: 500 people want each pair, all at the same time. Every idea in this design makes it cheap to turn away the 499 who will not get one.
 
 ## Step 1 · Requirements
+
+Here you write down what the system must do and never do. Correct stock and fairness matter most.
 
 ### Functional requirements
 
@@ -138,6 +154,8 @@ We will not build these:
 - Rules for reselling.
 
 ## Step 2 · Back-of-the-envelope
+
+This step does quick maths on the crowd. The stored data is tiny, but the number of requests is huge.
 
 This means quick, rough maths.
 
@@ -264,6 +282,8 @@ flowchart TB
 
 ## Step 3 · API design
 
+This step defines the calls and the two tokens. A **token** is a signed note that proves what a user is allowed to do.
+
 ```http
 GET  /drops/42                         → static HTML/JS, cached at the edge for the whole Drop
 GET  /drops/42/state.json              → { phase, threshold, soldOut, serverTime } cached 2 s at the edge
@@ -301,6 +321,11 @@ Why two tokens? The queue token proves you are in the lottery. The checkout pass
 - **A new idempotency key for each tap** turns a double tap into two reservations. Create the key once per Buy screen. The unique index on user would still refuse the second one, but with a confusing error.
 
 ## Step 4 · Data model
+
+Here you decide where the stock truth lives and what Redis is used for.
+
+> [!IMPORTANT]
+> Redis makes the sale fast, but it is never the truth. The stock truth is in the SQL database.
 
 ### Inventory slots (Azure SQL Database), the source of truth
 
@@ -370,6 +395,8 @@ CREATE TABLE dbo.DropOrders (
 
 ## Step 5 · High-level design
 
+This step joins the parts and follows one lucky shopper from the page to the order.
+
 ```mermaid
 flowchart TB
   U["5 million shoppers"] --> FD["Azure Front Door Premium<br/>static Drop page + state.json cache<br/>WAF, bot protection"]
@@ -417,6 +444,11 @@ Whether it reaches 0.0045 depends on how many pairs come back. Each 0.0001 of th
 </details>
 
 ## Step 6 · Deep dives
+
+This step explains each hard part in turn: the waiting room, the stock claim, payment, bots, the opening rush and failures.
+
+> [!CAUTION]
+> A payment timeout means the result is unknown, not failed. Don't free the reserved item only because of a timeout.
 
 ### Deep dive 1: pre-registration and the static Drop page
 
@@ -929,6 +961,8 @@ A nightly reconciliation job does this for every Drop, and the results appear on
 - **Partial captures or currency rounding** can make amounts differ by very small sums. Match on reservation ID first. Then compare amounts with a stated allowed difference.
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
+This step lists what can fail on the day and what you do about each case.
+
 | Failure | What happens | What we do about it |
 |---|---|---|
 | Edge setting mistake: `state.json` not cached | 1 million requests/s reach the origin | Load-test the **edge path**, not only the origin. Alert on origin requests for `state.json`. |
@@ -957,6 +991,8 @@ The edge cost does not grow with the number of people (the origin still gets abo
 </details>
 
 ## The Azure blueprint
+
+Here you match each need to an Azure service and its key settings.
 
 | Need | Azure service | Settings that matter |
 |---|---|---|
@@ -1031,6 +1067,8 @@ To cache `state.json` for exactly 2 seconds, use a Front Door rule set with a **
 
 ## The Drop day runbook
 
+A **runbook** is a written list of steps and owners. This one covers the days before, during and after the sale.
+
 T means the time of the Drop. So T-7 days is 7 days before it.
 
 | Time (IST) | Who | Action |
@@ -1062,6 +1100,8 @@ T means the time of the Drop. So T-7 days is 7 days before it.
 
 ## Trade-offs we chose
 
+This table shows what was chosen, what was given up and why.
+
 | Decision | We chose | We gave up | Why |
 |---|---|---|---|
 | Order of entry | Random lottery among early joiners | The excitement of "first come, first served" | It is fair. It removes the rush and the bots' speed advantage. |
@@ -1073,6 +1113,8 @@ T means the time of the Drop. So T-7 days is 7 days before it.
 | Payment timeouts | Keep them as unknown | Putting pairs back on sale sooner | Never charge for a pair that someone else got |
 
 ## Interviewer follow-ups
+
+These questions push on the design. Try to answer each one aloud first.
 
 **1. "Why not just put the orders on a queue and process them one by one? A queue guarantees no oversell."**
 It is true that one consumer (worker) that handles a queue in order cannot oversell. But then the rush becomes a **backlog** (a long pile of waiting work). With 5 million requests in a queue, most people wait minutes to learn that they lost. And the queue must still accept millions of writes in seconds.
@@ -1189,6 +1231,11 @@ No. Last-writer-wins throws away one of two subtractions made at the same time, 
 - **Redis is a gate, not the truth.** The truth is a fixed set of slot rows, claimed with `UPDLOCK, READPAST`, so the design makes overselling impossible.
 - A payment **timeout means unknown, not failed**. Never release a reservation because of a timeout.
 - **Practise through the edge**, with failure tests, and keep a kill switch that pauses the Drop.
+
+## Next steps
+
+- [Case study 3 · Notifications and news feed](#sd-case-news-feed)
+- [Chapter 8 · Rate limiting and fault tolerance](#sd-resilience)
 
 ## Sources
 

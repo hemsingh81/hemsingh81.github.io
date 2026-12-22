@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Eighteen system design questions for staff and principal level, from two-way (active-active) conflicts and region outages to six full design rounds. Each has model answers, red flags and hard follow-up questions.
 ---
 
+This bank has interview questions for staff and principal level. Here you must show good judgement, not only knowledge. You explain your choices, their costs and what happens when things fail.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Defend design choices with numbers and user impact.
+- Plan for growth, outages, migrations and cost.
+- Handle very busy users and workflows that run across services.
+- Run a full system design round from requirements to trade-offs.
+
 ## In short
 
 This is the hardest level.
@@ -69,6 +80,8 @@ Every question below has:
 ### Multi-region and consistency
 
 ### Q41. PulseStream runs active-active in three regions. Two users edit the same data in different regions at the same moment. How do you handle conflicting writes?
+
+> **The idea:** When two regions accept writes, both may change the same item at once. Avoid this where you can. Where you can't, choose a merge rule that fits the data.
 
 **Short answer:**
 1. **Design so conflicts cannot happen:** where possible, give each item one home region or one writer.
@@ -156,6 +169,8 @@ Afterwards, the postmortem (review after an incident) asks why there were 2 mill
 
 ### Q42. Product wants "strong consistency everywhere, to be safe". How do you choose consistency per feature, and how do you defend it?
 
+> **The idea:** Fresh data has a price in speed and availability. So ask what goes wrong for the user if each feature is a few seconds old.
+
 **Short answer:** Ask one question for each feature: **"What does the user see go wrong if this data is a few seconds old, and what does that cost us?"** Then choose the weakest model that keeps that cost acceptable. Defend it in product words: what users see, delay and money. Do not say "CAP theorem".
 
 **Full answer:**
@@ -236,6 +251,8 @@ This is a common real bug, so naming it is a strong sign.
 
 ### Q43. How do you design PulseStream so it can grow 10× without a rewrite?
 
+> **The idea:** You don't build for ten times the size on day one. You make the choices that are hard to change correctly, and leave room to add the rest.
+
 **Short answer:** Do not build for 10× now. Instead:
 - **find the next bottleneck** (slowest part) in every layer;
 - get the decisions that are costly to undo right;
@@ -306,6 +323,8 @@ When you know a big moment is coming (marketing tells you about Drops), add capa
 The **headroom trend** for each part: tested limit divided by peak, plotted every week. If database headroom falls from 3× to 2× in a quarter, continue the line into the future. Also watch signs of fullness: connection pool use, throughput per partition, how old queued messages are. Limits rarely arrive without warning. They are on a graph that nobody looks at.
 
 ### Q44. A whole Azure region goes down in the middle of a global Drop. Walk me through the first 30 minutes.
+
+> **The idea:** In an outage, order and clear roles matter more than clever tools. Find the problem, move traffic safely, protect the data and keep people informed.
 
 **Short answer:**
 - Detect it in under 2 minutes.
@@ -381,6 +400,8 @@ Leave traffic where it is. Let the recovered region's databases catch up and che
 Game days. Chaos Studio can create zone and dependency faults, and you can block a region at Front Door in a controlled test. Every quarter, move everything out of one region during a normal hour. Measure the time to recover and fix what surprised you. If you have never failed over, you do not have a disaster recovery plan. You only hope.
 
 ### Q45. p99 latency for the home feed doubled overnight. PulseStream has 200 services. How do you find the cause?
+
+> **The idea:** When something slows down, narrow the search step by step. Find where and when it is slow, and then check what changed.
 
 **Short answer:**
 1. Check it is real and **find its limits** (which endpoint, region, zone, client, and since exactly when).
@@ -480,6 +501,8 @@ Then the **outside world** changed:
 
 ### Q46. Should PulseStream run its own Kafka, Redis and Elasticsearch clusters, or use the Azure managed services? How do you decide?
 
+> **The idea:** A managed service costs money, but running it yourself costs people's time. Compare the full cost, and build only what makes your product special.
+
 **Short answer:** Buy what is **common to everyone**. Build what **makes you different**. Compare the **total cost of ownership**, not only the server price. People's time for on-call, upgrades, patches and incidents usually costs more than the price difference. Before you commit, check the managed service's fixed limits and the cost of leaving it.
 
 **Full answer:**
@@ -546,6 +569,8 @@ If self-hosting still wins, and the team has the skills, they may be right. Ofte
 Now the cost of leaving matters. If you built on open protocols, you have a real other option. That also helps you negotiate. Meanwhile, use less (retention, compression, correct sizes). Build the other option only if the new TCO is really higher than self-hosting.
 
 ### Q47. PulseStream's main relational database is 40 TB and near its limits. Migrate it to sharded storage with zero downtime.
+
+> **The idea:** Moving a live database is like moving house while you live in it. Copy the data, keep it up to date, check it and switch slowly. Keep a way back.
 
 **Short answer:**
 1. Choose the shard key from real query patterns.
@@ -636,6 +661,8 @@ Reverse CDC has kept the old database up to date. So going back is only a routin
 Then fix the bug, check again with shadow reads, and retry. Without reverse replication, going back means losing data. That is why it is step 7.
 
 ### Q48. Do the capacity planning and FinOps for PulseStream at 100M DAU. Where does the money go, and how do you control it?
+
+> **The idea:** **FinOps** means managing cloud cost as a team habit. Start from how much traffic you expect, then find which part costs the most.
 
 **Short answer:**
 1. Build a **traffic model** (DAU → requests → peak).
@@ -735,6 +762,8 @@ Use both. Reserve the **minimum**: the capacity you run 24/7, even in the quiete
 
 ### Q49. Anushka Rathore has 40 million followers. When she posts or goes live, she breaks the cache, the database and the feed. Fix the hot-key problem everywhere.
 
+> **The idea:** A **hot key** is one item that receives a huge share of requests. One famous user can overload a single server, so treat that user differently.
+
 **Short answer:** Treat famous users as a **different kind of key**.
 - **Feed:** use **hybrid fan-out** (push posts to followers for normal users; followers pull posts for celebrities).
 - **Cache:** use **in-memory cache inside each app, copies of the key and request coalescing** (one load for many requests).
@@ -813,6 +842,8 @@ All comments are still saved for later.
 
 ### Q50. Design workflows across services that behave "exactly once" (for example, a Drop purchase: reserve stock, charge, create order, notify) even though networks retry and messages duplicate.
 
+> **The idea:** Messages can arrive more than once, so you can't stop every repeat. Instead, make sure a repeat has no extra effect.
+
 **Short answer:** Exactly-once delivery across services does not exist. What you can get is **exactly-once effects**: the result happens only once. You get this from **at-least-once delivery + safe-to-repeat (idempotent) processing + removing duplicates**:
 - idempotency keys at the entry point;
 - a transactional **outbox** (events saved in the same transaction as the data);
@@ -873,6 +904,8 @@ Even better, keep the record of processed IDs in the **same database** as the bu
 Record "confirmation sent for order X" **before** you call the email provider, using an idempotency key made from the order ID (if the provider supports one). If the call fails and you do not know the result, you can retry (risk: a duplicate) or not (risk: nothing sent). For a confirmation email, a rare duplicate is acceptable, so retry. For a "your payout of ₹50,000 is on its way" message, check the status with the provider before sending again.
 
 ### Q51. PulseStream operates in the EU, India and the US. How do you design for data residency and sovereignty?
+
+> **The idea:** **Data residency** means data must stay in a certain place. Sort your data by type, give each user a home area and enforce the rules in the system.
 
 **Short answer:**
 1. Sort the data into types.
@@ -958,6 +991,8 @@ Public content is not personal data in the same way, and it was published for th
 
 ### Q52. When would you say no to microservices for a new PulseStream product? And when would you use a cell-based architecture?
 
+> **The idea:** Microservices and cells both add work to run. Use them only when the problem they solve is real, such as team size or the size of a failure.
+
 **Short answer:**
 - **Say no to microservices** when the team is small, the business area is still unclear or there is no platform to run them. Start with a **modular monolith** (one app with clear modules inside).
 - **Use cells** when the business needs a **small blast radius** (small damage area) at very large scale. A cell is one of many independent copies of the full system. Each serves a part of the users, behind a thin router.
@@ -1037,6 +1072,8 @@ Test how the router fails in game days.
 Each round below is written as a strong candidate would run a 45-minute interview: **requirements → estimates → API → data model → architecture → deep dives → failure modes → trade-offs → Azure mapping → growth plan**. The [45-minute framework page](#sd-interview-framework) explains the timing.
 
 ### Q53. Design a distributed key-value store, Dynamo-style.
+
+> **The idea:** A key-value store saves a value under a key, across many servers. The design copies each key and lets you choose how many copies must answer.
 
 **Short answer:**
 - A ring of servers using **consistent hashing with virtual nodes**.
@@ -1173,6 +1210,8 @@ Write a **tombstone** (a delete mark with a version) instead of removing the dat
 
 ### Q54. Design a global distributed cache for PulseStream (profiles, post metadata, feed fragments) across four regions.
 
+> **The idea:** A global cache is really several local caches. Each region keeps data close to its users, and events tell them when data changes.
+
 **Short answer:**
 - **A cache cluster in each region**, not one global cluster.
 - **Cache-aside**, split by hash slots, with copies of each shard across zones.
@@ -1279,6 +1318,8 @@ Redis Cluster moves hash slots one at a time while it serves traffic, and client
 At 5M reads per second, the cache is many times cheaper per read, and much faster. But make sure the database can survive losing **part** of the cache. If your system only works when 99% of reads hit the cache, a cache problem becomes a full outage.
 
 ### Q55. Design a metrics and monitoring system for PulseStream: ingestion, storage, downsampling, querying and alerting.
+
+> **The idea:** A monitoring system collects numbers over time and raises alerts. It must keep working when the system it watches is in trouble.
 
 **Short answer:**
 1. Agents (OpenTelemetry collectors) send data to an **ingestion layer** (the entry point).
@@ -1395,6 +1436,8 @@ Keep a "heartbeat" alert that always fires. Send it to an **external** service t
 Answer from **1-hour summaries**, not raw data. Note that you cannot average percentiles. Store **histograms** (counts per range) in the summaries. Then you can calculate a correct yearly p99 by adding the ranges together.
 
 ### Q56. Design a web crawler. PulseStream wants to crawl the shop pages creators link to (for link previews and scam detection) and build a "Discover shops" index.
+
+> **The idea:** A **web crawler** visits pages and follows their links. It must avoid doing the same work twice and must not overload any website.
 
 **Short answer:**
 - A **URL frontier** (the list of pages to visit) with priority queues and **politeness queues per host** (website).
@@ -1514,6 +1557,8 @@ Split it across servers by host hash (each server keeps the filter for its own h
 Send conditional requests (`If-None-Match` with the ETag, `If-Modified-Since`). Unchanged pages answer `304 Not Modified` with no body. Sitemaps with `lastmod` dates also help you decide what to visit first.
 
 ### Q57. Design typeahead (search autocomplete) for PulseStream's search box.
+
+> **The idea:** Typeahead shows suggestions while you type, so it must be very fast. The trick is to prepare the answers before anyone asks.
 
 **Short answer:**
 1. Calculate the **top-k suggestions for each prefix** (the letters typed so far) in advance, from search logs.
@@ -1636,6 +1681,8 @@ Add a fuzzy layer. Collect common misspellings from logs in advance (searches qu
 During the build, convert both forms to one shared key (for example, "anushka" and "अनुष्का" point to the same entry). Store the display forms separately. Return suggestions in the script the user is typing.
 
 ### Q58. Design PulseStream's payment ledger: purchases, creator payouts, refunds and fees, with double-entry accounting and reconciliation.
+
+> **The idea:** A **ledger** is a record of money movements. You only add entries, and each movement balances to zero. So mistakes are fixed with new entries.
 
 **Short answer:**
 - A **double-entry ledger** (every money movement is recorded on both sides) that you only **add to**.
@@ -1824,6 +1871,19 @@ Read one or two pages a day. Then **practise out loud**: set a 45-minute timer a
 | 21 | This page (Tier 3) | One staff question (Q41–Q52) and one full round (Q53–Q58), with a timer |
 
 Want to learn more about the Azure side? Add [gateways](#services-gateways), [scale and reliability](#services-scale) and [the outbox pattern](#messaging-outbox) to days 4, 13 and 15.
+
+## Summary
+
+- Start with the requirements and explain what each choice costs.
+- Choose consistency, build or buy, and architecture by their effect on users and teams.
+- Plan failures and migrations with clear steps and a way back.
+- Treat very busy keys and repeated messages as normal cases.
+- In a full design round, move from requirements to trade-offs in order.
+
+## Next steps
+
+- [The 45-minute system design interview](#sd-interview-framework)
+- [Interview bank · Tier 2, scaling and distributed edge cases](#sd-interview-tier2)
 
 ## Sources
 

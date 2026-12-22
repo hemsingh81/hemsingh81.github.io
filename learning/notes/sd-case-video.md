@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Design PulseStream's video platform for 100 million daily users, covering uploads that resume and go straight to Blob Storage, parallel transcoding, playback that adjusts to the network through Front Door, view counting and a short look at live shopping streams.
 ---
 
+Video files are large, and many people watch them at once. This case study designs how PulseStream takes in videos, prepares them and plays them. You learn where the real cost is.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Design uploads that go straight to storage and can resume.
+- Build a processing pipeline from small steps that are safe to retry.
+- Explain how adaptive bitrate playback works.
+- Cut storage and delivery costs with tiers and caching.
+- Count views at very high speed.
+
 ## In short
 
 Video is the heaviest thing PulseStream moves. Every short video becomes **about a dozen files**:
@@ -47,6 +59,8 @@ If these three are right, PulseStream can serve 100 million viewers. If they are
 
 ## The story
 
+This story shows a creator's video stuck in processing just before a big sale.
+
 It is 19:04 on the Friday before Diwali. Anushka Rathore has just posted a 58-second teaser for her biggest Drop of the year.
 
 For four minutes, her phone has shown the same grey card: **Processing… this may take a while.** Her manager takes a screenshot and sends it to Ishaan Kapoor with one word: "Seriously?"
@@ -81,6 +95,8 @@ Siddharth Nair (Sid) now leads Core Platform. You and Sid get the task: **"Uploa
 > Design them separately. Tune processing for speed of work (throughput) and correct results. Tune delivery for cache-hit ratio.
 
 ## Step 1 · Requirements
+
+Here you decide what the video system must do and what it leaves out.
 
 ### Functional
 
@@ -121,6 +137,8 @@ We do not cover these:
 > **Boundary check:** "p95 under 60 seconds to playable" is for a 60-second video. A 3-minute video needs three times the encoding work. So say if the target grows with the length. A fixed target for work of changing size is how teams miss their own SLOs (service targets) without noticing.
 
 ## Step 2 · Back-of-the-envelope
+
+This step estimates uploads, processing and viewing. It shows which resource runs out first.
 
 All numbers are rough guesses, and we label them. The method matters, not the exact digits. (See [Numbers every engineer should know](#sd-numbers) for the cheat sheet.)
 
@@ -311,6 +329,8 @@ Egress grows with bitrate. It becomes about 3.2 Tbps at the edge and 95 Gbps at 
 
 ## Step 3 · API design
 
+This step defines the calls. The API gives permission and reports status, but never carries the video bytes.
+
 The API never touches video bytes. It does three things:
 
 - gives **permission** (a SAS token)
@@ -372,6 +392,8 @@ Design notes:
 </details>
 
 ## Step 4 · Data model
+
+Here you choose a store for each question the system must answer.
 
 **In plain English:** each store answers one question fast.
 
@@ -459,6 +481,8 @@ The busiest reads ask for one video by `videoId`. They would then need the creat
 
 ## Step 5 · High-level design
 
+This step splits the system into upload, processing and delivery, which grow separately.
+
 ```mermaid
 flowchart TB
   subgraph Upload["Upload path"]
@@ -505,6 +529,13 @@ The three boxes **scale separately**:
 > **Boundary check:** "scale separately" stops at the joins. If Event Grid cannot deliver to Service Bus, processing gets no work, but uploads still look healthy. Watch the hand-offs, not only the three boxes.
 
 ## Step 6 · Deep dives
+
+This step follows a video from upload to playback, and ends with view counts and live streams.
+
+**ABR** (adaptive bitrate) means the player changes video quality to suit your network.
+
+> [!IMPORTANT]
+> Cache-hit ratio matters most for cost. It is the share of requests that the CDN answers without going to storage.
 
 ### Deep dive 1 · Resumable, chunked uploads straight to Blob Storage
 
@@ -1340,6 +1371,8 @@ Each viewer's delay is different, because of rendition, buffer and network: from
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
+This step lists what can go wrong and how to respond.
+
 A bottleneck is the part that limits the whole system.
 
 | Failure | Symptom | Prevention / response |
@@ -1373,6 +1406,8 @@ A bottleneck is the part that limits the whole system.
 </details>
 
 ## The Azure blueprint
+
+Here you match each job to an Azure service.
 
 | Concern | Azure service | Why |
 |---|---|---|
@@ -1427,6 +1462,8 @@ Key configuration:
 
 ## Trade-offs we chose
 
+This table shows each choice and what you accept for it.
+
 | Decision | We chose | Over | Because | We accept |
 |---|---|---|---|---|
 | Upload path | Direct to Blob, Put Block + commit on the server | Through API servers | Removes a 28 Gbps peak from our servers; can resume | More work in the client; checks at commit time |
@@ -1440,6 +1477,11 @@ Key configuration:
 | Media services | Our own FFmpeg on Azure | Azure Media Services | **AMS was retired in June 2024** | We must run and upgrade the encoders |
 
 ## Interviewer follow-ups
+
+These questions test unusual cases. Answer aloud before you read the answer.
+
+> [!TIP]
+> Check size and length limits when the upload starts, and again when it is committed. Don't trust the app.
 
 **1. "A creator uploads a 2-hour video by mistake. What happens?"**
 The API rejects it **at the start**. `POST /videos` states the length and size, and the limits are checked there. If a client lies:
@@ -1569,6 +1611,11 @@ Change the status to `blocked` with an ETag check. Stop returning the manifest. 
 - **Tier storage by age and reads.** Then hundreds of petabytes become a bill you can explain.
 - **Never count views with a database increment.** Stream, add up, then increment. Use HyperLogLog for uniques.
 - **Azure Media Services was retired in June 2024.** Plan your own encoders, or a partner, from the start.
+
+## Next steps
+
+- [Chapter 10 · Blobs, search and data pipelines](#sd-data-pipelines)
+- [Case study 3 · Notifications and news feed](#sd-case-news-feed)
 
 ## Sources
 

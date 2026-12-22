@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Latency numbers, powers of two, availability nines, Little's Law and a step-by-step back-of-the-envelope method, with four fully worked PulseStream estimates and an Azure capacity-planning toolkit.
 ---
 
+Good design starts with a few rough numbers. This page gives you the numbers to remember and a simple way to estimate. Then you can check an idea before you build it.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare the speed of memory, disk and network.
+- Turn daily traffic into requests per second.
+- Explain availability targets and how parts combine.
+- Use Little's Law to size a system.
+- Estimate traffic, storage and capacity step by step.
+
 ## In short
 
 When we design a system, we argue about **numbers**:
@@ -40,6 +52,8 @@ This page gives you the numbers to remember, a method for estimates, and four wo
 | Bottleneck | The one part that slows everything else |
 
 ## The hook: Ira's napkin
+
+This story shows why a quick calculation should come before a big technical change.
 
 It is 4 p.m., two days after the launch-week failure (see [the PulseStream story](#sd-story)). The Pune office still smells of last night's pizza. The whiteboard still says "WHY 100%??" in Sid's handwriting. Anushka has agreed to go live again on Saturday. Ishaan has already told 40,000 sneaker collectors.
 
@@ -88,6 +102,11 @@ flowchart TB
 > **Aha!** Ten minutes of simple maths saved a month of setup work. **An estimate does not need to be exact. It needs to find the one number that changes the decision.** Here, it was the ratio: 20,000 reads per second for 4 writes per second. That ratio showed that the method was wrong. It did not show a need for more servers.
 
 ## Latency numbers every engineer should know
+
+**Latency** is the time you wait for something to finish. This section shows rough waiting times for common actions. Focus on how they compare, not on the exact values.
+
+> [!IMPORTANT]
+> These numbers are rough sizes. Measure your own system before you rely on them.
 
 These numbers come from a famous list. **Jeff Dean** at Google and **Peter Norvig** made it popular. Here they are updated for modern hardware.
 
@@ -182,6 +201,8 @@ This picture is not perfect. A person can wait and do other things. A CPU waitin
 
 ## Powers of two and data sizes
 
+This section shows how to do size maths in your head.
+
 We measure storage and memory in powers of two. For estimates, **round them to powers of ten**. The error is small and the maths becomes easy.
 
 **In plain English:** computers count in twos and people count in tens. The two almost match: 1,024 is nearly 1,000. If you treat them as equal, you can do maths in your head. The price is a small error that grows.
@@ -246,6 +267,8 @@ Real copies rarely stay at full speed (extra protocol data, other traffic). So p
 
 ## Time conversions
 
+Traffic is often given per day, but servers work per second. This section shows how to change one into the other.
+
 **In plain English:** people give traffic numbers per day, but servers fail per second. You need a fast way to change one into the other. It should guess a little high.
 
 **An everyday example:** a wedding cook is told "600 guests over the evening". The cook still needs to know how many come in the ten minutes after the ceremony. Per day is the guest list. Per second is the queue at the food table.
@@ -279,6 +302,8 @@ Remember those two lines. Then you can change any "per day" number to "per secon
 > **Boundary check:** dividing by 10⁵ gives an **average**, and real traffic is never average. The 16% extra is very small next to a 3× daily peak or a 30× event. So always multiply by a peak factor, and say which one.
 
 ## Availability: what the nines really mean
+
+This section explains how much downtime each target allows, and what happens when you join parts together.
 
 **Availability** is the share of time that a system works. Each extra "nine" (99%, then 99.9%) makes the allowed downtime 10× smaller.
 
@@ -368,6 +393,10 @@ flowchart TB
 
 ## Little's Law: the one formula you'll use every week
 
+This law links how fast things arrive, how long they stay and how many are inside.
+
+**Think of it like this:** in a tea shop, more customers arrive or each one stays longer. Both make the shop fuller.
+
 **Little's Law** (John D. C. Little, 1961) connects three things in any stable system (one where work does not keep piling up):
 
 ```text
@@ -411,6 +440,11 @@ The payments service slows from 200 ms to 5 seconds per call (W × 25). Requests
 
 ## The back-of-the-envelope method, step by step
 
+A **back-of-the-envelope** estimate is a quick, rough calculation. This section gives you eight steps to use every time.
+
+> [!TIP]
+> Say each assumption aloud or write it down. Your reasoning matters more than the final number.
+
 Use the same eight steps every time. Write down each assumption. The interviewer (or Ira) will score your **reasoning** (how you think), not your final number.
 
 1. **Users.** Start from daily active users (DAU) or monthly active users (MAU). If you only have MAU, a popular app often has a DAU/MAU ratio of \~20–50%. Say which you choose.
@@ -441,6 +475,8 @@ flowchart TB
 ```
 
 ## Worked estimate 1: the home feed at 100M DAU
+
+This first example finds the traffic and cache size for the home feed. **DAU** means daily active users.
 
 **The question:** How much traffic does PulseStream's home feed get, and how much cache does it need? (Full design: [Case 3](#sd-case-news-feed).)
 
@@ -498,6 +534,8 @@ Hot set (last ~3 days, most reads hit recent posts) ~ 30 GB
 
 ## Worked estimate 2: video uploads, storage and egress
 
+This example finds how much storage and network video needs. **Egress** is data that leaves your cloud.
+
 **The question:** How much storage and bandwidth does PulseStream's video platform need? (Full design: [Case 5](#sd-case-video).)
 
 **Assumptions:**
@@ -543,6 +581,8 @@ Peak (x 2-3) ~ 2-3 Tbps
 > **Boundary check:** the egress number assumes 15 seconds per video at 2 Mbps. Autoplay, a higher default quality or longer watching each raise it in the same proportion. So calculate again when the video player's defaults change.
 
 ## Worked estimate 3: live comments and WebSocket connections
+
+This example finds how many open connections you need for live comments.
 
 **The question:** How many real-time connections must PulseStream keep open, and how do live comments reach everyone? (Patterns: [Ch 1](#sd-networking); full design: [Case 4](#sd-case-chat).)
 
@@ -609,6 +649,8 @@ With a managed service (Azure runs it for you) such as **Azure Web PubSub**, you
 
 ## Worked estimate 4: a Drop's checkout peak
 
+This example looks at a short, very high peak when a limited sale opens.
+
 **The question:** Anushka announces a Drop of **10,000 pairs** of limited sneakers. How hard does it hit checkout? (Full design: [Case 2](#sd-case-flash-sale).)
 
 **Assumptions:**
@@ -654,6 +696,11 @@ flowchart TB
 > **Boundary check:** this assumes users stop after three taps. Automatic retries in the app, or a "try again" button with no waiting time, can multiply the load again. Also, 500 approvals a second is the service's limit for **you**. Check it with them before the Drop, not during it ([Case 2 · Admission and inventory](#sd-case-flash-sale/h-admission-and-inventory)).
 
 ## Capacity planning on Azure: methods, not magic numbers
+
+Each Azure service measures capacity in its own unit. This section shows how to turn your estimate into that unit.
+
+> [!CAUTION]
+> Service limits change. Check the current numbers on Microsoft Learn before you design with them.
 
 Each Azure service measures capacity in its own unit. Here is how to think about the main ones. Limits change, so **always check the current numbers on Microsoft Learn** before you put them in a design.
 
@@ -726,6 +773,8 @@ instances = 100,000 / (2,000 x 0.65) ~ 77
 
 ## Common estimation mistakes
 
+This table lists frequent mistakes and how to fix each one.
+
 | Mistake | Why it hurts | Fix |
 |---|---|---|
 | Sizing for the **average** | The system fails at the daily peak or the first big event | Always multiply by a peak factor and say which one |
@@ -740,6 +789,8 @@ instances = 100,000 / (2,000 x 0.65) ~ 77
 | Never **sanity-checking** | 40 PB of RAM for a chat app | Compare with something you know: "Is that more than a big company's whole datacentre?" |
 
 ## The one-page cheat sheet
+
+This section puts the main numbers in one place so you can review them quickly.
 
 Print this, or copy it into your notes.
 
@@ -834,6 +885,12 @@ Say each server has 200 worker threads and there are 10 servers (2,000 total). T
 - **Little's Law** (concurrency = rate × time) turns latency into capacity.
 - **Each nine costs 10×**, and parts in a chain multiply.
 - On Azure, change demand into each service's capacity unit (**RU/s, throughput units, memory, instances**). Check the current limits before you decide.
+
+## Next steps
+
+- [The PulseStream story](#sd-story)
+- [Chapter 1 · Networking, DNS, CDNs and the edge](#sd-networking)
+- [The 45-minute system design interview](#sd-interview-framework)
 
 ## Sources
 

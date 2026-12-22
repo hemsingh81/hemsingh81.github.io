@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Why one database cannot be a bank ledger, a hit counter and a stream of events at the same time. How to choose the right data model, and what really happens inside B-trees, LSM-trees, write-ahead logs, indexes and Bloom filters, with an Azure design for PulseStream that uses several databases.
 ---
 
+No database is best at everything. This page helps you choose a database by how you use the data. You also see what happens inside the database, so the choice makes sense.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Match a data model to the way you read and write data.
+- Compare B-trees with LSM-trees.
+- Explain the cost of each index and of each extra database.
+- Choose an Azure data service for each kind of work.
+
 ## In short
 
 Every database is good at some things and weak at others.
@@ -40,6 +51,8 @@ This chapter teaches you to pick the right type for each job. It also shows what
 | OLTP / OLAP | Many small transactions / big analysis queries |
 
 ## The scaling crisis
+
+This section shows the night when too many kinds of work land on one database.
 
 **Year 2, spring. 1.8 million users.**
 
@@ -81,6 +94,11 @@ This chapter is about that.
 > **Aha!** The problem was not "SQL is slow". It was **three kinds of work with opposite needs, sharing one database, one log and one lock manager**. Many "SQL was not enough for us" stories are really "we put the firehose in the ledger" stories.
 
 ## The core mechanism in plain English
+
+This section goes from the shapes of data to the inside of the storage engine, in thirteen short topics. Read them in order, because later ones use earlier ones.
+
+> [!IMPORTANT]
+> Keep money, stock and similar data in a database with transactions. A **transaction** is a group of changes that all happen, or none of them.
 
 ### 1. Data models: eight shapes of data
 
@@ -911,6 +929,8 @@ The 40-minute snapshot makes the database keep 40 minutes of old row versions in
 
 ## Trade-offs and alternatives
 
+These tables compare the data models and engines. They also show the hidden cost of each design choice.
+
 ### The data models
 
 | Model | Why | When to use | When NOT to use | Advantages | Disadvantages | Hidden costs |
@@ -956,6 +976,11 @@ The 40-minute snapshot makes the database keep 40 minutes of old row versions in
 The answers give you the model. The model gives you the Azure service.
 
 ## The Azure blueprint and code
+
+Here you see which Azure service fits each model, and how PulseStream splits its data across several stores.
+
+> [!CAUTION]
+> Don't send a heavy stream of analytics events into your transaction database. The two kinds of work can fail together.
 
 ### Which Azure service for which model
 
@@ -1203,6 +1228,8 @@ You set retention and caching rules per table: how long data is kept, and how mu
 
 ## Back-of-the-envelope
 
+These estimates show how large an index can become and how much write work the data causes.
+
 **1. How big is that comments index?**
 
 PulseStream at 3M users has about 2 billion comments. The covering index `IX_Comments_Post_Created` stores:
@@ -1259,6 +1286,8 @@ The exact numbers depend on hardware and settings. The main point does not chang
 
 ## Production war stories
 
+This story shows how random keys can make an index large and slow to write.
+
 > **Production war story: the GUID that fragmented everything.** An early version of PulseStream's `Comments` table used `NEWID()` GUIDs as the clustered key. With a few million rows, nobody noticed. At 300 million, inserts went to random leaf pages and split them all the time. Pages ended up about 60% full. The index was nearly twice the size it should be, and the log volume grew in the same way. The fix: use a time-ordered `BIGINT` ID as the clustered key ([Chapter 9](#sd-coordination)). The GUID stayed as a unique secondary column for the public API. Inserts went back to the end of the table.
 
 > **Production war story: the tombstone graveyard.** A team at an imaginary partner company used a Cassandra table as a work queue: insert a job, process it, delete it. Reading "the next job" got slower every day. Every delete wrote a tombstone. Every read had to skip hundreds of thousands of them until compaction could remove them. (Tombstones are kept for a grace period, so that other copies do not bring deleted data back.) The lesson: LSM-based wide-column databases are very good for data that is mostly added, and very bad as queues. Use a real queue ([Messaging Chapter 1](#messaging-why)).
@@ -1266,6 +1295,8 @@ The exact numbers depend on hardware and settings. The main point does not chang
 > **Production war story: fourteen indexes, three used.** During the incident review, Tanvi ran the index-usage query from section 10 on the old `ClientEvents` table. There were fourteen indexes (six on the busy table, eight on related tables). Only three had any reads in the last month. Each had been added for a dashboard that someone built once. Removing eleven indexes cut the write time on that database by half. No design change was needed for this.
 
 ## Interview corner
+
+These are common questions about databases and engines. Say your own answer first.
 
 **Q: When would you choose a document database over a relational one?**
 When the data is read and written as one complete unit (a profile, a product page). It also suits a schema that changes often, when you do not need transactions across many records. If money moves, or rules cover several records, stay relational. More in [Tier 1](#sd-interview-tier1).
@@ -1342,6 +1373,11 @@ No. MVCC stops readers and writers from blocking each other. Writers to the same
 6. **One hot row is one queue.** Shard it, batch it, or move it to a counter store.
 7. **Bloom filters give you "surely not" for a few bits per item.** Use them where a useless lookup is costly.
 8. **Using many databases has costs as well as benefits.** Add one only when some work really suffers and a named person owns it.
+
+## Next steps
+
+- [Chapter 6 · Distributed caching](#sd-caching)
+- [Chapter 4 · Replication, partitioning and sharding](#sd-replication-sharding)
 
 ## Sources
 

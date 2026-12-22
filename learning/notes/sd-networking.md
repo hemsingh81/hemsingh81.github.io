@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How a request travels from a phone to your server (DNS, anycast, TCP, TLS, HTTP/2 and HTTP/3), how to send live updates to a browser, and how CDNs and Azure Front Door make a one-region app feel fast everywhere.
 ---
 
+Every click travels across a network before your server can do any work. This page follows that path and shows you where the time goes. Then you can make your app feel fast to users who are far away.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the four steps a request goes through, from DNS to HTTP.
+- Compare HTTP/1.1, HTTP/2 and HTTP/3.
+- Choose a real-time method such as SSE or WebSockets.
+- Use a CDN and a global front door without caching private data.
+
 ## In short
 
 Before you make anything bigger, learn the path your requests travel.
@@ -51,6 +62,8 @@ This chapter follows PulseStream from 100 to 1,000 users. It shows you what happ
 | WebSocket | An open connection where both sides can send messages |
 
 ## The scaling crisis
+
+This section shows PulseStream as one server in Pune with users far away. It shows why distance makes an app feel slow.
 
 **Launch week. 100 users.**
 
@@ -109,6 +122,11 @@ Gauri draws one line on the whiteboard, with a phone on the left and a server on
 This chapter is about that line.
 
 ## The core mechanism in plain English
+
+This section follows one request through each step. You learn about DNS, TCP, TLS, HTTP, real-time messages and CDNs.
+
+> [!IMPORTANT]
+> You can't control DNS caches that are already filled. Lower the TTL, which is the cache time, **before** you make a change.
 
 ### The journey of one request
 
@@ -757,6 +775,8 @@ This alone improved PulseStream's São Paulo "first byte", before any caching:
 
 ## Trade-offs and alternatives
 
+These tables help you pick a DNS TTL, a real-time method, a CDN approach and an HTTP version.
+
 ### DNS TTL choices
 
 | | Short TTL (30–300 s) | Long TTL (1 hour to 1 day) |
@@ -829,6 +849,11 @@ Asking every second would be 5 million requests a second, all answered "not yet"
 </details>
 
 ## The Azure blueprint and code
+
+Here you see what PulseStream built on Azure. It covers Azure DNS, Front Door, real-time services and some ASP.NET Core code.
+
+> [!CAUTION]
+> Never let a personal response be cached publicly. Another user could see it.
 
 This is what PulseStream built in month 5, at about 1,000 users:
 
@@ -1184,6 +1209,8 @@ app.MapGet("/api/me/feed", (HttpContext ctx) =>
 
 ## Back-of-the-envelope
 
+These rough calculations show what polling costs, what the edge saves and how many round trips you can remove.
+
 **1. What polling cost PulseStream (Month 4).**
 
 ```text
@@ -1228,6 +1255,8 @@ Cached at the edge: TCP 15 + TLS 15 + request 15
 
 ## Production war stories
 
+These stories show what goes wrong when DNS and cache settings are not planned.
+
 **1. The 24-hour TTL (PulseStream, month 3).** We saw this above: half the users were stuck for a day.
 
 The team added a rule to the deploy checklist: "TTL ≤ 300 s, 48 hours before any DNS change, and the old target stays up until traffic is near zero."
@@ -1258,6 +1287,8 @@ The lessons apply at any size:
 - Health checks that withdraw routes can make an outage much bigger.
 
 ## Interview corner
+
+These are common networking questions. Answer aloud first, then read the answer given.
 
 **Q: What happens when you type a URL and press Enter?**
 First a DNS lookup (cache, then a recursive resolver asking root → TLD → authoritative). Then a TCP handshake, a TLS handshake and an HTTP request. Then the edge or origin replies. Mention anycast, CDNs, HTTP/2/3 and where each round trip goes. → [Tier 1](#sd-interview-tier1)
@@ -1333,6 +1364,11 @@ Front Door. It is a proxy, so it ends TLS near users, caches, runs the WAF and s
 - Choose a real-time method by **who talks** and **how many listen**. SSE for one-way. WebSockets for two-way or very large fan-out. Let a managed service hold the connections.
 - A CDN is only as useful as its **hit ratio**. Your **cache keys and Cache-Control headers** decide the hit ratio. Never let a personal response be cached publicly.
 - On Azure: **Azure DNS + Front Door Standard/Premium (+ WAF) + Web PubSub or SignalR Service**, with origins that accept traffic only from Front Door.
+
+## Next steps
+
+- [Chapter 2 · Load balancers, proxies and gateways](#sd-load-balancing)
+- [Chapter 3 · Scaling out and statelessness](#sd-scaling)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The premise, the cast, the growth from 100 users on one server to 100 million daily users, and the map of every chapter in a story-driven system design masterclass on Microsoft Azure.
 ---
 
+This section teaches system design through one company that grows. Each chapter starts with a real problem and then teaches the idea that solves it. This page shows you the map before you begin.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what PulseStream does and how it grows.
+- Find the chapter that solves a given problem.
+- Choose a study path that fits your goal and time.
+- Name the main Azure services you'll meet.
+
 ## In short
 
 This section teaches **system design** (planning how a software system is built) the way you learn it at work. You solve one painful problem at a time.
@@ -37,6 +48,8 @@ This section teaches **system design** (planning how a software system is built)
 | Region | A group of cloud data centres in one area |
 
 ## Launch week: one server, three people and a lot of hope
+
+This story shows the first problem: one machine runs everything, and it is struggling.
 
 It is 11:40 p.m. on a Thursday in a small rented office in Pune. There are three laptops and one whiteboard. The pizza box has been empty for two hours.
 
@@ -115,6 +128,8 @@ You pick up a marker. This section answers her question, one crisis at a time.
 
 ## The premise
 
+This section describes the app you'll design. Knowing what users do helps you understand every later choice.
+
 **PulseStream** is an app for social media and shopping:
 
 - **Creators** post short videos and run live shopping **Drops**. A Drop is a limited number of items sold during a live stream.
@@ -143,6 +158,8 @@ If you can design PulseStream, you can design almost anything an interviewer ask
 
 ## Why a story?
 
+This section explains why the chapters start with a problem and not with a definition.
+
 You have probably read system design material like this: "**Consistent hashing** is a method that places keys on nodes around a ring…" Three pages later, you can repeat the definition. But you still do not know *when you would need it*.
 
 Real engineers do not learn that way. They learn consistent hashing on the night they add a fourth cache server. 75% of the cached items are suddenly not found, and the database fails. After that night, they never forget it.
@@ -162,6 +179,8 @@ So every chapter here follows the same steps, and the **problem always comes fir
 > The story trains you to always give the second kind of answer.
 
 ## Meet the cast
+
+These are the people who appear in the chapters. Each one has a fixed role.
 
 | Name | Fixed role |
 |---|---|
@@ -199,6 +218,8 @@ A few things to know about them:
 
 ## The growth timeline
 
+This table shows how users, team and design change over time, and which chapter covers each crisis.
+
 This is PulseStream's journey, and the chapter that each stage teaches.
 
 | Milestone | Users | Engineering team | Architecture at this point | The crisis | Chapter |
@@ -224,6 +245,8 @@ This is PulseStream's journey, and the chapter that each stage teaches.
 > **The system and the company grow together.** This is one of the most important ideas in system design. Interviewers for very senior (staff) roles ask about it.
 
 ## How the architecture evolves
+
+This picture shows the journey in stages. Each new stage answers a new problem.
 
 This picture shows the whole journey. Each box is a stage, not one part. You will build every one of them.
 
@@ -253,6 +276,11 @@ flowchart TB
 Every arrow is a crisis. Every crisis is a chapter.
 
 ## A preview of the destination
+
+This is the design you reach at the end. You don't need to understand it yet.
+
+> [!NOTE]
+> It is fine if many boxes mean nothing to you now. Each chapter adds a few of them.
 
 By the end of Chapter 11, PulseStream looks like the picture below. Many of these boxes may mean nothing to you yet. That is fine. By the end, you will be able to say why each one exists, what it costs, and what you would do without it.
 
@@ -292,6 +320,8 @@ The **"each region: identical cell"** box (a cell is a full copy of the system) 
 > Ira's rule: "Every box on that diagram must be paid for by a crisis we have really had, or one we can prove is coming."
 
 ## The master table of contents
+
+Use this section as a map of all the pages.
 
 First, here is the whole section as a map, part by part. The details are in the table below it:
 
@@ -352,6 +382,8 @@ mindmap
 
 ## How every chapter works
 
+Each chapter has the same layout. Once you learn it, you can find things quickly.
+
 Every chapter from 1 to 11 has the same layout, so you always know where you are.
 
 | Section | What it does | Why it's there |
@@ -379,6 +411,11 @@ You will also see these boxes everywhere:
 > **Mini-challenge:** A question to test yourself before you move on.
 
 ## How to study this section
+
+Choose a path by your goal: learn from the start, prepare for an interview or refresh Azure knowledge.
+
+> [!TIP]
+> If you're new to system design, read the pages in order and don't skip the numbers page.
 
 Not sure which path is right for you? Choose one like this:
 
@@ -432,6 +469,8 @@ You already know the theory and want to see it on Azure. Read the **"Azure bluep
 
 ## The Azure services you'll meet
 
+This short table helps you know the service names early.
+
 This short list helps you know the names early. Each chapter explains when to use each service and when not to.
 
 | Job | Azure service | Chapter |
@@ -459,6 +498,8 @@ This short list helps you know the names early. Each chapter explains when to us
 > **Watch out!** Azure product names change, and so do limits and prices. This section was checked in December 2026. When a page says "check the current limits", do it. Look up the number on Microsoft Learn before you put it in a design document.
 
 ## What you need before you start
+
+This section lists the basic skills that help you follow the chapters.
 
 - **You should know one backend (server-side) language well.** Code samples are in C# on modern .NET. But every method is explained in plain English first, so Java, Go, Python or Node developers will be fine.
 - **Basic HTTP and SQL.** You should know what a GET request and a `SELECT … WHERE` look like.
@@ -516,6 +557,8 @@ You do **not** need to know distributed systems (many computers working together
 
 ## Before you begin: three promises
 
+These three rules guide every chapter. Use them in your own designs too.
+
 1. **No box without a reason.** A problem introduces every part in this section. If you cannot say which problem a box solves, it should not be in your design.
 2. **No claim without a number.** "It will be fast" is not an answer. "It is one Redis read, under a millisecond inside the region" is an answer.
 3. **No answer without a trade-off.** Every method costs something: money, speed, correct data, complexity or people's time. You will always say what.
@@ -523,6 +566,44 @@ You do **not** need to know distributed systems (many computers working together
 Back to the whiteboard in Pune. It is 1:45 a.m. Ira has written one line at the top: **"What breaks first?"** To answer that, you first need to do one thing fast: estimate. How many requests? How much data? How long does each step take?
 
 That's the next page: [Numbers every engineer should know](#sd-numbers).
+
+## Check your knowledge
+
+**1. How does each chapter begin?**
+
+<details><summary>Show answer</summary>
+
+It begins with a crisis at PulseStream. The crisis shows why you need the new idea.
+
+</details>
+
+**2. How far does PulseStream grow in this story?**
+
+<details><summary>Show answer</summary>
+
+It grows from 100 users on one virtual machine to 100 million daily active users across the world.
+
+</details>
+
+**3. What are the three promises of this section?**
+
+<details><summary>Show answer</summary>
+
+No box without a reason, no claim without a number and no answer without a trade-off.
+
+</details>
+
+## Summary
+
+- You follow PulseStream from one machine to a system used across the world.
+- Every chapter starts with a problem, then explains the idea and compares the options.
+- There are different study paths for beginners, interviews and Azure architects.
+- Each new part of the design must solve a problem you can name.
+
+## Next steps
+
+- [Numbers every engineer should know](#sd-numbers)
+- [Chapter 1 · Networking, DNS, CDNs and the edge](#sd-networking)
 
 ## Sources
 

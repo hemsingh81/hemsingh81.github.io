@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Design "PulseStream Local", a nearby search for pop-up shops, creator events and moving sellers for 100 million daily users, covering geohashes, quadtrees, S2 and H3 cells, caching by cell, ranking, busy areas, location privacy and the Azure choices from Cosmos DB to Redis GEO and Azure Maps.
 ---
 
+"Show me what is near me" is harder than it sounds, when many people ask at once. This case study designs nearby search for shops, events and moving sellers. You learn how to search by location quickly and keep people's location private.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how a location can become a one-dimensional search key.
+- Compare geohash, quadtrees and other cell systems.
+- Store fixed places and moving sellers in different ways.
+- Cache results by area and rank them for each user.
+- Choose the Azure geo option that fits your needs.
+
 ## In short
 
 "Show me things near me" sounds like one SQL query. At 100 million daily users it is a **spatial indexing** problem (finding things by location, fast):
@@ -38,6 +50,8 @@ Geohashes, quadtrees and hexagon cells are the three classic tools. Azure gives 
 
 ## The story
 
+This story shows the launch of nearby search, when the Local tab is very slow.
+
 PulseStream now has 100 million daily users and a new idea: **PulseStream Local**.
 
 - Creators run pop-up shops (short-term shops), meet-and-greets and live-shopping events in real places.
@@ -67,6 +81,8 @@ Ira Deshpande sets the target: **"Nearby results in under 100 ms, correct to the
 > **Aha!** Databases are very good at sorting in **one direction**: a B-tree (the normal database index) sorts by a single key. A map has **two directions**. Every method on this page is a trick to turn 2D into 1D (or into a tree) **while keeping nearby points close together**.
 
 ## Step 1 · Requirements
+
+Here you decide what nearby search must promise, including what it must never reveal.
 
 **In plain English:** nearby search promises three things:
 
@@ -116,6 +132,8 @@ Every live phone would have to send every 5 seconds. That is 200,000 ÷ 5 = 40,0
 </details>
 
 ## Step 2 · Back-of-the-envelope
+
+This step estimates searches, places, moving sellers and cache size. The fixed data is small, but live updates and crowds are not.
 
 See [Numbers every engineer should know](#sd-numbers) for the method.
 
@@ -210,6 +228,8 @@ Each precision-6 cell splits into 32 precision-7 cells. So a busy area could nee
 
 ## Step 3 · API design
 
+This step defines how the app asks for nearby things. The server works out the area from the coordinates.
+
 **The everyday analogy:** the Indian post office sorts by the six-digit PIN code, not by the city name you wrote. Write "Mumbai" with a Pune PIN and your letter goes to Pune. The API works the same way. Coordinates are the PIN code, and the server works out any name from them.
 
 ```http
@@ -251,6 +271,8 @@ Design notes:
 - **A map box across the antimeridian** (the ±180° line) has `minLon > maxLon` (Fiji, the Pacific). Split it into two boxes. Do not reject it.
 
 ## Step 4 · Data model
+
+Here you choose where fixed places and live sellers are stored.
 
 **In plain English:** places are stored in Cosmos DB under a two-level key: a big region, then a neighbourhood inside it. So a nearby search reads a few neighbourhoods in one region, not the whole container.
 
@@ -330,6 +352,8 @@ It has an `Edm.GeographyPoint` field for `location`, plus `name` and `category` 
 
 ## Step 5 · High-level design
 
+This step shows the two kinds of data going to two different stores.
+
 **The everyday analogy:** a railway station has a printed timetable (rarely changes, must be right) and a live tracker for each train (changes all the time, fine to lose for a minute). Nobody prints the tracker or puts the timetable on GPS. Places are the timetable. Sellers are the tracker.
 
 ```mermaid
@@ -376,6 +400,11 @@ That means thousands of lasting writes a second. Each one pays for copying and i
 </details>
 
 ## Step 6 · Deep dives
+
+This step explains spatial indexing from the simple try to the better tools. Then it covers caching, moving sellers and ranking.
+
+> [!IMPORTANT]
+> Search the neighbouring cells too, then check the exact distance. A close place can be just across a cell border.
 
 ### Deep dive 1 · Why the naive query fails, and what "squash 2D into 1D" means
 
@@ -940,6 +969,8 @@ Azure Maps APIs and versions change. Check the current Search, Route and Render 
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
+This step lists likely faults and how to prevent them.
+
 A bottleneck is the part that limits the whole system.
 
 **The everyday analogy:** cleaning the drains before the monsoon. Each row below is a drain you check in the dry season, because the first heavy rain is a bad time to find a blockage.
@@ -975,6 +1006,8 @@ Live writes that pile up on a few busy keys. The cell cache handles most static 
 </details>
 
 ## The Azure blueprint
+
+Here you give each kind of data the Azure service that suits it.
 
 **In plain English:** each kind of data gets the Azure service that suits it, and the front door (edge) protects all of them from misuse.
 
@@ -1023,6 +1056,11 @@ The campus Wi-Fi puts thousands of students behind a few public IP addresses, so
 
 ## Trade-offs we chose
 
+This table shows each choice and the price you accept for it.
+
+> [!CAUTION]
+> Different tools may expect latitude and longitude in a different order. Use one location type and test it.
+
 | Decision | We chose | Over | Because | We accept |
 |---|---|---|---|---|
 | Static place store | Cosmos DB + spatial index | Our own quadtree service | Saves data safely, managed, has a change feed, fast enough | RU cost per query; reduce it with the cache |
@@ -1034,6 +1072,8 @@ The campus Wi-Fi puts thousands of students behind a few public IP addresses, so
 | Privacy | Snap individuals to 100 m, no history | Exact live paths | Safety and law | Pins are a little less exact |
 
 ## Interviewer follow-ups
+
+These questions test your understanding of location search. Answer aloud first.
 
 **1. "Why not just use a 2D index on (lat, lon)?"**
 A B-tree index on two columns sorts by `lat` first, then by `lon` *only within each exact lat*. So a **range** of latitudes still scans a whole strip of the planet. True 2D indexes (R-trees, a database's spatial index, geohash cells) exist because one sorted order cannot keep both directions close. Today you would use the database's spatial index (Cosmos DB, Azure SQL `geography`) or a cell key you control.
@@ -1146,6 +1186,11 @@ Averaging many readings removes random error. A fixed grid gives the same answer
   - Azure Maps for address lookup and routes.
 - **Coordinate order differs between stores.** One `GeoPoint` type and tests with known places keep your pins out of the sea.
 - **Location privacy is a requirement:** consent, snapping, no history, and limits that stop people finding someone's position.
+
+## Next steps
+
+- [Chapter 6 · Distributed caching](#sd-caching)
+- [Chapter 4 · Replication, partitioning and sharding](#sd-replication-sharding)
 
 ## Sources
 

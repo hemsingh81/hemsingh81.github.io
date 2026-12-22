@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Design PulseStream's home feed and notification system for 100 million daily users, from fan-out on write vs read and the celebrity problem to ranking, cursors, deletes, multi-channel delivery, digests, quiet hours and the Azure blueprint.
 ---
 
+A news feed and notifications look like one feature, but they are two systems. This case study designs both for PulseStream. You learn how to stay fast when one creator has many millions of followers.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare fan-out on write, fan-out on read and a mix of both.
+- Solve the celebrity problem.
+- Page through a changing feed without duplicates or skips.
+- Design notifications that are never repeated and respect quiet hours.
+
 ## In short
 
 The home feed (the list of posts on the first screen) and the notification system look like one feature. They are two different systems.
@@ -40,6 +51,8 @@ This case study builds both for 100M DAU (daily active users):
 
 ## The story
 
+This story shows a popular post that followers still can't see after 38 minutes.
+
 It is 19:38 on a Monday. Ishaan Kapoor holds his phone across the table so you can read it. It is a message from Anushka Rathore's manager: "She posted 38 minutes ago. Her own mother can't see it. Is the app broken?"
 
 Behind him, a graph shows the fan-out lag (how far behind delivery is). It keeps going up. Sid does not look up. "It's not broken. It's still delivering. Forty million timelines, and it's about a third of the way through." Nobody likes to hear "still delivering".
@@ -66,6 +79,8 @@ Ira Deshpande, the CTO, calls you into a room with Sid and Nikhil Bose, the SRE 
 > **Aha!** A feed is a **read-heavy** system (many more reads than writes). It also hides a **write amplification** problem: one post can mean millions of writes. Notifications are a **write-heavy, side-effect** system (each send affects a real person), so users see every duplicate. They need different designs, and they should be different services.
 
 ## Step 1 · Requirements
+
+Here you write the promises of the feed and the notifications before you draw anything.
 
 **In plain English:** requirements are the promises the system makes. You write them before you draw any box. Here they are about three things:
 
@@ -143,6 +158,10 @@ The marketing row. Sending a 40-million-follower reminder in one second means te
 </details>
 
 ## Step 2 · Back-of-the-envelope
+
+This step estimates reads, posts, delivery work, memory and notifications. One number, the delivery work, grows much faster than the others.
+
+**Think of it like this:** writing one letter is easy. Making a copy for every person who follows you is the hard part.
 
 We show every assumption, so you can change it in an interview. See [Numbers every engineer should know](#sd-numbers) for the method.
 
@@ -255,6 +274,8 @@ More reads are handled with more replicas. That costs money. Memory depends on *
 
 ## Step 3 · API design
 
+This step defines the calls that apps use and the events that services send to each other.
+
 **In plain English:** the API is a promise that apps depend on for years. Clients (the apps) never see how paging works inside. Every internal event has an ID, so it can safely be processed twice.
 
 **The everyday analogy:** a menu says "chicken biryani, 25 minutes". It does not say which pot or which cook. You can change the kitchen freely, but never change what "biryani" means. The opaque cursor (a bookmark the client cannot read) is that menu line. The difference: old app versions keep calling your API for years. So every new field must be optional.
@@ -313,6 +334,8 @@ Every event has an `eventId`, so consumers (services that read events) can be id
 - **Push tokens change, and phones change owners.** Make `POST /v1/devices` an upsert (update or insert) by app installation that **replaces** the owner's tags. If not, Kunal's old phone, now his brother's, keeps getting his security alerts.
 
 ## Step 4 · Data model
+
+Here you shape the data around the questions you ask most often.
 
 **In plain English:** design the data around the questions you ask most, even if you store a fact twice. "Who follows this creator?" (every fan-out) and "whom does Kunal follow?" (every read) need different partition keys (the field used to split data across servers).
 
@@ -400,6 +423,8 @@ erDiagram
 
 ## Step 5 · High-level design
 
+This step shows how posts travel on the write path and how pages are built on the read path.
+
 **In plain English:** two paths share one stream of events.
 
 - The write path turns posts into timeline entries.
@@ -484,6 +509,11 @@ The blast makes notifications slow. So every `POST /v1/posts` waits for them, an
 </details>
 
 ## Step 6 · Deep dives
+
+This step covers the hard parts, first for the feed and then for notifications.
+
+> [!IMPORTANT]
+> A timeline entry is only a hint. Check deletes, blocks and privacy again when the user reads.
 
 ### Deep dive 1 · Fan-out on write vs fan-out on read vs hybrid
 
@@ -1216,6 +1246,8 @@ All signals go to Event Hubs and are saved in an analytics store (Microsoft Fabr
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
+This step lists what can go wrong and how you stay safe. It also looks at growth to ten times the size.
+
 **The everyday analogy:** a fire drill. You do not look for the exits during a fire. Each row below is a drill: the problem, what to do, and how you stay safe.
 
 | Failure or bottleneck | What happens | Mitigation |
@@ -1256,6 +1288,11 @@ Redis memory. The others can be increased with settings and money. Tens of terab
 </details>
 
 ## The Azure blueprint
+
+Here you match each job to an Azure service and its settings.
+
+> [!CAUTION]
+> Keep urgent notifications in their own queue. A large marketing send must not delay a security alert.
 
 | Need | Azure service | Why |
 |---|---|---|
@@ -1385,6 +1422,8 @@ Almost nothing. In each consumer group, one processor owns each partition, so at
 
 ## Trade-offs we chose
 
+This table shows each decision, what was rejected and why.
+
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
 | Feed generation | Hybrid push/pull with a cost-based celebrity limit | Pure push; pure pull | Celebrity write cost stays limited; fast reads for everyone |
@@ -1398,6 +1437,8 @@ Almost nothing. In each consumer group, one processor owns each partition, so at
 | Social notifications | Grouping windows + daily budgets + digests | Send every event | Users keep notifications on |
 
 ## Interviewer follow-ups
+
+These questions test how the design behaves under change. Answer aloud first.
 
 **Follow-up 1: "Anushka gets 10 million more followers overnight after a viral moment. What breaks, and what do you do?"**
 
@@ -1520,6 +1561,11 @@ Pure pull. Read traffic is tiny, merging is cheap, data is always fresh, and the
 7. **Keep priorities apart** with separate queues and sender pools. A blast must never delay a security alert.
 8. **Idempotency at the effect** (dedup per channel) is the only real protection against duplicate pushes.
 9. **Spread out blasts and scale up the read path first.** If not, your own notification can take down your app.
+
+## Next steps
+
+- [Case study 4 · Chat and presence](#sd-case-chat)
+- [Chapter 6 · Distributed caching](#sd-caching)
 
 ## Sources
 

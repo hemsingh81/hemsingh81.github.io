@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Twenty-two questions on scaling, storage and distributed systems, from hot spots and resharding to fencing tokens, vector clocks and RPO vs RTO. Each has a PulseStream answer, red flags and hard follow-ups.
 ---
 
+This bank has interview questions about what happens when a system grows and parts fail. Each answer needs you to say where a design breaks and how you protect it. Use it after you know the basic building blocks.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain how to split data and move it without downtime.
+- Protect a cache and a database when traffic is high.
+- Choose consistency, rate limiting and fault tolerance methods.
+- Compare ways to create IDs, take locks and order events.
+- Set recovery targets and match them to a design.
+
 ## In short
 
 This is part 2 of the System Design interview bank: **Q19–Q40**. Tier 1 asked "do you know the building blocks?" Tier 2 asks "do you know where they **break**?"
@@ -60,6 +72,8 @@ flowchart TB
 ## Partitioning and hotspots
 
 ### Q19. How does consistent hashing work, and why do we need virtual nodes?
+
+> **The idea:** You need a rule that says which server holds each key. Consistent hashing is a rule where adding a server moves only a small share of keys.
 
 **Short answer:** Consistent hashing puts both servers and keys on the same circle of hash values (a ring). Each key belongs to the next server clockwise. When a server joins or leaves, only the keys in its part move. That is about 1/N of the keys. With `hash(key) % N`, almost all keys move. **Virtual nodes** give each real server many positions on the ring. This spreads load evenly and lets bigger servers take bigger shares.
 
@@ -174,6 +188,8 @@ Also let only one request load each missing key. This limits the burst on the da
 
 ### Q20. A user posts something, refreshes, and it's gone. Explain replication lag and how you'd give read-your-writes consistency.
 
+> **The idea:** A copy of the database can be a little behind the main one. If a user reads from that copy right after writing, their change seems to be missing.
+
 **Short answer:** The write went to the primary (main database). The read went to an asynchronous replica (copy) that was still behind. Fix: when a user reads **their own recent writes**, send the read to the primary, or to a replica that has caught up. Use a session token or a "last write" mark for this. Everyone else keeps reading from replicas.
 
 **Full answer:**
@@ -263,6 +279,8 @@ If lag is often several seconds, the replicas are too small.
 
 ### Q21. How do you choose a good shard (partition) key?
 
+> **The idea:** The shard key decides where each row lives. A good key spreads the data and the traffic, and keeps data that you read together in one place.
+
 **Short answer:** Choose a key that:
 - has **high cardinality** (many different values);
 - spreads **both data and traffic** evenly;
@@ -323,6 +341,8 @@ Test it with your most common queries and your biggest user or tenant (customer)
 ---
 
 ### Q22. How do you reshard a live database without downtime?
+
+> **The idea:** **Resharding** means changing how data is split across databases. It is easier when you move whole small groups of keys, and check each copy before you switch.
 
 **Short answer:** Try to design so you never need it. Start with many small **logical** shards on fewer real servers. Then you move whole logical shards and never re-hash. When you must move data:
 1. copy a snapshot;
@@ -385,6 +405,8 @@ flowchart TB
 ## Storage internals
 
 ### Q23. Compare B-trees and LSM-trees. When does each win?
+
+> **The idea:** These are two ways to store data on disk. A B-tree updates data where it is. An LSM-tree only adds new files and merges them later.
 
 **Short answer:**
 - **B-trees** keep data sorted in fixed-size pages and change them in place (with a write-ahead log for safety). Reads are fast and steady. Writes must update pages in random places.
@@ -469,6 +491,8 @@ Fixes:
 
 ### Q24. What is a Bloom filter, and where would you use one?
 
+> **The idea:** A **Bloom filter** is a small memory structure that answers if an item might exist. A "no" is always true, so you can skip a costly lookup.
+
 **Short answer:** A Bloom filter is a small array of bits plus a few hash functions. It answers "is this item **possibly** in the set?" It can say "definitely not" or "maybe yes". It never wrongly says no, but it sometimes wrongly says yes. It saves costly lookups for things that are not there.
 
 **Full answer:**
@@ -542,6 +566,8 @@ Until the rebuild, deleted IDs still pass the filter. They will then just miss i
 ## Caching under pressure
 
 ### Q25. Explain cache stampede, cache penetration and cache avalanche, and how you prevent each.
+
+> **The idea:** All three problems send too much traffic to the database. They differ in the cause: one busy key, keys that don't exist, or many keys expiring together.
 
 **Short answer:**
 - A **stampede** is many requests missing the same popular key at once, and all of them going to the database.
@@ -622,6 +648,8 @@ In .NET, `HybridCache` already joins loads of the same key at the same time, ins
 
 ### Q26. How do you keep a cache consistent with the database?
 
+> **The idea:** The cache is a copy, so it can be out of date. You can't make it perfect cheaply. Instead, you decide how old it may be and remove it after writes.
+
 **Short answer:** You cannot make them match perfectly at low cost. Instead, you limit how old the cache can be. The default is **write to the database, then delete the cache key**, with a TTL as a safety net. For stronger promises, add versions, a second delayed delete, or deletes driven by change data capture (the database's stream of changes). And do not cache data that must never be old.
 
 **Full answer:**
@@ -692,6 +720,8 @@ The reader was slow. It read the old value, then saved it in the cache **after**
 ## Consistency and quorums
 
 ### Q27. Walk me through consistency models and how quorums (R + W > N) work.
+
+> **The idea:** A **consistency model** is a promise about what readers see. A **quorum** is the number of copies that must answer. Overlapping quorums let a read meet the latest write.
 
 **Short answer:** Consistency models go from strongest to weakest:
 - **linearizable** (it behaves like one copy);
@@ -772,6 +802,8 @@ flowchart LR
 
 ### Q28. Explain PACELC and how it changes design decisions.
 
+> **The idea:** CAP only talks about a network split. **PACELC** adds that on normal days you still choose between a fast answer and the newest answer.
+
 **Short answer:** PACELC says: if there is a **P**artition, choose **A**vailability or **C**onsistency. **E**lse (normal running), choose **L**atency or **C**onsistency. It matters because partitions are rare, but you pay the delay of strong consistency on **every request**.
 
 **Full answer:**
@@ -821,6 +853,8 @@ Systems with global strong consistency still pay agreement delay on writes.
 ## Traffic shaping and fault tolerance
 
 ### Q29. Compare token bucket, leaky bucket, fixed window and sliding window rate limiting.
+
+> **The idea:** Every rate limiter counts requests over time. The methods differ in how much memory they use and how they treat a sudden burst.
 
 **Short answer:**
 - **Fixed window** counts in each clock period. It is simple, but allows double bursts at the edges.
@@ -873,6 +907,8 @@ Systems with global strong consistency still pay agreement delay on writes.
 ---
 
 ### Q30. How do you build a distributed rate limiter with Redis?
+
+> **The idea:** When many servers enforce one limit, they need one shared counter. The check and the update must happen as a single step, or two servers can both say yes.
 
 **Short answer:**
 - Keep each key's counter (or bucket state) in Redis.
@@ -947,6 +983,8 @@ An exact global limit is not worth 100+ ms on every request. The stock system is
 ---
 
 ### Q31. How should retries work, and how do retries cause outages?
+
+> **The idea:** A retry can fix a short fault. But when a service is already struggling, many retries add load and make it worse.
 
 **Short answer:** Retry only **temporary** failures of **idempotent** operations (safe to repeat). Wait longer each time, with a random extra (**exponential backoff plus jitter**). Use a small maximum number of tries and a total time limit.
 
@@ -1029,6 +1067,8 @@ builder.Services.AddHttpClient<ProfileClient>()
 
 ### Q32. Explain circuit breakers and bulkheads.
 
+> **The idea:** Both protect you from a slow service. A circuit breaker stops calling it for a while. A bulkhead keeps it from using all your resources.
+
 **Short answer:**
 - A **circuit breaker** watches calls to another service. When too many fail, it "opens" and fails at once for a while, instead of waiting for a broken service. Then it lets a few test calls through to see if the service is back.
 - A **bulkhead** keeps resources (connection pools, threads, instances) separate for each service or type of work. So one slow service cannot use everything.
@@ -1093,6 +1133,8 @@ Fixes: require a minimum number of calls before judging, use longer windows, sen
 
 ### Q33. How would you generate unique IDs at scale? Compare auto-increment, UUIDs, Snowflake and UUIDv7.
 
+> **The idea:** Many servers must create IDs that never clash. The choice depends on size, sort order and whether the servers must coordinate.
+
 **Short answer:**
 - **Database auto-increment** is simple, but needs one central place and shows how much business you do.
 - **Random UUIDs** (v4) need no coordination. But they are 128-bit and random, which is bad for index order.
@@ -1154,6 +1196,8 @@ On these servers, correct the clock slowly (slewing) rather than in one jump (st
 ---
 
 ### Q34. How do distributed locks work, and what are fencing tokens?
+
+> **The idea:** A distributed lock is a turn with a time limit. A paused holder may not know its turn has ended. A **fencing token** is a rising number that blocks its late writes.
 
 **Short answer:** A distributed lock is a **lease**: a client holds it for a limited time, saved in a shared store, and must renew it. A lease cannot fully protect you. The holder can freeze (GC, or a paused VM) past the end of its lease. It then wakes up and still thinks it holds the lock.
 
@@ -1228,6 +1272,8 @@ Two runs at the same time cannot both move a row from Pending. A repeated paymen
 
 ### Q35. How does leader election work, and how do you avoid split brain?
 
+> **The idea:** Some jobs need exactly one server in charge. Election picks that server. You must also stop an old leader from acting when it still thinks it leads.
+
 **Short answer:** Leader election makes one server responsible for a job (a scheduler, a single writer). Servers compete for a **lease** in a strongly consistent store. Or they run a consensus protocol (a way to agree) such as **Raft**, where a leader needs votes from a **majority**.
 
 Split brain (two leaders) is prevented by majorities, lease expiry with a safety margin, and fencing tokens on everything the leader changes.
@@ -1289,6 +1335,8 @@ stateDiagram-v2
 ---
 
 ### Q36. Why can't we just use timestamps to order events? Explain Lamport clocks and vector clocks.
+
+> **The idea:** Each machine has its own clock, and clocks disagree a little. Logical clocks count events instead, so a cause comes before its effect.
 
 **Short answer:** Clocks on machines drift and get corrected (by NTP, the time sync service). So timestamps from different machines cannot reliably order events that happen close together.
 - **Lamport clocks** are counters. They give an order that respects cause and effect, but cannot tell if two events happened independently (concurrently).
@@ -1352,6 +1400,8 @@ Neither dominates → concurrent edits → conflict to resolve (or merge)
 ## Blobs, search and pipelines
 
 ### Q37. How do you design large file uploads? Why upload directly to blob storage with SAS?
+
+> **The idea:** Large files would use up your API servers. So the API only gives permission, and the file goes straight to storage.
 
 **Short answer:** Do not send large files through your API servers.
 1. The API checks that the upload is allowed and gives the client a short-lived, limited **SAS URL** (a signed link) for one blob (file in cloud storage).
@@ -1423,6 +1473,8 @@ With a user delegation SAS, you can also cancel it by revoking the user delegati
 ---
 
 ### Q38. How does full-text search work? What is an inverted index?
+
+> **The idea:** A search engine builds a list of words and the documents that contain each one. Then it looks up words instead of reading every row.
 
 **Short answer:** An inverted index links each **term** (word) to the list of documents that contain it (a posting list). It is like the index at the back of a book, which links words to page numbers. A query looks up the list for each term and combines them. Then it ranks the results (often with BM25). That is why search engines answer in milliseconds, while `LIKE '%word%'` reads every row.
 
@@ -1496,6 +1548,8 @@ PulseStream indexes video titles, descriptions, hashtags and creator names, upda
 
 ### Q39. Batch vs stream processing: how do you choose?
 
+> **The idea:** **Batch** processing waits and handles a large set at once. **Stream** processing handles events as they arrive. Choose by how fresh the answer must be.
+
 **Short answer:**
 - **Batch** processes a fixed set of data on a schedule. It is simple, complete and cheap per record, but results are late.
 - **Stream** processes events all the time, as they arrive. Results come in seconds. But you must handle event time, late data, stored state and "exactly once" problems.
@@ -1545,6 +1599,8 @@ Choose by how fresh the answer must be. Usually you use both.
 ## Disaster recovery
 
 ### Q40. What's the difference between RPO and RTO, and how do they drive your DR design?
+
+> **The idea:** These two targets answer two questions. How much recent data can you lose? How long can you be down? Lower targets cost more.
 
 **Short answer:**
 - **RPO** (recovery point objective) is how much data you can afford to lose, measured in time ("up to 5 seconds of writes").
@@ -1635,6 +1691,19 @@ See [Multi-region and disaster recovery](#sd-multi-region).
 | Snowflake IDs in JSON? | Send them as strings |
 | What keeps a lock safe if the holder freezes? | The resource checks fencing tokens |
 | RPO vs RTO in five words? | Data you lose; time you're down |
+
+## Summary
+
+- Say where a design breaks, not only how it works.
+- Choose shard keys and splitting rules early, because moving data is hard.
+- Protect the database from cache misses, retries and slow services.
+- Pick consistency for each feature, and remember it affects speed.
+- A lock or a leader needs a way to block old holders.
+
+## Next steps
+
+- [Interview bank · Tier 3, staff and principal](#sd-interview-tier3)
+- [Interview bank · Tier 1, core building blocks](#sd-interview-tier1)
 
 ## Sources
 

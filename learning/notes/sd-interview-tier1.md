@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Eighteen core system design questions, from "what happens when you type a URL" to rough size estimates. Each has a short answer, a full PulseStream answer, warning signs and likely follow-up questions.
 ---
 
+This bank has interview questions about the basic building blocks of system design. Strong basic answers matter at every level. Use it to practise short, clear answers and then go deeper.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the path of a request from the browser to the database.
+- Compare load balancing, scaling and caching choices.
+- Choose data stores, indexes, replication and shard keys.
+- Do a rough estimate and say your assumptions.
+
 ## In short
 
 This is part 1 of the System Design interview bank: **Q1–Q18, the core building blocks**. Every senior interview starts here. Many also end here, when the basic answers are weak.
@@ -61,6 +72,8 @@ flowchart TB
 ## The request path
 
 ### Q1. What happens, step by step, when a user types a URL and presses Enter?
+
+> **The idea:** A request passes through several stops: name lookup, a secure connection, the edge and your servers. Each stop can answer early from a cache. Tell the story in order, one stop at a time.
 
 **Short answer:** First, DNS turns the name into an IP address. Then the browser opens a connection (TCP plus TLS, or QUIC for HTTP/3). It sends an HTTP request, which usually reaches a nearby edge server. The edge answers from its cache, or forwards the request to the origin (your own servers). There a load balancer picks an app server. The app server may use a cache and a database. The response travels back, and the browser shows the page.
 
@@ -157,6 +170,8 @@ It matters most on mobile networks that lose packets. Most of PulseStream's 100 
 
 ### Q2. How does DNS work, and what is a TTL? How do TTLs affect a migration?
 
+> **The idea:** DNS is like a phone book for the internet. Answers are saved for a set time, called the **TTL**. So a change reaches users only after the old saved answer expires.
+
 **Short answer:** DNS turns names into addresses using levels of servers (root, TLD, authoritative). Resolvers and clients cache each answer for the record's **TTL** (time to live). A low TTL means changes apply quickly, but there are more lookups. A high TTL is cheap and fast, but changes are slow. Before a migration, lower the TTL **at least one old TTL in advance**.
 
 **Full answer:**
@@ -244,6 +259,8 @@ Keep the old endpoint running, or make it redirect or forward to the new one.
 
 ### Q3. What does a CDN do, and how do Cache-Control headers decide what it caches?
 
+> **The idea:** A **CDN** keeps copies of files close to users. Your server tells it what to keep and for how long with response headers. Personal data must not be kept in a shared copy.
+
 **Short answer:** A CDN keeps copies of content on edge servers near users. So most requests never reach your origin. Your origin's `Cache-Control` header tells browsers and the CDN:
 - whether they may store a response;
 - who may store it (`public` or `private`);
@@ -318,6 +335,8 @@ If you must cache per user, put the user's identity in the cache key. Expect a p
 
 ### Q4. What's the difference between L4 and L7 load balancing?
 
+> **The idea:** The difference is how much the balancer reads. An L4 balancer sees only addresses and ports. An L7 balancer reads the request itself, so it can make smarter choices.
+
 **Short answer:**
 - An **L4** load balancer works at the transport layer. It sees IP addresses, ports and protocol. It forwards whole connections and does not read the content.
 - An **L7** load balancer reads the HTTP request (path, headers, cookies). So it can route by URL, end TLS, change requests, apply a WAF and balance each request, not each connection.
@@ -384,6 +403,8 @@ Every extra step adds delay and cost, so each layer must be worth it. [Gateways,
 
 ### Q5. Compare load-balancing algorithms. When would you use each?
 
+> **The idea:** A balancing algorithm is just the rule for picking the next server. The right rule depends on whether requests are similar and whether the same client must reach the same server.
+
 **Short answer:**
 - **Round robin:** servers are the same and requests are short.
 - **Weighted:** servers have different sizes.
@@ -443,6 +464,8 @@ If you need stickiness, use a key from a cookie or token. Even better, make the 
 ---
 
 ### Q6. What's the difference between a reverse proxy, a load balancer and an API gateway?
+
+> **The idea:** All three stand in front of your servers and pass requests on. They differ in their main job: forwarding, spreading the load or managing APIs.
 
 **Short answer:**
 - A **reverse proxy** stands in front of servers and forwards requests to them. It often adds TLS, compression and caching.
@@ -506,6 +529,8 @@ flowchart TB
 ---
 
 ### Q7. WebSockets vs Server-Sent Events vs long polling: which would you use for live features?
+
+> **The idea:** In normal HTTP, the client must ask first. These three methods let a server send news sooner. Choose by who needs to talk: only the server, or both sides.
 
 **Short answer:**
 - **WebSockets** give a full two-way channel. They are best for chat and interactive features.
@@ -572,6 +597,8 @@ Even better, move connections from your app servers to a managed connection serv
 
 ### Q8. Vertical vs horizontal scaling: what are the trade-offs?
 
+> **The idea:** Scaling up means a bigger machine. Scaling out means more machines. One is simple but has a limit, and the other needs your app to be ready for it.
+
 **Short answer:**
 - **Vertical** scaling means a bigger machine. It is simple and needs no code changes. But there is a maximum size, the price rises fast, and one failure still stops everything.
 - **Horizontal** scaling means more machines. It can grow almost without limit and survives failures. But it needs stateless services, load balancing and a plan for data.
@@ -627,6 +654,8 @@ Put a queue in front of slow work, so the spike waits in line instead of being s
 
 ### Q9. What does it mean for a service to be stateless, and how do you handle user sessions?
 
+> **The idea:** A **stateless** server keeps no user data between requests. Think of a bank where any counter can help you, because your record is in a shared system.
+
 **Short answer:** A stateless service keeps no user data in its own memory or disk between requests. So any instance can serve any request. Session data moves to a shared store (Redis, a database) or into a signed token that the client keeps. This makes scale-out, rolling deploys and instance failures easy.
 
 **Full answer:**
@@ -676,6 +705,8 @@ The quick fix was **sticky sessions** (App Service "ARR affinity": each user sta
 ## Data basics
 
 ### Q10. SQL vs NoSQL: how do you choose?
+
+> **The idea:** Start from how you read and write the data, not from the product name. A relational database is the safe default. Pick another type when you have a clear need.
 
 **Short answer:** Choose by **the shape of the data and how you read and write it**, not by fashion. Relational databases are the safe default: flexible queries, joins, transactions and constraints. NoSQL stores are better when you need:
 - very large scale across many machines for simple, known queries;
@@ -732,6 +763,8 @@ Add a new store only when the way you use the data really needs it.
 ---
 
 ### Q11. How does a database index work, and what does it cost?
+
+> **The idea:** An index is a sorted helper list, like the index at the back of a book. It makes reading faster. It makes writing slower, because the list must be kept up to date.
 
 **Short answer:** An index is a sorted structure, usually a **B-tree**. It lets the database find rows in a few steps instead of reading the whole table. It makes reads on its columns faster. But every insert, update and delete must also update every index. Indexes also use disk and memory.
 
@@ -807,6 +840,8 @@ If both queries matter, you may need both indexes. That is exactly the write cos
 ## Caching basics
 
 ### Q12. Explain the main caching patterns.
+
+> **The idea:** A cache pattern answers two questions. Who fills the cache when an item is missing? And what happens to the cache when data changes?
 
 **Short answer:**
 - **Cache-aside:** the app checks the cache. If the item is not there, it reads the database and fills the cache.
@@ -908,6 +943,8 @@ Cache the *inputs* that are safe to be a little old. Do not cache the final yes/
 
 ### Q13. What cache eviction policies do you know, and how do you pick one?
 
+> **The idea:** A cache has limited memory, so something must go when it is full. An **eviction policy** is the rule that picks what to remove.
+
 **Short answer:** When memory is full, the cache must remove something.
 - **LRU** removes the least recently used key.
 - **LFU** removes the least often used key.
@@ -961,6 +998,8 @@ Check which default your Azure Managed Redis setup uses, and set it on purpose.
 ## Replication and sharding basics
 
 ### Q14. What is database replication, and what are the main approaches?
+
+> **The idea:** **Replication** means keeping copies of the same data. The main questions are who accepts writes and how quickly the copies catch up.
 
 **Short answer:** Replication keeps copies of the same data on several machines. It helps with **more reads**, **staying up** during failures and **being near users**. The main models are:
 - **single-leader:** one server takes writes, and followers copy them;
@@ -1029,6 +1068,8 @@ Send reads that need fresh data to the primary. If a replica is very far behind,
 
 ### Q15. What is sharding, and how do you choose a shard key?
 
+> **The idea:** **Sharding** splits data so each database holds only a part. The **shard key** decides which part gets each row, so choose one that spreads the work.
+
 **Short answer:** Sharding splits one big dataset across many databases (shards). Each one holds part of the data. So writes and storage can grow. The **shard key** decides where each row lives. A good key spreads data and traffic evenly, keeps the rows for one query together, and does not change over time.
 
 **Full answer:**
@@ -1083,6 +1124,8 @@ flowchart TB
 ## Theory and protection
 
 ### Q16. Explain the CAP theorem in one minute.
+
+> **The idea:** CAP is about a moment when servers can't reach each other. You then choose between refusing some requests and answering with possibly old data.
 
 **Short answer:** In a distributed system (many connected machines), network partitions will happen. A partition means some machines cannot talk to others. Then you must choose:
 - keep answering (stay **available**, maybe with old data), or
@@ -1148,6 +1191,8 @@ flowchart TB
 ---
 
 ### Q17. Why do we rate-limit, and how does it work at a basic level?
+
+> **The idea:** A rate limiter is like a door guard who counts visitors. It stops one caller from using so much that others suffer.
 
 **Short answer:** Rate limiting sets the maximum number of requests a client can make in a period. It protects the system from abuse, bots and accidental overload, and shares capacity fairly. The server counts requests per key (user, API key, IP). It rejects extra ones with `429 Too Many Requests` and a `Retry-After` header.
 
@@ -1217,6 +1262,8 @@ builder.Services.AddRateLimiter(o =>
 ## Estimation
 
 ### Q18. How do you do a back-of-the-envelope estimate in an interview?
+
+> **The idea:** An estimate finds the rough size of a system before you design it. Use round numbers, say your assumptions and check that the result makes sense.
 
 **Short answer:** Say your assumptions out loud and round the numbers a lot. Calculate the few numbers that shape the design:
 - requests per second (average and peak);
@@ -1295,6 +1342,19 @@ The full reference (delay numbers, powers of two, units) is on [Numbers every en
 | Async replication's main risk? | Losing recent writes on failover |
 | Which HTTP status means "slow down"? | 429, with `Retry-After` |
 | Seconds in a day, roughly? | 86,400, round to 100,000 |
+
+## Summary
+
+- Give the short answer first, then add detail if asked.
+- Follow a request from name lookup to edge, servers, cache and database.
+- Stateless services and shared stores make it possible to add servers.
+- Choose data stores and shard keys by how you read and write.
+- State your assumptions before any estimate.
+
+## Next steps
+
+- [Interview bank · Tier 2, scaling and distributed edge cases](#sd-interview-tier2)
+- [The 45-minute system design interview](#sd-interview-framework)
 
 ## Sources
 

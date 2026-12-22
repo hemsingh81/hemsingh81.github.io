@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How caches make PulseStream fast, and how they almost broke it. Covers cache-aside to refresh-ahead, TTLs and invalidation, stampedes, penetration, avalanches, hot keys, eviction policies and Redis topology, with an Azure Managed Redis blueprint and .NET code.
 ---
 
+Caching means keeping a copy of data close by, so you don't fetch it from the database every time. It can make a system much faster. In this page you learn how to use it, and how to stop it from hurting you.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a cache cuts database load, and where you can put one.
+- Compare the five caching patterns and choose between them.
+- Keep cached data fresh with TTLs, deletes and versions.
+- Fix a stampede, penetration, an avalanche and hot keys.
+- Size a Redis cache from simple assumptions.
+
 ## In short
 
 A cache keeps a copy of data in a fast place. We do this for data that is slow or costly to get. Then most requests never reach the database.
@@ -41,6 +53,8 @@ This chapter covers:
 | Idempotent | Safe to repeat. Doing it twice gives the same result as once. |
 
 ## The scaling crisis
+
+This section tells you what went wrong at PulseStream. Reads are far more common than writes, so the team added a cache early. Watch what that cache does when many requests miss at once.
 
 **Year 2, autumn. 6.5 million users.**
 
@@ -89,6 +103,11 @@ Then Thursday came.
 > **Aha!** A cache does not reduce the traffic your system can get. It reduces the traffic your **database** usually gets. The important word is "usually". Design for the time when the cache is not there.
 
 ## The core mechanism in plain English
+
+This section builds up caching one idea at a time. First you see why and where to cache. Then you see how data gets in and out, and how a cache can fail.
+
+> [!IMPORTANT]
+> A cache lowers your normal load, but not your worst-case risk. Always design for the moment when the cache is empty.
 
 ### 1. Why cache: the numbers
 
@@ -790,6 +809,8 @@ You will do this with real numbers in the back-of-the-envelope section below.
 
 ## Trade-offs and alternatives
 
+No single choice is right for every feature. These tables compare caching layers, caching patterns and stampede fixes, so you can choose on purpose.
+
 ### Caching layers
 
 | Layer | Why | When to use | When NOT to use | Advantages | Disadvantages | Hidden costs |
@@ -830,6 +851,11 @@ You will do this with real numbers in the back-of-the-envelope section below.
 </details>
 
 ## The Azure blueprint and code
+
+Here the ideas become real Azure services and .NET code. You see where each cache sits and which settings matter.
+
+> [!CAUTION]
+> Never put personal data in a shared cache layer. Another user could receive it.
 
 ### PulseStream's caching architecture
 
@@ -1179,6 +1205,8 @@ app.MapGet("/c/{handle}", RenderPublicProfile).CacheOutput("public-profile");
 
 ## Back-of-the-envelope
 
+A **back-of-the-envelope** estimate is a quick, rough calculation from stated assumptions. Here you size the Redis memory for the home feed. You also see how the data structure changes the answer.
+
 **How much Redis memory does the home feed need at 10 million users?**
 
 Assumptions (say these out loud in an interview):
@@ -1237,6 +1265,8 @@ So the next 10 GB of cache is often cheaper than the database capacity it saves.
 
 ## Production war stories
 
+A war story is a real-style account of something that broke and how it was fixed. It shows why the earlier rules matter.
+
 > **Production war story: the deploy that emptied the cache.** A normal deploy changed how the cached `Post` object was saved (a property was renamed). The new code could not read the old entries, so every read was really a miss. The hit ratio fell from 97% to 0% in a minute, and Cosmos DB returned 429 errors.
 >
 > The fix:
@@ -1250,6 +1280,8 @@ So the next 10 GB of cache is often cheaper than the database capacity it saves.
 > **Production war story: the "harmless" KEYS command.** An engineer checking a problem in production ran `KEYS post:*` to count cached posts. Redis runs commands on one main thread. Reading millions of keys blocked it for seconds, and every request timed out. The fix: use `SCAN` (it reads a little at a time) to go through keys, and keep dangerous commands turned off in production. Many managed Redis services let you turn them off.
 
 ## Interview corner
+
+These are questions an interviewer may ask about caching. Try to say your own answer aloud before you read the one given.
 
 **Q: What's a cache stampede and how do you prevent it?**
 A hot key expires, and many requests rebuild it at the same time. This overloads the database. To prevent it:
@@ -1332,6 +1364,12 @@ An L1 cache with a short TTL. A bigger Redis does not help, because one key stil
 6. **Choose data structures that match how data is read.** The same feed can cost 48 GB or 7 GB.
 7. **Keep data that must not be removed away from the cache**, and choose eviction policies carefully.
 8. **URLs with a content hash are the best invalidation method**, because there is nothing to invalidate.
+
+## Next steps
+
+- [Chapter 7 · CAP, PACELC and consistency models](#sd-consistency)
+- [Chapter 8 · Rate limiting and fault tolerance](#sd-resilience)
+- [Chapter 5 · SQL vs NoSQL and storage engines](#sd-storage-engines)
 
 ## Sources
 
