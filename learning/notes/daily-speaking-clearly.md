@@ -2,28 +2,43 @@
 title: Speaking clearly · articulation with examples
 track: Daily
 date: 2026-12-01
-summary: Simple structures to make every answer, update and explanation clear, with before-and-after examples you can copy.
+summary: Simple structures that make every answer, update and explanation clear, with before-and-after examples you can copy.
 ---
 
 ## In short
 
-Clear speakers do three things: **they say the main point first, they give a few reasons in a clear order, and they stop**. This page gives you five structures that make that easy, and shows each one with a real-life before-and-after example.
+Clear speakers do three things: **they say the main point first, they give a few reasons in a clear order, and they stop**. This page gives you five structures (patterns) that make this easy. It shows each one with a real before-and-after example.
 
-Monday, 09:31. The director unmutes: "Thirty seconds, where are we?" You start with last Tuesday. By the time you reach today, she's gone, and has guessed the answer herself.
+Monday, 09:31. The director turns on her microphone: "Thirty seconds, where are we?" You start with last Tuesday. Before you reach today, she has stopped listening and has guessed the answer herself.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Articulation | Saying your ideas clearly |
+| BLUF | Say the conclusion first |
+| Conclusion | The final answer or decision |
+| PREP | Point, reason, example, point |
+| STAR | Situation, task, action, result |
+| SCQA | Situation, complication, question, answer |
+| Complication | The new problem that changes things |
+| Analogy | A comparison with something familiar |
+| Signpost | Words that show what comes next |
+| Filler word | A word with no meaning, like "um" |
 
 ## Key takeaways
 
 - **Lead with the answer** (BLUF), then the reasons.
 - Pick a structure for the moment: PREP for opinions, STAR for stories, SCQA for proposals.
 - Explain technical things with **everyday comparisons**.
-- Pause instead of using filler words.
+- Pause. Do not use filler words.
 - Before speaking, decide the **one thing** they must remember.
 
 ## Rule 1: Lead with the answer (BLUF)
 
-**BLUF** means "Bottom Line Up Front". It comes from military writing: put the conclusion first, then the details.
+**BLUF** means "Bottom Line Up Front". It comes from military (army) writing: put the conclusion first, then the details.
 
-**The everyday analogy:** a newspaper puts the story in the headline and first line, then adds detail in falling order of importance. Where the analogy breaks: a newspaper never needs a reply; your update should also say what you need back.
+**An everyday comparison:** a newspaper puts the story in the headline and first line. Then it adds details, the most important first. But a newspaper never needs a reply. Your update should also say what you need from the listener.
 
 | Before (unclear) | After (BLUF) |
 |---|---|
@@ -31,14 +46,14 @@ Monday, 09:31. The director unmutes: "Thirty seconds, where are we?" You start w
 
 **When to use:** status updates, emails, answering a manager or client.
 
-> **Boundary check:** BLUF feels blunt with bad personal news ("Your project is cancelled"): add one human sentence. And to a sceptical room, a bare verdict invites a fight: name the shared problem first.
+> **Limit:** BLUF sounds rude for bad personal news ("Your project is cancelled"). Add one kind, human sentence. With a doubtful audience, a bare decision starts an argument. So name the shared problem first.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **You don't have a bottom line yet.** Then that is the bottom line: "No root cause yet. Next update at 2 pm."
-- **High-context cultures and teams** may hear answer-first as rude. Keep the order, soften the tone: "In short, we're on track, and here's why."
+- **You do not have a conclusion yet.** Then that is your main point: "No root cause yet. Next update at 2 pm."
+- **In some cultures and teams,** saying the answer first sounds rude. Keep the order, but sound softer: "In short, we're on track, and here's why."
 
-> **Mini-challenge:** rewrite this as BLUF: "We ran the load test twice, the first run had a config issue, the second showed 1,200 requests per second, which is above the 1,000 target."
+> **Mini-challenge:** write this again as BLUF: "We ran the load test twice, the first run had a config issue, the second showed 1,200 requests per second, which is above the 1,000 target."
 
 <details><summary>Answer</summary>
 
@@ -57,74 +72,74 @@ Monday, 09:31. The director unmutes: "Thirty seconds, where are we?" You start w
 
 **When to use:** meetings, design discussions, interviews ("What do you think about…?").
 
-**The everyday analogy:** a barrister's closing speech: here's my case, here's why, here's the evidence, so find for my client. Ending on the point is what the jury carries out of the room.
+**An everyday comparison:** think of a lawyer's last speech in court. Here is my case, here is why, here is the proof, so agree with my client. You end on the point, so people remember it.
 
-> **Boundary check:** one example illustrates; it doesn't prove. For a data-minded room, make the E a number. In writing, restate the final point as an action.
+> **Limit:** one example helps to explain, but it does not prove anything. For people who like data, make the example a number. In writing, end with the point as an action.
 
 ## Rule 3: STAR, for telling a story about your work
 
-**STAR = Situation, Task, Action, Result.** It's the standard way to answer "Tell me about a time when…" in interviews.
+**STAR = Situation, Task, Action, Result.** It is the usual way to answer "Tell me about a time when…" in interviews.
 
 > **Situation:** "At TengizChevroil, completion paperwork like certificates and change notices was handled by hand."
 > **Task:** "I was responsible for designing a better solution."
 > **Action:** "I designed four Azure applications for those workflows, and added validated data flows into Power BI dashboards."
 > **Result:** "Manual effort dropped by 60% and processing errors by 25%."
 
-Tip: spend most of your time on **Action**, your own decisions, and always finish with a **Result**.
+Tip: spend most of your time on **Action** (your own decisions). Always end with a **Result**.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **"We" hides you.** Interviewers score what you did. Say "I designed…", and credit the team in one line.
-- **The result was bad.** Tell it anyway and add what you learned and changed afterwards. Some call this STAR-L.
-- **No hard numbers.** Use an honest observable result ("the client signed phase two"), never an invented percentage.
+- **"We" hides you.** Interviewers judge what you did. Say "I designed…", and thank the team in one line.
+- **The result was bad.** Tell the story anyway. Add what you learned and changed later. Some people call this STAR-L (L for learning).
+- **No exact numbers.** Use an honest result that people could see ("the client signed phase two"). Never make up a percentage.
 
-> **Boundary check:** a rehearsed STAR story can sound canned. Learn the four beats, not the script, and expect follow-ups: "What would you do differently?"
+> **Limit:** a practised STAR story can sound false, like a recording. Learn the four parts, not the exact words. Expect more questions: "What would you do differently?"
 
 ## Rule 4: SCQA, for explaining a problem or proposal
 
-**SCQA = Situation, Complication, Question, Answer.** It comes from Barbara Minto's *The Pyramid Principle*, used widely in consulting.
+**SCQA = Situation, Complication, Question, Answer.** It comes from Barbara Minto's book *The Pyramid Principle*. Consultants use it a lot.
 
 > **Situation:** "Our support team answers many questions every week."
 > **Complication:** "Many are repeats, and the answers are buried in old emails and runbooks."
 > **Question:** "How can we answer repeats faster without losing accuracy?"
 > **Answer:** "An AI assistant that searches those documents and answers with sources."
 
-**When to use:** proposals, presentations, explaining why a change is needed.
+**When to use:** proposals, presentations, or to explain why a change is needed.
 
-**The everyday analogy:** it's how children's stories work. Once upon a time (situation), one day the bridge collapsed (complication), how would they cross? (question), so they built a raft (answer). Listeners lean in at the complication.
+**An everyday comparison:** children's stories work this way. Once upon a time (situation), one day the bridge fell down (complication). How would they cross? (question). So they built a raft, a simple boat (answer). Listeners become interested at the complication.
 
-> **Boundary check:** when the audience already knows the situation, skip it and open on the complication. And if the complication isn't one they feel, the whole structure falls flat: find the version of the problem they lose sleep over.
+> **Limit:** if the listeners already know the situation, skip it and start with the complication. If they do not care about the complication, the structure fails. Find the part of the problem that really worries them.
 
-> **Mini-challenge:** which part of an SCQA does a busy executive need most if they read only one sentence?
+> **Mini-challenge:** a busy executive (senior manager) reads only one sentence. Which part of an SCQA do they need most?
 
 <details><summary>Answer</summary>
 
-The answer. That's why Scenario 5 below packs all four parts into one opening paragraph.
+The answer. That is why Scenario 5 below puts all four parts into one first paragraph.
 
 </details>
 
 ## Rule 5: What → So what → Now what
 
-A quick way to share any update or finding.
+A quick way to share any update or result.
 
 > **What:** "Query time on the report page went from 2 seconds to 9 seconds this week."
 > **So what:** "Users will notice, and the morning deadline is at risk."
 > **Now what:** "I'll add an index tonight and confirm the fix tomorrow morning."
 
-The three questions come from Terry Borton's 1970 reflective model, later adapted for professional practice. They work because each answers a question the listener would otherwise ask.
+The three questions come from Terry Borton's 1970 model for thinking about experience. Later, professionals used it at work. It works because each part answers a question that the listener would ask.
 
-> **Boundary check:** "now what" needs an owner and a time. "We should look into it" is a "so what" pretending to be a plan.
+> **Limit:** "now what" needs an owner (a person) and a time. "We should look into it" is not a real plan.
 
 ## Explaining technical things to non-technical people
 
-1. **Start with the business outcome**, not the technology.
+1. **Start with the business result**, not the technology.
 2. **Use an everyday comparison.** For example: "RAG is like an open-book exam: the AI looks up the answer in our own documents before replying."
-3. **Avoid jargon**, or explain it in one short sentence.
-4. **Check understanding**: "Does that make sense for your team?" (not "Do you understand?").
+3. **Avoid jargon** (special words), or explain it in one short sentence.
+4. **Check that they understand**: "Does that make sense for your team?" (not "Do you understand?").
 
-Why is this so hard? The **curse of knowledge**. In a 1990 Stanford study, Elizabeth Newton asked people to tap out well-known songs. Tappers predicted listeners would name about half. Listeners named 3 out of 120. Once you know something, you can't easily imagine not knowing it.
+Why is this so hard? Because of the **curse of knowledge**. In a 1990 Stanford study, Elizabeth Newton asked people to tap the rhythm of well-known songs on a table. The tappers expected listeners to name about half. Listeners named 3 out of 120. When you know something, it is hard to imagine not knowing it.
 
-> **Boundary check:** every analogy breaks somewhere. "RAG is an open-book exam" can suggest the AI never makes mistakes. Say where the comparison stops: "unlike a student, it can still misread the book." And don't simplify for experts: an analogy given to a database administrator sounds patronising.
+> **Limit:** every comparison fails somewhere. "RAG is an open-book exam" can suggest that the AI never makes mistakes. Say where it stops: "unlike a student, it can still misread the book." Also, do not simplify for experts. A database administrator may feel insulted by a comparison.
 
 | Too technical | Clear |
 |---|---|
@@ -133,19 +148,19 @@ Why is this so hard? The **curse of knowledge**. In a 1990 Stanford study, Eliza
 
 ## Speaking habits that improve clarity
 
-- **Pause instead of filler words.** Silence sounds confident; "basically… actually… so…" does not.
+- **Pause instead of using filler words.** Silence sounds confident. "basically… actually… so…" does not.
 - **One idea per sentence.** Short sentences are easier to follow.
-- **Signpost:** "There are three reasons. First… Second… Finally…"
-- **Slow down on key numbers and names.**
-- **Finish strongly**: end with the point or the next step, not "…so yeah."
+- **Signpost** (say what is coming): "There are three reasons. First… Second… Finally…"
+- **Slow down on important numbers and names.**
+- **End clearly**: end with the point or the next step, not "…so yeah."
 
-> **Boundary check:** the goal isn't zero filler words. Linguists Herbert Clark and Jean Fox Tree found "uh" and "um" signal a coming pause, and listeners use them. An occasional one sounds natural; one per sentence distracts.
+> **Limit:** you do not need zero filler words. Herbert Clark and Jean Fox Tree, who study language, found that "uh" and "um" show a pause is coming. Listeners use this. One sometimes sounds natural. One in every sentence distracts people.
 
 ## Before you speak: the 10-second check
 
 Ask yourself: **"What is the one thing I want them to remember?"** Say that first.
 
-Then pick the structure that fits the moment:
+Then choose the structure for the situation:
 
 ```mermaid
 flowchart TB
@@ -164,39 +179,39 @@ flowchart TB
   q -->|"a finding or quick update"| wsn
 ```
 
-> **Mini-challenge:** pick the structure. (a) The CFO asks, "Are we within budget?" (b) A peer asks why you prefer Service Bus to a database table queue. (c) You want approval for a new test environment.
+> **Mini-challenge:** choose the structure. (a) The CFO asks, "Are we within budget?" (b) A colleague asks why you prefer Service Bus to a database table queue. (c) You want approval for a new test environment.
 
 <details><summary>Answer</summary>
 
-(a) BLUF: "Yes, 4% under." (b) PREP: point, reason, example, point. (c) SCQA: the problem they recognise, then your answer.
+(a) BLUF: "Yes, 4% under." (b) PREP: point, reason, example, point. (c) SCQA: a problem they know, then your answer.
 
 </details>
 
 ## Practice exercise
 
-- Rewrite your last three status messages using BLUF.
+- Write your last three status messages again using BLUF.
 - Answer "What's your biggest achievement?" using STAR, aloud, in under 90 seconds.
-- Explain RAG to a friend who is not technical, using one everyday comparison.
+- Explain RAG to a friend who is not technical, with one everyday comparison.
 
 ## Real-life scenarios
 
 ### Scenario 1: The director stops you mid-sentence
 
-**The setting:** A delivery director joins your project call for five minutes between other meetings. She asks, "Where are we on the migration?"
+**The situation:** a delivery director joins your project call for five minutes, between other meetings. She asks, "Where are we on the migration?"
 
 **A weak answer:**
 > "So, last week we started analysing the source tables, and we found that some of them have, like, inconsistent date formats, so Ravi wrote a script, but then the client's DBA said…"
 
-She interrupts: "Sorry, are we on track or not?"
+She stops you: "Sorry, are we on track or not?"
 
 **A strong answer (BLUF):**
 > "We're one week behind, and we have a plan to recover. The source data has more quality issues than expected. We've automated the clean-up, so the remaining tables will move faster. I'll confirm the new date by Thursday. Nothing needed from you yet."
 
-**Why it works:** the first sentence answers her question. The second explains it. The last tells her whether she needs to act. She can leave in 30 seconds, fully informed.
+**Why it works:** the first sentence answers her question. The second explains it. The last says if she needs to do something. She can leave after 30 seconds and knows everything.
 
 ### Scenario 2: "Why should we use Snowflake?" from a finance manager
 
-**The setting:** A client finance manager, not technical, asks why the design includes Snowflake as well as SQL Server.
+**The situation:** a client finance manager, who is not technical, asks why the design uses Snowflake as well as SQL Server.
 
 **A weak answer:**
 > "Snowflake is a cloud-native columnar MPP data warehouse that separates storage and compute, so we get elastic scaling…"
@@ -206,7 +221,7 @@ He nods politely and understands nothing.
 **A strong answer (everyday comparison):**
 > "Think of SQL Server as the shop counter: it handles each sale quickly as it happens. Snowflake is the back office where we total everything up for reports. Separating them means heavy month-end reports never slow down the day-to-day work. And with Snowflake we pay mainly for the reporting power we actually use."
 
-**Why it works:** a familiar picture, the business benefit, and a cost point a finance manager cares about.
+**Why it works:** it gives a familiar picture, the business benefit and a point about cost, which a finance manager cares about.
 
 ### Scenario 3: A STAR answer that rambles, and the fixed version
 
@@ -215,7 +230,7 @@ He nods politely and understands nothing.
 **Weak (no structure):**
 > "At TengizChevroil there was a lot of manual stuff, certificates and so on, and we built some apps on Azure, and Functions, and Power BI, and it was quite complex because there were many contractors, and eventually it was much better."
 
-The interviewer doesn't know what *you* did or what "much better" means.
+The interviewer does not know what *you* did or what "much better" means.
 
 **Strong (STAR):**
 > **Situation:** "At TengizChevroil, completion paperwork like commissioning certificates and change notices was handled by hand."
@@ -223,11 +238,11 @@ The interviewer doesn't know what *you* did or what "much better" means.
 > **Action:** "I split it into four focused applications on ASP.NET Core and Azure Functions, defined how they exchange data with the construction systems, and added checked data flows into Power BI so leadership could see progress at each stage."
 > **Result:** "Manual effort dropped 60%, errors 25%, and we released updates twice as fast."
 
-**Why it works:** the listener can follow each step, and the numbers make it memorable.
+**Why it works:** the listener can follow each step, and the numbers are easy to remember.
 
 ### Scenario 4: Proposing an idea in a team meeting (PREP)
 
-**The setting:** The team is debating whether to add automated tests for the AI outputs. Opinions are flying.
+**The situation:** the team is discussing whether to add automated tests for the AI answers. Everyone has a different opinion.
 
 **You say:**
 > **Point:** "I think we should add an evaluation step before every release."
@@ -235,11 +250,11 @@ The interviewer doesn't know what *you* did or what "much better" means.
 > **Example:** "On a previous project, a fixed set of test questions caught problems before users saw them."
 > **Point:** "So let's build a small test set this sprint and make it a release gate."
 
-**Why it works:** in a noisy discussion, a clear structure stands out. People remember the point because you said it twice.
+**Why it works:** in a noisy discussion, a clear structure is easy to notice. People remember the point because you said it twice.
 
 ### Scenario 5: Writing a one-line summary for a long document
 
-**The setting:** You've written a 12-page architecture document. The client's CIO will read only the first paragraph.
+**The situation:** you have written a 12-page architecture document. The client's CIO (head of IT) will read only the first paragraph.
 
 **Weak opening:**
 > "This document describes the proposed architecture for the reporting modernisation programme, including the context, current state, options considered…"
@@ -247,17 +262,17 @@ The interviewer doesn't know what *you* did or what "much better" means.
 **Strong opening (SCQA in four sentences):**
 > "Today's reports are built from fragile pipelines and often arrive late (situation and complication). The question is how to make them reliable without rebuilding everything (question). We recommend a scheduling layer with automatic checks and alerts, plus one shared report pattern, delivered in three phases over four months (answer). The rest of this document explains the options, costs and risks."
 
-**Why it works:** the CIO can make a decision from the first paragraph.
+**Why it works:** the CIO can make a decision after reading only the first paragraph.
 
 ### Scenario 6: Removing filler words, before and after
 
-**Before (recorded and transcribed):**
+**Before (recorded and written down):**
 > "So basically, um, what we're actually trying to do is, like, kind of make the pipeline more, you know, reliable, basically."
 
 **After:**
 > "We're making the pipeline reliable. [pause] Here's how."
 
-**The habit:** when you feel a filler word coming, close your mouth and pause for one second. It feels long to you; it sounds confident to others.
+**The habit:** when a filler word is coming, close your mouth and pause for one second. To you it feels long. To others it sounds confident.
 
 ## Check your understanding
 
@@ -265,7 +280,7 @@ The interviewer doesn't know what *you* did or what "much better" means.
 
 <details><summary>Answer</summary>
 
-Bottom Line Up Front. With bad personal news, or a sceptical room that rejects the verdict before hearing why.
+Bottom Line Up Front. It fails with bad personal news, or with a doubtful audience that rejects the answer before hearing why.
 
 </details>
 
@@ -289,7 +304,7 @@ Situation, Complication, Question, Answer.
 
 <details><summary>Answer</summary>
 
-Knowing something makes it hard to imagine not knowing it.
+When you know something, it is hard to imagine not knowing it.
 
 </details>
 
@@ -303,8 +318,8 @@ A "now what": an owner and a time.
 
 ## Related case studies
 
-- [Real-world case studies](#daily-case-studies-real-world), case 3 (NASA Columbia): the key caveat was buried, so decision-makers didn't see it.
-- [Real-world case studies](#daily-case-studies-real-world), case 6 (Amazon memos): writing in full sentences forces clear thinking.
+- [Real-world case studies](#daily-case-studies-real-world), case 3 (NASA Columbia): an important warning was hidden, so the decision-makers did not see it.
+- [Real-world case studies](#daily-case-studies-real-world), case 6 (Amazon memos): writing full sentences makes you think clearly.
 
 ## Self-check
 

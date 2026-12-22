@@ -2,26 +2,41 @@
 title: Introducing new things to the team
 track: Daily
 date: 2026-12-01
-summary: How to get a team to adopt a new tool, process or practice, using the ADKAR model and a step-by-step rollout, with your GitHub Copilot rollout as a worked example.
+summary: How to get a team to start using a new tool, process or habit, with the ADKAR model and a step-by-step rollout. Your GitHub Copilot rollout is the worked example.
 ---
 
 ## In short
 
-People don't resist change. They resist **being changed** without understanding why. To introduce something new, explain the **why**, let people **try it safely**, support them while they **learn**, and **celebrate early wins**. Start small with volunteers, then expand.
+People do not really fight change. They fight **being changed** without knowing why. To bring in something new, explain the **why** and let people **try it safely**. Support them while they **learn**, and **celebrate early successes**. Start small with volunteers, then include more people.
 
-Monday, 09:15. Licences for an AI coding assistant went live over the weekend with a two-line email. By Friday, a handful of people have tried it, a senior has called it "autocomplete with confidence issues" in the team channel, and a junior has quietly asked whether it's there to replace them. The tool is fine. The rollout isn't.
+Monday, 09:15. Licences for an AI coding assistant started at the weekend, with a two-line email. By Friday, only a few people have tried it. A senior developer has called it "autocomplete with confidence issues" in the team chat. A junior has quietly asked if it will take their job. The tool is fine. The rollout (the way it was introduced) is not.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Rollout | Introducing something new, step by step |
+| Adopt | Start using something |
+| ADKAR | Awareness, Desire, Knowledge, Ability, Reinforcement |
+| Reinforcement | Actions that keep the change going |
+| Early adopter | A person who tries new things early |
+| Pilot | A small first test |
+| Sceptic | A person who doubts it |
+| Pushback | Objections from people |
+| Boilerplate | Repeated standard code |
+| Definition of done | The checklist before work is finished |
 
 ## Key takeaways
 
 - Explain the **why** before the what.
 - Check each person's stage: **ADKAR** (Awareness, Desire, Knowledge, Ability, Reinforcement).
-- Start small with **early adopters**, then share results honestly.
-- Give your biggest sceptic a **role** in the change.
-- Admit it when a change isn't working.
+- Start small with **early adopters**, then share the results honestly.
+- Give your strongest sceptic (doubter) a **role** in the change.
+- Say so when a change does not work.
 
 ## The ADKAR model
 
-**ADKAR** (from Prosci, a change-management research firm) describes the five things each person needs before a change sticks:
+**ADKAR** describes five things that each person needs before a change lasts. It comes from Prosci, a company that studies change:
 
 ```mermaid
 flowchart TB
@@ -41,11 +56,11 @@ flowchart TB
 | **Ability** | "Can I do it in real work?" | Pair sessions, time to practise, quick help |
 | **Reinforcement** | "Will this last?" | Share wins, measure results, make it the normal way |
 
-If adoption stalls, find which step is missing for that person.
+If people stop using it, find which step is missing for each person.
 
-**The everyday analogy:** an adult learning to swim. They need a reason (a beach holiday with the children), the wish to join in, a lesson, practice in the shallow end, and a weekly slot so it sticks. Skip a step and they stay by the poolside. Where the analogy breaks: a team isn't one swimmer. Each person can be at a different step on the same day.
+**An everyday comparison:** an adult learning to swim. They need a reason (a beach holiday with the children) and the wish to join in. Then a lesson, practice in shallow water and a weekly time so it lasts. If you skip a step, they stay beside the pool. But a team is not one swimmer. Each person can be at a different step on the same day.
 
-**A worked example: diagnosing a stall.**
+**A worked example: finding why it stopped.**
 
 | What you hear | Missing step | What to do |
 |---|---|---|
@@ -53,39 +68,39 @@ If adoption stalls, find which step is missing for that person.
 | "I went to the demo, but my tickets aren't like that." | Ability | Pair with them on one of their own tickets |
 | "We used it for a month, then the guidelines page went stale." | Reinforcement | Give the guidelines an owner; review them at retros |
 
-> **Boundary check:** ADKAR diagnoses people; it doesn't judge the change. If the tool is wrong for the work, perfect ADKAR just gets a bad tool adopted.
+> **Limit:** ADKAR shows where each person is. It does not say if the change is good. If the tool is wrong for the work, perfect ADKAR only gets a bad tool adopted.
 
 > **Mini-challenge:** a developer says: "I'd use it, but my licence expired and nobody answered the ticket." Which step is missing?
 
 <details><summary>Answer</summary>
 
-Ability. They have awareness, desire and knowledge; the environment stops them. No talk will fix that. Fix the licence process.
+Ability. They know why, want it and know how. Something around them stops them. A talk will not fix that. Fix the licence process.
 
 </details>
 
 ## Step-by-step rollout plan
 
 1. **Start with the problem, not the solution.** "We spend about a day per sprint writing test scaffolding by hand."
-2. **Find early adopters.** Ask for 2 or 3 volunteers who are curious. (In Everett Rogers' *Diffusion of Innovations*, early adopters are the people others watch before adopting something themselves.)
+2. **Find early adopters.** Ask for 2 or 3 curious volunteers. (In Everett Rogers' book *Diffusion of Innovations*, about how new ideas spread, others watch early adopters before they try something.)
 3. **Run a small pilot** for 2 to 4 weeks, on real but low-risk work.
-4. **Measure something simple**: time saved, defects, team feedback.
-5. **Share the results honestly**, including what didn't work.
-6. **Write simple guidelines**: when to use it, when not to, how to review it.
-7. **Expand to the whole team** with a short demo and pair sessions.
-8. **Make it normal**: add it to onboarding, the definition of done, or team templates.
+4. **Measure something simple**: time saved, defects, team opinions.
+5. **Share the results honestly**, including what did not work.
+6. **Write simple guidelines**: when to use it, when not to, how to check it.
+7. **Include the whole team** with a short demo and pair sessions.
+8. **Make it normal**: add it to training for new people, the definition of done or team templates.
 
-Rogers's research splits adopters roughly into innovators (2.5%), early adopters (13.5%), early majority (34%), late majority (34%) and laggards (16%). Your pilot volunteers are the first two groups. Most of the team waits for proof from people like them.
+Rogers's research divides people into innovators (2.5%), early adopters (13.5%), early majority (34%), late majority (34%) and laggards (16%, the last ones). Your pilot volunteers are the first two groups. Most of the team waits for proof from people like them.
 
-> **Boundary check:** a volunteer pilot flatters the result: keen people on easy tasks. Before you expand, try it on one harder task, ideally with a sceptic.
+> **Limit:** a volunteer pilot makes results look too good: keen people do easy tasks. Before you include everyone, try one harder task, ideally with a sceptic.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The change is mandatory**, such as a security control. Don't offer "if it doesn't help, we stop". Explain the why honestly, then put all your effort into knowledge and ability.
-- **The novelty wears off.** Early numbers often rise because people are paying attention. Measure for a few weeks, not days.
+- **The change is required**, such as a security rule. Do not offer "if it doesn't help, we stop". Explain why honestly. Then put all your effort into knowledge and ability.
+- **The excitement ends.** Early numbers often go up because people are paying attention. Measure for some weeks, not some days.
 
-> 🔗 **Deep dive:** step 8 at organisation scale, making the new way the easiest way: [Enterprise Architecture · Ch 5 · Tech strategy, tech radar and roadmaps — Golden paths](#ea-tech-strategy/h-golden-paths-ankita-s-team-makes-the-standard-the-shortcut).
+> 🔗 **More detail:** step 8 for a whole organisation, where the new way becomes the easiest way: [Enterprise Architecture · Ch 5 · Tech strategy, tech radar and roadmaps — Golden paths](#ea-tech-strategy/h-golden-paths-ankita-s-team-makes-the-standard-the-shortcut).
 
-The same eight steps as a flow, with the honest exit if the pilot doesn't pay off:
+The same eight steps as a diagram, with an honest way to stop if the pilot does not help:
 
 ```mermaid
 flowchart TB
@@ -108,7 +123,7 @@ flowchart TB
 
 ## Worked example: GitHub Copilot rollout (from your TCW experience)
 
-Your CV says you introduced AI-assisted development at TCW, driving GitHub Copilot adoption and setting usage and review guidelines. Here's how to tell that story with this framework (add your real details):
+Your CV says that you brought AI-assisted development to TCW. You led the adoption of GitHub Copilot and wrote rules for using and reviewing it. Here is how to tell that story with these steps (add your real details):
 
 - **Awareness:** "A lot of our time went on repetitive code: boilerplate, scripts and test scaffolding."
 - **Desire:** "Developers could spend more time on the interesting design work."
@@ -116,7 +131,7 @@ Your CV says you introduced AI-assisted development at TCW, driving GitHub Copil
 - **Ability:** "People tried it on real tasks, with the same code review as any other code."
 - **Reinforcement:** "It became part of how the team works, and at 3Pillar I'm now building on it to set up AI-assisted SDLC practices across projects."
 
-> **Boundary check:** tell only what you actually did. Interviewers probe numbers, so give figures only if you can explain how they were measured.
+> **Limit:** tell only what you really did. Interviewers ask about numbers, so give a number only if you can explain how it was measured.
 
 ## How to present a new idea to the team
 
@@ -129,11 +144,11 @@ Use this simple script:
 > **The ask:** a two-week trial with two volunteers, then we decide together.
 > **What could go wrong?** I'd really like your concerns."
 
-Asking for concerns early makes people part of the decision, not targets of it.
+If you ask for worries early, people help to make the decision. The decision is not just done to them.
 
 **Filled in (illustrative):** "Twice this month we spent an hour re-debating the caching decision. The idea: half-page decision records. What's in it for you: fewer repeat debates. The ask: two of us try it for one month. What could go wrong?"
 
-> **Boundary check:** only ask for concerns you can act on. If the decision is already made, say so and ask how to make it work. Fake consultation is worse than none.
+> **Limit:** only ask for worries that you can do something about. If the decision is already made, say so and ask how to make it work. Pretending to ask is worse than not asking.
 
 ## Handling pushback
 
@@ -144,25 +159,25 @@ Asking for concerns early makes people part of the decision, not targets of it.
 | "This is just another management fad." | "Let's measure it. If the numbers don't improve, we drop it." |
 | "Will this replace us?" | "No. It takes the boring work so you can do more of the work that needs your judgement." |
 
-> **Boundary check:** say "no" to "Will this replace us?" only if it's true and within your authority. Otherwise say what you know and what you don't, and who can answer.
+> **Limit:** say "no" to "Will this replace us?" only if it is true and you have the power to say it. If not, say what you know, what you do not know and who can answer.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The pushback is right.** "We don't have time" during a release crunch is data. Move the pilot, don't argue.
-- **Silence.** No pushback often means no interest. Ask each person privately what would stop them using it.
+- **The objection is right.** "We don't have time" during a busy release is useful information. Move the pilot. Do not argue.
+- **Silence.** No objections often means no interest. Ask each person privately what would stop them using it.
 
 ## Mistakes to avoid
 
-- Announcing a big change by email with no discussion.
-- Changing many things at once.
-- Forcing it on everyone from day one.
-- No follow-up: without reinforcement, people quietly go back to the old way.
+- Announcing a big change by email with no talk about it.
+- Changing many things at the same time.
+- Making everyone use it from the first day.
+- No follow-up. Without reinforcement, people quietly return to the old way.
 
 ## Real-life scenarios
 
 ### Scenario 1: Introducing an AI coding assistant to a sceptical team
 
-**The setting:** You want the team to use an AI coding assistant. In the first discussion, three reactions come up:
+**The situation:** you want the team to use an AI coding assistant. In the first talk, three reactions appear:
 - Rahul (senior): "AI code is full of bugs. I don't trust it."
 - Sneha (mid-level): "Will this be used to measure us or cut the team?"
 - Aditya (junior): "Sounds cool, I want to try it!"
@@ -170,7 +185,7 @@ Asking for concerns early makes people part of the decision, not targets of it.
 **A weak approach:**
 > (email) "From Monday, everyone must use the AI assistant. Licences have been assigned."
 
-Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
+Rahul ignores it, Sneha worries quietly, and after a month people stop using it.
 
 **A strong approach, mapped to ADKAR:**
 
@@ -183,23 +198,23 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
 - **Ability:** a two-week pilot with Aditya and one volunteer, on test scaffolding only, with pair sessions.
 - **Reinforcement:** in the next retro, the pilot pair shares what saved time and what didn't. Rahul's review checklist becomes the team standard.
 
-**A typical outcome:** within a month most of the team uses it for boilerplate and tests. Rahul, the biggest sceptic, now owns the review guidelines and has become a supporter.
+**A typical result:** within a month, most of the team uses it for boilerplate and tests. Rahul, the strongest sceptic, now owns the review rules and supports the tool.
 
-**Lesson:** **give your biggest critic a role in the change.** Their scepticism becomes your quality control.
+**Lesson:** **give your strongest critic a role in the change.** Their doubt becomes your quality check.
 
-> 🔗 **Deep dive:** what a sound review of AI-written code looks like: [Agentic Engineering · Ch 6 · Testing, self-healing builds and code review — Agentic code review: a first pass, not a verdict](#agentic-testing-review/h-agentic-code-review-a-first-pass-not-a-verdict).
+> 🔗 **More detail:** what a good review of AI-written code looks like: [Agentic Engineering · Ch 6 · Testing, self-healing builds and code review — Agentic code review: a first pass, not a verdict](#agentic-testing-review/h-agentic-code-review-a-first-pass-not-a-verdict).
 
-> **Mini-challenge:** in week two, the pilot pair reports test scaffolding is 40% faster (illustrative). Your manager says: "Great, roll it out to everything." What do you say?
+> **Mini-challenge:** in week two, the pilot pair says test scaffolding is 40% faster (illustrative). Your manager says: "Great, roll it out to everything." What do you say?
 
 <details><summary>Answer</summary>
 
-"Yes to the next step, not to everything." The result covers one task type, with volunteers. Expand to test scaffolding for the whole team, track defects as well as speed, and pilot one harder task before going wider.
+"Yes to the next step, not to everything." The result covers one type of task, with volunteers. Use it for test scaffolding in the whole team. Count defects as well as speed. Test one harder task before you go further.
 
 </details>
 
 ### Scenario 2: Introducing Architecture Decision Records (ADRs)
 
-**The setting:** Decisions get re-debated every few weeks because nobody remembers why they were made. You want to introduce ADRs: short documents that record each important decision and its reasons.
+**The situation:** the team discusses the same decisions again every few weeks, because nobody remembers why they were made. You want to introduce ADRs: short documents that record each important decision and its reasons.
 
 **What you say in the team meeting:**
 > "Twice this month we spent an hour re-discussing the caching decision. I'd like to try something small: every time we make an important design decision, we write half a page: the context, the options, what we chose and why. I've made a template that takes ten minutes. Let's try it for one month and then decide together if it's worth it."
@@ -218,18 +233,18 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
 
 ### Scenario 3: A new process that failed, and how to handle it honestly
 
-**The setting:** You introduced a mandatory daily design-sync meeting. After three weeks, the team finds it a waste of time. Attendance drops.
+**The situation:** you started a required daily design meeting. After three weeks, the team finds it a waste of time. Fewer people come.
 
-**A weak reaction:** insisting harder, or quietly letting it die without comment.
+**A weak reaction:** pushing harder, or stopping it quietly without saying anything.
 
 **A strong reaction:**
 > "I want to be honest: the daily design sync isn't working. Attendance dropped and the feedback says it's too frequent. That's on me. Let's switch to a 30-minute session twice a week, only when there are topics. Thanks for telling me."
 
-**Lesson:** **admitting a change didn't work builds more trust than forcing it.** People will be more willing to try your next idea.
+**Lesson:** **saying that a change did not work builds more trust than forcing it.** People will be more ready to try your next idea.
 
 ### Scenario 4: Changing a habit across offshore teams
 
-**The setting:** You want all teams to write unit tests before marking work as done. The offshore team works on tight daily targets and sees tests as "extra".
+**The situation:** you want all teams to write unit tests before they call work done. The offshore team has strict daily targets and sees tests as "extra".
 
 **What helps:**
 - **Talk to the offshore lead first**, privately, to understand their targets.
@@ -237,14 +252,14 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
 - **Show the cost of not testing**: "Last month, 40% of our bug-fix time went to issues a basic test would have caught."
 - **Celebrate the first team** whose release had zero defects.
 
-**Lesson:** if people are measured on something else, **change what's measured**, not just what's asked.
+**Lesson:** if people are judged by something else, **change what you measure**, not just what you ask.
 
-> **Boundary check:** you rarely own the measures. Changing the definition of done needs the delivery manager, and often the client, to agree, because velocity drops for a sprint or two while tests catch up.
+> **Limit:** you rarely control the measures. To change the definition of done, the delivery manager, and often the client, must agree. The team finishes less for a sprint or two while tests catch up.
 
 ## Related case studies
 
 - [Architect case studies](#daily-case-studies-architect), case 3: building an AI-assisted delivery practice across projects.
-- [Real-world case studies](#daily-case-studies-real-world), case 5 (Microsoft): culture changes through leaders' everyday behaviour.
+- [Real-world case studies](#daily-case-studies-real-world), case 5 (Microsoft): culture changes through what leaders do every day.
 
 ## Check your understanding
 
@@ -252,7 +267,7 @@ Rahul ignores it, Sneha worries quietly, and adoption fades in a month.
 
 <details><summary>Answer</summary>
 
-Desire and Ability. They know how, so either they don't see what's in it for them, or their real work doesn't fit the demo.
+Desire and Ability. They know how. So either they do not see their own benefit, or their real work is different from the demo.
 
 </details>
 
@@ -260,7 +275,7 @@ Desire and Ability. They know how, so either they don't see what's in it for the
 
 <details><summary>Answer</summary>
 
-Volunteers tolerate rough edges and become proof that others trust. The catch is that their results flatter the tool.
+Volunteers accept small problems and become proof that others trust. But their results make the tool look better than it is.
 
 </details>
 
@@ -268,7 +283,7 @@ Volunteers tolerate rough edges and become proof that others trust. The catch is
 
 <details><summary>Answer</summary>
 
-People can't tell what helped, the effort feels overwhelming, and one bad change discredits the rest.
+People cannot tell what helped, it feels like too much, and one bad change makes people doubt the others.
 
 </details>
 
@@ -276,7 +291,7 @@ People can't tell what helped, the effort feels overwhelming, and one bad change
 
 <details><summary>Answer</summary>
 
-Give them a role: own the review rules. Their scepticism becomes your quality control.
+Give them a role: they own the review rules. Their doubt becomes your quality check.
 
 </details>
 
@@ -290,8 +305,8 @@ Say so openly, take responsibility, and adjust or stop it. It earns trust for yo
 
 ## Self-check
 
-- For my current change, which ADKAR stage is the most resistant person at?
-- Have I given a sceptic a meaningful role?
+- For my current change, at which ADKAR step is the person who doubts most?
+- Have I given a sceptic a useful role?
 - What **evidence** will show the change is working, and when will I share it?
 
 ## Sources

@@ -2,22 +2,37 @@
 title: Architect case studies
 track: Daily
 date: 2026-12-01
-summary: Three end-to-end case studies of the situations a solution architect faces (a troubled project, a sceptical client and a new AI practice), showing how the skills in this section work together, step by step.
+summary: Three full case studies of situations that a solution architect meets (a project in trouble, a sceptical client and a new way of working with AI). They show, step by step, how the skills in this section work together.
 ---
 
 ## In short
 
-It's your first Monday on a project in month four of six. The status report on your screen says **green**. The migration tracker beside it is three weeks behind, the offshore and onshore leads haven't spoken directly in a week, and the sponsor expects good news on Friday. Which do you touch first?
+It is your first Monday on a project in month four of six. The status report on your screen says **green**. The migration tracker next to it is three weeks behind. The offshore and onshore leads have not spoken directly for a week. The sponsor expects good news on Friday. What do you handle first?
 
-Real work never tests one skill at a time. A single week can need a calm status update, a hard conversation, a conflict resolved and an idea pitched. These three case studies follow a solution architect through realistic situations from start to finish. At each decision point, you'll see **the choice, the words used, and why**, with links to the skill pages.
+Real work never tests only one skill. In one week you may need a calm status update, a hard conversation, a solved conflict and a new idea. These three case studies follow a solution architect through realistic situations from start to end. At each decision you see **the choice, the words used and why**, with links to the skill pages.
 
-> **About these cases:** they are **composite case studies**, built from situations that commonly happen on consulting and enterprise projects. They are not records of specific real projects, and the names are invented. They are written so you can rehearse the skills.
+> **About these cases:** they are **mixed case studies**, made from situations that often happen on consulting and company projects. They are not records of real projects, and the names are invented. They are written so that you can practise the skills.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Case study | A story used to learn from |
+| Sponsor | The senior person who pays for the project |
+| Sceptical | Not ready to believe |
+| Status | Green, amber or red: good, warning or bad |
+| Recovery plan | Steps to get back on track |
+| Phased go-live | Releasing the system in parts |
+| Handover | Passing work to another team |
+| ADR | A short record of a design decision |
+| Gatekeeper | A person who can stop it |
+| Mandate | An order that everyone must follow |
 
 ## Case study 1: Rescuing a project that is going red
 
 ### Background
 
-A US asset-management client has a reporting modernisation project. The architect joins in month four of a six-month plan. On paper, the project is **green**. In reality:
+A client in the US that manages investments has a project to modernise its reports. The architect joins in month four of a six-month plan. On paper, the project is **green**. In reality:
 - data migration is three weeks behind,
 - the offshore and onshore teams are blaming each other,
 - the client's sponsor hears only good news in status reports,
@@ -25,26 +40,26 @@ A US asset-management client has a reporting modernisation project. The architec
 
 ### Week 1: listen before acting
 
-**Decision:** don't announce changes. Spend the first week listening.
+**Decision:** do not announce changes. Spend the first week listening.
 
 **What the architect did:**
 - Thirty-minute one-to-ones with every team member, asking three questions:
   1. "What's working well?"
   2. "What's slowing you down?"
   3. "If you could change one thing, what would it be?"
-- Read the last six status reports and compared them with the backlog.
+- Read the last six status reports and compared them with the backlog (the list of work).
 
-**What emerged:** the real problem wasn't skill. It was **unclear handovers**, **one design decision nobody had recorded**, and **status reports that hid risk**.
+**What the architect found:** the real problem was not skill. It was **unclear handovers**, **one design decision that nobody had written down**, and **status reports that hid risk**.
 
 **Skills used:** active listening (*Presence and personal habits*), introducing yourself to a tired team (*Introducing yourself*).
 
-**The everyday analogy:** a new doctor on the ward reads the chart and talks to the nurses before changing any prescription. Where the analogy breaks: in an emergency (production down), you act first and listen after. A listening week suits a slow-burning problem, not a fire.
+**An everyday comparison:** a new doctor in a hospital reads the patient's notes and talks to the nurses before changing any medicine. But in an emergency (production down), you act first and listen later. A week of listening suits a slow problem, not a fire.
 
-> **Boundary check:** if go-live is ten days away, compress the week into two days and one decision. Say up front "this week I'm listening, decisions come next week", or silence reads as approval of the status quo.
+> **Limit:** if go-live is ten days away, make the week into two days and one decision. Say at the start "this week I'm listening, decisions come next week". If you do not, people think your silence means you agree with how things are now.
 
 ### Week 2: tell the truth upward
 
-**Decision:** change the status from green to **amber**, with a recovery plan, before the client discovers the delay on their own.
+**Decision:** change the status from green to **amber**, with a recovery plan, before the client finds the delay alone.
 
 **The architect said to the delivery manager first, privately:**
 > "I know this is uncomfortable, but the project isn't green. Migration is three weeks behind. If we report it now with a recovery plan, we keep the client's trust. If they find out in month six, we lose it. I'll help you present it."
@@ -56,35 +71,35 @@ A US asset-management client has a reporting modernisation project. The architec
 
 **Skills used:** difficult conversations (pushing back on your own manager, giving bad news), BLUF status updates (*Meetings, updates and emails*).
 
-> **Boundary check:** bad news early is a gift only with a plan or a clear decision attached. Raw alarm with no options just moves your anxiety upward.
+> **Limit:** early bad news only helps when it comes with a plan or a clear decision. An alarm with no options only passes your worry to your manager.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The sponsor asks "Why am I only hearing this now?"** Don't defend old reports; own the present: "You should have heard sooner. From now on you'll get the real status every Friday, risks first."
-- **The recovery depends on something you don't control,** such as the client fixing source data. Name that dependency in the update. Amber with a named dependency is honest; amber with hope is a red in waiting.
+- **The sponsor asks "Why am I only hearing this now?"** Do not defend old reports. Take responsibility now: "You should have heard sooner. From now on you'll get the real status every Friday, risks first."
+- **The recovery depends on something you do not control,** such as the client fixing source data. Name this dependency in the update. Amber with a named dependency is honest. Amber that only hopes will turn red.
 
-**Real-world link:** GitLab's openness during its 2017 outage (*Real-world case studies*): early, honest news builds more trust than late surprises.
+**Real-world link:** GitLab was open during its 2017 outage (*Real-world case studies*). Early, honest news builds more trust than late surprises.
 
 ### Week 3: resolve the design conflict
 
-**Situation:** Arjun wants one shared database; Meera wants separate reporting and transactional stores. The debate has become personal.
+**Situation:** Arjun wants one shared database. Meera wants separate stores for reports and for transactions. The argument has become personal.
 
 **What the architect did:**
-1. Met each privately to understand their concerns: Arjun cared about **simplicity for a small team**; Meera cared about **month-end performance**.
+1. Met each one privately to understand their worries. Arjun cared about **keeping it simple for a small team**. Meera cared about **speed at month-end**.
 2. Brought them together with **agreed criteria first**: performance at month-end, team skills, cost, migration risk.
 3. Asked both to **co-write the comparison**.
 4. Recorded the decision in an **ADR**, with both names on it.
 
-**Outcome:** separate stores, with Arjun's simplification ideas adopted for the reporting side. Both felt ownership.
+**Result:** separate stores, using Arjun's ideas to make the reporting side simpler. Both felt that the design was theirs.
 
 **Skills used:** the five-step conflict method and "agree criteria first" (*Handling team conflict*), ADRs (*Daily jargon*).
 
 **What the architect said when they met together:**
 > "Before we compare designs, let's agree what good looks like. I've heard four things: month-end performance, what this team can support, cost and migration risk. Anything missing? Then let's score both options against those, together."
 
-> **Boundary check:** criteria first works when the clash is about priorities. If it's personal history, it needs a private conversation; if one design is simply wrong, you decide and explain why.
+> **Limit:** "criteria first" works when people disagree about priorities. If it comes from past personal problems, it needs a private talk. If one design is simply wrong, you decide and explain why.
 
-> 🔗 **Deep dive:** Writing the ADR so the losing side still feels heard is covered in [Enterprise Architecture · Ch 3 · ADRs and RFC culture — Writing blamelessly: the context is a time capsule](#ea-adr-rfc/h-writing-blamelessly-the-context-is-a-time-capsule).
+> 🔗 **More detail:** how to write the ADR so that the losing side still feels heard is in [Enterprise Architecture · Ch 3 · ADRs and RFC culture — Writing blamelessly: the context is a time capsule](#ea-adr-rfc/h-writing-blamelessly-the-context-is-a-time-capsule).
 
 ### Week 4: fix the handover process
 
@@ -94,13 +109,13 @@ A US asset-management client has a reporting modernisation project. The architec
 
 **Skills used:** introducing a new process (*Introducing new things to the team*), offshore/onshore scenario (*Handling team conflict*).
 
-**Edge case:** a cut-off set in US time lands late at night for an offshore team, so check what it means in their time zone, and review the handover note at the next retro. Drop any field nobody reads, or the note quietly dies.
+**Special case:** a stop time set in US time is late at night for an offshore team. So check what it means in their time zone. Review the handover note at the next retro. Remove any field that nobody reads, or people will stop using the note.
 
 ### Outcome
 
-Core reports went live on the original date and the rest three weeks later, as promised. The sponsor later extended the engagement into a second phase.
+Core reports went live on the first planned date and the rest three weeks later, as promised. The sponsor later extended the work into a second phase.
 
-The whole rescue at a glance, week by week:
+The whole rescue in one picture, week by week:
 
 ```mermaid
 timeline
@@ -115,22 +130,22 @@ timeline
 
 ### Lessons
 
-1. **Listen first, act second.** The real problems were different from the visible ones.
-2. **Bad news early is a gift.** Amber with a plan beats green that turns red.
-3. **Conflicts about design are often about different priorities.** Make the criteria explicit.
+1. **Listen first, act second.** The real problems were not the ones that people saw.
+2. **Early bad news helps.** Amber with a plan is better than green that turns red.
+3. **Design conflicts often come from different priorities.** Say the criteria clearly.
 4. **Fix the process, not the people.**
 
 ### Discussion questions
 
 - What would have happened if the status had stayed green for two more months?
 - How would you handle it if the delivery manager refused to change the status?
-- Which of your current projects would benefit from a "listening week"?
+- Which of your current projects would be helped by a "listening week"?
 
-> **Mini-challenge:** spot what's wrong with the status line the project was sending before week 2: "**Status: Green.** Migration progressing well; some data-quality challenges being worked through. Team morale high."
+> **Mini-challenge:** find the problem in the status line that the project sent before week 2: "**Status: Green.** Migration progressing well; some data-quality challenges being worked through. Team morale high."
 
 <details><summary>Answer</summary>
 
-Green while three weeks behind; the real risk hidden in soft words ("challenges being worked through"); no number, no plan, no decision asked. Compare it with the amber update in week 2: cause, recovery plan and a dated decision.
+It says green while the work is three weeks behind. Soft words ("challenges being worked through") hide the real risk. There is no number, no plan and no decision asked. Compare it with the amber update in week 2: cause, recovery plan and a decision with a date.
 
 </details>
 
@@ -138,22 +153,22 @@ Green while three weeks behind; the real risk hidden in soft words ("challenges 
 
 ### Background
 
-A healthcare client has had disappointing experiences with AI vendors. Their IT director opens the first meeting with: "We've had three vendors promise AI miracles this year. None delivered." The architect's team has been hired for a small integration project, **not** AI.
+A healthcare client has had bad experiences with AI suppliers. Their IT director starts the first meeting with: "We've had three vendors promise AI miracles this year. None delivered." The architect's team was hired for a small integration project, **not** AI.
 
 ### Month 1: earn trust on the basics
 
-**Decision:** don't mention AI at all. Deliver the integration project brilliantly.
+**Decision:** do not talk about AI at all. Deliver the integration project very well.
 
 **What the architect did:**
 - Weekly updates in the **same format**, always on time, always with risks first.
 - Kept every small promise: "I'll send the diagram by Thursday" arrived Wednesday.
-- Spent the **first five minutes** of calls on genuine small talk, remembering details (the director's daughter starting university; a planned trip to Japan).
+- Used the **first five minutes** of calls for honest small talk, and remembered details (the director's daughter starting university; a planned trip to Japan).
 
 **Skills used:** status updates (*Meetings, updates and emails*), building trust through small kept promises (*Presence and personal habits*), small talk (*Articulate*).
 
-**The everyday analogy:** a new restaurant wins regulars by getting the bread and the bill right before anyone trusts its tasting menu.
+**An everyday comparison:** a new restaurant gets regular customers by first getting the bread and the bill right. Only then do people trust its special menu.
 
-> **Boundary check:** "don't mention AI" is a tactic for a burned client. For a client who asks about AI on day one, hiding what you know just wastes their time.
+> **Limit:** "don't mention AI" is a choice for a client with a bad past experience. If a client asks about AI on the first day, hiding what you know only wastes their time.
 
 ### Month 2: spot the real pain
 
@@ -169,19 +184,19 @@ During a call, a clinical operations manager mentioned:
 
 **Edge cases and exceptions:**
 
-- **The numbers are one person's estimate.** "Hours every week" is a feeling until measured. Ask to sit with a coder for an hour and time ten summaries.
-- **The person in pain can't buy.** Operations feels it; IT and finance sign. Size it in each one's terms: hours for operations, billing delays for finance.
+- **The numbers are one person's guess.** "Hours every week" is a feeling until you measure it. Ask to sit with a coder (the person who adds the codes) for an hour and time ten summaries.
+- **The person with the problem cannot buy.** Operations feels the problem. IT and finance approve the money. Explain the size in each one's words: hours for operations, billing delays for finance.
 
 ### Month 3: involve the gatekeepers first
 
-Knowing the IT director's scepticism, the architect went to **compliance and the IT director first**, before any pitch:
+The architect knew the IT director did not trust AI. So the architect went to **compliance and the IT director first**, before any proposal:
 > "Before we suggest anything, if an AI tool ever helped with discharge summaries, what would it need to prove to you?"
 
 **Their conditions:** patient data stays in the client's own cloud; every suggestion is traceable to the source text; a human always approves; no "black box".
 
 **Skills used:** stakeholder management, gatekeepers as co-owners (*Stakeholder management*), influence through involvement (*Influencing and negotiation*).
 
-> **Boundary check:** early gatekeepers can stall you if their conditions keep moving. Get the conditions written down, and agree that meeting them earns a pilot.
+> **Limit:** early gatekeepers can delay you if their conditions keep changing. Write the conditions down, and agree that meeting them earns a pilot.
 
 ### Month 4: the one-page proposal
 
@@ -197,19 +212,19 @@ Knowing the IT director's scepticism, the architect went to **compliance and the
 
 ### Month 6: honest results
 
-The pilot saved about 35% of time on standard summaries but struggled on complex multi-condition cases. The architect presented exactly that, with a recommendation: **roll out for standard cases now; improve complex cases in phase two**.
+The pilot saved about 35% of the time on normal summaries, but did badly on complex cases with several conditions. The architect showed exactly that, with a recommendation: **roll out for standard cases now; improve complex cases in phase two**.
 
-**Outcome:** the client funded the rollout and a phase two.
+**Result:** the client paid for the rollout and a phase two.
 
-> **Mini-challenge:** your sales lead wants the results slide titled "Up to 35% time saved". Why push back, and what title would you use?
+> **Mini-challenge:** your sales lead wants the results slide to say "Up to 35% time saved". Why do you disagree, and what title do you use?
 
 <details><summary>Answer</summary>
 
-"Up to" is technically true but hides the complex cases, the same buried-caveat trap as NASA's Columbia slide (*Real-world case studies*). Use: "35% faster on standard summaries; complex cases need phase two." The director will find the complex cases anyway, and six months of trust rides on it.
+"Up to" is true in a strict way, but hides the complex cases. It is the same hidden-warning trap as NASA's Columbia slide (*Real-world case studies*). Use: "35% faster on standard summaries; complex cases need phase two." The director will find the complex cases anyway, and six months of trust depends on it.
 
 </details>
 
-The same six months from the IT director's side. The trust scores, from 1 (sceptical) to 5 (convinced), are illustrative:
+These are the same six months as the IT director saw them. The trust scores, from 1 (doubtful) to 5 (convinced), are illustrative:
 
 ```mermaid
 journey
@@ -229,10 +244,10 @@ journey
 
 ### Lessons
 
-1. **Trust is earned on the small things first.** Nobody buys big ideas from someone who misses small deadlines.
-2. **Ask about pain before proposing solutions.**
-3. **Bring blockers in early** and design around their concerns.
-4. **Honest, mixed results build more credibility** than a perfect-looking demo.
+1. **You earn trust with small things first.** Nobody buys big ideas from someone who misses small dates.
+2. **Ask about the problem before you suggest a solution.**
+3. **Include the people who can block you early** and design around their worries.
+4. **Honest, mixed results build more trust** than a demo that looks perfect.
 
 ### Discussion questions
 
@@ -244,11 +259,11 @@ journey
 
 ### Background
 
-The architect's company wants teams to use AI coding assistants. Some teams already use them informally; others refuse. There are no shared rules, and one client has asked, worried: "Is AI writing our code?"
+The architect's company wants teams to use AI coding assistants. Some teams already use them without any formal agreement. Others refuse. There are no shared rules. One worried client has asked: "Is AI writing our code?"
 
 ### Step 1: understand where people are
 
-**Short survey and conversations across five projects** showed three groups:
+**A short survey and talks across five projects** showed three groups:
 - **Enthusiasts:** already using AI tools, sometimes without review.
 - **Sceptics:** worried about quality, security and job security.
 - **Unaware:** not tried it, no strong view.
@@ -257,7 +272,7 @@ The architect's company wants teams to use AI coding assistants. Some teams alre
 
 ### Step 2: agree the rules with the right people
 
-The architect formed a small working group: **one enthusiast, one sceptic and one security lead**.
+The architect made a small working group: **one enthusiast (keen user), one sceptic and one security lead**.
 
 > To the sceptic: "You see the risks clearest. I'd like you to write the review rules."
 
@@ -270,16 +285,16 @@ The architect formed a small working group: **one enthusiast, one sceptic and on
 
 **Skills used:** turning your biggest critic into a co-owner (*Introducing new things to the team*), influence (*Influencing and negotiation*).
 
-**The everyday analogy:** asking the sceptic to write the rules is like asking the most cautious parent to plan the school trip's safety list. They see the risks enthusiasts miss.
+**An everyday comparison:** asking the sceptic to write the rules is like asking the most careful parent to write the safety list for a school trip. They see risks that keen people miss.
 
-> **Boundary check:** this works with a principled sceptic. If their real aim is to block, they'll write rules nobody can follow. Add a constraint ("rules a team can follow in a normal sprint") and a review date.
+> **Limit:** this works with a sceptic who is honest. If they really want to stop the tool, they will write rules that nobody can follow. Add a limit ("rules a team can follow in a normal sprint") and a date to review them.
 
 ### Step 3: answer the worried client
 
 The architect joined the client call:
 > "That's a fair question, and you should ask it. Here's exactly how we use AI. It helps with routine code and tests. Every line is reviewed by an engineer, exactly like code written by hand. No confidential data goes into the tools. And we measure quality: defect rates haven't increased. I'm happy to walk your team through our guidelines."
 
-**Client's reaction:** relief, and a request to share the guidelines with their own internal teams.
+**The client's reaction:** they felt relieved, and asked to share the guidelines with their own teams.
 
 **Skills used:** handling a hostile question with the bridge technique (*Articulate*), transparency (*Real-world case studies*: GitLab).
 
@@ -288,26 +303,26 @@ The architect joined the client call:
 - Two pilot projects for six weeks.
 - Monthly **show-and-tell**: teams share what worked and what didn't.
 - **Honest reporting**: one pilot found that AI-written tests often missed edge cases, so the guidelines added a rule for edge-case review.
-- After three months, adoption spread to most projects, led by teams' own results rather than mandates.
+- After three months, most projects used the tools. Teams' own results led this, not orders from above.
 
 **Skills used:** early adopters, reinforcement (*Introducing new things to the team*), knowledge sharing (*Coaching and mentoring*).
 
-> **Boundary check:** evidence beats mandates for adoption, not for safety. "No client secrets in prompts" is a rule from day one, whatever the pilots show.
+> **Limit:** proof is better than orders for getting people to use a tool, but not for safety. "No client secrets in prompts" is a rule from the first day, whatever the pilots show.
 
 > **Mini-challenge:** two months in, an enthusiast lead says: "Review slows us down. Let's skip it for AI-written test files." What do you say?
 
 <details><summary>Answer</summary>
 
-No. The pilot itself found AI-written tests missed edge cases, which is why the edge-case rule exists. Offer to make review lighter (a short edge-case checklist), not optional, and measure how long review actually takes.
+No. The pilot itself found that AI-written tests missed edge cases (unusual situations). That is why the edge-case rule exists. Offer to make the review lighter (a short edge-case list), not optional. Also measure how long the review really takes.
 
 </details>
 
 ### Lessons
 
-1. **Different people need different conversations**: enthusiasts need guardrails; sceptics need a voice.
+1. **Different people need different talks**: keen users need guardrails. Sceptics need a voice.
 2. **Rules written with sceptics are better rules.**
-3. **Transparency with clients turns a worry into a selling point.**
-4. **Evidence spreads change better than mandates.**
+3. **Being open with clients turns a worry into a strength that helps you sell.**
+4. **Proof spreads change better than orders.**
 
 ### Discussion questions
 
@@ -335,7 +350,7 @@ Every case follows the same loop: **listen, build trust, communicate clearly, ha
 
 <details><summary>Answer</summary>
 
-The visible problems weren't the real ones: unclear handovers, an unrecorded decision and status reports that hid risk only showed up through listening.
+The problems that people saw were not the real ones. Unclear handovers, a decision not written down and status reports that hid risk only appeared through listening.
 
 </details>
 
@@ -343,7 +358,7 @@ The visible problems weren't the real ones: unclear handovers, an unrecorded dec
 
 <details><summary>Answer</summary>
 
-When the clash is personal, or when one option is simply wrong. The first needs a private conversation; the second needs a decision with reasons.
+When the argument is personal, or when one option is simply wrong. The first needs a private talk. The second needs a decision with reasons.
 
 </details>
 
@@ -351,7 +366,7 @@ When the clash is personal, or when one option is simply wrong. The first needs 
 
 <details><summary>Answer</summary>
 
-They could block it. Asking for their conditions first made them co-owners, and the proposal was built around their rules.
+They could stop it. When you ask for their conditions first, they help to own the idea, and the proposal follows their rules.
 
 </details>
 

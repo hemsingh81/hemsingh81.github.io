@@ -2,12 +2,20 @@
 title: Start here · how to use this section
 track: Daily
 date: 2026-12-01
-summary: Your learning path through the Daily section: six stages from personal foundations to leading teams and clients, plus case studies, a 15-minute daily routine and a way to track progress.
+summary: Your learning path for the Daily section. It has six stages, from personal basics to leading teams and clients. It also has case studies, a 15-minute daily routine and a way to track progress.
 ---
 
 ## In short
 
-Communication and leadership improve the same way fitness does: **small practice, done often**. This section is organised as a **learning path** in six stages. Start with the foundations, move to speaking and writing, then leading the team and working with clients. The case studies show how it all comes together in real situations.
+You improve communication and leadership like you improve fitness: **small practice, done often**.
+
+This section is a **learning path** (an order to learn things) in six stages:
+
+- Start with the foundations (the basics).
+- Then learn speaking and writing.
+- Then learn to lead the team and work with clients.
+
+The case studies show all these skills in real situations.
 
 ## The learning path
 
@@ -46,16 +54,16 @@ flowchart TB
 
 ## How each page is built
 
-Every skill page follows the same pattern, so you always know where to look:
+Every skill page has the same parts, so you always know where to look:
 
 1. **In short:** the idea in a few sentences.
 2. **Key takeaways:** five points to remember.
-3. **The method:** a proven framework, explained simply.
+3. **The method:** a tested way to do it, explained simply.
 4. **Scripts and examples:** words you can use tomorrow.
-5. **Real-life scenarios:** weak vs strong responses, and why.
-6. **Related case studies:** where the skill made a real difference.
+5. **Real-life scenarios:** weak and strong answers, and why.
+6. **Related case studies:** where the skill really helped.
 7. **Self-check:** questions to test yourself honestly.
-8. **Sources:** the books and research behind it.
+8. **Sources:** the books and research that the page uses.
 
 ## Suggested 12-week plan
 
@@ -79,13 +87,16 @@ flowchart TB
   D -. next day .-> A
 ```
 
-1. **Morning (5 minutes).** Choose one skill for the day, for example "lead with the answer". Read that part of the page.
+1. **Morning (5 minutes).** Choose one skill for the day. One example is "lead with the answer". Read that part of the page.
 2. **During the day.** Use it at least once, in a stand-up, an email or a client call.
 3. **Evening (5 minutes).** Write three short lines in a notebook:
    - What did I say or do?
    - How did people react?
    - What would I say differently next time?
-4. **Out loud (5 minutes).** Say one prepared answer aloud, such as your 60-second introduction, and record it on your phone. Listen back once. Notice filler words ("basically", "actually", "so…"), speed and clarity.
+4. **Out loud (5 minutes).** Say one prepared answer aloud, such as your 60-second introduction. Record it on your phone and listen once. Notice:
+   - filler words (words with no meaning), such as "basically", "actually", "so…";
+   - your speed;
+   - how clear you are.
 
 ## The weekly plan
 
@@ -100,7 +111,7 @@ flowchart TB
 
 ## How to track progress
 
-Keep a simple scorecard every Friday. Give yourself 1 to 5 on each:
+Every Friday, fill in a simple scorecard. Give yourself 1 to 5 on each line:
 
 - I led with the main point in my updates.
 - I listened fully before replying.
@@ -108,13 +119,13 @@ Keep a simple scorecard every Friday. Give yourself 1 to 5 on each:
 - I gave at least one piece of clear, kind feedback.
 - I shared one idea with the team or a client.
 
-Small, steady gains matter more than perfect weeks.
+Small, regular progress is more important than perfect weeks.
 
 ## A real week, walked through
 
-How the routine looks in an ordinary, busy week. The people and events are practice scenarios, but this is the kind of week an architect really has.
+This is the routine in a normal, busy week. The people and events are practice examples. But an architect really has weeks like this.
 
-Here's the whole week at a glance, one skill a day and what it led to:
+Here is the whole week, with one skill a day and its result:
 
 ```mermaid
 timeline
@@ -129,35 +140,37 @@ timeline
 
 ### Monday: the introduction that went too long
 
-**What happened:** A new client stakeholder joins the weekly call. The project manager says, "Hem, quick intro?" You start with "So I started my career in 2006 at Suntec…" and after two minutes you notice people checking their phones.
+**What happened:** A new client stakeholder (a person with an interest in the project) joins the weekly call. The project manager says, "Hem, quick intro?" You start with "So I started my career in 2006 at Suntec…". After two minutes, you see people checking their phones.
 
 **Evening note (3 lines):**
 - *Said:* full career history.
 - *Reaction:* attention dropped after 30 seconds.
 - *Next time:* use the 15-second version and focus on this client's project.
 
-**Out loud (5 minutes):** you record the 15-second version three times until it sounds natural.
+**Out loud (5 minutes):** you record the 15-second version three times, until it sounds natural.
 
 ### Tuesday: answer-first in the stand-up
 
-**What happened:** Your old habit is to explain the whole story before the result. Today, in the stand-up, you try BLUF:
+**What happened:** You usually tell the whole story before the result. Today, in the stand-up, you try BLUF (Bottom Line Up Front: say the result first):
 > "Integration is done and tested. One open item: we're waiting for the client's API key, which I've chased."
 
-**Reaction:** the scrum master moves on in 10 seconds. Nobody asks follow-up questions because the important part was already said.
+**Reaction:** the scrum master moves on in 10 seconds. Nobody asks more questions, because you already said the important part.
 
 ### Wednesday: the listening-only meeting
 
-**What happened:** In a design review you set yourself one rule: only ask questions and summarise. A junior developer, who normally stays quiet, explains a caching idea you hadn't considered. You say: "So you're suggesting we cache the code list in memory and refresh it on a schedule. That would remove most database calls. Good thinking." The developer speaks up more for the rest of the week.
+**What happened:** In a design review, you make one rule for yourself: only ask questions and summarise. A junior developer is normally quiet. Today they explain a caching idea that you had not thought about. (Caching means keeping a copy of data ready to reuse.)
 
-**Lesson:** when you talk less, other people contribute more, and you learn more.
+You say: "So you're suggesting we cache the code list in memory and refresh it on a schedule. That would remove most database calls. Good thinking." The developer speaks more for the rest of the week.
+
+**Lesson:** when you talk less, other people add more, and you learn more.
 
 ### Thursday: one praise, one suggestion
 
-**What happened:** You give specific praise in the team channel: "Anita's error messages in the retry logic made last night's incident a 5-minute fix instead of an hour. Thank you." Privately, you give one suggestion to another developer using the SBI method (see the feedback page).
+**What happened:** You give specific praise in the team channel: "Anita's error messages in the retry logic made last night's incident a 5-minute fix instead of an hour. Thank you." In private, you give one suggestion to another developer. You use the SBI method (Situation, Behaviour, Impact; see the feedback page).
 
 ### Friday: one client idea
 
-**What happened:** During a call, the client mentions their team spends Monday mornings copying numbers from three reports into a spreadsheet. You write it down: "Manual weekly consolidation: maybe 3 hours × 4 people. Possible automation." Next week you'll ask more questions (see the client-projects page).
+**What happened:** During a call, the client says their team spends Monday mornings copying numbers. They copy from three reports into a spreadsheet. You write it down: "Manual weekly consolidation: maybe 3 hours × 4 people. Possible automation." (Consolidation means putting data together.) Next week you will ask more questions (see the client-projects page).
 
 ### Weekend: the scorecard
 
@@ -173,7 +186,7 @@ timeline
 
 ## The people in these examples
 
-The same people turn up across the Daily pages, and each one always has the same role. **You** are the solution architect.
+The same people appear on many Daily pages. Each person always has the same role. **You** are the solution architect.
 
 | Name | Role | Where you'll meet them |
 |---|---|---|
@@ -198,4 +211,4 @@ The same people turn up across the Daily pages, and each one always has the same
 
 ## A note on these pages
 
-The methods here come from well-known, widely used sources (listed at the end of each page). The example stories are **practice scenarios**. Where an example uses your real work (TCW, TengizChevroil, 3Pillar), it uses only facts from your CV. Add your own real details when you practise.
+The methods here come from well-known sources that many people use. They are listed at the end of each page. The example stories are **practice examples**. Some examples use your real work (TCW, TengizChevroil, 3Pillar). Those use only facts from your CV. Add your own real details when you practise.

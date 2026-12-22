@@ -2,22 +2,37 @@
 title: Coaching and mentoring
 track: Daily
 date: 2026-12-01
-summary: How to grow the people around you, with the GROW coaching model, situational leadership, delegation and running knowledge-sharing sessions, plus real scenarios with junior and senior engineers.
+summary: How to help the people around you grow, with the GROW coaching model, situational leadership, delegation and knowledge-sharing sessions. With real examples of junior and senior engineers.
 ---
 
 ## In short
 
-Great architects don't just design systems. They **grow people** who can design them too. **Mentoring** means sharing your experience and advice. **Coaching** means asking questions that help someone find their own answer. Good leaders switch between the two depending on the person and the situation.
+Great architects do not only design systems. They also **help people grow** so that those people can design too. **Mentoring** means sharing your experience and advice. **Coaching** means asking questions that help someone find their own answer. Good leaders change between the two for each person and situation.
 
-Thursday, 17:40. Neha pings you: "Quick one, how do I set the pipeline variable again?" Third time this month. Answering takes twenty seconds and guarantees a fourth ping. This page is about the slower answer that saves the next hundred.
+Thursday, 17:40. Neha sends you a message: "Quick one, how do I set the pipeline variable again?" It is the third time this month. An answer takes twenty seconds, and she will surely ask a fourth time. This page is about the slower answer that stops the next hundred questions.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Coaching | Helping by asking questions |
+| Mentoring | Helping by sharing experience |
+| GROW | Goal, Reality, Options, Will |
+| Competence | How well someone can do a task |
+| Commitment | How keen and confident they are |
+| Delegate | Give work and responsibility to someone |
+| Outcome | The result you want |
+| Debrief | A talk after the event to learn from it |
+| Micromanaging | Controlling every small detail |
+| Stretch opportunity | A task a bit harder than usual |
 
 ## Key takeaways
 
 - **Coach** (ask) when the person has the knowledge but needs to think it through; **mentor** (tell and share) when they lack experience.
-- Use **GROW** to structure coaching conversations: Goal, Reality, Options, Will.
-- Adjust your style to the person's **competence and confidence** (situational leadership).
-- **Delegate outcomes, not just tasks**, and build up gradually.
-- **Teach in public, correct in private.** Make learning visible across the team.
+- Use **GROW** to organise coaching talks: Goal, Reality, Options, Will.
+- Change your style to match the person's **competence and confidence** (situational leadership).
+- **Delegate results, not only tasks**, and do it step by step.
+- **Teach in public, correct in private.** Let the whole team see the learning.
 
 ## Coaching vs mentoring
 
@@ -28,9 +43,9 @@ Thursday, 17:40. Neha pings you: "Quick one, how do I set the pipeline variable 
 | **Focus** | A specific goal or problem | Long-term career and growth |
 | **Example** | "What options do you see for the caching problem?" | "When I faced this at a previous client, here's what I learned…" |
 
-**In plain English:** mentoring hands over your experience. Coaching hands over the thinking.
+**In plain English:** mentoring gives your experience to someone. Coaching leaves the thinking to them.
 
-**The everyday analogy:** a mentor is the friend who has run the marathon and tells you where the hills are. A coach runs beside you asking "What pace can you hold?" until you find out. Where the analogy breaks: at work you often switch between the two in one conversation.
+**An everyday comparison:** a mentor is a friend who has run the marathon and tells you where the hills are. A coach runs next to you and asks "What pace can you hold?" until you find out. But at work you often change between the two in one talk.
 
 ```mermaid
 flowchart TB
@@ -41,7 +56,7 @@ flowchart TB
   U -->|"No"| A["Ask: coach them<br/>to their own answer"]
 ```
 
-> **Boundary check:** coaching assumes the answer is somewhere in their head. If they've never seen the problem, questions feel like a quiz. In a live incident, nobody wants GROW: give the instruction, coach in the debrief.
+> **Limit:** coaching expects that the person already knows something that helps. If they have never seen the problem, your questions feel like a test. In a live incident, nobody wants GROW. Give the instruction, and coach in the debrief (the talk after).
 
 > **Mini-challenge:** coach or mentor? (a) Ravi asks how to structure his first ADR. (b) Arjun asks whether to take a tech lead role now or wait for an architect role.
 
@@ -53,7 +68,7 @@ flowchart TB
 
 ## The GROW model
 
-The **GROW model**, popularised by Sir John Whitmore in *Coaching for Performance*, is the most widely used coaching structure.
+The **GROW model** is the most used structure for coaching. Sir John Whitmore made it popular in *Coaching for Performance*.
 
 ```mermaid
 flowchart TB
@@ -64,9 +79,9 @@ flowchart TB
   G --> R --> O --> W
 ```
 
-**The everyday analogy:** a sat-nav needs a destination, your current position, possible routes, and then you set off. Where the analogy breaks: a sat-nav knows where you are. In coaching, Reality is where people discover they're not where they thought.
+**An everyday comparison:** a car's map system needs a destination, your position now and the possible routes. Then you drive. But the car knows where you are. In coaching, the Reality step is where people often find that they are not where they thought.
 
-> **Boundary check:** GROW is a structure, not a script. If Reality shows the goal was wrong, go back to Goal.
+> **Limit:** GROW is a guide, not a script. If Reality shows that the goal was wrong, go back to Goal.
 
 ### Questions for each stage
 
@@ -79,7 +94,7 @@ flowchart TB
 
 ### A full GROW conversation
 
-**The setting:** Rohan, a mid-level developer, is struggling to present designs in client meetings.
+**The situation:** Rohan, a mid-level developer, finds it hard to present designs in client meetings.
 
 > **Goal**
 > You: "What would you like to get better at?"
@@ -102,37 +117,37 @@ flowchart TB
 > Rohan: "I'll open with the recommendation in one sentence, and do a 10-minute dry run with you on Wednesday."
 > You: "Great. Book the slot."
 
-**Why it works:** Rohan found his own plan, so he owns it. You only asked questions.
+**Why it works:** Rohan made his own plan, so it feels like his. You only asked questions.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **They jump to Options** ("I'll just do more slides"). Go back: "Before we pick, what happens now?" Skipping Reality solves the wrong problem.
-- **Will without a date is a wish.** Rohan's plan works because Wednesday and Thursday are in it.
+- **They go straight to Options** ("I'll just do more slides"). Go back: "Before we pick, what happens now?" If you skip Reality, you solve the wrong problem.
+- **Will without a date is only a wish.** Rohan's plan works because it names Wednesday and Thursday.
 
-> **Mini-challenge:** spot the bug. You: "What would you like to get better at?" Rohan: "Presenting." You: "Have you thought about opening with the recommendation?"
+> **Mini-challenge:** find the mistake. You: "What would you like to get better at?" Rohan: "Presenting." You: "Have you thought about opening with the recommendation?"
 
 <details><summary>Answer</summary>
 
-You leapt from Goal to your own Option, dressed as a question. Ask about Reality first: "What happens now when you present?"
+You jumped from Goal to your own Option and made it look like a question. First ask about Reality: "What happens now when you present?"
 
 </details>
 
 ## Situational leadership: match your style to the person
 
-The **Situational Leadership** model, created by Paul Hersey and Ken Blanchard (the style names below are from Blanchard's later SLII version), suggests adapting your style to the person's **competence** and **commitment** for a specific task:
+The **Situational Leadership** model was made by Paul Hersey and Ken Blanchard. The style names below come from Blanchard's later version, called SLII. It says: change your style to match the person's **competence** and **commitment** for one task:
 
 | Person's situation | Style | What you do | Example |
 |---|---|---|---|
 | New to the task, keen | **Directing** | Clear instructions, close follow-up | A new joiner's first deployment: walk through each step |
 | Some skill, losing confidence | **Coaching** | Explain why, ask questions, encourage | A developer stuck on their first design document |
-| Skilled, but unsure | **Supporting** | Listen, encourage, share decisions | A senior developer leading their first client demo |
-| Skilled and confident | **Delegating** | Hand over the outcome, stay available | A tech lead owning a full module |
+| Skilled, but unsure | **Supporting** | Listen, encourage, decide together | A senior developer leading their first client demo |
+| Skilled and confident | **Delegating** | Give them the result to own, and be there if needed | A tech lead owning a full module |
 
-The same person might need **directing** on a new technology and **delegating** on something they know well.
+The same person may need **directing** for a new technology and **delegating** for a task they know well.
 
-**The everyday analogy:** teaching a teenager to drive. In the empty car park you give every instruction; by month three you sit quietly; on their first motorway you're talking again. Where the analogy breaks: a senior engineer may resent being directed, so say why.
+**An everyday comparison:** teaching a teenager to drive. In an empty car park you give every instruction. By month three you sit quietly. On their first motorway (fast road) you talk again. But a senior engineer may dislike being directed, so explain why.
 
-Blanchard draws the four styles on two axes: how much you direct and how much you support. Here are the table's examples on that grid, placed by judgement:
+Blanchard shows the four styles on two lines: how much you direct and how much you support. Here are the table's examples on that chart. Their places are a judgement:
 
 ```mermaid
 quadrantChart
@@ -149,14 +164,14 @@ quadrantChart
   Tech lead owning a full module: [0.2, 0.2]
 ```
 
-> **Boundary check:** the usual failure is misreading the person. Over-direct a skilled engineer and it feels like micromanaging; under-direct a new joiner and it feels like abandonment. Treat the model as a useful lens: studies testing it have given mixed results.
+> **Limit:** the usual mistake is reading the person wrongly. If you direct a skilled engineer too much, it feels like micromanaging. If you direct a new joiner too little, they feel left alone. Use the model as a helpful guide: studies that tested it had mixed results.
 
 ## Delegation that grows people
 
-1. **Delegate the outcome**, not only the steps: "Own the reporting API. The goal is under 2-second responses at month-end."
-2. **Agree the boundaries**: decisions they can make alone, and decisions to check with you.
-3. **Agree check-ins** that fit their experience: daily for new tasks, weekly once they're confident.
-4. **Resist taking it back** when they struggle. Ask GROW questions instead.
+1. **Delegate the result**, not only the steps: "Own the reporting API. The goal is under 2-second responses at month-end."
+2. **Agree the limits**: which decisions they make alone, and which they check with you.
+3. **Agree check-in times** that match their experience: daily for new tasks, weekly when they are confident.
+4. **Do not take the task back** when they find it hard. Ask GROW questions instead.
 5. **Give the credit publicly** when they succeed.
 
 **A worked example: before and after.** Delegating to Ravi:
@@ -164,17 +179,17 @@ quadrantChart
 - **Before:** "Can you add a cache to the reporting endpoint with a five-minute expiry?"
 - **After:** "Own the reporting API's month-end speed. Goal: under 2 seconds. You choose the approach; check with me before changing the data contract or adding cost. Check-ins Tuesday and Friday for two weeks."
 
-> **Boundary check:** "resist taking it back" has a limit. If a client deadline is truly at risk, step in openly and pair with him, saying why. Taking it back silently teaches him he isn't trusted.
+> **Limit:** "do not take it back" has a limit. If a client deadline is really in danger, step in openly, work together with him and say why. If you take it back quietly, he learns that you do not trust him.
 
 ## Mentoring: sharing experience well
 
-- **Share stories, not rules**: "On a project in Kazakhstan, we learned that…" sticks better than "Always do X."
+- **Tell stories, not rules**: "On a project in Kazakhstan, we learned that…" is easier to remember than "Always do X."
 - **Share failures too.** They teach more than successes.
 - **Ask about their goals** before giving career advice.
-- **Open doors**: introduce mentees to people, invite them to meetings they'd normally miss.
+- **Open doors**: introduce mentees (the people you mentor) to others. Invite them to meetings they would normally miss.
 - **Meet regularly**, for example 30 minutes every two weeks, with the mentee setting the agenda.
 
-> **Boundary check:** stories turn into "in my day" monologues fast. One story per meeting, then ask what they take from it.
+> **Limit:** stories quickly become long "when I was young" speeches. Tell one story per meeting, then ask what they learn from it.
 
 ## Knowledge sharing across teams
 
@@ -183,29 +198,29 @@ quadrantChart
 | **Lunch-and-learn (30 min)** | Sharing a technique or lesson | One topic, one demo, 10 minutes of questions |
 | **Design review open to all** | Teaching architecture thinking | Explain *why*, not only *what* |
 | **Written guide or ADR** | Lasting reference | Short, with examples |
-| **Pair programming / pair design** | Hands-on skill transfer | Let the less experienced person "drive" |
+| **Pair programming / pair design** | Learning skills by doing | Let the less experienced person "drive" (type) |
 | **LinkedIn post** | Sharing lessons publicly | One lesson, one story, no client confidential details |
 
-> **Boundary check:** a talk fades within weeks unless something written stays behind. Pair every lunch-and-learn with a short guide.
+> **Limit:** people forget a talk in a few weeks unless something written remains. Add a short guide to every lunch-and-learn.
 
 ## Real-life scenarios
 
 ### Scenario 1: The junior developer who keeps asking the same question
 
-**The setting:** Neha asks you how to configure the pipeline for the third time this month.
+**The situation:** Neha asks you how to set up the pipeline for the third time this month.
 
 **Weak:** answer again (she'll ask a fourth time), or sigh and say "I've told you this."
 
 **Strong (coaching, then a lasting fix):**
 > "Let's work it out together. Where would you look first?" *(She finds the config file.)* "What do you think this setting does?" *(She works it out.)* "Exactly. Could you write a one-page guide on this for the next new joiner? You understand it now better than anyone who learned it years ago."
 
-**Why it works:** she learns by doing, and **teaching it** makes the knowledge stick for her and the team.
+**Why it works:** she learns by doing. **Teaching it** helps her and the team remember.
 
-> **Boundary check:** if people still ask after the guide exists, the problem may be the pipeline, not Neha. Fix the confusing setting, not the person.
+> **Limit:** if people still ask after the guide exists, the pipeline may be the problem, not Neha. Fix the confusing setting, not the person.
 
 ### Scenario 2: A senior developer who wants to become an architect
 
-**The setting:** Arjun, a strong senior developer, asks: "How do I become an architect?"
+**The situation:** Arjun, a strong senior developer, asks: "How do I become an architect?"
 
 **A mentoring conversation:**
 - **Ask first:** "What draws you to architecture? What do you imagine you'd do differently?"
@@ -213,15 +228,15 @@ quadrantChart
 - **Give stretch opportunities:** "Lead the design for the next module. Write the ADRs, and present it at the design review. I'll support you."
 - **Open doors:** "Join me on the next client architecture call as an observer."
 
-> 🔗 **Deep dive:** a fuller mentoring plan for a senior engineer becoming an architect is in [Enterprise Architecture · Ch 10 · Mentoring senior engineers into architects](#ea-leading-influence/h-mentoring-senior-engineers-into-architects).
+> 🔗 **More detail:** a fuller mentoring plan to help a senior engineer become an architect is in [Enterprise Architecture · Ch 10 · Mentoring senior engineers into architects](#ea-leading-influence/h-mentoring-senior-engineers-into-architects).
 
 ### Scenario 3: Feedback while coaching
 
-**The setting:** Rohan presented his design (from the GROW example above). It went better, but he still rushed through the risks.
+**The situation:** Rohan presented his design (from the GROW example above). It went better, but he still hurried through the risks.
 
 > "That was a real step up. Opening with the recommendation landed well. The client got it immediately. One thing to try next time: you moved quickly past the risks slide. Pausing there and asking 'Any concerns about these?' would show confidence. How did it feel from your side?"
 
-**Why it works:** specific praise first, **one** improvement, and a question that keeps him reflecting.
+**Why it works:** exact praise first, then **one** thing to improve, and a question that keeps him thinking.
 
 ## Check your understanding
 
@@ -237,7 +252,7 @@ When they've never met the problem, or in a live incident. Coach the next one, o
 
 <details><summary>Answer</summary>
 
-Directing for that task, and say why, while still delegating the things they know well.
+Directing for that task, and say why. Still delegate the things they know well.
 
 </details>
 
@@ -245,7 +260,7 @@ Directing for that task, and say why, while still delegating the things they kno
 
 <details><summary>Answer</summary>
 
-Whether the tool itself is confusing. Fix the system before the person.
+If the tool itself is confusing. Fix the system before the person.
 
 </details>
 
@@ -253,7 +268,7 @@ Whether the tool itself is confusing. Fix the system before the person.
 
 <details><summary>Answer</summary>
 
-Hand over the goal and the boundaries, not the steps.
+Give the goal and the limits, not the steps.
 
 </details>
 
@@ -277,4 +292,4 @@ The person being coached. In mentoring, it's often the mentor.
 - Sir John Whitmore, *Coaching for Performance*: the GROW model.
 - Paul Hersey and Kenneth Blanchard: Situational Leadership; Ken Blanchard and co-authors, *Leadership and the One Minute Manager* (SLII).
 - Michael Bungay Stanier, *The Coaching Habit*: seven essential coaching questions, including "And what else?"
-- Liz Wiseman, *Multipliers*: leaders who amplify the intelligence of their teams.
+- Liz Wiseman, *Multipliers*: leaders who make their teams smarter.

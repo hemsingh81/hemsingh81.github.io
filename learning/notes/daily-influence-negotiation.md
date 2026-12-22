@@ -2,48 +2,63 @@
 title: Influencing and negotiation
 track: Daily
 date: 2026-12-01
-summary: How to persuade people you don't manage and negotiate fair outcomes on scope, time and budget, using Cialdini's principles of influence and the Harvard negotiation method, with real scenarios.
+summary: How to persuade people you do not manage and agree fair results on scope, time and budget, with Cialdini's principles of influence and the Harvard negotiation method. With real examples.
 ---
 
 ## In short
 
-As an architect, you rarely have formal authority. Developers don't report to you, and clients certainly don't. You get things done through **influence**: being trusted, understanding what others need, and offering options that work for both sides. In negotiation, the goal isn't to "win". It's to reach an agreement **both sides can live with and keep**.
+As an architect, you rarely have official power. Developers do not report to you, and clients certainly do not. You get things done through **influence**: people trust you, you understand what they need, and you offer options that work for both sides. In a negotiation, the goal is not to "win". It is to reach an agreement that **both sides can accept and keep**.
 
-Tuesday, 16:05. The client's programme director leans back: "All 20 reports by 31 March. Non-negotiable." Nobody in the room reports to you, and your team's estimate says 14. The next five minutes decide whether you leave with a plan or with a promise you can't keep.
+Tuesday, 16:05. The client's programme director leans back: "All 20 reports by 31 March. Non-negotiable." Nobody in the room reports to you, and your team's estimate says 14. In the next five minutes, you leave with a plan, or with a promise that you cannot keep.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Influence | Changing what others think or do |
+| Authority | Official power, or real expert knowledge |
+| Negotiation | Talking to reach an agreement |
+| Position | What someone says they want |
+| Interest | Why they want it |
+| BATNA | Your best choice if there is no agreement |
+| Objective criteria | Fair facts that both sides accept |
+| Reciprocity | Returning a favour |
+| Scarcity | Something is limited |
+| Anchoring | The first number guides all later numbers |
 
 ## Key takeaways
 
-- Influence starts with **trust and credibility**, built over time.
+- Influence starts with **trust**, built over time.
 - Understand the other person's **interests** (why they want something), not just their **position** (what they say they want).
-- Offer **options**, not ultimatums.
+- Offer **options**, not final demands.
 - Use **objective criteria** (data, standards, benchmarks) instead of opinions.
 - Know your **BATNA** (best alternative to a negotiated agreement) before you negotiate.
-- Ethical influence only: never mislead or pressure.
+- Influence honestly: never mislead or pressure.
 
 ## Part 1: The six principles of influence
 
-Psychologist Robert Cialdini's research identified six principles that make people more likely to say yes (he later added a seventh, **unity**). Use them **honestly**. They're powerful, so misuse destroys trust.
+The psychologist Robert Cialdini found six principles that make people more likely to say yes. He later added a seventh, **unity**. Use them **honestly**. They are powerful, so wrong use destroys trust.
 
 | Principle | What it means | Ethical example at work |
 |---|---|---|
-| **Reciprocity** | People want to return favours | Help another team unblock their release; they'll be more willing to help you later |
-| **Commitment and consistency** | People like to act consistently with what they've said | "Last month we agreed quality comes first. Adding an eval step fits that." |
+| **Reciprocity** | People want to return favours | Help another team remove a problem in their release. Later they will be more willing to help you |
+| **Commitment and consistency** | People like their actions to match their words | "Last month we agreed quality comes first. Adding an eval step fits that." |
 | **Social proof** | People follow what others like them do | "Two other teams in the practice already use this pattern successfully." |
 | **Authority** | People trust genuine expertise | Share relevant experience and evidence: "On a similar project, this cut errors by a quarter." |
 | **Liking** | People say yes to people they like | Genuine interest, shared goals, small talk, giving credit |
-| **Scarcity** | People value what's limited | "If we decide this week, we can fit it into the current release window." (Only if true!) |
+| **Scarcity** | People value things that are limited | "If we decide this week, we can fit it into the current release window." (Only if true!) |
 | **Unity** | People favour those they see as "one of us" | "We're one team trying to get this live for your users." |
 
-**In plain English:** people rarely decide on facts alone. They also ask "Do others do this? Do I trust this person?" These principles name those shortcuts.
+**In plain English:** people rarely decide with facts only. They also ask "Do others do this? Do I trust this person?" These principles name those quick ways of deciding.
 
-**The everyday analogy:** a busy street-food stall. The queue is social proof, the free sample is reciprocity, and "last ten portions" is scarcity. Where the analogy breaks: a stall caught faking its queue loses one sale; an architect caught faking urgency loses trust for years.
+**An everyday comparison:** a busy street-food stall. The queue is social proof, the free taste is reciprocity, and "last ten portions" is scarcity. But if a stall is caught with a fake queue, it loses one sale. If an architect is caught with fake urgency, they lose trust for years.
 
-> **Boundary check:** these principles shift the moment of decision, not the facts. If your proposal is wrong, they help you sell a mistake.
+> **Limit:** these principles change when someone decides, not the facts. If your proposal is wrong, they help you to sell a mistake.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Authority with experts.** Titles don't move people who know more than you. Bring evidence they can check instead.
-- **Social proof from the wrong crowd.** "A famous streaming company does it" fails when your scale is a hundredth of theirs. Pick peers who look like the listener.
+- **Authority with experts.** Job titles do not persuade people who know more than you. Bring proof that they can check.
+- **Social proof from the wrong group.** "A famous streaming company does it" fails when your size is a hundred times smaller. Choose examples that are like the listener.
 
 > **Mini-challenge:** you tell a client "we must sign the licence renewal by Friday", knowing renewal is open all year. Which principle is that, and what does it cost?
 
@@ -55,7 +70,7 @@ Scarcity, used dishonestly. When the client learns the truth, every future deadl
 
 ## Part 2: Influence without authority
 
-Allan Cohen and David Bradford's model, *Influence Without Authority*, describes influence as an **exchange**: understand what the other person values (their "currencies"), and offer something valuable in return.
+Allan Cohen and David Bradford's model, *Influence Without Authority*, says influence is an **exchange**. Understand what the other person values (their "currencies", like types of money). Then offer something useful in return.
 
 | Currency | What people value | Example offer |
 |---|---|---|
@@ -68,11 +83,11 @@ Allan Cohen and David Bradford's model, *Influence Without Authority*, describes
 **Example:** you need the platform team to give your project priority access to a new environment.
 > "I know your queue is full. If you can get us the environment by next week, I'll write the setup guide so the next three teams can self-serve, which takes load off you."
 
-**The everyday analogy:** you can't pay in Tokyo with rupees. Find out which currency the other person spends, then pay in that. Where the analogy breaks: favours aren't cash, and keeping a visible ledger ("you owe me") spends the relationship currency in one go.
+**An everyday comparison:** you cannot pay in Tokyo with rupees. Find out which money the other person uses, then pay with that. But favours are not cash. If you keep a list of favours and say "you owe me", you damage the relationship at once.
 
-> **Boundary check:** only offer what you control. Promising credit in a steering committee you don't attend, or a reviewer you can't free up, turns an exchange into a broken promise.
+> **Limit:** only offer what you control. If you promise praise in a meeting that you do not attend, or a reviewer who is not free, you break a promise.
 
-> **Mini-challenge:** the platform lead is tired of being called "the blocker" in every programme meeting. Which currency matters most to them?
+> **Mini-challenge:** the platform team lead is tired of being called "the blocker" in every programme meeting. Which currency matters most to them?
 
 <details><summary>Answer</summary>
 
@@ -82,7 +97,7 @@ Position. "I'll say in Thursday's steering update that your team unblocked us" m
 
 ## Part 3: Principled negotiation (the Harvard method)
 
-From Roger Fisher and William Ury's *Getting to Yes*:
+This comes from the book *Getting to Yes*, by Roger Fisher and William Ury:
 
 ```mermaid
 flowchart TB
@@ -95,9 +110,9 @@ flowchart TB
   B -.- C
 ```
 
-**In plain English:** argue about the problem, not each other. Find out why each side wants what it wants, look for answers that serve both, and settle disagreements with facts both sides accept.
+**In plain English:** argue about the problem, not about each other. Find out why each side wants what it wants. Look for answers that help both. Solve disagreements with facts that both sides accept.
 
-**The everyday analogy:** two people quarrel over one orange and cut it in half. One wanted the juice, the other the peel for a cake. Asking "why?" would have given each the whole of what they needed. Where the analogy breaks: at work, interests often really clash, as with a fixed budget. Then criteria and your BATNA carry the weight.
+**An everyday comparison:** two people argue over one orange and cut it in half. One wanted the juice. The other wanted the skin for a cake. If they had asked "why?", each could have had all of what they needed. But at work, needs often really conflict, for example with a fixed budget. Then criteria and your BATNA matter most.
 
 ### Positions vs interests: the key idea
 
@@ -110,23 +125,23 @@ flowchart TB
 
 **The question that unlocks it:** "Help me understand what's driving that?"
 
-> **Boundary check:** sometimes the position *is* the interest. If the date is fixed by a regulation that takes effect on 1 April, negotiate scope, not the date.
+> **Limit:** sometimes the position *is* the interest. If a law starts on 1 April and fixes the date, negotiate the scope, not the date.
 
-When the interest is personal and unspoken, such as fear of looking bad to their boss, name it gently: "It sounds like you're worried about how this lands with the board." Chris Voss calls this labelling.
+Sometimes the real interest is personal and not said, such as fear of looking bad to their manager. Name it gently: "It sounds like you're worried about how this lands with the board." Chris Voss calls this labelling.
 
 ### BATNA: your walk-away point
 
-Before any negotiation, know: **"What will I do if we don't agree?"** For example: "If the client won't extend the timeline or reduce scope, we escalate to the account director, because quality is non-negotiable." A clear BATNA keeps you calm and stops you agreeing to something harmful.
+Before any negotiation, know the answer to: **"What will I do if we don't agree?"** For example: "If the client won't extend the timeline or reduce scope, we escalate to the account director, because quality is non-negotiable." A clear BATNA keeps you calm and stops you from agreeing to something harmful.
 
-**A worked example:** before talking to the vendor in Scenario 3, you list your options if they say no. Escalate through the client (slow, and it strains everyone), or build a thin adapter on your side in about four weeks (illustrative). The adapter is your real BATNA: any offer worse than that isn't worth taking, so their three months doesn't panic you.
+**A worked example:** before you talk to the vendor in Scenario 3, list your choices if they say no. You can ask the client to push them (slow, and hard for everyone). Or you can build a small adapter (connecting code) on your side in about four weeks (illustrative). The adapter is your real BATNA. Any offer worse than that is not worth taking, so their three months does not scare you.
 
-> **Boundary check:** a BATNA you'd never use is a bluff, and bluffs get called. In a long relationship, walking away has costs beyond this deal, so count them.
+> **Limit:** a BATNA that you would never use is a bluff (a false threat), and people test bluffs. In a long relationship, leaving has costs beyond this deal, so count them.
 
-> **Mini-challenge:** the client asks for 20% off. You know no other vendor understands their system, so their BATNA is weak. Do you hold firm and say so?
+> **Mini-challenge:** the client asks for 20% off. You know that no other vendor understands their system, so their BATNA is weak. Do you refuse and tell them this?
 
 <details><summary>Answer</summary>
 
-Hold firm on value, but don't wave their weakness at them: you'd win the deal and lose the relationship. Offer phasing across budget years instead.
+Stay firm about your value, but do not point at their weakness. You would win the deal and lose the relationship. Offer to split the work across two budget years instead.
 
 </details>
 
@@ -135,23 +150,23 @@ Hold firm on value, but don't wave their weakness at them: you'd win the deal an
 | Negotiation | Good approach |
 |---|---|
 | **Scope vs time** | "We can do all of it by date X, or this core part by date Y. Which matters more?" |
-| **Quality vs speed** | Make the risk visible: "Skipping performance testing saves a week but risks month-end failure." |
+| **Quality vs speed** | Show the risk: "Skipping performance testing saves a week but risks month-end failure." |
 | **Resources** | Show impact with data: "Without a second tester, UAT takes three weeks instead of two." |
 | **Technical choices with peers** | Agree criteria first, then compare options against them |
 | **Budget** | Offer phases, MVPs or reuse rather than discounts on the same scope |
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Anchoring.** The first concrete number tends to set the range. If you have a sound estimate, say it first; if they anchor first, return to your criteria ("Here's how we sized it") rather than splitting the difference.
-- **Discounts on the same scope** teach the client that your first price was padding. Change the scope or the phasing instead.
+- **Anchoring.** The first clear number often sets the range. If your estimate is good, say it first. If they say a number first, go back to your criteria ("Here's how we sized it"). Do not just meet in the middle.
+- **Discounts on the same scope** teach the client that your first price was too high on purpose. Change the scope or the phases instead.
 
-> 🔗 **Deep dive:** framing a negotiation as a set of options for an executive is covered in [Enterprise Architecture · Ch 9 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).
+> 🔗 **More detail:** how to show a negotiation as a set of options for a senior leader: [Enterprise Architecture · Ch 9 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).
 
 ## Real-life scenarios
 
 ### Scenario 1: The client wants a fixed date and full scope
 
-**The setting:** The client says: "We need all 20 reports live by 31 March. Non-negotiable." Your team estimates 14 reports are realistic by then.
+**The situation:** the client says: "We need all 20 reports live by 31 March. Non-negotiable." Your team thinks that 14 reports are realistic by then.
 
 **Weak:** "Okay, we'll try." (Then fail.) Or: "That's impossible." (Then argue.)
 
@@ -163,7 +178,7 @@ Hold firm on value, but don't wave their weakness at them: you'd win the deal an
 > You: "Then here's an option. We prioritise those six, plus the eight most-used operational reports, all live by 31 March. The remaining six follow by 30 April. The board sees exactly what it needs, and we don't risk quality on all 20."
 > Client: "That works."
 
-The agreed option on a timeline. The board's need is met on time, and none of the 20 reports is dropped:
+This is the agreed option on a timeline. The board gets what it needs on time, and none of the 20 reports is dropped:
 
 ```mermaid
 timeline
@@ -173,11 +188,11 @@ timeline
   30 April : Remaining six reports live
 ```
 
-**Why it works:** you found the **interest** (the board meeting) behind the **position** (all 20 by March), and invented an option that meets it.
+**Why it works:** you found the **interest** (the board meeting) behind the **position** (all 20 by March), and made an option that meets it.
 
 ### Scenario 2: Persuading a senior developer to adopt a new standard
 
-**The setting:** Vikram, a respected senior developer, refuses to use the new logging standard: "Our way works fine."
+**The situation:** Vikram, a respected senior developer, refuses to use the new logging standard: "Our way works fine."
 
 **Using influence principles honestly:**
 - **Liking and respect:** "You've built most of the core services. Your opinion carries weight here."
@@ -185,21 +200,21 @@ timeline
 - **Commitment:** "At the retro, we all agreed faster incident response was a priority."
 - **Ownership (a personal currency):** "Would you review the standard and suggest changes before we finalise it? If it's not good enough for you, it's not good enough."
 
-**Outcome:** Vikram suggests two improvements, which are adopted. He becomes the standard's champion.
+**Result:** Vikram suggests two improvements, and the team accepts them. He becomes a strong supporter of the standard.
 
-> **Boundary check:** influence can fail. If the standard is mandatory (security or audit), don't keep persuading forever: take it through the team's agreed decision process, as in [Enterprise Architecture · Ch 3 · ADRs and RFC culture — Who decides: the advice process, DACI and RAPID](#ea-adr-rfc/h-who-decides-the-advice-process-daci-and-rapid).
+> **Limit:** influence can fail. If the standard is required (security or audit), do not keep persuading forever. Use the team's agreed way to decide, as in [Enterprise Architecture · Ch 3 · ADRs and RFC culture — Who decides: the advice process, DACI and RAPID](#ea-adr-rfc/h-who-decides-the-advice-process-daci-and-rapid).
 
 ### Scenario 3: Negotiating with another vendor
 
-**The setting:** Another vendor controls an API your project needs. They say changes will take three months.
+**The situation:** another vendor controls an API that your project needs. They say changes will take three months.
 
 **Approach:**
-1. **Interests:** their team is overloaded and has its own client commitments.
+1. **Interests:** their team has too much work and has promises to its own clients.
 2. **Options:** "What if our team writes the change and your team reviews it? You keep control, and it costs you review time instead of build time."
 3. **Objective criteria:** "Here's the change: about 200 lines, with full tests."
-4. **BATNA (unspoken but clear):** escalate through the client, which neither side wants.
+4. **BATNA (not said, but clear):** ask the client to push them, which neither side wants.
 
-**Outcome:** the change ships in three weeks, with their team reviewing.
+**Result:** the change goes live in three weeks, with their team reviewing.
 
 ## Check your understanding
 
@@ -215,7 +230,7 @@ timeline
 
 <details><summary>Answer</summary>
 
-A bottom line is a number you won't cross. A BATNA is what you'll actually do without a deal, so it shows which offers beat walking away.
+A bottom line is a number that you will not go past. A BATNA is what you will really do without a deal. So it shows which offers are better than leaving.
 
 </details>
 
@@ -223,7 +238,7 @@ A bottom line is a number you won't cross. A BATNA is what you'll actually do wi
 
 <details><summary>Answer</summary>
 
-Usually ownership. Experts resist "everyone else does it" but adopt what they helped shape.
+Usually ownership. Experts do not like "everyone else does it", but they accept what they helped to build.
 
 </details>
 
@@ -239,7 +254,7 @@ Phases, a smaller first release or reuse. The scope moves, not the price of the 
 
 <details><summary>Answer</summary>
 
-Only when it's true, such as a real release window, and you'd say the same thing if it cost you the deal.
+Only when it is true, such as a real release window, and you would say the same even if you lost the deal.
 
 </details>
 
@@ -248,7 +263,7 @@ Only when it's true, such as a real release window, and you'd say the same thing
 - In my last disagreement, did I ask **why** the other person wanted what they wanted?
 - Do I know my **BATNA** for my current biggest negotiation?
 - Who could I **help** this week, building goodwill before I need it?
-- Have I used any influence technique in a way that **wasn't completely honest**? If so, stop.
+- Have I used any influence method in a way that **was not fully honest**? If so, stop.
 
 ## Sources
 

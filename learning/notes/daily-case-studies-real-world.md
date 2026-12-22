@@ -2,14 +2,14 @@
 title: Real-world case studies
 track: Daily
 date: 2026-12-01
-summary: Seven well-documented, public stories (from Google, GitLab, NASA, Knight Capital, Microsoft, Amazon and Pixar) that show why communication, trust and leadership skills matter, and what to do differently on Monday.
+summary: Seven well-recorded public stories (from Google, GitLab, NASA, Knight Capital, Microsoft, Amazon and Pixar) that show why communication, trust and leadership skills matter, and what to do differently on Monday.
 ---
 
 ## In short
 
-Before the US market opened on 1 August 2012, Knight Capital's systems sent staff 97 automated emails flagging an error. Nobody acted on them. About 45 minutes after the opening bell, the firm had lost more than $460 million. The emails worked; the communication didn't.
+On 1 August 2012, before the US market opened, Knight Capital's systems sent staff 97 automatic emails about an error. Nobody acted on them. About 45 minutes after the market opened, the firm had lost more than $460 million. The emails arrived, but the communication failed.
 
-The skills in this section aren't "soft". In real organisations, they decide whether teams perform, whether incidents become disasters, and whether ideas get heard. These seven cases come from **public, well-documented sources** (listed under each case). For each one you get **what happened**, **the communication lesson**, and **what you can apply in your own work**.
+The skills in this section are not "soft" (unimportant) skills. In real organisations, they decide whether teams do well, whether incidents become disasters, and whether people listen to ideas. These seven cases come from **public, well-recorded sources** (listed under each case). For each one you get **what happened**, **the communication lesson**, and **what you can use in your own work**.
 
 | # | Case | Main lesson | Related skill pages |
 |---|---|---|---|
@@ -21,15 +21,30 @@ The skills in this section aren't "soft". In real organisations, they decide whe
 | 6 | Amazon's six-page memos | Writing forces clear thinking | Speaking clearly, Meetings and updates |
 | 7 | Pixar's Braintrust | Candid feedback, given well, improves work | Feedback, Coaching |
 
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Psychological safety | Feeling safe to speak up and admit mistakes |
+| Outage | A time when a system does not work |
+| Post-mortem | A written review after something goes wrong |
+| Transparency | Sharing openly what is happening |
+| Caveat | A warning that limits a claim |
+| Deploy | Put new software on the servers |
+| Ownership | One person is clearly responsible |
+| Growth mindset | Believing you can improve with effort |
+| Narrative | Ideas written as full, connected sentences |
+| Candid | Honest and direct |
+
 ## Case 1: Google's Project Aristotle: what makes a team effective
 
 ### What happened
 
-Around 2012, Google's People Operations team began studying **what made some teams more effective than others**. They looked at 180+ teams. They expected the answer to be the right mix of people: skills, seniority, personalities. It wasn't.
+Around 2012, Google's People Operations team (its HR team) started to study **why some teams worked better than others**. They looked at 180+ teams. They expected the answer to be the right mix of people: skills, level of experience and personalities. It was not.
 
-They found that **how the team worked together** mattered far more than who was on it. Five factors stood out, and the most important by far was **psychological safety**: team members feel safe to take risks, admit mistakes and ask questions without being embarrassed or punished.
+They found that **how the team worked together** mattered much more than who was in it. Five things stood out. The most important by far was **psychological safety**: team members feel safe to take risks, admit mistakes and ask questions without shame or punishment.
 
-The five factors Google published:
+Google published these five factors:
 1. **Psychological safety:** can we take risks without feeling insecure or embarrassed?
 2. **Dependability:** can we count on each other to do high-quality work on time?
 3. **Structure and clarity:** are goals, roles and plans clear?
@@ -38,9 +53,9 @@ The five factors Google published:
 
 ### The communication lesson
 
-Teams perform when people **speak up**. People speak up when leaders **react well** to questions, mistakes and bad news.
+Teams do well when people **speak up**. People speak up when leaders **react well** to questions, mistakes and bad news.
 
-**The everyday analogy:** a team where people speak up is a building with working smoke alarms: you hear about the smouldering bin, not the fire. Where the analogy breaks: alarms don't fear embarrassment, and people do.
+**An everyday comparison:** a team where people speak up is like a building with working smoke alarms. You hear about the small fire in the bin, not the big fire. But alarms do not fear embarrassment, and people do.
 
 ### Apply it on Monday
 
@@ -49,13 +64,13 @@ Teams perform when people **speak up**. People speak up when leaders **react wel
 - Run **blame-free** retrospectives and post-mortems.
 - Say "**I don't know, let's find out**" yourself. It gives others permission to say it too.
 
-> **Boundary check:** psychological safety isn't comfort or low standards. Edmondson pairs it with high accountability; safety without standards gives you a pleasant team that doesn't deliver.
+> **Limit:** psychological safety does not mean comfort or low standards. Amy Edmondson joins it with high accountability (being responsible for results). Safety without standards gives a friendly team that does not deliver.
 
-> **Mini-challenge:** in a retro, a junior developer says, "My config change caused Tuesday's errors." A senior replies, "How did you not test that?" Predict the next incident.
+> **Mini-challenge:** in a retro, a junior developer says, "My config change caused Tuesday's errors." A senior replies, "How did you not test that?" What happens next time?
 
 <details><summary>Answer</summary>
 
-It's reported later, or not at all. Thank them, then ask "What let an untested change reach production?" That fixes the system, not the person.
+People report the problem later, or never. Thank them, then ask "What let an untested change reach production?" This fixes the system, not the person.
 
 </details>
 
@@ -65,29 +80,29 @@ It's reported later, or not at all. Thank them, then ask "What let an untested c
 
 ### What happened
 
-On 31 January 2017, while dealing with a heavy load on its production database, a GitLab engineer accidentally deleted data on the **primary production database server**. When the team turned to its backups, they found that **several backup methods had not been working as expected**. They eventually restored from a copy taken about six hours earlier, so roughly **six hours of data** (such as issues, comments and merge requests) was lost. Code repositories themselves weren't affected.
+On 31 January 2017, a GitLab engineer was handling a heavy load on the production database. By accident, he deleted data on the **primary production database server** (the main live one). The team then tried the backups. **Several backup methods were not working as expected.** In the end they restored a copy made about six hours earlier. So about **six hours of data** (such as issues, comments and merge requests) was lost. The stored code itself was not affected.
 
-What made this case famous was **how GitLab communicated**. They:
+This case became famous because of **how GitLab communicated**. They:
 - shared a **live public document** with their notes while they worked,
 - **live-streamed** the recovery on YouTube,
 - published a **detailed post-mortem** explaining what went wrong, including their own mistakes, and what they would change.
 
 ### The communication lesson
 
-Many companies hide bad news. GitLab chose radical openness. Although the outage itself was serious, many in the developer community **respected the honesty**, and the post-mortem became a widely studied example.
+Many companies hide bad news. GitLab chose to be very open. The outage was serious, but many developers **respected the honesty**. Many people now study the post-mortem.
 
-**The everyday analogy:** a pilot who says "We're holding for 20 minutes; I'll update you at 10:30" gets a calm cabin. Silence gets call buttons.
+**An everyday comparison:** a pilot says "We're holding for 20 minutes; I'll update you at 10:30", and the passengers stay calm. If the pilot says nothing, passengers keep pressing the call button.
 
 ### Apply it on Monday
 
-- When something breaks, **tell people early**, even before you have every answer.
-- Give **regular updates on a schedule** ("next update at 10:30"), even if nothing has changed.
-- After an incident, write a **clear, blame-free post-mortem**: what happened, impact, root cause, what changes.
-- **Test your backups and your rollback plan**. Communication can't fix a missing backup.
+- When something breaks, **tell people early**, even before you know everything.
+- Give **updates at fixed times** ("next update at 10:30"), even if nothing has changed.
+- After an incident, write a **clear, blame-free post-mortem**: what happened, the effect, the root cause and what will change.
+- **Test your backups and your rollback plan**. Good communication cannot replace a missing backup.
 
 **Worked example:** "10:05. Report exports are failing for some users. We know the cause and are restoring last night's data. Next update 10:30, even if nothing changes."
 
-> **Boundary check:** radical openness has limits. During a security incident, don't publish details an attacker could use, and personal data, legal advice and contracts may restrict what you share. Be open about impact and timing, careful about mechanism.
+> **Limit:** openness has limits. During a security incident, do not publish details that an attacker could use. Laws about personal data, legal advice and contracts may also limit what you share. Be open about the effect and the time, but careful about how it happened.
 
 > **Mini-challenge:** at 10:30 you have no news. Skip the update?
 
@@ -97,7 +112,7 @@ No. "No change, still restoring, next update 11:00" keeps trust. A missed update
 
 </details>
 
-> 🔗 **Deep dive:** The update rhythm for live incidents is in [Observability and SRE · Ch 8 · Incident command and on-call — The status page rhythm](#sre-incident-command/h-the-status-page-rhythm).
+> 🔗 **More detail:** how often to send updates in a live incident is in [Observability and SRE · Ch 8 · Incident command and on-call — The status page rhythm](#sre-incident-command/h-the-status-page-rhythm).
 
 **Sources:** GitLab, "Postmortem of database outage of January 31" (GitLab blog, February 2017).
 
@@ -105,34 +120,34 @@ No. "No change, still restoring, next update 11:00" keeps trust. A missed update
 
 ### What happened
 
-In January 2003, during the launch of Space Shuttle Columbia, a piece of foam insulation broke off and struck the shuttle's left wing. While Columbia was in orbit, engineers analysed whether the strike could be dangerous, and presented their analysis to NASA managers in a series of slides.
+In January 2003, during the launch of Space Shuttle Columbia, a piece of foam (light cover material) broke off and hit the left wing. While Columbia was in space, engineers studied whether this could be dangerous. They showed their study to NASA managers as slides.
 
-The **Columbia Accident Investigation Board (CAIB)** later criticised how this analysis was communicated. On one widely discussed slide, the reassuring headline suggested the analysis showed things were fine, while the **crucial caveat** (the test data came from foam pieces far smaller than the one that actually hit) was **buried in small, lower-level bullet points**. The information designer Edward Tufte analysed this slide in detail as an example of how dense slide formats can hide critical meaning.
+The **Columbia Accident Investigation Board (CAIB)**, the group that studied the accident, later criticised how this study was communicated. People often discuss one slide. Its calm headline suggested that things were fine. But the **very important warning** was **hidden in small bullet points lower down**. The warning was that the test data came from foam pieces much smaller than the one that really hit. Edward Tufte, an expert in showing information, studied this slide in detail. He used it as an example of how crowded slides can hide important meaning.
 
-On 1 February 2003, Columbia broke apart during re-entry, and all seven crew members died. The investigation found the foam strike had damaged the wing.
+On 1 February 2003, Columbia broke apart on its way back to Earth, and all seven crew members died. The investigation found that the foam had damaged the wing.
 
-The causes of the disaster were technical and organisational, and much broader than one slide. But the board explicitly called out the way technical information was presented and communicated as part of the problem.
+The causes of the disaster were technical and organisational, and much bigger than one slide. But the board clearly named the way technical information was shown and communicated as part of the problem.
 
 ### The communication lesson
 
-**If the most important point isn't first and clear, decision-makers may never see it.** A misleading headline plus buried caveats is dangerous.
+**If the most important point is not first and clear, the people who decide may never see it.** A misleading headline with a hidden warning is dangerous.
 
 **Worked example (a sketch, not the original wording):** *Before:* "Test data shows our model is conservative." *After:* "We can't rule out serious damage: the debris was far larger than anything we tested."
 
 ### Apply it on Monday
 
-- **Lead with the risk**, not the reassurance: "This could be serious, because our tests don't cover this case."
+- **Say the risk first**, not the comfort: "This could be serious, because our tests don't cover this case."
 - Make each slide title **a full, honest sentence**.
-- Never hide the most important caveat in a sub-bullet.
-- When stakes are high, **say it out loud and in writing**, and ask: "Is everyone clear on this risk?"
+- Never hide the most important warning in a small bullet point.
+- When the risk is big, **say it aloud and in writing**, and ask: "Is everyone clear on this risk?"
 
-> **Boundary check:** leading with risk isn't leading with fear. If every update opens with the worst case, people tune out. Say how likely and how bad, so the real alarm stands out.
+> **Limit:** saying the risk first does not mean frightening people. If every update starts with the worst case, people stop listening. Say how likely and how bad it is, so that a real alarm is easy to notice.
 
-> **Mini-challenge:** spot the problem in this slide title: "Load test passed", with a footnote saying the test used 10% of peak traffic.
+> **Mini-challenge:** find the problem in this slide title: "Load test passed", with a small note at the bottom saying the test used 10% of peak traffic.
 
 <details><summary>Answer</summary>
 
-The caveat is the headline. Title it: "Load test passed at 10% of peak; peak itself is untested."
+The warning is the real news. Use this title: "Load test passed at 10% of peak; peak itself is untested."
 
 </details>
 
@@ -142,13 +157,13 @@ The caveat is the headline. Title it: "Load test passed at 10% of peak; peak its
 
 ### What happened
 
-On 1 August 2012, Knight Capital, a major US trading firm, deployed new trading software. The new code was supposed to be installed on **eight servers**, but **one server was missed**. On that server, old, unused code was accidentally reactivated. When trading opened, it began sending huge numbers of unintended orders.
+On 1 August 2012, Knight Capital, a large US trading company, put new trading software on its servers. The new code should have gone on **eight servers**, but **one server was missed**. On that server, old code that was no longer used started working again by accident. When trading opened, it sent a huge number of orders that nobody wanted.
 
-In about **45 minutes**, Knight lost **more than $460 million** (according to the US Securities and Exchange Commission). The firm needed emergency funding and was later acquired.
+In about **45 minutes**, Knight lost **more than $460 million** (the number comes from the US Securities and Exchange Commission, the SEC). The firm needed emergency money and was later bought by another company.
 
-The SEC's findings described weaknesses in Knight's controls and procedures, including **no adequate written procedures for deployments** and no strong process to check that the release had been applied correctly everywhere.
+The SEC found weak controls and procedures at Knight. For example, there were **no good written steps for deploying software**. There was also no strong way to check that the release was correct on every server.
 
-How one missed server became the loss, and where a release check would have sat:
+This shows how one missed server became the loss, and where a release check would fit:
 
 ```mermaid
 flowchart TB
@@ -170,31 +185,31 @@ flowchart TB
 
 ### The communication lesson
 
-A missing **checklist**, unclear **ownership** and no **second-person check** turned a routine release into a disaster. Process is a form of team communication.
+There was no **checklist**, no clear **owner** and no **second person to check**. This made a normal release into a disaster. A process is a way for a team to communicate.
 
-The SEC's findings also note those 97 emails before the market opened. They weren't designed as alerts, so nobody owned them. A message nobody is told to read isn't communication.
+The SEC also noted the 97 emails sent before the market opened. They were not designed as alerts, so nobody was responsible for them. If nobody is told to read a message, it is not communication.
 
-**The everyday analogy:** a surgical team reads its checklist aloud before the first cut, and a second person confirms each line. Nobody relies on memory.
+**An everyday comparison:** a team of surgeons reads its checklist aloud before the first cut, and a second person confirms each line. Nobody trusts memory alone.
 
 ### Apply it on Monday
 
 - Use a **written release checklist**, and have a second person confirm each step.
-- Make **ownership** explicit: "Who confirms all servers are on the new version?"
-- Have a **rollback plan** and a clear "stop" decision-maker before go-live.
-- Remove **dead code** and unused feature flags.
+- Make **ownership** clear: "Who confirms all servers are on the new version?"
+- Before go-live, have a **rollback plan** and name the person who can say "stop".
+- Remove **dead code** (code no longer used) and unused feature flags.
 
-> **Boundary check:** checklists catch known failure modes, not new ones, and long checklists get ticked without being read. Automate what a script can verify.
+> **Limit:** checklists catch known problems, not new ones. People tick long checklists without reading them. Let a script check everything that it can.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The deploy tool says "success" but one server failed quietly.** Verify from outside: ask each server which version it runs.
-- **Automated messages with no owner.** Give every alert a named owner and an action, or switch it off. Noise trains people to ignore the one that matters.
+- **The deploy tool says "success" but one server failed silently.** Check from outside: ask each server which version it runs.
+- **Automatic messages with no owner.** Give every alert a named owner and an action, or turn it off. Too many messages teach people to ignore the important one.
 
 > **Mini-challenge:** your release checklist says "Deploy to all servers ☐". What's wrong?
 
 <details><summary>Answer</summary>
 
-A tick records intent, not proof. Make it "Version check on each of the eight servers shows the new release; second person confirms."
+A tick shows that someone meant to do it, not that it happened. Write instead: "Version check on each of the eight servers shows the new release; second person confirms."
 
 </details>
 
@@ -204,15 +219,15 @@ A tick records intent, not proof. Make it "Version check on each of the eight se
 
 ### What happened
 
-When Satya Nadella became Microsoft's CEO in 2014, the company's culture was widely described as internally competitive. Nadella placed **culture change** at the centre of his strategy, building it around the idea of a **growth mindset**, from psychologist Carol Dweck's research: believing abilities can be developed through effort and learning.
+Satya Nadella became Microsoft's CEO in 2014. Many people said that teams inside the company competed strongly with each other. Nadella made **changing the culture** a main part of his plan. He built it on the idea of a **growth mindset**, from research by the psychologist Carol Dweck. It means believing that you can develop your abilities through effort and learning.
 
-Nadella described the shift as moving from a culture of **"know-it-alls" to "learn-it-alls"**, and emphasised empathy, collaboration and customer focus. He wrote about this transformation in his book *Hit Refresh* (2017).
+Nadella described the change as a move from **"know-it-alls" to "learn-it-alls"**. He also stressed empathy (understanding others), working together and focus on customers. He wrote about this change in his book *Hit Refresh* (2017).
 
 ### The communication lesson
 
-Culture changes when **leaders model the behaviour every day**: asking questions, admitting what they don't know, learning from failure. Slogans alone don't change culture.
+Culture changes when **leaders show the behaviour every day**: they ask questions, admit what they do not know and learn from failure. Slogans alone do not change culture.
 
-**The everyday analogy:** a parent who says "no phones at dinner" while scrolling teaches the scrolling.
+**An everyday comparison:** a parent says "no phones at dinner" while looking at their own phone. The child learns to look at the phone.
 
 ### Apply it on Monday
 
@@ -221,13 +236,13 @@ Culture changes when **leaders model the behaviour every day**: asking questions
 - Praise **effort and learning**, not only results.
 - Ask more questions than you answer in design reviews.
 
-> **Boundary check:** growth mindset can be misused as "just try harder" to wave away real constraints. Dweck has written about this "false growth mindset". Pair it with real support: time, training, a realistic plan.
+> **Limit:** people can misuse growth mindset as "just try harder", and ignore real limits. Dweck has written about this "false growth mindset". Add real help: time, training and a realistic plan.
 
 > **Mini-challenge:** a developer says, "I'm just not a front-end person." Which reply fits a growth mindset?
 
 <details><summary>Answer</summary>
 
-"Not yet. Want to pair on the next UI story?" It treats skill as learnable and offers support.
+"Not yet. Want to pair on the next UI story?" It says that the skill can be learned, and offers help.
 
 </details>
 
@@ -237,15 +252,15 @@ Culture changes when **leaders model the behaviour every day**: asking questions
 
 ### What happened
 
-Amazon is known for **banning slide decks** in many senior meetings. Instead, the presenter writes a **narrative memo** (often up to six pages), and meetings begin with everyone **reading it silently**, then discussing it. Jeff Bezos explained the reasoning: full sentences force clearer thinking than bullet points, which can hide weak logic.
+Amazon is known for **not allowing slide presentations** in many senior meetings. Instead, the presenter writes a **narrative memo** (a written story of up to six pages). Meetings start with everyone **reading it in silence**, then they discuss it. Jeff Bezos explained why: full sentences make you think more clearly than bullet points, which can hide weak logic.
 
-Amazon also uses the **"working backwards"** method: teams write a **press release and FAQ** for a new product *before* building it, to make sure the customer benefit is clear.
+Amazon also uses the **"working backwards"** method. Teams write a **press release** (a news announcement) and **FAQ** (common questions) for a new product *before* they build it. This makes sure the benefit for the customer is clear.
 
 ### The communication lesson
 
-**If you can't write it clearly, you haven't thought it through.** Narrative forces you to connect ideas and face weak spots.
+**If you cannot write it clearly, you have not fully thought about it.** Writing in full makes you connect ideas and see weak points.
 
-**The everyday analogy:** writing directions to your house forces you to notice the turn you always take without thinking.
+**An everyday comparison:** when you write directions to your house, you must notice the turn that you always take without thinking.
 
 ### Apply it on Monday
 
@@ -253,13 +268,13 @@ Amazon also uses the **"working backwards"** method: teams write a **press relea
 - For a new idea, write the **"press release"** first: what the client will say once it's delivered.
 - Start important meetings with **five minutes of silent reading** of a short pre-read.
 
-> **Boundary check:** a narrative memo takes days to write. For a small, reversible decision, a one-paragraph email is enough.
+> **Limit:** a narrative memo takes days to write. For a small decision that you can change later, a one-paragraph email is enough.
 
 > **Mini-challenge:** your proposal is three bullets: "Faster. Cheaper. Lower risk." What does writing it as sentences expose?
 
 <details><summary>Answer</summary>
 
-The missing "because" and "than what": faster than today, by how much, and at what cost.
+The missing "because" and "compared with what": faster than today by how much, and at what cost.
 
 </details>
 
@@ -269,15 +284,15 @@ The missing "because" and "than what": faster than today, by how much, and at wh
 
 ### What happened
 
-At Pixar, films go through regular meetings of the **Braintrust**: a group of experienced filmmakers who watch early versions and give **candid feedback**. Ed Catmull, Pixar's co-founder, described the principles: feedback is about **the film, not the person**; the Braintrust **has no authority** to force changes, so the director decides what to do with the notes; and everyone is expected to be **honest** in order to help the film succeed.
+At Pixar, films go through regular meetings of the **Braintrust**. This is a group of experienced film makers who watch early versions and give **honest, direct feedback**. Ed Catmull, a co-founder of Pixar, described the rules. Feedback is about **the film, not the person**. The Braintrust **cannot force** changes, so the director decides what to do with the comments. And everyone must be **honest**, to help the film succeed.
 
-Catmull wrote that early versions of Pixar films are often weak ("ugly babies", as he called them), and candid, respectful feedback is how they become great.
+Catmull wrote that early versions of Pixar films are often weak ("ugly babies", as he called them). Honest, respectful feedback is how they become great.
 
 ### The communication lesson
 
-Honest feedback works when it's about **the work**, comes from **people who want you to succeed**, and leaves the **decision with the owner**.
+Honest feedback works when it is about **the work**, comes from **people who want you to succeed**, and leaves the **decision with the owner**.
 
-**The everyday analogy:** a coach in the cricket nets points out a high backlift but doesn't bat for you.
+**An everyday comparison:** in cricket practice, a coach tells you that you lift the bat too high behind you. The coach does not bat for you.
 
 ### Apply it on Monday
 
@@ -285,13 +300,13 @@ Honest feedback works when it's about **the work**, comes from **people who want
 - Let the **owner decide** what to do with feedback.
 - Share early drafts. **Early feedback is cheap; late feedback is expensive.**
 
-> **Boundary check:** candour turns into a power play if the most senior person speaks first, because everyone else echoes them. Let the most junior reviewer speak first.
+> **Limit:** honest feedback becomes a show of power if the most senior person speaks first, because others repeat them. Let the most junior reviewer speak first.
 
 > **Mini-challenge:** after a design review, the owner ignores your main note. Was the review a failure?
 
 <details><summary>Answer</summary>
 
-No. Notes are advice and the owner decides. Escalate only if it's a real risk to safety, security or the client.
+No. Comments are advice, and the owner decides. Raise it higher only if it is a real risk to safety, security or the client.
 
 </details>
 
@@ -330,11 +345,11 @@ Early, open, scheduled updates, and a blame-free post-mortem that admitted their
 
 </details>
 
-3. What was the core communication failure on the Columbia slide?
+3. What was the main communication failure on the Columbia slide?
 
 <details><summary>Answer</summary>
 
-The crucial caveat was buried under a reassuring headline.
+The very important warning was hidden under a comforting headline.
 
 </details>
 

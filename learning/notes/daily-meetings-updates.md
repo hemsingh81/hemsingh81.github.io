@@ -2,26 +2,41 @@
 title: Meetings, updates and emails
 track: Daily
 date: 2026-12-01
-summary: How to run short, useful meetings, write status updates leaders read, and send clear emails, with templates you can copy.
+summary: How to run short, useful meetings, write status updates that leaders read and send clear emails, with templates that you can copy.
 ---
 
 ## In short
 
-Every meeting needs a **purpose, an agenda and an outcome**. Every update should start with **the overall status and what you need**. Every email should make the reader's job easy: **subject says it all, main point first, clear ask, short**.
+Every meeting needs a **purpose, an agenda (list of topics) and an outcome (result)**. Every update should start with **the overall status and what you need**. Every email should be easy to read: **a subject that says it all, main point first, clear ask, short**.
 
-Wednesday, 16:55. Eight people leave an hour-long call. Ask each one what was decided and you'll get five answers and three shrugs. Nobody was lazy; the meeting just never said out loud what it was for.
+Wednesday, 16:55. Eight people leave a one-hour call. Ask each one what was decided. You get five different answers, and three people do not know. Nobody was lazy. The meeting just never said why it was happening.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Purpose | Why the meeting happens |
+| Agenda | The list of topics, with times |
+| Outcome | The result at the end |
+| Ask | The action or decision you need from someone |
+| RAG status | Red, Amber or Green: bad, warning or good |
+| Stand-up | A short daily team meeting |
+| Time-box | A fixed time limit |
+| Sponsor | The senior person who pays for the project |
+| Escalate | Take a problem to someone with more power |
+| Pre-read | A document to read before the meeting |
 
 ## Key takeaways
 
 - Every meeting needs a **purpose, agenda and outcome**.
 - Status updates start with the **status and the ask**.
-- Keep stand-ups to 15 minutes. Solve problems afterwards.
-- Emails: subject says it all, main point first, one topic, clear ask.
-- Never reply to an angry email straight away.
+- Keep stand-ups to 15 minutes. Solve problems later.
+- Emails: the subject says it all, main point first, one topic, clear ask.
+- Never reply to an angry email immediately.
 
 ## Running a meeting
 
-The whole life of a useful meeting, starting with whether to hold it at all:
+This is the full life of a useful meeting. It starts with the question: should we meet at all?
 
 ```mermaid
 flowchart TB
@@ -45,33 +60,33 @@ flowchart TB
   run -.->|"side topic comes up"| park
 ```
 
-**In plain English:** a meeting is an expensive tool for one job: deciding, solving or aligning together. Use it only for that job, and leave with the result written down.
+**In plain English:** a meeting costs a lot and has one job: to decide, solve or agree together. Use it only for that job. Leave with the result written down.
 
-**The everyday analogy:** a bus with a destination on the front, a timetable and a last stop. Passengers know where it's going before they board, and it doesn't wander off down side streets. Where the analogy breaks: a bus runs whether or not anyone boards; a meeting with no purpose should be cancelled.
+**An everyday comparison:** a bus shows where it is going and has a timetable and a last stop. Passengers know this before they get on. It does not turn into side streets. But a bus runs even if nobody gets on. A meeting with no purpose should be cancelled.
 
 ### Before
 
-- **Is a meeting needed?** If it's just information, send an update instead.
+- **Is a meeting needed?** If you only give information, send an update instead.
 - **Purpose in one line:** "Decide between option A and B for the data store."
-- **Agenda** with times, shared in advance.
-- **Invite only the people needed** to decide or contribute.
+- **Agenda** with times, sent before the meeting.
+- **Invite only the people needed** to decide or to add something.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The decision-maker can't come.** Don't hold a "decision" meeting without them. Turn it into a recommendation meeting, and send the recommendation for a yes by a date.
-- **Hybrid meetings.** People in the room dominate. Ask remote people first, and keep notes in a shared document everyone can see.
+- **The decision-maker cannot come.** Do not hold a "decision" meeting without them. Make it a meeting to agree a recommendation. Then send it and ask for a yes by a date.
+- **Hybrid meetings** (some in the room, some online). People in the room often take over. Ask online people first. Keep notes in a shared document that everyone can see.
 
 ### During
 
 1. **Open (1 minute):** "The goal today is to decide X. We have 30 minutes."
-2. **Keep time.** Park side topics: "Good point. Let's take that offline."
+2. **Keep time.** Put side topics aside: "Good point. Let's take that offline."
 3. **Bring in quiet people:** "Divya, you know this area. What do you think?"
 4. **Summarise decisions as you go.**
 5. **Close (2 minutes):** decisions, owners, dates.
 
 ### After
 
-Send notes within the same day:
+Send notes on the same day:
 
 > **Subject:** Decisions: data store design, 2 Dec
 > **Decided:** We'll use Azure SQL for transactional data and Snowflake for reporting.
@@ -80,13 +95,13 @@ Send notes within the same day:
 > - Ravi: estimate the migration effort, Fri
 > **Open question:** retention period, to be confirmed by the client by 6 Dec.
 
-> **Boundary check:** purpose-agenda-outcome is for working meetings. One-to-ones, team socials and early brainstorms need room to wander; forcing a decision there kills the ideas or the trust.
+> **Limit:** purpose, agenda and outcome are for working meetings. One-to-ones, team social time and early idea sessions need free talk. If you force a decision there, you lose ideas or trust.
 
-> **Mini-challenge:** you're 25 minutes into a 30-minute meeting and no decision is close. What do you do?
+> **Mini-challenge:** you are 25 minutes into a 30-minute meeting, and no decision is near. What do you do?
 
 <details><summary>Answer</summary>
 
-Name what's stopping the decision ("we're missing the cost figures"), give one person the action to get it by a date, and say how the decision will be made: a short follow-up or a written yes.
+Say what is stopping the decision ("we're missing the cost figures"). Give one person the task to get it by a date. Say how you will decide: a short second meeting or a written yes.
 
 </details>
 
@@ -105,20 +120,20 @@ Rules:
 - **Be honest early.** Amber is better than a surprise Red.
 - **Same format every week**, so people know where to look.
 
-**The everyday analogy:** a traffic light. Drivers don't read a paragraph at a junction; they read a colour and act. Your status colour should tell a leader whether to act, before they read a word. Where the analogy breaks: traffic lights change on a timer; your status should change the moment the facts do.
+**An everyday comparison:** a traffic light. Drivers do not read text at a junction. They see a colour and act. Your status colour should tell a leader if they need to act, before they read a word. But traffic lights change by a timer. Your status should change as soon as the facts change.
 
-> **Boundary check:** RAG only works if the colours are honest. "Watermelon" reporting (green outside, red inside) happens when Amber feels like a confession. If a project has been Amber for six weeks with the same risk, the real status is Red with no plan.
+> **Limit:** RAG only works if the colours are honest. "Watermelon" reporting means green outside and red inside. It happens when people feel that Amber is admitting failure. If a project has been Amber for six weeks with the same risk, the real status is Red with no plan.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Red with no ask** just alarms people. Always pair Red with what you need and from whom.
-- **Two readers, two needs.** The sponsor reads the first two lines; the delivery team reads the rest. Write for both, in that order.
+- **Red with no ask** only frightens people. With Red, always say what you need and from whom.
+- **Two readers, two needs.** The sponsor reads the first two lines. The delivery team reads the rest. Write for both, in that order.
 
-> **Mini-challenge:** last week was Green. This week a vendor says a key API will be three weeks late, which moves go-live. You plan to "see if we can absorb it" before changing the colour. Good idea?
+> **Mini-challenge:** last week was Green. This week a vendor (supplier) says an important API will be three weeks late, and this moves go-live. You plan to "see if we can absorb it" before you change the colour. Is that a good idea?
 
 <details><summary>Answer</summary>
 
-No. Report Amber now, with the impact and a plan: "Amber: vendor API three weeks late; we're testing a workaround and will confirm by Friday." A surprise Red later costs far more trust.
+No. Report Amber now, with the effect and a plan: "Amber: vendor API three weeks late; we're testing a workaround and will confirm by Friday." A surprise Red later loses much more trust.
 
 </details>
 
@@ -129,14 +144,14 @@ Each person answers:
 2. What will I do today?
 3. What's blocking me?
 
-Problem-solving happens **after** the stand-up, with only the people involved.
+Solve problems **after** the stand-up, only with the people involved.
 
-> **Boundary check:** the three questions are a habit, not a rule. The 2020 Scrum Guide dropped them, and keeps the 15-minute time-box and the focus on progress towards the sprint goal.
+> **Limit:** the three questions are a habit, not a rule. The 2020 Scrum Guide (the official Scrum rules) removed them. It keeps the 15-minute time limit and the focus on progress to the sprint goal.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Teams across time zones.** A written stand-up in a channel, with a short live call twice a week, often beats a call at midnight for someone.
-- **Stand-up as a status report to the manager.** People talk to the boss, not each other. Have the manager speak last, or not at all.
+- **Teams in different time zones.** Often it is better to write the stand-up in a chat channel. Add a short live call twice a week. Then nobody has to join a call at midnight.
+- **The stand-up becomes a report to the manager.** People talk to the boss, not to each other. The manager should speak last, or not at all.
 
 ## Writing clear emails
 
@@ -162,7 +177,7 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 > Expected result: load time back under 2 seconds.
 > I'll confirm tomorrow morning.
 
-> **Boundary check:** main-point-first suits most work email, but not all. Some cultures and senior readers expect a greeting line before business, and bad news to a person (not a project) needs context before the headline.
+> **Limit:** "main point first" suits most work email, but not all. Some cultures and senior readers expect a greeting before business. Also, bad news about a person (not a project) needs some background first.
 
 ## Chat messages (Teams / Slack)
 
@@ -183,13 +198,13 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 - **Prepare for three likely questions.**
 - **Finish with the decision or next step you need.**
 
-> **Boundary check:** conclusion-first can backfire with a sceptical or surprised audience. If your recommendation contradicts what they believe, give one line of context first ("costs doubled since March"), then the conclusion. SCQA in [Speaking clearly](#daily-speaking-clearly/h-rule-4-scqa-for-explaining-a-problem-or-proposal) is built for that.
+> **Limit:** starting with the conclusion can fail with a doubtful or surprised audience. If your advice goes against what they believe, first give one line of background ("costs doubled since March"). Then give the conclusion. SCQA in [Speaking clearly](#daily-speaking-clearly/h-rule-4-scqa-for-explaining-a-problem-or-proposal) is made for this.
 
 ## Real-life scenarios
 
 ### Scenario 1: The design meeting that went in circles
 
-**The setting:** An hour-long meeting about choosing a message queue. Eight people attend, the discussion wanders into logging, deployment and someone's holiday plans, and it ends with "Let's continue next week." No decision.
+**The situation:** a one-hour meeting to choose a message queue. Eight people attend. The talk moves to logging, deployment and someone's holiday plans. It ends with "Let's continue next week." There is no decision.
 
 **How to run it better:**
 
@@ -215,7 +230,7 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 
 ### Scenario 2: The weekly status email nobody read
 
-**Before:** a long email listing every task completed, in no particular order. The one important risk (database access still missing) is in paragraph six. Nobody sees it. Two weeks later it blocks the project, and the client says, "Why didn't you tell us?"
+**Before:** a long email that lists every finished task, in no order. The one important risk (database access is still missing) is in paragraph six. Nobody sees it. Two weeks later it stops the project, and the client says, "Why didn't you tell us?"
 
 **After:**
 > **Subject:** Weekly status (Amber): action needed on database access
@@ -231,7 +246,7 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 
 ### Scenario 3: The stand-up that takes 40 minutes
 
-**The setting:** Every morning, two developers start debugging a problem live during the stand-up. Ten people wait.
+**The situation:** every morning, two developers start to fix a problem live during the stand-up. Ten people wait.
 
 **What to say (kindly, in the moment):**
 > "This looks important. Ravi and Divya, can you take it right after the stand-up? Let's finish updates first so everyone can get back to work."
@@ -241,9 +256,9 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 
 ### Scenario 4: The angry email at 11 pm
 
-**The setting:** A client sends an email late at night, copying your manager: "Your team broke the integration AGAIN. This is unacceptable."
+**The situation:** a client sends an email late at night and copies your manager: "Your team broke the integration AGAIN. This is unacceptable."
 
-**Don't:** reply immediately, defensively, or "reply all" with blame.
+**Don't:** reply immediately or to defend yourself, or "reply all" with blame.
 
 **Do:**
 1. **Check the facts first** (was it really your change?).
@@ -255,16 +270,16 @@ Problem-solving happens **after** the stand-up, with only the people involved.
 
 ### Scenario 5: Presenting to a CIO with 10 minutes
 
-**The setting:** You have 10 slides about modernising a platform. The CIO's assistant warns you: "She has 10 minutes, and she'll probably be late."
+**The situation:** you have 10 slides about modernising a platform. The CIO's assistant warns you: "She has 10 minutes, and she'll probably be late."
 
-**A strong structure (slide titles tell the story):**
+**A strong structure (the slide titles tell the story):**
 1. **"Recommendation: modernise in three phases over nine months, starting with reporting."**
 2. "Today: late reports cost the business about X hours a week" (use their numbers).
 3. "Phase 1 fixes the biggest pain in eight weeks."
 4. "Cost and risk are lower than a full rebuild."
 5. **"Decision needed today: approve Phase 1."**
 
-The other five slides go into the appendix. If she arrives with only 5 minutes, you show slides 1 and 5.
+The other five slides go into the appendix (extra pages at the end). If she has only 5 minutes, you show slides 1 and 5.
 
 ## Check your understanding
 
@@ -280,7 +295,7 @@ A purpose, an agenda and an outcome, and notes sent the same day.
 
 <details><summary>Answer</summary>
 
-Probably Red, with a plan and an ask. Long-running Amber is often a watermelon.
+Probably Red, with a plan and an ask. A very long Amber is often a watermelon.
 
 </details>
 
@@ -288,7 +303,7 @@ Probably Red, with a plan and an ask. Long-running Amber is often a watermelon.
 
 <details><summary>Answer</summary>
 
-No. Since 2020 it keeps the 15-minute time-box and the focus on the sprint goal; the format is up to the team.
+No. Since 2020 it keeps the 15-minute time limit and the focus on the sprint goal. The team chooses the format.
 
 </details>
 

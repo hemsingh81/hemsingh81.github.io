@@ -2,26 +2,42 @@
 title: Articulate · presenting, humour and conversation
 track: Daily
 date: 2026-12-01
-summary: How to present with confidence, use light humour safely with clients, choose good small-talk topics at work and with clients, and use polished phrases that make you stand out, all with real-life scenarios.
+summary: How to present with confidence, use light humour safely with clients, choose good small-talk topics and use polished phrases that make people notice you. All parts have real examples.
 ---
 
 ## In short
 
-It's 09:58 on a Tuesday. Twelve people are on the call, nine cameras are off, and the client's finance director opens with: "We've got 20 minutes, not 30." Your demo worked last night. The next two minutes decide whether they lean in or drift away.
+It is 09:58 on a Tuesday. Twelve people are on the call and nine cameras are off. The client's finance director opens with: "We've got 20 minutes, not 30." Your demo worked last night. In the next two minutes, people will either become interested or stop listening.
 
-Being articulate isn't about big words. It's about **clear thinking, a calm voice and a human touch**. This page covers four skills:
+Being articulate (able to say ideas clearly) does not mean using big words. It means **clear thinking, a calm voice and a human touch**. This page covers four skills:
 
-1. **Presenting**: structure, opening, storytelling, voice and Q&A.
+1. **Presenting**: structure, opening, telling stories, voice and Q&A (questions and answers).
 2. **Humour**: how to be light and likeable with clients without risk.
 3. **Conversation**: what to talk about at the office and with clients, and what to avoid.
 4. **Polished phrases**: advanced expressions that make you sound thoughtful and senior.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Hook | An opening that makes people want to listen |
+| Ask | The decision or action you want from them |
+| Pilot | A small first test |
+| Q&A | Questions and answers |
+| Hostile | Angry or unfriendly |
+| Bridge | Answer briefly, then move to your main message |
+| Self-deprecation | A joke about yourself |
+| Sarcasm | Saying the opposite to mock someone |
+| Small talk | Friendly talk about light topics |
+| Rapport | A friendly, easy connection |
+| Trade-off | You gain one thing and lose another |
 
 ## Key takeaways
 
 - Open with a **hook**, not "Today I'm going to talk about…".
 - Tell it as a **story**: hero, struggle, turning point, new world.
 - Use light, **safe** humour, and never when someone is upset.
-- Small talk builds trust: **ask, listen, follow up, remember**.
+- Small talk builds trust: **ask, listen, ask more, remember**.
 - One or two **polished phrases** per meeting, used naturally.
 
 ## Part 1: Presenting with confidence
@@ -38,11 +54,11 @@ flowchart TB
   H --> B --> P --> S --> A
 ```
 
-**In plain English:** a presentation is a short trip from "why should I care?" to "what do you need from me?". The five steps stop you wandering and protect the ask from being squeezed out by the clock.
+**In plain English:** a presentation is a short journey. It goes from "why should I care?" to "what do you need from me?". The five steps stop you from going off topic. They also make sure there is time for your request.
 
-**The everyday analogy:** a good taxi driver names the destination before the route: "Airport, ring road, 25 minutes." Where the analogy breaks: an audience can leave mid-journey, in their heads, so the big idea must land in minute one.
+**An everyday comparison:** a good taxi driver says the destination before the route: "Airport, ring road, 25 minutes." But listeners can stop listening in the middle. So say your big idea in the first minute.
 
-**Worked example:** 10 minutes with a finance director to ask for a pilot (figures illustrative).
+**A worked example:** 10 minutes with a finance director to ask for a pilot (a small first test; figures illustrative).
 
 | Step | What you say | Time |
 |---|---|---|
@@ -52,14 +68,14 @@ flowchart TB
 | So what | "Your team gets five days back every month." | 1:00 |
 | Ask | "I'd like a yes today for a six-week pilot in one business unit." | 0:30 |
 
-> **Boundary check:** this shape is for informing or persuading. It's wrong for a working session, where the room should solve the problem with you, and for a crisis briefing, where people need facts and the next update time, not a hook.
+> **Limit:** use this shape to inform or to persuade. It is wrong for a working session, where the group should solve the problem with you. It is also wrong for a crisis meeting. There, people need facts and the time of the next update, not a hook.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Your 30-minute slot becomes 10 as you walk in.** Keep hook, big idea and ask; shrink each point to one sentence. The ask is cut last.
-- **You're delivering bad news.** Skip the clever hook. A punchy opener before "we're four weeks late" sounds like spin.
+- **Your 30 minutes becomes 10 as you walk in.** Keep the hook, the big idea and the ask. Make each point one sentence. Cut the ask last.
+- **You are giving bad news.** Do not use a clever hook. A lively opening before "we're four weeks late" sounds like you are hiding the truth.
 
-> 🔗 **Deep dive:** The board-level version, with a three-option decision ask, is in [Enterprise Architecture · Ch 9 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).
+> 🔗 **More detail:** the version for senior leaders, with a choice of three options, is in [Enterprise Architecture · Ch 9 · Writing and presenting for executives — The decision ask: three options, always](#ea-exec-communication/h-the-decision-ask-three-options-always).
 
 ### Opening hooks that work
 
@@ -73,21 +89,21 @@ Never open with "So… today I'm going to talk about…". Try one of these inste
 | **A bold statement** | "The hardest part of AI isn't the model. It's trust." |
 | **A before-and-after picture** | "Today this takes three hours. By March, it'll take three minutes." |
 
-> **Boundary check:** a hook buys about 30 seconds; it can't rescue a weak big idea. Check that any number in it survives the first sceptical question, and keep failure stories about the event ("a report failed"), never about who broke it.
+> **Limit:** a hook gets you about 30 seconds of attention. It cannot save a weak big idea. Make sure any number in it is still true after hard questions. Tell failure stories about the event ("a report failed"), never about who broke it.
 
 ### Tell it as a story
 
-People remember stories far better than lists of facts. A simple structure:
+People remember stories much better than lists of facts. Use this simple structure:
 
 1. **The hero:** the user or team with the problem.
-2. **The struggle:** what's hard today.
+2. **The struggle:** what is hard today.
 3. **The turning point:** your solution.
-4. **The new world:** what life looks like after.
+4. **The new world:** what life is like after it.
 
 **Example (presenting an AI assistant):**
 > "Meet Kavya, a support engineer. Every morning she gets the same five questions she answered last month. The answers are buried in old emails, so each one takes her 30 minutes to dig up. [*struggle*] We built an assistant that searches all of those emails and runbooks for her and answers with links to the sources. [*turning point*] Now Kavya answers in two minutes and spends her time on the problems that need her experience. [*new world*]"
 
-The same story as Kavya's journey. The scores, from 1 (painful) to 5 (great), are illustrative:
+This is the same story shown as Kavya's journey. The scores, from 1 (painful) to 5 (great), are illustrative:
 
 ```mermaid
 journey
@@ -103,29 +119,29 @@ journey
     Time goes to problems that need her experience: 5: Kavya
 ```
 
-**The everyday analogy:** a cricket highlights package skips the dot balls. It shows 40 for 4, the partnership that turned it and the winning runs. Your solution is the partnership, not the whole innings.
+**An everyday comparison:** a short TV summary of a cricket match skips the balls with no runs. It shows 40 for 4, the partnership (two batters together) that changed the game, and the winning runs. Your solution is that partnership, not the whole innings.
 
-> **Boundary check:** one story is vivid, not evidence. If Kavya's 30 minutes is her worst morning, someone will ask "how many people, how often?", so pair the story with one honest number.
+> **Limit:** one story is lively, but it is not proof. If 30 minutes is Kavya's worst morning, someone will ask "how many people, how often?". So add one honest number to the story.
 
 ### Voice and body
 
-- **Slow down.** Nervous speakers rush. Aim for a calm, conversational pace.
-- **Pause** before and after your key point. Silence draws attention.
-- **Vary your tone.** Lift your voice on questions; lower it slightly on conclusions.
-- **Stand or sit tall**, shoulders relaxed, hands visible.
-- **Eye contact:** in a room, talk to one person per sentence. On video, look at the camera for key points.
-- **Breathe out slowly** before you start. It calms your voice.
+- **Slow down.** Nervous speakers hurry. Speak calmly, like in a normal talk.
+- **Pause** before and after your main point. Silence makes people listen.
+- **Change your tone.** Raise your voice a little on questions. Lower it a little on conclusions.
+- **Stand or sit straight**, with relaxed shoulders and visible hands.
+- **Eye contact:** in a room, say each sentence to one person. On video, look at the camera for important points.
+- **Breathe out slowly** before you start. It makes your voice calm.
 
-> **Boundary check:** these are defaults. A dramatic pause on a weak video line sounds like a frozen connection, so cover it ("let me pause on that"). Eye-contact norms differ between cultures too: notice how people look at you and match it.
+> **Limit:** these are normal rules, not fixed ones. On a bad video line, a long pause looks like a frozen screen. So fill it ("let me pause on that"). Eye contact rules also differ between cultures. Notice how people look at you and do the same.
 
 ### Slides that support you
 
 - **One message per slide**, written as a full sentence in the title: "Option B ships two weeks earlier at lower cost."
-- **Few words, big visuals.** If they're reading, they're not listening.
-- **Your slides are not your script.** Speak to the idea, not the bullet points.
-- **Keep detail in an appendix** for questions.
+- **Few words, big pictures.** If people are reading, they are not listening.
+- **Your slides are not your script.** Talk about the idea, do not read the bullet points.
+- **Put details in an appendix** (extra pages at the end) for questions.
 
-> **Boundary check:** "few words" is for slides you present. A deck read without you, such as a pre-read, needs full sentences to stand alone. Don't send your presenting deck and expect it to persuade by itself.
+> **Limit:** "few words" is for slides that you present. Slides that people read without you need full sentences. An example is a pre-read (sent before the meeting). Do not send your presenting slides and expect them to persuade alone.
 
 ### Handling Q&A like a senior
 
@@ -138,7 +154,7 @@ journey
 | A question to buy time | "Let me make sure I understand. You're asking whether…?" |
 | A long, rambling question | "If I've understood correctly, your main question is… Is that right?" |
 
-**The bridge technique** (used by media trainers): answer briefly, then bridge to your key message.
+**The bridge technique** (taught by people who train others for media interviews): answer briefly, then move to your main message.
 > "Yes, it will cost more upfront. **What matters more is that** it removes about 12 hours of manual work every week, so it pays for itself within the year."
 
 **Worked example: an honest "I don't know".**
@@ -149,18 +165,18 @@ journey
 >
 > **Strong:** "I won't guess. We've designed for under an hour, but haven't tested it yet. I'll run the test this week and send you the measured figure by Friday."
 
-It says what you **know**, what you **don't**, and **when** you'll close the gap. Miss Friday and you lose the trust it earned.
+It says what you **know**, what you **do not know**, and **when** you will find out. If you miss Friday, you lose the trust that you got.
 
-> **Boundary check:** on a direct question ("Will it be late?") the bridge sounds like a politician dodging. Answer first; bridge second.
+> **Limit:** for a direct question ("Will it be late?"), the bridge sounds like a politician avoiding the answer. Answer first. Then bridge.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The question exposes a real gap.** Say "That's a gap, thank you." Defending it costs more credibility than the gap.
-- **Silence after "Any questions?"** Seed it: "A question I often get is…", then answer it.
+- **The question shows a real gap.** Say "That's a gap, thank you." If you defend it, people trust you less than if you admit it.
+- **Nobody answers "Any questions?"** Start them yourself: "A question I often get is…", then answer it.
 
 ### Scenario: the presentation that started badly
 
-**The setting:** You're presenting a modernisation plan to a client leadership team. Five minutes in, the CFO interrupts: "I've seen this kind of plan before. They always cost twice as much. Why is yours different?"
+**The situation:** you are presenting a plan to modernise a system to a client's leaders. After five minutes, the CFO stops you: "I've seen this kind of plan before. They always cost twice as much. Why is yours different?"
 
 **A weak response:**
 > "Well, our estimates are very accurate, we have a lot of experience…"
@@ -168,28 +184,28 @@ It says what you **know**, what you **don't**, and **when** you'll close the gap
 **A strong response:**
 > "That's exactly the right question, and you're right to be sceptical. [*Pause.*] Two things make this different. First, we're not asking for the full budget. Phase one is eight weeks with a fixed cost, and you decide on phase two based on real results. Second, the biggest cost risk is data quality, so we've put a two-week data check at the very start. If the data is worse than expected, you'll know in week two, not month six."
 
-**Why it works:** you **validate** the concern, **pause**, then give **two concrete answers** that lower the CFO's risk. The tone moves from defensive to trusted advisor.
+**Why it works:** you **accept** the worry, **pause**, then give **two clear answers** that reduce the CFO's risk. You stop defending yourself and become a trusted adviser.
 
-> **Boundary check:** this works only because both answers are true. If there's no fixed-price phase one, don't invent it in the room. Say "I'll come back with a phased option by Thursday", and do.
+> **Limit:** this only works because both answers are true. If there is no first phase with a fixed price, do not invent one in the meeting. Say "I'll come back with a phased option by Thursday", and then do it.
 
 ### Scenario: presenting on video to a distracted audience
 
-**The setting:** A 30-minute Teams presentation to twelve people, mostly with cameras off.
+**The situation:** a 30-minute Teams presentation to twelve people, most with cameras off.
 
 **What helps:**
-- **Start with an interaction:** "Quick poll in the chat: on a scale of 1 to 5, how painful is month-end for your team?"
-- **Name people** (kindly) to bring them in: "Divya, you've lived this. Does that match what you see?"
+- **Start with a question for everyone:** "Quick poll in the chat: on a scale of 1 to 5, how painful is month-end for your team?"
+- **Say people's names** (kindly) to include them: "Divya, you've lived this. Does that match what you see?"
 - **Change something every 3 to 5 minutes:** a slide, a question, a short demo.
 - **Summarise every section:** "So, the key point so far: …"
-- **Finish five minutes early** and ask for questions. People love getting time back.
+- **Finish five minutes early** and ask for questions. People like getting time back.
 
-**Edge case:** naming someone can catch them off guard, especially someone junior or speaking a second language. Warn them before the call ("I may ask you about month-end").
+**Special case:** hearing their name can surprise someone, especially a junior person or someone who speaks English as a second language. Warn them before the call ("I may ask you about month-end").
 
-> **Mini-challenge:** 15 minutes with a steering committee to ask for two more developers. Your draft: three slides of history, the velocity chart, then the ask on slide 12. The chair usually leaves at minute 10. What do you change?
+> **Mini-challenge:** you have 15 minutes with a steering committee (the group that guides the project) to ask for two more developers. Your draft has three slides of history, the velocity (team speed) chart, and the request on slide 12. The chairperson usually leaves at minute 10. What do you change?
 
 <details><summary>Answer</summary>
 
-Put the ask in the first two minutes: "We'll miss March by four weeks unless one thing changes: two more developers for 12 weeks." The chart becomes one supporting point and the history one sentence. When the chair leaves, the decision has already been asked for.
+Put the request in the first two minutes: "We'll miss March by four weeks unless one thing changes: two more developers for 12 weeks." The chart becomes one supporting point, and the history becomes one sentence. When the chairperson leaves, you have already asked for the decision.
 
 </details>
 
@@ -197,19 +213,19 @@ Put the ask in the first two minutes: "We'll miss March by four weeks unless one
 
 ### Why humour helps
 
-Light humour **eases tension, builds rapport and makes you memorable**. But in a professional setting, the goal is a **warm smile, not a big laugh**. If in doubt, leave it out.
+Light humour **reduces tension, builds a friendly connection and helps people remember you**. But at work, you want a **warm smile, not a big laugh**. If you are not sure, do not use it.
 
-**The everyday analogy:** humour is salt. A pinch lifts the meal; too much and you can't take it out. Where the analogy breaks: salt tastes the same to everyone, but one line can feel warm to one person and cutting to another.
+**An everyday comparison:** humour is like salt. A little makes the food better. Too much, and you cannot remove it. But salt tastes the same to everyone. One joke can feel warm to one person and hurt another.
 
 ### Safe types of humour
 
 | Type | Example | Why it's safe |
 |---|---|---|
-| **Gentle self-deprecation** (about small things) | "I've rehearsed this demo ten times, so naturally the Wi-Fi has chosen today to take a break." | You're the target, nobody else |
-| **Shared situation** | (Third reschedule of a meeting) "I think this meeting has been rescheduled more times than our release date." | Everyone shares the experience |
-| **Tech-life observations** | "You're on mute," the most-said sentence of the decade. | Universal and harmless |
-| **Light exaggeration** | "This spreadsheet has more tabs than my browser, and that's saying something." | Playful, about a thing, not a person |
-| **Callback** | Referring to a light moment from earlier in the meeting | Builds a shared "inside joke" |
+| **Gentle self-deprecation** (a joke about yourself, on small things) | "I've rehearsed this demo ten times, so naturally the Wi-Fi has chosen today to take a break." | The joke is about you, nobody else |
+| **Shared situation** | (Third reschedule of a meeting) "I think this meeting has been rescheduled more times than our release date." | Everyone has the same experience |
+| **Tech-life observations** | "You're on mute," the most-said sentence of the decade. | Everyone knows it and it hurts nobody |
+| **Light exaggeration** (making something sound bigger) | "This spreadsheet has more tabs than my browser, and that's saying something." | Playful, about a thing, not a person |
+| **Callback** | Mentioning a light moment from earlier in the meeting | Makes a shared joke for the group |
 
 ### Humour to avoid at work
 
@@ -217,25 +233,25 @@ Light humour **eases tension, builds rapport and makes you memorable**. But in a
 - **Sarcasm aimed at people**: "Great, another brilliant idea from the client."
 - **Jokes about the client's company, product or competitors.**
 - **Jokes about mistakes during a real incident.** People are stressed.
-- **Self-deprecation about your competence**: "I have no idea what I'm doing." Clients may believe you.
-- **Inside jokes** that exclude people in the meeting.
-- **Anything you'd be uncomfortable seeing in an email to HR.**
+- **Jokes that say you are not good at your job**: "I have no idea what I'm doing." Clients may believe you.
+- **Private jokes** that leave some people in the meeting out.
+- **Anything that would worry you if HR read it in an email.**
 
-> **Boundary check:** "safe" depends on status. Self-deprecation sounds charming from someone trusted and weak from someone new. A joke about delays stops being shared when the client is paying for them.
+> **Limit:** what is "safe" depends on your position. A joke about yourself sounds nice from a trusted person and weak from a new person. A joke about delays is not shared fun when the client pays for the delays.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The client jokes about a competitor or colleague.** Smile, add nothing, move on. Laughing along makes it partly yours.
-- **Your line lands badly.** Don't explain it: "That came out wrong, sorry", and carry on.
+- **The client jokes about a competitor or colleague.** Smile, add nothing and move on. If you laugh with them, you share the blame.
+- **Your joke goes wrong.** Do not explain it. Say "That came out wrong, sorry", and continue.
 
 ### Reading the room
 
-- **Let the client set the tone.** If they joke first, you can match it lightly.
-- **Cultures differ.** For example, British humour is often dry and understated, and many American clients are comfortable with friendly, upbeat banter. In formal or new relationships, stay warmer than funny.
+- **Let the client decide the style.** If they joke first, you can joke lightly too.
+- **Cultures differ.** For example, British humour is often dry and quiet. Many American clients like friendly, cheerful joking. In new or formal relationships, be warm more than funny.
 - **Never joke when the other person is upset** about a real problem.
 - **Short is better.** One line, then move on.
 
-Put together, these rules make a quick check before any light moment:
+Together, these rules give a quick check before any joke:
 
 ```mermaid
 flowchart TB
@@ -258,17 +274,17 @@ flowchart TB
   q4 -->|"no"| warm
 ```
 
-**Worked example:** on a first call, the client's head of IT says: "Sorry, my cat just walked across the keyboard." Nobody is upset, it's shared, the relationship is new, but **the client joked first**. One line ("Clearly the most senior reviewer on the call"), then back to the agenda. Had the call opened with "We're unhappy about last week's outage", the first question stops you, cat or no cat.
+**A worked example:** on a first call, the client's head of IT says: "Sorry, my cat just walked across the keyboard." Nobody is upset, everyone shares the moment, and the relationship is new. But **the client joked first**. So say one line ("Clearly the most senior reviewer on the call"), then go back to the agenda. But if the call started with "We're unhappy about last week's outage", you stop at the first question, cat or no cat.
 
 ### Scenarios
 
 **Scenario A: the demo goes wrong**
 
-The demo screen freezes in front of the client.
+The demo screen stops responding in front of the client.
 
 > "Well, I promised you a live demo, and it seems the system wanted to show you just how live it is. [*Smile.*] Give me 30 seconds. And this is exactly why we built the automatic retry." *(It recovers.)* "There we go."
 
-**Why it works:** light, self-aimed, and it even turns the problem into a point about the design. Then you **move on quickly**.
+**Why it works:** it is light and about you. It even turns the problem into a point about the design. Then you **continue quickly**.
 
 **Scenario B: the Monday-morning call**
 
@@ -278,24 +294,24 @@ Client: "Sorry, still on my first coffee."
 
 **Scenario C: when NOT to joke**
 
-The client opens the call angry about a production outage.
+The client starts the call angry about a production outage (the live system was down).
 
 **Don't:** "Well, at least it wasn't on a Friday!"
-**Do:** stay serious, empathetic and focused on the fix. Humour can come back weeks later, once trust is restored: "Remember the great Monday outage? Our new alerts would catch that in 30 seconds now."
+**Do:** stay serious, show you understand their feelings and focus on the fix. You can joke again weeks later, when they trust you again: "Remember the great Monday outage? Our new alerts would catch that in 30 seconds now."
 
 **Scenario D: breaking the ice at a kick-off**
 
 > "Before we dive in, quick round of introductions. Name, role, and one thing you'd happily never do again at work. I'll start: I'm Hem, solution architect, and I'd happily never again copy data between spreadsheets by hand. Which is partly why I'm here."
 
-**Why it works:** it's light, relevant to the project and invites others in.
+**Why it works:** it is light, connected to the project and invites others to join.
 
-> **Boundary check:** Scenario A works once. If the demo fails twice, a second joke sounds careless. Switch to the recorded backup and say what you'll check before the follow-up.
+> **Limit:** Scenario A works only once. If the demo fails twice, a second joke sounds careless. Use the recorded copy and say what you will check before the next meeting.
 
-> **Mini-challenge:** the client's team has worked two weekends because of your delayed migration. You're tempted to open with "At least everyone's had time to bond at weekends!" What does the flowchart say?
+> **Mini-challenge:** the client's team has worked two weekends because your migration is late. You want to start with "At least everyone's had time to bond at weekends!" What does the flowchart say?
 
 <details><summary>Answer</summary>
 
-Leave it out: people are upset about a real problem, and the joke targets their pain. Say instead: "I know your team gave up two weekends. Thank you. Here's how this plan stops it happening again."
+Do not say it. People are upset about a real problem, and the joke is about their pain. Say instead: "I know your team gave up two weekends. Thank you. Here's how this plan stops it happening again."
 
 </details>
 
@@ -303,9 +319,9 @@ Leave it out: people are upset about a real problem, and the joke targets their 
 
 ### Why small talk matters
 
-The first and last five minutes of a meeting build the relationship. Clients work with people they **like and trust**, and small talk is where that starts.
+The first and last five minutes of a meeting build the relationship. Clients work with people they **like and trust**, and small talk starts that.
 
-**The everyday analogy:** small talk is the warm-up before a match. Nobody scores in it, but skip it and you pull a muscle in the first over.
+**An everyday comparison:** small talk is like warming up before a match. Nobody scores then. But if you skip it, you may hurt a muscle at the very start.
 
 ### Safe topics
 
@@ -334,16 +350,16 @@ The first and last five minutes of a meeting build the relationship. Clients wor
 - **Personal relationships or family plans** (unless they share first).
 - **Controversial news stories.**
 
-> **Boundary check:** these lists suit a new, international relationship. They shift with the person: a client who mentions marathon training has opened the door to health. Follow their lead and keep your own opinions neutral.
+> **Limit:** these lists are for a new, international relationship. They change with the person. A client who talks about marathon training has opened the topic of health. Follow them, and keep your own opinions neutral (take no side).
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The client raises politics.** Listen, ask a neutral question ("How's that affecting things locally?"), give no view, then steer back.
-- **A "safe" topic hits a nerve.** "Holiday plans?" after a bereavement lands badly. If the answer is flat, drop it: "Sorry to hear that. Shall we start?"
+- **The client starts talking about politics.** Listen and ask a neutral question ("How's that affecting things locally?"). Give no opinion, then go back to work topics.
+- **A "safe" topic upsets someone.** "Holiday plans?" is painful after a death in the family. If their answer is very short, stop: "Sorry to hear that. Shall we start?"
 
 ### The art of small talk: ask, listen, follow up
 
-A good conversation is like a tennis rally: **ask, listen, follow up, share a little, ask again.**
+A good conversation is like players hitting a tennis ball back and forth: **ask, listen, follow up, share a little, ask again.**
 
 **Example:**
 > You: "Did you do anything nice over the weekend?"
@@ -353,7 +369,7 @@ A good conversation is like a tennis rally: **ask, listen, follow up, share a li
 > You *(share a little)*: "I'd love to try that. I've only done short hikes near home. [*Use your own real detail here.*]"
 > You *(ask again)*: "Do you go often?"
 
-**Remember details** and mention them next time: "How was the hike?" It shows you listened, which builds real connection.
+**Remember details** and say them next time: "How was the hike?" It shows that you listened, and this builds a real connection.
 
 ```mermaid
 sequenceDiagram
@@ -368,7 +384,7 @@ sequenceDiagram
   Note over Y,C: Next call, you open with how was the hike
 ```
 
-> **Boundary check:** all questions and no sharing feels like an interview. And if "How was the hike?" is a technique rather than interest, people can tell.
+> **Limit:** if you only ask and never share, it feels like an interview. And if you ask "How was the hike?" only as a trick, people notice.
 
 ### Office conversations vs client conversations
 
@@ -377,7 +393,7 @@ sequenceDiagram
 | **Tone** | Relaxed, friendly | Warm but professional |
 | **Topics** | Wider: weekend plans, team events, food | Safer: travel, their city, industry trends |
 | **Opinions** | Can share more | Stay neutral on anything divisive |
-| **Venting about work** | Avoid it anyway: it spreads | Never |
+| **Complaining about work** | Avoid it anyway: it spreads | Never |
 | **Length** | Any length | 2 to 5 minutes, then move to business |
 
 ### Scenario: the first five minutes of a client call
@@ -388,32 +404,32 @@ sequenceDiagram
 **After (warm and short):**
 > "Morning, Suresh! How's Boston today? I saw on the news you've had snow." *(He replies.)* "Stay warm! I'm conscious of your time, so shall we get into it? Three things on the agenda today…"
 
-**Why it works:** 30 seconds of human warmth, then **you lead the move to business**, which shows respect for his time.
+**Why it works:** you give 30 seconds of human warmth. Then **you start the business part**, which shows respect for his time.
 
 ### Scenario: lunch with a client on-site
 
 **Good flow:**
 1. Ask about **their city**: "What do you recommend I see while I'm here?"
 2. Ask about **their career**: "How long have you been with the company?"
-3. Share a **light personal story**: your time working on-site in Kazakhstan, and what it was like to live and work there.
+3. Share a **light personal story**: your time working at the client's site in Kazakhstan, and what living and working there was like.
 4. Touch **industry trends**: "How is your leadership thinking about AI?"
 5. **Avoid** talking about the project's problems over lunch unless they raise it.
 
-> **Mini-challenge:** last month Suresh mentioned his team was moving office. Today he joins late and flustered: "Sorry, chaotic morning." What do you say, and what do you hold back?
+> **Mini-challenge:** last month Suresh said his team was moving office. Today he joins late and stressed: "Sorry, chaotic morning." What do you say? What do you not say yet?
 
 <details><summary>Answer</summary>
 
-"No problem, glad you made it. Shall I recap while you settle in?" Hold "How's the new office?" until the end of the call; asked while he's flustered, the remembered detail sounds scripted.
+"No problem, glad you made it. Shall I recap while you settle in?" Do not ask "How's the new office?" until the end of the call. If you ask it while he is stressed, it sounds like a script.
 
 </details>
 
 ## Part 4: Polished phrases that make you stand out
 
-These phrases signal **calm, senior, structured thinking**. Use one or two per meeting, naturally.
+These phrases show **calm, senior, organised thinking**. Use one or two per meeting, in a natural way.
 
-**In plain English:** polished phrases are signposts. They tell the listener what's coming (a frame, a trade-off, a summary), so it's easy to follow.
+**In plain English:** polished phrases are like road signs. They tell the listener what is coming (a way to see the problem, a trade-off, a summary). So you are easy to follow.
 
-**The everyday analogy:** they're a car's indicators. Used before a turn, they help; flashed constantly, they confuse everyone behind you.
+**An everyday comparison:** they are like a car's turn lights. Used before a turn, they help. If they flash all the time, they confuse everyone behind you.
 
 ### Framing and structuring
 
@@ -479,12 +495,12 @@ These phrases signal **calm, senior, structured thinking**. Use one or two per m
 | **Inflection point** | A moment when things change significantly | "AI is at an inflection point for document-heavy work." |
 | **Sustainable** | Can continue long-term | "Working weekends isn't sustainable. We need to cut scope." |
 
-> **Boundary check:** a phrase works only when the thinking is real. "Three things at play" followed by two things is worse than plain words. With people working in a second language, plain beats polished.
+> **Limit:** a phrase works only when the thinking behind it is real. "Three things at play" followed by two things is worse than simple words. With people who use English as a second language, simple words are better than polished ones.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **"What am I missing?" from the most senior person** can sound rhetorical. Wait five full seconds, or ask by name: "Divya, where would this break?"
-- **Your team quotes the phrases back as a joke.** That's overuse; retire the most repeated one for a month.
+- **The most senior person asks "What am I missing?"** People may think you do not really want an answer. Wait five full seconds, or ask someone by name: "Divya, where would this break?"
+- **Your team repeats your phrases as a joke.** You use them too much. Stop using the most common one for a month.
 
 ### Scenario: the same opinion, basic vs polished
 
@@ -494,13 +510,13 @@ These phrases signal **calm, senior, structured thinking**. Use one or two per m
 **Polished:**
 > "**Let me frame this.** Microservices give us independent releases and scaling. **The trade-off** is operational complexity, and with a team of five that's a real cost. **On balance, I'd recommend** a well-structured single application for now, with clear module boundaries so we can split it later **if** we need to. **What am I missing?**"
 
-**Why it works:** it shows you've **considered both sides**, gives a **clear recommendation**, leaves a **path for the future** and **invites challenge**. That's what senior thinking sounds like.
+**Why it works:** it shows that you **thought about both sides**. It gives a **clear recommendation**, leaves a **way to change later** and **asks others to challenge it**. Senior thinking sounds like this.
 
-> **Mini-challenge:** a colleague tells the client: "Holistically, we're at an inflection point, so we must be proactive and pragmatic about leveraging granular data to iterate." The client looks blank. What went wrong?
+> **Mini-challenge:** a colleague tells the client: "Holistically, we're at an inflection point, so we must be proactive and pragmatic about leveraging granular data to iterate." The client looks confused. What went wrong?
 
 <details><summary>Answer</summary>
 
-Polish with no point: no claim, number or ask. Rewrite: "**The short answer is** we need cleaner data before we automate more. **The trade-off** is two weeks now against fewer wrong reports later. **On balance, I'd recommend** we clean the top five sources first."
+The words are polished, but there is no point: no claim, number or request. Write it again: "**The short answer is** we need cleaner data before we automate more. **The trade-off** is two weeks now against fewer wrong reports later. **On balance, I'd recommend** we clean the top five sources first."
 
 </details>
 
@@ -510,7 +526,7 @@ Polish with no point: no claim, number or ask. Rewrite: "**The short answer is**
 
 <details><summary>Answer</summary>
 
-Straight after the big idea, and again at the end, so it's said before anyone leaves.
+Just after the big idea, and again at the end. Then people hear it before anyone leaves.
 
 </details>
 
@@ -518,7 +534,7 @@ Straight after the big idea, and again at the end, so it's said before anyone le
 
 <details><summary>Answer</summary>
 
-What you know, what you don't, and when you'll come back. Then you must come back on time.
+What you know, what you do not know, and when you will answer. Then you must answer on time.
 
 </details>
 
@@ -526,7 +542,7 @@ What you know, what you don't, and when you'll come back. Then you must come bac
 
 <details><summary>Answer</summary>
 
-You sound evasive. Answer first ("Yes, by about two weeks"), then bridge.
+It sounds like you are avoiding the question. Answer first ("Yes, by about two weeks"), then bridge.
 
 </details>
 
@@ -534,7 +550,7 @@ You sound evasive. Answer first ("Yes, by about two weeks"), then bridge.
 
 <details><summary>Answer</summary>
 
-No more than a warm smile. They're still upset; stay on the fix.
+Only give a warm smile. They are still upset, so stay on the fix.
 
 </details>
 
@@ -542,7 +558,7 @@ No more than a warm smile. They're still upset; stay on the fix.
 
 <details><summary>Answer</summary>
 
-The rally. Five questions in a row feels like an interview.
+The back-and-forth way (ask, follow up, share, ask again). Five questions in a row feels like an interview.
 
 </details>
 
@@ -554,20 +570,20 @@ The rally. Five questions in a row feels like an interview.
 | 2 | Pace and pauses | Record a 2-minute talk; aim for fewer filler words each time |
 | 3 | Small talk | Ask one follow-up question in every meeting's first minute |
 | 4 | Polished phrases | Use one framing phrase and one balancing phrase in every design discussion |
-| 5 | Q&A | Ask a colleague to fire five tough questions at you; practise the bridge |
-| 6 | Light humour | One gentle, situational light moment per week, only where the mood allows |
+| 5 | Q&A | Ask a colleague to ask you five hard questions quickly. Practise the bridge |
+| 6 | Light humour | One gentle joke about the situation each week, only when the mood is right |
 
 ## Related case studies
 
-- [Real-world case studies](#daily-case-studies-real-world), case 6 (Amazon): narrative over bullet points.
-- [Architect case studies](#daily-case-studies-architect), case 2: small talk and remembered details built trust with a sceptical client.
+- [Real-world case studies](#daily-case-studies-real-world), case 6 (Amazon): full written text instead of bullet points.
+- [Architect case studies](#daily-case-studies-architect), case 2: small talk and remembered details built trust with a doubtful client.
 
 ## Self-check
 
 - Did my last presentation start with a hook?
-- Can I name one personal detail about each of my main client contacts?
-- Did I use a framing phrase ("Let me frame this…") in my last design discussion?
-- Did any joke this week risk excluding or offending someone?
+- Do I know one personal detail about each of my main client contacts?
+- Did I use a phrase like "Let me frame this…" in my last design discussion?
+- Could any joke this week leave out or offend someone?
 
 ## Sources
 
