@@ -2,44 +2,71 @@
 title: Chapter 11 · Multimodal RAG, latency engineering and production resilience
 track: RAG and LLM Applications
 date: 2026-12-02
-summary: How DocuMind brought scanned forms, diagrams and call recordings into retrieval, took p95 latency from 15 s to about 3 s, survived the 09:00 429 storm, and cut a £54,000 monthly token bill to about £16,000, using image descriptions, multimodal embeddings and ColPali-style visual retrieval, streaming, prompt and semantic caching, model routing, retries with jitter, APIM backend pools and per-tenant token limits.
+summary: How DocuMind made scanned forms, diagrams and call recordings searchable. It cut p95 latency (95 of 100 requests are faster) from 15 s to about 3 s. It survived the 09:00 storm of 429 errors. It cut a £54,000 monthly token bill to about £16,000. It used image descriptions, multimodal embeddings and ColPali-style visual retrieval. It also used streaming, two kinds of caching, model routing, retries with jitter (random delay), APIM backend pools and token limits per tenant.
 ---
 
 ## In short
 
-By month 10 DocuMind's retrieval is good. Hybrid search finds `ERR-9042B`, the reranker puts the right clause first, security trimming happens inside the query, and the agent no longer loops. The platform now fails in a different way: it is **slow, fragile and expensive**, and it still can't read a picture.
+By month 10, DocuMind finds the right text well:
 
-This chapter is about the last mile of production RAG: the things that decide whether people keep using the system after the demo.
+- Hybrid search (keyword search plus meaning search) finds `ERR-9042B`.
+- The reranker (a model that sorts results again) puts the right clause first.
+- Security trimming (hiding what the user may not see) happens inside the query.
+- The agent no longer loops.
 
-1. **Multimodal RAG.** A large share of real enterprise knowledge isn't text. It's scanned forms, wiring diagrams, exploded parts drawings, screenshots in support tickets and recorded calls. You have three ways to make it searchable:
-   - **describe** each image as text at ingestion and index the text;
-   - embed images and text into **one multimodal vector space**;
-   - retrieve **page images directly** with a late-interaction vision model in the style of **ColPali**.
+The platform now fails in a different way. It is **slow, fragile and expensive**, and it still can't read a picture.
 
-   Audio goes through transcription and becomes timestamped text.
-2. **Latency engineering.** A RAG answer is a pipeline of six to ten network calls. You measure each stage, split **time to first token (TTFT)** from total time, stream the answer, run independent steps in parallel, and stop doing work the user can't see.
-3. **Caching.** **Prompt caching** (the provider reuses the computed prefix of your prompt) is nearly free money, if you put static content first. **Semantic caching** (you reuse a previous *answer* for a similar question) saves far more, but can leak data across tenants and serve stale answers unless the cache key carries the tenant, the caller's access scope and the corpus version.
-4. **Routing and resilience.** Don't send every question to the most expensive reasoning model. Route by difficulty, honour `Retry-After`, back off with jitter, and put **API Management** in front of a pool of deployments with circuit breakers, priorities and per-tenant token limits.
-5. **Cost.** Measure tokens per tenant, per feature and per model on a dashboard, then cut the bill in order of pounds saved.
+This chapter is about the final part of production RAG (retrieval-augmented generation: search first, then answer). These things decide whether people keep using the system after the demo.
 
-Key facts to anchor on (as of December 2026):
 
-- Prompt caching needs a prompt of **at least 1,024 tokens** whose first 1,024 tokens are identical. Hits are reported in `cached_tokens`. From **GPT-5.6**, you can set **explicit breakpoints**, a **TTL** of `30m` (default) or `12h`, and you'll see a `cache_write_tokens` field, because cache writes can now be billed.
-- APIM's `llm-semantic-cache-lookup` and `llm-semantic-cache-store` policies need **Azure Managed Redis** (or another RediSearch-compatible cache, so not the Flash Optimized tier). `score-threshold` is a distance: **lower is stricter**. Start around 0.05.
-- APIM backend pools hold up to **30 backends** with round-robin, weighted or priority balancing, and circuit breakers that can honour `Retry-After`.
-- The **model router** (GA version `2025-11-18`) routes text requests across a pool of models in Balanced, Quality or Cost mode, and tells you in the `model` field which one answered.
+1. **Multimodal RAG** (RAG over pictures and sound, not only text). A lot of real company knowledge isn't text. It's scanned forms, wiring diagrams, parts drawings, screenshots in support tickets and recorded calls. You have three ways to make it searchable:
+   - **describe** each image as text at ingestion (when you load documents) and index the text;
+   - turn images and text into vectors in **one multimodal vector space** (number lists you can compare);
+   - search **page images directly** with a vision model in the style of **ColPali**, which matches words to parts of the page.
 
-> 🔗 **Deep dive:** this chapter applies theory taught elsewhere. Cache patterns, TTLs and stampedes are in [Distributed caching](#sd-caching). Token buckets, retries, circuit breakers and load shedding are in [Rate limiting and fault tolerance](#sd-resilience). Token prices, image tokens and the provisioned break-even are in [Tokens and cost engineering](#azure-tokens-cost). Here you'll see what changes when the thing being cached, retried and rate-limited is an LLM call.
+   Audio is transcribed (turned into text), with times.
+2. **Latency engineering** (making it faster). A RAG answer needs six to ten network calls, one after another. You measure each step. You measure **time to first token (TTFT)**, the wait for the first word, separately from total time. You stream the answer (show it as it is written), run independent steps at the same time, and stop doing work the user can't see.
+3. **Caching** (saving work to use again). With **prompt caching**, the provider reuses its work on the start of your prompt. It is almost free, if you put unchanging content first. With **semantic caching**, you reuse an old *answer* for a similar question. It saves far more. But it can leak data between tenants (customer companies) and serve old answers. To stop this, the cache key must include the tenant, what the caller may see and the document version.
+4. **Routing and resilience** (surviving problems). Don't send every question to the most expensive reasoning model. Route (send) each question by how hard it is. Obey `Retry-After` (the service says how long to wait). Wait longer after each failure, with some randomness. Put **API Management** (APIM, a gateway) in front of several deployments. Give it circuit breakers (stop calling a failing backend), priorities and token limits per tenant.
+5. **Cost.** Show tokens (pieces of words) per tenant, per feature and per model on a dashboard. Then cut the bill, biggest saving first.
+
+Key facts to remember (as of December 2026):
+
+- Prompt caching needs a prompt of **at least 1,024 tokens**. The first 1,024 tokens must be identical. Hits are reported in `cached_tokens`. From **GPT-5.6**, you can set **explicit breakpoints** (marks where the cached part ends). You can set a **TTL** (how long the cache lives) of `30m` (default) or `12h`. You'll also see a `cache_write_tokens` field, because saving to the cache can now be billed.
+- APIM's `llm-semantic-cache-lookup` and `llm-semantic-cache-store` policies (gateway rules) need **Azure Managed Redis**, or another RediSearch-compatible cache. So the Flash Optimized tier does not work. `score-threshold` is a distance: **lower is stricter**. Start around 0.05.
+- APIM backend pools (groups of servers) hold up to **30 backends**. They balance traffic in turn (round-robin), by weight or by priority. Their circuit breakers can obey `Retry-After`.
+- The **model router** (GA, fully released, version `2025-11-18`) sends each text request to one model from a pool. It has Balanced, Quality and Cost modes. The `model` field tells you which model answered.
+
+> 🔗 **Deep dive:** this chapter uses theory taught on other pages. Cache patterns, TTLs and stampedes (many requests missing the cache together) are in [Distributed caching](#sd-caching). Token buckets, retries, circuit breakers and load shedding (refusing extra work) are in [Rate limiting and fault tolerance](#sd-resilience). Token prices, image tokens and when reserved capacity pays off are in [Tokens and cost engineering](#azure-tokens-cost). Here you'll see what changes when the thing you cache, retry and limit is an LLM (large language model) call.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Token | A piece of a word. Models read and bill in tokens. |
+| Latency | How long you wait |
+| p95 | 95 out of 100 requests are faster than this time |
+| TTFT | Time to first token: the wait until the first word appears |
+| Multimodal | Works with images and audio, not only text |
+| Embedding | A list of numbers that stands for the meaning of something |
+| Prompt cache | The provider reuses its work on an identical prompt start |
+| Semantic cache | Reuses an old answer for a question with the same meaning |
+| Tenant | One customer company on a shared system |
+| ACL | Access control list: who may see what |
+| HTTP 429 | The error "too many requests, try later" |
+| Jitter | A small random delay, so clients don't all retry together |
+| Circuit breaker | Stops calls to a failing service for a while |
+| PTU | Provisioned throughput units: capacity you reserve and pay for |
 
 ## The production AI failure
 
 ### Month 10, Monday 09:00: the storm
 
-DocuMind's biggest support customer has 1,400 agents in two UK contact centres. Their shift starts at 09:00. At 08:58 they log in, open the support copilot and type their first question of the day, mostly variations of "what's changed in the returns policy?" and "customer says sync stopped with ERR-9042B after the 4.2 update".
+DocuMind's biggest support customer has 1,400 agents in two UK contact centres. Their shift starts at 09:00. At 08:58 they log in, open the support copilot (AI helper) and type their first question. Most questions are like "what's changed in the returns policy?" or "customer says sync stopped with ERR-9042B after the 4.2 update".
 
-At 09:00:40, Pradyumna Kale's phone lights up. The `apim-documind` dashboard shows the request rate going from 30 a second to 410 a second in under a minute. Then the 429s start.
+At 09:00:40, Pradyumna Kale gets an alert on his phone. The `apim-documind` dashboard shows requests going from 30 a second to 410 a second in under a minute. Then the 429 errors ("too many requests") start.
 
-At 09:03 a message from Satish arrives: "Copilot spinning for everyone on both floors. Customers on hold. Is it us?" Pradyumna types "yes" and then deletes it, because he doesn't yet know which "us" he means: the gateway, the model deployment, or the overnight job he assumed had finished hours ago.
+At 09:03 Satish sends a message: "Copilot spinning for everyone on both floors. Customers on hold. Is it us?" Pradyumna types "yes" and then deletes it. He doesn't yet know which part is at fault. It could be the gateway, the model deployment, or the overnight job he thought had finished hours ago.
 
 ```mermaid
 timeline
@@ -62,31 +89,31 @@ timeline
     Pradyumna pauses the re-description job and traffic recovers
 ```
 
-*Every component behaved as configured. The configuration assumed the morning would look like the afternoon.*
+*Every part worked as it was set up. The setup expected the morning to look like the afternoon.*
 
-The incident review finds four causes stacked on top of each other:
+The incident review finds four causes, all at the same time:
 
-1. **One shared deployment for everything.** The nightly-but-late ingestion job, which sends scanned pages to a vision model to describe them, shared a tokens-per-minute quota with live chat. At 09:00 it was still running.
-2. **Retries without jitter.** The SDK default retried after a fixed short delay. Hundreds of clients that failed in the same second retried in the same second, again and again. The `Retry-After` header was ignored.
-3. **No per-tenant limit.** One tenant's analysts were running a bulk "summarise every contract" export through the same API, using a sixth of the quota on their own.
-4. **No failover.** DocuMind had a second deployment in another region with spare capacity. Nothing sent traffic to it.
+1. **One shared deployment for everything.** The ingestion job should run at night, but it ran late. It sends scanned pages to a vision model to describe them. It shared the tokens-per-minute quota (limit) with live chat. At 09:00 it was still running.
+2. **Retries without jitter.** By default, the SDK (code library) retried after a short, fixed delay. Hundreds of clients failed in the same second and retried in the same second, again and again. Nobody read the `Retry-After` header.
+3. **No limit per tenant.** One tenant's analysts ran a bulk "summarise every contract" export through the same API. Alone, it used a sixth of the quota.
+4. **No failover** (switching to a backup). DocuMind had a second deployment in another region with spare capacity. Nothing sent traffic to it.
 
 ### The other three problems
 
-The storm got attention because it was loud. The review turns up three quieter problems that had been growing for months.
+The storm got attention because everyone saw it. The review finds three quieter problems that had grown for months.
 
-**It can't read pictures.** Satish Limaye pulls 200 support tickets that the copilot answered badly in month 9. Forty-one of them depend on information that only exists in an image:
+**It can't read pictures.** Satish Limaye takes 200 support tickets that the copilot answered badly in month 9. Forty-one of them need information that exists only in an image:
 
 - a wiring diagram in a product manual;
 - a scanned warranty form with handwritten boxes;
 - a screenshot of an error dialog attached to the ticket;
 - a parts drawing where the answer is the label on an arrow.
 
-Chapter 4's layout-aware parsing (see [Data ingestion and layout-aware parsing](#rag-ingestion)) extracts the *text* from those pages, and flags figures, but nobody did anything with the figures. A further 12 tickets refer to things said on recorded support calls, which aren't indexed at all.
+Chapter 4's layout-aware parsing (reading a page and keeping its structure) is in [Data ingestion and layout-aware parsing](#rag-ingestion). It takes the *text* from those pages and marks the figures (pictures). But nothing was done with the figures. Another 12 tickets mention things said on recorded support calls. Those calls aren't indexed at all.
 
-**It's slow.** p95 end-to-end latency for the support copilot is **15 seconds** on a normal afternoon. Satish's agents have a target of 6 minutes per call. Waiting 15 seconds, three or four times a call, while the customer listens to silence, is why they quietly stopped using it.
+**It's slow.** On a normal afternoon, the support copilot's p95 end-to-end latency (full wait) is **15 seconds**. Satish's agents should finish each call in 6 minutes. They wait 15 seconds, three or four times a call, while the customer hears silence. So they quietly stopped using it.
 
-**It's expensive.** The CFO forwards the month-10 invoice to Pradyumna with one line: "Is this right?" The monthly AI bill has gone from **£18,000** in month 1 to **£54,000** in month 10 (illustrative figures). Questions per working day grew about six times over the same period, from about 20,000 to about 120,000, so growth explains part of it. What nobody can say is which tenants, features and calls the money goes to, or why so much of it buys nothing.
+**It's expensive.** The CFO (finance chief) sends the month-10 invoice to Pradyumna with one line: "Is this right?" The monthly AI bill went from **£18,000** in month 1 to **£54,000** in month 10 (illustrative figures). Questions per working day grew about six times in that period, from about 20,000 to about 120,000. So growth explains part of it. But nobody can say which tenants, features and calls use the money, or why so much of it gives nothing back.
 
 Here is where the £54,000 went:
 
@@ -101,39 +128,39 @@ pie title Month 10 AI bill, about £54,000 (illustrative)
   "Redis, Cosmos DB and APIM" : 2
 ```
 
-*Values are thousands of pounds. Retried requests during throttling are spread across the token slices. More than half of the bill is tokens that didn't change the answer.*
+*Values are thousands of pounds. Retries during throttling (the service slowing you down) are included in the token slices. More than half of the bill is tokens that didn't change the answer.*
 
 ### What the incident review found
 
-Anand runs the review blamelessly. Nilesh Bapat, who wired the ingestion job onto the shared deployment, starts to apologise; Pradyumna cuts in: "The job was scheduled for 01:00. It ran late because the scanned batch was three times bigger than last month. Nothing stopped it competing with live traffic. That's a platform gap, not your mistake."
+Anand runs the review without blaming anyone. Nilesh Bapat put the ingestion job on the shared deployment, and he starts to say sorry. Pradyumna stops him: "The job was planned for 01:00. It ran late because the scanned batch was three times bigger than last month. Nothing stopped it competing with live traffic. That's a gap in the platform, not your mistake."
 
-The findings, in the order you'll fix them:
+These are the findings, in the order you'll fix them:
 
 | Finding | Symptom | Root cause |
 |---|---|---|
-| Images unreadable | 41 of 200 bad answers need a figure | Figures detected at ingestion, then discarded |
-| Calls not indexed | 12 of 200 bad answers need a call | No transcription pipeline |
-| p95 of 15 s | Agents abandon the copilot | Sequential stages, no streaming to the UI, reasoning model for every question |
-| 429 storm at 09:00 | 18% failures for 40 minutes | Shared quota, retries in lockstep, no failover, no tenant limits |
-| Bill tripled | £54,000 against £18,000 | Re-sent context with no caching, reasoning on FAQs, page images in every prompt |
+| Images unreadable | 41 of 200 bad answers need a figure | Figures were found at ingestion, then thrown away |
+| Calls not indexed | 12 of 200 bad answers need a call | No pipeline to transcribe calls |
+| p95 of 15 s | Agents give up on the copilot | Steps run one by one. The screen does not stream. A reasoning model answers every question. |
+| 429 storm at 09:00 | 18% failures for 40 minutes | Shared quota. Retries all at the same moment. No failover. No tenant limits. |
+| Bill tripled | £54,000 against £18,000 | The same context sent again with no caching. Reasoning on FAQs. Page images in every prompt. |
 
-> **Aha!** These five problems share one cause. The system was designed one request at a time: "make *this* answer correct". Production is about the **population** of requests: what thousands of them cost together, how they collide at 09:00, and which 80% are the same twenty questions.
+> **Aha!** These five problems have one cause. The system was designed for one request at a time: "make *this* answer correct". Production is about **all** the requests together. What do thousands of them cost? How do they collide at 09:00? Which 80% are the same twenty questions?
 
 ## Under the hood
 
 ### Multimodal RAG: three ways to search a picture
 
-**In plain English:** some answers live in pictures and recordings, not text. To find them, you either turn each picture into text once, put pictures and text into one shared "meaning space", or compare the question with the page images themselves every time someone asks.
+**In plain English:** some answers are in pictures and recordings, not text. To find them, you have three choices. Turn each picture into text once. Put pictures and text into one shared "meaning space". Or compare the question with the page images themselves every time someone asks.
 
-Imagine a library where a fifth of the books are photo albums. You have three options:
+Think of a library where a fifth of the books are photo albums. You have three options:
 
-- **Write a caption under every photo** and put the captions in the catalogue. Cheap to search, but only as good as the captions.
-- **File photos and text by meaning on the same shelves**, so a search for "fuse box" finds both the paragraph about fuse boxes and the photo of one.
-- **Look at the pages themselves** every time someone asks, comparing the question with every region of every page.
+- **Write a short text under every photo** and put these texts in the catalogue. Search is cheap, but only as good as the texts.
+- **Put photos and text on the same shelves, sorted by meaning.** A search for "fuse box" finds both the paragraph and the photo about fuse boxes.
+- **Look at the pages themselves** each time someone asks. Compare the question with every part of every page.
 
-Those are the three multimodal retrieval designs.
+These are the three multimodal retrieval (search) designs.
 
-Where the analogy breaks: a librarian can look at a photo and *see* it. Every option here is a model's interpretation of pixels, and each one can be confidently wrong about a label it can't quite read.
+Where this example fails: a librarian can look at a photo and *see* it. Here, every option is a model's reading of pixels (picture dots). Each one can be sure and still wrong about a label it can't read well.
 
 ```mermaid
 flowchart LR
@@ -151,48 +178,53 @@ flowchart LR
   C2 --> Gen
 ```
 
-*All three start from the same pages. They differ in what gets stored and what gets compared at query time.*
+*All three start from the same pages. They differ in what is stored and what is compared when someone asks.*
 
 #### Option A: describe images as text
 
-At ingestion, Document Intelligence's layout model finds figures and gives you each figure's bounding region and page (see [Data ingestion and layout-aware parsing](#rag-ingestion) for the parsing side). You crop each figure, send it to a vision-capable chat model with a structured prompt, and store the result as an ordinary text chunk:
+At ingestion, Document Intelligence's layout model finds figures. It gives you each figure's page and position (see [Data ingestion and layout-aware parsing](#rag-ingestion) for parsing). You cut out each figure. You send it to a chat model that can see images, with a structured prompt. You store the result as a normal text chunk (piece):
 
 - a one-sentence **caption** ("Wiring diagram for the DM-400 control board, rev C");
-- a **detailed description** of what the figure shows, including every visible label, part number and value;
-- for forms, the **extracted fields** as key-value pairs;
-- **metadata**: document ID, page, figure ID, the crop's blob URL, and the hash of the image.
+- a **detailed description** of the figure, with every visible label, part number and value;
+- for forms, the **fields** as name and value pairs;
+- **metadata** (data about the data): document ID, page, figure ID, the web address of the cut-out image, and the hash (fingerprint) of the image.
 
-The chunk then flows through everything you already have: BM25 finds `R17` and `ERR-9042B` in the description, the vector finds "where does the brown wire go", security trimming applies, citations point to the page.
+The chunk then goes through everything you already have:
 
-**Why it's usually the first choice:** it reuses the whole text pipeline, it costs nothing extra at query time, and the descriptions are readable, so you can debug them.
+- BM25 (keyword search) finds `R17` and `ERR-9042B` in the description.
+- Vector (meaning) search finds "where does the brown wire go".
+- Security trimming applies.
+- Citations (source links) point to the page.
 
-**Where it fails:** the description is a lossy, one-time summary written before anyone asked a question. If the question is "what's the torque value next to bolt 6?" and the describer didn't mention bolt 6, the answer is gone. You also pay vision tokens for every figure at ingestion, including logos and decorative photos, unless you filter them out. That was a large part of the £10,000 of image tokens on DocuMind's month-10 bill: the job re-described **unchanged** pages every time a document was re-ingested, because nobody keyed the description on the image hash.
+**Why it's usually the first choice:** it reuses the whole text pipeline. It costs nothing extra at query time. You can read the descriptions, so you can find errors.
 
-> **Watch out!** A vision model describing a page is a generation step. It can hallucinate a value that isn't on the page, especially on low-quality scans. For forms and tables, prefer extraction with confidence scores (Document Intelligence or Content Understanding, which can return per-field confidence and grounding) over free-text description, and keep the crop so the answer can show the original.
+**Where it fails:** the description is a one-time summary that loses detail. It is written before anyone asks a question. Someone may ask "what's the torque value next to bolt 6?" (torque: how hard to tighten). If the description didn't mention bolt 6, the answer is gone. You also pay vision tokens for every figure at ingestion, even logos and decoration photos, unless you filter them out. This was a large part of the £10,000 of image tokens on DocuMind's month-10 bill. The job described **unchanged** pages again every time a document was loaded again. Nobody saved the description under the image hash.
+
+> **Watch out!** A vision model describing a page is generating text. It can hallucinate (invent) a value that isn't on the page, especially on bad scans. For forms and tables, use extraction with confidence scores instead of free text. Document Intelligence or Content Understanding can do this, with a confidence and source position for each field. Keep the cut-out image, so the answer can show the original.
 
 #### Option B: multimodal embeddings
 
-A multimodal embedding model maps images and text into **one vector space**, so the text "exploded view of the pump housing" lands near a picture of one. You embed the figure crop directly, store the image vector next to your text vectors, and a normal vector query finds both.
+A multimodal embedding model puts images and text into **one vector space**. So the text "exploded view of the pump housing" lands near a picture of one. (An exploded view shows the parts pulled apart.) You embed the figure image directly and store its vector next to your text vectors. A normal vector query then finds both.
 
-As of December 2026, the options in Foundry include:
+As of December 2026, the options in Foundry (Microsoft's AI platform) include:
 
-- **Cohere `embed-v-4-0`** (GA, sold by Azure): text input up to 512 tokens, images up to 2 megapixels, output of 256, 512, 1,024 or 1,536 dimensions. It retires on 2027-06-01, with Embed v5 as the replacement.
-- **Cohere Embed v5** (`-Fast` and `-Pro`, preview): text, image and fused text-plus-image input.
-- AI Search's **Azure Vision multimodal embedding skill** (preview), for integrated vectorization.
+- **Cohere `embed-v-4-0`** (GA, sold by Azure): text input up to 512 tokens, images up to 2 megapixels. Output is 256, 512, 1,024 or 1,536 dimensions (numbers per vector). It retires on 2027-06-01. Embed v5 replaces it.
+- **Cohere Embed v5** (`-Fast` and `-Pro`, preview): accepts text, images, and text plus image joined together.
+- AI Search's **Azure Vision multimodal embedding skill** (preview), for built-in vectorisation (making vectors).
 
-**Why it helps:** nothing is summarised away at ingestion, and visual similarity works ("find diagrams that look like this one"). It's also cheaper at ingestion than calling a chat model for every figure.
+**Why it helps:** nothing is lost in a summary at ingestion. Visual similarity works ("find diagrams that look like this one"). It's also cheaper at ingestion than calling a chat model for every figure.
 
 **Where it fails:**
 
-- One vector per image is a blunt instrument for a dense diagram with 40 labels. Fine-grained text inside an image is often poorly captured.
-- BM25 can't see inside an image vector, so exact codes in a diagram are invisible to keyword search.
-- You can't mix this space with your `text-embedding-3-large` vectors. A query must be embedded with the **same** model as the field it searches. If you adopt a multimodal model, you either re-embed your text with it too, or keep two vector fields and fuse with RRF (Chapter 6 covers the mixed-space trap in [Embeddings and vector index internals](#rag-embeddings-indexes)).
+- One vector per image is too rough for a full diagram with 40 labels. Small text inside an image is often not captured well.
+- BM25 can't see inside an image vector. So keyword search can't find exact codes in a diagram.
+- You can't mix this space with your `text-embedding-3-large` vectors. A query must be embedded with the **same** model as the field it searches. If you use a multimodal model, you have two choices. Embed your text again with it too. Or keep two vector fields and join the results with RRF (Reciprocal Rank Fusion, merging two ranked lists). Chapter 6 explains the mixed-space trap in [Embeddings and vector index internals](#rag-embeddings-indexes).
 
 #### Option C: ColPali-style visual retrieval
 
-The most interesting design skips OCR and description entirely. **ColPali** (Faysse et al., "ColPali: Efficient Document Retrieval with Vision Language Models", arXiv 2407.01449, 2024) feeds each **page image** to a vision-language model and keeps one embedding per image **patch**, roughly a grid of small squares across the page. A query is embedded as one vector per query token.
+The most interesting design skips OCR (reading text from an image) and description completely. **ColPali** (Faysse et al., "ColPali: Efficient Document Retrieval with Vision Language Models", arXiv 2407.01449, 2024) gives each **page image** to a vision-language model. It keeps one embedding per image **patch**. A patch is one small square in a grid across the page. A query becomes one vector per query token.
 
-Scoring uses **late interaction**, the idea from **ColBERT** (Khattab and Zaharia, arXiv 2004.12832): for each query token, find its best-matching patch on the page (the maximum similarity), then add those maxima up. That's called **MaxSim**.
+Scoring uses **late interaction** (compare query and page only at search time, piece by piece). The idea comes from **ColBERT** (Khattab and Zaharia, arXiv 2004.12832). For each query token, find the best-matching patch on the page (the maximum similarity). Then add those best scores up. That is called **MaxSim**.
 
 ```mermaid
 flowchart TB
@@ -203,74 +235,74 @@ flowchart TB
   S --> R["Rank pages,<br/>send top pages as images<br/>to a vision-capable model"]
 ```
 
-*Late interaction: the word "torque" can match the patch where "torque" is printed, and "6" the patch with the bolt label, even if no OCR step ever read them.*
+*Late interaction: the word "torque" can match the patch where "torque" is printed. "6" can match the patch with the bolt label, even if no OCR step ever read them.*
 
-The analogy: Options A and B give every page **one summary card**. ColPali keeps a **magnifying glass**: at query time, every word in the question looks over the whole page for the spot that matches it best.
+Compare them like this. Options A and B give every page **one summary card**. ColPali keeps a **magnifying glass**. When someone asks, every word in the question looks over the whole page for its best spot.
 
-**Why it's powerful:** on visually rich documents (slides, manuals, forms, infographics), the paper reports large retrieval gains over OCR-plus-text pipelines, with a much simpler ingestion step. Layout, fonts, tables and diagrams all carry signal.
+**Why it's powerful:** some documents are very visual (slides, manuals, forms, infographics). On these, the paper reports large search gains over OCR-plus-text pipelines. Ingestion is also much simpler. Layout, fonts, tables and diagrams all carry information.
 
 **Where it fails, and why DocuMind doesn't use it for everything:**
 
-- **Storage.** Hundreds to over a thousand vectors per page, instead of one per chunk. For 50,000 PDFs at 30 pages each, that's on the order of a billion small vectors before compression. The paper and follow-up work use pooling and quantization to shrink this; it's still far larger than a text index.
-- **Serving.** MaxSim isn't a standard HNSW query. At the time of writing, AI Search's vector search is single-vector HNSW or exhaustive KNN, so you'd typically use ColPali as a **reranker** over a candidate set, or host a late-interaction engine yourself (check the current docs for any multi-vector support in your store).
-- **Model hosting.** You run the vision-language model yourself, on GPU, for both ingestion and every query.
-- **No keyword match, no text to cite.** The answer step needs a vision-capable model to read the page image, which costs image tokens on every question (see [image tokens](#azure-tokens-cost/h-image-tokens-the-tile-calculator)).
+- **Storage.** A page needs hundreds to over a thousand vectors, not one per chunk. For 50,000 PDFs at 30 pages each, that's about a billion small vectors before compression. The paper and later work use pooling (merging vectors) and quantization (storing smaller numbers) to shrink this. It is still far larger than a text index.
+- **Serving.** MaxSim isn't a standard HNSW (fast vector index) query. At the time of writing, AI Search's vector search is single-vector HNSW or exhaustive KNN (compare with every vector). So you'd usually use ColPali as a **reranker** over a small set of candidates, or run a late-interaction engine yourself. Check the current docs for any multi-vector support in your store.
+- **Model hosting.** You run the vision-language model yourself, on a GPU (graphics processor), for ingestion and for every query.
+- **No keyword match, no text to quote.** The answer step needs a model that can see, to read the page image. This costs image tokens on every question (see [image tokens](#azure-tokens-cost/h-image-tokens-the-tile-calculator)).
 
-DocuMind's design, after Gitanjali Sathe benchmarks all three on 300 labelled questions about manuals and forms:
+Gitanjali Sathe tests all three on 300 questions with known answers, about manuals and forms. This is DocuMind's design:
 
-- **Option A by default** for every figure, keyed on image hash, with decorative images filtered out by size and a cheap classifier.
-- **Option C as a second-stage reranker** for one index only: product manuals, where diagrams carry the answer. Hybrid search returns the top 50 text chunks; their pages are rescored by the visual model; the top 3 page images go to the generator **only when** the question is classified as visual.
-- **Option B rejected for now**, because the gains over A were small on their data and it would have meant a second vector space.
+- **Option A by default** for every figure, saved under the image hash. Decoration images are removed by size and by a cheap classifier (a small sorting model).
+- **Option C as a second-step reranker** for one index only: product manuals, where diagrams hold the answer. Hybrid search returns the top 50 text chunks. The visual model scores their pages again. The top 3 page images go to the answer model **only when** the question is classed as visual.
+- **Option B rejected for now.** The gain over A was small on their data, and it meant a second vector space.
 
-> **Interview tip:** when asked "how would you do RAG over diagrams?", don't jump to the fanciest model. Say which questions fail today, what share of traffic they are, and what each option costs at ingestion, at query time and in storage. Then propose a cheap default plus an expensive path for the slice that needs it.
+> **Interview tip:** you may be asked "how would you do RAG over diagrams?". Don't start with the most advanced model. Say which questions fail today and what share of traffic they are. Say what each option costs at ingestion, at query time and in storage. Then suggest a cheap default, plus an expensive path for the part that needs it.
 
 #### A real-life worked example: bolt 6 through all three options
 
-A contact-centre agent asks: "What's the torque value next to bolt 6 on the DM-400 pump housing?" The answer, 12 Nm, is printed beside an arrow in an exploded-view drawing.
+A contact-centre agent asks: "What's the torque value next to bolt 6 on the DM-400 pump housing?" The answer, 12 Nm, is printed next to an arrow in an exploded-view drawing.
 
 | Option | What happens | Outcome |
 |---|---|---|
-| A · description | The describer listed 31 labels but summarised the torque table as "torque values for bolts 1 to 8" | Retrieval finds the right figure; the generator can't answer from the text |
-| B · multimodal embedding | The question vector lands near the right drawing | Right page found, but one vector says nothing about bolt 6's value; the generator still needs the image |
-| C · visual rerank | "torque", "bolt" and "6" each match patches near the arrow; the page scores top | The page image goes to a vision-capable model, which reads 12 Nm |
+| A · description | The description listed 31 labels. But it shortened the torque table to "torque values for bolts 1 to 8". | Search finds the right figure. The model can't answer from the text. |
+| B · multimodal embedding | The question vector lands near the right drawing | Right page found. But one vector says nothing about bolt 6's value. The model still needs the image. |
+| C · visual rerank | "torque", "bolt" and "6" each match patches near the arrow. The page scores highest. | The page image goes to a model that can see, which reads 12 Nm |
 
-That's why DocuMind's design uses A to *find* the figure cheaply and C, for manuals only, to *read* it when the question is visual. A better describer prompt ("list every label with its value") would also have fixed this one, which is the cheaper fix to try first.
+So DocuMind uses A to *find* the figure cheaply. It uses C, for manuals only, to *read* it when the question is visual. A better description prompt ("list every label with its value") would also have fixed this case. That is the cheaper fix, so try it first.
 
-> **Boundary check:** multimodal retrieval finds the right picture; it doesn't guarantee the generator reads it correctly. Small print on a low-resolution scan defeats every option. The cost also moves: A pays once at ingestion, C pays on every visual question in GPU time and image tokens. If fewer than a few per cent of failures need images, none of this is worth building yet.
+> **Boundary check:** multimodal search finds the right picture. It doesn't promise that the model reads it correctly. Small print on a blurry scan beats every option. The cost also moves. A pays once at ingestion. C pays on every visual question, in GPU time and image tokens. If only a very small percentage of failures need images, don't build any of this yet.
 
 **Edge cases and exceptions:**
 
-- **Figures split across pages.** A wiring diagram spanning a spread becomes two half-figures. Detect continuation captions ("continued") and describe the pair together.
-- **Rotated and skewed scans.** Landscape drawings scanned sideways confuse both OCR and describers. Normalise orientation before cropping.
-- **Screenshots carry personal data.** A ticket screenshot can show a customer's email or account number. Redact at ingestion, exactly like call transcripts.
-- **Handwriting.** Handwritten boxes on warranty forms need extraction with per-field confidence, and a human check below a threshold, not a free-text description.
+- **Figures split across pages.** A wiring diagram across two pages becomes two half-figures. Look for "continued" captions and describe the two together.
+- **Rotated and tilted scans.** Wide drawings scanned sideways confuse both OCR and description models. Turn them the right way before cutting out.
+- **Screenshots contain personal data.** A ticket screenshot can show a customer's email or account number. Redact (hide) it at ingestion, just like call transcripts.
+- **Handwriting.** Handwritten boxes on warranty forms need extraction with a confidence score per field, not free text. A person checks low scores.
 
-> **Mini-challenge:** Satish's 200 bad tickets include 41 that need an image and 12 that need a call recording. Gitanjali proposes Option C for *all* indexes. What would you ask before agreeing?
+> **Mini-challenge:** Satish's 200 bad tickets include 41 that need an image and 12 that need a call recording. Gitanjali suggests Option C for *all* indexes. What would you ask before you agree?
 
 <details><summary>Answer</summary>
 
-What share of all traffic, not just of failures, is visual; which indexes the 41 come from; and what C costs per page in storage and per question in GPU time and image tokens. If most visual failures are in product manuals, C as a reranker on that one index, behind a "visual question" classifier, captures most of the gain. The 12 call questions need transcription, which no image option helps with.
+Ask these things. What share of all traffic, not only of failures, is visual? Which indexes do the 41 come from? What does C cost per page in storage, and per question in GPU time and image tokens? Most visual failures may be in product manuals. Then use C as a reranker on that one index, behind a "visual question" classifier. That gets most of the gain. The 12 call questions need transcription. No image option helps with them.
 
 </details>
 
 #### Audio: transcripts are just documents with timestamps
 
-Recorded support calls become searchable through **speech-to-text** with **speaker diarisation** (who spoke when) and **word-level timestamps**. Use an Azure speech-to-text or transcription model (check the current docs for which model names are GA in your region). Then treat the transcript as a document:
+Recorded support calls become searchable with **speech-to-text**. Add **speaker diarisation** (who spoke when) and **word-level timestamps** (a time for each word). Use an Azure speech-to-text or transcription model (check the current docs for which model names are GA in your region). Then treat the transcript (the written call) as a document:
 
-- **Chunk by speaker turn and topic**, not by character count. A good chunk is "customer describes symptom, agent asks about firmware, customer answers".
-- Keep `start_time` and `end_time` on every chunk, so a citation reads "call 88231, 04:12–05:03" and the UI can play that clip.
+- **Chunk by speaker turn and topic**, not by number of characters. A good chunk is "customer describes symptom, agent asks about firmware, customer answers". (Firmware is the software inside a device.)
+- Keep `start_time` and `end_time` on every chunk. Then a citation says "call 88231, 04:12–05:03" and the screen can play that clip.
 - **Redact personal data** before indexing. Calls contain names, addresses and sometimes card numbers read aloud. Redaction belongs in ingestion, not in the prompt.
-- Store the **call's tenant and ACL** like any other document.
+- Store the **call's tenant and ACL** (who may see it) like any other document.
 
-> **Watch out!** The model router routes text only, and doesn't support audio. If you planned to send audio through it, transcribe first.
+> **Watch out!** The model router only routes text. It doesn't support audio. If you planned to send audio through it, transcribe first.
 
 ### Latency anatomy: where the 15 seconds go
 
-**In plain English:** an answer's wait time is the sum of many small steps, some of which wait for each other for no good reason. You can't speed up what you haven't measured, so time every step first.
+**In plain English:** the wait for an answer is the total of many small steps. Some steps wait for others for no good reason. You can't speed up what you haven't measured. So time every step first.
 
-**The everyday analogy:** a one-hour flight that takes four hours door to door. The flight is the bit everyone talks about; the taxi, check-in, security queue and boarding are where the time goes. Where the analogy breaks: at an airport the queues are in a fixed order. In software, many steps can run side by side, so the cure is often reordering, not speeding up.
+**An everyday example:** a one-hour flight takes four hours from your door to the other door. People talk about the flight. But the time goes on the taxi, check-in, security queue and boarding. Where this example fails: airport queues come in a fixed order. In software, many steps can run at the same time. So the fix is often to change the order, not to speed up.
 
-Before changing anything, Pradyumna instruments every stage with OpenTelemetry spans and pulls the p95 breakdown for a typical support question on a normal afternoon:
+Before changing anything, Pradyumna measures every step with OpenTelemetry spans (timing records). He takes the p95 times, step by step, for a typical support question on a normal afternoon:
 
 ```mermaid
 pie title p95 of 15 s for one support question, by stage (illustrative)
@@ -285,13 +317,13 @@ pie title p95 of 15 s for one support question, by stage (illustrative)
   "Prompt assembly" : 0.2
 ```
 
-*Values are seconds. Only the bottom two slices are the "RAG" that the prototype was designed around.*
+*Values are seconds. Only the bottom two slices are the "RAG" that the first test version was built around.*
 
-Two things stand out. First, **less than a quarter of the time is retrieval**. Most of it is LLM calls: one to rewrite the query, one or more to plan a second hop, and then the answer itself. Second, **2.6 seconds is pure waiting**: queueing and retries caused by throttling, even on a quiet afternoon.
+You can see two things. First, **less than a quarter of the time is retrieval** (search). Most of it is LLM calls: one rewrites the query, one or more plan a second search, and then one writes the answer. Second, **2.6 seconds is only waiting**: queues and retries caused by throttling, even on a quiet afternoon.
 
 #### A real-life worked example: the critical path
 
-Some steps depend on others; some don't. Using the illustrative p95s from the pie:
+Some steps need another step to finish first. Some don't. The critical path is the longest chain of steps that must wait for each other. Here are the illustrative p95s from the pie:
 
 | Step | Depends on | Can run alongside |
 |---|---|---|
@@ -300,30 +332,35 @@ Some steps depend on others; some don't. Using the illustrative p95s from the pi
 | Query embedding (0.3 s) | The rewritten query | Permission lookup |
 | Hybrid search and ranker (1.4 s) | Embedding and permissions | Nothing |
 
-Run in a line, the first four take 3.9 s. Run the permission lookup alongside the rewrite and the path is 1.8 + 0.3 + 1.4 = 3.5 s, saving 0.4 s for free. The bigger wins come from removing the rewrite and the second hop for questions that don't need them, which is what the fix list below does.
+One after another, the first four take 3.9 s. Now run the permission lookup at the same time as the rewrite:
 
-> **Boundary check:** p95s of separate stages don't add up exactly to the end-to-end p95, because the slowest requests aren't slow at every stage. Use the stage breakdown to find where to look, and judge the fix by the end-to-end p95 measured after it. Parallelism also has a cost: more calls in flight at 09:00 means more load on the same quota.
+- The path is 1.8 + 0.3 + 1.4 = 3.5 s.
+- That saves 0.4 s for free.
+
+The bigger wins come from removing the rewrite and the second search for questions that don't need them. The fix list below does this.
+
+> **Boundary check:** the p95s of separate steps don't add up exactly to the full p95. The slowest requests aren't slow at every step. Use the step times to decide where to look. Judge the fix by the full end-to-end p95 measured after it. Running steps together also has a cost. More calls at 09:00 means more load on the same quota.
 
 **Edge cases and exceptions:**
 
-- **Averages hide the pain.** A 2-second mean can sit on a 15-second p95. Report percentiles by route ([Averages hide, percentiles show](#sre-kql/h-averages-hide-percentiles-show)).
-- **Cold starts.** The first request after a scale-out pays for connection set-up and token acquisition. Keep a minimum replica count and warm connections before 09:00.
-- **The browser is a hop too.** TTFT at the API can be 1 s while the user sees 3 s, because of a proxy or a front end that waits for the whole JSON. Measure at the screen as well as at the server.
+- **Averages hide the problem.** A 2-second average can hide a 15-second p95. Report percentiles for each route ([Averages hide, percentiles show](#sre-kql/h-averages-hide-percentiles-show)).
+- **Cold starts.** The first request on a new server copy pays for opening connections and getting a login token. Keep a minimum number of copies running and open connections before 09:00.
+- **The browser is a step too.** TTFT at the API can be 1 s while the user waits 3 s. A proxy (a server in between) or a screen that waits for the whole JSON causes this. Measure at the screen as well as at the server.
 
-> **Mini-challenge:** the fix list's "After" column adds up to about 3.35 s, yet the page claims "about 3 seconds" end to end and a p95 TTFT of about 1.1 s. Is that a contradiction?
+> **Mini-challenge:** the fix list's "After" column adds up to about 3.35 s. But the page says "about 3 seconds" end to end and a p95 TTFT of about 1.1 s. Do these disagree?
 
 <details><summary>Answer</summary>
 
-No. Stage p95s don't add, and several stages no longer run on most requests: the rewrite is skipped for short queries and the second hop runs only for multi-hop questions, so their p95 figures describe a minority path. The permission lookup also runs alongside retrieval. The only trustworthy number is the end-to-end p95 measured after the change.
+No. Step p95s don't add up. Also, several steps no longer run on most requests. Short queries skip the rewrite, and the second search runs only for multi-hop questions (needing several searches). So their p95 figures describe a small group of requests. The permission lookup also runs at the same time as retrieval. The only number you can trust is the end-to-end p95 measured after the change.
 
 </details>
 
 #### TTFT vs total time
 
-A generation call has two phases, which Chapter 1 explains in depth ([How LLMs actually work](#rag-llm-internals)):
+A call that writes an answer has two phases. Chapter 1 explains them fully ([How LLMs actually work](#rag-llm-internals)):
 
-- **Prefill.** The model reads your whole prompt in parallel and builds its internal state for it (the KV cache). Its cost grows with **input tokens**. It ends when the first output token appears: that's **time to first token (TTFT)**.
-- **Decode.** The model writes the answer one token at a time. Its cost grows with **output tokens**, and each token waits for the previous one.
+- **Prefill.** The model reads your whole prompt at once and builds its working memory for it (the KV cache). Its cost grows with **input tokens**. It ends when the first output token appears. That is **time to first token (TTFT)**.
+- **Decode.** The model writes the answer one token at a time. Its cost grows with **output tokens**. Each token waits for the one before.
 
 ```mermaid
 sequenceDiagram
@@ -345,73 +382,73 @@ sequenceDiagram
   App-->>U: Citations and done
 ```
 
-*Users judge speed by the moment words appear, not the moment the answer ends.*
+*Users judge speed by when the first words appear, not by when the answer ends.*
 
-So you have two different latency numbers with different levers:
+So you have two latency numbers, and you improve them in different ways:
 
 | Metric | What it feels like | What drives it | Main levers |
 |---|---|---|---|
-| **TTFT** | "Is it working?" | Everything before generation, plus prefill of input tokens | Fewer sequential calls, parallel retrieval, smaller prompt, prompt caching, a faster model |
-| **Total time** | "Can I read the whole answer now?" | TTFT plus output tokens times per-token speed | Shorter answers, lower reasoning effort, a smaller model, `verbosity: low` |
-| **Tokens per second** | How fast the text scrolls | Model size, load on the deployment | Model choice, PTU vs Standard, region |
+| **TTFT** | "Is it working?" | Everything before writing, plus reading the input tokens | Fewer calls in a row, search steps at the same time, smaller prompt, prompt caching, a faster model |
+| **Total time** | "Can I read the whole answer now?" | TTFT plus output tokens times the time per token | Shorter answers, less reasoning effort, a smaller model, `verbosity: low` |
+| **Tokens per second** | How fast the text moves | Model size, how busy the deployment is | Model choice, PTU or Standard, region |
 
-Reasoning models add a third phase in the middle: they spend **reasoning tokens** before the first visible token. Those tokens are billed as output and can add seconds to TTFT. A FAQ doesn't need them.
+Reasoning models add a third phase in the middle. They use **reasoning tokens** (hidden thinking) before the first token you see. These tokens are billed as output and can add seconds to TTFT. A FAQ (common question) doesn't need them.
 
 #### Streaming: the cheapest latency win there is
 
-Streaming doesn't make the answer faster. It makes the **wait** shorter, because the user starts reading after TTFT instead of after total time. For a 3.5-second answer with a 1-second TTFT, perceived wait drops by 70%.
+Streaming doesn't make the answer faster. It makes the **wait** shorter, because the user starts reading after TTFT, not after total time. Take a 3.5-second answer with a 1-second TTFT. The wait the user feels drops by 70%.
 
-The mechanics (server-sent events from the API, then to the browser, and the proxy-buffering trap from Chapter 1) are in [Streaming, so users see words immediately](#azure-api-calls/h-part-5-streaming-so-users-see-words-immediately). Three production details matter here:
+The API sends server-sent events (small messages on one open connection), and they go on to the browser. This, and Chapter 1's proxy trap (a server in between holds the text back), is in [Streaming, so users see words immediately](#azure-api-calls/h-part-5-streaming-so-users-see-words-immediately). Three details matter in production:
 
-- **Stream status before tokens.** Send "Searching the knowledge base…" and "Found 5 sources" as events while retrieval runs. Users tolerate a wait they can see.
-- **Errors can arrive mid-stream.** On the Responses API, a streaming error can arrive with HTTP 200 and an `error` event. Your client must handle "the answer stopped halfway".
-- **Citations at the end.** Stream the text, then send the citation list in the final event, after you've checked every cited chunk ID was actually in the context.
+- **Show status before tokens.** While search runs, send events such as "Searching the knowledge base…" and "Found 5 sources". Users accept a wait when they can see progress.
+- **Errors can arrive in the middle.** On the Responses API, a streaming error can arrive with HTTP 200 (success) and an `error` event. Your client must handle "the answer stopped halfway".
+- **Citations at the end.** Stream the text. Then check that every quoted chunk ID was really in the context. Then send the citation list in the last event.
 
 #### The fix list for latency
 
-Here's what Pradyumna's team changes, stage by stage, and the illustrative p95 saving each one buys:
+Here is what Pradyumna's team changes, step by step, and the illustrative p95 saving of each change:
 
 | Stage | Before | Change | After |
 |---|---|---|---|
-| Query rewrite | 1.8 s LLM call on every question | Skip for short, well-formed queries; use a small model for the rest | 0.3 s |
-| Second retrieval hop | 3.1 s, planner on every question | Planner only when a router classifies the question as multi-hop | 0.4 s at p95 |
-| Retries and queues | 2.6 s | Separate deployments for batch and live, backend pool with failover, PTU for the baseline | 0.2 s |
-| Search and ranker | 1.4 s | Run text and vector queries in one hybrid call; cache query embeddings | 0.6 s |
-| Permission lookup | 0.4 s | Cache the user's group set for 5 minutes | 0.05 s |
-| Prefill | 1.7 s | 5 chunks not 40, static prefix cached | 0.6 s |
-| Decode | 3.5 s | Non-reasoning model for FAQs, `verbosity: low`, answer length cap | 1.2 s |
+| Query rewrite | 1.8 s LLM call on every question | Skip it for short, clear queries. Use a small model for the others. | 0.3 s |
+| Second retrieval hop | 3.1 s, planner on every question | Use the planner only when a router says the question is multi-hop | 0.4 s at p95 |
+| Retries and queues | 2.6 s | Separate deployments for batch and live, a backend pool with failover, PTU for the normal load | 0.2 s |
+| Search and ranker | 1.4 s | Run text and vector queries in one hybrid call. Cache query embeddings. | 0.6 s |
+| Permission lookup | 0.4 s | Cache the user's list of groups for 5 minutes | 0.05 s |
+| Prefill | 1.7 s | 5 chunks, not 40. Cache the fixed start of the prompt. | 0.6 s |
+| Decode | 3.5 s | Non-reasoning model for FAQs, `verbosity: low`, a limit on answer length | 1.2 s |
 
-The result is a p95 of **about 3 seconds** end to end, with p95 TTFT **about 1.1 seconds** (illustrative). The rest of this section explains the two biggest levers: caching and routing.
+The result is a p95 of **about 3 seconds** end to end, with p95 TTFT **about 1.1 seconds** (illustrative). The rest of this section explains the two biggest tools: caching and routing.
 
-> **Try this yourself:** take one slow trace from your own system and write each stage's duration on a sticky note. Put the notes that **could run at the same time** side by side. The longest column is your floor. Most teams find two or three stages that wait on each other for no reason.
+> **Try this yourself:** take one slow trace (the step times of one request) from your own system. Write each step's time on a sticky note. Put the notes that **could run at the same time** side by side. The longest column is the fastest you can get. Most teams find two or three steps that wait for each other for no reason.
 
 ### Prompt caching and prefix caching
 
-**In plain English:** if many requests begin with exactly the same text, the provider can reuse the work it did reading that opening, so you pay less and wait less. Only an identical beginning counts.
+**In plain English:** many requests may start with exactly the same text. Then the provider can reuse its work on that start. You pay less and wait less. Only an identical start counts.
 
-Every DocuMind request starts with the same 3,800 tokens: tool definitions, the system prompt, citation rules, a JSON schema and a few worked examples. The model re-reads them every time. **Prompt caching** lets the provider skip that work when the start of your prompt matches a recent one exactly.
+Every DocuMind request starts with the same 3,800 tokens: tool definitions, the system prompt, citation rules, a JSON schema (the required answer shape) and examples. The model reads them again every time. **Prompt caching** lets the provider skip that work, when the start of your prompt matches a recent one exactly.
 
-The analogy is a barista who sees you every morning. If your order always **starts** "large oat flat white", they've started steaming the milk before you finish talking. If you start with "today, maybe, something different…", they wait. Prompt caching only rewards **identical beginnings**.
+Think of a coffee seller who sees you every morning. Your order always **starts** with "large oat flat white". So they start heating the milk before you finish talking. If you start with "today, maybe, something different…", they wait. Prompt caching only rewards **identical starts**.
 
-Where the analogy breaks: a barista remembers you across town if you're a regular. A prompt cache doesn't follow you: it lives with one deployment, expires after minutes of idleness (or your chosen TTL), and a request routed to another backend starts cold.
+Where this example fails: a seller remembers a regular customer for months. A prompt cache does not. It lives with one deployment. It ends after some minutes without use (or after your chosen TTL). A request sent to another backend starts with an empty cache.
 
-The rules on Azure OpenAI (as of December 2026):
+These are the rules on Azure OpenAI (as of December 2026):
 
-- The prompt must be **at least 1,024 tokens**, and the **first 1,024 tokens must be identical** to a recent request.
+- The prompt must be **at least 1,024 tokens**. The **first 1,024 tokens must be identical** to a recent request.
 - It's on by default for supported models.
-- Hits are reported in `usage.prompt_tokens_details.cached_tokens` (Chat Completions) or `usage.input_tokens_details.cached_tokens` (Responses). Cached input tokens are billed at a discount (see [Tokens and cost engineering](#azure-tokens-cost) for how to read the price list) and are faster to prefill.
-- What can be cached: messages, images (with the same `detail` setting), tool definitions and the structured-output schema.
-- Caches are never shared across Azure subscriptions.
-- On **GPT-5.5 and earlier**, hits after the first 1,024 tokens come in 128-token increments. Use `prompt_cache_key` as a routing hint, and know that one prefix-plus-key pair above about 15 requests per minute may start to miss. Retention is `in_memory` (cleared after 5–10 minutes idle) or `24h` extended retention on supported models.
-- On **GPT-5.6 and later** (Standard pay-as-you-go), there's no 128-token rounding, cache writes are reported in **`cache_write_tokens`** and can be charged (charges for 12-hour cache writes apply from 2026-11-01), and you can place **explicit breakpoints**:
+- Hits are reported in `usage.prompt_tokens_details.cached_tokens` (Chat Completions) or `usage.input_tokens_details.cached_tokens` (Responses). Cached input tokens cost less (see [Tokens and cost engineering](#azure-tokens-cost) for how to read the price list). They are also faster to read.
+- You can cache messages, images (with the same `detail` setting), tool definitions and the structured-output schema.
+- Caches are never shared between Azure subscriptions.
+- On **GPT-5.5 and earlier**, hits after the first 1,024 tokens come in steps of 128 tokens. Use `prompt_cache_key` to help send requests to the same server. One pair of start text and key may start to miss above about 15 requests per minute. The cache is kept `in_memory` (cleared after 5–10 minutes without use) or for `24h` (extended retention, on supported models).
+- On **GPT-5.6 and later** (Standard pay-as-you-go), there is no 128-token rounding. Cache writes are reported in **`cache_write_tokens`** and can be charged (charges for 12-hour cache writes apply from 2026-11-01). You can also place **explicit breakpoints**:
   - add `prompt_cache_breakpoint: {"mode":"explicit"}` to a content block;
   - set `prompt_cache_options.mode` to `implicit` (default) or `explicit`;
   - set `prompt_cache_options.ttl` to `30m` (default) or `12h` (Responses and Decisions APIs only);
-  - each request can create up to 4 new cache writes, and reads consider the latest 50 breakpoints;
-  - older models return HTTP 400 if you send these fields.
-- On provisioned (PTU) deployments, cached tokens don't consume PTU before GPT-6; GPT-6 counts cache reads and writes at normalized weights.
+  - each request can create up to 4 new cache writes, and reads look at the latest 50 breakpoints;
+  - older models return HTTP 400 (bad request) if you send these fields.
+- On provisioned (PTU) deployments, cached tokens don't use PTU before GPT-6. GPT-6 counts cache reads and writes at adjusted weights (normalized weights).
 
-The one design rule that follows: **order the prompt from most static to most dynamic.**
+One design rule follows: **order the prompt from the parts that never change to the parts that always change.**
 
 ```mermaid
 flowchart TB
@@ -424,21 +461,21 @@ flowchart TB
   C --> Q["6 · The user's question"]
 ```
 
-*Everything above a breakpoint must be byte-identical across the requests that should share it. Everything below it can change.*
+*Everything above a breakpoint must be exactly the same, byte for byte, in all requests that should share it. Everything below it can change.*
 
-The mistakes that silently kill the hit rate:
+These mistakes destroy the hit rate without any warning:
 
-- **A timestamp or request ID in the system prompt.** "Today is Monday 09:00:41" as the first line makes every prompt unique. Put the date near the end, or at day granularity after the static block.
-- **Tools in a random order.** If your code builds the tool list from a dictionary or a set, the order can change between processes. Sort it.
-- **Per-user data at the top.** "You are helping Satish Limaye of Tenant 4411" in the first line means no sharing even within a tenant. Move it below the static block.
-- **Chunks before instructions.** Some templates put retrieved context first "so the model reads it first". That puts the most variable content at the front. Chapter 3's layout ([Production prompt and context engineering](#rag-context-engineering)) keeps instructions first for this reason too.
-- **Short prompts.** A 900-token prompt never caches. That's rarely worth padding, but it explains why your "cache hit rate" is zero on tiny requests.
+- **A time or request ID in the system prompt.** "Today is Monday 09:00:41" as the first line makes every prompt different. Put the date near the end. Or use only the day, after the unchanging block.
+- **Tools in a random order.** Your code may build the tool list from a dictionary or a set. Then the order can change between processes. Sort it.
+- **User data at the top.** A first line like "You are helping Satish Limaye of Tenant 4411" stops sharing, even inside one tenant. Move it below the unchanging block.
+- **Chunks before instructions.** Some templates put the found text first "so the model reads it first". That puts the most changing content at the front. Chapter 3's layout ([Production prompt and context engineering](#rag-context-engineering)) also puts instructions first for this reason.
+- **Short prompts.** A 900-token prompt is never cached. It's rarely worth making it longer. But it explains why the "cache hit rate" is zero on tiny requests.
 
-The visual version of this layout, with the cost arithmetic, is in [Prompt caching layout, visually](#azure-tokens-cost/h-prompt-caching-layout-visually).
+A picture of this layout, with the cost maths, is in [Prompt caching layout, visually](#azure-tokens-cost/h-prompt-caching-layout-visually).
 
-With these changes, DocuMind's cached share of input tokens on the support copilot goes from 4% to 61% (illustrative). On a 6,000-token prompt where 3,800 are a stable prefix, that's the bulk of the prefill work skipped on most requests.
+With these changes, the cached share of input tokens on DocuMind's support copilot goes from 4% to 61% (illustrative). A 6,000-token prompt may have 3,800 tokens that never change. Then most requests skip most of the reading work.
 
-Here's that in money, using the illustrative rates from [Chapter 1](#rag-llm-internals) (input £2.00 per million tokens, cached input at 10% of that, **not real prices**):
+Here is that in money. We use the illustrative rates from [Chapter 1](#rag-llm-internals): input £2.00 per million tokens, cached input at 10% of that (**not real prices**):
 
 | Per request | Uncached | 3,800-token prefix cached |
 |---|---|---|
@@ -446,52 +483,52 @@ Here's that in money, using the illustrative rates from [Chapter 1](#rag-llm-int
 | Cached input | none | 3,800 tokens: £0.0008 |
 | Input cost | **£0.0120** | **£0.0052** |
 
-That's 57% off input on every hit. At a 61% cached share across all traffic, the saving is smaller but arrives with no change to any answer.
+So each hit costs 57% less for input. With a 61% cached share over all traffic, the saving is smaller. But no answer changes.
 
-> **Aha!** Prompt caching never changes the answer. It reuses the **computation**, not the output. That makes it the one cache with no correctness risk, which is why you do it first.
+> **Aha!** Prompt caching never changes the answer. It reuses the **work**, not the output. So it is the one cache with no risk of wrong answers. That's why you do it first.
 
-> **Watch out!** With GPT-5.6 and later, writes can cost money. A breakpoint after content that's never reused (for example after the retrieved chunks) pays for a write and never gets a read. Put breakpoints only after content you expect to see again within the TTL, and watch the ratio of `cached_tokens` to `cache_write_tokens`.
+> **Watch out!** With GPT-5.6 and later, cache writes can cost money. Don't put a breakpoint after content that is never used again (for example after the found chunks). You pay for a write and never get a read. Put breakpoints only after content you expect to see again within the TTL. Watch the ratio of `cached_tokens` to `cache_write_tokens`.
 
-> **Boundary check:** prompt caching cuts the cost and time of reading the prefix. It does nothing for output tokens, retrieval or extra LLM calls, so it can't fix a slow pipeline on its own. Hits are best effort: no setting guarantees one, so never size capacity on an assumed hit rate.
+> **Boundary check:** prompt caching cuts the cost and time of reading the start of the prompt. It does nothing for output tokens, search or extra LLM calls. So it can't fix a slow pipeline alone. A hit is never promised. So never plan your capacity around an expected hit rate.
 
 **Edge cases and exceptions:**
 
-- **Model upgrades start cold.** A new model version has no cache. Expect higher cost and TTFT for the first minutes after a switch, and don't compare dashboards across the cut-over.
-- **Pools split caches.** Round-robin across backends warms several caches with the same prefix. Priority routing, or a `prompt_cache_key` per tenant on older models, keeps hits together.
-- **One hot key on older models.** Above about 15 requests per minute for one prefix-and-key pair, hits start to miss. Spread the key, for example per tenant.
-- **Images in the prefix.** An image only matches if the bytes and the `detail` setting are identical. Re-encoding the same picture breaks the prefix.
+- **A new model starts with an empty cache.** Expect higher cost and TTFT for the first minutes after a switch. Don't compare dashboards across the change.
+- **Pools split caches.** Sending requests to backends in turn builds the same cache on several backends. Priority routing, or a `prompt_cache_key` per tenant on older models, keeps hits together.
+- **One busy key on older models.** Above about 15 requests per minute for one start-text and key pair, hits start to miss. Use more keys, for example one per tenant.
+- **Images in the start.** An image matches only if the bytes and the `detail` setting are identical. Saving the same picture again in a new encoding breaks the match.
 
-> **Mini-challenge:** after a release, the cached share on the support copilot falls from 61% to 9%. The diff shows only one change: the tool list is now built from a set of enabled features per tenant. What happened?
+> **Mini-challenge:** after a release, the cached share on the support copilot falls from 61% to 9%. There is only one code change: the tool list is now built from a set of turned-on features per tenant. What happened?
 
 <details><summary>Answer</summary>
 
-Tool definitions sit at the very start of the prefix. Building them from a set gives an unstable order between processes, and per-tenant tool lists mean tenants no longer share even the first block. Sort the tools, put the tenant-independent tools first, and place the first breakpoint after the shared block. Then watch the cached share recover on the dashboard tile.
+Tool definitions are at the very start of the prompt. Building them from a set gives a different order in different processes. Each tenant also gets its own tool list, so tenants no longer share even the first block. Sort the tools. Put the tools that all tenants have first. Place the first breakpoint after this shared block. Then watch the cached share recover on the dashboard.
 
 </details>
 
 ### Semantic caching: reusing answers, carefully
 
-**In plain English:** if a new question means the same as one answered a moment ago, return the earlier answer instead of running the whole pipeline. It's the biggest saving on this page, and the riskiest.
+**In plain English:** a new question may mean the same as one answered a moment ago. Then you return the earlier answer and don't run the whole pipeline. It's the biggest saving on this page, and the most risky.
 
-**The everyday analogy:** a busy help desk keeps a sheet of answers to the questions it gets fifty times a day. Where the analogy breaks: the person reading from the sheet knows who's asking and whether the sheet is out of date. A semantic cache knows neither, unless you put both into the key.
+**An everyday example:** a busy help desk keeps a sheet of answers to questions it gets fifty times a day. Where this example fails: the person reading the sheet knows who is asking and whether the sheet is old. A semantic cache knows neither, unless you put both into the key.
 
-Prompt caching saves part of the prefill. A **semantic cache** skips the whole pipeline: if a new question means the same as one answered recently, return the stored answer. On Monday morning, 1,400 agents asking about the new returns policy are asking roughly **one** question 1,400 times.
+Prompt caching saves part of the reading work. A **semantic cache** (stored answers, matched by meaning) skips the whole pipeline. If a new question means the same as a recent one, it returns the stored answer. On Monday morning, 1,400 agents ask about the new returns policy. That is really **one** question, asked 1,400 times.
 
 How it works:
 
-1. Embed the incoming question.
-2. Search a vector cache for a previous question within a distance threshold.
-3. On a hit, return the stored answer. On a miss, run the full RAG pipeline and store the question vector with its answer.
+1. Turn the new question into an embedding.
+2. Search a vector cache for an earlier question that is close enough (within a distance limit).
+3. If found (a hit), return the stored answer. If not (a miss), run the full RAG pipeline and store the question vector with its answer.
 
-APIM has this built in. The `llm-semantic-cache-lookup` policy runs in the inbound section and the `llm-semantic-cache-store` policy in the outbound section. As of December 2026:
+APIM has this built in. The `llm-semantic-cache-lookup` policy runs in the inbound section (request coming in). The `llm-semantic-cache-store` policy runs in the outbound section (response going out). As of December 2026:
 
-- The cache backend must be **Azure Managed Redis** or another RediSearch-compatible cache. Vector search isn't available on the Flash Optimized tier, so use Memory Optimized, Balanced or Compute Optimized.
-- `score-threshold` runs from 0.0 to 1.0, and it's a distance, so **lower means stricter**. Microsoft suggests starting around 0.05; above 0.2 risks mismatches.
-- It needs an embeddings backend (`embeddings-backend-id`) that APIM calls with its managed identity (`embeddings-backend-auth="system-assigned"`).
-- **`vary-by`** partitions the cache, for example per tenant or per user. `ignore-system-messages` is recommended, so a change in the system prompt doesn't fragment it.
+- The cache must be **Azure Managed Redis** or another RediSearch-compatible cache. The Flash Optimized tier has no vector search. So use Memory Optimized, Balanced or Compute Optimized.
+- `score-threshold` goes from 0.0 to 1.0. It's a distance, so **lower means stricter**. Microsoft suggests starting around 0.05. Above 0.2, wrong matches are a real risk.
+- It needs an embeddings backend (`embeddings-backend-id`). APIM calls it with its managed identity (a login with no password, `embeddings-backend-auth="system-assigned"`).
+- **`vary-by`** splits the cache, for example per tenant or per user. `ignore-system-messages` is recommended, so a change in the system prompt doesn't split the cache.
 - It works with Chat Completions and Responses (and some other providers' APIs on v2 tiers).
 
-The cache-theory side (TTLs, invalidation, stampedes) is in [Distributed caching](#sd-caching). Here are the risks that are specific to caching **LLM answers**.
+General cache theory (TTLs, removing old entries, stampedes) is in [Distributed caching](#sd-caching). Here are the special risks of caching **LLM answers**.
 
 #### The four ways a semantic cache hurts you
 
@@ -512,24 +549,24 @@ quadrantChart
   Personalised answer served to others: [0.55, 0.6]
 ```
 
-*The top half is about security and correctness, not hit rates. Most teams tune the bottom half first and discover the top half in an incident.*
+*The top half is about security and correct answers, not hit rates. Most teams tune the bottom half first and find the top half during an incident.*
 
-**1. Cross-tenant leakage.** Tenant A asks "what's our notice period for suppliers?" and gets an answer drawn from A's contracts. Tenant B asks the same words. Without a tenant partition, B gets A's answer, with A's clause numbers and maybe A's supplier names. This is a data breach. Chapter 10's whole design (see [Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security)) is undone by one cache that forgot the tenant.
+**1. Cross-tenant leakage** (one company sees another's data). Tenant A asks "what's our notice period for suppliers?" and gets an answer from A's contracts. Tenant B asks the same words. If the cache is not split by tenant, B gets A's answer, with A's clause numbers and maybe A's supplier names. This is a data breach. Chapter 10's whole design (see [Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security)) is broken by one cache that forgot the tenant.
 
-**2. ACL leakage within a tenant.** Even inside one tenant, two users can see different documents. An HR manager's question pulls from a restricted folder; a support agent asks the same question and gets the HR-informed answer from the cache, without the search ever running under the agent's permissions. Security trimming happens in the search query; **a cache hit skips the query.**
+**2. ACL leakage inside one tenant.** Even inside one tenant, two users can see different documents. An HR manager's question uses a restricted folder. A support agent asks the same question. The agent gets the HR-based answer from the cache. No search ever runs with the agent's permissions. Security trimming happens in the search query, and **a cache hit skips the query.**
 
-**3. Staleness.** The returns policy changes at 10:00. The cache answers with the old policy until the entry expires. A TTL alone is the wrong tool, because the change can happen any time.
+**3. Old answers (staleness).** The returns policy changes at 10:00. The cache gives the old policy until the entry ends. A TTL alone is the wrong tool, because the change can happen at any time.
 
-**4. Near misses.** "How do I cancel my order?" and "How do I cancel my subscription?" are close in embedding space and have different answers. Product names, error codes and numbers are where this bites: `ERR-9042B` and `ERR-9042C` embed almost identically.
+**4. Near misses.** "How do I cancel my order?" and "How do I cancel my subscription?" have close embeddings but different answers. Product names, error codes and numbers cause this: `ERR-9042B` and `ERR-9042C` have almost the same embedding.
 
-Two more to know about:
+Two more risks:
 
-- **Personalised answers.** Anything containing the user's name, account details or conversation history must never be shared.
-- **Poisoning.** If an answer produced under a prompt injection gets cached, it's then served to everyone who asks a similar question (see [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection)).
+- **Personal answers.** Never share an answer that contains the user's name, account details or chat history.
+- **Poisoning.** A prompt injection (hidden bad instruction) may change an answer. If that answer is cached, everyone with a similar question gets it (see [LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection)).
 
 #### The cache key that makes it safe
 
-The fix is to treat the semantic match as **only one part** of the key. A hit requires exact equality on everything that changes who may see the answer or what the answer should be:
+The fix is to make the meaning match **only one part** of the key. A hit must also match exactly on everything that changes who may see the answer, or what the answer should be:
 
 ```mermaid
 flowchart LR
@@ -551,66 +588,66 @@ flowchart LR
   E --> K
 ```
 
-*The partition decides who may share an answer. The embedding only decides which questions count as the same.*
+*The exact part decides who may share an answer. The embedding only decides which questions count as the same.*
 
-- **Tenant ID** comes from the validated token claim, never from a header the client sets.
-- **ACL fingerprint** is a hash of the sorted list of the caller's groups **that matter for this index**. If every user in the tenant can see the whole support KB, the fingerprint is the same for all of them and the hit rate stays high. If the index has restricted folders, users with different access never share entries. A cheaper variant: only cache answers whose **cited chunks are all tenant-public**, and skip the cache for anything else.
-- **Corpus version** is a counter per tenant and index, incremented whenever ingestion commits a change. Old entries become unreachable instantly; no purge is needed. That solves staleness without guessing a TTL. Keep a TTL anyway, as a safety net.
-- **Prompt and model version** stop a new system prompt or model being judged on the old one's answers.
+- **Tenant ID** comes from a claim (a fact) in the checked login token. Never from a header that the client sets.
+- **ACL fingerprint** is a hash of the sorted list of the caller's groups **that matter for this index**. If every user in the tenant can see the whole support knowledge base (KB), they all have the same fingerprint. So the hit rate stays high. If the index has restricted folders, users with different access never share entries. A cheaper way: cache only answers where **every quoted chunk is visible to the whole tenant**. Skip the cache for everything else.
+- **Corpus version** is a counter per tenant and index. (A corpus is the set of documents.) It goes up each time ingestion saves a change. Old entries can't be reached any more, at once, with no deleting. This solves old answers without guessing a TTL. Still keep a TTL as a safety net.
+- **Prompt and model version** stop a new system prompt or model being judged on answers from the old one.
 
-And for near misses: add an **exact-token guard**. Extract identifiers from the question (error codes, SKUs, clause numbers) with a regex, and include them in the exact partition. Two questions with different error codes never match, however close their embeddings.
+For near misses, add an **exact-code check**. Use a regex (a text pattern) to take codes from the question: error codes, SKUs (product codes), clause numbers. Put them in the exact part of the key. Two questions with different error codes then never match, however close their embeddings are.
 
-> **Watch out!** APIM's `vary-by` is an expression evaluated at the gateway. If you build it from a request header like `x-tenant-id`, any caller can set that header to someone else's tenant. Build it from claims in a token APIM has validated, or have your backend compute the key and pass it in a header that APIM only accepts from your own app's identity.
+> **Watch out!** The gateway works out APIM's `vary-by` expression. Don't build it from a request header like `x-tenant-id`. Any caller can set that header to another tenant. Build it from claims in a token that APIM has checked. Or let your backend work out the key and send it in a header. APIM must accept that header only from your own app's identity.
 
-What not to cache at all:
+Never cache these:
 
-- conversation turns that depend on history ("and what about the second one?");
-- answers produced by tools with side effects or live data (order status, account balances);
-- anything flagged by content safety;
-- answers whose citations include restricted documents, unless the ACL fingerprint is in the key.
+- chat turns that depend on history ("and what about the second one?");
+- answers from tools that change things or read live data (order status, account balances);
+- anything that content safety flagged;
+- answers that quote restricted documents, unless the ACL fingerprint is in the key.
 
-For DocuMind's support KB, the hit rate settles at **22%** of questions (illustrative), concentrated at shift start and after product announcements. Each hit returns in about 80 ms instead of 3 seconds and costs one embedding call instead of a full pipeline.
+For DocuMind's support KB, **22%** of questions end up as hits (illustrative). Most come at the start of a shift and after product news. Each hit returns in about 80 ms instead of 3 seconds. It costs one embedding call instead of a full pipeline.
 
 #### A real-life worked example: 09:00, one question, 1,400 times
 
-The returns policy changed on Friday, and ingestion bumped `support-kb`'s corpus version for the contact-centre tenant from 811 to 812. At 08:59, agents start asking variants of "what's changed in the returns policy?"
+The returns policy changed on Friday. Ingestion raised `support-kb`'s corpus version for the contact-centre tenant from 811 to 812. At 08:59, agents start to ask "what's changed in the returns policy?" in different words.
 
-1. Every agent has the same ACL fingerprint for `support-kb`, the same tenant, prompt version and language, so they share one partition.
-2. The first question misses (version 812 is new), runs the full pipeline in about 3 seconds and is stored.
-3. Questions within the 0.05 distance hit and return in about 80 ms. "What's changed in the warranty policy?" is further away, misses, and runs normally.
-4. But 300 agents asked in the same two seconds, *before* the first answer was stored. All 300 missed and all 300 ran the pipeline: a cache stampede on a cold key.
+1. Every agent has the same ACL fingerprint for `support-kb`, and the same tenant, prompt version and language. So they all share one part of the cache.
+2. The first question misses, because version 812 is new. It runs the full pipeline in about 3 seconds and is stored.
+3. Questions within the 0.05 distance hit and return in about 80 ms. "What's changed in the warranty policy?" is further away. It misses and runs normally.
+4. But 300 agents asked in the same two seconds, *before* the first answer was stored. All 300 missed, and all 300 ran the pipeline. This is a cache stampede.
 
-The fix for step 4 is the classic one ([Stampede fixes](#sd-caching/h-stampede-fixes)): let one request per partition-and-question compute while the others wait briefly for its result, and pre-warm the top questions straight after a corpus-version bump.
+The usual fix for step 4 is in [Stampede fixes](#sd-caching/h-stampede-fixes). For each question in each cache part, let one request do the work while the others wait a short time for its result. Also fill the cache with the top questions right after the corpus version goes up.
 
-> **Boundary check:** a semantic cache trades freshness and precision for cost and speed. It's safe only for answers that are the same for everyone who shares the partition. Its hit rate is capped by how repetitive your traffic is; on varied contract questions it may never pay for its own embedding calls.
+> **Boundary check:** a semantic cache gives up some freshness and exactness to save cost and time. It's safe only when the answer is the same for everyone who shares that cache part. Its hit rate depends on how often questions repeat. With very different contract questions, it may never even pay for its own embedding calls.
 
 **Edge cases and exceptions:**
 
-- **Language in the key, not the vector.** Multilingual embeddings can place "Rückgaberecht" near "returns policy". Without `Language` in the partition, a German agent gets an English answer.
-- **Negations.** "Can I return opened items?" and "Can't I return opened items?" embed closely and may need opposite emphasis. Test negation pairs in your threshold evaluation.
-- **Erasure.** Cached answers can contain personal data from a user's question. Keep the tenant tag on every entry so a per-tenant or per-user purge is possible ([Chapter 10](#rag-memory-security)).
+- **Put language in the key, not only in the vector.** Multilingual embeddings can place "Rückgaberecht" (German for right of return) near "returns policy". Without `Language` in the key, a German agent gets an English answer.
+- **"Not" questions.** "Can I return opened items?" and "Can't I return opened items?" have close embeddings but may need a different answer style. Test such pairs when you choose the distance limit.
+- **Deleting personal data.** Cached answers can contain personal data from a user's question. Keep the tenant tag on every entry, so you can delete entries per tenant or per user ([Chapter 10](#rag-memory-security)).
 
-> **Mini-challenge:** a tenant restricts its "pricing exceptions" folder to sales staff. Support agents and sales staff ask the same pricing question. How many cache partitions does that create, and can a support agent ever get a sales answer?
+> **Mini-challenge:** a tenant limits its "pricing exceptions" folder to sales staff. Support agents and sales staff ask the same pricing question. How many cache parts does that create? Can a support agent ever get a sales answer?
 
 <details><summary>Answer</summary>
 
-At least two, because the ACL fingerprint differs between the two groups for that index. A support agent's lookup only searches the support partition, so it can't hit a sales answer. And with the cheaper variant, answers citing the restricted folder wouldn't be stored at all. Either way, the similarity search never crosses an access boundary.
+At least two, because the two groups have different ACL fingerprints for that index. A support agent's lookup searches only the support part. So it can't hit a sales answer. With the cheaper way, answers that quote the restricted folder are not stored at all. In both cases, the search never crosses an access limit.
 
 </details>
 
-> **Aha!** There are cheaper, safer caches below the answer cache: a **query-embedding cache** (same text, same vector, no risk at all) and a **retrieval cache** (same query, same tenant, same ACL fingerprint, same corpus version, return the same chunk IDs). The retrieval cache still runs generation, so it's personalisation-safe, and it saves the search round trip.
+> **Aha!** There are cheaper, safer caches below the answer cache. A **query-embedding cache** stores the vector for the same text: no risk at all. A **retrieval cache** returns the same chunk IDs for the same query, tenant, ACL fingerprint and corpus version. It still runs the model, so it is safe for personal answers. And it saves the search call.
 
 ### Model routing and cascading
 
-**In plain English:** send easy questions to a small, fast, cheap model and hard ones to a big model, either by deciding up front (routing) or by trying small first and escalating when the answer fails a check (cascading).
+**In plain English:** send easy questions to a small, fast, cheap model and hard ones to a big model. You can decide before (routing). Or you can try the small one first and move up when its answer fails a check (cascading).
 
-DocuMind's month-9 build sent every question to a large reasoning model at medium effort. That's like sending every patient to the consultant, including the ones who need a plaster. Most support questions are lookups: "what's the warranty on the DM-400?" The answer is in the top chunk; any competent model can read it out.
+DocuMind's month-9 version sent every question to a large reasoning model at medium effort. That's like sending every patient to the specialist doctor, even for a small cut. Most support questions are simple look-ups, such as "what's the warranty on the DM-400?". The answer is in the top chunk, and any good model can read it out.
 
 Two patterns fix this.
 
-Where the consultant analogy breaks: a triage nurse sees the patient. A router sees one line of text, and "quick question about clause 14" can hide a two-hour analysis.
+Where the doctor example fails: a nurse at the door sees the patient. A router sees only one line of text. "Quick question about clause 14" can need two hours of analysis.
 
-**Routing** decides up front. A cheap classifier (a small model with structured output, or a fine-tuned classifier) labels each question, and the label picks the model and settings:
+**Routing** decides before. A cheap classifier (a small model with structured output, or a fine-tuned one, trained for this job) labels each question. The label picks the model and settings:
 
 | Route | Share of traffic (illustrative) | Model family | Settings |
 |---|---|---|---|
@@ -619,7 +656,7 @@ Where the consultant analogy breaks: a triage nurse sees the patient. A router s
 | Multi-hop, analysis, contracts | 10% | Top flagship (for example GPT-6.x) | `medium` or higher, agentic retrieval |
 | Out of scope or unsafe | 2% | No model call | Canned response |
 
-**Cascading** decides after the fact. Send the question to the small model first; if its answer fails a check (low retrieval confidence, missing citations, a self-reported "I'm not sure", failed JSON), escalate to the bigger model.
+**Cascading** decides after. Send the question to the small model first. Its answer may fail a check: weak search results, no citations, "I'm not sure", or broken JSON. Then send the question to the bigger model.
 
 ```mermaid
 stateDiagram-v2
@@ -635,17 +672,17 @@ stateDiagram-v2
   Done --> [*]
 ```
 
-*Routing sends the hard 10% straight to the large model. Cascading catches the lookups that turned out to be harder than they looked.*
+*Routing sends the hard 10% straight to the large model. Cascading catches the simple questions that were harder than they looked.*
 
-The trade-offs:
+Each has costs:
 
-- Routing adds a classifier call (small, about 100–300 ms, and cacheable for repeated questions). Misroutes cost quality.
-- Cascading costs **double latency** on every escalation. If your escalation rate is above about 20–30%, you're paying for two calls too often; route those questions directly.
-- Both need an evaluation set per route, so you know the small model is actually good enough on lookups. That evaluation is covered in the [LLMOps and AI Evaluation track](#llmops-story); for now, a few hundred labelled questions per route is enough to decide.
+- Routing adds a classifier call (small, about 100–300 ms, and you can cache it for repeated questions). A wrong route lowers quality.
+- Cascading costs **double waiting time** each time it moves up. If more than about 20–30% move up, you pay for two calls too often. Route those questions directly.
+- Both need a test set (questions with known answers) for each route. Then you know the small model is good enough for simple questions. That testing is in the [LLMOps and AI Evaluation track](#llmops-story). For now, a few hundred labelled questions per route is enough to decide.
 
 #### A real-life worked example: what the route mix is worth
 
-Give each route an illustrative relative cost per question: small model 1, mid-tier 5, top flagship with reasoning 20, canned 0.
+Give each route an illustrative cost per question: small model 1, mid-tier 5, top model with reasoning 20, fixed reply 0.
 
 | Design | Calculation | Relative cost |
 |---|---|---|
@@ -653,48 +690,52 @@ Give each route an illustrative relative cost per question: small model 1, mid-t
 | The routing table above | 0.58 × 1 + 0.30 × 5 + 0.10 × 20 + 0.02 × 0 | about 4.1 |
 | Plus a cascade escalating 15% of lookups | 4.1 + (0.58 × 0.15 × 20) | about 5.8 |
 
-Routing cuts this illustrative cost by about 80%. A cascade on the lookup route gives some back, and each escalated question waits for two calls. That's why the review moved the most-escalated lookup types straight to the explain route.
+Routing cuts this illustrative cost by about 80%. A cascade on the simple route adds some cost back, and each moved question waits for two calls. So the review moved the types of question that moved up most often straight to the explain route.
 
-> **Boundary check:** routing saves money only if the small model is good enough on its route, which you prove with a per-route evaluation set, not a demo. A misroute fails quietly: a confident, shallow answer to a hard question looks like success on every latency and cost tile.
+> **Boundary check:** routing saves money only if the small model is good enough on its route. Prove this with a test set for each route, not with a demo. A wrong route fails quietly. A confident, weak answer to a hard question looks like success on every time and cost chart.
 
 **Edge cases and exceptions:**
 
-- **Follow-ups change difficulty.** Turn 1 is a lookup; turn 3, "so which of those applies to Scotland?", is a comparison. Classify each turn with the conversation's pinned state, not the text alone.
-- **The classifier's own failures.** If the classifier times out, pick a safe default route (the mid-tier) rather than the cheapest.
-- **Drift after a launch.** A product announcement shifts traffic towards harder questions. Watch the escalation rate and the route mix weekly.
+- **Follow-up questions change difficulty.** Turn 1 is a simple question. Turn 3, "so which of those applies to Scotland?", is a comparison. Classify each turn using the saved facts of the chat, not only the text.
+- **The classifier can fail.** If it takes too long, pick a safe default route (the middle model), not the cheapest.
+- **Changes after a launch.** A product announcement brings harder questions. Watch every week how often questions move up and how traffic splits across routes.
 
-> **Mini-challenge:** the lookup route's escalation rate climbs from 12% to 35% after a new product launches. What does that tell you, and what do you change?
+> **Mini-challenge:** after a new product launches, the share of simple questions that move up climbs from 12% to 35%. What does that tell you, and what do you change?
 
 <details><summary>Answer</summary>
 
-The new product's questions are harder than the classifier assumes, or the small model doesn't know its vocabulary from context alone. Above about 20–30%, the cascade is paying for two calls too often. Add the new product's question types to the classifier's labelled data and route them straight to the explain route, then re-run the per-route evaluation.
+The new product's questions are harder than the classifier expects. Or the small model doesn't understand the product's words from the context alone. Above about 20–30%, the cascade pays for two calls too often. Add the new product's question types to the classifier's training examples. Route them straight to the explain route. Then run the route tests again.
 
 </details>
 
 #### The Foundry model router
 
-Instead of writing your own router, you can deploy the **model router**, which is itself a deployable model. As of December 2026:
+You don't have to write your own router. You can deploy the **model router**, which is itself a model you deploy. As of December 2026:
 
-- Version `2025-11-18` is GA and the default. It routes across a pool of up to 45 models from several providers, including OpenAI, Microsoft AI, xAI, DeepSeek and Meta (some partner models must be deployed in the same Foundry resource to be routable).
-- **Routing modes:** Balanced (default; cheapest model within about 1–2% of the best quality), Quality (best model regardless of cost) and Cost (cheapest within about 5–6%).
-- It works on `/openai/v1/responses` and `/openai/v1/chat/completions`. The response's `model` field tells you which model answered; log it.
-- The effective context window is the **smallest** in the pool, it routes **text only**, and optional parameters the chosen model doesn't support are dropped unless you set `routing_config.require_parameters` (preview).
-- Auto mode, per-request routing controls, session affinity and "use my PTU deployments first" are preview.
+- Version `2025-11-18` is GA and the default. It routes across a pool of up to 45 models from several providers, including OpenAI, Microsoft AI, xAI, DeepSeek and Meta. Some partner models must be deployed in the same Foundry resource, or the router can't use them.
+- **Routing modes:** Balanced (default; the cheapest model within about 1–2% of the best quality). Quality picks the best model, whatever the cost. Cost picks the cheapest within about 5–6%.
+- It works on `/openai/v1/responses` and `/openai/v1/chat/completions`. The response's `model` field tells you which model answered. Log it.
+- The usable context window (most text per request) is that of the **smallest** model in the pool. It routes **text only**. If the chosen model doesn't support an optional setting, the setting is dropped, unless you set `routing_config.require_parameters` (preview).
+- These are in preview: auto mode, routing controls per request, session affinity (the same chat goes to the same model). Also "use my PTU deployments first".
 - It isn't available in Azure Government.
 
-When to use it: when you have no evaluation data yet and want a sensible default, or when your traffic is too varied for hand-written routes. When not to: when you need **deterministic** behaviour per route for compliance (Mrunal's contract analysis must always use the same pinned model, so its outputs are reviewable), when you rely on a parameter that might be dropped, or when your prompts are longer than the smallest model's window.
+Use it when you have no test data yet and want a sensible default. Also use it when your traffic is too varied for hand-written routes. Don't use it in these cases:
 
-DocuMind uses its own router for the support copilot, because it already has labelled routes, and tries the model router for a new internal assistant with no evaluation data yet.
+- You need the **same** behaviour every time on a route, for compliance (rules). Mrunal's contract analysis must always use one fixed model, so its outputs can be reviewed.
+- You depend on a setting that might be dropped.
+- Your prompts are longer than the smallest model's window.
+
+DocuMind uses its own router for the support copilot, because it already has labelled routes. It tries the model router for a new internal assistant that has no test data yet.
 
 ### 429s, Retry-After and backoff with jitter
 
-**In plain English:** a 429 means "too busy, come back later". Waiting the time the service asks for, with a little randomness so everyone doesn't return at once, and giving up quickly when the wait is too long, turns a burst into a blip instead of an outage.
+**In plain English:** a 429 means "too busy, come back later". Wait as long as the service asks, plus a little random time, so clients don't all return together. Stop quickly when the wait is too long. Then a burst is a short problem, not an outage (service down).
 
-**The everyday analogy:** a bakery with a queue out of the door hands out tickets: "come back in six minutes". If every customer walks round the block at exactly the same pace, the whole crowd returns together and the queue is back. Spread them out and the bakers keep up. Where the analogy breaks: customers can see the queue. Your clients can't, so the only signals are the status code, the header and your own retry budget.
+**An everyday example:** a bakery with a long queue gives out tickets: "come back in six minutes". If every customer comes back at exactly the same moment, the queue is back. Spread them out and the bakers keep up. Where this example fails: customers can see the queue. Your clients can't. They only have the status code, the header and your own limit on retries.
 
-A **429 Too Many Requests** from Azure OpenAI means you've hit the deployment's rate limit (tokens per minute or requests per minute on Standard, or capacity on PTU). It's not an error in your request. It's the service asking you to slow down, and usually telling you for how long in the **`Retry-After`** header.
+A **429 Too Many Requests** from Azure OpenAI means you hit the deployment's rate limit. The limit is tokens or requests per minute on Standard, or capacity on PTU. Your request is not wrong. The service asks you to slow down, and usually says for how long in the **`Retry-After`** header.
 
-What went wrong at 09:00 is the classic **retry storm**:
+At 09:00 it was the classic **retry storm**:
 
 ```mermaid
 sequenceDiagram
@@ -713,18 +754,18 @@ sequenceDiagram
   Note over C1,AOAI: Each failed second adds the next second's load
 ```
 
-*Synchronised retries turn a short overload into a long one. The service never gets the quiet second it needs to recover.*
+*Retries at the same moment turn a short overload into a long one. The service never gets the quiet second it needs to recover.*
 
-The rules, which [Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets) explains in general:
+These are the rules. [Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets) explains them in general:
 
-1. **Honour `Retry-After`** when present. It's the service telling you when capacity returns. (Some clients also see `retry-after-ms`; check what your deployment returns.)
-2. **Exponential backoff with full jitter** when it isn't: wait a random time between 0 and `min(cap, base × 2^attempt)`. The randomness spreads clients out.
-3. **Cap attempts and total time.** Two or three retries, and never past the user's deadline. A support agent won't wait 41 seconds; fail fast and show "busy, try again" with the keyword search fallback.
-4. **Retry budgets.** Allow retries only while they're under, say, 10% of requests in the last minute. When everything is failing, retrying everything makes it worse.
-5. **Don't retry a huge `Retry-After`.** Learn warns that Azure OpenAI 429s can carry a very large `Retry-After` (for example a day, when a quota is exhausted). Treat anything above a few seconds as "this backend is out" and **fail over**, don't wait.
-6. **Retry at one layer only.** If APIM retries, the SDK retries and your code retries, three attempts each becomes 27 calls.
+1. **Obey `Retry-After`** when it is there. The service is telling you when capacity returns. (Some clients also see `retry-after-ms`; check what your deployment returns.)
+2. When it isn't there, use **exponential backoff with full jitter**. Wait a random time between 0 and `min(cap, base × 2^attempt)`. The longest wait doubles each try, up to a cap. The randomness spreads clients out.
+3. **Limit the tries and the total time.** Two or three retries, and never past the user's deadline. A support agent won't wait 41 seconds. Fail fast, show "busy, try again" and offer keyword search instead.
+4. **Retry budgets.** Allow retries only while they are under, for example, 10% of requests in the last minute. When everything is failing, retrying everything makes it worse.
+5. **Don't wait for a huge `Retry-After`.** Microsoft Learn warns that Azure OpenAI 429s can carry a very large `Retry-After` (for example a day, when a quota is used up). Treat more than a few seconds as "this backend is out". **Fail over**, don't wait.
+6. **Retry in one layer only.** If APIM, the SDK and your code each try three times, one call becomes 27 calls.
 
-> **Watch out!** On streamed responses, a retry after the first token has reached the user means the user sees the answer restart. Retry freely before the first token; after it, surface the error and let the user retry.
+> **Watch out!** With streamed answers, don't retry after the user has seen the first token, or the answer starts again. Retry freely before the first token. After it, show the error and let the user try again.
 
 #### A real-life worked example: 400 clients, three policies
 
@@ -733,34 +774,34 @@ Four hundred agents' requests get a 429 in the same second (illustrative):
 | Policy | When the retries arrive | What the deployment sees |
 |---|---|---|
 | Fixed 1 s delay (the month-10 default) | All 400 at exactly +1 s, then +2 s, and so on | The same spike every second, plus new questions |
-| `Retry-After: 6`, honoured exactly | All 400 at exactly +6 s | One quiet window, then the same spike |
-| Full jitter, base 0.5 s, attempt 2 | Spread uniformly over 0 to 2 s | About 200 a second instead of 400 at once |
+| `Retry-After: 6`, obeyed exactly | All 400 at exactly +6 s | One quiet period, then the same spike |
+| Full jitter, base 0.5 s, attempt 2 | Spread evenly over 0 to 2 s | About 200 a second instead of 400 at once |
 
-The middle row is the subtle one: obeying `Retry-After` to the millisecond can re-synchronise clients. Add a small random extra on top, and let the retry budget refuse retries when most calls are failing.
+The middle row is easy to miss. If everyone obeys `Retry-After` to the millisecond, they can all arrive together again. Add a small random extra wait. Let the retry budget refuse retries when most calls are failing.
 
-> **Boundary check:** retries fix *short* overloads. They can't create capacity: if demand exceeds the quota for 40 minutes, retries only reshape the queue. A retried request also costs tokens again if the first attempt was processed, so retries belong only on calls that are safe to repeat.
+> **Boundary check:** retries fix *short* overloads. They can't create capacity. If demand is over the quota for 40 minutes, retries only change the shape of the queue. A retry also costs tokens again if the first try was processed. So retry only calls that are safe to repeat.
 
 **Edge cases and exceptions:**
 
-- **Retry-After in milliseconds.** Some responses carry `retry-after-ms`; prefer it when present, as the code in the implementation section does.
-- **429 from your own gateway.** An `llm-token-limit` 429 means *this tenant* is over its limit. Failing over to another backend won't help and shouldn't be tried; show the tenant its limit.
-- **403 is not a retry.** An exhausted monthly token quota returns 403. Retrying it only adds noise.
+- **Retry-After in milliseconds.** Some responses send `retry-after-ms`. Use it when it is there, as the code in the implementation section does.
+- **429 from your own gateway.** An `llm-token-limit` 429 means *this tenant* is over its limit. Another backend won't help, so don't fail over. Show the tenant its limit.
+- **Don't retry a 403** (not allowed). A used-up monthly token quota returns 403. Retrying only adds noise.
 
-> **Mini-challenge:** at 09:00, the client honours a `Retry-After` of 86,400 seconds by sleeping. What does the agent see, and what should the code do instead?
+> **Mini-challenge:** at 09:00, the client obeys a `Retry-After` of 86,400 seconds by sleeping. What does the agent see, and what should the code do instead?
 
 <details><summary>Answer</summary>
 
-A spinner, until the request times out somewhere else, and the worker thread is pinned for the duration. Anything above a few seconds means "this backend is out": fail immediately so the gateway's pool or the caller can fail over, or show the keyword-search fallback. That's what `MAX_HONOURED_RETRY_AFTER_S` does in the Python sample.
+The agent sees a spinner until the request times out somewhere else. A worker thread stays stuck all that time. More than a few seconds means "this backend is out". Fail at once, so the gateway's pool or the caller can switch backends, or show keyword search instead. `MAX_HONOURED_RETRY_AFTER_S` does this in the Python sample.
 
 </details>
 
 ### APIM backend pools, circuit breakers and PTU spillover
 
-**In plain English:** instead of one model deployment, put several behind the gateway. Fill the cheapest reserved one first, overflow to pay-as-you-go ones, and stop sending traffic to any deployment that's failing until it recovers.
+**In plain English:** put several model deployments behind the gateway, not one. Fill the cheapest reserved one first. Send the overflow to pay-as-you-go ones. Stop sending traffic to a failing deployment until it recovers.
 
-**The everyday analogy:** a hospital A&E that is full goes "on divert": ambulances head to the next hospital until it reopens. Nobody keeps driving patients to the full one. Where the analogy breaks: ambulance crews know where the next hospital is. Each APIM gateway instance decides on its own, so balancing between instances is approximate.
+**An everyday example:** when a hospital's emergency room is full, ambulances go to the next hospital until it opens again. Nobody keeps driving patients to the full one. Where this example fails: ambulance crews know where the next hospital is. Each APIM gateway instance (copy) decides alone, so balance between instances is only rough.
 
-The structural fix is to stop pointing the app at **one** deployment. `apim-documind` becomes an **AI gateway** in front of a **backend pool**:
+The real fix is to stop sending the app to **one** deployment. `apim-documind` becomes an **AI gateway** in front of a **backend pool**:
 
 ```mermaid
 flowchart LR
@@ -776,116 +817,116 @@ flowchart LR
   APIM2 --> S3["Azure OpenAI<br/>batch deployment"]
 ```
 
-*Live chat drains the provisioned capacity first, overflows to Standard in two regions, and never shares quota with the ingestion job.*
+*Live chat uses the reserved capacity first. Extra traffic goes to Standard in two regions. It never shares quota with the ingestion job.*
 
-How the pieces behave (as of December 2026):
+This is how the parts work (as of December 2026):
 
-- **Backend pool.** A backend with `type: Pool` holds up to 30 backends. Balancing is round-robin (default), **weighted**, or **priority-based** with weights inside each priority group. Lower-priority groups get traffic only when every backend in the higher group has its circuit breaker tripped. Balancing is approximate, because gateway instances don't synchronise.
-- **Circuit breaker.** Each backend can have one rule: a failure condition (a count or percentage of failures in an `interval`, matching `statusCodeRanges` such as 429 and 500–599), a `tripDuration`, and **`acceptRetryAfter: true`**, which makes the breaker stay open for the backend's own `Retry-After` time. While a backend is tripped, the pool skips it; if every backend is tripped, APIM returns 503. Not available on the Consumption tier.
-- **PTU spillover.** A provisioned deployment can spill overflow to a **Standard deployment of the same model and version in the same resource**, configured per deployment (`spilloverDeploymentName`) or per request (`x-ms-spillover-deployment` header; the deployment setting wins). It triggers on 429, on 400 for too-long context, and on 500/503. Responses carry `x-ms-spillover-from-deployment`, and spilled requests are billed at Standard rates.
+- **Backend pool.** A backend with `type: Pool` holds up to 30 backends. It balances in turn (round-robin, the default), by **weight**, or by **priority** with weights inside each priority group. A lower-priority group gets traffic only when every backend in the higher group has a tripped (open) circuit breaker. Balance is only rough, because gateway instances don't share information.
+- **Circuit breaker.** Each backend can have one rule. It has a failure condition: a count or percentage of failures in an `interval`, matching `statusCodeRanges` such as 429 and 500–599. It has a `tripDuration` (how long calls stop). With **`acceptRetryAfter: true`**, calls stay stopped for the backend's own `Retry-After` time. The pool skips a tripped backend. If all are tripped, APIM returns 503 (unavailable). Not available on the Consumption tier.
+- **PTU spillover.** A provisioned deployment can send overflow to a **Standard deployment of the same model and version in the same resource**. You set it per deployment (`spilloverDeploymentName`) or per request (`x-ms-spillover-deployment` header; the deployment setting wins). It happens on 429, on 400 for too-long context, and on 500/503. Responses carry `x-ms-spillover-from-deployment`. Overflow requests are billed at Standard rates.
 
-The general circuit breaker pattern is in [Circuit breakers](#sd-resilience/h-circuit-breakers). What's different for LLMs:
+The general pattern is in [Circuit breakers](#sd-resilience/h-circuit-breakers). This is what's different for LLMs:
 
-- **Multi-region means data residency questions.** DocuMind's EU and UK customers have contracts about where processing happens. Sweden Central is fine for the EU Data Boundary customers; a US region wouldn't be. Make the pool per residency zone, not global.
-- **Models must match.** Every backend in a pool should run the same model and version, or answers change depending on which region was free. Pin versions.
-- **Prompt cache locality.** Spreading one tenant's traffic round-robin across five backends splits its prompt cache five ways. Priority routing (fill one backend first) keeps caches warm; session affinity helps too.
-- **PTU for the baseline, Standard for the peaks.** A provisioned deployment gives predictable latency for the traffic you always have; the break-even is in [Provisioned vs pay-as-you-go, the break-even](#azure-tokens-cost/h-part-5-provisioned-vs-pay-as-you-go-the-break-even).
+- **More regions raise data location questions.** DocuMind's EU and UK customers have contracts about where data is processed. Sweden Central is fine for EU Data Boundary customers (data stays in the EU). A US region isn't. Make one pool per location zone, not one global pool.
+- **Models must match.** Every backend in a pool should run the same model and version. If not, answers change with the region that was free. Fix (pin) the versions.
+- **Prompt cache location.** Sending one tenant's requests in turn to five backends splits its prompt cache five ways. Priority routing (fill one backend first) keeps caches warm. Session affinity helps too.
+- **PTU for the normal load, Standard for the peaks.** Reserved capacity gives steady response times for the traffic you always have. When it pays off is in [Provisioned vs pay-as-you-go, the break-even](#azure-tokens-cost/h-part-5-provisioned-vs-pay-as-you-go-the-break-even).
 
 #### A real-life worked example: 09:00 with the pool
 
-1. 09:00:10. Live traffic fills the PTU deployment in UK South. Requests beyond its capacity spill over to a Standard deployment of the same model and version in the same resource, billed at Standard rates.
-2. 09:00:40. The spill capacity runs out too, and the PTU backend starts returning 429 with `Retry-After: 6`. After 3 failures in 10 seconds its breaker trips; with `acceptRetryAfter`, it stays open for the time the backend asked for.
-3. With the only priority-1 backend tripped, APIM sends traffic to priority 2: 70% to UK South Standard, 30% to Sweden Central.
-4. 09:00:47. The PTU breaker closes and traffic returns to it first.
-5. The ingestion job, on its own API and batch deployment, never appears in this story.
+1. 09:00:10. Live traffic fills the PTU deployment in UK South. Extra requests go to a Standard deployment of the same model and version in the same resource, billed at Standard rates.
+2. 09:00:40. The overflow capacity is full too, and the PTU backend returns 429 with `Retry-After: 6`. After 3 failures in 10 seconds its breaker trips. With `acceptRetryAfter`, it stays open for the time the backend asked for.
+3. The only priority-1 backend is tripped. So APIM sends traffic to priority 2: 70% to UK South Standard, 30% to Sweden Central.
+4. 09:00:47. The PTU breaker closes and traffic goes back to it first.
+5. The ingestion job has its own API and batch deployment, so it plays no part here.
 
-Users see a slightly slower minute, not 40 minutes of failures.
+Users see one slightly slower minute, not 40 minutes of failures.
 
-> **Boundary check:** a pool spreads load across capacity you already have; it doesn't create quota. If every backend trips, APIM returns 503 and your degraded mode is all that's left. Cross-region backends also move processing to another region, which is a contract question before it's a configuration one.
+> **Boundary check:** a pool spreads load over capacity you already have. It doesn't create quota. If every backend trips, APIM returns 503, and only your backup mode (degraded mode) is left. A backend in another region also moves processing there. Check the contracts before the settings.
 
 **Edge cases and exceptions:**
 
-- **Breakers that trip on the client's own errors.** A rule matching all 4xx would trip on a malformed request. Match 429 and 5xx only, as the Bicep sample does.
-- **A slow backend isn't a failing backend.** A deployment answering in 30 seconds trips nothing. Combine breakers with timeouts, and watch latency by backend.
-- **Spillover hides PTU sizing.** If a large share of traffic spills every day, the PTU is undersized, or the spill is your real baseline. Watch `x-ms-spillover-from-deployment` counts.
+- **Breakers that trip on the client's own errors.** A rule that matches all 4xx codes would trip on a badly formed request. Match only 429 and 5xx, as the Bicep sample does.
+- **A slow backend is not a failing backend.** A deployment that answers in 30 seconds trips nothing. Use time limits together with breakers, and watch the time for each backend.
+- **Spillover hides wrong PTU size.** If a large share of traffic overflows every day, the PTU is too small, or the overflow is your real normal load. Count `x-ms-spillover-from-deployment`.
 
-> **Mini-challenge:** Jayashree asks to add a US region to the pool "for extra headroom at 09:00". What's your answer?
+> **Mini-challenge:** Jayashree asks to add a US region to the pool "for extra headroom at 09:00" (spare capacity). What's your answer?
 
 <details><summary>Answer</summary>
 
-Not in this pool. DocuMind's UK and EU customers have contracts about where processing happens, and Sweden Central is acceptable for EU Data Boundary customers while a US region wouldn't be. Make pools per residency zone. For more headroom, raise quota or PTU in permitted regions, move batch work off the live pool, and lower demand with routing and caching.
+Not in this pool. DocuMind's UK and EU customers have contracts about where data is processed. Sweden Central is fine for EU Data Boundary customers, but a US region isn't. Make pools per location zone. For more spare capacity, raise quota or PTU in allowed regions. Move batch work off the live pool. Lower demand with routing and caching.
 
 </details>
 
 ### Token limits per tenant
 
-**In plain English:** give each tenant its own allowance of tokens per minute and per month at the gateway, so one tenant's burst can't use up everyone else's capacity.
+**In plain English:** at the gateway, give each tenant its own token limit per minute and per month. Then one tenant's burst can't use up everyone else's capacity.
 
-**The everyday analogy:** a shared office printer with a page allowance per team. The marketing team's 500-page brochure job can't stop finance printing payslips. Where the analogy breaks: a printer counts pages exactly. The gateway estimates prompt tokens up front, and on streams it never sees exact counts.
+**An everyday example:** a shared office printer with a page limit per team. The marketing team's 500-page job can't stop the finance team printing payslips. Where this example fails: a printer counts pages exactly. The gateway only estimates the prompt tokens at the start. On streams it never sees exact counts.
 
-The bulk-export tenant at 09:00 used a sixth of the quota because nothing stopped it. APIM's **`llm-token-limit`** policy enforces limits per **counter key**, which you set to the tenant ID:
+At 09:00, the tenant doing the bulk export used a sixth of the quota, because nothing stopped it. APIM's **`llm-token-limit`** policy sets limits per **counter key**. You set the key to the tenant ID:
 
-- `tokens-per-minute` exceeded returns **429** (with a `Retry-After` header by default).
-- `token-quota` with a `token-quota-period` (Hourly through Yearly) exceeded returns **403**. Use it for monthly plan allowances.
-- `estimate-prompt-tokens` is required; streaming always uses estimates.
-- Counters are per gateway, not global across a multi-region APIM deployment. v2 tiers use a token bucket; classic tiers use a sliding window.
+- Going over `tokens-per-minute` returns **429** (with a `Retry-After` header by default).
+- Going over `token-quota` for a `token-quota-period` (Hourly to Yearly) returns **403**. Use it for monthly plan limits.
+- `estimate-prompt-tokens` is required. Streaming always uses estimates.
+- Each gateway counts alone, not across all regions of an APIM deployment. v2 tiers use a token bucket (a store of tokens that refills). Classic tiers use a sliding window (a moving time period).
 
-This is [Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumption) handled at the gateway: one tenant, user or runaway agent can't spend everyone else's capacity. DocuMind sets limits by plan (larger tenants get more), with a separate, lower limit for API-key style integrations and a separate batch product for exports.
+This handles [Unbounded Consumption](#sec-owasp-llm/h-llm10-unbounded-consumption) (no limit on use) at the gateway. One tenant, user or out-of-control agent can't use up everyone else's capacity. DocuMind sets limits by plan (larger tenants get more). API-key style connections get a separate, lower limit. Exports go to a separate batch product.
 
-**A real-life worked example.** With the policy in the implementation section (60,000 tokens per minute and 40 million a month per tenant), the bulk-export tenant's "summarise every contract" requests are about 8,000 tokens each (illustrative). That's 7 requests a minute before the eighth gets a 429 with `Retry-After`. The export slows down; the 1,400 agents don't notice. At 40 million a month, the same tenant could run about 5,000 such summaries before a 403 tells them to move the job to the batch product.
+**A real-life worked example.** The policy in the implementation section gives each tenant 60,000 tokens per minute and 40 million a month. Each request of the "summarise every contract" export is about 8,000 tokens (illustrative). So it gets 7 requests a minute. The eighth gets a 429 with `Retry-After`. The export slows down, and the 1,400 agents don't notice. In a month, 40 million tokens is about 5,000 such summaries. After that, a 403 tells the tenant to move the job to the batch product.
 
-> **Boundary check:** per-tenant limits stop one tenant hurting others; they don't protect you from all tenants peaking together at 09:00. Counters are per gateway, so a multi-region APIM allows each region its own allowance. Limits set too low turn a growing customer into a support ticket.
+> **Boundary check:** limits per tenant stop one tenant hurting others. They don't protect you when all tenants peak together at 09:00. Each gateway counts alone, so with APIM in several regions, each region gives its own allowance. Limits set too low turn a growing customer into a support ticket.
 
 **Edge cases and exceptions:**
 
-- **One user inside a tenant.** A single runaway agent loop can burn a whole tenant's allowance. Add a second, smaller limit keyed on the user or the integration.
-- **Estimates on streams.** Streaming responses use estimated counts, so a tenant can drift a little over its limit. Leave headroom, and reconcile with billing.
+- **One user inside a tenant.** One agent stuck in a loop can use a whole tenant's allowance. Add a second, smaller limit for each user or connection.
+- **Estimates on streams.** Streaming uses estimated counts, so a tenant can go a little over its limit. Keep some spare, and check against the bill.
 
-> **Mini-challenge:** a tenant complains they hit 403 on the 26th of the month. Their usage hasn't changed. What do you check?
+> **Mini-challenge:** a tenant complains that they got 403 on the 26th of the month. Their use hasn't changed. What do you check?
 
 <details><summary>Answer</summary>
 
-Whether something on DocuMind's side increased tokens per question: a prompt change, more chunks, a new tool list, or a drop in the cached share that changes estimates. Then their own pattern: a new integration or loop. A 403 is the monthly quota, so the 80% usage alert should have warned their admin around the 20th; if it didn't, fix the alert too.
+First, check whether something on DocuMind's side added tokens per question. It could be a prompt change, more chunks, a new tool list, or a lower cached share that changes estimates. Then check the tenant's own pattern, such as a new connection or a loop. A 403 means the monthly quota. So the 80% use alert should have warned their admin around the 20th. If it didn't, fix the alert too.
 
 </details>
 
-> **Interview tip:** "We rate-limit per tenant" isn't a complete answer. Say what the limit counts (tokens, not requests, because one request can be 100 tokens or 100,000), where it's enforced (the gateway, before the model), what the caller sees (429 with `Retry-After` for bursts, 403 for an exhausted quota) and how a tenant finds out before it happens (a usage dashboard and an alert at 80%).
+> **Interview tip:** "We rate-limit per tenant" isn't a full answer. Say these four things. What the limit counts: tokens, not requests, because one request can be 100 tokens or 100,000. Where it is checked: the gateway, before the model. What the caller sees: 429 with `Retry-After` for bursts, 403 for a used-up quota. How a tenant learns before it happens: a usage dashboard and an alert at 80%.
 
 ### The cost dashboard
 
-**In plain English:** break the bill down by tenant, feature, route and model, so every pound has an owner and every spike has a cause you can name.
+**In plain English:** split the bill by tenant, feature, route and model. Then every pound has an owner, and you can name the cause of every jump.
 
-**The everyday analogy:** a smart meter that shows each appliance instead of one number for the house. You find the old freezer in the garage in a week. Where the analogy breaks: appliances don't change behaviour when you deploy new code; prompts and routes do, so read the dashboard against your release history.
+**An everyday example:** a smart electricity meter that shows each machine, not one number for the house. In a week you find the old freezer in the garage. Where this example fails: machines don't change when you release new code. Prompts and routes do, so compare the dashboard with your release dates.
 
-You can't cut what you can't see per tenant and per feature. APIM's **`llm-emit-token-metric`** policy sends prompt, completion and total token counts to Application Insights with up to 5 custom dimensions. DocuMind uses tenant, feature (support, contracts, search), route (lookup, explain, analysis), model and cache status.
+You can't cut what you can't see per tenant and per feature. APIM's **`llm-emit-token-metric`** policy sends prompt, completion and total token counts to Application Insights (Azure monitoring), with up to 5 custom dimensions (labels). DocuMind uses tenant, feature (support, contracts, search), route (lookup, explain, analysis), model and cache status.
 
-Pradyumna's dashboard has six tiles that answer six questions:
+Pradyumna's dashboard has six panels that answer six questions:
 
 | Tile | Question it answers | Alert when |
 |---|---|---|
 | Cost per answered question, by feature | Is a feature getting more expensive per use? | Up 20% week on week |
-| Tokens by tenant, top 20 | Who's driving the bill? | A tenant above 80% of plan quota |
-| Cached share of input tokens | Is prompt caching still working? | Drops below 40% after a deploy |
-| Semantic cache hit rate | Is the answer cache earning its keep and staying safe? | Above 40% (suspicious) or below 10% |
-| Reasoning tokens as share of output | Are we thinking too hard on easy questions? | Above 30% on the lookup route |
+| Tokens by tenant, top 20 | Who causes most of the bill? | A tenant above 80% of its plan quota |
+| Cached share of input tokens | Is prompt caching still working? | Falls below 40% after a release |
+| Semantic cache hit rate | Is the answer cache worth it, and still safe? | Above 40% (suspicious) or below 10% |
+| Reasoning tokens as share of output | Do we think too hard about easy questions? | Above 30% on the lookup route |
 | 429 and 503 rate by backend | Are we short of capacity, and where? | Above 1% for 5 minutes |
 
-Chargeback per tenant is covered in [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team), and the gateway's role in it in [API Management: the cost referee](#azure-tokens-cost/h-api-management-the-cost-referee).
+Charging each tenant for its own use (chargeback) is in [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team). The gateway's role is in [API Management: the cost referee](#azure-tokens-cost/h-api-management-the-cost-referee).
 
 #### From £54,000 to about £16,000
 
-With the dashboard in place, the team works down the list in order of pounds saved. All figures are illustrative monthly savings:
+With the dashboard ready, the team fixes the biggest savings first. All figures are illustrative savings per month:
 
 | Fix | Saving | Running total |
 |---|---|---|
 | Month 10 bill | | £54,000 |
-| Route lookups to a small model; reasoning only on the analysis route | −£14,000 | £40,000 |
-| Page images to the generator only for visual questions; describe each figure once, keyed on image hash | −£7,000 | £33,000 |
-| Prompt caching: static content first, sorted tools, breakpoints on GPT-5.6+ | −£5,000 | £28,000 |
+| Send simple questions to a small model. Use reasoning only on the analysis route. | −£14,000 | £40,000 |
+| Send page images to the model only for visual questions. Describe each figure once, saved under the image hash. | −£7,000 | £33,000 |
+| Prompt caching: unchanging content first, sorted tools, breakpoints on GPT-5.6+ | −£5,000 | £28,000 |
 | Semantic cache on the support KB, keyed by tenant, ACL fingerprint and corpus version | −£4,000 | £24,000 |
-| Stop retry waste: jitter, `Retry-After`, retry budget, failover | −£4,000 | £20,000 |
-| Context diet: top 5 reranked chunks instead of 40, shorter answers | −£3,000 | £17,000 |
-| Skip query rewriting for well-formed queries; planner only on multi-hop | −£1,000 | £16,000 |
+| Stop wasted retries: jitter, `Retry-After`, retry budget, failover | −£4,000 | £20,000 |
+| Less context: top 5 reranked chunks instead of 40, shorter answers | −£3,000 | £17,000 |
+| Skip query rewriting for clear queries. Use the planner only for multi-hop. | −£1,000 | £16,000 |
 
 ```mermaid
 pie title Month 12 AI bill, about £16,000 (illustrative)
@@ -897,77 +938,77 @@ pie title Month 12 AI bill, about £16,000 (illustrative)
   "Other" : 0.5
 ```
 
-*Values are thousands of pounds. Usage kept growing over the same period; cost per answered question fell by about 75%.*
+*Values are thousands of pounds. Use kept growing in the same period. Cost per answered question fell by about 75%.*
 
-> **Mini-challenge:** after the fixes, the semantic cache hit rate for one tenant jumps from 20% to 65% overnight. Nobody changed the cache. What do you check first?
+> **Mini-challenge:** after the fixes, one tenant's semantic cache hit rate jumps from 20% to 65% in one night. Nobody changed the cache. What do you check first?
 >
 > <details><summary>Answer</summary>
 >
-> Whether the corpus version for that tenant stopped incrementing (an ingestion failure means no new versions, so old entries stay valid and keep matching), and whether the ACL fingerprint collapsed to one value (for example, a group lookup failing and returning an empty set for everyone, so all users share one partition). Both make the cache look healthier while it serves stale or over-shared answers. Then check the score threshold in the deployed policy. A jump that big is a correctness alarm, not a win.
+> First, check whether that tenant's corpus version stopped going up. If ingestion fails, no new versions appear, so old entries stay valid and keep matching. Second, check whether the ACL fingerprint became one value for everyone. For example, a group lookup fails and returns an empty list, so all users share one cache part. In both cases the cache looks better while it gives old or over-shared answers. Then check the score threshold in the live policy. A jump that big is a warning about wrong answers, not a win.
 >
 > </details>
 
-> **Boundary check:** a dashboard shows where the money goes, not whether it bought good answers. Cutting cost per question while accuracy slips is a false economy, so every saving in the table above shipped behind an evaluation run. Estimated cost from token metrics will also differ from the invoice; reconcile monthly.
+> **Boundary check:** a dashboard shows where the money goes, not whether it bought good answers. Saving money while accuracy drops is not a real saving. So every saving in the table above was released only after a quality test run. Cost estimated from token counts will also differ from the invoice. Compare them every month.
 
 **Edge cases and exceptions:**
 
-- **Unattributed spend.** Calls that bypass APIM, such as an ingestion script with its own key, never reach the dashboard. Route every model call through the gateway, or tag it in your own spans.
-- **Dimension sprawl.** The token-metric policy allows up to 5 custom dimensions. Spend them on tenant, feature, route, model and cache status, and keep user IDs out.
+- **Spend with no owner.** Some calls don't go through APIM, such as an ingestion script with its own key. They never reach the dashboard. Send every model call through the gateway, or label it in your own timing records.
+- **Too many labels.** The token-metric policy allows up to 5 custom dimensions. Use them for tenant, feature, route, model and cache status. Leave out user IDs.
 
 ## Boundaries, trade-offs and anti-patterns
 
 ### When to use it
 
-- **Multimodal ingestion** when a measurable share of failed questions needs an image or a recording. Measure first: DocuMind's was about a quarter of bad support answers.
-- **Image descriptions (Option A)** as the default for figures, forms and screenshots, because they reuse your text pipeline, hybrid search and citations.
-- **ColPali-style visual reranking** for a narrow, visual-heavy corpus (manuals, slide decks, engineering drawings) where descriptions miss detail.
-- **Streaming** for every interactive answer longer than a sentence.
-- **Prompt caching** always. Order the prompt static-first from day one; it costs nothing.
-- **Semantic caching** for high-repeat, low-personalisation questions on a shared corpus: FAQs, policy questions, product information, with a tenant-and-ACL-aware key.
-- **Routing** once you have enough traffic that the difference between a small and large model shows up on the bill, and enough labelled questions to check the small model is good enough.
-- **Backend pools, circuit breakers and per-tenant limits** as soon as more than one customer shares a deployment.
+- **Multimodal ingestion** when a clear share of failed questions needs an image or a recording. Measure first. For DocuMind it was about a quarter of bad support answers.
+- **Image descriptions (Option A)** as the default for figures, forms and screenshots. They reuse your text pipeline, hybrid search and citations.
+- **ColPali-style visual reranking** for a small, very visual set of documents (manuals, slide decks, engineering drawings) where descriptions miss detail.
+- **Streaming** for every live answer longer than a sentence.
+- **Prompt caching** always. Put unchanging content first from day one. It costs nothing.
+- **Semantic caching** for questions that repeat often, are not personal and use shared documents: FAQs, policy questions, product information. The key must include tenant and ACL.
+- **Routing** when you have enough traffic to see the price difference between small and large models on the bill. You also need enough labelled questions to check the small model is good enough.
+- **Backend pools, circuit breakers and limits per tenant** as soon as more than one customer shares a deployment.
 
 ### When NOT to use it
 
-- **Don't send page images to the generator by default.** Image tokens are expensive; most questions are answered by text. Send images only for questions classified as visual.
-- **Don't adopt multimodal embeddings just because they're new.** A second vector space means a second set of index fields, a second re-embedding project, and a fused ranking to tune.
-- **Don't semantic-cache** conversational follow-ups, personalised answers, live data, tool results with side effects, or anything regulated where an answer must be generated from current sources each time (Mrunal's contract reviews).
-- **Don't use a cascade** when most traffic escalates; you're paying twice. Route instead.
-- **Don't use the model router** where you need a pinned, reviewable model per output, or when you depend on parameters it may drop.
-- **Don't buy PTU** before you know your baseline; the break-even depends on steady usage.
+- **Don't send page images to the model by default.** Image tokens are expensive, and text answers most questions. Send images only for visual questions.
+- **Don't use multimodal embeddings only because they're new.** A second vector space means more index fields, another embedding project, and a combined ranking to tune.
+- **Don't use a semantic cache** for follow-up questions, personal answers, live data, or tools that change things. Don't use it for regulated work where each answer must come from current sources (Mrunal's contract reviews).
+- **Don't use a cascade** when most traffic moves up. You pay twice. Route instead.
+- **Don't use the model router** when each output needs a fixed, reviewable model, or when you depend on settings it may drop.
+- **Don't buy PTU** before you know your normal load. It pays off only with steady use.
 
 ### Hard boundaries and failure modes
 
 | Boundary | What happens | What to do |
 |---|---|---|
-| Prompt under 1,024 tokens | Never cached | Accept it; don't pad |
-| Anything variable in the first 1,024 tokens | Hit rate near zero | Static-first ordering, sorted tools, no timestamps up top |
+| Prompt under 1,024 tokens | Never cached | Accept it. Don't make it longer. |
+| Anything that changes in the first 1,024 tokens | Hit rate near zero | Unchanging content first, sorted tools, no times at the top |
 | Cache fields on older models | HTTP 400 | Send breakpoint and TTL fields only to GPT-5.6+ deployments |
-| `prompt_cache_key` above about 15 RPM per prefix-key pair (pre-GPT-5.6) | Hits start to miss | Spread keys, for example per tenant |
-| Semantic cache `score-threshold` above about 0.2 | Wrong answers served | Start at 0.05; add exact-token guards |
+| `prompt_cache_key` above about 15 RPM (requests per minute) per start-text and key pair (before GPT-5.6) | Hits start to miss | Use more keys, for example one per tenant |
+| Semantic cache `score-threshold` above about 0.2 | Wrong answers served | Start at 0.05. Add exact-code checks. |
 | Semantic cache on Flash Optimized Redis | Doesn't work | Use a tier with the Search module |
-| `vary-by` built from a client header | Tenant spoofing | Build from validated claims |
+| `vary-by` built from a client header | A caller can pretend to be another tenant | Build it from checked claims |
 | Huge `Retry-After` on a 429 | Requests hang | Trip the breaker and fail over |
-| All pool backends tripped | APIM returns 503 | A degraded mode: keyword search, cached answers, "busy" message |
-| `llm-token-limit` counters are per gateway | Multi-region limits are approximate | Size limits per region, or accept the slack |
+| All pool backends tripped | APIM returns 503 | A backup mode: keyword search, cached answers, "busy" message |
+| `llm-token-limit` counts per gateway | Limits across regions are only rough | Set limits per region, or accept the difference |
 | Model router context window | The smallest model's window applies | Keep prompts within it, or use a fixed deployment |
 | Model router and audio | Not supported | Transcribe first |
-| ColPali storage | Hundreds of vectors per page | Use as a reranker on a narrow corpus, pool and quantize |
-| Vision descriptions | Can hallucinate labels and values | Extraction with confidence for forms; keep the crop to show the source |
+| ColPali storage | Hundreds of vectors per page | Use it as a reranker on a small set of documents. Pool and quantize. |
+| Vision descriptions | Can invent labels and values | Extraction with confidence for forms. Keep the image to show the source. |
 
-Anti-patterns DocuMind actually shipped at some point:
+These are bad patterns (anti-patterns) that DocuMind really released at some point:
 
-- **The single shared deployment.** Batch and live traffic competing for one quota.
-- **Retrying at three layers.** SDK, Polly policy and APIM all retrying.
-- **Caching answers with the tenant in a header.** Caught in review, never shipped, but close.
+- **One shared deployment.** Batch and live traffic competed for one quota.
+- **Retrying in three layers.** The SDK, a Polly (.NET retry library) rule and APIM all retried.
+- **Cached answers with the tenant taken from a header.** Review caught it before release, but it was close.
 - **"Reasoning everywhere".** A reasoning model at medium effort for "what's the warranty period?".
-- **Re-describing unchanged images** on every re-ingestion.
+- **Describing unchanged images again** every time a document was loaded again.
 
-> **Mini-challenge:** Mrunal's contract reviews are expensive and repetitive: many tenants ask "flag the indemnity risks in this MSA". Which of this chapter's levers may you use, and which are off limits?
+> **Mini-challenge:** Mrunal's contract reviews are expensive and repeat a lot. Many tenants ask "flag the indemnity risks in this MSA". (Indemnity: who pays for damage. MSA: main service contract.) Which of this chapter's tools may you use, and which may you not?
 
 <details><summary>Answer</summary>
 
-Prompt caching, yes: it reuses computation, never output. A fixed, pinned model per route, yes. The semantic answer cache, no: contract reviews are regulated, per-document and must be generated from current sources. The model router, no: the output must come from the same pinned model so it's reviewable. Batch scheduling for non-urgent reviews is a fair saving.
+Prompt caching, yes: it reuses work, never output. A fixed model per route, yes. The semantic answer cache, no: contract reviews are regulated, are about one document and must come from current sources. The model router, no: the output must come from the same fixed model so it can be reviewed. Running non-urgent reviews as scheduled batch jobs is a fair saving.
 
 </details>
 
@@ -978,41 +1019,41 @@ Prompt caching, yes: it reuses computation, never output. A fixed, pinned model 
 | | A · Describe as text | B · Multimodal embeddings | C · ColPali-style late interaction |
 |---|---|---|---|
 | What's stored | Text chunk per figure | One vector per image | Hundreds of patch vectors per page |
-| Ingestion cost | Vision-model tokens per figure | Embedding call per image | GPU inference per page |
-| Query cost | None extra | None extra | Visual model per query, image tokens at generation |
-| Exact codes in images | Yes, if the describer wrote them | Weak | Often yes, through patches |
-| Fine detail | Only what was described | Weak on dense diagrams | Strong |
+| Ingestion cost | Vision-model tokens per figure | Embedding call per image | GPU work per page |
+| Query cost | None extra | None extra | Visual model per query, image tokens for the answer |
+| Exact codes in images | Yes, if the description has them | Weak | Often yes, through patches |
+| Fine detail | Only what was described | Weak on crowded diagrams | Strong |
 | Works with BM25 and hybrid | Yes | No | No |
-| Citations | Text plus crop | Crop | Page image |
-| Fits AI Search natively | Yes | Yes (separate vector field) | As a reranker or separate engine |
+| Citations | Text plus cut-out image | Cut-out image | Page image |
+| Works in AI Search as it is | Yes | Yes (separate vector field) | As a reranker or separate engine |
 | DocuMind's choice | Default everywhere | Not yet | Reranker for manuals only |
 
 **Caching layers**
 
 | Layer | What's reused | Saves | Correctness risk | Key must include |
 |---|---|---|---|---|
-| Prompt cache (provider) | Prefill computation of an identical prefix | Part of input cost and TTFT | None | Nothing; it's exact by design |
+| Prompt cache (provider) | Reading work for an identical prompt start | Part of input cost and TTFT | None | Nothing. The match is exact by design. |
 | Query-embedding cache | Vector for identical query text | One embedding call | None | Model and dimensions |
-| Retrieval cache | Chunk IDs for a query | Search round trip | Stale or over-shared results | Tenant, ACL fingerprint, corpus version |
-| Semantic answer cache | The whole answer | Everything | Leakage, staleness, near misses | Tenant, ACL fingerprint, corpus version, prompt and model version, language, exact identifiers |
+| Retrieval cache | Chunk IDs for a query | The search call | Old or over-shared results | Tenant, ACL fingerprint, corpus version |
+| Semantic answer cache | The whole answer | Everything | Leaks, old answers, near misses | Tenant, ACL fingerprint, corpus version, prompt and model version, language, exact codes |
 
 **Resilience controls**
 
 | Control | Layer | Protects against | Note |
 |---|---|---|---|
-| `Retry-After` plus jitter | Client or gateway, one only | Short throttling | Cap attempts by deadline |
-| Circuit breaker with `acceptRetryAfter` | APIM backend | A backend out of capacity | One rule per backend |
-| Priority and weight in a pool | APIM | Uneven capacity, regional failure | Keep pools per residency zone |
-| PTU spillover | Azure OpenAI deployment | PTU saturation | Same model and version, same resource, Standard billing |
-| `llm-token-limit` per tenant | APIM | Noisy neighbours, runaway agents | 429 for rate, 403 for quota |
-| Separate batch deployment | Architecture | Batch competing with live | Schedule and cap it too |
+| `Retry-After` plus jitter | Client or gateway, only one | Short throttling | Limit tries by the deadline |
+| Circuit breaker with `acceptRetryAfter` | APIM backend | A backend with no capacity left | One rule per backend |
+| Priority and weight in a pool | APIM | Unequal capacity, a region failing | Keep pools per location zone |
+| PTU spillover | Azure OpenAI deployment | A full PTU | Same model and version, same resource, Standard billing |
+| `llm-token-limit` per tenant | APIM | One heavy user hurting others, agents out of control | 429 for rate, 403 for quota |
+| Separate batch deployment | Architecture | Batch competing with live | Schedule it and limit it too |
 | Degraded mode | App | Everything failing | Keyword search and cached answers |
 
-> **Mini-challenge:** a new tenant's knowledge base is 90% scanned engineering drawings, and its users ask about part numbers on them. Which multimodal column, which caching layers, and which resilience controls would you start with?
+> **Mini-challenge:** 90% of a new tenant's knowledge base is scanned engineering drawings. Users ask about part numbers on them. Which multimodal option, which caches and which resilience controls would you start with?
 
 <details><summary>Answer</summary>
 
-Option A with descriptions that list every label and part number, because BM25 then finds exact codes, plus Option C as a reranker if evaluation shows descriptions miss detail. Prompt and query-embedding caches straight away; a retrieval or answer cache only once you know the questions repeat. Per-tenant token limits and a separate batch lane for the initial ingestion, so describing thousands of drawings never competes with live traffic.
+Start with Option A, with descriptions that list every label and part number, so BM25 finds exact codes. Add Option C as a reranker if tests show descriptions miss detail. Add prompt and query-embedding caches at once. Add a retrieval or answer cache only when you know questions repeat. Set token limits per tenant. Use a separate batch path for the first loading, so describing thousands of drawings never competes with live traffic.
 
 </details>
 
@@ -1021,17 +1062,17 @@ Option A with descriptions that list every label and part number, because BM25 t
 | | Hand-written router | Cascade | Foundry model router |
 |---|---|---|---|
 | Needs labelled data | Yes | A checker | No |
-| Extra latency | Classifier call | A second call on escalation | Router overhead (check the current docs) |
-| Determinism per route | High | Medium | Low; the chosen model varies |
-| Best for | Known routes, compliance | Uncertain difficulty, low escalation rate | Varied traffic, no eval set yet |
+| Extra latency | Classifier call | A second call when it moves up | Router's own time (check the current docs) |
+| Same behaviour on a route | High | Medium | Low. The chosen model changes. |
+| Best for | Known routes, compliance | Unclear difficulty, few move-ups | Varied traffic, no test set yet |
 
 ## Python, C# and Azure implementation
 
-All samples use managed identity, the v1 API (`https://<resource>.openai.azure.com/openai/v1/`, no `api-version`) and generic deployment names. Where an SDK method or property name might have moved, it's marked **shape only — check the current docs**.
+All samples use managed identity (login with no password) and the v1 API (`https://<resource>.openai.azure.com/openai/v1/`, no `api-version`). Deployment names are generic. Where an SDK method or property name may have changed, it says **shape only — check the current docs**.
 
 ### 1. Python: describe each figure once, keyed on its image hash
 
-This is the ingestion side of Option A. Document Intelligence's layout model has already returned figures with page numbers and bounding regions (see [Data ingestion and layout-aware parsing](#rag-ingestion)); this step crops, deduplicates and describes them.
+This is the ingestion side of Option A. Document Intelligence's layout model has already returned figures with page numbers and positions (see [Data ingestion and layout-aware parsing](#rag-ingestion)). This step cuts them out, skips copies and describes them.
 
 ```python
 import base64, hashlib, json
@@ -1101,10 +1142,10 @@ def describe_figure(png_bytes: bytes, doc_id: str, page: int, cache) -> dict:
 
 Notes:
 
-- The cache is keyed on the **image hash**, not the document, so re-ingesting a document with one changed page re-describes one page. This change alone removed most of DocuMind's ingestion-side vision spend.
-- Filter `kind == "decorative"` before indexing. A cheaper pre-filter on image size (tiny logos) avoids the call entirely.
-- `strict: True` structured output needs every field in `required` and `additionalProperties: false` on every object; `value` uses `["string", "null"]` to emulate optional.
-- The chunk you index is `caption + description + labels + fields` as text, with `doc_id`, `page`, `figure_id`, the crop's blob path, and the document's tenant and ACL fields projected onto it.
+- The cache uses the **image hash** as its key, not the document. So loading a document again with one changed page describes only that page. This one change removed most of DocuMind's vision cost at ingestion.
+- Remove `kind == "decorative"` before indexing. A cheaper check on image size (tiny logos) avoids the call completely.
+- With `strict: True` structured output, every field must be in `required`, and every object needs `additionalProperties: false`. `value` uses `["string", "null"]` to act as an optional field.
+- The chunk you index is `caption + description + labels + fields` as text. Add `doc_id`, `page`, `figure_id`, the storage path of the cut-out image, and the document's tenant and ACL fields.
 
 ### 2. Python: stream the answer and measure TTFT
 
@@ -1150,11 +1191,11 @@ def answer_stream(question: str, chunks: list[dict], static_prefix: list[dict]):
             }
 ```
 
-Log `ttft_ms`, `total_ms`, `cached_tokens` and `cache_write_tokens` on every request, as span attributes. They feed the dashboard tiles directly.
+Log `ttft_ms`, `total_ms`, `cached_tokens` and `cache_write_tokens` on every request, as fields on the timing record. They feed the dashboard panels directly.
 
 ### 3. Python: explicit cache breakpoints on GPT-5.6 and later
 
-On GPT-5.6+ deployments, you can mark where the shared prefix ends. The field names below come from the prompt caching page; **shape only — check the current docs** before relying on the exact nesting.
+On GPT-5.6+ deployments, you can mark where the shared start ends. The field names below come from the prompt caching page. **Shape only — check the current docs** before you rely on the exact nesting.
 
 ```python
 def build_input(tenant_pack: str, history: list[dict], sources: str, question: str) -> list[dict]:
@@ -1179,10 +1220,10 @@ resp = client.responses.create(
 )
 ```
 
-Two cautions:
+Two warnings:
 
-- Don't send these fields to a deployment older than GPT-5.6; it returns HTTP 400. Gate them on a per-deployment capability flag.
-- A breakpoint after content that won't repeat within the TTL buys a cache write and no read. Watch `cache_write_tokens` against `cached_tokens` per breakpoint position.
+- Don't send these fields to a deployment older than GPT-5.6. It returns HTTP 400. Use a setting per deployment to turn them on.
+- A breakpoint after content that won't repeat within the TTL pays for a cache write and gets no read. Compare `cache_write_tokens` with `cached_tokens` for each breakpoint position.
 
 ### 4. Python: retries that honour Retry-After, with full jitter and a budget
 
@@ -1242,19 +1283,19 @@ def call_with_retries(fn, deadline_s: float, base=0.5, cap=8.0, max_attempts=3):
 fast_client = client.with_options(max_retries=0)
 ```
 
-If APIM already retries to another backend in the pool, keep client retries at one attempt at most. Retry at one layer.
+If APIM already retries on another backend in the pool, let the client try only once more at most. Retry in one layer.
 
-> **Mini-challenge:** a teammate removes `fast_client = client.with_options(max_retries=0)` "because the SDK's retries are well tested". Nothing else changes. What happens during the next 429 burst?
+> **Mini-challenge:** a teammate removes `fast_client = client.with_options(max_retries=0)` "because the SDK's retries are well tested". Nothing else changes. What happens in the next burst of 429s?
 
 <details><summary>Answer</summary>
 
-Each attempt of `call_with_retries` now hides the SDK's own retries inside it, and APIM's backend retry sits above both. Three layers multiply: a burst turns into several times the calls this chapter planned for, and the retry budget no longer sees most of them. Keep the SDK at zero retries so the one layer you designed is the only one.
+Now each try in `call_with_retries` also runs the SDK's own retries inside it. APIM's backend retry sits on top of both. Three layers multiply. A burst becomes several times more calls than this chapter planned for. The retry budget no longer sees most of them. Keep the SDK at zero retries, so your one designed layer is the only one.
 
 </details>
 
 ### 5. C#: a tenant-and-ACL-aware semantic cache key, and the lookup
 
-This is the cache the copilot API uses for its retrieval and answer caches, independent of APIM, so the same rules apply in code. It uses Azure Managed Redis with the Search module (RediSearch). The NRedisStack query shapes are **shape only — check the current docs**.
+The copilot API uses this cache for its search results and answers. It does not depend on APIM, so the same rules apply in code. It uses Azure Managed Redis with the Search module (RediSearch). The NRedisStack query shapes are **shape only — check the current docs**.
 
 ```csharp
 using System.Globalization;
@@ -1335,11 +1376,11 @@ public sealed class AnswerCache(IConnectionMultiplexer redis, float maxDistance 
 }
 ```
 
-The index `idx:answers` is created once with a `TAG` field `partition`, a `TAG` field `tenant` and an HNSW `VECTOR` field `vec` with cosine distance and the embedding model's dimensions. Because the partition is a hash of everything that must match exactly, the vector search can never cross a tenant, an access scope or a corpus version.
+You create the index `idx:answers` once. It has a `TAG` (exact match) field `partition`, a `TAG` field `tenant` and an HNSW `VECTOR` field `vec`. The vector field uses cosine distance and the embedding model's dimensions. The partition is a hash of everything that must match exactly. So the vector search can never cross a tenant, an access level or a corpus version.
 
 ### 6. APIM policy: tenant limits, semantic cache, pool and metrics
 
-This policy runs on the chat API in `apim-documind`. Element and attribute names follow the policy reference pages; **shape only — check the current docs**, especially for expressions.
+This policy runs on the chat API in `apim-documind`. Element and attribute names follow the policy reference pages. **Shape only — check the current docs**, especially for expressions.
 
 ```xml
 <policies>
@@ -1401,7 +1442,7 @@ This policy runs on the chat API in `apim-documind`. Element and attribute names
 </policies>
 ```
 
-The `x-documind-cache-partition` header carries the hashed ACL fingerprint and corpus version. APIM accepts it only because the copilot API, authenticated by its own managed identity, sets it; a policy fragment rejects the header from any other caller. The same caller sets `x-documind-cacheable: true` only when every chunk in the prompt is tenant-public, so answers built on restricted or personal sources are never stored.
+The `x-documind-cache-partition` header carries the hashed ACL fingerprint and corpus version. The copilot API sets it, and logs in with its own managed identity. APIM accepts the header only for that reason. A policy fragment (a shared piece of policy) rejects it from any other caller. The same caller sets `x-documind-cacheable: true` only when every chunk in the prompt is visible to the whole tenant. So answers built on restricted or personal sources are never stored.
 
 ### 7. Bicep: a backend pool with circuit breakers, priority and weight
 
@@ -1473,11 +1514,11 @@ resource pool 'Microsoft.ApiManagement/service/backends@2024-06-01-preview' = {
 }
 ```
 
-All three backends run the same model and version. The ingestion job uses a different API in APIM, pointing at a separate batch deployment, so it can never drain this pool.
+All three backends run the same model and version. The ingestion job uses a different API in APIM, which points to a separate batch deployment. So it can never use up this pool.
 
 ### 8. C#: route by question type, then stream to the browser
 
-A minimal ASP.NET Core endpoint on .NET 10. The classifier is a small model with structured output; the answer streams as server-sent events. The OpenAI .NET client's Responses types are **shape only — check the current docs**.
+This is a small ASP.NET Core endpoint on .NET 10. The classifier is a small model with structured output. The answer streams as server-sent events. The OpenAI .NET client's Responses types are **shape only — check the current docs**.
 
 ```csharp
 using System.ClientModel.Primitives;
@@ -1550,11 +1591,11 @@ app.Run();
 public sealed record AskRequest(string Question);
 ```
 
-Running retrieval and classification in parallel is worth about the whole classifier latency. The `X-Accel-Buffering` header and the explicit flushes are what stop a reverse proxy from holding the stream until the end.
+Running search and classification at the same time saves about the whole classifier time. The `X-Accel-Buffering` header and the flushes (send now) stop a proxy from holding the stream until the end.
 
 ### 9. KQL: the cost dashboard's top tiles
 
-`llm-emit-token-metric` writes custom metrics to Application Insights. Table and column names depend on how metrics are exported to your workspace; **shape only — check the current docs**.
+`llm-emit-token-metric` writes custom metrics to Application Insights. Table and column names depend on how metrics are exported to your workspace. **Shape only — check the current docs**.
 
 ```kusto
 // Tokens and estimated cost by tenant and feature, last 7 days.
@@ -1584,56 +1625,81 @@ dependencies
 
 ### Production checklist
 
-- [ ] Every figure is classified at ingestion; decorative images are dropped; descriptions are keyed on image hash.
-- [ ] Forms use extraction with confidence, not free-text description; the crop is stored and shown with the answer.
-- [ ] Page images go to the generator only for questions classified as visual, with an explicit image-token budget.
+- [ ] Every figure is classified at ingestion. Decoration images are dropped. Descriptions are saved under the image hash.
+- [ ] Forms use extraction with confidence scores, not free text. The cut-out image is stored and shown with the answer.
+- [ ] Page images go to the model only for visual questions, with a clear limit on image tokens.
 - [ ] Audio is transcribed with diarisation and timestamps, redacted before indexing, and cited by time range.
-- [ ] Every stage has a span; dashboards show p50, p95 and p99 for TTFT and total time, per route.
-- [ ] Every interactive answer streams, with status events before the first token and citations at the end.
-- [ ] Independent steps (retrieval, classification, permission lookup) run in parallel.
-- [ ] Prompts are ordered static-first; tools are sorted; no timestamps or user data in the first 1,024 tokens.
-- [ ] `cached_tokens` (and `cache_write_tokens` on GPT-5.6+) are logged; an alert fires if the cached share drops after a deploy.
-- [ ] Cache breakpoint and TTL fields are sent only to deployments that support them.
-- [ ] The semantic cache key includes tenant (from claims), ACL fingerprint, corpus version, prompt and model version, language and exact identifiers.
+- [ ] Every step has a timing record. Dashboards show p50, p95 and p99 for TTFT and total time, per route.
+- [ ] Every live answer streams, with status events before the first token and citations at the end.
+- [ ] Independent steps (search, classification, permission lookup) run at the same time.
+- [ ] Prompts put unchanging content first. Tools are sorted. No times or user data in the first 1,024 tokens.
+- [ ] `cached_tokens` (and `cache_write_tokens` on GPT-5.6+) are logged. An alert fires if the cached share falls after a release.
+- [ ] Cache breakpoint and TTL fields go only to deployments that support them.
+- [ ] The semantic cache key includes tenant (from claims), ACL fingerprint, corpus version, prompt and model version, language and exact codes.
 - [ ] Answers built on restricted, personal or live sources are never stored in the semantic cache.
-- [ ] Semantic cache `score-threshold` starts at 0.05 and changes only with an evaluation run.
-- [ ] Routing sends lookups to a small model; reasoning effort is set per route; the escalation rate is monitored.
-- [ ] Retries happen at one layer, honour `Retry-After`, use full jitter, have a budget and respect the user's deadline.
-- [ ] APIM fronts a backend pool per residency zone, with circuit breakers (`acceptRetryAfter: true`), PTU first and Standard spillover.
-- [ ] Batch and ingestion traffic run on separate deployments and a separate APIM product.
-- [ ] `llm-token-limit` is set per tenant, with an 80% usage alert to the tenant's admin.
-- [ ] A degraded mode exists (keyword search plus cached answers) and is tested by tripping every backend in staging.
-- [ ] The cost dashboard shows cost per answered question by feature, and someone owns it weekly.
+- [ ] Semantic cache `score-threshold` starts at 0.05 and changes only after a test run.
+- [ ] Routing sends simple questions to a small model. Reasoning effort is set per route. The move-up rate is watched.
+- [ ] Retries happen in one layer, obey `Retry-After`, use full jitter, have a budget and respect the user's deadline.
+- [ ] APIM sits in front of a backend pool per location zone, with circuit breakers (`acceptRetryAfter: true`), PTU first and Standard spillover.
+- [ ] Batch and ingestion traffic use separate deployments and a separate APIM product.
+- [ ] `llm-token-limit` is set per tenant, with an alert to the tenant's admin at 80% use.
+- [ ] A backup mode exists (keyword search plus cached answers). It is tested by tripping every backend in staging (the test system).
+- [ ] The cost dashboard shows cost per answered question by feature, and one person checks it every week.
 
 ## War stories
 
-> **War story:** *The timestamp that cost £4,000 a month.* A team added "Current UTC time: 2026-…T09:14:07Z" as the first line of the system prompt so the model could answer "is the office open?". Their cached share of input tokens fell from 70% to 0% overnight, and their bill rose by about a fifth. Nobody connected the two for three weeks, because nothing logged `cached_tokens`. **Lesson:** dynamic values go at the end of the prompt, and the cached share is a metric with an alert, not a curiosity.
+> **War story:** *The time line that cost £4,000 a month.* A team added "Current UTC time: 2026-…T09:14:07Z" as the first line of the system prompt, so the model could answer "is the office open?". Their cached share of input tokens fell from 70% to 0% in one night. Their bill rose by about a fifth. Nobody connected the two for three weeks, because nothing logged `cached_tokens`. **Lesson:** put changing values at the end of the prompt. Measure the cached share and set an alert on it.
 
-> **War story:** *The cache that knew too much.* A knowledge assistant added a semantic cache keyed on the question text only. Within one tenant, an HR manager asked about "the redundancy process for the Leeds team", which drew on a restricted HR folder. Two days later a team lead in Leeds asked "what's the redundancy process for Leeds?" and got the cached answer, citing documents they couldn't open. The cited links returned 403, which is how it was spotted. **Lesson:** a cache hit skips security trimming. Put the caller's access scope in the key, or don't cache answers built on restricted sources.
+> **War story:** *The cache that knew too much.* A knowledge assistant added a semantic cache keyed only on the question text. In one tenant, an HR manager asked about "the redundancy process for the Leeds team" (redundancy: losing a job when the role ends). The answer used a restricted HR folder. Two days later, a team lead in Leeds asked "what's the redundancy process for Leeds?". They got the cached answer, which quoted documents they couldn't open. The links returned 403, and that is how it was found. **Lesson:** a cache hit skips security trimming. Put the caller's access level in the key, or don't cache answers built on restricted sources.
 
-> **War story:** *Three layers of good intentions.* During a regional capacity incident, an app's SDK retried 3 times, its resilience pipeline retried 3 times, and the gateway retried 3 times. Each user question became up to 27 calls to a backend that was already throttling, and the gateway's per-subscription limit then throttled every other app sharing it. **Lesson:** decide which single layer owns retries, turn the others off, and give that layer a budget.
+> **War story:** *Three layers of good intentions.* A region was short of capacity. An app's SDK retried 3 times, its retry code retried 3 times, and the gateway retried 3 times. Each user question became up to 27 calls to a backend that was already slowing callers down. The gateway's limit for the subscription then slowed every other app that shared it. **Lesson:** choose one layer to own retries, turn the others off, and give that layer a budget.
 
 ## Interview corner
 
 **Q1. Your RAG system's p95 is 15 seconds. Where do you start?**
 
-With a trace, not a guess. I'd break the p95 request into stages (query rewrite, embedding, search, rerank, permission lookup, any agentic hops, prefill and decode) and look at which ones are sequential for no reason. In DocuMind's case, retrieval was under a quarter of the time; the rest was extra LLM calls, retries and a reasoning model writing long answers. Then I'd separate TTFT from total time, stream the answer, parallelise independent steps, route simple questions to a small model and cut the context to the top 5 reranked chunks. The full walkthrough is [Q51 in Tier 3](#rag-interview-tier3/h-q51-the-support-copilot-s-p95-is-15-seconds-get-it-to-3-seconds-walk-me-through-it).
+I'd start with a trace (step times), not a guess. I'd split a p95 request into steps: query rewrite, embedding, search, rerank, permission lookup, any agent search steps, prefill and decode. Then I'd find steps that run one after another for no reason. In DocuMind's case, search was under a quarter of the time. The rest was extra LLM calls, retries and a reasoning model writing long answers.
+
+Then I'd do this:
+
+- measure TTFT and total time separately;
+- stream the answer;
+- run independent steps at the same time;
+- send simple questions to a small model;
+- cut the context to the top 5 reranked chunks.
+
+The full answer is [Q51 in Tier 3](#rag-interview-tier3/h-q51-the-support-copilot-s-p95-is-15-seconds-get-it-to-3-seconds-walk-me-through-it).
 
 **Q2. How do you make a semantic cache safe in a multi-tenant system?**
 
-Treat similarity as only part of the key. The exact part is the tenant from validated claims, a fingerprint of the caller's effective access for that index, a corpus version that ingestion bumps on every change, the prompt and model version, the language and any exact identifiers in the question. Answers built on restricted, personal or live data aren't cached at all. Start with a strict threshold, about 0.05 on APIM's distance scale, and treat a sudden jump in hit rate as an alarm. See [Q50](#rag-interview-tier3/h-q50-a-data-subject-asks-documind-to-erase-their-personal-data-where-does-it-live-and-how-do-you-erase-it-everywhere-including-indexes-caches-and-memory) for erasure across caches.
+Make meaning match only part of the key. The exact part has:
+
+- the tenant from checked claims;
+- a fingerprint of what the caller may see in that index;
+- a corpus version that ingestion raises on every change;
+- the prompt and model version, the language and any exact codes in the question.
+
+Don't cache answers built on restricted, personal or live data. Start with a strict limit, about 0.05 on APIM's distance scale. Treat a sudden jump in hit rate as a warning. See [Q50](#rag-interview-tier3/h-q50-a-data-subject-asks-documind-to-erase-their-personal-data-where-does-it-live-and-how-do-you-erase-it-everywhere-including-indexes-caches-and-memory) for deleting data from caches.
 
 **Q3. What happens at 09:00 when every client gets a 429, and how do you design for it?**
 
-Clients that retry on a fixed delay retry together, so the overload repeats every second. The fix is in layers: honour `Retry-After`, add full jitter, cap attempts by the user's deadline, keep a retry budget and retry at one layer. Structurally, put APIM in front of a pool with PTU first and Standard spillover, circuit breakers that accept `Retry-After`, per-tenant token limits, and a separate deployment for batch work. [Q52 in Tier 3](#rag-interview-tier3/h-q52-every-weekday-at-09-00-documind-gets-a-429-storm-fix-it-for-good) walks through the storm.
+Clients that retry after a fixed delay all retry together, so the overload repeats every second. In the code: obey `Retry-After`, add full jitter, limit tries by the user's deadline, keep a retry budget and retry in one layer. In the design: put APIM in front of a pool with PTU first and Standard spillover. Add circuit breakers that accept `Retry-After`, token limits per tenant, and a separate deployment for batch work. [Q52 in Tier 3](#rag-interview-tier3/h-q52-every-weekday-at-09-00-documind-gets-a-429-storm-fix-it-for-good) explains the storm.
 
 **Q4. When would you use ColPali-style retrieval rather than describing images as text?**
 
-When the corpus is visually dense and the answers live in details a one-off description would miss: manuals, drawings, slide decks, forms. I'd still default to text descriptions for most figures, because they reuse hybrid search and citations, and use a late-interaction visual model as a reranker on a narrow corpus, because storing and serving hundreds of patch vectors per page is expensive.
+Use it when the documents are very visual and the answers are in details that a one-time description would miss: manuals, drawings, slide decks, forms. I'd still use text descriptions for most figures, because they reuse hybrid search and citations. I'd use the visual model as a reranker on a small set of documents. That is because storing and searching hundreds of patch vectors per page is expensive.
 
 **Q5. How do you cut an LLM bill by 70% without hurting quality?**
 
-Measure per tenant, feature and route, then fix in order of pounds: route easy questions to a small model and keep reasoning for the hard route; stop sending images and extra chunks the answer doesn't need; order prompts for caching; add a safe semantic cache for repeated questions; stop paying for retries. Every change ships behind an evaluation run on a golden set. [Q54](#rag-interview-tier3/h-q54-the-token-bill-tripled-to-54-000-a-month-cut-it-by-70-without-hurting-answer-quality) has the full breakdown.
+Measure per tenant, feature and route. Then fix the biggest costs first:
+
+- send easy questions to a small model, and keep reasoning for hard ones;
+- stop sending images and extra chunks that the answer doesn't need;
+- order prompts for caching;
+- add a safe semantic cache for repeated questions;
+- stop paying for retries.
+
+Release every change only after a test run on a golden set (trusted test questions). [Q54](#rag-interview-tier3/h-q54-the-token-bill-tripled-to-54-000-a-month-cut-it-by-70-without-hurting-answer-quality) has the full details.
 
 ## Check your understanding
 
@@ -1641,7 +1707,7 @@ Measure per tenant, feature and route, then fix in order of pounds: route easy q
 
 <details><summary>Answer</summary>
 
-Option A, describing each figure as text at ingestion and keying the description on the image hash so unchanged figures are never re-described.
+Option A: describe each figure as text at ingestion. Save the description under the image hash, so unchanged figures are never described again.
 
 </details>
 
@@ -1649,7 +1715,7 @@ Option A, describing each figure as text at ingestion and keying the description
 
 <details><summary>Answer</summary>
 
-Every prompt differs from its first tokens, so nothing is shared and `cached_tokens` falls to near zero. Dynamic values go at the end.
+Every prompt is different from the first token, so nothing is shared. `cached_tokens` falls to near zero. Put changing values at the end.
 
 </details>
 
@@ -1657,7 +1723,7 @@ Every prompt differs from its first tokens, so nothing is shared and `cached_tok
 
 <details><summary>Answer</summary>
 
-Cross-tenant leaks, users seeing answers built from documents they can't open, stale answers after a policy change, and near misses such as `ERR-9042B` matching `ERR-9042C`. The key needs tenant, ACL fingerprint, corpus version, prompt and model version, language and exact identifiers.
+Data can leak between tenants. Users can see answers built from documents they can't open. Answers can be old after a policy change. Near misses can happen, such as `ERR-9042B` matching `ERR-9042C`. The key needs tenant, ACL fingerprint, corpus version, prompt and model version, language and exact codes.
 
 </details>
 
@@ -1673,7 +1739,7 @@ Change it. Above about 20–30%, you pay for two calls too often and those users
 
 <details><summary>Answer</summary>
 
-Fail over. A wait that long means the backend is out of quota. Let the breaker trip and the pool send traffic elsewhere, or show the degraded mode.
+Fail over. A wait that long means the backend has no quota left. Let the breaker trip and the pool send traffic elsewhere, or show the backup mode.
 
 </details>
 
@@ -1681,19 +1747,19 @@ Fail over. A wait that long means the backend is out of quota. Let the breaker t
 
 <details><summary>Answer</summary>
 
-So batch work can never compete with live traffic for the same tokens-per-minute quota, which is exactly what turned month 10's 09:00 peak into a 40-minute storm.
+So batch work can never compete with live traffic for the same tokens-per-minute quota. That is exactly what turned month 10's 09:00 peak into a 40-minute storm.
 
 </details>
 
 ## Key takeaways
 
-1. **Multimodal starts with measurement.** Count the failed questions that need an image or a recording, then pick the cheapest design that answers them: descriptions by default, visual reranking for the narrow slice that needs it.
-2. **Latency is a pipeline problem.** Trace every stage, split TTFT from total time, stream, parallelise, and remove LLM calls the user doesn't need.
-3. **Prompt caching is free correctness-wise.** Static content first, sorted tools, no timestamps up top, and explicit breakpoints with a TTL on GPT-5.6+.
-4. **Semantic caching is a security feature in disguise.** Tenant, ACL fingerprint and corpus version belong in the key, or the cache becomes a data leak.
-5. **Route by difficulty.** Most questions are lookups. Reasoning effort is a per-route setting, not a global one.
-6. **Design for 09:00.** `Retry-After`, full jitter, one retry layer, a budget, backend pools with circuit breakers, PTU with spillover, per-tenant token limits and a separate lane for batch work.
-7. **Cost is a dashboard, not an invoice.** Cost per answered question, by tenant and feature, owned by a named person every week.
+1. **Start multimodal by measuring.** Count the failed questions that need an image or a recording. Then pick the cheapest design that answers them: descriptions by default, visual reranking only for the small part that needs it.
+2. **Latency is a pipeline problem.** Time every step, measure TTFT and total time separately, stream, run steps together, and remove LLM calls the user doesn't need.
+3. **Prompt caching has no risk of wrong answers.** Unchanging content first, sorted tools, no times at the top, and explicit breakpoints with a TTL on GPT-5.6+.
+4. **A semantic cache is a security matter.** Tenant, ACL fingerprint and corpus version belong in the key, or the cache leaks data.
+5. **Route by difficulty.** Most questions are simple. Set reasoning effort per route, not once for everything.
+6. **Design for 09:00.** Use `Retry-After`, full jitter, one retry layer and a budget. Add backend pools with circuit breakers, PTU with spillover, token limits per tenant and a separate batch path.
+7. **Watch cost on a dashboard, not only on the invoice.** Cost per answered question, by tenant and feature, with a named person who checks it every week.
 
 ## Sources
 
