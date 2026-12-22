@@ -2,55 +2,115 @@
 title: Chapter 16 · Deploying React and Next.js to Azure
 track: React
 date: 2026-12-01
-summary: How Dhruv moved PulseStream Web off a preview hosting feature and stopped deploys from breaking open tabs, covering what Vite and Next.js builds produce, Static Web Apps, App Service, Container Apps and Front Door, version skew, runtime config, GitHub Actions with OIDC, slots and revisions, real-user monitoring and feature flags.
+summary: Dhruv moves PulseStream Web off a preview hosting feature and stops deploys from breaking open tabs. Covers Vite and Next.js build output, Static Web Apps, App Service, Container Apps, Front Door, version skew, runtime config, GitHub Actions with OIDC, slots and revisions, real-user monitoring and feature flags.
 ---
 
 ## In short
 
-A React app isn't finished when the build passes. It's finished when real people on real phones load it, keep it open all afternoon, and survive your next deploy. In this chapter, Dhruv discovers PulseStream's checkout is running on a **preview** hosting feature, every deploy breaks tabs that are already open, environment variables are baked into the bundle (one of them a secret), and nobody knows how fast the app feels to real users. You'll learn what each build produces, which Azure service hosts what (**Static Web Apps** for the Vite SPA, **App Service** or **Container Apps** for Next.js, **Front Door** in front), how to build once and deploy many times, how to ship without breaking open tabs, and how to see what users actually experience.
+A React app is not finished when the build passes. It is finished when real people load it on real phones. They keep it open all afternoon, and it must survive your next deploy.
+
+In this chapter, Dhruv finds four problems:
+
+- PulseStream's checkout runs on a **preview** hosting feature.
+- Every deploy breaks tabs that are already open.
+- Environment variables are copied into the bundle at build time. One of them is a secret.
+- Nobody knows how fast the app feels to real users.
+
+You will learn:
+
+- what each build produces;
+- which Azure service hosts what: **Static Web Apps** for the Vite SPA (single-page app), **App Service** or **Container Apps** for Next.js, **Front Door** in front;
+- how to build once and deploy many times;
+- how to release without breaking open tabs;
+- how to see what users really experience.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Deploy | Put a new version of the app on the servers |
+| Bundle | The JavaScript files that the build produces |
+| Chunk | One piece of the bundle, loaded only when needed |
+| Hash | A short code made from a file's content |
+| Cache | A saved copy, so it is not downloaded again |
+| CDN | Servers around the world that keep copies of your files |
+| Runtime | The time when the app is running, not being built |
+| Container | The app and everything it needs, in one package |
+| Slot | A second copy of an App Service app, used to test a release |
+| Revision | One version of an app in Container Apps |
+| Version skew | The browser and the server run different versions |
+| OIDC | A way to sign in without storing a password |
+| RUM | Measuring speed on real users' devices |
+| Feature flag | A switch that turns a feature on or off without a deploy |
 
 ## The crisis
 
 **Year 4. Monday, 10:05.**
 
-Dhruv's deploy of PulseStream Web fails. The log ends with one line: the app is larger than the **250 MB** maximum size for hybrid Next.js apps on Azure Static Web Apps.
+Dhruv's deploy of PulseStream Web fails. The last line of the log says the app is too big. Hybrid Next.js apps on Azure Static Web Apps can be **250 MB** at most.
 
-Back in year 3, when PulseStream Web moved to Next.js ([Chapter 12](#react-server-components)), the team deployed it to Static Web Apps because PulseBoard already lived there. One workflow file, one click, done. Since then, the app has grown: image processing for creator banners, message bundles for three new languages, a PDF library for receipts.
+In year 3, PulseStream Web moved to Next.js ([Chapter 12](#react-server-components)). The team deployed it to Static Web Apps, because PulseBoard was already there. One workflow file, one click, done.
 
-Parth trims a dependency and gets under the limit by lunch. But Dhruv has now read the Microsoft Learn page from top to bottom, and the page title ends in **(Preview)**. The docs list features that aren't supported with hybrid Next.js: linked backends (the team wanted to link Sid's APIs), navigation fallback, and local emulation with the SWA CLI. There are no deployment slots to warm up and swap.
+Since then, the app has grown:
 
-He posts in the platform channel: "Our checkout runs on a preview feature. After React2Shell, I want to own the Node runtime, patch it in minutes and swap with zero downtime. We can't do that here."
+- image processing for creator banners;
+- message files for three new languages;
+- a PDF library for receipts.
 
-**Tuesday, 16:02.** PulseBoard, the creator dashboard, deploys a routine release.
+By lunch, Parth removes part of a dependency and gets under the limit. But Dhruv has now read the whole Microsoft Learn page. The page title ends in **(Preview)**.
 
-**16:04.** Errors start arriving:
+The docs list features that hybrid Next.js does not support:
+
+- linked backends (the team wanted to link Sid's APIs);
+- navigation fallback;
+- local emulation with the SWA CLI.
+
+There are also no deployment slots to warm up and swap.
+
+He posts in the platform channel: "Our checkout runs on a preview feature. After React2Shell, I want to control the Node runtime. I want to patch it in minutes and swap with zero downtime. We cannot do that here."
+
+**Tuesday, 16:02.** PulseBoard, the creator dashboard, deploys a normal release.
+
+**16:04.** Errors start to arrive:
 
 ```
 TypeError: Failed to fetch dynamically imported module:
 https://board.pulsestream.example/assets/RevenuePage-8c1d2e7a.js
 ```
 
-**16:30.** There have been 3,412 of them. Creators keep PulseBoard open all day. Their tabs still run the *morning's* JavaScript, which knows the *morning's* chunk names. The deploy replaced every file, so `RevenuePage-8c1d2e7a.js` is gone. Worse, the `navigationFallback` rule answers the missing file with `index.html` and a `200` status, so the browser gets HTML where it expected JavaScript.
+**16:30.** There are now 3,412 errors.
 
-Anushka's team is halfway through a Drop review when they click **Revenue** and get a white screen. Aarav forwards a screenshot with one word: "Again?"
+- Creators keep PulseBoard open all day.
+- Their tabs still run the *morning's* JavaScript. It asks for the *morning's* chunk names.
+- The deploy replaced every file, so `RevenuePage-8c1d2e7a.js` is gone.
+- Worse, the `navigationFallback` rule answers the missing file with `index.html` and status `200`.
+- So the browser expects JavaScript and gets HTML.
 
-**Wednesday, 09:30.** A security researcher sends a bug-bounty report. PulseBoard's main bundle contains a string that looks a lot like an API key, under the name `VITE_EXPORT_API_KEY`. Mihir had added it for the CSV-export feature, believing environment variables are secret. In a Vite app, anything prefixed `VITE_` is **copied into the JavaScript** at build time. It's as public as the logo.
+Anushka's team is in the middle of a Drop review. They click **Revenue** and get a white screen. Aarav sends a screenshot with one word: "Again?"
 
-**Wednesday, 15:10.** A hotfix build goes to production with `VITE_API_BASE_URL` taken from the wrong GitHub environment. For 18 minutes, PulseBoard production talks to the **staging** API, and creators see test data. Kriti is upset for a different reason: "My Playwright run tested the staging *build*. Production got a *different* build of the same commit. I tested a different binary than the one we shipped."
+**Wednesday, 09:30.** A security researcher sends a bug-bounty report (a paid report of a security problem).
 
-**Thursday, 14:00.** Anushka, on a call with Aarav: "PulseBoard is slow every afternoon. Like eight seconds to open Revenue."
+- PulseBoard's main bundle contains a string that looks like an API key. Its name is `VITE_EXPORT_API_KEY`.
+- Mihir added it for the CSV export feature. He believed environment variables are secret.
+- In a Vite app, every variable that starts with `VITE_` is **copied into the JavaScript** at build time. Anyone can read it.
 
-Nikhil opens his dashboards. API p95 latency: 84 ms. Errors: zero. CPU: 30%. Everything is green.
+**Wednesday, 15:10.** A hotfix build goes to production. It takes `VITE_API_BASE_URL` from the wrong GitHub environment. For 18 minutes, PulseBoard production calls the **staging** API, and creators see test data.
 
-"We monitor the kitchen," says Nikhil, "but nobody tastes the food." PulseStream has no **real-user monitoring (RUM)**. Nobody knows how long PulseBoard takes to load on a creator's phone over hotel Wi-Fi.
+Kriti is upset for another reason: "My Playwright tests ran on the staging *build*. Production got a *different* build of the same commit. I did not test the files that we shipped."
+
+**Thursday, 14:00.** Anushka is on a call with Aarav: "PulseBoard is slow every afternoon. It takes about eight seconds to open Revenue."
+
+Nikhil opens his dashboards. API p95 latency (95 of 100 calls are faster) is 84 ms. Errors: zero. CPU: 30%. Everything is green.
+
+"We watch the kitchen," says Nikhil, "but nobody tastes the food." PulseStream has no **real-user monitoring (RUM)**. Nobody knows how long PulseBoard takes to load on a creator's phone on hotel Wi-Fi.
 
 **Friday.** Nikhil writes four questions on the whiteboard:
-1. Where should each app run, and why is checkout on a preview feature?
-2. Why does deploying break the people who are already using the app?
-3. Why is each build tied to one environment, and why is there a key in our JavaScript?
-4. How do we know what users actually experience?
+1. Where should each app run? Why is checkout on a preview feature?
+2. Why does a deploy break the people who are already using the app?
+3. Why does each build work in only one environment? Why is there a key in our JavaScript?
+4. How do we know what users really experience?
 
-The week at a glance. Monday to Thursday each feed one of Nikhil's questions:
+The week in one picture. Monday to Thursday each lead to one of Nikhil's questions:
 
 ```mermaid
 timeline
@@ -62,17 +122,17 @@ timeline
   Friday : Nikhil writes four questions
 ```
 
-> **Aha!** All four problems come from one mistake: treating a frontend deploy as "copy some files". A frontend deploy is a **distributed system**: thousands of browsers running different versions of your code, talking to servers and caches that change underneath them.
+> **Aha!** All four problems come from one mistake: thinking that a frontend deploy is only "copy some files". A frontend deploy is a **distributed system** (many parts on many machines). Thousands of browsers run different versions of your code. They talk to servers and caches that change while they are running.
 
 ## How it works in plain English
 
 ### What a build actually produces
 
-**In plain English:** a Vite build is a folder of files any web server can hand out. A Next.js build is a program that must keep running. Hosting is choosing where each kind lives.
+**In plain English:** a Vite build is a folder of files that any web server can send out. A Next.js build is a program that must keep running. Hosting means choosing where each kind runs.
 
-Before you choose a host, look at what you're hosting.
+Before you choose a host, look at what you are hosting.
 
-**A Vite SPA** (PulseBoard) produces plain static files:
+**A Vite SPA** (PulseBoard) produces simple static files:
 
 ```text
 dist/
@@ -87,9 +147,13 @@ dist/
                    (runtime config, see below)
 ```
 
-The hash in each filename changes whenever the file's content changes. That's what makes **immutable caching** possible: `RevenuePage-8c1d2e7a.js` will *always* contain exactly the same bytes, so a browser or CDN can keep it for a year. `index.html` has no hash. It's the one file that tells a browser which hashed files are current, so it must always be fresh.
+The hash in each filename changes when the file's content changes. This makes **immutable caching** (keeping a file forever, because it never changes) possible:
 
-**A Next.js app** (PulseStream Web) produces a **server**. With `output: "standalone"` in `next.config.ts`, the build traces exactly which files the server needs and copies them into a self-contained folder:
+- `RevenuePage-8c1d2e7a.js` will *always* have exactly the same bytes.
+- So a browser or CDN can keep it for a year.
+- `index.html` has no hash. It tells the browser which hashed files are current, so it must always be fresh.
+
+**A Next.js app** (PulseStream Web) produces a **server**. You set `output: "standalone"` in `next.config.ts`. The build then finds exactly which files the server needs. It copies them into a folder that works on its own:
 
 ```text
 .next/
@@ -103,31 +167,44 @@ The hash in each filename changes whenever the file's content changes. That's wh
 public/            copy to standalone/public
 ```
 
-Two folders aren't copied for you: `.next/static` and `public`. You copy them in your Dockerfile or deploy script. The Next.js docs say this is deliberate, so you can serve them from a CDN instead.
+The build does not copy two folders for you: `.next/static` and `public`. You copy them in your Dockerfile or deploy script. The Next.js docs say this is on purpose, so you can serve them from a CDN.
 
-**The everyday analogy:** a Vite build is a **printed brochure**. Anyone can hand it out: a shelf, a post box, a CDN. A Next.js build is a **restaurant kitchen**. It needs staff (a Node.js process), power (CPU and memory), a health inspection (health checks) and a plan for busy nights (scaling).
-Where the analogy breaks: a brochure's cover (`index.html`) is reprinted on every release, while readers halfway through still need the old inside pages. That's the whole version-skew story below.
+**Everyday example:** a Vite build is a **printed brochure**. Anyone can hand it out: a shelf, a post box, a CDN. A Next.js build is a **restaurant kitchen**. It needs staff (a Node.js process), power (CPU and memory), a health inspection (health checks) and a plan for busy nights (scaling).
+The example is not perfect. The brochure's cover (`index.html`) is printed again on every release. But readers who are halfway through still need the old inside pages. That is version skew, explained below.
 
-**A real-life worked example: one changed line.** Mihir edits a label in `RevenuePage`. Its chunk gets a new hash; the entry chunk usually does too, because it contains the new chunk's file name; and `index.html` points at the new entry. Every other file keeps its name, so returning creators re-download two small files and reuse the rest from cache.
+**A real example: one changed line.** Mihir edits a label in `RevenuePage`.
 
-> **Boundary check:** hashing only helps if `index.html` is never cached for long. Standalone output only copies files the build can *trace*; a file read from a computed path at runtime is missed until you list it (Next.js has an `outputFileTracingIncludes` option; check its docs).
+- Its chunk gets a new hash.
+- The entry chunk usually gets one too, because it contains the new chunk's file name.
+- `index.html` now points to the new entry.
+- All other files keep their names.
 
-**Edge cases and exceptions:**
+So returning creators download only two small files again. They use the cache for the rest.
 
-- **`public/` files have no hash.** A new `favicon.svg` keeps its old name, so give such files short cache lifetimes or rename them.
-- **Native modules** (image processing, for one) must be built for the image's platform. Build inside the same base image you run, as the Dockerfile below does.
+> **Limits:** hashing only helps if `index.html` is never cached for long. Standalone output copies only the files that the build can *find*. If your code reads a file from a path made at runtime, the build misses it. You must list it yourself (Next.js has an `outputFileTracingIncludes` option; check its docs).
+
+**Special cases:**
+
+- **Files in `public/` have no hash.** A new `favicon.svg` keeps its old name. So give these files a short cache time, or rename them.
+- **Native modules** (for example, image processing) must be built for the image's platform. Build inside the same base image that you run, as the Dockerfile below does.
 
 ### The hosting menu on Azure
 
-**In plain English:** Azure has several homes for a web app. The right one depends on one question first: does your app need a server running when a request arrives?
+**In plain English:** Azure has several places to host a web app. The first question is: does your app need a running server when a request arrives?
 
-**The everyday analogy:** a market stall (static hosting: hand out what's printed), a leased restaurant with the landlord's kitchen (App Service) and your own fitted kitchen shipped in a container (Container Apps). Where the analogy breaks: with `output: "standalone"`, moving between the last two is days of work, not a refit.
+**Everyday example:**
+
+- Static hosting is a market stall. You hand out what is already printed.
+- App Service is a rented restaurant that uses the landlord's kitchen.
+- Container Apps is your own kitchen, sent in a container.
+
+The example is not perfect. With `output: "standalone"`, moving between the last two takes a few days of work, not a full rebuild.
 
 | Option | Best for | What runs | PulseStream's use |
 |---|---|---|---|
-| **Azure Static Web Apps** | Static SPAs | Global static hosting, built-in auth, PR previews, linked backends | **PulseBoard** (Vite SPA) |
-| **Static Web Apps, hybrid Next.js** | Small Next.js apps and demos | A managed Next.js backend, **in preview** | Retired for PulseStream Web |
-| **App Service (Linux, Node)** | Next.js with a managed runtime | Your `server.js` on a managed Node runtime, with slots | The creator-onboarding microsite |
+| **Azure Static Web Apps** | Static SPAs | Global static hosting, built-in sign-in, PR previews, linked backends | **PulseBoard** (Vite SPA) |
+| **Static Web Apps, hybrid Next.js** | Small Next.js apps and demos | A Next.js backend that Azure manages, **in preview** | No longer used for PulseStream Web |
+| **App Service (Linux, Node)** | Next.js with a managed runtime | Your `server.js` on a Node runtime that Azure manages, with slots | The small creator sign-up site |
 | **Azure Container Apps** | Next.js in containers | Your Docker image, with revisions and traffic splitting | **PulseStream Web** |
 | **Blob static website + Front Door** | Static files with full cache control | Files in a storage container, served via Front Door | PulseBoard's **asset archive** |
 
@@ -142,7 +219,7 @@ flowchart TB
   APS --> AFD
 ```
 
-And here's where PulseStream ends up:
+This is where PulseStream ends up:
 
 ```mermaid
 flowchart LR
@@ -164,33 +241,40 @@ flowchart LR
   ACA -.-> AI["Application Insights"]
 ```
 
-> **Boundary check:** the menu isn't exhaustive (AKS and Functions exist), and the best host is often the one your team can already operate at 03:00. Pick by runtime needs and operating skill, not by feature lists.
+> **Limits:** this list is not complete (AKS and Functions also exist). Often the best host is the one your team can already run at 03:00. Choose by what the app needs and what the team knows, not by feature lists.
 
-> **Mini-challenge:** Ishaan wants a public "Mega Drop countdown" page: no sign-in, content changes once a day, must survive a traffic spike. Which host?
+> **Small challenge:** Ishaan wants a public "Mega Drop countdown" page. It has no sign-in. The content changes once a day. It must survive a sudden rush of visitors. Which host?
 
 <details><summary>Answer</summary>
 
-Static: a static export (or a small Vite build) on Static Web Apps, or on a Blob static website, behind Front Door with the assets cached at the edge. No server is needed at request time, so App Service and Container Apps only add cost and moving parts. Hybrid Next.js on SWA would add a preview dependency for nothing.
+Use static hosting. Make a static export (or a small Vite build). Put it on Static Web Apps or on a Blob static website. Put Front Door in front, so copies of the files are kept close to users.
+
+No server is needed at request time. App Service and Container Apps would only add cost and more parts. Hybrid Next.js on SWA would add a preview feature for no benefit.
 
 </details>
 
 ### Static Web Apps for PulseBoard
 
-**In plain English:** SWA hosts static files and adds sign-in, routing rules, headers and PR previews, all from one config file.
+**In plain English:** SWA hosts static files. It also adds sign-in, routing rules, headers and PR previews, all from one config file.
 
-**The everyday analogy:** a hotel front desk working from one rulebook: who may go upstairs, where to send lost guests, which doors are staff-only. Where the analogy breaks: the rulebook is read top to bottom and the first matching rule wins, so a rule in the wrong place silently overrides every rule below it.
+**Everyday example:** a hotel front desk that follows one rule book. It says who may go upstairs, where to send lost guests, and which doors are for staff only. The example is not perfect. The rules are read from top to bottom, and the first matching rule wins. So a rule in the wrong place silently blocks the rules below it.
 
-Static Web Apps (SWA) is built for exactly what PulseBoard is: a folder of static files plus a little platform glue. Everything is configured in one file, `staticwebapp.config.json`:
+Static Web Apps (SWA) is made for what PulseBoard is: a folder of static files, plus a little help from the platform. You configure everything in one file, `staticwebapp.config.json`:
 
-- **`navigationFallback`**: a client-side router needs every unknown path (`/drops/42/revenue`) to return `index.html` so React Router can take over. The **`exclude`** list matters as much as the rule: requests for missing `/assets/*` files must return a real **404**, not `index.html`. That was half of Tuesday's crisis.
-- **`routes`**: per-path rules for headers, rewrites, redirects and **`allowedRoles`**. Rules are evaluated in order, and the first match wins.
-- **`globalHeaders`**: security headers on every response, including the CSP from [Chapter 15](#react-security).
-- **Built-in authentication**: SWA can sign users in with Microsoft Entra ID and keep the session in its own cookie. Your app reads `/.auth/me`, and a linked backend receives the user in the `x-ms-client-principal` header. **Watch out:** with the *preconfigured* providers, any user with a Microsoft account can sign in. Restrict access with roles, or register your own Entra app (custom authentication, Standard plan), which disables the preconfigured providers. For creators, PulseStream's accounts live in a **Microsoft Entra External ID** tenant (Entra's customer-identity offering); use the issuer URL its docs give you.
-- **Preview environments per pull request**: every PR gets its own temporary URL with that PR's build. Kriti's Playwright tests run against it. Preview URLs are reachable by anyone who knows them unless you protect them; check the docs for password protection and per-plan quotas.
-- **Linked backends** (Standard plan): requests to `/api/*` go to an App Service, Container Apps, API Management or Functions backend that you link. PulseBoard calls Sid's APIs as same-origin `/api/...` requests with SWA's session cookie, so **no token ever reaches JavaScript**. Lock the backend so only your static web app can reach it; check the linked-backend docs for how that works for each backend type.
-- **`forwardingGateway`** (Standard plan): when Front Door sits in front, require the `X-Azure-FDID` header so nobody can bypass Front Door and its WAF by calling the SWA hostname directly.
+- **`navigationFallback`**: a client-side router needs every unknown path (`/drops/42/revenue`) to return `index.html`. Then React Router can take over. The **`exclude`** list is as important as the rule. A request for a missing `/assets/*` file must return a real **404**, not `index.html`. This was half of Tuesday's problem.
+- **`routes`**: rules for each path: headers, rewrites, redirects and **`allowedRoles`**. SWA checks them in order, and the first match wins.
+- **`globalHeaders`**: security headers on every response, including the CSP (rules for what a page may load) from [Chapter 15](#react-security).
+- **Built-in sign-in**: SWA can sign users in with Microsoft Entra ID and keep the session in its own cookie. Your app reads `/.auth/me`. A linked backend receives the user in the `x-ms-client-principal` header.
+  - **Watch out:** with the *preconfigured* providers, any user with a Microsoft account can sign in.
+  - To limit access, use roles. Or register your own Entra app (custom authentication, Standard plan). This turns off the preconfigured providers.
+  - PulseStream keeps creator accounts in a **Microsoft Entra External ID** tenant (Entra's service for customer accounts). Use the issuer URL from its docs.
+- **Preview environments per pull request**: every PR gets its own temporary URL with that PR's build. Kriti's Playwright tests run against it. Anyone who knows a preview URL can open it, unless you protect it. Check the docs for password protection and the limits of each plan.
+- **Linked backends** (Standard plan): requests to `/api/*` go to a backend that you link: App Service, Container Apps, API Management or Functions.
+  - PulseBoard calls Sid's APIs as `/api/...` requests on its own domain, with SWA's session cookie. So **no token ever reaches JavaScript**.
+  - Lock the backend so only your static web app can reach it. Each backend type does this differently, so check the linked-backend docs.
+- **`forwardingGateway`** (Standard plan): when Front Door is in front, require the `X-Azure-FDID` header. Then nobody can skip Front Door and its WAF (web firewall) by calling the SWA address directly.
 
-Here's how a request for a path with no file behaves. On Tuesday the assets weren't on the exclude list, so a missing chunk took the `navigationFallback` branch and came back as `index.html`:
+Here is what happens when a request asks for a path with no file. On Tuesday, the assets were not on the exclude list. So a missing chunk followed the `navigationFallback` path and came back as `index.html`:
 
 ```mermaid
 flowchart TB
@@ -201,59 +285,62 @@ flowchart TB
   ex -->|"no, like /drops/42/revenue"| idx["navigationFallback serves index.html<br/>React Router takes over"]
 ```
 
-**A real-life worked example: three requests, after the fix.**
+**A real example: three requests, after the fix.**
 
 | Request | File? | Excluded? | Result |
 |---|---|---|---|
 | `/drops/42/revenue` | No | No | `index.html`; React Router renders Revenue |
 | `/assets/RevenuePage-8c1d2e7a.js` (old) | No | Yes | A real 404, which the retry helper recognises |
-| `/api/drops/42` | n/a | n/a | Linked backend, with the user in `x-ms-client-principal` |
+| `/api/drops/42` | n/a | n/a | Goes to the linked backend, with the user in `x-ms-client-principal` |
 
-> **Boundary check:** SWA is for static content plus glue. It runs no code of yours at request time, and several features (custom auth, linked backends, `forwardingGateway`) need the Standard plan.
+> **Limits:** SWA is for static content plus a little platform help. It runs none of your code at request time. Some features need the Standard plan: custom sign-in, linked backends and `forwardingGateway`.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The authenticated catch-all also covers `robots.txt` and `favicon.svg`**, so crawlers get a login redirect. For a private dashboard that's fine; for a public site, give those files anonymous routes.
-- **A `401` override that redirects to `/login`** needs `/login` itself to be anonymous, or it loops. The config lists it before the catch-all for that reason.
+- **The "signed-in users only" catch-all rule also covers `robots.txt` and `favicon.svg`.** So search engine robots are sent to the login page. That is fine for a private dashboard. For a public site, let anyone read those files.
+- **A `401` override that redirects to `/login`** needs `/login` to be open to everyone. If not, it redirects forever. So the config lists `/login` before the catch-all rule.
 
 ### Next.js hybrid on Static Web Apps: the honest picture
 
-**In plain English:** SWA can also run a Next.js server for you, but that feature is in preview with real limits.
+**In plain English:** SWA can also run a Next.js server for you. But that feature is in preview and has real limits.
 
-**The everyday analogy:** a showroom demo car: lovely for a test drive, not what you put on the delivery round. Where the analogy breaks: preview features do graduate, so re-check the page rather than assuming it stays this way.
+**Everyday example:** a showroom demo car. It is nice for a test drive, but you do not use it for daily deliveries. The example is not perfect: preview features can become fully released. So check the page again and do not assume it stays this way.
 
-Microsoft Learn's page is titled "Deploy hybrid Next.js websites on Azure Static Web Apps (Preview)". At the time of writing (doc updated in January 2026), it says plainly:
+Microsoft Learn's page is titled "Deploy hybrid Next.js websites on Azure Static Web Apps (Preview)". When this was written (doc updated in January 2026), it said clearly:
 - **It's in preview.**
-- **The maximum app size is 250 MB.** The docs suggest `output: "standalone"` to shrink it, or static export if that's not enough.
-- **Unsupported features include** linked APIs (Azure Functions, App Service, Container Apps, API Management), SWA CLI local emulation and deployment, and `navigationFallback`. ISR image caching isn't supported either.
+- **The maximum app size is 250 MB.** The docs suggest `output: "standalone"` to make it smaller. If that is not enough, use static export.
+- **Features not supported include** linked APIs (Azure Functions, App Service, Container Apps, API Management), SWA CLI local emulation and deployment, and `navigationFallback`. ISR image caching is not supported either.
 
-It's genuinely handy for a small marketing site or a demo. For a revenue-critical app, you want a GA (generally available) service where you control the Node version, the instance count, health checks and zero-downtime swaps. Check the page again before you decide: preview features change.
+It is really useful for a small marketing site or a demo. For an app that earns money, you want a GA (generally available, fully released) service. There you control the Node version, the number of instances, health checks and swaps with no downtime. Check the page again before you decide, because preview features change.
 
-> **Boundary check:** "preview" usually means no SLA and features that may change. Monday's 250 MB failure was the symptom; the real risk was running checkout where Dhruv couldn't pick the Node version or swap without downtime.
+> **Limits:** "preview" usually means no SLA (service promise) and features that may change. Monday's 250 MB error was only the sign. The real risk was that checkout ran where Dhruv could not choose the Node version or swap without downtime.
 
 ### App Service with standalone output
 
-**In plain English:** App Service runs your Node.js server on machines Azure patches for you, with staging slots you can swap into production.
+**In plain English:** App Service runs your Node.js server on machines that Azure updates for you. It has staging slots that you can swap into production.
 
-**The everyday analogy:** the leased restaurant from the hosting menu: the landlord services the ovens and the wiring; you bring the recipes.
+**Everyday example:** the rented restaurant from the hosting list. The landlord looks after the ovens and the wiring. You bring the recipes.
 
-**Azure App Service** on Linux with the Node runtime is the "managed kitchen". You hand it your built app, and it runs `node server.js` for you:
+**Azure App Service** on Linux with the Node runtime is the "managed kitchen". You give it your built app, and it runs `node server.js` for you:
 
 - **Startup command**: `node server.js`, set in the app's configuration.
-- **`PORT`**: App Service tells your app which port to listen on through the `PORT` environment variable, and the standalone `server.js` reads it. Set `HOSTNAME=0.0.0.0` so the server listens on all interfaces.
-- **Prebuilt deploys**: build in CI, zip the standalone folder (with `.next/static` and `public` copied in), and deploy the zip. Set `SCM_DO_BUILD_DURING_DEPLOYMENT=false` so App Service doesn't try to build again.
-- **Health check**: point App Service's health check at `/api/health`. Unhealthy instances are taken out of the load balancer's rotation.
-- **Deployment slots**: deploy to a `staging` slot, warm it up, test it, then **swap**. The swap is the release, and swapping back is the rollback. Mark environment-specific settings as **slot settings** ("sticky") so they stay with the slot instead of travelling with the code.
+- **`PORT`**: App Service tells your app which port to use through the `PORT` environment variable. The standalone `server.js` reads it. Set `HOSTNAME=0.0.0.0` so the server listens on all network addresses.
+- **Prebuilt deploys**: build in CI. Zip the standalone folder (with `.next/static` and `public` copied in) and deploy the zip. Set `SCM_DO_BUILD_DURING_DEPLOYMENT=false` so App Service does not build it again.
+- **Health check**: point App Service's health check at `/api/health`. The load balancer stops sending traffic to unhealthy instances.
+- **Deployment slots**:
+  - Deploy to a `staging` slot, warm it up and test it, then **swap**.
+  - The swap is the release. Swapping back is the rollback (undo).
+  - Mark settings that belong to one environment as **slot settings** ("sticky"). Then they stay with the slot and do not move with the code.
 
-Where the analogy breaks: a kitchen swap is physical and obvious; a slot swap moves code *and* any non-sticky settings with it, silently, as the war story below shows.
+The example is not perfect. When you swap real kitchens, everyone can see it. A slot swap silently moves the code *and* all settings that are not sticky, as the war story below shows.
 
-**A real-life worked example: which settings travel?** For the onboarding microsite:
+**A real example: which settings move?** For the small sign-up site:
 
 | Setting | Sticky? | Why |
 |---|---|---|
 | `PULSE_API_BASE_URL` | Yes | Staging must keep calling the staging API |
-| Key Vault references for secrets | Yes | Each slot reads its own environment's secrets |
-| `DEPLOYMENT_ID` | No | It belongs to the build, so it travels with the code |
+| Key Vault references for secrets | Yes | Each slot reads the secrets of its own environment |
+| `DEPLOYMENT_ID` | No | It belongs to the build, so it moves with the code |
 
 ```bash
 # Package the standalone output (CI, after "npm run build")
@@ -270,124 +357,165 @@ az webapp deployment slot swap --resource-group rg-onboarding --name app-onboard
   --slot staging --target-slot production
 ```
 
-> **Boundary check:** a swap moves everyone at once. App Service can route a percentage of production traffic to a slot, pinned per browser by a cookie, but it's coarser than Container Apps revisions; check the docs before relying on it for canaries.
+> **Limits:** a swap moves all users at once. App Service can also send a percentage of production traffic to a slot. A cookie keeps each browser on one side. But it gives less control than Container Apps revisions. Check the docs before you use it for canaries (testing a release on a few users first).
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **Warm-up before swap.** App Service pings the slot before swapping; a custom warm-up path setting (`WEBSITE_SWAP_WARMUP_PING_PATH`, check the docs) lets you point it at `/api/health`.
-- **A build on the server.** Forgetting `SCM_DO_BUILD_DURING_DEPLOYMENT=false` makes App Service run `npm install` against your prebuilt zip, slowly, and sometimes differently.
+- **Warm-up before swap.** App Service calls the slot before it swaps. A setting for a custom warm-up path (`WEBSITE_SWAP_WARMUP_PING_PATH`, check the docs) lets you point it at `/api/health`.
+- **A build on the server.** If you forget `SCM_DO_BUILD_DURING_DEPLOYMENT=false`, App Service runs `npm install` on your prebuilt zip. This is slow and sometimes gives a different result.
 
 ### Container Apps: the container route
 
-**In plain English:** Container Apps runs your image, keeps each deploy as a numbered revision and lets you split traffic between revisions.
+**In plain English:** Container Apps runs your image. It keeps each deploy as a numbered revision, and you can split traffic between revisions.
 
-**The everyday analogy:** a shipping container: the same sealed box rides the ship, the train and the lorry, so what you inspected at the port is what arrives. Where the analogy breaks: the box is identical everywhere, but its environment variables and secrets are attached per revision, so "same image" isn't quite "same behaviour".
+**Everyday example:** a shipping container. The same sealed box goes on the ship, the train and the lorry. So what you checked at the port is what arrives. The example is not perfect. The box is the same everywhere, but each revision gets its own environment variables and secrets. So "same image" does not always mean "same behaviour".
 
-**Azure Container Apps (ACA)** runs your Docker image on a managed platform. PulseStream Web lives here because Dhruv wants three things:
+**Azure Container Apps (ACA)** runs your Docker image on a platform that Azure manages. PulseStream Web runs here because Dhruv wants three things:
 
-- **One immutable artifact.** The image that Kriti tests is byte-for-byte the image that serves production.
-- **Revisions.** Every deploy creates a new **revision** (an immutable snapshot of image plus configuration). In **multiple-revision mode**, several revisions run side by side, and you choose how traffic is split: 90% to the stable revision and 10% to the new one, for example. Rolling back means moving the weight back. You can also attach a **label** to a revision to get a stable URL for testing it before it receives any real traffic.
-- **Scale rules.** Scale on HTTP concurrency (say, 50 concurrent requests per replica), with a minimum number of replicas so there's no cold start for the first viewer after a quiet night.
+- **One build that never changes.** The image that Kriti tests is exactly the same, byte for byte, as the image in production.
+- **Revisions.** Every deploy creates a new **revision** (a fixed copy of the image plus its configuration).
+  - In **multiple-revision mode**, several revisions run side by side. You choose how to split traffic, for example 90% to the stable one and 10% to the new one.
+  - To roll back, you move the traffic back.
+  - You can also give a revision a **label**. This gives it a fixed URL, so you can test it before any real traffic reaches it.
+- **Scale rules.** Add copies based on the number of HTTP requests at the same time (say, 50 per replica, where a replica is one running copy). Set a minimum number of replicas. Then the first viewer after a quiet night does not wait for a cold start.
 
-A **multi-stage Dockerfile** keeps the final image small: one stage installs dependencies, one builds, and the last stage copies only the standalone output into a slim Node.js image that runs as a non-root user. You'll see it in the production code.
+A **multi-stage Dockerfile** keeps the final image small. One stage installs dependencies and one builds. The last stage copies only the standalone output into a small Node.js image. It runs as a user without admin rights. You will see it in the production code.
 
-**A real-life worked example: one canary** (illustrative numbers). Revision `r4e1d9c0` starts at 0%, gets the `candidate` label, passes `/api/health` and the Playwright smoke suite, then takes 10% of traffic. After 30 minutes its error rate matches the stable revision and INP p75 is unchanged, so the second approval promotes it to 100%. Had errors doubled, the rollback was the same command with the old revision at 100%.
+**A real example: one canary** (illustrative numbers).
 
-> **Boundary check:** traffic splitting sends *requests*, not users, to revisions, so one viewer can hit both versions in a session. That's version skew by design, handled by `deploymentId` and kept assets (below). Containers also make you own the image: base-image patches are your job.
+1. Revision `r4e1d9c0` starts at 0% of traffic and gets the `candidate` label.
+2. It passes `/api/health` and the basic Playwright tests.
+3. Then it takes 10% of traffic.
+4. After 30 minutes, its error rate is the same as the stable revision. INP p75 (a measure of how fast the page reacts) has not changed.
+5. So a second approval moves it to 100%.
 
-**Edge cases and exceptions:**
+If errors had doubled, the rollback was the same command, with the old revision at 100%.
 
-- **Re-running the workflow for the same commit** reuses the revision suffix `r<sha>`, and Container Apps rejects a duplicate. Add the run attempt to the suffix, or skip creation if the revision exists.
-- **Minimum replicas of zero** saves money and gives the first viewer after a quiet night a cold start. Production keeps at least two.
+> **Limits:** traffic splitting sends *requests*, not users, to revisions. So one viewer can reach both versions in one visit. This is version skew on purpose. `deploymentId` and kept assets handle it (below). With containers, you also own the image, so updating the base image is your job.
+
+**Special cases:**
+
+- **If you run the workflow again for the same commit**, it uses the same revision suffix `r<sha>`, and Container Apps rejects the duplicate. Add the run attempt number to the suffix, or skip this step if the revision exists.
+- **Zero minimum replicas** saves money, but the first viewer after a quiet night waits for a cold start. Production keeps at least two.
 
 ### Blob static website plus Front Door
 
-**In plain English:** a storage account can serve files directly. PulseStream uses one as a long-term shelf for old JavaScript files.
+**In plain English:** a storage account can send out files by itself. PulseStream uses one to keep old JavaScript files for a long time.
 
-**The everyday analogy:** a library keeping last month's editions on a back shelf so readers halfway through can finish. Where the analogy breaks: a library knows who borrowed what; the archive keeps everything for 30 days because it can't know which tabs are still open.
+**Everyday example:** a library keeps last month's editions on a back shelf, so readers who are halfway through can finish. The example is not perfect. A library knows who borrowed what. The archive keeps everything for 30 days, because it cannot know which tabs are still open.
 
-Azure Storage can serve a container as a **static website**. On its own, it's bare: no auth, no PR previews, no routing rules. Behind Front Door, it becomes very useful for one job in particular: an **asset archive** that never deletes old files on deploy. A **lifecycle management** rule deletes them after N days instead. PulseStream uses exactly that for PulseBoard's `/assets/*`, as you'll see in the version-skew section.
+Azure Storage can serve a container (a folder of files) as a **static website**. Alone, it is very basic: no sign-in, no PR previews, no routing rules. But behind Front Door, it is very useful for one job: an **asset archive** that does not delete old files on deploy. A **lifecycle management** rule deletes them after N days. PulseStream uses this for PulseBoard's `/assets/*`, as the version-skew section shows.
 
-**A real-life worked example: Tuesday, replayed.** At 16:02 the workflow uploads the new release's assets to the archive *before* the new `index.html` goes live. At 16:04 a morning tab asks for `RevenuePage-8c1d2e7a.js`; Front Door routes `/assets/*` to the archive, which still has it: `200`, and the creator never notices.
+**A real example: Tuesday again.**
 
-> **Boundary check:** the archive only holds what was uploaded, so the first release after setting it up has no history behind it. And a static website endpoint is public: put nothing there that isn't already in a public bundle.
+- At 16:02 the workflow uploads the new assets to the archive *before* the new `index.html` goes live.
+- At 16:04 a tab from the morning asks for `RevenuePage-8c1d2e7a.js`.
+- Front Door sends `/assets/*` to the archive. The archive still has the file.
+- The answer is `200`, and the creator notices nothing.
+
+> **Limits:** the archive holds only what you uploaded. So the first release after you set it up has no old files behind it. Also, a static website address is public. Put nothing there that is not already in a public bundle.
 
 ### Azure Front Door in front of everything
 
-**In plain English:** Front Door is the single public front of both apps: it terminates TLS, caches what's safe to share, filters attacks and sends each path to the right origin. Since May 2026 it uses unicast routing: DNS steers each user to a nearby point of presence.
+**In plain English:** Front Door is the one public entrance to both apps. It handles TLS (encryption), keeps copies of files that are safe to share, blocks attacks and sends each path to the right server. Since May 2026 it uses unicast routing: DNS sends each user to a nearby Azure location.
 
-**The everyday analogy:** a building's reception: a guard (the WAF), a cloakroom (the cache) and signs to each floor (routing). The cloakroom hands back identical coats freely but must never hand out someone's personal bag. Where the analogy breaks: a cloakroom attendant can see whose bag it is; a cache can't, unless headers tell it.
+**Everyday example:** the entrance of a building. There is a guard (the WAF), a cloakroom (the cache) and signs to each floor (routing). The cloakroom can freely give out identical coats. It must never give out someone's personal bag. The example is not perfect. A cloakroom worker can see whose bag it is. A cache cannot, unless headers tell it.
 
-**Azure Front Door** (Standard or Premium) is the global entry point: TLS, caching at the edge, compression, a **web application firewall (WAF)** and path-based routing to different origins. Gauri owns it. For the networking fundamentals see [Networking](#sd-networking), and for how Front Door fits with API Management and the BFF see [Gateways and BFF](#services-gateways).
+**Azure Front Door** (Standard or Premium) is the global entry point. It does TLS, caching close to users, compression, a **web application firewall (WAF)** and routing by path to different origins (the servers behind it). Gauri owns it. For network basics, see [Networking](#sd-networking). To see how Front Door works with API Management and the BFF, see [Gateways and BFF](#services-gateways).
 
-The tiers, briefly:
+The tiers, in short:
 - **Standard**: custom WAF rules.
 - **Premium**: adds Microsoft-managed WAF rule sets, bot protection and **Private Link** to origins.
-- **Front Door (classic)** retires on **31 March 2027**. If anything still uses it, migrating is a deadline, not a nice-to-have.
+- **Front Door (classic)** stops on **31 March 2027**. If anything still uses it, you must move before that date. It is not optional.
 
 The caching rules that matter for React apps:
 
 | Path | `Cache-Control` | Why |
 |---|---|---|
-| `/assets/*` (Vite), `/_next/static/*` (Next.js) | `public, max-age=31536000, immutable` | Content-hashed: the name changes when the bytes change |
-| `index.html`, SPA routes | `no-cache` (revalidate every time) | It's the pointer to the current release |
-| `/config.json`, `/version.json` | `no-store` | Must reflect the current deployment immediately |
-| Dynamic Next.js pages | Next.js sends `private, no-cache, no-store, max-age=0, must-revalidate` | User-specific HTML must never be shared |
+| `/assets/*` (Vite), `/_next/static/*` (Next.js) | `public, max-age=31536000, immutable` | The name contains a content hash, so it changes when the content changes |
+| `index.html`, SPA routes | `no-cache` (check with the server every time) | It points to the current release |
+| `/config.json`, `/version.json` | `no-store` | Must show the current deployment at once |
+| Dynamic Next.js pages | Next.js sends `private, no-cache, no-store, max-age=0, must-revalidate` | HTML made for one user must never be shared |
 | `/api/*`, `/api/bff/*` | `private, no-store` | Personal data |
 
-Next.js sets the immutable header on its hashed assets itself, and the docs say it can't be overridden. In Front Door, **enable caching only on the asset routes**. Leave it off for HTML and APIs, even if they "look" static. Turn on **compression** for JavaScript, CSS, SVG and JSON.
+Next.js adds the immutable header to its hashed assets itself, and the docs say you cannot change it. In Front Door, **turn on caching only for the asset routes**. Keep it off for HTML and APIs, even if they "look" static. Turn on **compression** for JavaScript, CSS, SVG and JSON.
 
-**A real-life worked example: one PulseBoard load, after the fix.** The browser asks for `index.html`: not cached at the edge, revalidated at the origin, a few hundred bytes. It then needs roughly 41 hashed assets: a returning creator's browser already holds them as `immutable`, so it sends no requests at all for them. Before the fix, those 41 were conditional requests, each a round trip on hotel Wi-Fi.
+**A real example: one PulseBoard load, after the fix.**
 
-> **Boundary check:** Front Door caches what its route and the origin's headers allow; it doesn't know which HTML is personal. Purging is per path and isn't instant, so a mistake in a caching rule can outlive its revert. The WAF also blocks legitimate traffic until tuned (the gift-message war story).
+- The browser asks for `index.html`. It is not cached close to the user. The server checks it, and it is only a few hundred bytes.
+- Then it needs about 41 hashed assets. A returning creator's browser already has them as `immutable`. So it sends no requests for them.
+- Before the fix, the browser sent 41 requests to ask "has this changed?". Each one was a full trip over hotel Wi-Fi.
 
-**Edge cases and exceptions:**
+> **Limits:** Front Door caches what its route and the server's headers allow. It does not know which HTML is personal. You clear the cache path by path, and it takes some time. So a mistake in a caching rule can continue after you undo it. The WAF also blocks real users until you tune it (the gift-message war story).
 
-- **Query strings and the cache key.** Next.js adds `?dpl=` to asset URLs when `deploymentId` is set. Decide whether the route caches per query string, or two releases may share one entry.
-- **Direct-to-origin traffic** skips the WAF entirely. Lock origins to Front Door (`X-Azure-FDID` on SWA, access restrictions or Private Link elsewhere).
+**Special cases:**
 
-> **Mini-challenge:** Under load during a Mega Drop, someone proposes enabling caching on `/*` in Front Door "for an hour, to protect the origin". What's the worst that can happen?
+- **Query strings and the cache key.** When `deploymentId` is set, Next.js adds `?dpl=` to asset URLs. Decide if the route keeps a separate copy for each query string. If not, two releases may share one cached file.
+- **Traffic sent directly to the server** skips the WAF completely. Let servers accept only Front Door traffic (`X-Azure-FDID` on SWA, access restrictions or Private Link elsewhere).
+
+> **Small challenge:** During a busy Mega Drop, someone suggests turning on caching for `/*` in Front Door "for an hour, to protect the server". What is the worst that can happen?
 
 <details><summary>Answer</summary>
 
-Personalised HTML gets cached and served to strangers: one creator's revenue page or account details shown to another, exactly the war story at the end of this chapter. Cache hashed assets only, scale the origin, and if you must cache HTML, cache only pages that are genuinely public and marked so by the origin.
+Personal HTML gets cached and sent to strangers. One creator's revenue page or account details are shown to another person. This is exactly the war story at the end of this chapter.
+
+Instead:
+
+- Cache only hashed assets.
+- Add more server capacity.
+- If you must cache HTML, cache only pages that are really public, and the server must mark them as public.
 
 </details>
 
-> **Watch out!** Thursday's "slow every afternoon" turned out to be partly caching. A too-broad SWA route had put `Cache-Control: no-cache` on `/*`, *including* hashed assets. Every PulseBoard load sent 41 conditional requests to revalidate files that could never change. On a fast office connection that cost 200 ms. On a busy afternoon mobile network it cost seconds. Real-user monitoring found it in a day.
+> **Watch out!** Thursday's "slow every afternoon" was partly a caching problem. A SWA route that was too wide set `Cache-Control: no-cache` on `/*`, *including* hashed assets. So every PulseBoard load sent 41 requests to check files that could never change. On a fast office network this cost 200 ms. On a busy afternoon mobile network it cost seconds. Real-user monitoring found it in one day.
 
 ### Next.js caching when you run more than one instance
 
-**In plain English:** each Next.js server keeps its own cache. Run three servers and you have three caches that can disagree.
+**In plain English:** each Next.js server keeps its own cache. With three servers, you have three caches, and they can disagree.
 
-**The everyday analogy:** three branch libraries, each with its own noticeboard. Pin an update in one branch and the other two still show last week's notice. Where the analogy breaks: library visitors stick to one branch; your viewers are spread across replicas request by request.
+**Everyday example:** three branch libraries, each with its own notice board. You pin a new notice in one branch. The other two still show last week's notice. The example is not perfect. Library visitors usually go to one branch. Your viewers' requests go to different replicas each time.
 
-By default, Next.js keeps its server cache (ISR pages, cached data) **in memory and on the local disk of each instance**. That's fine for one instance. With three Container Apps replicas, each replica has its own copy. A `revalidateTag` call that lands on replica 1 doesn't clear replica 2's copy, so viewers see different versions of a creator profile depending on which replica serves them.
+By default, Next.js keeps its server cache (ISR pages, cached data) **in memory and on the local disk of each instance**. That is fine for one instance. With three Container Apps replicas, each one has its own copy. A `revalidateTag` call (mark this data as old) on replica 1 does not clear the copy on replica 2. So viewers see different versions of a creator profile, depending on which replica answers.
 
-The Next.js self-hosting guide covers the fix: configure a **custom cache handler** that stores entries somewhere all instances can reach (such as Redis), disable the default in-memory cache, bound the store's size, serialise entries correctly, and keep a shared tag index so invalidation reaches every instance. For `"use cache"` (Cache Components), there's a separate `cacheHandlers` option. These APIs are evolving, so read the guide for your version before you build one.
+The Next.js self-hosting guide explains the fix. You write a **custom cache handler** and:
 
-Two more multi-instance settings from the same guide:
-- **`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`**: Next.js encrypts Server Action closure variables with a per-build key. If different builds serve the same users at the same time (during a canary), set one stable key so an action encrypted by one build can be decrypted by another. Treat the key as a secret: never pass it as a Docker `ARG`, which is visible in image history.
-- **`deploymentId`**: enables version-skew protection (next section).
+- store entries where all instances can reach them (such as Redis);
+- turn off the default in-memory cache;
+- limit the size of the store;
+- serialise (turn into storable text) entries correctly;
+- keep one shared list of tags, so clearing reaches every instance.
 
-For PulseStream's public pages, Gauri's view is simple: "Let Front Door cache what's public and hashed, keep HTML dynamic, and don't make Next.js instances agree with each other unless you have to."
+For `"use cache"` (Cache Components), there is a separate `cacheHandlers` option. These APIs are still changing, so read the guide for your version before you build one.
 
-**A real-life worked example: Anushka edits her bio.** The Server Action runs on replica 1 and calls `revalidateTag` for her profile. A viewer refreshes three times and lands on replicas 1, 2 and 3 in turn: new bio, old bio, old bio, until replicas 2 and 3 hit their own revalidation time. With a shared cache handler, all three read one entry and one tag index, so every refresh shows the new bio.
+Two more settings for many instances, from the same guide:
+- **`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`**: Next.js encrypts the variables that a Server Action captures, with a different key for each build. During a canary, two builds serve the same users. So set one fixed key. Then one build can decrypt what the other encrypted. Treat the key as a secret. Never pass it as a Docker `ARG`, because anyone can see it in the image history.
+- **`deploymentId`**: turns on version-skew protection (next section).
 
-> **Boundary check:** a shared cache adds a network hop and a dependency: if Redis is slow, every cached read is slow. Only build one where replicas genuinely must agree.
+For PulseStream's public pages, Gauri's view is simple: "Let Front Door cache what is public and hashed. Keep HTML dynamic. Do not make Next.js instances agree with each other unless you must."
 
-**Edge cases and exceptions:**
+**A real example: Anushka edits her bio.**
 
-- **Scale-out adds an empty replica.** Its first requests miss the cache and hit the APIs; minimum replicas and a warm-up path soften the spike.
-- **`Map`-based state** (rate limits, sessions) has the same problem as the cache; move it to a shared store.
+1. The Server Action runs on replica 1 and calls `revalidateTag` for her profile.
+2. A viewer refreshes three times and reaches replicas 1, 2 and 3 in turn.
+3. They see: new bio, old bio, old bio.
+4. This lasts until replicas 2 and 3 reach their own refresh time.
+
+With a shared cache handler, all three read one entry and one list of tags. So every refresh shows the new bio.
+
+> **Limits:** a shared cache adds one more network call and one more thing that can fail. If Redis is slow, every cached read is slow. Build one only when replicas really must agree.
+
+**Special cases:**
+
+- **Adding a replica adds an empty cache.** Its first requests find nothing in the cache and call the APIs. A minimum number of replicas and a warm-up path make this spike smaller.
+- **State kept in a `Map`** (rate limits, sessions) has the same problem as the cache. Move it to a shared store.
 
 ### Chunk-load errors and version skew
 
-**In plain English:** open tabs keep running yesterday's code after you deploy today's. Everything that tab asks for must still make sense.
+**In plain English:** open tabs keep running yesterday's code after you deploy today's code. Everything that old tab asks for must still work.
 
-**The everyday analogy:** a restaurant reprints its menu mid-service. Diners holding the old menu order dish 14, which no longer exists. Where the analogy breaks: a waiter can explain and suggest dish 15; a browser just shows a white screen.
+**Everyday example:** a restaurant prints a new menu during dinner. A guest with the old menu orders dish 14, which no longer exists. The example is not perfect. A waiter can explain and suggest dish 15. A browser only shows a white screen.
 
-**Version skew** means a browser runs code from release N while the server has moved on to release N+1. Here's Tuesday's crisis, step by step:
+**Version skew** means the browser runs code from release N, but the server has moved to release N+1. Here is Tuesday's crisis, step by step:
 
 ```mermaid
 sequenceDiagram
@@ -400,55 +528,70 @@ sequenceDiagram
   T->>T: the lazy route throws and the screen goes white
 ```
 
-The defences, from cheapest to most complete:
+The defences, from the cheapest to the most complete:
 
-1. **Return a real 404 for missing assets.** Exclude `/assets/*` from `navigationFallback`. The error becomes honest, and the next defences can recognise it.
-2. **Keep previous assets.** Hashed files never collide, so keep old ones around for days. PulseStream uploads each release's `assets/` to a Blob static website with a 30-day lifecycle rule, and Front Door routes `/assets/*` there. An old tab's chunk request still succeeds after the deploy.
-3. **Retry, then reload once.** Wrap `lazy()` imports: on a chunk-load error, retry once, then reload the page *once* (a flag in `sessionStorage` prevents a reload loop). The reload fetches the new `index.html` and the new chunk names. Vite also emits a **`vite:preloadError`** event on `window` when a dynamic import fails; you can listen for it and reload. Vite's docs note that some browsers cache a failed module import, so a plain retry may fail again, and that's why reload is the backstop.
-4. **Tell users about new versions.** Poll `/version.json` every few minutes. When it changes, show a quiet "A new version of PulseBoard is available. Refresh" toast. Long-lived dashboards benefit most.
+1. **Return a real 404 for missing assets.** Exclude `/assets/*` from `navigationFallback`. The error is now honest, and the next defences can recognise it.
+2. **Keep old assets.** Two hashed files never have the same name, so keep old ones for some days. PulseStream uploads each release's `assets/` to a Blob static website with a 30-day lifecycle rule. Front Door sends `/assets/*` there. So an old tab can still load its chunk after the deploy.
+3. **Retry, then reload once.** Wrap `lazy()` imports.
+   - On a chunk-load error, retry once. Then reload the page *once*. A flag in `sessionStorage` stops an endless reload loop.
+   - The reload gets the new `index.html` and the new chunk names.
+   - Vite also sends a **`vite:preloadError`** event on `window` when a dynamic import fails. You can listen for it and reload.
+   - Vite's docs say some browsers cache a failed import. So a simple retry may fail again. That is why reload is the last safety net.
+4. **Tell users about new versions.** Check `/version.json` every few minutes. When it changes, show a small message: "A new version of PulseBoard is available. Refresh". This helps most on dashboards that stay open for a long time.
 
-**Next.js has skew protection built in, if you configure it.** According to the self-hosting guide, when you set **`deploymentId`**, static asset URLs carry a `?dpl=` parameter, client navigations send an `x-deployment-id` header, and when the server sees a mismatch, Next.js does a **hard navigation** (a full page load) instead of a client-side navigation. Component state is lost on that reload, so keep important state in the URL ([Chapter 9](#react-routing)). The same guide notes that keeping immutable assets available across deployments removes most asset skew on its own. Check the guide for your version's details.
+**Next.js has built-in skew protection, if you configure it.** The self-hosting guide says that when you set **`deploymentId`**:
 
-> **Aha!** During a canary, version skew isn't an accident. It's the plan: two versions serve traffic at the same time. Everything above (kept assets, `deploymentId`, retry-and-reload) is what makes canaries safe for frontends.
+- static asset URLs get a `?dpl=` parameter;
+- page changes in the browser send an `x-deployment-id` header;
+- when the server sees a different ID, Next.js does a **hard navigation** (a full page load) instead of changing pages inside the browser.
 
-**A real-life worked example: one old tab, all four defences.** A creator's tab from 09:00 clicks Revenue at 16:10:
+Component state is lost on that reload, so keep important state in the URL ([Chapter 9](#react-routing)). The same guide says that keeping old immutable assets available removes most asset skew by itself. Check the guide for the details of your version.
+
+> **Aha!** During a canary, version skew is not an accident. It is the plan: two versions serve traffic at the same time. Everything above (kept assets, `deploymentId`, retry and reload) makes canaries safe for frontends.
+
+**A real example: one old tab, all four defences.** A creator's tab from 09:00 clicks Revenue at 16:10:
 
 | Defence in place | What happens |
 |---|---|
-| None (Tuesday) | `index.html` comes back as "JavaScript"; white screen |
-| Real 404 only | An honest error, still a broken screen |
-| Plus kept assets | The old chunk loads from the archive; nobody notices |
+| None (Tuesday) | `index.html` comes back as "JavaScript". White screen |
+| Real 404 only | A correct error, but the screen is still broken |
+| Plus kept assets | The old chunk loads from the archive. Nobody notices |
 | Plus retry and reload, for an asset older than 30 days | One retry fails, the page reloads once, the new release loads |
-| Plus the version toast | The creator refreshes at a moment they choose |
+| Plus the version message | The creator refreshes when they choose |
 
-> **Boundary check:** kept assets fix *file* skew, not *contract* skew. The morning's JavaScript still calls the API the morning way, so APIs must stay backward-compatible for at least as long as the asset retention window.
+> **Limits:** kept assets fix *file* skew, not *contract* skew (the agreement between browser and API). The morning's JavaScript still calls the API in the morning way. So APIs must stay backward-compatible (still accept old calls) at least as long as you keep old assets.
 
-**Edge cases and exceptions:**
+**Special cases:**
 
-- **The reload loses unsaved work.** A creator halfway through a Drop form loses it; keep drafts in storage or the URL, and prefer the toast for long-lived pages.
-- **A service worker** that caches `index.html` keeps serving the old release after every deploy. If you add one, version it and handle updates deliberately.
+- **The reload loses unsaved work.** A creator who is halfway through a Drop form loses it. Keep drafts in storage or the URL. For pages that stay open long, prefer the small message.
+- **A service worker** that caches `index.html` keeps serving the old release after every deploy. If you add one, give it a version and plan how it updates.
 
-> **Mini-challenge:** A creator leaves a PulseBoard tab open on holiday for 35 days. The archive keeps assets for 30. They come back and click Audience. Trace what happens.
+> **Small challenge:** A creator goes on holiday and leaves a PulseBoard tab open for 35 days. The archive keeps assets for 30 days. They come back and click Audience. What happens, step by step?
 
 <details><summary>Answer</summary>
 
-The Audience chunk has been deleted from the archive, so the request gets a real 404. `lazyWithRetry` sees a chunk-load error, retries once after 400 ms, fails again, and calls `reloadOnce()`. The page reloads, fetches the current `index.html` and loads the current Audience chunk. If it reloaded within the last minute already, the error boundary shows a Refresh button instead of looping.
+1. The Audience chunk was deleted from the archive, so the request gets a real 404.
+2. `lazyWithRetry` sees a chunk-load error. It retries once after 400 ms.
+3. It fails again and calls `reloadOnce()`.
+4. The page reloads, gets the current `index.html` and loads the current Audience chunk.
+
+If the page already reloaded in the last minute, it does not loop. The error boundary shows a Refresh button.
 
 </details>
 
 ### Runtime config: build once, deploy many
 
-**In plain English:** build the app once, and tell it which environment it's in when it starts, not when it's compiled.
+**In plain English:** build the app once. Tell it which environment it is in when it starts, not when it is built.
 
-**The everyday analogy:** a touring theatre show: the same set travels to every city, and each venue prints its own programme insert with the local details. Where the analogy breaks: the insert is public, like the set, so it can carry addresses but never keys.
+**Everyday example:** a theatre show on tour. The same set goes to every city. Each theatre prints its own extra sheet with local details. The example is not perfect. That sheet is as public as the set. So it can hold addresses, but never keys.
 
-Here's the trap behind Wednesday's crises. In Vite, `import.meta.env.VITE_API_BASE_URL` isn't read at runtime. At build time, Vite **replaces it with the literal string**. So:
-- Every environment needs its own build, which means the bytes you tested aren't the bytes you shipped.
-- Anything in a `VITE_` variable is **public**: it's in the JavaScript file, readable by anyone with DevTools.
+This is the trap behind Wednesday's problems. In Vite, `import.meta.env.VITE_API_BASE_URL` is not read while the app runs. At build time, Vite **replaces it with the text of the value**. So:
+- Every environment needs its own build. So the files you tested are not the files you shipped.
+- Anything in a `VITE_` variable is **public**. It is in the JavaScript file, and anyone with DevTools can read it.
 
-The same is true of Next.js `NEXT_PUBLIC_` variables: the Next.js docs say they're inlined into the JavaScript bundle during `next build`. **`VITE_` and `NEXT_PUBLIC_` variables are public by definition.** Never put a secret in one.
+Next.js `NEXT_PUBLIC_` variables work the same way. The Next.js docs say they are copied into the JavaScript bundle during `next build`. **`VITE_` and `NEXT_PUBLIC_` variables are always public.** Never put a secret in one.
 
-The fix is **runtime configuration**: one build artifact, configured per environment *at deploy time or run time*.
+The fix is **runtime configuration**: build once, then set the values for each environment *when you deploy or when the app runs*.
 
 ```mermaid
 flowchart LR
@@ -462,51 +605,68 @@ Ways to do it:
 
 | Approach | How | Good for |
 |---|---|---|
-| **`config.json` written at deploy** | The deploy job writes `dist/config.json` before upload; the app fetches it before first render | Static SPAs on SWA or Blob (PulseBoard) |
-| **Config endpoint** | The app fetches `/api/config` from its backend | SPAs with a backend that knows the environment |
-| **Server-injected** | The server renders a JSON `<script type="application/json">` block into the HTML | Server-rendered apps (needs care with CSP and escaping) |
-| **Server reads env at request time** | Server Components read `process.env` and pass values as props | Next.js: one image promoted through every environment |
+| **`config.json` written at deploy** | The deploy job writes `dist/config.json` before upload. The app loads it before it first draws the screen | Static SPAs on SWA or Blob (PulseBoard) |
+| **Config endpoint** | The app asks its backend for `/api/config` | SPAs with a backend that knows the environment |
+| **Server-injected** | The server adds a JSON `<script type="application/json">` block to the HTML | Server-rendered apps (take care with CSP and escaping) |
+| **Server reads env at request time** | Server Components read `process.env` and pass values as props | Next.js: one image moves through every environment |
 
-For Next.js, the self-hosting guide shows that reading `process.env` during *dynamic* rendering evaluates the variable at runtime, which "allows you to use a singular Docker image that can be promoted through multiple environments". So PulseStream Web drops `NEXT_PUBLIC_` variables for anything that differs per environment, and passes values from Server Components instead.
+For Next.js, the self-hosting guide shows that reading `process.env` during *dynamic* rendering (drawing the page for each request) reads the variable at runtime. The guide says this "allows you to use a singular Docker image that can be promoted through multiple environments". So PulseStream Web stops using `NEXT_PUBLIC_` variables for values that differ between environments. Server Components pass those values instead.
 
-**Secrets stay on servers.** API keys, client secrets and connection strings live in **Key Vault**. App Service exposes them through **Key Vault references** in app settings (`@Microsoft.KeyVault(SecretUri=...)`), and Container Apps through secrets that reference Key Vault via a managed identity. The CSV-export key moved behind Sid's API, and the bundle got a lint rule: no `import.meta.env` access except through the config module.
+**Secrets stay on servers.** API keys, client secrets and connection strings are kept in **Key Vault** (Azure's secret store).
 
-> **Watch out!** The Application Insights connection string ends up in the browser by design: the browser has to know where to send telemetry. Treat it as public. It lets someone send junk telemetry, not read your data. Real secrets never go near the browser.
+- App Service reads them through **Key Vault references** in app settings (`@Microsoft.KeyVault(SecretUri=...)`).
+- Container Apps reads them through secrets that point to Key Vault, using a managed identity (an Azure account for the app, with no password).
+- The CSV export key moved behind Sid's API.
+- The bundle got a lint rule: only the config module may read `import.meta.env`.
 
-> **Try this yourself:** Run `npx vite build`, then search the output: `grep -r "VITE_" dist/assets` won't find the variable *names*, because Vite replaces them. Search for a *value* you know instead. Every value you find, the whole internet can find too.
+> **Watch out!** The Application Insights connection string reaches the browser on purpose. The browser must know where to send telemetry (measurement data). Treat it as public. Someone could use it to send junk data, but not to read your data. Real secrets never go near the browser.
 
-**A real-life worked example: commit `a1b2c3d` on its way to production.** One build produces `index-4f2a9c1e.js`. The preview job writes a preview `config.json` beside it; staging writes a staging one; production writes `{ "environment": "production", "apiBaseUrl": "/api", ... }`. Kriti's Playwright run and production both execute the same `index-4f2a9c1e.js`. Wednesday's 15:10 incident can't happen: there's no build that knows about an environment.
+> **Try this yourself:** Run `npx vite build`, then search the output. `grep -r "VITE_" dist/assets` will not find the variable *names*, because Vite replaces them. Search for a *value* that you know instead. Anyone on the internet can find every value that you find.
 
-> **Boundary check:** `config.json` costs one request before first render, on every load (it's `no-store`). And it's exactly as public as the bundle: moving a key from `VITE_` into `config.json` hides nothing.
+**A real example: commit `a1b2c3d` on its way to production.**
 
-**Edge cases and exceptions:**
+- One build produces `index-4f2a9c1e.js`.
+- The preview job writes a preview `config.json` next to it. Staging writes a staging one.
+- Production writes `{ "environment": "production", "apiBaseUrl": "/api", ... }`.
+- Kriti's Playwright tests and production both run the same `index-4f2a9c1e.js`.
 
-- **`config.json` fails to load or doesn't validate.** The bootstrap shows the crash screen rather than running against a guessed API; that's deliberate.
-- **Build-time values are still right for some things**: values identical in every environment, or flags you want dead-code-eliminated. Keep them, and lint everything else through the config module.
+Wednesday's 15:10 problem cannot happen, because no build knows about any environment.
+
+> **Limits:** `config.json` costs one extra request before the first screen, on every load (it is `no-store`). It is exactly as public as the bundle. Moving a key from `VITE_` into `config.json` hides nothing.
+
+**Special cases:**
+
+- **`config.json` fails to load or is not valid.** The startup code shows the crash screen and does not guess an API address. This is on purpose.
+- **Build-time values are still right for some things**: values that are the same in every environment, or flags whose unused code you want removed from the build. Keep those. A lint rule sends everything else through the config module.
 
 ### CI/CD with GitHub Actions and OIDC
 
-**In plain English:** instead of storing a password for Azure in GitHub, the workflow proves who it is with a short-lived token that GitHub signs, and Azure trusts only that exact repository and environment.
+**In plain English:** GitHub does not store an Azure password. Instead, the workflow proves who it is with a short-lived token that GitHub signs. Azure trusts only that exact repository and environment.
 
-**The everyday analogy:** a day visitor badge printed at reception for one named visitor and one floor, instead of a copied master key in someone's drawer. Where the analogy breaks: the badge is only as narrow as the rule you wrote; trust "any branch" and every branch gets a badge.
+**Everyday example:** a day visitor badge, printed for one named visitor and one floor. This is better than a copy of the master key in someone's drawer. The example is not perfect. The badge is only as limited as the rule you write. If you trust "any branch", every branch gets a badge.
 
-The old way to let a pipeline deploy to Azure was a **service principal secret** (or a publish profile) stored in GitHub. Secrets leak, expire at bad moments, and get copied into places nobody remembers.
+The old way to let a pipeline deploy to Azure was to store a **service principal secret** (the password of an app account) or a publish profile in GitHub. Secrets leak, expire at bad times, and get copied to places that nobody remembers.
 
-The modern way is **OpenID Connect (OIDC) federation**:
-1. In Entra ID, you create an app registration (or a user-assigned managed identity) with a **federated credential** that trusts tokens from GitHub for *this repository* and *this environment*.
+The modern way is **OpenID Connect (OIDC) federation**, where Azure trusts sign-in tokens from GitHub:
+1. In Entra ID, you create an app registration (or a user-assigned managed identity) with a **federated credential**. It trusts tokens from GitHub for *this repository* and *this environment*.
 2. The workflow asks GitHub for a short-lived OIDC token (`permissions: id-token: write`).
-3. `azure/login` exchanges it for an Azure access token. There's no stored secret to steal.
+3. `azure/login` swaps it for an Azure access token. There is no stored secret to steal.
 
-Give each identity the **least privilege** it needs: "deploy to this Container App" is better than "Contributor on the subscription".
+Give each identity the **least privilege** it needs (only the rights it must have). "Deploy to this Container App" is better than "Contributor on the subscription".
 
-**A real-life worked example: who gets a token.** PulseBoard's production identity has one federated credential whose subject is the repository plus `environment:production` (the exact format is in the OIDC docs). The `production` job asks for a token and gets one. A pull-request job, running without that environment, asks too and is refused: its token's subject doesn't match. A leaked workflow log contains nothing reusable.
+**A real example: who gets a token.**
 
-> **Boundary check:** OIDC removes stored secrets, not excess permission; an over-privileged identity is still dangerous for the minutes its token lives. And the SWA deployment token in this chapter's workflow is still a stored secret.
+- PulseBoard's production identity has one federated credential. Its subject (who it is for) is the repository plus `environment:production` (the exact format is in the OIDC docs).
+- The `production` job asks for a token and gets one.
+- A pull-request job runs without that environment. It asks too and is refused, because its token's subject does not match.
+- A leaked workflow log contains nothing that anyone can use again.
 
-**Edge cases and exceptions:**
+> **Limits:** OIDC removes stored secrets, not extra rights. An identity with too many rights is still dangerous while its token lives. Also, the SWA deployment token in this chapter's workflow is still a stored secret.
 
-- **Subject formats differ** for environments, branches, tags and pull requests. A credential written for `ref:refs/heads/main` won't match a job that also declares an environment; test each one.
-- **Third-party actions run with your token.** Pin them to commit SHAs, as the workflow comments say.
+**Special cases:**
+
+- **Subject formats are different** for environments, branches, tags and pull requests. A credential written for `ref:refs/heads/main` will not match a job that also names an environment. Test each one.
+- **Third-party actions run with your token.** Pin them to commit SHAs (the exact code version), as the workflow comments say.
 
 ```mermaid
 flowchart LR
@@ -520,46 +680,69 @@ flowchart LR
   ID["Entra ID<br/>federated credential"] -.->|"short-lived token"| PROD
 ```
 
-**GitHub environments** (`staging`, `production`) carry their own variables and secrets, **required reviewers** (a human approval before production) and branch restrictions (only `main` deploys to production). The Static Web Apps deploy action authenticates with a **deployment token**, stored as an environment secret; check Microsoft Learn for the newer GitHub-based deployment authorization option.
+**GitHub environments** (`staging`, `production`) have:
 
-**Azure DevOps alternative.** Azure Pipelines does the same with **workload identity federation** service connections (OIDC, no secrets), **environments** with approvals and checks, and multi-stage YAML pipelines. Choose whichever your organisation already runs. The principles (build once, OIDC, approvals, promote the same artifact) are identical.
+- their own variables and secrets;
+- **required reviewers** (a person approves before production);
+- branch rules (only `main` deploys to production).
+
+The Static Web Apps deploy action signs in with a **deployment token**, stored as an environment secret. Check Microsoft Learn for the newer option that uses GitHub to authorise the deployment.
+
+**Azure DevOps option.** Azure Pipelines does the same with:
+
+- **workload identity federation** service connections (OIDC, no secrets);
+- **environments** with approvals and checks;
+- YAML pipelines with many stages.
+
+Choose the one your company already uses. The rules are the same: build once, use OIDC, require approvals, and move the same build forward.
 
 ### Zero-downtime: slots and revisions
 
-**In plain English:** a deploy shouldn't interrupt anyone, and a rollback should be one quick, rehearsed step.
+**In plain English:** a deploy should not interrupt anyone. A rollback should be one quick step that you have practised.
 
-**The everyday analogy:** changing a train's locomotive at a station while passengers stay in their seats. Where the analogy breaks: on a canary, half the train briefly runs on the old engine and half on the new.
+**Everyday example:** changing a train's engine at a station while passengers stay in their seats. The example is not perfect. During a canary, part of the train runs on the old engine and part on the new one for a short time.
 
-[Zero-downtime deployments](#services-deployments) covers the strategies in depth. For frontends:
+[Zero-downtime deployments](#services-deployments) explains the methods in detail. For frontends:
 
 | Platform | Mechanism | Release | Rollback |
 |---|---|---|---|
-| Static Web Apps | Atomic content swap, PR previews | Deploy to production | Redeploy the previous artifact |
+| Static Web Apps | All content switches in one step, PR previews | Deploy to production | Deploy the previous build again |
 | App Service | Deployment slots | Swap staging into production | Swap back |
-| Container Apps | Revisions with traffic weights | Shift weight 0 → 10 → 100% | Shift the weight back to the old revision |
+| Container Apps | Revisions with traffic weights | Move traffic 0 → 10 → 100% | Move traffic back to the old revision |
 
-Frontend-specific rules:
-- **Warm up before traffic.** A cold Next.js instance compiles nothing at runtime, but it still fills caches and opens connections. Slots warm up during the swap; revisions should pass readiness probes first.
-- **Assets must outlive the release.** During a canary, both versions' assets must be available (see version skew).
-- **Server Actions across versions.** An old page may call an action ID the new build doesn't know. `deploymentId` triggers a hard reload; a stable encryption key helps closures decrypt across builds.
+Rules for frontends:
+- **Warm up before traffic.** A production Next.js instance does not compile code while running. But a new one still has to fill caches and open connections. Slots warm up during the swap. Revisions should pass readiness checks first.
+- **Assets must live longer than the release.** During a canary, the assets of both versions must be available (see version skew).
+- **Server Actions across versions.** An old page may call an action ID that the new build does not know. `deploymentId` causes a full reload. A fixed encryption key helps different builds decrypt each other's data.
 
-**A real-life worked example: three rollbacks timed** (illustrative). Container Apps: shift the weight back, under a minute. App Service: swap back, a minute or two. Static Web Apps: redeploy the previous artifact, a few minutes, which is why PulseBoard keeps the last 30 days of build artifacts.
+**A real example: three rollbacks, timed** (illustrative).
 
-> **Boundary check:** the frontend can only roll back cleanly if the API and database still accept the old version's requests. Schema changes need the expand-then-contract pattern, or "rollback" breaks the data instead.
+- Container Apps: move the traffic back, under a minute.
+- App Service: swap back, one or two minutes.
+- Static Web Apps: deploy the previous build again, a few minutes. So PulseBoard keeps the last 30 days of builds.
+
+> **Limits:** the frontend can only roll back safely if the API and database still accept requests from the old version. Database changes must first add the new shape and remove the old one later (expand, then contract). If not, a rollback breaks the data.
 
 ### Observability: real-user monitoring with Application Insights
 
-**In plain English:** RUM measures what real users experience in their browsers, which server dashboards can't see.
+**In plain English:** RUM measures what real users experience in their browsers. Server dashboards cannot see this.
 
-**The everyday analogy:** server metrics tell you how fast the kitchen cooks. **Real-user monitoring** tells you how the meal arrived at the table: on Savita's budget phone, over patchy mobile data, at 4 pm.
+**Everyday example:** server metrics tell you how fast the kitchen cooks. **Real-user monitoring** tells you what the meal was like when it reached the table: on Savita's cheap phone, on weak mobile data, at 4 pm.
 
-The **Application Insights JavaScript SDK** runs in the browser and collects page views, `fetch`/XHR dependencies, exceptions and custom events and metrics. Microsoft's React plugin adds React-specific helpers: an error boundary that reports exceptions, a context provider and hooks like `useTrackEvent`. The packages documented on Microsoft Learn at the time of writing are `@microsoft/applicationinsights-web` and `@microsoft/applicationinsights-react-js`; check the current package names and versions before you install.
+The **Application Insights JavaScript SDK** (a ready-made library) runs in the browser. It collects page views, `fetch`/XHR calls, errors, and your own events and measurements. Microsoft's React plugin adds React helpers: an error boundary that reports errors, a context provider and hooks such as `useTrackEvent`. When this was written, Microsoft Learn listed the packages `@microsoft/applicationinsights-web` and `@microsoft/applicationinsights-react-js`. Check the current names and versions before you install.
 
-Three things turn telemetry into answers:
+Three things turn this data into answers:
 
-1. **Correlate browser and API.** In W3C mode, the SDK adds a `traceparent` header to outgoing requests, so a slow browser request links to the server spans that served it, end to end in one transaction view. Cross-origin requests need `enableCorsCorrelation` and an allow-list of domains, and your API's CORS policy must allow those headers. Same-origin calls (like PulseBoard's `/api/*`) need nothing extra.
-2. **Send Core Web Vitals.** The SDK's page-view timings predate Core Web Vitals. Use the small `web-vitals` library to measure **LCP** (largest contentful paint), **INP** (interaction to next paint) and **CLS** (cumulative layout shift) the way Chrome does, and send them as metrics with the page and release attached. In Next.js, `useReportWebVitals` from `next/web-vitals` gives you the same numbers.
-3. **Tag everything with the release.** A cloud role name (`pulseboard-web`) and the release version on every item let you compare "before and after the deploy" in one query.
+1. **Link browser and API calls.** In W3C mode, the SDK adds a `traceparent` header (a tracking ID) to requests. So you can follow a slow browser request into the server steps that handled it, all in one view.
+   - Calls to another domain need `enableCorsCorrelation` and a list of allowed domains. Your API's CORS rules must also allow those headers.
+   - Calls to the same domain (such as PulseBoard's `/api/*`) need nothing extra.
+2. **Send Core Web Vitals.** The SDK's page timings are older than Core Web Vitals. Use the small `web-vitals` library to measure them the way Chrome does. Send them with the page and release attached:
+   - **LCP** (largest contentful paint): when the biggest content appears;
+   - **INP** (interaction to next paint): how fast the page reacts;
+   - **CLS** (cumulative layout shift): how much things jump around.
+
+   In Next.js, `useReportWebVitals` from `next/web-vitals` gives you the same numbers.
+3. **Tag everything with the release.** Add a cloud role name (`pulseboard-web`) and the release version to every item. Then one query can compare "before and after the deploy".
 
 ```mermaid
 flowchart LR
@@ -571,35 +754,45 @@ flowchart LR
   API -.->|"OpenTelemetry"| AI
 ```
 
-On the server side, Next.js runs startup code from an `instrumentation.ts` file, which is where you register OpenTelemetry. Microsoft's **Azure Monitor OpenTelemetry Distro** for Node.js sends those traces to Application Insights (check the current package name and setup). For the full observability picture, see [Observability](#services-observability).
+On the server, Next.js runs startup code from an `instrumentation.ts` file. You set up OpenTelemetry (a standard for traces and metrics) there. Microsoft's **Azure Monitor OpenTelemetry Distro** for Node.js sends those traces to Application Insights (check the current package name and setup). For the full picture, see [Observability](#services-observability).
 
-**Privacy and cost.** Browser telemetry is personal data in many jurisdictions. Disable SDK cookies until the user consents if your privacy rules require it, never log tokens or form contents, and **sample** (say, 25% of sessions in production) so the bill tracks what you actually need.
+**Privacy and cost.** In many countries, browser telemetry is personal data.
 
-When RUM went live on PulseBoard, the first week's numbers told the whole Thursday story: LCP p75 was 1.9 s on desktop and 6.8 s on mobile, and 41 asset requests per load were revalidating with `304 Not Modified`. Fixing the cache headers brought mobile p75 under 2.5 s.
+- If your privacy rules require it, turn off SDK cookies until the user agrees.
+- Never log tokens or what users type into forms.
+- **Sample** (keep only a part, say 25% of sessions in production), so you pay only for what you need.
 
-Where the analogy breaks: diners complain; most slow users just leave, which is why you measure instead of waiting for feedback.
+When RUM started on PulseBoard, the first week's numbers explained Thursday completely:
 
-> **Boundary check:** RUM sees only users whose browsers load the SDK and consent. Content blockers often block the telemetry endpoint, and sampling drops sessions by design. Treat RUM as a large sample, not a census.
+- LCP p75 was 1.9 s on desktop and 6.8 s on mobile.
+- Each load asked about 41 assets again and got `304 Not Modified`.
+- After the cache headers were fixed, mobile p75 was under 2.5 s.
 
-**Edge cases and exceptions:**
+The kitchen example is not perfect. Unhappy diners complain, but most users with a slow page just leave. So you must measure and not wait for complaints.
 
-- **LCP is measured on full page loads.** In an SPA, route changes after the first load don't produce a new LCP; track route timings with custom metrics, and rely on INP, which covers the whole visit.
-- **Averages hide phones.** The mobile p75 of 6.8 s sat beside a desktop p75 of 1.9 s; always split by device class before deciding anything.
+> **Limits:** RUM sees only users whose browsers load the SDK and who agree to it. Ad blockers often block the address that receives the data. Sampling drops some sessions on purpose. So RUM is a large sample, not a count of everyone.
+
+**Special cases:**
+
+- **LCP is measured only on full page loads.** In an SPA, moving to another page after the first load gives no new LCP. Measure page change times with your own metrics. Also use INP, which covers the whole visit.
+- **Averages hide phones.** Mobile p75 was 6.8 s while desktop p75 was 1.9 s. Always split by device type before you decide anything.
 
 ### Feature flags with Azure App Configuration
 
-**Deploy isn't release** (see [Zero-downtime deployments](#services-deployments)). Feature flags let PulseStream deploy the new Revenue chart dark and release it to 5% of creators, then to Anushka's team, then to everyone. And it can be switched off in seconds without a deploy, like the bio kill switch from [Chapter 15](#react-security).
+**Deploy is not release** (see [Zero-downtime deployments](#services-deployments)). Feature flags let PulseStream deploy the new Revenue chart switched off. Then it releases it to 5% of creators, then to Anushka's team, then to everyone. It can be switched off in seconds without a deploy, like the bio kill switch (emergency off switch) from [Chapter 15](#react-security).
 
-**In plain English:** a feature flag lets you ship code switched off, then turn it on for some users, then all, without another deploy.
+**In plain English:** with a feature flag, you ship code that is switched off. Later you turn it on for some users, then for all, without another deploy.
 
-**The everyday analogy:** a theatre lighting board: every scene is wired before opening night, and the operator brings each one up on cue, or dims it to 5%. Where the analogy breaks: lights don't leave wiring behind; stale flags do, so each one gets a removal date.
+**Everyday example:** the light control board in a theatre. All lights are wired before opening night. The operator turns each one on when needed, or sets it to 5%. The example is not perfect. Unused wires cause no harm, but old flags do. So each flag gets a date to remove it.
 
-**Azure App Configuration** stores feature flags with targeting rules (percentages, users, groups) and time windows. The question for a frontend is *where to evaluate them*:
+**Azure App Configuration** stores feature flags with targeting rules (percentages, users, groups) and time windows. For a frontend, the question is *where to check them*:
 
-- **Don't ship the raw flag definitions to the browser.** Targeting rules reveal unreleased features, internal group names and sometimes lists of user IDs.
-- **Evaluate on the server or in a BFF endpoint**, and send the browser only the results: `{ "newRevenueChart": true }`. PulseStream Web evaluates flags in Server Components. PulseBoard asks `/api/flags` (Sid's API evaluates them with the .NET feature-management library).
+- **Do not send the flag rules to the browser.** The rules show unreleased features, internal group names and sometimes lists of user IDs.
+- **Check them on the server or in a BFF endpoint**, and send the browser only the results: `{ "newRevenueChart": true }`.
+  - PulseStream Web checks flags in Server Components.
+  - PulseBoard calls `/api/flags`. Sid's API checks them with the .NET feature-management library.
 
-Where the rules live, and where they're evaluated, for both apps:
+Where the rules are stored, and where they are checked, for both apps:
 
 ```mermaid
 flowchart LR
@@ -618,7 +811,7 @@ flowchart LR
   api -->|"JSON results"| pb
 ```
 
-A shape-only sketch of the Next.js side; the package names and APIs below match Microsoft's JavaScript feature-management libraries at the time of writing, so check the current docs:
+This is only an outline of the Next.js side. The package names and APIs below matched Microsoft's JavaScript feature-management libraries when this was written, so check the current docs:
 
 ```ts
 // lib/flags.ts  (shape only: check the App Configuration JavaScript provider and feature-management docs)
@@ -642,32 +835,38 @@ export async function isEnabled(flag: string, userId: string, groups: string[] =
 }
 ```
 
-**A real-life worked example: the new Revenue chart.** Week 1: 5% of creators, chosen by stable user-ID targeting so each creator sees the same chart on every visit. Week 2: plus Anushka's team as a named group. Week 3: everyone. On day 4 a rounding bug appears for euro creators; the flag goes to 0% in seconds, the fix ships, and the rollout resumes.
+**A real example: the new Revenue chart.**
 
-> **Boundary check:** flags evaluated on the server make that response user-specific, so it must never be cached at the edge. And every flag doubles a code path: remove it once the rollout is done.
+- Week 1: 5% of creators. They are chosen by user ID, so each creator sees the same chart on every visit.
+- Week 2: also Anushka's team, as a named group.
+- Week 3: everyone.
 
-**Edge cases and exceptions:**
+On day 4, a rounding bug appears for creators who use euros. The flag goes to 0% in seconds, the fix ships, and the rollout continues.
 
-- **App Configuration is unreachable.** Decide the default (usually "off") and make the provider fall back to it, rather than failing the page.
-- **Refresh lag.** Providers refresh on an interval, so a kill switch takes effect within that interval, not instantly. Know the number before you need it.
+> **Limits:** a flag checked on the server makes that response personal, so it must never be cached at the edge (close to users). Every flag also creates two code paths. Remove it when the rollout is done.
+
+**Special cases:**
+
+- **App Configuration cannot be reached.** Decide the default (usually "off"). Make the provider use it, so the page does not fail.
+- **Refresh delay.** Providers reload flags at a fixed interval. So a kill switch works within that interval, not at once. Know this number before you need it.
 
 ### Cost thinking (without prices)
 
-**In plain English:** you won't find prices here; you'll find what makes the bill grow.
+**In plain English:** this section gives no prices. It shows what makes the bill grow.
 
-**The everyday analogy:** household bills: standing charges you pay whether you use anything (always-on replicas) and metered usage (data transfer, telemetry). Where the analogy breaks: your meter readings are configurable, and a sampling setting can halve one bill overnight.
+**Everyday example:** home bills. Some are fixed charges that you pay even if you use nothing (replicas that are always on). Others depend on use (data transfer, telemetry). The example is not perfect. Here you can change the meter: one sampling setting can halve one bill overnight.
 
-Prices change and depend on your agreement, so this chapter doesn't quote any. Instead, know what **drives** cost:
-- **Always-on compute**: App Service plan size and instance count; Container Apps minimum replicas. A minimum of 2 replicas buys resilience and no cold starts, and it costs money every hour.
-- **Static hosting plan**: SWA Free vs Standard. Custom auth, linked backends, `forwardingGateway` and networking features need Standard.
-- **Front Door**: tier (Premium for managed WAF rules and Private Link), requests and data transfer. Good caching cuts origin load *and* cost.
-- **Telemetry ingestion**: Application Insights bills by data volume. Sampling and dropping noisy telemetry matter more than any other setting.
-- **Environments**: PR previews, staging slots and canary revisions are cheap insurance until there are 40 forgotten ones. Clean them up automatically.
-- **CI minutes**: Playwright suites across browsers add up. Shard them, and run the full matrix only on `main`.
+Prices change and depend on your contract, so this chapter gives none. Instead, know what **drives** cost:
+- **Always-on servers**: App Service plan size and instance count, and Container Apps minimum replicas. A minimum of 2 replicas gives safety and no cold starts, and it costs money every hour.
+- **Static hosting plan**: SWA Free or Standard. Custom sign-in, linked backends, `forwardingGateway` and network features need Standard.
+- **Front Door**: the tier (Premium for managed WAF rules and Private Link), requests and data transfer. Good caching lowers the load on your servers *and* the cost.
+- **Telemetry data**: Application Insights charges by data volume. Sampling and dropping useless data matter more than any other setting.
+- **Environments**: PR previews, staging slots and canary revisions are cheap safety, until there are 40 forgotten ones. Delete them automatically.
+- **CI minutes**: Playwright tests in several browsers add up. Split them into parallel parts, and run all browsers only on `main`.
 
-Ask "what does this cost per month at our traffic?" in the design review, then check with the Azure pricing calculator.
+In the design review, ask "what does this cost per month with our traffic?". Then check with the Azure pricing calculator.
 
-> **Boundary check:** the cheapest configuration is rarely the right one: minimum replicas of zero save money and cost the first viewer a cold start. Make each saving a decision with its trade-off written down.
+> **Limits:** the cheapest setup is rarely the right one. Zero minimum replicas save money, but the first viewer waits for a cold start. Make each saving a clear decision, and write down what you lose.
 
 ## Trade-offs and anti-patterns
 
@@ -675,51 +874,62 @@ Ask "what does this cost per month at our traffic?" in the design review, then c
 
 | | Static Web Apps (SPA) | SWA hybrid Next.js | App Service (Linux, Node) | Container Apps | Blob static website + Front Door |
 |---|---|---|---|---|---|
-| **Why** | Purpose-built for static apps | One-click Next.js | Managed Node runtime | Containers, revisions, traffic split | Full control of static files and retention |
-| **When to use** | Vite SPAs, docs sites | Prototypes, small sites | Next.js when the team prefers PaaS over containers | Next.js at scale, canaries, multiple services | Asset archives, simple public sites |
-| **When NOT to use** | You need SSR | Revenue-critical apps, apps near 250 MB, apps needing linked APIs | You need per-revision traffic splitting | A tiny static site (overkill) | You need auth, PR previews or routing rules |
-| **Pros** | Auth, previews, headers, linked backends, simple | Little setup | Slots, health checks, Key Vault references, familiar | Immutable images, revisions, labels, scale rules | Cheap, simple, lifecycle rules |
-| **Cons** | Static only; some features need Standard | **Preview**, size limit, unsupported features | Slot swaps are all-or-nothing; zip deploys need care | You own the Dockerfile and image hygiene | No app features; Front Door required for a good setup |
+| **Why** | Made for static apps | Next.js in one click | A Node runtime that Azure manages | Containers, revisions, traffic split | Full control of static files and how long you keep them |
+| **When to use** | Vite SPAs, docs sites | Prototypes, small sites | Next.js when the team prefers PaaS (managed platform) to containers | Large Next.js apps, canaries, many services | Asset archives, simple public sites |
+| **When NOT to use** | You need SSR | Apps that earn money, apps near 250 MB, apps that need linked APIs | You need to split traffic by revision | A tiny static site (too much) | You need sign-in, PR previews or routing rules |
+| **Pros** | Sign-in, previews, headers, linked backends, simple | Little setup | Slots, health checks, Key Vault references, well known | Images that never change, revisions, labels, scale rules | Cheap, simple, lifecycle rules |
+| **Cons** | Static only. Some features need Standard | **Preview**, size limit, missing features | A slot swap moves all users at once. Zip deploys need care | You must look after the Dockerfile and the image | No app features. Needs Front Door for a good setup |
 
 ### Runtime config approaches
 
 | | Build-time env (`VITE_`, `NEXT_PUBLIC_`) | `config.json` at deploy | Config endpoint | Server reads env at request time |
 |---|---|---|---|---|
-| **Pros** | Zero runtime cost; dead-code elimination for flags | Build once; simple | Can vary per user or tenant | One image everywhere; no extra request |
-| **Cons** | One build per environment; values are public | One extra request before render | Needs a backend | Only for server-rendered code |
-| **Use for** | Values identical in every environment | SPAs on static hosts | SPAs with a BFF | Next.js Server Components |
+| **Pros** | No cost at runtime. Unused flag code is removed | Build once. Simple | Can be different for each user or customer | One image everywhere. No extra request |
+| **Cons** | One build for each environment. Values are public | One extra request before the first screen | Needs a backend | Only for code that runs on the server |
+| **Use for** | Values that are the same in every environment | SPAs on static hosts | SPAs with a BFF | Next.js Server Components |
 
 ### Version-skew defences
 
-| | Real 404 for assets | Keep old assets | Retry + reload once | New-version toast | Next.js `deploymentId` |
+| | Real 404 for assets | Keep old assets | Retry + reload once | New-version message | Next.js `deploymentId` |
 |---|---|---|---|---|---|
-| **Cost** | One config line | Storage + a Front Door route | A small helper | A polling hook | One config line |
-| **Fixes** | Misleading HTML-for-JS errors | Most chunk-load errors | The rest, at the price of one reload | Long-lived tabs drifting | Asset, action and navigation skew |
+| **Cost** | One config line | Storage + a Front Door route | A small helper | A hook that checks on a timer | One config line |
+| **Fixes** | The confusing "HTML instead of JavaScript" error | Most chunk-load errors | The rest, at the price of one reload | Tabs that stay open and get old | Skew in assets, actions and page changes |
 
 ### Common mistakes
 
 - **Secrets in `VITE_` or `NEXT_PUBLIC_` variables.**
-- **Building per environment**, so the tested artifact isn't the shipped one.
-- **`navigationFallback` without `exclude`**, which turns missing JavaScript into HTML.
+- **Building once for each environment**, so you do not ship what you tested.
+- **`navigationFallback` without `exclude`**, which turns a missing JavaScript file into HTML.
 - **Deleting old assets on deploy** while tabs are open.
-- **Caching HTML** at the edge, or caching `/api/*` because "the response looks static".
-- **One `Cache-Control` rule for everything**, either too long (stale `index.html`) or too short (revalidating immutable files).
-- **Running checkout on a preview feature** without knowing it's in preview.
+- **Caching HTML** close to users, or caching `/api/*` because "the response looks static".
+- **One `Cache-Control` rule for everything.** It is either too long (old `index.html`) or too short (files that never change get checked again).
+- **Running checkout on a preview feature** without knowing that it is a preview.
 - **Long-lived service principal secrets** in CI instead of OIDC.
-- **Slot settings that aren't sticky**, so a swap carries staging's API URL into production.
-- **`Map`-based caches, sessions or rate limits** in a multi-instance Next.js app.
-- **No RUM**, so "it's fast on my machine" is the only performance data.
-- **Shipping raw feature-flag definitions** to the browser.
+- **Environment settings that are not sticky**, so a swap takes staging's API URL into production.
+- **Caches, sessions or rate limits kept in a `Map`** in a Next.js app with many instances.
+- **No RUM**, so "it is fast on my machine" is the only speed data.
+- **Sending raw feature-flag rules** to the browser.
 
-> **Legacy vs modern:** Create React App used `REACT_APP_` variables (baked in at build time, exactly like `VITE_`) and served `build/` with `serve -s`. CRA is deprecated (February 2025); Vite is the usual replacement ([Chapter 17](#react-architecture) covers the migration). Next.js `next export` became `output: "export"`, and `middleware.ts` became `proxy.ts` in Next.js 16. On Azure, publish profiles and stored service principal secrets have given way to OIDC federation, and Front Door (classic) retires on 31 March 2027 in favour of Standard and Premium.
+> **Legacy vs modern** (old way and new way):
+>
+> - Create React App used `REACT_APP_` variables. They were set at build time, exactly like `VITE_`. It served `build/` with `serve -s`. CRA is deprecated (no longer recommended, February 2025). Vite is the usual replacement ([Chapter 17](#react-architecture) covers the move).
+> - Next.js `next export` became `output: "export"`. In Next.js 16, `middleware.ts` became `proxy.ts`.
+> - On Azure, OIDC federation has replaced publish profiles and stored service principal secrets.
+> - Front Door (classic) retires on 31 March 2027. Standard and Premium replace it.
 
-> **Legacy vs modern:** Coming from the Angular track? Angular's `environment.ts` file replacement is also a **build-time** mechanism: the same trap as `VITE_` variables, with the same fix (a `config.json` loaded before the app bootstraps). Nuxt, SvelteKit and Remix all separate public and private runtime config in similar ways.
+> **Legacy vs modern:** Do you know Angular? Angular's `environment.ts` file replacement also happens at **build time**. It is the same trap as `VITE_` variables. The fix is also the same: a `config.json` loaded before the app starts. Nuxt, SvelteKit and Remix also keep public and private runtime config apart in similar ways.
 
-**How to choose.** Static SPA → Static Web Apps, with real 404s for assets, immutable caching and a runtime `config.json`. Next.js with SSR, RSC or Server Actions → Container Apps (if you want containers, revisions and canaries) or App Service (if you want a managed Node runtime and slots), with `output: "standalone"`, `deploymentId` and secrets from Key Vault. Put Front Door (Standard or Premium) in front of both: cache only what's hashed, keep HTML and APIs uncached, and turn on the WAF. Deploy with GitHub Actions and OIDC, build once, test the exact artifact you ship, and watch real users with Application Insights.
+**How to choose.**
+
+- Static SPA: use Static Web Apps, with real 404s for assets, immutable caching and a runtime `config.json`.
+- Next.js with SSR, RSC or Server Actions: use Container Apps (for containers, revisions and canaries) or App Service (for a managed Node runtime and slots). Use `output: "standalone"`, `deploymentId` and secrets from Key Vault.
+- Put Front Door (Standard or Premium) in front of both. Cache only files with a hash in the name. Do not cache HTML or APIs. Turn on the WAF.
+- Deploy with GitHub Actions and OIDC. Build once and test exactly what you ship.
+- Watch real users with Application Insights.
 
 ## The production code
 
-Everything below targets Vite 8 (PulseBoard), Next.js 16.4.x (PulseStream Web; use the latest patch) and React 19.3. Infrastructure snippets marked "shape only" show structure: check property names and versions against the current docs.
+The code below is for Vite 8 (PulseBoard), Next.js 16.4.x (PulseStream Web, use the latest patch) and React 19.3. Infrastructure code marked "shape only" shows only the structure. Check property names and versions in the current docs.
 
 ### 1. staticwebapp.config.json for PulseBoard
 
@@ -796,10 +1006,10 @@ Everything below targets Vite 8 (PulseBoard), Next.js 16.4.x (PulseStream Web; u
 ```
 
 Notes:
-- **Order matters**: the anonymous routes (`/assets/*`, `/config.json`, `/login`) come before the authenticated catch-all. The bundle is public anyway, which is one more reason it must never contain secrets.
-- The client ID and secret are read from **app settings** whose *names* are listed here; the values never appear in source control.
-- `/*` gets `no-cache`, but `/assets/*` matches first, so hashed files keep their year-long immutable caching. That ordering was Thursday's bug.
-- For creators, replace the issuer with the one from PulseStream's Entra External ID tenant, and check Microsoft Learn for the right format.
+- **Order matters**: the routes open to everyone (`/assets/*`, `/config.json`, `/login`) come before the catch-all that needs sign-in. The bundle is public anyway. That is one more reason it must never contain secrets.
+- The client ID and secret are read from **app settings**. Only their *names* are listed here. The values are never in source control.
+- `/*` gets `no-cache`. But `/assets/*` matches first, so hashed files keep their one-year immutable caching. The wrong order was Thursday's bug.
+- For creators, use the issuer from PulseStream's Entra External ID tenant, and check Microsoft Learn for the right format.
 
 ### 2. next.config.ts for PulseStream Web
 
@@ -909,7 +1119,7 @@ EXPOSE 3000
 CMD ["node", "server.js"]
 ```
 
-Next.js 16 needs Node.js 20.9 or later; PulseStream uses the current LTS image. Run `docker build --build-arg DEPLOYMENT_ID=$(git rev-parse --short HEAD) -t pulsestream-web .` locally to check that the image starts and `/api/health` answers.
+Next.js 16 needs Node.js 20.9 or later. PulseStream uses the current LTS (long-term support) image. To check locally that the image starts and `/api/health` answers, run `docker build --build-arg DEPLOYMENT_ID=$(git rev-parse --short HEAD) -t pulsestream-web .`.
 
 ### 5. GitHub Actions: PulseBoard to Static Web Apps
 
@@ -1070,11 +1280,11 @@ jobs:
           test "$live" = "${GITHUB_SHA::7}" || { echo "Expected ${GITHUB_SHA::7}, got $live"; exit 1; }
 ```
 
-The archive step uses the OIDC identity, which only needs the **Storage Blob Data Contributor** role on that one storage account. A lifecycle management rule on the account deletes archived assets after 30 days.
+The archive step uses the OIDC identity. It needs only the **Storage Blob Data Contributor** role on that one storage account. A lifecycle management rule on the account deletes archived assets after 30 days.
 
 ### 6. GitHub Actions: PulseStream Web to Container Apps with a canary
 
-Here's the life of one revision through this workflow, with its two approvals:
+Here is the life of one revision in this workflow, with its two approvals:
 
 ```mermaid
 stateDiagram-v2
@@ -1232,10 +1442,10 @@ jobs:
       # Keep the old revision active for a day before deactivating it.
 ```
 
-Shape notes, all worth checking against the current `az containerapp` docs:
-- The app runs in **multiple-revision mode** (`az containerapp revision set-mode --mode multiple`, set once), and traffic is pinned to named revisions. If the traffic table still says "latest revision, 100%", set an explicit weight on the current revision before the first canary, or the `STABLE` lookup finds nothing.
-- Revision names follow the pattern `app--suffix`, and label URLs follow `app---label.environment-domain`.
-- If ingress only accepts traffic from Front Door, run the smoke tests from inside the network instead of from a hosted runner.
+Notes on this outline. Check all of them in the current `az containerapp` docs:
+- The app runs in **multiple-revision mode** (`az containerapp revision set-mode --mode multiple`, set once). Traffic is given to named revisions. If the traffic table still says "latest revision, 100%", set a fixed weight on the current revision before the first canary. If you do not, the `STABLE` lookup finds nothing.
+- Revision names look like `app--suffix`, and label URLs look like `app---label.environment-domain`.
+- If the app accepts traffic only from Front Door, run the basic tests from inside the network, not from a GitHub-hosted runner.
 
 ### 7. Front Door routes and caching in Bicep (shape only)
 
@@ -1401,7 +1611,7 @@ resource securityPolicy 'Microsoft.Cdn/profiles/securityPolicies@2025-06-01' = {
 }
 ```
 
-Custom domains and certificates are left out to keep the sketch short. In the real template, each route lists its custom domain, and `linkToDefaultDomain` is usually disabled for production.
+Custom domains and certificates are left out to keep the outline short. In the real template, each route lists its custom domain, and `linkToDefaultDomain` is usually turned off for production.
 
 ### 8. The runtime-config loader
 
@@ -1496,7 +1706,7 @@ export function CrashScreen() {
 }
 ```
 
-`AppInsightsContext` is a regular React context, so React 19's `<Context value>` provider syntax works. If your version of the plugin exports something else, use `AppInsightsContext.Provider` as Microsoft's docs show.
+`AppInsightsContext` is a normal React context, so React 19's `<Context value>` syntax works. If your version of the plugin exports something else, use `AppInsightsContext.Provider` as Microsoft's docs show.
 
 ### 9. A lazy-import retry helper
 
@@ -1588,7 +1798,7 @@ export const AudiencePage = lazyWithRetry(() =>
 );
 ```
 
-The `.then(...)` maps a **named** export to the `default` shape that `lazy()` expects, so feature modules keep named exports.
+The `.then(...)` turns a **named** export into the `default` shape that `lazy()` expects. So feature modules can keep named exports.
 
 ### 10. Application Insights in the browser
 
@@ -1661,7 +1871,7 @@ export function reportWebVitals(appInsights: ApplicationInsights, release: strin
 }
 ```
 
-On PulseStream Web, the server side registers the Azure Monitor OpenTelemetry Distro in `instrumentation.ts`:
+On PulseStream Web, the server sets up the Azure Monitor OpenTelemetry Distro in `instrumentation.ts`:
 
 ```ts
 // instrumentation.ts  (PulseStream Web; shape only: check the Azure Monitor OpenTelemetry docs)
@@ -1673,7 +1883,7 @@ export async function register() {
 }
 ```
 
-A Kusto query Nikhil pinned to the PulseBoard dashboard, comparing releases:
+A Kusto query (a query on the log data) that Nikhil pinned to the PulseBoard dashboard. It compares releases:
 
 ```kusto
 customMetrics
@@ -1685,48 +1895,69 @@ customMetrics
 
 ### Production guardrails
 
-- [ ] **One build per commit**, promoted unchanged through preview, staging and production. Per-environment values come from `config.json` (SPA) or server environment variables (Next.js).
-- [ ] **No secrets in `VITE_` or `NEXT_PUBLIC_` variables.** Lint blocks `import.meta.env` outside the config module; CI greps the built bundle for known secret patterns.
-- [ ] Secrets live in **Key Vault**, reached through managed identities and Key Vault references.
+- [ ] **One build per commit**, moved without changes through preview, staging and production. Values for each environment come from `config.json` (SPA) or server environment variables (Next.js).
+- [ ] **No secrets in `VITE_` or `NEXT_PUBLIC_` variables.** A lint rule blocks `import.meta.env` outside the config module. CI searches the built bundle for known secret patterns.
+- [ ] Secrets are kept in **Key Vault** and read through managed identities and Key Vault references.
 - [ ] `navigationFallback` **excludes** `/assets/*`, `config.json` and `version.json`.
 - [ ] Hashed assets: `public, max-age=31536000, immutable`. HTML: `no-cache`. Config, version and APIs: `no-store`. Front Door caches only the asset routes.
-- [ ] **Old assets survive deploys** for at least 30 days (asset archive or equivalent).
-- [ ] Every `lazy()` route uses `lazyWithRetry`; `vite:preloadError` is handled; long-lived dashboards show a "new version available" toast.
-- [ ] Next.js sets `deploymentId` per build; multi-instance apps use a stable Server Actions encryption key and a shared cache handler where caching must agree.
-- [ ] Production Next.js runs on **App Service or Container Apps** with `output: "standalone"`, a non-root image, health probes and at least two instances, not on a preview feature.
-- [ ] **Front Door Standard or Premium** in front of both apps, with the WAF in Detection first, then Prevention after tuning. SWA requires the `X-Azure-FDID` header. Nothing uses Front Door (classic), which retires on 31 March 2027.
-- [ ] CI signs in with **OIDC federated credentials** scoped to one environment and the least privilege; actions are pinned to commit SHAs.
-- [ ] Production deploys need **required reviewers**; canaries shift 10% → 100% only after the dashboards look healthy; rollback is one command and is rehearsed.
-- [ ] Slot settings that differ per environment are marked **sticky**.
-- [ ] PR preview environments are closed automatically and protected if they show real data.
-- [ ] **Application Insights** in the browser with the React plugin, W3C correlation, Web Vitals tagged with the release, sampling and consent-aware cookies.
-- [ ] Feature flags are evaluated **on the server** (Server Components or a BFF endpoint); the browser receives only results.
-- [ ] Every app exposes `/version.json` or `/api/health` with the live build ID.
+- [ ] **Old assets stay after a deploy** for at least 30 days (asset archive or similar).
+- [ ] Every `lazy()` route uses `lazyWithRetry`. `vite:preloadError` is handled. Dashboards that stay open long show a "new version available" message.
+- [ ] Next.js sets `deploymentId` for each build. Apps with many instances use one fixed Server Actions encryption key, and a shared cache handler where caches must agree.
+- [ ] Production Next.js runs on **App Service or Container Apps**, not on a preview feature. It uses `output: "standalone"`, a non-root image (no admin rights), health checks and at least two instances.
+- [ ] **Front Door Standard or Premium** is in front of both apps. The WAF starts in Detection (only logs), then moves to Prevention (blocks) after tuning. SWA requires the `X-Azure-FDID` header. Nothing uses Front Door (classic), which retires on 31 March 2027.
+- [ ] CI signs in with **OIDC federated credentials**, limited to one environment and the least privilege. Actions are pinned to commit SHAs.
+- [ ] Production deploys need **required reviewers**. Canaries move 10% → 100% only after the dashboards look healthy. Rollback is one command and has been practised.
+- [ ] Slot settings that are different in each environment are marked **sticky**.
+- [ ] PR preview environments are closed automatically, and protected if they show real data.
+- [ ] **Application Insights** runs in the browser with the React plugin, W3C correlation, Web Vitals tagged with the release, sampling and cookies that respect consent.
+- [ ] Feature flags are checked **on the server** (Server Components or a BFF endpoint). The browser gets only the results.
+- [ ] Every app has `/version.json` or `/api/health`, which shows the live build ID.
 
 ## War stories
 
-> **Production war story: the cache that showed strangers your account.** During a busy holiday sale a decade ago, a large online games store changed its caching configuration while it dealt with a traffic flood. For a short time, pages that should never have been cached, such as account pages, were cached and served to the wrong people, showing them other users' details. The pattern repeats every few years somewhere: a CDN rule is widened under pressure, and personalised HTML becomes shared HTML. PulseStream's rule is that Front Door caches **only** paths with hashed filenames, Next.js marks dynamic pages `private, no-store`, and Gauri's Bicep makes a cached `/*` route impossible to merge without a second reviewer.
+> **Production war story: the cache that showed strangers your account.** Ten years ago, during a busy holiday sale, a large online games store changed its cache settings to handle a flood of traffic. For a short time, pages that should never be cached, such as account pages, were cached. Other people received them and saw users' details. This happens again every few years somewhere: a CDN rule is made wider under pressure, and personal HTML becomes shared HTML. PulseStream's rule: Front Door caches **only** paths with hashed filenames. Next.js marks dynamic pages `private, no-store`. Gauri's Bicep cannot be merged with a cached `/*` route unless a second person reviews it.
 
-> **Production war story: the swap that carried staging along.** Year 4, the creator-onboarding microsite on App Service. Its staging slot had `PULSE_API_BASE_URL` pointing at the staging API, and nobody had ticked "deployment slot setting". The swap moved the code *and* that setting into production. For 9 minutes, new creators signed up into the staging database. Rollback was a swap back, which took seconds, but cleaning up 212 half-created creator accounts took two days. Since then, Dhruv's Bicep marks every environment-specific setting as sticky, and the smoke test checks `/api/health` for the expected environment before the swap is considered done.
+> **Production war story: the swap that took staging with it.** In year 4, the creator sign-up site ran on App Service. Its staging slot had `PULSE_API_BASE_URL` set to the staging API, and nobody had ticked "deployment slot setting". The swap moved the code *and* that setting into production. For 9 minutes, new creators signed up into the staging database. The rollback was a swap back and took seconds. Cleaning up 212 half-made creator accounts took two days. Since then, Dhruv's Bicep marks every environment setting as sticky. The basic test also checks that `/api/health` shows the expected environment before the swap counts as done.
 
-> **Production war story: the WAF that loved SQL.** The first morning the managed WAF rules ran in **Prevention** mode, checkout failure rates rose for a small group of viewers. All of them had typed a gift message with an apostrophe followed by a word like "or" ("it's or nothing!"). The SQL-injection rule saw an attack. The well-known lesson: run managed rules in **Detection** mode first, read the logs for a week, add narrow exclusions (here, the gift-message field on the checkout route), and only then switch to Prevention. Gauri now ships every WAF change through the same staged rollout as code.
+> **Production war story: the WAF that saw SQL everywhere.** On the first morning with the managed WAF rules in **Prevention** mode, checkout failed more often for a small group of viewers. All of them had typed a gift message with an apostrophe followed by a word like "or" ("it's or nothing!"). The SQL-injection rule (which looks for database attacks) thought it was an attack. The well-known lesson: run managed rules in **Detection** mode first. Read the logs for a week. Add small exceptions (here, the gift-message field on the checkout route). Only then switch to Prevention. Gauri now releases every WAF change in the same steps as code.
 
 ## Interview corner
 
 **Q: How do you avoid chunk-load errors after deploying a React SPA?**
-A: Return a real 404 for missing assets (exclude them from the SPA fallback), keep previous hashed assets available for days, wrap `lazy()` imports to retry and then reload once, handle Vite's `vite:preloadError`, and tell long-lived tabs about new versions. For Next.js, set `deploymentId` so skew triggers a hard navigation. More in [Tier 2](#react-interview-tier2).
+A:
+
+- Return a real 404 for missing assets (leave them out of the SPA fallback).
+- Keep old hashed assets for some days.
+- Wrap `lazy()` imports: retry, then reload once.
+- Handle Vite's `vite:preloadError`.
+- Tell tabs that stay open about new versions.
+- For Next.js, set `deploymentId`, so a version mismatch causes a full page load.
+
+More in [Tier 2](#react-interview-tier2).
 
 **Q: Why are `VITE_` and `NEXT_PUBLIC_` variables a problem for both security and deployment?**
-A: They're inlined into the JavaScript at build time. So they're public (never secrets) and they tie a build to one environment, which means the artifact you tested isn't the one you ship. Use runtime config: `config.json` at deploy time for SPAs, server-side environment reads for Next.js. See [Tier 1](#react-interview-tier1).
+A: Their values are copied into the JavaScript at build time. So they are public, and you must never put secrets in them. They also tie a build to one environment, so you do not ship what you tested. Use runtime config: `config.json` at deploy time for SPAs, and reading environment variables on the server for Next.js. See [Tier 1](#react-interview-tier1).
 
 **Q: Where would you host a Next.js App Router app on Azure, and why?**
-A: App Service (Linux, Node) or Container Apps with `output: "standalone"`, behind Front Door Standard or Premium. Hybrid Next.js on Static Web Apps is in preview with a 250 MB size limit and unsupported features. Container Apps adds revisions and traffic splitting for canaries; App Service adds slots. Discuss caching across instances, the Server Actions encryption key and health probes. Practise it in [Tier 3](#react-interview-tier3).
+A: App Service (Linux, Node) or Container Apps with `output: "standalone"`, behind Front Door Standard or Premium. Hybrid Next.js on Static Web Apps is in preview, has a 250 MB size limit and misses some features. Container Apps adds revisions and traffic splitting for canaries. App Service adds slots. Also talk about caching with many instances, the Server Actions encryption key and health checks. Practise this in [Tier 3](#react-interview-tier3).
 
 **Q: Design the CI/CD pipeline for a React dashboard on Azure.**
-A: Lint, typecheck and unit tests; one build; a PR preview environment with Playwright against it; a production environment with required reviewers; OIDC federated credentials instead of stored secrets; deploy the same artifact with per-environment `config.json`; smoke-test `/version.json`; keep old assets; Application Insights with release tags to compare before and after. This is a good [frontend system design](#react-interview-practical) warm-up.
+A:
+
+1. Lint, typecheck and unit tests.
+2. One build.
+3. A PR preview environment, with Playwright tests against it.
+4. A production environment with required reviewers.
+5. OIDC federated credentials instead of stored secrets.
+6. Deploy the same build with a `config.json` for each environment.
+7. Test `/version.json`.
+8. Keep old assets.
+9. Use Application Insights with release tags to compare before and after.
+
+This is a good warm-up for [frontend system design](#react-interview-practical).
 
 **Q: Your API dashboards are green, but users say the app is slow. What do you do?**
-A: Add real-user monitoring: Application Insights in the browser, Core Web Vitals via `web-vitals`, W3C trace correlation to the API, segmented by device, route and release. Then look at what servers can't see: caching headers, bundle size, chunk waterfalls, third-party scripts and slow networks.
+A: Add real-user monitoring: Application Insights in the browser, Core Web Vitals through `web-vitals`, and W3C trace links to the API. Split the data by device, page and release. Then check what servers cannot see: caching headers, bundle size, chunks that load one after another, third-party scripts and slow networks.
 
 ## Check your understanding
 
@@ -1734,7 +1965,7 @@ A: Add real-user monitoring: Application Insights in the browser, Core Web Vital
 
 <details><summary>Answer</summary>
 
-It's the only file that says which hashed files are current. Cache it and browsers keep loading the old release; the hashed files never change, so caching them forever is safe.
+It is the only file that says which hashed files are current. If you cache it, browsers keep loading the old release. Hashed files never change, so caching them forever is safe.
 
 </details>
 
@@ -1742,7 +1973,7 @@ It's the only file that says which hashed files are current. Cache it and browse
 
 <details><summary>Answer</summary>
 
-No. `config.json` is downloaded by every browser, exactly like the bundle. Secrets stay on servers, in Key Vault, behind an API.
+No. Every browser downloads `config.json`, just like the bundle. Secrets stay on servers, in Key Vault, behind an API.
 
 </details>
 
@@ -1750,15 +1981,15 @@ No. `config.json` is downloaded by every browser, exactly like the bundle. Secre
 
 <details><summary>Answer</summary>
 
-`navigationFallback` must exist (for client routes) and its `exclude` list must cover `/assets/*`, so missing asset files aren't answered with `index.html`.
+`navigationFallback` must exist (for client routes), and its `exclude` list must include `/assets/*`. Then a missing asset file is not answered with `index.html`.
 
 </details>
 
-4. Three Next.js replicas, one `revalidateTag` call. Why do viewers still see stale content?
+4. Three Next.js replicas, one `revalidateTag` call. Why do viewers still see old content?
 
 <details><summary>Answer</summary>
 
-Each replica has its own in-memory and on-disk cache; the call cleared only the replica it ran on. A shared cache handler with a shared tag index fixes it.
+Each replica has its own cache in memory and on disk. The call cleared only the replica it ran on. A shared cache handler with a shared list of tags fixes it.
 
 </details>
 
@@ -1766,7 +1997,7 @@ Each replica has its own in-memory and on-disk cache; the call cleared only the 
 
 <details><summary>Answer</summary>
 
-Container Apps: revisions with traffic weights and labels give a tested candidate, a 10% canary and a one-command rollback. App Service slots swap everyone at once.
+Container Apps. Revisions with traffic weights and labels give you a tested candidate, a 10% canary and a one-command rollback. App Service slots swap all users at once.
 
 </details>
 
@@ -1774,22 +2005,22 @@ Container Apps: revisions with traffic weights and labels give a tested candidat
 
 <details><summary>Answer</summary>
 
-Real-user monitoring: the browser SDK with Core Web Vitals, W3C correlation and release tags, split by device. Server metrics can't see caching headers, bundle size or slow networks.
+Real-user monitoring: the browser SDK with Core Web Vitals, W3C correlation and release tags, split by device. Server metrics cannot see caching headers, bundle size or slow networks.
 
 </details>
 
 ## Key takeaways
 
-- Know what you're hosting: Vite builds **static files** with hashed names; Next.js with `output: "standalone"` builds a **Node.js server** (copy `.next/static` and `public` yourself).
-- **Static Web Apps** fits the Vite SPA: `navigationFallback` (with `exclude`), routes, headers, roles, built-in Entra auth, PR previews and linked backends.
-- **Next.js hybrid on Static Web Apps is in preview**, with a 250 MB limit and unsupported features. Run production Next.js on **App Service** or **Container Apps**.
-- Put **Azure Front Door** (Standard or Premium) in front: cache hashed assets as immutable, never cache HTML or APIs, compress, and run the WAF. Front Door (classic) retires on 31 March 2027.
-- Several Next.js instances need a shared cache handler where caching must agree, a stable Server Actions key across builds, and `deploymentId` for skew.
-- Deploys break open tabs unless you keep old assets, return real 404s, retry and reload once, and tell users about new versions.
-- **Build once, deploy many**: runtime config, not build-time env. `VITE_` and `NEXT_PUBLIC_` values are public by definition; secrets stay in Key Vault.
-- **GitHub Actions with OIDC**, environments and approvals; zero downtime with slots or revisions; rollback in one command.
+- Know what you are hosting. Vite builds **static files** with hashed names. Next.js with `output: "standalone"` builds a **Node.js server** (copy `.next/static` and `public` yourself).
+- **Static Web Apps** fits the Vite SPA: `navigationFallback` (with `exclude`), routes, headers, roles, built-in Entra sign-in, PR previews and linked backends.
+- **Next.js hybrid on Static Web Apps is in preview**, with a 250 MB limit and missing features. Run production Next.js on **App Service** or **Container Apps**.
+- Put **Azure Front Door** (Standard or Premium) in front. Cache hashed assets as immutable. Never cache HTML or APIs. Compress, and run the WAF. Front Door (classic) retires on 31 March 2027.
+- Several Next.js instances need a shared cache handler where caches must agree, one fixed Server Actions key across builds, and `deploymentId` for skew.
+- A deploy breaks open tabs unless you keep old assets, return real 404s, retry and reload once, and tell users about new versions.
+- **Build once, deploy many**: use runtime config, not build-time variables. `VITE_` and `NEXT_PUBLIC_` values are always public. Secrets stay in Key Vault.
+- **GitHub Actions with OIDC**, environments and approvals. No downtime with slots or revisions. Rollback in one command.
 - **Measure real users**: Application Insights in the browser with the React plugin, W3C correlation and Core Web Vitals tagged by release.
-- Evaluate **feature flags** on the server, and think about cost drivers before the bill arrives.
+- Check **feature flags** on the server, and think about what drives cost before the bill arrives.
 
 ## Sources
 
