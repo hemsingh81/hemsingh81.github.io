@@ -2,58 +2,58 @@
 title: The Scale Chronicles · Series map
 track: The Scale Chronicles
 date: 2026-12-15
-summary: Five fictional companies, thirty chapters, one ladder from a 10-request-per-second MVP to millions of requests per second, told as war rooms, red herrings and two-phase fixes.
+summary: Five made-up companies and thirty chapters. Each company grows from a small first version at 10 requests a second to millions of requests a second. The stories are told through live incidents, wrong clues and two-step fixes.
 ---
 
 ## In short
 
-**The Scale Chronicles** is system design taught the way you actually learn it: through outages. Each of the five seasons follows one fictional company from a scrappy Day-0 monolith to global hyperscale. Every chapter breaks something real:
+**The Scale Chronicles** teaches system design the way people really learn it: through outages (times when a system fails). There are five seasons. Each follows one made-up company. It starts as one simple app on Day 0 and grows to a very large global system. Every chapter breaks something real:
 
-- a lost update;
-- a cache key that never hits;
-- a celebrity post;
-- a garbage-collection pause;
+- a lost update (one change silently overwrites another);
+- a cache key that never matches;
+- a post by a famous person;
+- a garbage-collection pause (the program stops to clean memory);
 - three seconds of missing money.
 
-Then it fixes it twice. The quick fix stops the bleeding, and the redesign stops it ever happening again.
+Then the team fixes it twice. The quick fix stops the damage. The redesign stops it from happening again.
 
-You don't need to read the seasons in order. Each one is self-contained, and each chapter links back to the reference tracks that teach the building blocks in depth.
+You do not need to read the seasons in order. Each one stands alone. Each chapter links to the reference tracks that teach the basic parts in detail.
 
 | | |
 |---|---|
 | **Seasons** | 5: commerce, video, social, trading, banking |
 | **Chapters** | 30, six per season, each about 8,000 words |
-| **Scale** | 100 users and 10 RPS up to 100M+ users and 1M–5M+ RPS |
+| **Scale** | from 100 users and 10 RPS (requests per second) up to 100M+ users and 1M–5M+ RPS |
 | **Every chapter has** | 7 story sections, a step-by-step maths section, 3 mini-challenges, an 8-question quiz and an interview guide |
-| **Level** | Intermediate to advanced. New to the vocabulary? Read [Numbers every engineer should know](#sd-numbers) first. |
+| **Level** | Middle to advanced. New to these words? Read [Numbers every engineer should know](#sd-numbers) first. |
 
-> **Related tracks:** [System Design: the PulseStream story](#sd-story) teaches each building block once, in order. The Scale Chronicles shows the same blocks *failing under pressure*. The [Performance Engineering Interview](#perf-index) track is the question bank that pairs with it.
+> **Related tracks:** [System Design: the PulseStream story](#sd-story) teaches each basic part once, in order. The Scale Chronicles shows the same parts *failing under load*. The [Performance Engineering Interview](#perf-index) track is the set of questions that goes with it.
 
 ## Why tell it as a story?
 
-Reference chapters teach you *what* a read replica is. They rarely teach the moment, at 19:04 on a sale day, when the replica is 1.8 seconds behind and 600 people decide their order failed and buy again.
+Reference chapters teach you *what* a read replica (a read-only copy of the database) is. They rarely show the real moment. It is 19:04 on a sale day. The replica is 1.8 seconds behind. 600 people think their order failed and buy again.
 
-Production engineering is mostly that: a reasonable decision made at one scale that turns into a hazard at the next.
+Work on live systems is mostly like that. A sensible choice at one size becomes a danger at the next size.
 
 So every chapter is built like a real incident:
 
-1. **A decision that was right at the time.** Nobody in these stories is stupid. The monolith, the single database and the synchronous call were all correct at 30 orders a day.
-2. **A trigger.** A creator's post, a festival, a cricket final, a meme stock, salary day.
-3. **A war room.** Alerts, a Slack channel, a CEO who wants an ETA, and a junior engineer who asks the question everyone else skipped.
-4. **A red herring.** Real investigations waste time on plausible wrong answers. You'll learn to rule them out with evidence.
-5. **Two fixes.** Phase A buys time and always creates a debt. Phase B removes the whole class of failure, and usually creates the next chapter's problem.
+1. **A choice that was right at the time.** Nobody in these stories is stupid. One app, one database and a direct call that waits were all correct at 30 orders a day.
+2. **A trigger.** A creator's post, a festival, a cricket final, a meme stock (a share made popular online), salary day.
+3. **A war room.** This is an emergency meeting. There are alerts, a Slack channel, a CEO who asks when it will be fixed, and a junior engineer who asks the question others skipped.
+4. **A red herring** (a clue that looks right but is wrong). Real investigations lose time on answers that only look correct. You will learn to remove them with proof.
+5. **Two fixes.** Phase A buys time and always leaves some cleanup work behind. Phase B removes the whole type of failure, and often creates the next chapter's problem.
 
-The post-mortems are **blameless**. When someone's click triggers an outage, the story always asks why the system let one click do that.
+The incident reviews are **blameless** (they blame no person). When one person's click causes an outage, the story always asks why the system let one click do that.
 
 ## The five seasons
 
 | Season | Company (fictional) | What it builds | The disaster it's heading for |
 |---|---|---|---|
-| **1** | **Haat**: a marketplace for limited-run handmade goods from Indian craft cooperatives | Catalog, search, cart, inventory locking, payments | A celebrity drop, a Diwali sale, then a global mega-sale at 100× normal traffic |
-| **2** | **Chitra**: a creator video platform | Upload ingestion, distributed transcoding, HLS/DASH adaptive bitrate, CDN and origin shield, recommendations, live chat | A live-streamed league final with about 25 million concurrent viewers |
-| **3** | **Sangam**: a photo-and-text social network | Feeds with fan-out on write and on read, the social graph, notifications, trending | A 90-million-follower film star posts on election night |
-| **4** | **Tvara Exchange**: a stock and crypto venue | Matching engine, limit order book, market-data broadcast, pre-trade risk, post-trade | A meme-stock frenzy, a 24/7 crypto rush and a failover with two live matchers |
-| **5** | **Kosh**: core banking and a global payments ledger | Double-entry ledger, isolation levels, idempotency, sagas, fraud scoring, reconciliation | Salary day, cross-border sagas and a regional failover that must lose nothing |
+| **1** | **Haat**: an online shop for limited handmade goods from Indian craft cooperatives (worker groups) | Product list, search, cart, stock locking, payments | A sale with a famous person, a Diwali sale, then a world sale with 100× normal traffic |
+| **2** | **Chitra**: a video platform for creators | Video upload, converting video on many machines, HLS/DASH streaming that changes quality, CDN (cache servers near users) and origin shield, suggestions, live chat | A live league final with about 25 million viewers at the same time |
+| **3** | **Sangam**: a social network for photos and text | Feeds built when posting and when reading, the friend graph, notifications, trending topics | A film star with 90 million followers posts on election night |
+| **4** | **Tvara Exchange**: a market for shares and crypto | The program that matches buyers and sellers, the order list, live price broadcast, risk checks before a trade, work after a trade | A rush on a meme stock, a 24/7 (all day, every day) crypto rush, and a switch to backup where two matchers run at once |
+| **5** | **Kosh**: the core banking system and a global payments ledger (money record) | Two-sided bookkeeping, isolation levels, safe repeats, multi-step payments, fraud scoring, matching records | Salary day, payments across countries, and a region switch that must lose nothing |
 
 ```mermaid
 flowchart LR
@@ -66,20 +66,20 @@ flowchart LR
   S5 -.- C
 ```
 
-The order runs roughly from "a wrong answer costs you a refund" to "a wrong answer costs you a licence". Commerce forgives a little. A ledger forgives nothing.
+The order goes roughly from "a wrong answer costs you a refund" to "a wrong answer costs you your licence". A shop can forgive a little. A money ledger forgives nothing.
 
 ## The ladder: six chapters, six orders of magnitude
 
-Every season climbs the same six rungs. The numbers are deliberately similar across seasons, so you can compare how a video platform and a bank respond to the same pressure.
+Six orders of magnitude means the numbers grow about a million times. Every season climbs the same six steps. The numbers are similar across seasons on purpose. So you can compare how a video platform and a bank react to the same pressure.
 
 | Chapter | Milestone | Users | Peak traffic | What usually breaks |
 |---|---|---|---|---|
-| **1** | Day 0: the scrappy MVP | 100–5,000 | under 50 RPS | Shortcuts: a check-then-act race, work inside a request, a missing constraint |
-| **2** | First viral wave | 50K–250K | 1K–5K RPS | The single box: database CPU, the NIC, replica lag, cache keys, synchronous side jobs |
-| **3** | Growing pains and the first major outage | about 1M | 25K–50K RPS | Shared pools and hot rows: connection exhaustion, stampedes, lock contention |
-| **4** | Hyper-growth and distributed chaos | 10M+ | 250K+ RPS | Partitions: hot keys, retry storms, ordering, eventual-consistency surprises |
-| **5** | A million hits per second | 100M+ | 1M–5M+ RPS | Regions and herds: split-brain, reconnect storms, failover data loss, migrations |
-| **6** | Post-mortem and master blueprint | the whole journey | — | A chaos game day finds the path nobody owned |
+| **1** | Day 0: the first simple version | 100–5,000 | under 50 RPS | Shortcuts: two requests racing between check and change, slow work inside a request, a missing database rule |
+| **2** | First viral wave (sudden rush) | 50K–250K | 1K–5K RPS | The single server: database CPU, the network card, late copies, cache keys, extra jobs the user waits for |
+| **3** | Growing pains and the first major outage | about 1M | 25K–50K RPS | Shared pools and very busy rows: no free connections, many requests rushing at once, waiting for locks |
+| **4** | Very fast growth and problems across many machines | 10M+ | 250K+ RPS | Splits: busy keys, retry storms, message order, surprises from data that updates late |
+| **5** | A million hits per second | 100M+ | 1M–5M+ RPS | Regions and crowds: two leaders, everyone reconnecting at once, data lost in a switch, data moves |
+| **6** | Incident review and main design plan | the whole journey | — | A chaos game day (breaking things on purpose) finds the path nobody owned |
 
 ```mermaid
 timeline
@@ -92,7 +92,7 @@ timeline
   Chapter 6 : Post-mortem : the master blueprint
 ```
 
-> **Aha!** "Users" and "RPS" hide very different shapes. For Haat, 98% of requests are page views and only a sliver are checkouts. For Tvara Exchange, RPS splits into orders per second and market-data messages per second, which can differ by 100×. For Kosh, money journals per second are a tiny fraction of the traffic, yet they're the only part that must never be wrong. Every chapter splits its traffic so you can see which part is hard.
+> **Aha!** "Users" and "RPS" hide very different things. For Haat, 98% of requests are page views and only a very small part are checkouts. For Tvara Exchange, RPS splits into orders per second and price messages per second, which can differ by 100×. For Kosh, money records per second are a very small part of the traffic. But they are the only part that must never be wrong. Every chapter splits its traffic so you can see which part is hard.
 
 ## How every chapter works
 
@@ -111,42 +111,42 @@ flowchart TB
 
 | Section | What you get |
 |---|---|
-| **In short** | The whole chapter in plain English, a scale card and what you'll learn |
-| **1 · The scene and the scale numbers** | Users, RPS by type, read/write ratio, data size, bandwidth, latency targets, team size and an illustrative monthly cost |
-| **2 · The architecture before it breaks** | A diagram of the exact request and data flow, and the naive code that's about to hurt |
-| **3 · The mistake and the war room** | The earlier decision, a second-by-second incident timeline, and the Slack and pager transcript |
-| **4 · Live debugging** | The real commands and outputs: `EXPLAIN ANALYZE`, `pg_stat_activity`, thread dumps, GC logs, Redis hot keys, consumer lag, CDN hit ratios. Then at least one red herring, ruled out with evidence, and the root-cause proof. |
-| **5 · The two-phase fix** | Phase A (minutes to an hour) with the debt it creates; Phase B (a sprint or a quarter) with schemas, code, the new diagram and rehearsal numbers |
-| **6 · Wait, why this?** | Six sceptical questions in total: two embedded where decisions happen, four in a rapid-fire block. Each ends with *when the alternative would win*. |
-| **7 · The cliffhanger** | A warning sign on a dashboard and the business news that sets up the next disaster |
-| **The maths, step by step** | Every key number re-derived: Little's law, utilisation, bandwidth, storage growth, fan-out and cost |
-| **In plain English** | An everyday analogy, and where it breaks |
-| **Edge cases and exceptions** | What the fix doesn't cover |
-| **How to use this in an interview** | What to say, red flags against strong answers, and a bar-raiser follow-up |
-| **Mini-challenges and Check your understanding** | 3 puzzles and 8 questions, answers hidden until you open them |
-| **What next?** | The next chapter, deep-dive links, two challenges to argue about, and jumps to the other seasons |
+| **In short** | The whole chapter in plain English, a card of key numbers and what you will learn |
+| **1 · The scene and the scale numbers** | Users, requests by type, read/write ratio, data size, bandwidth, speed targets, team size and an example monthly cost |
+| **2 · The architecture before it breaks** | A diagram of how requests and data move, and the simple code that will soon cause trouble |
+| **3 · The mistake and the war room** | The earlier choice, a second-by-second incident timeline, and the Slack and pager messages |
+| **4 · Live debugging** | The real commands and outputs: `EXPLAIN ANALYZE`, `pg_stat_activity`, thread dumps, GC logs, Redis busy keys, consumer lag, CDN hit ratios. Then at least one red herring, removed with proof, and proof of the root cause. |
+| **5 · The two-phase fix** | Phase A (minutes to an hour) with the cleanup it creates. Phase B (two weeks or three months) with database design, code, the new diagram and numbers from practice runs |
+| **6 · Wait, why this?** | Six doubting questions in total: two are placed where decisions happen, four in a quick-fire block. Each ends with *when the other choice would be better*. |
+| **7 · The cliffhanger** | A warning sign on a dashboard and business news that starts the next disaster |
+| **The maths, step by step** | Every key number worked out again: Little's law, how busy things are, bandwidth, storage growth, fan-out and cost |
+| **In plain English** | An everyday example, and where the example fails |
+| **Edge cases and exceptions** | What the fix does not cover |
+| **How to use this in an interview** | What to say, weak answers next to strong answers, and a harder follow-up question |
+| **Mini-challenges and Check your understanding** | 3 puzzles and 8 questions, with answers hidden until you open them |
+| **What next?** | The next chapter, links to more detail, two questions to discuss, and links to other seasons |
 
-> **Try this yourself:** before you open section 4 of any chapter, stop and write down your own top three hypotheses. Then see whether you'd have fallen for the red herring. That habit is most of incident response.
+> **Try this yourself:** before you open section 4 of any chapter, stop. Write down your own top three guesses about the cause. Then see if the red herring would have fooled you. This habit is most of incident response.
 
 ## Meet the casts
 
-Every season has its own team, and every name has one fixed role. The roles rhyme across seasons on purpose:
+Every season has its own team, and every name has one fixed role. The roles repeat across seasons on purpose:
 
 - a founder who adds pressure;
 - a CTO who built the first version;
-- a staff engineer who has seen it before;
+- a staff engineer (very senior engineer) who has seen it before;
 - a junior engineer who asks "but why?";
-- an on-call SRE who runs the room.
+- an on-call SRE (the person who keeps the site running) who leads the war room.
 
 ### Season 1 · Haat
 
 | Name | Role |
 |---|---|
-| **Shyam Kulkarni** | CEO and co-founder; has admin access he shouldn't |
+| **Shyam Kulkarni** | CEO and co-founder; has admin access he should not have |
 | **Janaki Iyer** | CTO and co-founder; wrote most of the first code at 2 a.m. |
 | **Prabhu Rao** | Staff Engineer; fifteen years at a large retailer |
-| **Ajay Nair** | Junior Developer; asks "but why?" until it's uncomfortable |
-| **Bhavani Menon** | On-call SRE; runs on filter coffee and spite |
+| **Ajay Nair** | Junior Developer; keeps asking "but why?" until people feel uncomfortable |
+| **Bhavani Menon** | On-call SRE; drinks a lot of filter coffee and works with strong will |
 | Supporting | Kanchana Reddy, weavers' cooperative lead · Yamini Bhat, craft creator · Yuvan Malhotra, cricketer |
 
 ### Season 2 · Chitra
@@ -155,7 +155,7 @@ Every season has its own team, and every name has one fixed role. The roles rhym
 |---|---|
 | **Gokul Sharma** | CEO |
 | **Sharada Pillai** | CTO |
-| **Raghunath Subramanian** | Staff Engineer; ex-broadcast engineering |
+| **Raghunath Subramanian** | Staff Engineer; used to work in TV broadcast engineering |
 | **Pavitra Joshi** | Junior Developer |
 | **Murali Gowda** | On-call SRE |
 | Supporting | Vasanth Hegde, cooking creator · Damini Kapoor, Head of Live Events and Partnerships |
@@ -175,12 +175,12 @@ Every season has its own team, and every name has one fixed role. The roles rhym
 
 | Name | Role |
 |---|---|
-| **Shankar Agarwal** | CEO; ex-floor trader |
+| **Shankar Agarwal** | CEO; used to trade on the exchange floor |
 | **Sahana Sundaram** | CTO |
-| **Hari Iyengar** | Staff Engineer; ex-low-latency trading systems |
+| **Hari Iyengar** | Staff Engineer; used to build very fast trading systems |
 | **Kumud Patil** | Junior Developer |
 | **Naveen Naidu** | On-call SRE |
-| Supporting | Nirmala Chawla, Chief Compliance Officer · Bhavesh Mehta, head of a market-making client |
+| Supporting | Nirmala Chawla, Chief Compliance Officer (checks that rules are followed) · Bhavesh Mehta, head of a client that always offers to buy and sell |
 
 ### Season 5 · Kosh
 
@@ -188,7 +188,7 @@ Every season has its own team, and every name has one fixed role. The roles rhym
 |---|---|
 | **Padma Chatterjee** | CEO |
 | **Arvind Kamath** | CTO |
-| **Vimala Ranganathan** | Staff Engineer; ex-core-banking |
+| **Vimala Ranganathan** | Staff Engineer; used to work on core banking |
 | **Subhash Mishra** | Junior Developer |
 | **Mallika Deshpande** | On-call SRE |
 | Supporting | Ketan Sinha, Head of Fraud and Risk · Jaya Pandit, Head of Finance Operations |
@@ -200,59 +200,59 @@ Every season has its own team, and every name has one fixed role. The roles rhym
 | Ch | Episode | The disaster | Read |
 |---|---|---|---|
 | 1 | Two hundred pairs | A lost update and a payment call inside a transaction sell 263 pairs of 200 | [Chapter 1](#sc-s1-c1) |
-| 2 | The replica remembers | A celebrity drop at about 4,000 RPS: replica lag, a page that runs 41 queries, a disk-bound image server | [Chapter 2](#sc-s1-c2) |
-| 3 | Midnight diyas | The Diwali sale: a cache stampede, pool exhaustion and a hot inventory row | [Chapter 3](#sc-s1-c3) |
-| 4 | Twenty-seven times | Black Friday scale: a hot key and a retry storm that multiplies load 27 times | [Chapter 4](#sc-s1-c4) |
-| 5 | Two leaders, one warehouse | A global mega-sale: split-brain in regional stock allocation | [Chapter 5](#sc-s1-c5) |
-| 6 | The back door | A game day finds a forgotten path that still writes stock; the master blueprint | [Chapter 6](#sc-s1-c6) |
+| 2 | The replica remembers | A famous person's sale at about 4,000 RPS: a late database copy, a page that runs 41 queries, an image server limited by its disk | [Chapter 2](#sc-s1-c2) |
+| 3 | Midnight diyas | The Diwali sale: many requests miss the cache at once, database connections run out, and one stock row is very busy | [Chapter 3](#sc-s1-c3) |
+| 4 | Twenty-seven times | Black Friday scale: a busy key and a retry storm that makes the load 27 times bigger | [Chapter 4](#sc-s1-c4) |
+| 5 | Two leaders, one warehouse | A world sale: two leaders share out regional stock at once | [Chapter 5](#sc-s1-c5) |
+| 6 | The back door | A game day finds a forgotten path that still writes stock; the main design plan | [Chapter 6](#sc-s1-c6) |
 
 ### Season 2 · Chitra, video streaming
 
 | Ch | Episode | The disaster | Read |
 |---|---|---|---|
-| 1 | Fish curry in 4K | Transcoding inside the web worker; one 4 GB upload takes the site down | [Chapter 1](#sc-s2-c1) |
-| 2 | The token that ate the cache | Per-viewer tokens in the cache key collapse the CDN hit ratio | [Chapter 2](#sc-s2-c2) |
-| 3 | Utsav, three times over | Redelivered transcode jobs triple the fleet's load; a view counter becomes a hot row | [Chapter 3](#sc-s2-c3) |
-| 4 | The partition that went viral | One mega-viral video makes one partition hot | [Chapter 4](#sc-s2-c4) |
-| 5 | Twenty-five million and one pause | A GC pause in the chat gateway triggers a reconnect storm during the live final | [Chapter 5](#sc-s2-c5) |
-| 6 | The path nobody owned | The post-mortem, the game day and the master blueprint | [Chapter 6](#sc-s2-c6) |
+| 1 | Fish curry in 4K | Video converting runs inside the web server; one 4 GB upload takes the site down | [Chapter 1](#sc-s2-c1) |
+| 2 | The token that ate the cache | A different token per viewer in the cache key makes the CDN almost never find a match | [Chapter 2](#sc-s2-c2) |
+| 3 | Utsav, three times over | Video jobs sent again triple the servers' work; a view counter becomes a very busy row | [Chapter 3](#sc-s2-c3) |
+| 4 | The partition that went viral | One hugely popular video makes one partition (data slice) very busy | [Chapter 4](#sc-s2-c4) |
+| 5 | Twenty-five million and one pause | A memory-cleaning pause in the chat server makes everyone reconnect at once during the live final | [Chapter 5](#sc-s2-c5) |
+| 6 | The path nobody owned | The incident review, the game day and the main design plan | [Chapter 6](#sc-s2-c6) |
 
 ### Season 3 · Sangam, social network
 
 | Ch | Episode | The disaster | Read |
 |---|---|---|---|
-| 1 | The feed that read everything | A feed query without the right index, OFFSET pagination and synchronous notifications | [Chapter 1](#sc-s3-c1) |
-| 2 | My post disappeared | Replica lag makes posts vanish, so people post twice | [Chapter 2](#sc-s3-c2) |
-| 3 | Five million doorbells | A celebrity fan-out exhausts the shared database pool | [Chapter 3](#sc-s3-c3) |
-| 4 | The block that didn't | An eventually consistent block list meets trust and safety | [Chapter 4](#sc-s3-c4) |
-| 5 | Ninety million | A 90-million-follower post, a notification herd and cold caches | [Chapter 5](#sc-s3-c5) |
-| 6 | The confluence | The post-mortem, the game day and the master blueprint | [Chapter 6](#sc-s3-c6) |
+| 1 | The feed that read everything | A feed query without the right index, OFFSET paging and notifications the user waits for | [Chapter 1](#sc-s3-c1) |
+| 2 | My post disappeared | A late database copy makes posts seem to vanish, so people post twice | [Chapter 2](#sc-s3-c2) |
+| 3 | Five million doorbells | Sending a famous person's post to all followers uses up the shared database pool | [Chapter 3](#sc-s3-c3) |
+| 4 | The block that didn't | A block list that updates late causes a user safety problem | [Chapter 4](#sc-s3-c4) |
+| 5 | Ninety million | A post to 90 million followers, a rush of notifications and empty caches | [Chapter 5](#sc-s3-c5) |
+| 6 | The confluence | The incident review, the game day and the main design plan | [Chapter 6](#sc-s3-c6) |
 
 ### Season 4 · Tvara Exchange, trading
 
 | Ch | Episode | The disaster | Read |
 |---|---|---|---|
-| 1 | The double fill | Two threads fill the same resting order | [Chapter 1](#sc-s4-c1) |
-| 2 | The slow reader | One slow market-data client exhausts the gateway's memory | [Chapter 2](#sc-s4-c2) |
-| 3 | Stop the world | GC pauses during a meme-stock frenzy | [Chapter 3](#sc-s4-c3) |
-| 4 | The hot core | One meme coin carries most of the flow; the cancel-versus-fill race | [Chapter 4](#sc-s4-c4) |
-| 5 | Two kings | Failover split-brain: two matchers live at once | [Chapter 5](#sc-s4-c5) |
-| 6 | The replay | The post-mortem, the game day and the master blueprint | [Chapter 6](#sc-s4-c6) |
+| 1 | The double fill | Two threads complete the same waiting order | [Chapter 1](#sc-s4-c1) |
+| 2 | The slow reader | One slow price-feed client uses up the gateway's memory | [Chapter 2](#sc-s4-c2) |
+| 3 | Stop the world | Memory-cleaning pauses during a meme-stock rush | [Chapter 3](#sc-s4-c3) |
+| 4 | The hot core | One meme coin gets most of the traffic; a race between cancel and fill | [Chapter 4](#sc-s4-c4) |
+| 5 | Two kings | A switch to backup leaves two matchers running at once | [Chapter 5](#sc-s4-c5) |
+| 6 | The replay | The incident review, the game day and the main design plan | [Chapter 6](#sc-s4-c6) |
 
 ### Season 5 · Kosh, banking ledger
 
 | Ch | Episode | The disaster | Read |
 |---|---|---|---|
-| 1 | Money from nowhere | Two updates with no transaction, and a retry with no idempotency key | [Chapter 1](#sc-s5-c1) |
-| 2 | The replica said yes | Balance checks on a lagging replica allow overdrafts | [Chapter 2](#sc-s5-c2) |
-| 3 | Payday gridlock | Hot house accounts lock up salary day | [Chapter 3](#sc-s5-c3) |
-| 4 | Two wallets, one limit | Write skew on a shared overdraft limit, and a double payout | [Chapter 4](#sc-s5-c4) |
-| 5 | Three seconds of money | An asynchronous failover loses committed transfers | [Chapter 5](#sc-s5-c5) |
-| 6 | The books close | The series finale: game day, post-mortem and master blueprint | [Chapter 6](#sc-s5-c6) |
+| 1 | Money from nowhere | Two updates with no transaction, and a retry with no idempotency key (a safe-repeat ID) | [Chapter 1](#sc-s5-c1) |
+| 2 | The replica said yes | Balance checks on a late copy allow overdrafts (spending more than you have) | [Chapter 2](#sc-s5-c2) |
+| 3 | Payday gridlock | A few very busy bank accounts block salary day | [Chapter 3](#sc-s5-c3) |
+| 4 | Two wallets, one limit | Two changes at once break a shared overdraft limit, and money is paid twice | [Chapter 4](#sc-s5-c4) |
+| 5 | Three seconds of money | A switch to a copy that was behind loses saved transfers | [Chapter 5](#sc-s5-c5) |
+| 6 | The books close | The last chapter of the series: game day, incident review and main design plan | [Chapter 6](#sc-s5-c6) |
 
 ## Where each idea appears
 
-Use this map to find every chapter that exercises one idea, then read them across seasons. Seeing the same pattern in a shop, a video platform and a bank is how it sticks.
+Use this table to find every chapter that practises one idea. Then read them across seasons. You remember a pattern better when you see it in a shop, a video platform and a bank.
 
 | Idea | Where it bites |
 |---|---|
@@ -306,8 +306,8 @@ mindmap
 
 | If you want… | Read this |
 |---|---|
-| **The full experience** | One season end to end. Start with Season 1; it's the gentlest. |
-| **Interview prep in a week** | Every Chapter 3 (the first big outage) and every Chapter 6 (the blueprint and the 45-minute outline) |
+| **The full experience** | One season from start to end. Begin with Season 1; it is the easiest. |
+| **Interview prep in a week** | Every Chapter 3 (the first big outage) and every Chapter 6 (the main design plan and the 45-minute outline) |
 | **Databases and correctness** | [Haat 1](#sc-s1-c1), [Kosh 1](#sc-s5-c1), [Kosh 2](#sc-s5-c2), [Kosh 4](#sc-s5-c4), [Kosh 5](#sc-s5-c5) |
 | **Real-time systems** | [Chitra 5](#sc-s2-c5), [Sangam 5](#sc-s3-c5), [Tvara 2](#sc-s4-c2), [Tvara 3](#sc-s4-c3), [Tvara 5](#sc-s4-c5) |
 | **Caching and the edge** | [Haat 2](#sc-s1-c2), [Haat 3](#sc-s1-c3), [Chitra 2](#sc-s2-c2), [Sangam 5](#sc-s3-c5) |
@@ -315,13 +315,13 @@ mindmap
 
 ## How this track fits with the others
 
-The Scale Chronicles teaches by consequence, so it doesn't re-teach every building block from scratch. When a chapter needs a building block, it gives a short recap and links to the page that teaches it properly:
+The Scale Chronicles teaches by showing what happens. So it does not teach every basic part again from the start. When a chapter needs one, it gives a short summary and links to the page that teaches it fully:
 
-- **[System Design](#sd-story)** teaches each building block once, with Azure blueprints. Its case studies ([flash sale](#sd-case-flash-sale), [video](#sd-case-video), [news feed](#sd-case-news-feed), [chat](#sd-case-chat)) design the *finished* system in one sitting. Here you watch it being earned, one scar at a time.
-- **[Databases in Depth](#db-story)** goes deep on isolation, locking, indexing and replication.
-- **[Messaging](#messaging-story)** covers delivery guarantees, the outbox and poison messages.
-- **[Finance Domain](#fin-story)** explains the business of trading and ledgers that Seasons 4 and 5 run on.
-- **[Observability and SRE](#sre-story)** turns the war rooms into practice: SLOs, burn-rate alerts, incident command and post-mortems.
+- **[System Design](#sd-story)** teaches each basic part once, with Azure design plans. Its case studies ([flash sale](#sd-case-flash-sale), [video](#sd-case-video), [news feed](#sd-case-news-feed), [chat](#sd-case-chat)) design the *finished* system in one go. Here you watch it being built step by step, after each painful failure.
+- **[Databases in Depth](#db-story)** explains isolation, locking, indexing and copying data in detail.
+- **[Messaging](#messaging-story)** covers delivery promises, the outbox and poison messages (messages that always fail).
+- **[Finance Domain](#fin-story)** explains the business of trading and money ledgers used in Seasons 4 and 5.
+- **[Observability and SRE](#sre-story)** turns the war rooms into daily practice: SLOs (service targets), burn-rate alerts, incident command and incident reviews.
 - **[Performance Engineering Interview](#perf-index)** has 500 questions to test yourself on afterwards.
 
 ## Glossary: thirty words you'll meet
@@ -329,45 +329,45 @@ The Scale Chronicles teaches by consequence, so it doesn't re-teach every buildi
 | Term | Meaning |
 |---|---|
 | **RPS / QPS** | Requests (or queries) per second. Always ask "of what kind?" |
-| **p50 / p95 / p99** | Latency percentiles: the time under which 50%, 95% or 99% of requests finish |
-| **Little's law** | Requests in the system = arrival rate × time in the system. It sizes every pool. |
-| **Utilisation** | Busy time ÷ total time. Queues explode as it nears 100%. |
-| **Lost update** | Two writers read the same value, and the second write silently overwrites the first |
-| **Write skew** | Two transactions each read a shared condition, write different rows and together break it |
-| **Isolation level** | How much concurrent transactions can see of each other (READ COMMITTED, REPEATABLE READ, SERIALIZABLE) |
-| **Idempotency key** | A client-chosen ID that makes a retried request safe to process again |
-| **Connection pool** | A fixed set of open database connections shared by request threads |
-| **Read replica** | A copy of the database that serves reads, usually a little behind the primary |
-| **Replica lag** | How far behind the primary a replica is, in seconds or bytes |
-| **Read-your-writes** | A guarantee that you see your own change immediately, even if others don't yet |
-| **Cache-aside** | The application reads the cache first and fills it from the database on a miss |
-| **Cache stampede** | Many requests miss the same expired key at once and all hit the database |
-| **CDN / origin shield** | Edge caches near users, plus one mid-tier cache that protects the origin |
-| **Cache key** | The parts of a request the cache uses to decide whether two requests are "the same" |
-| **Hot key / hot partition** | One key or partition receiving a disproportionate share of traffic |
-| **Sharding** | Splitting data across many databases by a key |
-| **Fan-out** | One event turning into many writes or messages, such as a post going into a million timelines |
-| **Outbox** | A table written in the same transaction as the business change, then relayed to a broker |
-| **Saga** | A multi-step business transaction made of local steps plus compensations |
-| **Backpressure** | A slow consumer telling a fast producer to slow down, instead of buffering forever |
-| **Load shedding** | Rejecting low-priority work on purpose so high-priority work survives |
-| **Retry storm** | Layers of retries multiplying load on a system that is already struggling |
-| **Split-brain** | Two nodes both believing they are the leader |
-| **Fencing token** | An increasing number that lets storage reject writes from a deposed leader |
+| **p50 / p95 / p99** | Speed measures: 50%, 95% or 99% of requests finish within this time |
+| **Little's law** | Requests in the system = arrival rate × time in the system. Use it to size every pool. |
+| **Utilisation** | Busy time ÷ total time. Near 100%, queues grow extremely fast. |
+| **Lost update** | Two writers read the same value. The second write silently overwrites the first. |
+| **Write skew** | Two transactions check the same condition, change different rows, and together break it |
+| **Isolation level** | How much transactions running together can see of each other (READ COMMITTED, REPEATABLE READ, SERIALIZABLE) |
+| **Idempotency key** | An ID chosen by the client, so a repeated request is safe |
+| **Connection pool** | A fixed set of open database connections that request threads share |
+| **Read replica** | A copy of the database for reading, usually a little behind the main one |
+| **Replica lag** | How far a copy is behind the main database, in seconds or bytes |
+| **Read-your-writes** | A promise that you see your own change at once, even if others do not yet |
+| **Cache-aside** | The app reads the cache first. If it is missing, it reads the database and fills the cache. |
+| **Cache stampede** | Many requests miss the same expired key at once and all go to the database |
+| **CDN / origin shield** | Cache servers near users, plus one middle cache that protects the main server |
+| **Cache key** | The parts of a request the cache uses to decide if two requests are "the same" |
+| **Hot key / hot partition** | One key or data slice that gets far more traffic than others |
+| **Sharding** | Splitting data across many databases using a key |
+| **Fan-out** | One event that becomes many writes or messages, such as a post going to a million timelines |
+| **Outbox** | A table written in the same transaction as the main change, then sent on to a message broker |
+| **Saga** | A business action in many local steps, with undo steps if something fails |
+| **Backpressure** | A slow receiver tells a fast sender to slow down, instead of storing forever |
+| **Load shedding** | Refusing less important work on purpose so important work survives |
+| **Retry storm** | Retries at many layers that multiply load on a system already in trouble |
+| **Split-brain** | Two servers both believe they are the leader |
+| **Fencing token** | A rising number that lets storage refuse writes from an old leader |
 | **RPO / RTO** | How much data you can lose, and how long you can be down, after a failure |
-| **Active-active** | Several regions serving writes at the same time |
-| **Game day** | A planned exercise that injects failure to test systems and people |
+| **Active-active** | Several regions accept writes at the same time |
+| **Game day** | A planned test that creates failures to test systems and people |
 | **Blameless post-mortem** | An incident review that asks how the system allowed the failure, not who to blame |
 
 ## Before you begin
 
-Three promises the series keeps:
+The series keeps three promises:
 
-1. **Every number is derived.** Scenario numbers are invented but consistent and physically plausible, and the maths section in each chapter shows the working. Real-world figures come with a source. Costs are illustrative, so check current pricing before you use them.
-2. **Every product claim is hedged or sourced.** Defaults and limits change. Where a chapter relies on one, check the current docs.
-3. **Nobody is the villain.** The engineer whose deploy, click or config triggered the outage is never the root cause. The system that allowed it is.
+1. **Every number is worked out.** The story numbers are made up, but they agree with each other and are realistic. The maths section in each chapter shows the steps. Real-world numbers have a source. Costs are illustrative, so check current prices before you use them.
+2. **Every claim about a product is careful or has a source.** Default settings and limits change. Where a chapter depends on one, check the current docs.
+3. **Nobody is the bad person.** The engineer whose release, click or setting started the outage is never the root cause. The system that allowed it is.
 
-> **Interview tip:** in a system design interview, telling the evolution story wins: "at this scale I'd start with X; when Y happens, I'd move to Z because…". It shows judgement, not memorisation. Every Chapter 6 ends with a 45-minute outline built on exactly that structure.
+> **Interview tip:** in a system design interview, it works well to tell how the system grows: "at this scale I'd start with X; when Y happens, I'd move to Z because…". It shows good judgement, not memorised answers. Every Chapter 6 ends with a 45-minute outline built this way.
 
 **→ Start: [Season 1, Chapter 1 · Two hundred pairs](#sc-s1-c1)**
 
