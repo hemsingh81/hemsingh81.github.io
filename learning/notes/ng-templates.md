@@ -2,31 +2,68 @@
 title: Chapter 2 · Templates, control flow and component communication
 track: Angular
 date: 2026-12-01
-summary: How a 2,000-product category page that re-created every row on each Add to cart, a quantity stepper that drifted from the cart and a filter object shared by reference taught QuickCart built-in control flow, keyed lists with track, signal inputs, outputs and model, content projection, queries and typed template outlets.
+summary: A category page with 2,000 products rebuilt every row on each Add to cart. Quantity buttons showed a different number from the cart. A filter object was shared by mistake. These bugs teach QuickCart built-in control flow, keyed lists with track, signal inputs, outputs and model, content projection, queries and typed template outlets.
 ---
 
 ## In short
 
-A template is a recipe that Angular compiles into code, and every binding in it is a promise: "keep this on screen in sync with that value". This chapter covers the whole template language (bindings, events, `@if`, `@for` with `track`, `@switch`, `@let`) and the three ways components talk (`input()` down, `output()` up, `model()` both ways), plus content projection, queries and typed template outlets. Underneath it all sits one question: **who owns this data, and how does everyone else find out it changed?**
+A template is like a recipe. Angular compiles it into code. Every binding (link between data and screen) is a promise: "keep this part of the screen the same as this value".
+
+This chapter covers:
+
+- the whole template language: bindings, events, `@if`, `@for` with `track`, `@switch`, `@let`;
+- the three ways components talk: `input()` down, `output()` up, `model()` both ways;
+- content projection, queries and typed template outlets.
+
+One question is behind all of it: **who owns this data, and how does everyone else learn that it changed?**
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Template | The HTML part of a component |
+| Binding | A link between a value and a part of the screen |
+| Parent / child | A component that contains another / the one inside it |
+| Input | Data that a parent passes to a child |
+| Output | An event that a child sends to its parent |
+| Model | A value that both parent and child can change |
+| Track key | A stable ID that tells rows in a list apart |
+| DOM | The browser's live tree of elements on the page |
+| Signal | A value that tells its readers when it changes |
+| Mutate | Change an object itself instead of making a new one |
+| Content projection | A parent puts its own HTML inside a child's slot |
+| Query | A way to get an element or child component |
+| `ng-template` | HTML that is not created until someone asks |
 
 ## The crisis
 
 ### Month 3, a Tuesday
 
-QuickCart has been live for three months. The storefront Riya rebuilt in [Chapter 1](#ng-mental-model) is fast and strictly typed, except for one corner she hasn't migrated yet: the category page from Tarun's prototype. And Yash Saxena, QuickCart's new junior Angular developer, has had a busy first week. He's eager, he's fast, and he has already shipped two features: a **quantity stepper** for the cart page and a **filter panel** for category pages.
+QuickCart has been live for three months. The storefront that Riya rebuilt in [Chapter 1](#ng-mental-model) is fast and strictly typed. One part is left: the category page from Tarun's prototype, which she has not migrated yet.
 
-**10:14.** Ishita, one of QuickCart's most loyal customers, emails support with a screen recording. She's deep in the "Audio" category, which has **2,000 products** on one page (pagination was "coming soon"). She has scrolled down to about product 1,340. She taps **Add to cart** on a speaker. Every image on the page blinks white. The page jumps about **3,000 pixels** back up. She scrolls down again, finds the speaker, adds a second one, and it happens again.
+Yash Saxena, QuickCart's new junior Angular developer, had a busy first week. He is keen and fast. He has already delivered two features:
+
+- a **quantity stepper** (plus and minus buttons) for the cart page;
+- a **filter panel** for category pages.
+
+**10:14.** Ishita, one of QuickCart's most loyal customers, emails support with a screen recording.
+
+- She is in the "Audio" category. It has **2,000 products** on one page (splitting into pages was "coming soon").
+- She has scrolled to about product 1,340.
+- She taps **Add to cart** on a speaker.
+- Every image on the page flashes white. The page jumps about **3,000 pixels** back up.
+- She scrolls down again, finds the speaker, adds a second one, and it happens again.
 
 "I love you guys," she writes, "but your website is having a seizure."
 
-**11:05.** Riya records the click in the browser's performance profiler. One tap on Add to cart:
+**11:05.** Riya records the click with the browser's performance profiler (speed recorder). One tap on Add to cart:
 
-- destroys and re-creates all **2,000** product tile components;
-- removes and inserts about **46,000** DOM nodes;
-- re-inserts **2,000** images, which the browser has to decode and paint again;
-- blocks the main thread for **740 ms** on her laptop, and **2.9 seconds** with the profiler's 4× CPU slowdown, which is roughly what a budget phone feels like.
+- destroys and creates again all **2,000** product tile components;
+- removes and adds about **46,000** DOM nodes (page elements);
+- adds **2,000** images again, so the browser must decode and draw them again;
+- blocks the main thread (the browser cannot respond) for **740 ms** on her laptop. With the profiler's 4× CPU slowdown, it is **2.9 seconds**. A cheap phone feels about like that.
 
-The template is Tarun's original:
+This is Tarun's original template:
 
 ```html
 <!-- category-page.component.html, as it was -->
@@ -37,7 +74,7 @@ The template is Tarun's original:
 ></app-product-tile>
 ```
 
-And the data comes from here:
+The data comes from here:
 
 ```ts
 this.products$ = combineLatest([this.api.list(slug), this.cart.items$]).pipe(
@@ -47,11 +84,11 @@ this.products$ = combineLatest([this.api.list(slug), this.cart.items$]).pipe(
 );
 ```
 
-Every change to the cart creates **2,000 brand-new product objects**. `*ngFor` has no `trackBy`, so it compares items by object identity, sees 2,000 strangers, and rebuilds the whole list. The images have no `width` and `height`, so while they reload the list collapses and the scroll position jumps.
+Every cart change creates **2,000 completely new product objects**. `*ngFor` has no `trackBy` (ID function). So it compares items by object identity (is it the same object?). It sees 2,000 unknown items and builds the whole list again. The images have no `width` and `height`. While they reload, the list shrinks and the scroll position jumps.
 
-**13:40.** Pallavi Shah, the payments lead, posts in the team channel. A customer, Manoj, set the stepper on the cart page to **6** kettles. The order went through for **5**. He's asking where the sixth one is.
+**13:40.** Pallavi Shah, the payments lead, writes in the team chat. A customer, Manoj, set the stepper on the cart page to **6** kettles. The order was for **5**. He asks where the sixth one is.
 
-"The number on the screen has to be the number we charge," Pallavi writes. "Always. No exceptions."
+"The number on the screen must be the number we charge," Pallavi writes. "Always. No exceptions."
 
 Riya opens Yash's stepper:
 
@@ -73,9 +110,15 @@ export class QuantityStepperComponent implements OnChanges {
 }
 ```
 
-The cart page caps the quantity at the stock level: `(quantityChange)="line.quantity = min($event, line.stock)"`. Only 5 kettles were in stock. When Manoj pressed **+** at 5, the stepper's local `count` became 6 and it emitted 6. The cart page capped it back to 5. But `line.quantity` was *already* 5, so from Angular's point of view nothing changed, the input never updated, `ngOnChanges` never ran, and the stepper kept proudly showing **6**.
+The cart page limits the quantity to the stock level: `(quantityChange)="line.quantity = min($event, line.stock)"`. Only 5 kettles were in stock. This happened:
 
-Here's that exchange, step by step:
+1. Manoj pressed **+** at 5.
+2. The stepper's own `count` became 6, and it sent 6.
+3. The cart page limited it back to 5.
+4. But `line.quantity` was *already* 5. So for Angular, nothing changed.
+5. The input never updated, `ngOnChanges` never ran, and the stepper still showed **6**.
+
+Here is that exchange, step by step:
 
 ```mermaid
 sequenceDiagram
@@ -91,7 +134,11 @@ sequenceDiagram
   Note over M,S: the stepper still shows 6, and the order goes through for 5
 ```
 
-**15:20.** Shreya Bhat, QuickCart's UX designer, is testing Yash's filter panel. She picks "Under 100". The grid shrinks to 212 products, but the heading still says "2,000 products". She presses **Reset filters**. Nothing happens. She reloads the page, and now the filter panel *starts* on "Under 100".
+**15:20.** Shreya Bhat, QuickCart's UX designer, tests Yash's filter panel.
+
+- She chooses "Under 100". The grid now shows 212 products, but the heading still says "2,000 products".
+- She presses **Reset filters**. Nothing happens.
+- She reloads the page. Now the filter panel *starts* on "Under 100".
 
 The cause:
 
@@ -112,18 +159,26 @@ setMaxPrice(value: number): void {
 }
 ```
 
-The child reached into an object it was lent and changed it. The parent never heard about it, so its result count didn't update. And because the parent's "current filters" and the "defaults" were the same object, the defaults themselves were now "Under 100". Reset assigned the object to itself.
+The child changed an object that it had only borrowed.
 
-**16:00.** Yash looks at the list. "That's three bugs in one day. All mine."
+- The parent never learned about it, so its result count did not update.
+- The parent's "current filters" and the "defaults" were the same object. So the defaults themselves were now "Under 100".
+- Reset put the object into itself.
 
-"You found three bugs that the old patterns make easy to write," Riya says. "And they're really one lesson in three outfits: **who owns this data, and how does everyone else find out it changed?** The flicker is the list not knowing which product is which. The stepper is two components both thinking they own the quantity. The filters are a child changing something it doesn't own, without telling anyone."
+**16:00.** Yash looks at the list. "Three bugs in one day. All mine."
+
+"You found three bugs that the old patterns make easy to write," Riya says. "And they are really one lesson in three forms: **who owns this data, and how does everyone else learn that it changed?**
+
+- The flicker: the list does not know which product is which.
+- The stepper: two components both think they own the quantity.
+- The filters: a child changes something it does not own, and tells nobody."
 
 She writes the plan:
 
 1. Built-in control flow, with `@for` and a **`track`** key.
-2. One owner for every value: **`input()`** down, **`output()`** up, **`model()`** when two-way is really what you want.
-3. **No shared mutable objects.** Ever.
-4. While we're here: Shreya's three copy-pasted card layouts become one card with **content projection**, and the four copy-pasted tables become one typed **data table** (the account page's order history, where Ishita's order QC-20417 lives, goes first).
+2. One owner for every value: **`input()`** down, **`output()`** up, **`model()`** only when you really want two-way.
+3. **No shared objects that can be changed.** Ever.
+4. While we are here: Shreya's three copied card layouts become one card with **content projection**. The four copied tables become one typed **data table**. The order history on the account page goes first (Ishita's order QC-20417 is there).
 
 That's this chapter.
 
@@ -131,45 +186,72 @@ That's this chapter.
 
 ### A template is a recipe, compiled into code
 
-As you saw in [Chapter 1](#ng-mental-model), the compiler turns each template into a function with two passes. The **creation pass** builds the DOM once. The **update pass** runs whenever the view is checked, and for each binding it does one thing: compare the new value with the value it used last time, and touch the DOM only if they differ.
+As you saw in [Chapter 1](#ng-mental-model), the compiler turns each template into a function with two passes:
 
-That comparison uses `Object.is`, which for objects means "is it the same object?", not "does it look the same?".
+- The **creation pass** builds the DOM once.
+- The **update pass** runs every time the view is checked. For each binding, it compares the new value with the last value. It changes the DOM only if they differ.
 
-> **Aha!** That one comparison explains two of today's three bugs. A **new object with the same content** counts as a change, so remapping 2,000 products touches 2,000 bindings. The **same number as last time** is *not* a change, so a parent that "sets" the quantity to 5 when the binding was already 5 sends nothing to the child. Bindings carry *changes*, not *intentions*.
+The comparison uses `Object.is`. For objects, this asks "is it the same object?", not "does it look the same?".
+
+> **Aha!** This one comparison explains two of today's three bugs.
+>
+> - A **new object with the same content** counts as a change. So building 2,000 products again touches 2,000 bindings.
+> - The **same number as last time** is *not* a change. A parent "sets" the quantity to 5 when the binding was already 5. Then nothing goes to the child.
+>
+> Bindings carry *changes*, not *wishes*.
 
 ### Interpolation and the four kinds of binding
 
-**Interpolation** puts a value into text: `{{ product().name }}`. Angular sets it as text, never as HTML, so a product name containing `<script>` is shown as harmless characters. Templates can call signals and simple functions, use pipes (`{{ price | currency: 'EUR' }}`), and use most everyday TypeScript expressions, but they can't create objects with `new`, reach global variables like `window`, or assign values (except in event handlers).
+**Interpolation** puts a value into text: `{{ product().name }}`. Angular sets it as text, never as HTML. So a product name that contains `<script>` is shown as harmless characters.
 
-Square brackets bind a value **into** something. There are four flavours:
+Templates can:
+
+- call signals and simple functions;
+- use pipes (`{{ price | currency: 'EUR' }}`);
+- use most everyday TypeScript expressions.
+
+Templates cannot create objects with `new`, use global variables like `window`, or assign values (except in event handlers).
+
+Square brackets bind (send) a value **into** something. There are four kinds:
 
 | Binding | Syntax | Sets | Use it for |
 |---|---|---|---|
 | Property | `[src]="p.imageUrl"` | The DOM element's **property** (or a component's input) | Almost everything |
-| Attribute | `[attr.aria-label]="label()"` | An HTML **attribute** | ARIA, `colspan`, SVG, `data-*`, attributes with no matching property |
+| Attribute | `[attr.aria-label]="label()"` | An HTML **attribute** | ARIA, `colspan`, SVG, `data-*`, attributes that have no matching property |
 | Class | `[class.is-active]="active()"` | Adds or removes one CSS class | Toggling states |
 | Style | `[style.width.%]="progress()"` | One inline style, with an optional unit | Dynamic sizes and positions |
 
-What's the difference between a **property** and an **attribute**? Think of a jam jar. The **attribute** is the label printed at the factory: "Strawberry". The **property** is what's actually in the jar right now. When you write `<input value="1">` in HTML, `value="1"` is the attribute: the *starting* value. When the shopper types 3, the input's `value` *property* becomes `"3"` while the attribute still says 1. Angular's `[value]` binds the property, which is almost always what you want.
+What is the difference between a **property** and an **attribute**? Think of a jam jar.
 
-You need `[attr.x]` when there's no property to bind, such as `aria-label` or `colspan`. Binding `null` to an attribute **removes** it: `[attr.fetchpriority]="priority() ? 'high' : null"`.
+- The **attribute** is the label printed at the factory: "Strawberry".
+- The **property** is what is really in the jar now.
 
-The class and style bindings also come in a "many at once" form: `[class]="{ 'is-sale': onSale(), 'is-new': isNew() }"` and `[style]="{ 'max-width': width() + 'px' }"`. Both merge with the static `class` and `style` attributes on the element.
+In `<input value="1">`, `value="1"` is the attribute: the *starting* value. When the shopper types 3, the input's `value` *property* becomes `"3"`, but the attribute still says 1. Angular's `[value]` binds the property. You almost always want this.
+
+Use `[attr.x]` when there is no property to bind, such as `aria-label` or `colspan`. If you bind `null` to an attribute, the attribute is **removed**: `[attr.fetchpriority]="priority() ? 'high' : null"`.
+
+Class and style bindings can also set many values at once: `[class]="{ 'is-sale': onSale(), 'is-new': isNew() }"` and `[style]="{ 'max-width': width() + 'px' }"`. Both are added to the fixed `class` and `style` attributes of the element.
 
 ### Event binding and template reference variables
 
-Round brackets listen **out of** something: `(click)="add()"`. The special variable `$event` holds the event, and with `strictTemplates` it's properly typed (a `MouseEvent` for `click`, or the payload type for a component output). Key events can be filtered right in the template: `(keydown.enter)`, `(keydown.shift.enter)`, `(keyup.escape)`.
+Round brackets listen for something **coming out**: `(click)="add()"`. The special variable `$event` holds the event. With `strictTemplates`, it has the correct type: a `MouseEvent` for `click`, or the value type for a component output. You can filter key events in the template: `(keydown.enter)`, `(keydown.shift.enter)`, `(keyup.escape)`.
 
-A **template reference variable**, written with `#`, gives a name to something in the template so other parts of the template can use it:
+A **template reference variable**, written with `#`, gives a name to something in the template. Other parts of the template can then use it:
 
 ```html
 <input #search type="search" (keydown.enter)="runSearch(search.value)" />
 <button type="button" (click)="runSearch(search.value)">Search</button>
 ```
 
-On a plain element, `#search` refers to the DOM element (here an `HTMLInputElement`). On a component tag it refers to the component instance. With a directive that declares an `exportAs` name, `#f="ngForm"` refers to the directive. Reference variables are visible inside the template only, not in the component class; for that, use a query (later in this chapter).
+What `#search` means depends on where it is:
 
-> **Aha!** Name handlers for what they **do**, not for the event that triggers them: `(click)="addToCart()"`, not `(click)="handleClick()"`. The Angular style guide recommends this, and it makes templates read like sentences.
+- On a plain element, it is the DOM element (here an `HTMLInputElement`).
+- On a component tag, it is the component instance.
+- With a directive that declares an `exportAs` name, `#f="ngForm"` is the directive.
+
+These names work only inside the template, not in the component class. For the class, use a query (later in this chapter).
+
+> **Aha!** Name handlers for what they **do**, not for the event that starts them: `(click)="addToCart()"`, not `(click)="handleClick()"`. The Angular style guide recommends this. The template then reads like sentences.
 
 ### `@if`, `@else if`, `@else` and `as`
 
@@ -183,9 +265,9 @@ On a plain element, `#search` refers to the DOM element (here an `HTMLInputEleme
 }
 ```
 
-`@if` adds or removes its content from the DOM. (It doesn't hide it with CSS; when the condition is false, the content and any components inside it don't exist.)
+`@if` adds its content to the DOM or removes it. It does not hide it with CSS. When the condition is false, the content and any components inside do not exist.
 
-The `as` form evaluates an expression once and gives the result a name:
+The `as` form calculates an expression once and gives the result a name:
 
 ```html
 @if (price(); as money) {
@@ -193,13 +275,13 @@ The `as` form evaluates an expression once and gives the result a name:
 }
 ```
 
-Inside the block, `money` is narrowed: TypeScript knows it isn't `undefined`. That matters because TypeScript can't always narrow the result of a *function call* like `price()` from one call to the next, so `@if (price()) { {{ price().amount }} }` may still complain. Naming the value with `as` (or with `@let`) is the reliable way to narrow.
+Inside the block, `money` is narrowed: TypeScript knows it is not `undefined`. TypeScript cannot always remember what it learned about a *function call* like `price()` for the next call. So `@if (price()) { {{ price().amount }} }` may still complain. Naming the value with `as` (or with `@let`) is the reliable way.
 
-`@if` also narrows discriminated unions: inside `@if (p.kind === 'simple')`, the compiler knows `p` is a `SimpleProduct`. You saw that in Chapter 1's product card.
+`@if` also narrows discriminated unions (types that are "one of these shapes"). Inside `@if (p.kind === 'simple')`, the compiler knows that `p` is a `SimpleProduct`. You saw this in Chapter 1's product card.
 
 ### `@for` and `track`: the coat check
 
-`@for` repeats a block for each item in a collection, and it **requires** a `track` expression:
+`@for` repeats a block for each item in a list. It **requires** a `track` expression:
 
 ```html
 @for (product of products(); track product.id) {
@@ -209,17 +291,17 @@ Inside the block, `money` is narrowed: TypeScript knows it isn't `undefined`. Th
 }
 ```
 
-Why is `track` mandatory? Picture a **coat check** at a theatre.
+Why must you write `track`? Think of a **coat check** at a theatre (a desk that keeps your coat).
 
-You hand in your coat and get **ticket 42**. At the interval, the attendant reshuffles the rail to make space. When you come back, you hand over ticket 42 and get *your* coat on *your* hanger. The ticket is the **track key**: a stable identity that survives reordering.
+You give your coat and get **ticket 42**. During the break, the worker moves coats around to make space. Later you give ticket 42 and get *your* coat on *your* hanger. The ticket is the **track key**: a fixed identity that stays the same when the order changes.
 
-Now imagine a coat check with no tickets, where the attendant identifies coats by looking at them. You come back with your coat freshly dry-cleaned (same coat, but in Angular's eyes a *new object*). "Never seen this one," says the attendant. They throw away the old hanger and hang it up fresh. Do that for 2,000 coats and you have Ishita's flicker. That's what `*ngFor` without `trackBy` did: it tracked by **object identity**.
+Now think of a coat check with no tickets. The worker knows coats only by looking at them. You come back and your coat has just been cleaned. It is the same coat, but for Angular it is a *new object*. "I have never seen this one," says the worker. They throw away the old hanger and hang the coat again. Do that for 2,000 coats, and you get Ishita's flicker. `*ngFor` without `trackBy` did this: it tracked by **object identity**.
 
-Here's what `@for` does on each update, step by step:
+This is what `@for` does on each update:
 
-1. It remembers which **view** (the DOM and components for one item) belongs to which key.
-2. For each item in the new collection, it computes the key with your `track` expression.
-3. **Key seen before:** reuse that view, move it if its position changed, and hand it the new item so its bindings refresh.
+1. It remembers which **view** (the DOM and components of one item) belongs to which key.
+2. For each item in the new list, it gets the key from your `track` expression.
+3. **Key seen before:** reuse that view. Move it if its position changed. Give it the new item so its bindings update.
 4. **Key not seen before:** create a new view.
 5. **Old keys that are gone:** destroy their views.
 
@@ -241,17 +323,17 @@ flowchart LR
   C["no row with key p-55"] -.->|"create"| N3
 ```
 
-The reconciliation is **keyed**: rows are matched by key, not by position. What should the key be?
+This matching is **keyed**: rows are matched by key, not by position. What should the key be?
 
 | Track by | Good for | The trap |
 |---|---|---|
-| `item.id` (a stable, unique id) | Almost everything that comes from an API | None, as long as the id really is unique |
-| `item` (object identity) | Lists where unchanged items keep the same object | Any remap or refetch creates new objects, so everything is re-created |
-| `$index` (position) | Short, static lists of plain strings or numbers that never reorder | State sticks to the **position**: after a sort or insert, row 3's component state shows on a different item |
+| `item.id` (a stable, unique id) | Almost everything that comes from an API | None, if the id really is unique |
+| `item` (object identity) | Lists where unchanged items keep the same object | Any rebuild or new fetch creates new objects, so everything is created again |
+| `$index` (position) | Short, fixed lists of plain strings or numbers that never change order | State stays with the **position**. After a sort or insert, row 3's component state shows on a different item |
 
-Angular helps in development mode: it warns when keys are duplicated, and when tracking by identity caused the whole collection to be re-created. Check the error reference on angular.dev for the current codes and wording.
+In development mode, Angular helps. It warns when keys are duplicated. It also warns when tracking by identity caused the whole list to be created again. Check the error reference on angular.dev for the current codes and wording.
 
-`@for` also gives you **implicit variables** inside the block:
+Inside the block, `@for` also gives you **built-in variables**:
 
 | Variable | Meaning |
 |---|---|
@@ -260,7 +342,7 @@ Angular helps in development mode: it warns when keys are duplicated, and when t
 | `$even`, `$odd` | Is the index even or odd? |
 | `$count` | Total number of items |
 
-You can use them directly, or give them aliases, which you need in nested loops to reach the outer index:
+You can use them directly, or give them other names. In nested loops you need other names to reach the outer index:
 
 ```html
 @for (group of groups(); track group.id; let g = $index) {
@@ -270,23 +352,23 @@ You can use them directly, or give them aliases, which you need in nested loops 
 }
 ```
 
-And `@empty` renders when the collection is empty, so you don't need a separate `@if`.
+`@empty` shows when the list is empty, so you do not need a separate `@if`.
 
-> **Mini-challenge:** A product shows a row of tags from `tags: readonly string[]`, for example `['new', 'sale', 'new']`. They're plain strings, may repeat, and never reorder. What should you track by?
+> **Mini-challenge:** A product shows a row of tags from `tags: readonly string[]`, for example `['new', 'sale', 'new']`. They are plain strings, may repeat, and never change order. What should you track by?
 
 <details><summary>Answer</summary>
 
-`track $index`. Tracking by the string itself (`track tag`) would create **duplicate keys** (`'new'` twice), which Angular warns about and which can mis-match rows. Since the tags are plain strings with no per-row state and never reorder, position is a perfectly honest identity here. This is the rare case where `$index` is right.
+`track $index`. Tracking by the string (`track tag`) gives **duplicate keys** (`'new'` twice). Angular warns about this, and rows can be matched wrongly. The tags are plain strings with no state per row, and they never change order. So position is an honest identity here. This is the rare case where `$index` is right.
 
 </details>
 
 ### Fixing the 2,000-product flicker
 
-Riya's fix has **two** parts, and the second matters as much as the first.
+Riya's fix has **two** parts. The second is as important as the first.
 
-**Part 1: track by id.** Rows are now matched by `product.id`, so a re-emitted list reuses every existing row.
+**Part 1: track by id.** Rows are now matched by `product.id`. So a new list reuses every existing row.
 
-**Part 2: stop creating new product objects for UI state.** "Is this in the cart?" isn't a fact about the product; it's a fact about the cart. So the product objects stay exactly as the API sent them, and "in cart" travels separately:
+**Part 2: stop creating new product objects for screen state.** "Is this in the cart?" is not a fact about the product. It is a fact about the cart. So the product objects stay exactly as the API sent them, and "in cart" is passed separately:
 
 ```html
 @for (product of products(); track product.id) {
@@ -298,7 +380,7 @@ Riya's fix has **two** parts, and the second matters as much as the first.
 protected readonly cartIds = computed(() => new Set(this.cart.items().map((line) => line.itemId)));
 ```
 
-Now, when Ishita adds a speaker, `products()` doesn't change at all. Only one binding, `[inCart]` on one card, flips from `false` to `true`. Riya also adds `width` and `height` to every image so a reloading image can never collapse the layout.
+Now, when Ishita adds a speaker, `products()` does not change at all. Only one binding, `[inCart]` on one card, changes from `false` to `true`. Riya also adds `width` and `height` to every image, so a reloading image cannot shrink the layout.
 
 Measured again (illustrative numbers from QuickCart's profiler):
 
@@ -311,15 +393,18 @@ Measured again (illustrative numbers from QuickCart's profiler):
 | Same, with 4× CPU slowdown | 2.9 s | 31 ms |
 | Scroll jump | about 3,000 px | none |
 
-A long main-thread task like that 2.9 seconds is what makes a page feel frozen after a tap. Web performance people measure it as **INP (Interaction to Next Paint)**, and [Chapter 12](#ng-ssr) covers it properly.
+A long main-thread task like 2.9 seconds makes a page feel frozen after a tap. This is measured as **INP (Interaction to Next Paint)**: the time from a tap until the screen updates. [Chapter 12](#ng-ssr) explains it fully.
 
-> **Try this yourself:** In any list of cards with local state (a stepper, an expanded panel, a focused input), change `track item.id` to `track $index` and sort the list. Watch the state stay in place while the products move underneath it. Then put it back.
+> **Try this yourself:** Take a list of cards with their own state (a stepper, an open panel, a focused input). Change `track item.id` to `track $index` and sort the list. The state stays in place while the products move under it. Then change it back.
 
 ### When 2,000 is still too many: virtual scrolling
 
-Even with perfect tracking, 2,000 cards means 2,000 components and tens of thousands of DOM nodes in memory. For the **storefront**, Riya paginates at 48 products per page: each page has its own URL, which is good for sharing and for search engines. For **long admin tables** (Gopal's order lists in year 2), the answer is **virtual scrolling**: only the rows currently on screen (plus a small buffer) exist in the DOM, and they're recycled as you scroll.
+Even with perfect tracking, 2,000 cards means 2,000 components and tens of thousands of DOM nodes in memory.
 
-The Angular CDK (Component Dev Kit, which [Chapter 13](#ng-a11y-i18n) tours) provides it. A teaser:
+- For the **storefront**, Riya shows 48 products per page. Each page has its own URL, which is good for sharing and for search engines.
+- For **long admin tables** (Gopal's order lists in year 2), the answer is **virtual scrolling**. Only the rows on screen (plus a few extra) exist in the DOM. They are reused as you scroll.
+
+The Angular CDK (Component Dev Kit, described in [Chapter 13](#ng-a11y-i18n)) provides it. A short example:
 
 ```html
 <!-- Needs ScrollingModule from @angular/cdk/scrolling in the component's imports -->
@@ -330,7 +415,7 @@ The Angular CDK (Component Dev Kit, which [Chapter 13](#ng-a11y-i18n) tours) pro
 </cdk-virtual-scroll-viewport>
 ```
 
-Notice it uses the older `*` structural-directive syntax and a `trackBy` function. It's one of the few places you'll still type a `*` in modern Angular. Fixed-height rows (`itemSize`) are the simple case; check the CDK scrolling docs before using variable heights.
+It uses the older `*` syntax (a structural directive) and a `trackBy` function. This is one of the few places where you still type a `*` in modern Angular. Rows of fixed height (`itemSize`) are the simple case. Check the CDK scrolling docs before you use different heights.
 
 ### `@switch`, `@case` and `@default`
 
@@ -343,7 +428,7 @@ Notice it uses the older `*` structural-directive syntax and a `trackBy` functio
 }
 ```
 
-Cases are compared with `===`. There's **no fall-through** (no `break` needed, and no accidental "Sold out" on a low-stock item). `@default` is optional. Use `@switch` when you branch on **one value** with several known options; use `@if` chains when the conditions are different questions.
+Cases are compared with `===`. There is **no fall-through** (one case running into the next). You need no `break`, and you cannot show "Sold out" on a low-stock item by mistake. `@default` is optional. Use `@switch` when you choose by **one value** with several known options. Use `@if` chains when the conditions are different questions.
 
 ### `@let`: a name for a value in the template
 
@@ -356,13 +441,19 @@ Cases are compared with `===`. There's **no fall-through** (no `break` needed, a
 <p>{{ line.quantity }} × {{ line.unitPrice | currency: 'EUR' }} = {{ subtotal | currency: 'EUR' }}</p>
 ```
 
-`@let` declares a **read-only** template variable. It's visible in the rest of its block and in nested blocks, can't be used before its declaration, can't be reassigned, and is re-evaluated whenever the view is checked. It's perfect for avoiding repetition and for narrowing (as with `as`), and it pairs nicely with the async pipe: `@let user = user$ | async;`.
+`@let` creates a **read-only** variable in the template.
 
-> **Watch out!** `@let` is not a place for business logic. If a value needs real computation (filtering 2,000 products, summing a cart), put it in a `computed()` in the class, where it's cached, testable and shared.
+- You can use it in the rest of its block and in inner blocks.
+- You cannot use it before you declare it, and you cannot assign it again.
+- It is calculated again every time the view is checked.
+
+It helps you avoid repeating code and narrow types (like `as`). It also works well with the async pipe: `@let user = user$ | async;`.
+
+> **Watch out!** Do not put business logic in `@let`. If a value needs real work (filtering 2,000 products, adding up a cart), put it in a `computed()` in the class. There it is saved, testable and shared.
 
 ### Component communication: data down, events up
 
-Here's the shape every Angular component conversation should have:
+Every conversation between Angular components should look like this:
 
 ```mermaid
 flowchart TB
@@ -381,7 +472,7 @@ flowchart TB
 
 - **Inputs** carry data **down** from parent to child.
 - **Outputs** carry events **up** from child to parent.
-- A **model** is an input and an output paired up, for genuine two-way binding.
+- A **model** is an input and an output together, for real two-way binding.
 - Exactly **one** component **owns** each piece of state, and only the owner changes it.
 
 ### `input()`: data down, as a signal
@@ -399,11 +490,11 @@ export class ProductCard {
 
 Things to know:
 
-- `input()` returns an **input signal**. You read it by calling it: `this.product()`. That means you can build `computed()` values from inputs, and they update automatically when the parent passes something new. No `ngOnChanges` required.
-- `input.required<T>()` means the parent **must** bind it, and the compiler fails the build if a template forgets. Don't read inputs in the constructor; the value arrives after construction. Read them in templates, `computed()` and event handlers.
-- Input signals are **read-only**. There's no `.set()`. A child physically can't overwrite its parent's data, which kills a whole family of bugs. (If you need a local, editable copy that resets when the input changes, that's `linkedSignal`, covered in [Chapter 5](#ng-signals).)
-- **Transforms** convert what the template passes. `booleanAttribute` lets people write `<qc-card elevated>` (an empty attribute) and mean `true`. `numberAttribute` turns `max="10"` (a string) into the number 10. Notice the custom fallback above: plain `numberAttribute` turns junk into `NaN`, and you've seen what NaN does to a storefront.
-- **Aliases** (`input(0, { alias: 'qty' })`) rename the public name. Use them rarely; a different name inside and outside confuses readers.
+- `input()` returns an **input signal**. You read it by calling it: `this.product()`. So you can build `computed()` values from inputs. They update by themselves when the parent passes something new. You do not need `ngOnChanges`.
+- `input.required<T>()` means the parent **must** bind it. The build fails if a template forgets. Do not read inputs in the constructor, because the value arrives later. Read them in templates, `computed()` and event handlers.
+- Input signals are **read-only**. There is no `.set()`. A child cannot overwrite its parent's data, which stops many bugs. (If you need a local copy that you can edit and that resets when the input changes, use `linkedSignal`. See [Chapter 5](#ng-signals).)
+- **Transforms** convert what the template passes. `booleanAttribute` lets people write `<qc-card elevated>` (an empty attribute) to mean `true`. `numberAttribute` turns `max="10"` (a string) into the number 10. Look at the custom fallback above: plain `numberAttribute` turns bad input into `NaN`, and you have seen what NaN does to a shop.
+- **Aliases** (`input(0, { alias: 'qty' })`) change the public name. Use them rarely. Two different names inside and outside confuse readers.
 
 ### `output()`: events up
 
@@ -426,11 +517,16 @@ export class ProductCard {
 <qc-product-card [product]="p" (addToCart)="add($event)" />
 ```
 
-`output()` returns an emitter with one job: `emit(value)`. In the parent, `$event` is typed as `CartRequest`. Two facts that surprise people: outputs **don't bubble** like DOM events (only the direct parent can listen), and an output is **not** a signal or an Observable. If you need to turn an RxJS stream into an output, use `outputFromObservable` ([Chapter 6](#ng-rxjs)).
+`output()` gives an emitter (sender) with one job: `emit(value)`. In the parent, `$event` has the type `CartRequest`. Two facts surprise people:
+
+- Outputs **do not bubble** (travel up) like DOM events. Only the direct parent can listen.
+- An output is **not** a signal or an Observable.
+
+To turn an RxJS stream into an output, use `outputFromObservable` ([Chapter 6](#ng-rxjs)).
 
 ### `model()`: two-way binding, done right
 
-Yash's stepper had two sources of truth: the parent's `line.quantity` and the stepper's own `count`, kept in sync by hand in `ngOnChanges`. Two thermostats in one room will always fight.
+Yash's stepper had two sources of truth: the parent's `line.quantity` and the stepper's own `count`. He kept them in step by hand in `ngOnChanges`. Two temperature controls in one room will always fight.
 
 `model()` gives you **one** value that both sides can see:
 
@@ -449,7 +545,7 @@ export class QuantityStepper {
 <qc-quantity-stepper [(quantity)]="quantity" [max]="p.stock.available" />
 ```
 
-The `[( )]` syntax is nicknamed "banana in a box". It's shorthand for `[quantity]="quantity()"` plus `(quantityChange)="quantity.set($event)"`: `model()` automatically creates an input called `quantity` and an output called `quantityChange`. You can bind it to a **writable signal** (pass the signal itself, without calling it) or to a plain property.
+The `[( )]` syntax has the nickname "banana in a box". It is a short form of `[quantity]="quantity()"` plus `(quantityChange)="quantity.set($event)"`. `model()` creates an input called `quantity` and an output called `quantityChange` for you. You can bind it to a **writable signal** (pass the signal itself, without calling it) or to a plain property.
 
 ```mermaid
 sequenceDiagram
@@ -465,28 +561,33 @@ sequenceDiagram
   P-->>S: binding changes from 3 to 1, stepper shows 1
 ```
 
-Two design choices fix Manoj's kettles for good:
+Two design choices fix Manoj's kettle problem for good:
 
-1. **The stepper owns its limits.** It receives `max` (the stock level) as an input and never proposes a value above it. A component that can't produce an invalid value can't be overruled.
-2. **The parent owns the value.** The stepper doesn't keep a private copy; the model *is* the parent's value.
+1. **The stepper owns its limits.** It gets `max` (the stock level) as an input and never suggests a higher value. A component that cannot make a wrong value never needs to be corrected.
+2. **The parent owns the value.** The stepper keeps no private copy. The model *is* the parent's value.
 
-> **Watch out!** If a parent might **reject** a value for reasons the child can't know (a server says "only 4 left"), don't use two-way binding. Make the child **controlled**: a `value = input.required<number>()` plus a `valueChange = output<number>()`, and the child only ever displays what the parent confirms. Otherwise you can recreate Manoj's bug: the child shows its proposal, the parent keeps the old value, and since the binding didn't change, nothing corrects the child. React calls this a "controlled component", and the idea is the same.
+> **Watch out!** A parent may **reject** a value for a reason that the child cannot know (a server says "only 4 left"). Then do not use two-way binding. Make the child **controlled**:
+>
+> - a `value = input.required<number>()` plus a `valueChange = output<number>()`;
+> - the child only shows what the parent confirms.
+>
+> If not, you can create Manoj's bug again. The child shows its suggestion, the parent keeps the old value, the binding does not change, and nothing corrects the child. React calls this a "controlled component". The idea is the same.
 
 ### Never share a mutable object between parent and child
 
-Yash's filter bug is the most common team-scale Angular bug there is. Think of a **shopping list stuck on the fridge** with no names on it. Anyone can cross things out, nobody is told, and one day you discover the "default" list has been rewritten.
+Yash's filter bug is the most common Angular bug in teams. Think of a **shopping list on the fridge** with no names on it. Anyone can cross things out, and nobody is told. One day you find that the "default" list has been rewritten.
 
-When a parent passes an object to a child, both now hold a **reference to the same object**. If the child mutates it:
+When a parent passes an object to a child, both hold a **reference to the same object**. If the child changes it:
 
-- the parent's object changes, but no binding or signal fires, so anything derived from it (the "2,000 products" count) goes stale, especially with OnPush, which is the default in v22;
-- any other component holding the same object sees phantom changes;
-- a "default" object used as the starting value gets corrupted, so reset stops working.
+- the parent's object changes, but no binding or signal fires. So values made from it (the "2,000 products" count) become out of date, especially with OnPush, the default in v22;
+- other components with the same object see changes they did not expect;
+- a "default" object used as the start value is damaged, so reset stops working.
 
-The fix is three habits that reinforce each other:
+The fix is three habits that support each other:
 
 1. **One owner.** The page owns `filters` in a signal.
 2. **Read-only types.** `readonly` fields and `Readonly` types make `filters.maxPrice = 100` a compile error.
-3. **Replace, don't mutate.** Changes create a new object: `{ ...current, maxPrice: 100 }`.
+3. **Replace, do not change.** A change creates a new object: `{ ...current, maxPrice: 100 }`.
 
 ```ts
 // The page owns the filters.
@@ -506,9 +607,9 @@ export class FilterPanel {
 <qc-filter-panel [(filters)]="filters" />
 ```
 
-And freeze the defaults: `Object.freeze<CatalogFilters>({...})`. ES modules run in strict mode, so any code that tries to mutate a frozen object throws a `TypeError` immediately, in development, where you'll see it. Yash's original bug would have failed on the very first click.
+Also freeze the defaults: `Object.freeze<CatalogFilters>({...})`. ES modules run in strict mode. So code that tries to change a frozen object throws a `TypeError` at once, in development, where you see it. Yash's bug would have failed on the first click.
 
-Before and after, side by side:
+Before and after:
 
 ```mermaid
 flowchart LR
@@ -532,11 +633,11 @@ flowchart LR
   BEFORE -->|"the fix"| AFTER
 ```
 
-> **Aha!** Signals compare with `Object.is` too. If you mutate an object in place and then call `filters.set(sameObject)`, the signal sees the same reference and notifies **no one**. Immutability isn't a style preference in modern Angular. It's how change gets noticed.
+> **Aha!** Signals also compare with `Object.is`. If you change an object itself and then call `filters.set(sameObject)`, the signal sees the same reference and tells **no one**. In modern Angular, not changing objects in place (immutability) is not a style choice. It is how changes get noticed.
 
 ### Queries: finding things in your own template and in your content
 
-Sometimes a component needs a handle on something rather than a value from it: to focus an input, measure an element or talk to a child component. That's a **query**. Signal queries come in four flavours:
+Sometimes a component needs the thing itself, not a value from it: to focus an input, measure an element or talk to a child component. That is a **query**. There are four signal queries:
 
 | Query | Looks in | Returns |
 |---|---|---|
@@ -545,7 +646,7 @@ Sometimes a component needs a handle on something rather than a value from it: t
 | `contentChild(locator)` | My **content**: what the parent put between my tags | A signal of the first match, or `undefined` |
 | `contentChildren(locator)` | My content | A signal of a read-only array |
 
-Each single-result query also has a `.required` form (`viewChild.required(...)`) whose signal is never `undefined`; reading it before the view exists throws. A locator is a template reference name (`'box'`) or a component or directive class. Options include `read` (for example, `{ read: ElementRef }`) and, for `contentChildren`, `descendants: true` to look deeper than direct children.
+Each single-result query also has a `.required` form (`viewChild.required(...)`). Its signal is never `undefined`. If you read it before the view exists, it throws an error. A locator (what to look for) is a template reference name (`'box'`) or a component or directive class. Options include `read` (for example, `{ read: ElementRef }`). For `contentChildren`, `descendants: true` looks deeper than direct children.
 
 ```ts
 export class SearchBox {
@@ -564,15 +665,20 @@ export class ProductGrid {
 }
 ```
 
-"View" versus "content" is the part people mix up. **View** is the stuff *you* wrote in *your* template. **Content** is the stuff *your parent* wrote between *your* tags. A tabs component finding the `qc-tab` elements its parent wrote needs `contentChildren`. A card finding its own internal `<img>` needs `viewChild`.
+People mix up "view" and "content".
 
-> **Legacy vs modern:** `@ViewChild('box') box!: ElementRef;` plus `ngAfterViewInit` becomes `readonly box = viewChild.required<ElementRef>('box')`. Because query results are signals, you can use them in `computed()` and react to them without lifecycle hooks.
+- **View** is what *you* wrote in *your* template.
+- **Content** is what *your parent* wrote between *your* tags.
+
+A tabs component that looks for the `qc-tab` elements its parent wrote needs `contentChildren`. A card that looks for its own `<img>` needs `viewChild`.
+
+> **Legacy vs modern:** `@ViewChild('box') box!: ElementRef;` plus `ngAfterViewInit` becomes `readonly box = viewChild.required<ElementRef>('box')`. Query results are signals. So you can use them in `computed()` and react to them without lifecycle hooks.
 
 ### Content projection: components with slots
 
-Shreya had found three hand-copied card layouts in the storefront, each with slightly different padding. She wants one card. But the card shouldn't know about products, reviews or promotions; it should provide **slots** and let the parent fill them.
+Shreya found three copied card layouts in the storefront, each with slightly different spacing. She wants one card. But the card should not know about products, reviews or offers. It should give **slots** (empty places) and let the parent fill them.
 
-That's **content projection**. Inside the card's template, `<ng-content>` marks where the parent's content goes. With `select`, you get named slots:
+That is **content projection**. In the card's template, `<ng-content>` marks where the parent's content goes. With `select`, you get named slots:
 
 ```html
 <!-- card's template -->
@@ -594,17 +700,17 @@ That's **content projection**. Inside the card's template, `<ng-content>` marks 
 
 The rules:
 
-- `select` takes a CSS selector: an element name, an attribute like `[cardTitle]`, a class, or a combination.
-- Content that matches no named slot goes to the slot **without** `select`. If there's no such slot, unmatched content is dropped.
-- Since v18, `<ng-content>` can contain **fallback content**, shown when nothing is projected: `<ng-content select="[tableEmpty]">Nothing here yet.</ng-content>`.
-- `ngProjectAs` lets something pretend to match a selector. It's handy when you need to wrap several elements: `<ng-container ngProjectAs="[cardActions]">` with two buttons inside lands both buttons in the actions slot.
-- Each projected node can appear in **one** place only, so `<ng-content>` inside a `@for` won't repeat the content.
+- `select` takes a CSS selector: an element name, an attribute like `[cardTitle]`, a class, or a mix.
+- Content that matches no named slot goes to the slot **without** `select`. If there is no such slot, that content is thrown away.
+- Since v18, `<ng-content>` can contain **fallback content**, shown when nothing is passed in: `<ng-content select="[tableEmpty]">Nothing here yet.</ng-content>`.
+- `ngProjectAs` lets something act as if it matched a selector. It is useful to wrap several elements: `<ng-container ngProjectAs="[cardActions]">` with two buttons inside puts both in the actions slot.
+- Each passed node can appear in **one** place only. So `<ng-content>` inside a `@for` does not repeat the content.
 
-Notice the heading level is chosen by the parent (`<h3 cardTitle>`), not the card. That's deliberate, and Shreya approves: the card can't know where on the page it sits, so it can't know the correct heading level.
+Note that the parent chooses the heading level (`<h3 cardTitle>`), not the card. This is on purpose, and Shreya agrees. The card cannot know where on the page it is, so it cannot know the correct heading level.
 
 #### The gotcha: projected content is always created
 
-This looks lazy:
+This looks lazy (created only when needed):
 
 ```html
 <!-- tab's template: looks lazy, isn't -->
@@ -613,9 +719,9 @@ This looks lazy:
 }
 ```
 
-It isn't. Projected content belongs to the **parent's** template, so the parent creates it, whether or not the child ever shows it. On QuickCart's product page, three tabs (Specs, Reviews, Questions) each held a heavy component, and all three were created on page load, firing all three HTTP requests, even though only "Specs" was visible.
+It is not. The passed content belongs to the **parent's** template. So the parent creates it, even if the child never shows it. On QuickCart's product page, three tabs (Specs, Reviews, Questions) each held a heavy component. All three were created on page load and sent all three HTTP requests, although only "Specs" was visible.
 
-The fix is to project a **template** instead of content. An `ng-template` is a stencil: nothing is created until someone stamps it.
+The fix is to pass a **template** instead of content. An `ng-template` is like a stamp: nothing is created until someone presses it.
 
 ```ts
 @Directive({ selector: 'ng-template[qcTabContent]' })
@@ -647,7 +753,7 @@ export class Tab {
 </qc-tab>
 ```
 
-Now the reviews component is only created when its tab becomes active. (For "load the *code* later, too", there's `@defer`, in [Chapter 7](#ng-routing).)
+Now the reviews component is created only when its tab is active. (To load the *code* later too, use `@defer`, in [Chapter 7](#ng-routing).)
 
 The two versions of the Reviews tab, over time:
 
@@ -671,9 +777,9 @@ sequenceDiagram
 
 ### Template outlets with a typed context
 
-Content projection lets a parent supply **content**. Sometimes it needs to supply a **recipe**, which the child runs many times with different data. A table is the classic case: the table owns the rows, the loop and the empty state; the parent decides what each row's cells look like.
+With content projection, a parent gives **content**. Sometimes it must give a **recipe**, which the child runs many times with different data. A table is the usual example. The table owns the rows, the loop and the empty state. The parent decides what the cells of each row look like.
 
-That's `ngTemplateOutlet` with a **context**: an object whose fields become variables in the template.
+This is done with `ngTemplateOutlet` and a **context**: an object whose fields become variables in the template.
 
 ```html
 <ng-template #priceTpl let-money let-label="label">
@@ -686,9 +792,9 @@ That's `ngTemplateOutlet` with a **context**: an object whose fields become vari
 />
 ```
 
-`let-money` reads the special `$implicit` field; `let-label="label"` reads the `label` field. React developers know this as **render props**; Vue developers know it as **scoped slots**.
+`let-money` reads the special `$implicit` (default) field. `let-label="label"` reads the `label` field. React developers call this **render props**. Vue developers call it **scoped slots**.
 
-There's a catch. Out of the box, Angular doesn't know the context's type, so `money` is effectively `any`, and a typo like `money.amout` compiles. For a reusable component, fix that with a tiny directive that declares a **template context guard**: a static method the type checker reads to learn what the context contains.
+There is a problem. By default, Angular does not know the type of the context. So `money` is in fact `any`, and a spelling mistake like `money.amout` compiles. For a reusable component, fix this with a small directive that declares a **template context guard**. This is a static method that tells the type checker what the context contains.
 
 ```ts
 @Directive({ selector: 'ng-template[qcRowOf]' })
@@ -702,13 +808,13 @@ export class RowTemplate<T> {
 }
 ```
 
-The `qcRowOf` input carries no logic. It exists so the type checker can infer `T` from what you bind, exactly like `ngForOf` did for `*ngFor`. With it, `let-order` is typed as an `OrderSummary`, and `order.totl` fails the build. You'll see the full data table in the production code.
+The `qcRowOf` input does nothing while the app runs. It exists so that the type checker can work out `T` from what you bind, as `ngForOf` did for `*ngFor`. With it, `let-order` has the type `OrderSummary`, and `order.totl` fails the build. The full data table is in the production code.
 
-> **Mini-challenge:** A `qc-tabs` component needs to render a button for every `qc-tab` its parent wrote, using each tab's `label`. Which query does it use, and what type does it return?
+> **Mini-challenge:** A `qc-tabs` component must show a button for every `qc-tab` that its parent wrote, using each tab's `label`. Which query does it use, and what type does it return?
 
 <details><summary>Answer</summary>
 
-`contentChildren(Tab)`, because the tabs are written by the parent between the `qc-tabs` tags: they're **content**, not part of the tabs component's own view. It returns a signal of a read-only array of `Tab` instances, so the template can do `@for (tab of tabs(); track tab)` and read `tab.label()`. Tracking by the instance is fine here, because each `Tab` component instance is stable for its lifetime.
+`contentChildren(Tab)`. The parent writes the tabs between the `qc-tabs` tags, so they are **content**, not part of the tabs component's own view. It returns a signal of a read-only array of `Tab` instances. So the template can do `@for (tab of tabs(); track tab)` and read `tab.label()`. Tracking by the instance is fine here, because each `Tab` instance stays the same for its whole life.
 
 </details>
 
@@ -720,13 +826,13 @@ The old way used two directives:
 <li [ngClass]="{ 'is-in-cart': inCart, 'is-sale': onSale }" [ngStyle]="{ 'opacity': soldOut ? 0.5 : 1 }"></li>
 ```
 
-The modern way uses built-in bindings, which the compiler handles directly with no directive and no import:
+The modern way uses built-in bindings. The compiler handles them directly, with no directive and no import:
 
 ```html
 <li [class.is-in-cart]="inCart()" [class.is-sale]="onSale()" [style.opacity]="soldOut() ? 0.5 : 1"></li>
 ```
 
-The Angular style guide recommends class and style bindings over `NgClass` and `NgStyle`. The `[class]` object form covers the "many classes at once" case, and the `host` property does the same for a component's own element: `host: { '[class.is-in-cart]': 'inCart()' }`.
+The Angular style guide recommends class and style bindings instead of `NgClass` and `NgStyle`. The `[class]` object form handles many classes at once. The `host` property does the same for a component's own element: `host: { '[class.is-in-cart]': 'inCart()' }`.
 
 ## Modern vs legacy, and the trade-offs
 
@@ -734,23 +840,23 @@ The Angular style guide recommends class and style bindings over `NgClass` and `
 
 | | Detail |
 |---|---|
-| **Why** | Built into the compiler: no imports, better type narrowing, `@empty`, and a **required** `track` that makes the 2,000-row bug hard to write |
+| **Why** | Built into the compiler. No imports, better type narrowing, `@empty`, and a **required** `track` that makes the 2,000-row bug hard to write |
 | **When to use** | Always, in new code. Migrate old templates with `ng generate @angular/core:control-flow` |
-| **When NOT to use** | There's no case for the old syntax in new code. The CDK's `*cdkVirtualFor` is a different directive and stays as it is |
-| **Pros** | Readable blocks; fewer imports; keyed lists by default; dev-mode warnings for bad keys |
-| **Cons** | Old tutorials and answers online still show `*ngFor`; a big migration creates a large diff to review |
+| **When NOT to use** | Never use the old syntax in new code. The CDK's `*cdkVirtualFor` is a different directive and stays as it is |
+| **Pros** | Easy-to-read blocks. Fewer imports. Keyed lists by default. Warnings for bad keys in development |
+| **Cons** | Old tutorials and answers online still show `*ngFor`. A big migration makes a large change to review |
 
-`*ngIf`, `*ngFor` and `*ngSwitch` are **deprecated since v20**. They still work, so plan the migration rather than panicking.
+`*ngIf`, `*ngFor` and `*ngSwitch` are **deprecated since v20**. They still work. So plan the migration, and do not panic.
 
 ### Signal `input()`, `output()` and `model()` versus `@Input`, `@Output` and `EventEmitter`
 
 | | Detail |
 |---|---|
-| **Why** | Inputs become read-only signals you can derive from with `computed()`; `model()` makes two-way binding one declaration |
+| **Why** | Inputs become read-only signals that you can use in `computed()`. `model()` makes two-way binding one line |
 | **When to use** | All new components. Migrate with `ng generate @angular/core:signal-input-migration` and `@angular/core:output-migration` (check `ng generate @angular/core:` for the current list) |
-| **When NOT to use** | Don't hand-convert a stable legacy library mid-release; use the migrations in a dedicated change |
-| **Pros** | No `ngOnChanges`; children can't mutate inputs; typed `$event`; works naturally with OnPush and zoneless |
-| **Cons** | Calling `product()` instead of reading `product` takes a week to get used to; some older test helpers assume decorator inputs |
+| **When NOT to use** | Do not convert a stable old library by hand in the middle of a release. Use the migrations in a separate change |
+| **Pros** | No `ngOnChanges`. Children cannot change inputs. Typed `$event`. Works well with OnPush and zoneless |
+| **Cons** | Writing `product()` instead of `product` takes a week to learn. Some older test helpers expect decorator inputs |
 
 | Legacy | Modern |
 |---|---|
@@ -764,31 +870,31 @@ The Angular style guide recommends class and style bindings over `NgClass` and `
 
 | | Detail |
 |---|---|
-| **Why** | Results are signals, so no `ngAfterViewInit` timing puzzles and no `!` assertions |
+| **Why** | Results are signals. So there are no `ngAfterViewInit` timing problems and no `!` assertions |
 | **When to use** | Any time you need an element or child instance. Migrate with `@angular/core:signal-queries-migration` |
-| **When NOT to use** | Don't use a query to pass data; that's what inputs and outputs are for |
-| **Pros** | `.required` makes intent explicit; composable with `computed()` |
-| **Cons** | Easy to reach for when a template reference variable would do |
+| **When NOT to use** | Do not use a query to pass data. Inputs and outputs do that |
+| **Pros** | `.required` shows your intention clearly. Works with `computed()` |
+| **Cons** | Easy to use when a template reference variable is enough |
 
 ### `ng-content` versus `ngTemplateOutlet`
 
 | | `ng-content` | `ngTemplateOutlet` with a context |
 |---|---|---|
-| **Why** | Simple slots for static content | A recipe the child can run many times, with data |
-| **When to use** | Layout shells: cards, dialogs, page frames | Tables, lists, lazy tab panels, "render this row" |
-| **When NOT to use** | When the content must be created lazily or repeated | Simple one-off layout slots (overkill) |
-| **Pros** | Zero ceremony; readable | Lazy; repeatable; typed with a context guard |
-| **Cons** | Content is always created; shown once only | More code; needs a guard for type safety |
+| **Why** | Simple slots for fixed content | A recipe that the child can run many times, with data |
+| **When to use** | Layout frames: cards, dialogs, page frames | Tables, lists, lazy tab panels, "draw this row" |
+| **When NOT to use** | When the content must be created later or repeated | Simple one-time layout slots (too much) |
+| **Pros** | No extra code. Easy to read | Lazy. Can repeat. Typed with a context guard |
+| **Cons** | Content is always created. Shown only once | More code. Needs a guard for type safety |
 
 ### Class and style bindings versus `NgClass` and `NgStyle`
 
 | | Detail |
 |---|---|
-| **Why** | Compiled directly; nothing to import; the style guide recommends them |
+| **Why** | Compiled directly. Nothing to import. The style guide recommends them |
 | **When to use** | Always |
 | **When NOT to use** | No real case in new code |
-| **Pros** | Faster to read, faster to run, typed |
-| **Cons** | Long class lists can get wordy; move them into a `computed()` or the `host` property |
+| **Pros** | Quick to read, quick to run, typed |
+| **Cons** | Long class lists can get wordy. Move them into a `computed()` or the `host` property |
 
 ### How Angular compares with React, Vue and Svelte
 
@@ -801,13 +907,20 @@ The Angular style guide recommends class and style bindings over `NgClass` and `
 | Slots | `ng-content` with `select` | `children` and element props | Named slots | Snippets |
 | Recipe slots | `ngTemplateOutlet` with a context | Render props | Scoped slots | Snippets with parameters |
 
-(Check each framework's docs for current syntax.) The ideas are universal: **stable keys for lists**, **one owner per value**, **data down and events up**, and **slots for layout**. If you've learned them in one framework, you've learned them in all four.
+(Check each framework's docs for current syntax.) The ideas are the same everywhere: **stable keys for lists**, **one owner for each value**, **data down and events up**, and **slots for layout**. If you learn them in one framework, you know them in all four.
 
-> **How to choose:** Use `@if`, `@for` with `track item.id`, and `@switch`. Pass data with `input()`, send events with `output()`, and reach for `model()` only when the child can't produce an invalid value and the parent is happy to accept whatever it proposes; otherwise use a controlled input plus output. Use `ng-content` for layout slots and `ngTemplateOutlet` with a typed context when the child must render something lazily or many times. Never let a child mutate an object it was given.
+> **How to choose:**
+>
+> - Use `@if`, `@for` with `track item.id`, and `@switch`.
+> - Pass data with `input()` and send events with `output()`.
+> - Use `model()` only when the child cannot make a wrong value and the parent accepts whatever it suggests. If not, use a controlled input plus output.
+> - Use `ng-content` for layout slots.
+> - Use `ngTemplateOutlet` with a typed context when the child must draw something later or many times.
+> - Never let a child change an object it was given.
 
 ## The production code
 
-All files are Angular 22, standalone, strictly typed and OnPush by default. They follow the v20+ file naming (`product-card.ts`); older projects name the same files `product-card.component.ts`. The `Product` types, `startingPrice`, `assertNever`, `ProductApi` and `CartStore` come from [Chapter 1](#ng-mental-model).
+All files are Angular 22, standalone, strictly typed and OnPush by default. They use the v20+ file names (`product-card.ts`). Older projects call the same files `product-card.component.ts`. The `Product` types, `startingPrice`, `assertNever`, `ProductApi` and `CartStore` come from [Chapter 1](#ng-mental-model).
 
 **`src/app/ui/quantity-stepper.ts`**
 
@@ -1401,60 +1514,67 @@ export class OrderHistory {
 }
 ```
 
-With `strictTemplates`, `order` is an `OrderSummary` and `i` is a `number`. Misspell `order.total.amonut` and the build fails. Two years later, this same component renders QuickCart Admin's tables, with 40 columns and virtual scrolling added.
+With `strictTemplates`, `order` is an `OrderSummary` and `i` is a `number`. If you misspell `order.total.amonut`, the build fails. Two years later, this same component shows the tables in QuickCart Admin, with 40 columns and virtual scrolling added.
 
 ### Production guardrails
 
-- [ ] No `*ngIf`, `*ngFor` or `*ngSwitch` in new code; legacy templates are on a migration plan (`ng generate @angular/core:control-flow`).
-- [ ] Every `@for` tracks a **stable, unique id**. `track $index` only for static lists of plain values; `track item` only with true immutability.
-- [ ] UI state ("in cart", "selected", "expanded") is **not** mixed into server data objects; pass it separately.
-- [ ] Images in lists have `width` and `height`; only the first row is eager.
-- [ ] Lists above a few hundred items are paginated (storefront) or virtually scrolled (admin).
+- [ ] No `*ngIf`, `*ngFor` or `*ngSwitch` in new code. Old templates have a migration plan (`ng generate @angular/core:control-flow`).
+- [ ] Every `@for` tracks a **stable, unique id**. Use `track $index` only for fixed lists of plain values. Use `track item` only when objects truly never change.
+- [ ] Screen state ("in cart", "selected", "open") is **not** mixed into server data objects. Pass it separately.
+- [ ] Images in lists have `width` and `height`. Only the first row loads at once.
+- [ ] Lists above a few hundred items are split into pages (storefront) or use virtual scrolling (admin).
 - [ ] Inputs use `input()` / `input.required()`, with `booleanAttribute` or a `numberAttribute` that has a safe fallback.
-- [ ] Outputs use `output()`; handler names say what they do.
-- [ ] `model()` only where the child can't produce an invalid value; otherwise a controlled input plus output.
-- [ ] Each piece of state has **one owner**; children never mutate objects they're given; model types are `readonly`; defaults are frozen.
-- [ ] Signal queries (`viewChild`, `contentChildren`, ...), `.required` where the element always exists.
-- [ ] `ng-content` for layout slots; an `ng-template` plus outlet for anything lazy or repeated.
+- [ ] Outputs use `output()`. Handler names say what they do.
+- [ ] `model()` only where the child cannot make a wrong value. If not, a controlled input plus output.
+- [ ] Each piece of state has **one owner**. Children never change objects they are given. Model types are `readonly`. Defaults are frozen.
+- [ ] Signal queries (`viewChild`, `contentChildren`, ...), with `.required` where the element always exists.
+- [ ] `ng-content` for layout slots. An `ng-template` plus outlet for anything lazy or repeated.
 - [ ] Reusable template outlets have a `ngTemplateContextGuard`, so contexts are typed.
-- [ ] Class and style bindings, not `NgClass` or `NgStyle`; `host` for the component's own element.
-- [ ] Heading levels are chosen by the parent, never hard-coded inside reusable layout components.
+- [ ] Class and style bindings, not `NgClass` or `NgStyle`. `host` for the component's own element.
+- [ ] The parent chooses heading levels. Reusable layout components never fix them.
 
 ## War stories
 
-> **Production war story:** *The quantity that moved.* (QuickCart, month 4.) A well-meaning refactor changed a cart list to `track $index` "because the ids were strings and it looked simpler". A shopper set quantity 4 on the third line, then removed the first line. Every row shifted up one position, but each row's stepper component stayed where it was, so "4" now sat beside a different product. The cart total was right, and the screen was wrong. Pallavi's rule applied: the number on the screen has to be the number we charge. The fix was one word, `track line.itemId`, and a lint rule that flags `track $index` in review.
+> **Production war story:** *The quantity that moved.* (QuickCart, month 4.) A well-meant code change made a cart list use `track $index` "because the ids were strings and it looked simpler".
+>
+> - A shopper set quantity 4 on the third line, then removed the first line.
+> - Every row moved up one place, but each row's stepper component stayed where it was.
+> - So "4" now sat next to a different product.
+> - The cart total was right, and the screen was wrong.
+>
+> Pallavi's rule applied: the number on the screen must be the number we charge. The fix was one word, `track line.itemId`, and a lint rule that flags `track $index` in review.
 
-> **Production war story:** *Duplicate keys from the marketplace.* (A common public pattern.) A list tracked by `sku`, which was unique per seller but not across sellers. When two sellers listed the same SKU, rows swapped content, one item vanished, and the dev console had been printing a duplicate-key warning for weeks that nobody read. The fix was to track by a key that is unique **by construction** (for example a seller id plus a SKU, or a server-generated listing id) and to fail CI on that warning in component tests.
+> **Production war story:** *Duplicate keys from the marketplace.* (A common public pattern.) A list was tracked by `sku` (product code). It was unique for one seller, but not across sellers. When two sellers listed the same SKU, rows swapped content and one item disappeared. The developer console had shown a duplicate-key warning for weeks, and nobody read it. The fix: track by a key that is **always** unique (for example seller id plus SKU, or a listing id made by the server). Also fail CI on that warning in component tests.
 
-> **Production war story:** *Three tabs, three requests.* (QuickCart, month 5.) The product page's Specs, Reviews and Questions tabs used `@if` around `<ng-content>`, so all three panels were created on load and fired all three API calls on every product view, tripling traffic to the reviews service. Nobody noticed until the reviews service's bill arrived. The fix was the `ng-template` tab pattern from this chapter. The lesson: **projected content belongs to the parent, and the parent always creates it.**
+> **Production war story:** *Three tabs, three requests.* (QuickCart, month 5.) The product page's Specs, Reviews and Questions tabs used `@if` around `<ng-content>`. So all three panels were created on load and made all three API calls on every product view. This tripled the traffic to the reviews service. Nobody noticed until the bill for the reviews service arrived. The fix was the `ng-template` tab pattern from this chapter. The lesson: **passed content belongs to the parent, and the parent always creates it.**
 
 ## Interview corner
 
 **Q: Why does `@for` require `track`, and what should you track by?**
-So Angular can match old rows to new items by identity and reuse their DOM and component state instead of destroying and re-creating them. Track by a stable, unique id from the data. Object identity breaks when data is re-fetched or remapped; `$index` breaks when the list reorders, inserts or filters, because state sticks to positions. More in [Tier 1](#ng-interview-tier1).
+So Angular can match old rows to new items by identity and reuse their DOM and component state, instead of destroying and creating them again. Track by a stable, unique id from the data. Object identity fails when data is fetched or rebuilt again. `$index` fails when the list changes order, adds items or filters, because state stays with positions. More in [Tier 1](#ng-interview-tier1).
 
 **Q: When do you use `input()`, `output()` and `model()`?**
-`input()` for data the parent owns and the child displays (read-only signals, derivable with `computed()`). `output()` for events the parent should react to. `model()` for genuine two-way state where the child may change the value and the parent accepts it, such as a stepper with its own limits. If the parent may reject a change, use a controlled input plus output instead.
+Use `input()` for data that the parent owns and the child shows (read-only signals that work with `computed()`). Use `output()` for events that the parent should react to. Use `model()` for real two-way state, where the child may change the value and the parent accepts it, such as a stepper with its own limits. If the parent may reject a change, use a controlled input plus output.
 
 **Q: What's the difference between `viewChild` and `contentChild`?**
-`viewChild` searches the component's own template. `contentChild` searches the content the parent placed between the component's tags. Both return signals; the `.required` forms are never undefined but throw if read too early. See [Tier 1](#ng-interview-tier1).
+`viewChild` searches the component's own template. `contentChild` searches the content that the parent put between the component's tags. Both return signals. The `.required` forms are never undefined, but they throw an error if you read them too early. See [Tier 1](#ng-interview-tier1).
 
 **Q: Why doesn't wrapping `<ng-content>` in `@if` make content lazy?**
-Projected content is declared in the parent's template, so the parent creates it regardless of where, or whether, the child shows it. To render lazily, project an `ng-template` and stamp it with `ngTemplateOutlet` when needed, or use `@defer`. [Tier 2](#ng-interview-tier2) has follow-ups on performance.
+The passed content is declared in the parent's template. So the parent creates it, wherever or whether the child shows it. To create it only when needed, pass an `ng-template` and draw it with `ngTemplateOutlet`, or use `@defer`. [Tier 2](#ng-interview-tier2) has more questions about speed.
 
 **Q: Design a reusable table where consumers control cell rendering, with full type safety.**
-A generic `DataTable<T>` owns the loop, keys, header, empty state and accessibility. Consumers pass an `ng-template` row recipe, which the table finds with `contentChild` and renders with `ngTemplateOutlet` and a context of `{ $implicit: row, index, first, last }`. A small directive with a static `ngTemplateContextGuard` and an input that lets the compiler infer `T` makes `let-row` strongly typed. This is a favourite live-coding exercise in [the practical bank](#ng-interview-practical).
+A generic (works with any type) `DataTable<T>` owns the loop, keys, header, empty state and accessibility. Users pass an `ng-template` row recipe. The table finds it with `contentChild` and draws it with `ngTemplateOutlet` and a context of `{ $implicit: row, index, first, last }`. A small directive has a static `ngTemplateContextGuard` and an input that lets the compiler work out `T`. This makes `let-row` strongly typed. This is a popular live-coding task in [the practical bank](#ng-interview-practical).
 
 ## Key takeaways
 
-- Bindings compare with `Object.is`: **new objects count as changes, equal values don't.** Two of this chapter's three bugs came from that one rule.
-- Use **property** bindings by default, `[attr.x]` for ARIA and attributes with no property, and class and style bindings instead of `NgClass` and `NgStyle`.
-- `@if` with `as`, `@switch` for one value with known cases, and `@let` for naming and narrowing values in templates; real computation goes in `computed()`.
-- `@for` **requires** `track`. Track by a stable id, keep UI state out of server objects, and 2,000 re-created rows become zero.
-- **Data down with `input()`, events up with `output()`, `model()` for real two-way state.** One owner per value; the component that can be overruled shouldn't hold its own copy.
-- **Never mutate an object you were given.** Readonly types, immutable updates and frozen defaults make the filter bug impossible.
+- Bindings compare with `Object.is`: **new objects count as changes, equal values do not.** Two of this chapter's three bugs came from this one rule.
+- Use **property** bindings by default. Use `[attr.x]` for ARIA and attributes with no property. Use class and style bindings instead of `NgClass` and `NgStyle`.
+- Use `@if` with `as`, `@switch` for one value with known cases, and `@let` to name and narrow values in templates. Real calculations go in `computed()`.
+- `@for` **requires** `track`. Track by a stable id and keep screen state out of server objects. Then 2,000 rebuilt rows become zero.
+- **Data down with `input()`, events up with `output()`, `model()` for real two-way state.** One owner for each value. A component that can be overruled should not keep its own copy.
+- **Never change an object you were given.** Read-only types, new objects for changes and frozen defaults make the filter bug impossible.
 - Signal queries: **view** is what you wrote, **content** is what your parent wrote.
-- `ng-content` is for layout slots and is always created; `ngTemplateOutlet` with a typed context is for lazy or repeated rendering.
+- `ng-content` is for layout slots and is always created. `ngTemplateOutlet` with a typed context is for later or repeated drawing.
 
 ## Sources
 

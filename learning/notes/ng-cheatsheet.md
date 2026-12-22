@@ -2,51 +2,53 @@
 title: Modern Angular cheat sheet
 track: Angular
 date: 2026-12-01
-summary: A dense, skimmable Angular 22 reference with legacy-to-modern mappings, one-line API snippets, decision trees, rules of thumb, folder blueprints, checklists and the CLI commands you'll actually use.
+summary: A packed, easy-to-scan Angular 22 reference. It has an old-to-new table, one-line API examples, decision trees, simple rules, folder layouts, checklists and the CLI commands you will really use.
 ---
 
 ## In short
 
-This is the page to keep open in a second tab while you code. It's dense on purpose: every row, snippet and rule is taught properly in a chapter, and the links take you there when you need the *why*. Everything targets **Angular 22** as of December 2026. Snippets marked **shape only** have the right structure, but check exact names against the docs for your version.
+Keep this page open in a second browser tab while you write code. It is packed with information on purpose. Each row, snippet (short code piece) and rule is explained fully in a chapter. Follow the links when you need to know *why*.
 
-If you're new, read [the QuickCart frontend story](#ng-story) first. If you're upgrading an older app, start with the first table below and then go to [Chapter 17](#ng-migration).
+Everything here is for **Angular 22** as of December 2026. Some snippets are marked **shape only**. Their structure is right, but check the exact names in the docs for your version.
+
+New to Angular? Read [the QuickCart frontend story](#ng-story) first. Upgrading an old app? Start with the first table below, then go to [Chapter 17](#ng-migration).
 
 ## Legacy to modern in one table
 
-The left column is what you'll find in most real codebases, including Tarun's launch-month prototype and NorthStar's Angular 8 portal. The right column is what you write today.
+The left column is what you find in most real code, such as Tarun's launch-month prototype and NorthStar's Angular 8 portal. Legacy means old. The right column is what you write today.
 
 | Legacy | Modern (Angular 22) | What changes for you | Chapter |
 |---|---|---|---|
-| `@NgModule({ declarations })` and a giant `SharedModule` | Standalone components with their own `imports` | Each file shows what it uses. No more hunting for where a pipe is declared | [Ch 1](#ng-mental-model) |
-| `standalone: true` on every component | Leave it out: standalone is the default since v19 | Less noise. Write `standalone: false` only for code that still lives in an NgModule | [Ch 1](#ng-mental-model) |
+| `@NgModule({ declarations })` and a giant `SharedModule` | Standalone components with their own `imports` | Each file shows what it uses. You no longer search for where a pipe is declared | [Ch 1](#ng-mental-model) |
+| `standalone: true` on every component | Leave it out: standalone is the default since v19 | Less extra text. Write `standalone: false` only for code that is still in an NgModule | [Ch 1](#ng-mental-model) |
 | `platformBrowserDynamic().bootstrapModule(AppModule)` | `bootstrapApplication(App, appConfig)` | One root component plus a list of providers | [Ch 1](#ng-mental-model) |
-| Webpack browser builder | The application builder (esbuild and Vite) | Builds in seconds; one builder for browser and server bundles | [Ch 1](#ng-mental-model) |
-| `product-card.component.ts` | `product-card.ts` (CLI v20 and later) | Shorter names. Old names still work, so don't rename for the sake of it | [Ch 1](#ng-mental-model) |
+| Webpack browser builder | The application builder (esbuild and Vite) | Builds in seconds. One builder for browser and server bundles (JavaScript files) | [Ch 1](#ng-mental-model) |
+| `product-card.component.ts` | `product-card.ts` (CLI v20 and later) | Shorter names. Old names still work, so do not rename without a reason | [Ch 1](#ng-mental-model) |
 | `@Input() product!: Product` | `readonly product = input.required<Product>()` | A signal you can use in `computed`; no `ngOnChanges` | [Ch 2](#ng-templates) |
-| `@Output() added = new EventEmitter<Item>()` | `readonly added = output<Item>()` | Lighter, and no RxJS dependency | [Ch 2](#ng-templates) |
+| `@Output() added = new EventEmitter<Item>()` | `readonly added = output<Item>()` | Lighter, and does not need RxJS | [Ch 2](#ng-templates) |
 | `@Input() value` plus `@Output() valueChange` | `readonly value = model(1)` | Two-way binding `[(value)]` in one line | [Ch 2](#ng-templates) |
-| `@ViewChild('box') box!: ElementRef` | `private readonly box = viewChild.required<ElementRef>('box')` | A signal; no guessing which lifecycle hook it's ready in | [Ch 2](#ng-templates) |
+| `@ViewChild('box') box!: ElementRef` | `private readonly box = viewChild.required<ElementRef>('box')` | A signal. You do not guess which lifecycle hook (step in the component's life) it is ready in | [Ch 2](#ng-templates) |
 | `@ContentChildren(Tab) tabs!: QueryList<Tab>` | `readonly tabs = contentChildren(Tab)` | A signal of a read-only array | [Ch 2](#ng-templates) |
-| `*ngIf="x; else other"` | `@if (x) { … } @else { … }` | No import; better type narrowing. `*ngIf` is deprecated since v20 | [Ch 2](#ng-templates) |
-| `*ngFor="let p of items; trackBy: byId"` | `@for (p of items(); track p.id) { … } @empty { … }` | `track` is required, so the "every row re-created" bug can't ship | [Ch 2](#ng-templates) |
-| `[ngSwitch]` with `*ngSwitchCase` | `@switch (x) { @case (a) { … } @default { … } }` | Reads like the logic it is | [Ch 2](#ng-templates) |
-| `*ngIf="data$ \| async as data"` | `@let data = items();` or `@if (order(); as o)` | Local template variables without tricks | [Ch 2](#ng-templates) |
-| `@HostBinding` and `@HostListener` | `host: { '[class.active]': 'active()', '(click)': 'toggle()' }` | All host behaviour in one place, type-checked | [Ch 3](#ng-directives-pipes) |
-| `document.querySelector` in a component | `viewChild()` plus `Renderer2` inside `afterNextRender()` | Works with SSR, and doesn't leak listeners | [Ch 3](#ng-directives-pipes) |
-| `afterRender()` | `afterEveryRender()` (renamed in v20) | Same idea, clearer name; use phases | [Ch 3](#ng-directives-pipes) |
-| Impure pipe doing heavy work | Pure pipe or a `computed()` | Runs when its input changes, not on every check | [Ch 3](#ng-directives-pipes) |
-| `constructor(private http: HttpClient)` | `private readonly http = inject(HttpClient)` | Works in functions, guards and interceptors; plays nicely with inheritance | [Ch 4](#ng-di) |
+| `*ngIf="x; else other"` | `@if (x) { … } @else { … }` | No import. TypeScript knows the type better inside. `*ngIf` is deprecated (old, to be removed) since v20 | [Ch 2](#ng-templates) |
+| `*ngFor="let p of items; trackBy: byId"` | `@for (p of items(); track p.id) { … } @empty { … }` | `track` is required, so the bug "every row is built again" cannot reach production | [Ch 2](#ng-templates) |
+| `[ngSwitch]` with `*ngSwitchCase` | `@switch (x) { @case (a) { … } @default { … } }` | Reads like normal logic | [Ch 2](#ng-templates) |
+| `*ngIf="data$ \| async as data"` | `@let data = items();` or `@if (order(); as o)` | Local variables in the template, with no workarounds | [Ch 2](#ng-templates) |
+| `@HostBinding` and `@HostListener` | `host: { '[class.active]': 'active()', '(click)': 'toggle()' }` | All behaviour of the host element is in one place, with type checks | [Ch 3](#ng-directives-pipes) |
+| `document.querySelector` in a component | `viewChild()` plus `Renderer2` inside `afterNextRender()` | Works with SSR (server rendering), and does not leak listeners | [Ch 3](#ng-directives-pipes) |
+| `afterRender()` | `afterEveryRender()` (renamed in v20) | Same idea, clearer name. Use phases | [Ch 3](#ng-directives-pipes) |
+| Impure pipe doing heavy work | Pure pipe or a `computed()` | Runs when its input changes, not on every screen check | [Ch 3](#ng-directives-pipes) |
+| `constructor(private http: HttpClient)` | `private readonly http = inject(HttpClient)` | Works in functions, guards and interceptors. Works well with inheritance | [Ch 4](#ng-di) |
 | `APP_INITIALIZER` multi-provider | `provideAppInitializer(() => inject(RuntimeConfig).load())` | Typed and short | [Ch 4](#ng-di) |
-| `providers: [CartService]` on a component | `@Injectable({ providedIn: 'root' })` | One instance app-wide, so the badge and the cart page agree | [Ch 4](#ng-di) |
-| `new PriceService(new TaxService())` | Ask for it with `inject()` | Testable: swap a provider instead of rewriting code | [Ch 4](#ng-di) |
-| Getters that compute in templates | `computed()` | Cached; recalculates only when its sources change | [Ch 5](#ng-signals) |
-| `ngOnChanges` to derive state from inputs | `computed()`, or `linkedSignal()` if the user can override it | Derived values stay correct automatically | [Ch 5](#ng-signals) |
-| `ngOnDestroy` plus `Subject` plus `takeUntil` | `takeUntilDestroyed()` or `DestroyRef.onDestroy()` | No forgotten `next()` and `complete()` | [Ch 6](#ng-rxjs) |
-| `subscribe` with hand-written `loading` and `error` flags | `httpResource()`, `resource()` or `rxResource()` | Value, status and error as signals; stable in v22 | [Ch 6](#ng-rxjs) |
-| `RouterModule.forRoot(routes)` | `provideRouter(routes, withComponentInputBinding())` | Features are opt-in functions | [Ch 7](#ng-routing) |
-| `loadChildren: './x.module#XModule'` | `loadComponent: () => import('./x').then((m) => m.X)` | Lazy routes with no module | [Ch 7](#ng-routing) |
-| Class guard that `implements CanActivate` | `export const isAdmin: CanActivateFn = () => …` | A function using `inject()`; trivial to test | [Ch 7](#ng-routing) |
-| `CanLoad` | `canMatch` | The route doesn't match and its code isn't downloaded | [Ch 7](#ng-routing) |
+| `providers: [CartService]` on a component | `@Injectable({ providedIn: 'root' })` | One instance for the whole app, so the badge and the cart page show the same | [Ch 4](#ng-di) |
+| `new PriceService(new TaxService())` | Ask for it with `inject()` | Easy to test: swap a provider instead of rewriting code | [Ch 4](#ng-di) |
+| Getters that compute in templates | `computed()` | Cached (saved). Calculated again only when its sources change | [Ch 5](#ng-signals) |
+| `ngOnChanges` to derive state from inputs | `computed()`, or `linkedSignal()` if the user can change it | Calculated values stay correct automatically | [Ch 5](#ng-signals) |
+| `ngOnDestroy` plus `Subject` plus `takeUntil` | `takeUntilDestroyed()` or `DestroyRef.onDestroy()` | You cannot forget `next()` and `complete()` | [Ch 6](#ng-rxjs) |
+| `subscribe` with `loading` and `error` flags written by hand | `httpResource()`, `resource()` or `rxResource()` | Value, status and error as signals. Stable in v22 | [Ch 6](#ng-rxjs) |
+| `RouterModule.forRoot(routes)` | `provideRouter(routes, withComponentInputBinding())` | You switch on features with functions | [Ch 7](#ng-routing) |
+| `loadChildren: './x.module#XModule'` | `loadComponent: () => import('./x').then((m) => m.X)` | Lazy routes (loaded when needed) with no module | [Ch 7](#ng-routing) |
+| Class guard that `implements CanActivate` | `export const isAdmin: CanActivateFn = () => …` | A function that uses `inject()`. Very easy to test | [Ch 7](#ng-routing) |
+| `CanLoad` | `canMatch` | The route does not match and its code is not downloaded | [Ch 7](#ng-routing) |
 | `ActivatedRoute.paramMap.subscribe(…)` | `withComponentInputBinding()` plus `input()` | Route params arrive as component inputs | [Ch 7](#ng-routing) |
 | `provideRoutes()` | `provideRouter()` or route-level `providers` | `provideRoutes` was removed in v22 | [Ch 7](#ng-routing) |
 | Untyped `FormGroup` with `any` values | Typed reactive forms, or Signal Forms | The price stays a number, never the string "1,299.00" | [Ch 8](#ng-forms) |
@@ -54,38 +56,38 @@ The left column is what you'll find in most real codebases, including Tarun's la
 | `ControlValueAccessor` for a new custom control | `FormValueControl` with a `value` model | Far less code. Never implement both on one component | [Ch 8](#ng-forms) |
 | Class interceptor registered with `HTTP_INTERCEPTORS` | `HttpInterceptorFn` with `withInterceptors([…])` | Explicit order; no multi-provider | [Ch 9](#ng-http) |
 | `provideHttpClient(withFetch())` | `provideHttpClient()`: fetch is the default in v22 | Delete `withFetch()`; it's deprecated | [Ch 9](#ng-http) |
-| `bypassSecurityTrustHtml` on seller content | Bind `[innerHTML]` and let Angular sanitise; add CSP and Trusted Types | A script in a description stays inert | [Ch 3](#ng-directives-pipes), [Ch 9](#ng-http) |
-| Access tokens in `localStorage` | A BFF with HttpOnly cookies plus XSRF protection | Tokens never reach JavaScript | [Ch 9](#ng-http) |
-| A "god service" with 40 `BehaviorSubject`s | A service with private signals, or NgRx SignalStore | Synchronous reads; derived state with `computed` | [Ch 10](#ng-state) |
+| `bypassSecurityTrustHtml` on seller content | Bind `[innerHTML]` and let Angular sanitise (clean) it. Add CSP and Trusted Types | A script in a description does not run | [Ch 3](#ng-directives-pipes), [Ch 9](#ng-http) |
+| Access tokens in `localStorage` | A BFF (server API for one app) with HttpOnly cookies plus XSRF protection | JavaScript never sees the tokens | [Ch 9](#ng-http) |
+| A "god service" (one that does everything) with 40 `BehaviorSubject`s | A service with private signals, or NgRx SignalStore | You read values directly. Calculated state uses `computed` | [Ch 10](#ng-state) |
 | Zone.js in the polyfills | Zoneless: no Zone.js; `provideZonelessChangeDetection()` where needed | The default for new apps since v21 | [Ch 11](#ng-change-detection) |
-| `ChangeDetectionStrategy.Default` | OnPush by default in v22; the old behaviour is `ChangeDetectionStrategy.Eager` | Fewer checks. In-place mutation bugs become visible | [Ch 11](#ng-change-detection) |
-| Waiting on `NgZone.onStable` or `onMicrotaskEmpty` | `afterNextRender()` or `afterEveryRender()`; `PendingTasks` for SSR | Zone events don't fire under zoneless | [Ch 11](#ng-change-detection) |
+| `ChangeDetectionStrategy.Default` | OnPush by default in v22. The old behaviour is `ChangeDetectionStrategy.Eager` | Fewer checks. Bugs from changing objects in place now show | [Ch 11](#ng-change-detection) |
+| Waiting on `NgZone.onStable` or `onMicrotaskEmpty` | `afterNextRender()` or `afterEveryRender()`. `PendingTasks` for SSR | Zone events do not happen under zoneless | [Ch 11](#ng-change-detection) |
 | `@nguniversal/express-engine` (Angular Universal) | `@angular/ssr` with a `RenderMode` per route | SSR, prerendering and CSR side by side in one app | [Ch 12](#ng-ssr) |
-| Destructive hydration (throw away and re-render) | `provideClientHydration()`, incremental by default in v22 | No flicker; parts wake up when needed; early clicks are replayed | [Ch 12](#ng-ssr) |
-| A plain `<img src>` with no size | `NgOptimizedImage`: `ngSrc`, `width` and `height`, `priority` | Better LCP, no layout shift | [Ch 12](#ng-ssr) |
-| Hand-rolled ARIA dropdowns | Angular Aria (stable in v22) and the CDK | Keyboard and screen reader behaviour built in | [Ch 13](#ng-a11y-i18n) |
-| Karma and Jasmine | Vitest, the default for new projects | Faster; jsdom by default; Karma still supported for existing projects | [Ch 14](#ng-testing) |
+| Destructive hydration (throw away and draw again) | `provideClientHydration()`, incremental by default in v22 | No flicker. Parts become active when needed. Early clicks are replayed | [Ch 12](#ng-ssr) |
+| A plain `<img src>` with no size | `NgOptimizedImage`: `ngSrc`, `width` and `height`, `priority` | Better LCP (main content load time), no content jumping | [Ch 12](#ng-ssr) |
+| ARIA dropdowns written by hand | Angular Aria (stable in v22) and the CDK | Keyboard and screen reader support is built in | [Ch 13](#ng-a11y-i18n) |
+| Karma and Jasmine | Vitest, the default for new projects | Faster. Uses jsdom (a fake browser) by default. Karma still works for old projects | [Ch 14](#ng-testing) |
 | `fakeAsync` and `tick` everywhere | `await fixture.whenStable()` with the zoneless TestBed | Tests schedule work the way the app does | [Ch 14](#ng-testing) |
-| Protractor | Playwright | Protractor is long gone; Playwright waits for you | [Ch 14](#ng-testing) |
+| Protractor | Playwright | Protractor is no longer supported. Playwright waits for the page by itself | [Ch 14](#ng-testing) |
 | Webpack Module Federation through custom builders | Native Federation with the esbuild builder, or Module Federation through Nx | Works with the default builder | [Ch 15](#ng-micro-frontends) |
-| One `environment.ts` per build, with file replacements | Runtime config loaded at start-up with `provideAppInitializer` | Build once, deploy the same bundle everywhere | [Ch 16](#ng-azure-deploy) |
+| One `environment.ts` per build, with file replacements | Runtime config (settings) loaded at start-up with `provideAppInitializer` | Build once, deploy the same bundle everywhere | [Ch 16](#ng-azure-deploy) |
 | `ComponentFactoryResolver` and `ComponentFactory` | `ViewContainerRef.createComponent()` or `createComponent()` | Removed in v22 | [Ch 17](#ng-migration) |
 | HammerJS gestures through `HammerModule` | Pointer events, or a maintained gesture library | The HammerJS integration was removed in v22 | [Ch 17](#ng-migration) |
 | TSLint with codelyzer | ESLint with angular-eslint | Template-aware rules, including accessibility | [Ch 17](#ng-migration) |
 | RxJS 6 import paths | Current RxJS, imported from `rxjs` | Check the RxJS migration notes for operator changes | [Ch 17](#ng-migration) |
 
-> **Watch out!** "Deprecated" is not "removed". `*ngIf`, `*ngFor` and `*ngSwitch` still work in v22. Plan the migration with `ng generate @angular/core:control-flow`; don't panic-rewrite.
+> **Watch out!** "Deprecated" does not mean "removed". `*ngIf`, `*ngFor` and `*ngSwitch` still work in v22. Plan the change with `ng generate @angular/core:control-flow`. Do not rewrite everything in a hurry.
 
 ## Core APIs in one line each
 
 ### Signals
 
-- `signal(v)`: a writable value. Change it with `.set(v)` or `.update((old) => new)`. Expose it with `.asReadonly()`.
-- `computed(() => …)`: a read-only value derived from other signals, cached until a source changes.
-- `linkedSignal(() => …)`: derived **and** writable; resets when its source changes. Also takes `{ source, computation }`.
-- `effect(() => …)`: runs when the signals it reads change. The docs call it "the last API you reach for": use it only to sync to non-signal APIs.
+- `signal(v)`: a value you can change. Change it with `.set(v)` or `.update((old) => new)`. Share it as read-only with `.asReadonly()`.
+- `computed(() => …)`: a read-only value made from other signals. It is saved until a source changes.
+- `linkedSignal(() => …)`: a calculated value that you can **also** write. It resets when its source changes. Also takes `{ source, computation }`.
+- `effect(() => …)`: runs when the signals it reads change. The docs call it "the last API you reach for". Use it only to update things that are not signals.
 - `untracked(() => …)`: read signals without depending on them.
-- `afterRenderEffect(…)`: an effect that runs after rendering, in phases, for DOM work.
+- `afterRenderEffect(…)`: an effect that runs after the screen is drawn, in phases (steps), for DOM work.
 
 ```ts
 // cart-store.ts
@@ -136,10 +138,10 @@ export class DashboardDensity {
 
 ### Inputs, outputs, model and queries
 
-- `input<T>()` / `input.required<T>()`: a read-only signal set by the parent. Add `{ transform: booleanAttribute }` for bare attributes.
-- `output<T>()`: an event the parent listens to with `(name)="…"`. Emit with `.emit(value)`.
-- `model<T>()`: a writable input for two-way binding with `[(name)]`.
-- `viewChild()`, `viewChildren()`, `contentChild()`, `contentChildren()`: queries as signals, with `.required` variants.
+- `input<T>()` / `input.required<T>()`: a read-only signal that the parent sets. Add `{ transform: booleanAttribute }` for attributes with no value.
+- `output<T>()`: an event the parent listens to with `(name)="…"`. Send it with `.emit(value)`.
+- `model<T>()`: an input you can write, for two-way binding with `[(name)]`.
+- `viewChild()`, `viewChildren()`, `contentChild()`, `contentChildren()`: queries (finding child elements) as signals, with `.required` versions.
 
 ```ts
 // product-card.ts
@@ -177,9 +179,9 @@ export class ProductCard {
 
 ### Templates and control flow
 
-- `@if (cond) { } @else if (other) { } @else { }`: conditional blocks; `@if (x(); as v)` names the value.
-- `@for (item of items(); track item.id) { } @empty { }`: loops; `track` is required. `$index`, `$first`, `$last`, `$even`, `$odd` and `$count` are available.
-- `@switch (v) { @case (a) { } @default { } }`: one of many.
+- `@if (cond) { } @else if (other) { } @else { }`: blocks shown by condition. `@if (x(); as v)` gives the value a name.
+- `@for (item of items(); track item.id) { } @empty { }`: loops. `track` is required. You can use `$index`, `$first`, `$last`, `$even`, `$odd` and `$count`.
+- `@switch (v) { @case (a) { } @default { } }`: choose one of many.
 - `@let name = expr;`: a read-only local variable in the template.
 
 ```html
@@ -207,10 +209,10 @@ export class ProductCard {
 
 ### @defer and incremental hydration
 
-- `@defer (on viewport) { }`: download and render a block only when a trigger fires. Triggers: `on idle`, `on viewport`, `on interaction`, `on hover`, `on immediate`, `on timer(500ms)`, `when cond`, plus `prefetch on …`.
+- `@defer (on viewport) { }`: download and show a block only when a trigger (condition) happens. Triggers: `on idle`, `on viewport`, `on interaction`, `on hover`, `on immediate`, `on timer(500ms)`, `when cond`, plus `prefetch on …`.
 - Sub-blocks: `@placeholder (minimum 300ms)`, `@loading (after 100ms; minimum 500ms)` and `@error`.
-- With SSR, `hydrate on …` decides when server-rendered HTML becomes interactive: `hydrate on viewport`, `interaction`, `hover`, `idle`, `immediate`, `timer(…)`, `hydrate when cond` and `hydrate never`.
-- v22.3 added a `scrollMargin` option to the viewport trigger; check the defer guide for its syntax.
+- With SSR, `hydrate on …` decides when server-built HTML becomes clickable: `hydrate on viewport`, `interaction`, `hover`, `idle`, `immediate`, `timer(…)`, `hydrate when cond` and `hydrate never`.
+- v22.3 added a `scrollMargin` option to the viewport trigger. Check the defer guide for how to write it.
 
 ```html
 <!-- product-page.html -->
@@ -231,11 +233,11 @@ export class ProductCard {
 
 ### Dependency injection
 
-- `inject(Token)`: get a dependency inside an injection context (field initialisers, constructors, provider factories, guards, interceptors).
-- `@Injectable({ providedIn: 'root' })`: an app-wide singleton that's tree-shaken if unused.
-- `new InjectionToken<T>('name')`: a key for non-class values such as config.
-- `{ provide, useValue | useClass | useFactory | useExisting, multi? }`: provider recipes.
-- Route-level `providers: […]`: a new environment injector for that route subtree.
+- `inject(Token)`: get a dependency inside an injection context (class field start values, constructors, provider factories, guards, interceptors).
+- `@Injectable({ providedIn: 'root' })`: one shared instance for the whole app. It is removed from the build if unused (tree-shaking).
+- `new InjectionToken<T>('name')`: a key for values that are not classes, such as config.
+- `{ provide, useValue | useClass | useFactory | useExisting, multi? }`: ways to write a provider.
+- Route-level `providers: […]`: a new environment injector for that route and its children.
 - `provideAppInitializer(fn)`: run setup (such as loading runtime config) before the app starts.
 
 ```ts
@@ -259,9 +261,9 @@ export const configProviders = [
 ### Router
 
 - `loadComponent` / `loadChildren`: lazy routes.
-- Functional guards: `CanActivateFn`, `CanMatchFn`, `CanDeactivateFn`; data loading with `ResolveFn`; redirect with `RedirectCommand`.
+- Guards as functions: `CanActivateFn`, `CanMatchFn`, `CanDeactivateFn`. Load data with `ResolveFn`. Redirect with `RedirectCommand`.
 - Features: `withComponentInputBinding()`, `withViewTransitions()` (stable as of 22.3), `withPreloading(…)`, `withRouterConfig(…)`.
-- Route `title` sets the document title per page.
+- A route `title` sets the browser tab title for each page.
 
 ```ts
 // app.routes.ts
@@ -305,10 +307,10 @@ provideRouter(routes, withComponentInputBinding(), withViewTransitions(), withPr
 
 ### Forms
 
-- **Typed reactive forms**: `NonNullableFormBuilder`, `FormGroup`, `FormArray`, sync and async validators, `ControlValueAccessor` for custom controls.
-- **Signal Forms** (stable in v22, from `@angular/forms/signals`): `form(modelSignal, schemaFn)` returns a field tree; bind with `[formField]`; read state by calling the field, such as `f.email().invalid()`; submit with `submit(form, { action })`.
+- **Typed reactive forms**: `NonNullableFormBuilder`, `FormGroup`, `FormArray`, sync and async validators (checks), `ControlValueAccessor` for your own controls.
+- **Signal Forms** (stable in v22, from `@angular/forms/signals`): `form(modelSignal, schemaFn)` returns a field tree. Bind with `[formField]`. Read state by calling the field, such as `f.email().invalid()`. Submit with `submit(form, { action })`.
 - Validators and rules include `required`, `email`, `min`, `max`, `minLength`, `maxLength`, `pattern`, `validate`, `validateHttp`, `validateStandardSchema`, `applyEach`, `applyWhen`, `disabled`, `hidden`, `readonly` and `debounce`.
-- Migration helpers live in `@angular/forms/signals/compat`.
+- Tools to help you migrate are in `@angular/forms/signals/compat`.
 
 ```ts
 // typed reactive form (fragment)
@@ -359,11 +361,11 @@ export class SellerSignup {
 
 ### HTTP
 
-- `provideHttpClient(withInterceptors([…]))`: functional interceptors, run in order. The fetch backend is the default in v22; `withXhr()` keeps XHR for upload progress (shape only).
+- `provideHttpClient(withInterceptors([…]))`: interceptor functions, run in order. The fetch backend is the default in v22. `withXhr()` keeps XHR (the older browser request API) for upload progress (shape only).
 - `HttpInterceptorFn = (req, next) => next(req.clone(…))`.
-- `HttpContextToken`: per-request flags such as "skip auth" or "no retry".
-- `withXsrfConfiguration({ cookieName, headerName })`: match your backend's anti-forgery names.
-- `HttpClient.query()` (v22.3) sends the HTTP QUERY method; check your backend supports it before you reach for it.
+- `HttpContextToken`: flags for one request, such as "skip auth" or "no retry".
+- `withXsrfConfiguration({ cookieName, headerName })`: use the same anti-forgery names as your backend.
+- `HttpClient.query()` (v22.3) sends the HTTP QUERY method. Check that your backend supports it before you use it.
 
 ```ts
 // core/http/interceptors.ts
@@ -386,7 +388,7 @@ export const retryReads: HttpInterceptorFn = (req, next) =>
 provideHttpClient(withInterceptors([correlationId, retryReads]), withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }));
 ```
 
-One GET through that chain, where a retry keeps the same correlation ID because `retryReads` runs after `correlationId`:
+This is one GET request through that chain. A retry keeps the same correlation ID, because `retryReads` runs after `correlationId`:
 
 ```mermaid
 sequenceDiagram
@@ -410,12 +412,12 @@ sequenceDiagram
 
 ### Async data: resource, httpResource and rxResource
 
-- `httpResource<T>(() => url)`: a GET as signals, re-fetched when the signals in the URL change. Variants `.text()`, `.blob()` and `.arrayBuffer()`; a `parse` option validates the response (for example with Zod). For reads only, never mutations.
-- `resource({ params, loader })`: any async loader. The loader gets `{ params, previous, abortSignal }`. If `params` returns `undefined`, the status is `idle`. A `stream` option exists for streaming values.
+- `httpResource<T>(() => url)`: a GET request as signals. It fetches again when the signals in the URL change. Other forms are `.text()`, `.blob()` and `.arrayBuffer()`. A `parse` option checks the response (for example with Zod). Use it only for reading data, never for changing data.
+- `resource({ params, loader })`: any async loader. The loader gets `{ params, previous, abortSignal }`. If `params` returns `undefined`, the status is `idle` (doing nothing). A `stream` option exists for values that arrive over time.
 - `rxResource({ params, stream })` from `@angular/core/rxjs-interop`: the same idea with an Observable (shape only).
 - Members: `value()`, `hasValue()`, `error()`, `isLoading()`, `status()` and `reload()`. Statuses: `'idle'`, `'loading'`, `'reloading'`, `'resolved'`, `'error'` and `'local'`.
 
-How a resource moves between those six statuses; from any of them, new `params` start a fresh load and `undefined` params return it to idle:
+The diagram shows how a resource moves between those six statuses. From any of them, new `params` start a new load. `undefined` params send it back to idle:
 
 ```mermaid
 stateDiagram-v2
@@ -465,14 +467,14 @@ protected readonly hits = resource({
 }
 ```
 
-> **Watch out!** Reading `value()` while a resource is in the error state throws. Guard with `hasValue()` first, exactly as above.
+> **Watch out!** If a resource is in the error state, reading `value()` throws an error. Check `hasValue()` first, as shown above.
 
 ### RxJS interop
 
-- `toSignal(obs$, { initialValue })`: subscribe once, expose the latest value as a signal; unsubscribes on destroy.
-- `toObservable(sig)`: turn a signal into a stream so you can debounce or `switchMap` it.
-- `takeUntilDestroyed(destroyRef?)`: complete a subscription when the component or service is destroyed.
-- `outputFromObservable()` and `outputToObservable()`: bridge outputs and streams.
+- `toSignal(obs$, { initialValue })`: subscribe once and show the latest value as a signal. It unsubscribes when destroyed.
+- `toObservable(sig)`: turn a signal into a stream, so you can debounce (wait for a pause) or `switchMap` it.
+- `takeUntilDestroyed(destroyRef?)`: end a subscription when the component or service is destroyed.
+- `outputFromObservable()` and `outputToObservable()`: connect outputs and streams.
 
 ```ts
 // order-search.ts (fragment)
@@ -494,11 +496,11 @@ constructor() {
 
 ### SSR and rendering hooks
 
-- `provideClientHydration()`: hydration, with **incremental hydration and event replay on by default** in v22. Opt out with `withNoIncrementalHydration()`. Tune the HTTP transfer cache with `withHttpTransferCacheOptions(…)`.
-- `app.routes.server.ts`: a `RenderMode` per route: `Server`, `Prerender` or `Client` (shape only).
-- `afterNextRender(fn)` / `afterEveryRender(fn)`: browser-only DOM work after rendering. Phases: `earlyRead`, `write`, `mixedReadWrite` (the default) and `read`. They never run on the server.
-- `PendingTasks` and `pendingUntilEvent()`: tell SSR to wait for work that isn't an HTTP call.
-- `NgOptimizedImage`: `ngSrc`, `width` and `height` or `fill`, `priority` for the LCP image, and image CDN loaders.
+- `provideClientHydration()`: hydration (making server HTML interactive). **Incremental hydration and event replay are on by default** in v22. Switch off with `withNoIncrementalHydration()`. Change the HTTP transfer cache with `withHttpTransferCacheOptions(…)`.
+- `app.routes.server.ts`: a `RenderMode` (where to build the HTML) for each route: `Server`, `Prerender` or `Client` (shape only).
+- `afterNextRender(fn)` / `afterEveryRender(fn)`: DOM work that runs only in the browser, after the screen is drawn. Phases: `earlyRead`, `write`, `mixedReadWrite` (the default) and `read`. They never run on the server.
+- `PendingTasks` and `pendingUntilEvent()`: tell SSR to wait for work that is not an HTTP call.
+- `NgOptimizedImage`: `ngSrc`, `width` and `height` or `fill`, `priority` for the LCP image, and loaders for an image CDN (a network that serves images).
 
 ```ts
 // app.routes.server.ts (shape only)
@@ -531,11 +533,11 @@ constructor() {
 
 ### Testing
 
-- Vitest is the default runner (`ng test`); the TestBed is zoneless by default, so prefer `await fixture.whenStable()`.
+- Vitest is the default test runner (`ng test`). The TestBed is zoneless by default, so use `await fixture.whenStable()`.
 - `fixture.componentRef.setInput('name', value)`: set signal inputs in tests.
-- `provideHttpClient()` plus `provideHttpClientTesting()` and `HttpTestingController`: test at the network boundary.
+- `provideHttpClient()` plus `provideHttpClientTesting()` and `HttpTestingController`: test at the point where requests leave the app.
 - Component harnesses (CDK) and Angular Testing Library: test what the user sees.
-- Playwright for end-to-end tests of the money paths.
+- Playwright for end-to-end tests of the paths that involve money.
 
 ```ts
 // cart-badge.spec.ts
@@ -677,7 +679,7 @@ flowchart TB
   APP --> AFD
 ```
 
-SSR for Angular is not a supported Static Web Apps scenario, which is why the tree splits there. Details in [Chapter 16](#ng-azure-deploy).
+Static Web Apps does not support Angular SSR. That is why the tree splits there. Details are in [Chapter 16](#ng-azure-deploy).
 
 ### When are micro-frontends worth it?
 
@@ -695,49 +697,49 @@ flowchart TB
   Q4 -->|"no"| NF["Native Federation remotes<br/>with shared versions pinned"]
 ```
 
-> **Aha!** Micro-frontends solve an **organisational** problem (teams blocking each other's releases), not a technical one. If your teams aren't blocked, they add cost and no benefit. [Chapter 15](#ng-micro-frontends) has the full argument.
+> **Aha!** Micro-frontends solve a **people and organisation** problem: teams blocking each other's releases. They do not solve a technical problem. If your teams are not blocked, they add cost and give nothing. [Chapter 15](#ng-micro-frontends) explains this fully.
 
 ## Rules of thumb
 
-1. **Signals for state, RxJS for events over time.** If the template reads it, it's probably a signal ([Ch 5](#ng-signals), [Ch 6](#ng-rxjs)).
-2. **Derive with `computed`, never by copying in an `effect`.** An effect that writes a signal is usually a missing `computed` ([Ch 5](#ng-signals)).
-3. **Effects are the last API you reach for.** Use them for localStorage, logging, canvas and third-party widgets ([Ch 5](#ng-signals)).
-4. **Keep writable signals private.** Expose `asReadonly()` or a `computed`, and change state through methods ([Ch 10](#ng-state)).
-5. **Always `track` by a stable ID.** Track by `$index` only for static lists that never reorder ([Ch 2](#ng-templates)).
-6. **Data flows down through inputs; events flow up through outputs.** Reach for `model()` only for genuine two-way values such as a quantity stepper ([Ch 2](#ng-templates)).
-7. **Never mutate an object you received as an input.** Under OnPush, nobody will notice, until somebody does ([Ch 2](#ng-templates), [Ch 11](#ng-change-detection)).
-8. **`inject()` in field initialisers; never `new` a service.** If you can't swap it in a test, it's not injected ([Ch 4](#ng-di)).
-9. **`providedIn: 'root'` for app-wide singletons.** Component `providers` mean "one instance per component", which is rarely what you want for a cart ([Ch 4](#ng-di)).
+1. **Signals for state, RxJS for events over time.** If the template reads it, it is probably a signal ([Ch 5](#ng-signals), [Ch 6](#ng-rxjs)).
+2. **Calculate with `computed`. Never copy values in an `effect`.** An effect that writes a signal usually means a `computed` is missing ([Ch 5](#ng-signals)).
+3. **Use effects only when nothing else works.** Use them for localStorage, logging, canvas and outside widgets ([Ch 5](#ng-signals)).
+4. **Keep writable signals private.** Share `asReadonly()` or a `computed`, and change state through methods ([Ch 10](#ng-state)).
+5. **Always `track` by a stable ID.** Track by `$index` only for fixed lists that never change order ([Ch 2](#ng-templates)).
+6. **Data goes down through inputs. Events go up through outputs.** Use `model()` only for real two-way values, such as quantity buttons ([Ch 2](#ng-templates)).
+7. **Never change an object you received as an input.** With OnPush, the screen will not notice, and this causes bugs later ([Ch 2](#ng-templates), [Ch 11](#ng-change-detection)).
+8. **Call `inject()` in class field start values. Never create a service with `new`.** If you cannot swap it in a test, it is not injected ([Ch 4](#ng-di)).
+9. **`providedIn: 'root'` for one shared instance in the whole app.** Component `providers` mean "one instance for each component". You rarely want that for a cart ([Ch 4](#ng-di)).
 10. **Lazy-load every route except the first screen** ([Ch 7](#ng-routing)).
-11. **`@defer` heavy widgets below the fold:** reviews, recommendations, chat ([Ch 7](#ng-routing), [Ch 12](#ng-ssr)).
-12. **Guards are UX, not security.** The API must refuse every unauthorised request on its own ([Ch 7](#ng-routing), [Ch 9](#ng-http)).
-13. **Search uses `switchMap`. Refund and Pay use `exhaustMap`. Ordered saves use `concatMap`** ([Ch 6](#ng-rxjs)).
+11. **Use `@defer` for heavy widgets lower on the page:** reviews, recommendations, chat ([Ch 7](#ng-routing), [Ch 12](#ng-ssr)).
+12. **Guards are for user experience, not security.** The API must refuse every request that is not allowed ([Ch 7](#ng-routing), [Ch 9](#ng-http)).
+13. **Search uses `switchMap`. Refund and Pay use `exhaustMap`. Saves that must stay in order use `concatMap`** ([Ch 6](#ng-rxjs)).
 14. **Every subscription has an owner:** `toSignal`, the `async` pipe or `takeUntilDestroyed` ([Ch 6](#ng-rxjs)).
 15. **`httpResource` for reads, plain `HttpClient` calls for writes** ([Ch 6](#ng-rxjs), [Ch 9](#ng-http)).
-16. **Server state isn't client state.** Don't copy API data into a store; cache it near where it's fetched ([Ch 10](#ng-state)).
-17. **Put shareable UI state in the URL:** filters, sort order, page number, selected tab ([Ch 10](#ng-state)).
-18. **Numbers stay numbers.** Format prices only at the edge, with locale-aware pipes ([Ch 8](#ng-forms), [Ch 13](#ng-a11y-i18n)).
-19. **One token refresh in flight; queue everything else behind it** ([Ch 9](#ng-http)).
-20. **Every request carries a correlation ID** that the backend logs too ([Ch 9](#ng-http)).
-21. **Never call `bypassSecurityTrust*` on content a user or seller wrote** ([Ch 3](#ng-directives-pipes), [Ch 9](#ng-http)).
-22. **Don't touch `window` or `document` directly in components.** Use `afterNextRender` for browser-only DOM work so SSR keeps working ([Ch 3](#ng-directives-pipes), [Ch 12](#ng-ssr)).
-23. **Under zoneless, state changes must go through signals, template listeners or `markForCheck`.** A plain field set in a `setTimeout` won't render ([Ch 11](#ng-change-detection)).
-24. **Use `ChangeDetectionStrategy.Eager` only as a bridge** for third-party or legacy components that need it, and write down why ([Ch 11](#ng-change-detection)).
-25. **The LCP image gets `priority`; every image gets a size.** That's most of your LCP and CLS work done ([Ch 12](#ng-ssr)).
-26. **Budgets in `angular.json` fail the build, not a dashboard nobody reads** ([Ch 12](#ng-ssr)).
-27. **Native elements first, ARIA second.** A `button` beats a `div` with three ARIA attributes ([Ch 13](#ng-a11y-i18n)).
-28. **Test behaviour through the DOM and mock at the network boundary.** Tests that mock everything prove nothing about the coupon field ([Ch 14](#ng-testing)).
-29. **A handful of reliable Playwright tests on the money paths beats hundreds of flaky ones** ([Ch 14](#ng-testing)).
-30. **Monorepo with boundaries first; micro-frontends only when release cadences truly diverge** ([Ch 15](#ng-micro-frontends)).
-31. **Build once, deploy everywhere.** Environment-specific values belong in runtime config, and secrets never belong in the bundle ([Ch 16](#ng-azure-deploy)).
-32. **Upgrade one major version at a time, with `ng update`,** and read the update guide before each step ([Ch 17](#ng-migration)).
-33. **Measure real users, not just Lighthouse.** Lab scores on your laptop say little about Asha's phone ([Ch 12](#ng-ssr), [Ch 16](#ng-azure-deploy)).
+16. **Server state is not client state.** Do not copy API data into a store. Cache it close to where you fetch it ([Ch 10](#ng-state)).
+17. **Put screen state that people may share in the URL:** filters, sort order, page number, selected tab ([Ch 10](#ng-state)).
+18. **Numbers stay numbers.** Format prices only when you show them, with pipes that know the locale (country and language) ([Ch 8](#ng-forms), [Ch 13](#ng-a11y-i18n)).
+19. **Only one token refresh at a time. Other requests wait for it** ([Ch 9](#ng-http)).
+20. **Every request has a correlation ID** (one ID to follow it) that the backend also logs ([Ch 9](#ng-http)).
+21. **Never call `bypassSecurityTrust*` on content written by a user or seller** ([Ch 3](#ng-directives-pipes), [Ch 9](#ng-http)).
+22. **Do not use `window` or `document` directly in components.** Use `afterNextRender` for browser-only DOM work, so SSR keeps working ([Ch 3](#ng-directives-pipes), [Ch 12](#ng-ssr)).
+23. **Without zones, change state through signals, template listeners or `markForCheck`.** A plain field set in a `setTimeout` does not show on screen ([Ch 11](#ng-change-detection)).
+24. **Use `ChangeDetectionStrategy.Eager` only as a temporary fix** for outside or old components that need it. Write down why ([Ch 11](#ng-change-detection)).
+25. **Give the LCP image (the main picture) `priority`. Give every image a size.** That does most of your LCP and CLS work ([Ch 12](#ng-ssr)).
+26. **Set budgets (size limits) in `angular.json` so the build fails.** A dashboard that nobody reads does not help ([Ch 12](#ng-ssr)).
+27. **Native HTML elements first, ARIA second.** A `button` is better than a `div` with three ARIA attributes ([Ch 13](#ng-a11y-i18n)).
+28. **Test behaviour through the DOM. Fake only the network.** Tests that fake everything prove nothing about the coupon field ([Ch 14](#ng-testing)).
+29. **A few reliable Playwright tests on the money paths are better than hundreds of flaky ones** (tests that fail at random) ([Ch 14](#ng-testing)).
+30. **First use a monorepo with boundaries. Use micro-frontends only when teams really need different release times** ([Ch 15](#ng-micro-frontends)).
+31. **Build once, deploy everywhere.** Put values that differ by environment in runtime config. Never put secrets in the bundle ([Ch 16](#ng-azure-deploy)).
+32. **Upgrade one major version at a time, with `ng update`.** Read the update guide before each step ([Ch 17](#ng-migration)).
+33. **Measure real users, not only Lighthouse.** Test scores on your laptop say little about Asha's phone ([Ch 12](#ng-ssr), [Ch 16](#ng-azure-deploy)).
 
 ## Folder structure blueprint
 
 ### A standalone app (the Storefront in year 2)
 
-Group by **feature**, not by file type. Each feature owns its routes, components, state and API client.
+Group files by **feature**, not by file type. Each feature owns its routes, components, state and API client.
 
 ```text
 quickcart-storefront/
@@ -778,7 +780,11 @@ quickcart-storefront/
          └─ checkout/
 ```
 
-Three rules keep it healthy: `features` never import from each other directly (share through `shared` or `core`), `shared` holds nothing with app state, and `core` is provided once at the root.
+Three rules keep this structure healthy:
+
+- `features` never import from each other directly (share through `shared` or `core`).
+- `shared` holds nothing that has app state.
+- `core` is provided once at the root.
 
 ### An Nx workspace (year 4, nine teams)
 
@@ -807,7 +813,7 @@ quickcart/
       └─ util-formatting/          tags: scope:shared, type:util
 ```
 
-The tags turn the folder structure into rules that lint can enforce with Nx's module boundary rule:
+The tags turn the folder structure into rules. The lint tool can check them with Nx's module boundary rule:
 
 | A library of type… | May depend on… |
 |---|---|
@@ -822,7 +828,7 @@ The tags turn the folder structure into rules that lint can enforce with Nx's mo
 | `admin` | `admin`, `shared` |
 | `shared` | `shared` only |
 
-The same two tables as one picture, where an arrow means "may depend on" and any other import fails lint:
+Here are the same two tables as one picture. An arrow means "may depend on". Any other import fails the lint check:
 
 ```mermaid
 flowchart TB
@@ -850,40 +856,40 @@ flowchart TB
 
 **Loading**
 
-- Every route except the landing page is lazy (`loadComponent`, `loadChildren`) ([Ch 7](#ng-routing)).
-- Below-the-fold widgets sit in `@defer (on viewport; prefetch on idle)` ([Ch 7](#ng-routing)).
-- Bundle budgets are set in `angular.json` and fail the build ([Ch 12](#ng-ssr)).
-- You've read `ng build --stats-json` output in a bundle analyser this month, and nothing surprised you ([Ch 12](#ng-ssr)).
-- Public pages are server-rendered or prerendered; incremental hydration wakes them up on demand ([Ch 12](#ng-ssr)).
-- The HTTP transfer cache stops the browser re-fetching what the server just fetched ([Ch 9](#ng-http), [Ch 12](#ng-ssr)).
-- Every image uses `NgOptimizedImage`, with a size or `fill`; the LCP image has `priority` ([Ch 12](#ng-ssr)).
-- Static assets are cached at the edge by Azure Front Door, with hashed file names and long cache lifetimes; `index.html` is not cached long ([Ch 16](#ng-azure-deploy)).
+- Every route except the first page is lazy (`loadComponent`, `loadChildren`) ([Ch 7](#ng-routing)).
+- Widgets lower on the page are inside `@defer (on viewport; prefetch on idle)` ([Ch 7](#ng-routing)).
+- Bundle size limits are set in `angular.json` and fail the build ([Ch 12](#ng-ssr)).
+- This month, you read the `ng build --stats-json` output in a bundle analyser, and nothing surprised you ([Ch 12](#ng-ssr)).
+- Public pages are built on the server or at build time. Incremental hydration makes parts active when needed ([Ch 12](#ng-ssr)).
+- The HTTP transfer cache stops the browser from fetching again what the server just fetched ([Ch 9](#ng-http), [Ch 12](#ng-ssr)).
+- Every image uses `NgOptimizedImage`, with a size or `fill`. The LCP image has `priority` ([Ch 12](#ng-ssr)).
+- Azure Front Door caches static files close to users, with hashed file names and long cache times. `index.html` is not cached for long ([Ch 16](#ng-azure-deploy)).
 
 **Rendering**
 
 - Components are OnPush (the default) and read state from signals ([Ch 11](#ng-change-detection)).
-- No template calls a function that does real work; it's a `computed` or a pure pipe instead ([Ch 3](#ng-directives-pipes), [Ch 5](#ng-signals)).
+- No template calls a function that does real work. Use a `computed` or a pure pipe instead ([Ch 3](#ng-directives-pipes), [Ch 5](#ng-signals)).
 - Every `@for` tracks by a stable ID ([Ch 2](#ng-templates)).
-- Lists longer than a few hundred rows use CDK virtual scrolling ([Ch 2](#ng-templates)).
-- `ChangeDetectionStrategy.Eager` appears only on documented bridges to legacy or third-party code ([Ch 11](#ng-change-detection)).
-- A once-a-second ticker updates one signal, not the whole page ([Ch 11](#ng-change-detection)).
+- Lists longer than a few hundred rows use CDK virtual scrolling (only visible rows are drawn) ([Ch 2](#ng-templates)).
+- `ChangeDetectionStrategy.Eager` appears only where you wrote down the reason, for old or outside code ([Ch 11](#ng-change-detection)).
+- A timer that ticks once a second updates one signal, not the whole page ([Ch 11](#ng-change-detection)).
 
 **Runtime**
 
-- Search inputs debounce and cancel with `switchMap` ([Ch 6](#ng-rxjs)).
-- No subscription outlives its component ([Ch 6](#ng-rxjs)).
-- Long-lived Admin tabs are tested for memory growth over hours, not minutes ([Ch 6](#ng-rxjs)).
-- Heavy computation runs in a web worker (`ng generate web-worker`), not on the main thread.
+- Search boxes debounce and cancel with `switchMap` ([Ch 6](#ng-rxjs)).
+- No subscription lives longer than its component ([Ch 6](#ng-rxjs)).
+- Admin tabs that stay open long are tested for memory growth over hours, not minutes ([Ch 6](#ng-rxjs)).
+- Heavy calculations run in a web worker (`ng generate web-worker`), not on the main thread.
 
 **Measuring**
 
-- Core Web Vitals "good" thresholds at the 75th percentile: LCP within 2.5 s, INP within 200 ms, CLS within 0.1 ([Ch 12](#ng-ssr)).
-- You profile with Angular DevTools and the browser's Performance panel before optimising anything ([Ch 11](#ng-change-detection)).
-- Real-user monitoring with the Application Insights browser SDK shows the numbers from real phones ([Ch 16](#ng-azure-deploy)).
+- Core Web Vitals "good" limits at the 75th percentile (75 of 100 visits): LCP within 2.5 s, INP within 200 ms, CLS within 0.1 ([Ch 12](#ng-ssr)).
+- You measure with Angular DevTools and the browser's Performance panel before you optimise anything ([Ch 11](#ng-change-detection)).
+- Real-user monitoring with the Application Insights browser SDK shows numbers from real phones ([Ch 16](#ng-azure-deploy)).
 
 ## Security checklist
 
-Here's where each of these checks lives:
+This diagram shows where each check happens:
 
 ```mermaid
 flowchart LR
@@ -906,36 +912,36 @@ flowchart LR
   api -.-> kv
 ```
 
-- Nothing calls `bypassSecurityTrust*` on content a user or seller wrote. Any remaining call has a code comment explaining why it's safe ([Ch 3](#ng-directives-pipes)).
-- Untrusted HTML is bound only through `[innerHTML]`, so Angular sanitises it. Plain text bindings are preferred ([Ch 9](#ng-http)).
+- Nothing calls `bypassSecurityTrust*` on content written by a user or seller. Any remaining call has a code comment that explains why it is safe ([Ch 3](#ng-directives-pipes)).
+- Untrusted HTML is bound only through `[innerHTML]`, so Angular cleans it. Plain text bindings are better ([Ch 9](#ng-http)).
 - No code writes `innerHTML` or `outerHTML` directly on a native element ([Ch 3](#ng-directives-pipes)).
-- A strict Content Security Policy is set, using Angular's nonce support (`ngCspNonce` or the `CSP_NONCE` token) where inline styles need it ([Ch 9](#ng-http)).
-- Trusted Types are enforced, using the policy names in Angular's security guide ([Ch 9](#ng-http)).
-- Tokens live behind a BFF in HttpOnly, Secure, SameSite cookies, never in `localStorage` ([Ch 9](#ng-http)).
-- XSRF is configured with `withXsrfConfiguration` to match the backend. Angular adds the header only to mutating requests to relative URLs ([Ch 9](#ng-http)).
-- Route guards exist for UX; the API authorises every request on its own ([Ch 7](#ng-routing)).
-- No secrets in the bundle. Everything in `environment.ts` or `config.json` is public; server secrets live in Key Vault ([Ch 16](#ng-azure-deploy)).
-- Redirect targets such as `returnUrl` are checked against an allowlist ([Ch 7](#ng-routing)).
+- A strict Content Security Policy (CSP: rules about which scripts may run) is set. Where inline styles need it, use Angular's nonce support (`ngCspNonce` or the `CSP_NONCE` token) ([Ch 9](#ng-http)).
+- Trusted Types are enforced, with the policy names in Angular's security guide ([Ch 9](#ng-http)).
+- Tokens stay behind a BFF in HttpOnly, Secure, SameSite cookies, never in `localStorage` ([Ch 9](#ng-http)).
+- XSRF is set up with `withXsrfConfiguration` to match the backend. Angular adds the header only to requests that change data and use relative URLs ([Ch 9](#ng-http)).
+- Route guards are for user experience. The API checks permission for every request itself ([Ch 7](#ng-routing)).
+- No secrets in the bundle. Everything in `environment.ts` or `config.json` is public. Server secrets live in Key Vault ([Ch 16](#ng-azure-deploy)).
+- Redirect targets such as `returnUrl` are checked against an allowlist (list of allowed values) ([Ch 7](#ng-routing)).
 - Security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`, HSTS) are set in `staticwebapp.config.json`, the SSR server or Front Door rules ([Ch 16](#ng-azure-deploy)).
-- Personalised SSR pages are never cached at the edge; check `Cache-Control` on every server-rendered route ([Ch 12](#ng-ssr), [Ch 16](#ng-azure-deploy)).
-- Templates are never built from user input; the app ships AOT-compiled only (the default) ([Ch 1](#ng-mental-model)).
-- Dependencies are audited and updated, and Angular itself is on a supported version: v20 left LTS on 28 November 2026 ([Ch 17](#ng-migration)).
+- SSR pages with personal data are never cached at the edge. Check `Cache-Control` on every server-built route ([Ch 12](#ng-ssr), [Ch 16](#ng-azure-deploy)).
+- Templates are never built from user input. The app ships only AOT-compiled code (compiled before it runs), which is the default ([Ch 1](#ng-mental-model)).
+- Outside packages are checked and updated, and Angular is on a supported version. v20 left LTS on 28 November 2026 ([Ch 17](#ng-migration)).
 
 ## Accessibility checklist
 
-- A `button` for actions and an `a` with `href` (or `routerLink`) for navigation. Never a clickable `div` ([Ch 13](#ng-a11y-i18n)).
-- Every input has a visible `label`; errors are linked with `aria-describedby`, and invalid fields set `aria-invalid` ([Ch 8](#ng-forms), [Ch 13](#ng-a11y-i18n)).
-- Everything works with a keyboard, focus is always visible, and the only focus traps are modal dialogs (CDK `FocusTrap`) ([Ch 13](#ng-a11y-i18n)).
-- Focus moves sensibly after route changes and when dialogs close ([Ch 7](#ng-routing), [Ch 13](#ng-a11y-i18n)).
-- Dynamic changes such as "Added to cart" are announced with the CDK `LiveAnnouncer` or a polite live region ([Ch 13](#ng-a11y-i18n)).
-- Complex widgets use Angular Aria or CDK patterns (such as listbox, combobox, tabs and menus; check the Angular Aria docs for the current list) instead of hand-rolled ARIA ([Ch 13](#ng-a11y-i18n)).
-- Colour contrast meets WCAG AA: 4.5:1 for normal text, 3:1 for large text and UI components. Colour is never the only signal for errors or stock status ([Ch 13](#ng-a11y-i18n)).
-- Animations and view transitions respect `prefers-reduced-motion` ([Ch 7](#ng-routing)).
-- Every page has a unique title (the route `title` property) and the `html` element's `lang` matches the locale ([Ch 13](#ng-a11y-i18n)).
-- Images have meaningful `alt` text; decorative images use an empty `alt` ([Ch 12](#ng-ssr)).
+- Use a `button` for actions and an `a` with `href` (or `routerLink`) for moving to a page. Never a clickable `div` ([Ch 13](#ng-a11y-i18n)).
+- Every input has a visible `label`. Errors are linked with `aria-describedby`, and invalid fields set `aria-invalid` ([Ch 8](#ng-forms), [Ch 13](#ng-a11y-i18n)).
+- Everything works with a keyboard. Focus (the active element) is always visible. Only modal dialogs trap focus (CDK `FocusTrap`) ([Ch 13](#ng-a11y-i18n)).
+- Focus moves to a sensible place after a route change and when a dialog closes ([Ch 7](#ng-routing), [Ch 13](#ng-a11y-i18n)).
+- Screen readers hear changes such as "Added to cart", through the CDK `LiveAnnouncer` or a polite live region ([Ch 13](#ng-a11y-i18n)).
+- Complex widgets use Angular Aria or CDK patterns, not ARIA written by hand. Examples are listbox, combobox, tabs and menus. Check the Angular Aria docs for the current list ([Ch 13](#ng-a11y-i18n)).
+- Colour contrast meets WCAG AA (an accessibility standard): 4.5:1 for normal text, 3:1 for large text and UI parts. Never use only colour to show errors or stock status ([Ch 13](#ng-a11y-i18n)).
+- Animations and view transitions obey `prefers-reduced-motion` (the user's "less movement" setting) ([Ch 7](#ng-routing)).
+- Every page has its own title (the route `title` property). The `lang` of the `html` element matches the locale ([Ch 13](#ng-a11y-i18n)).
+- Images have useful `alt` text. Decoration images use an empty `alt` ([Ch 12](#ng-ssr)).
 - Touch targets are at least 24 by 24 CSS pixels (WCAG 2.2 AA) ([Ch 13](#ng-a11y-i18n)).
-- angular-eslint's template accessibility rules run in CI, and Playwright runs axe checks on key pages ([Ch 14](#ng-testing)).
-- Before each launch, someone completes checkout with only a keyboard and with a screen reader ([Ch 13](#ng-a11y-i18n)).
+- The template accessibility rules of angular-eslint run in CI, and Playwright runs axe checks on important pages ([Ch 14](#ng-testing)).
+- Before each launch, someone completes checkout using only a keyboard, and again with a screen reader ([Ch 13](#ng-a11y-i18n)).
 
 ## CLI commands you'll actually use
 
@@ -990,7 +996,7 @@ ng generate @angular/core:self-closing-tag
 npx @angular/cli mcp
 ```
 
-> **Try this yourself:** Run each migration on a clean branch, one per commit, and run the tests between them. When something breaks, you'll know exactly which migration did it. [Chapter 17](#ng-migration) walks through the order QuickCart used on NorthStar's portal.
+> **Try this yourself:** Run each migration on a clean branch, one per commit, and run the tests between them. If something breaks, you know which migration did it. [Chapter 17](#ng-migration) shows the order QuickCart used on NorthStar's portal.
 
 ## Angular 22 defaults at a glance
 
