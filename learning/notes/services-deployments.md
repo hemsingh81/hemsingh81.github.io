@@ -5,15 +5,21 @@ date: 2026-12-01
 summary: How SwiftBite stopped being afraid of Friday releases. It covers recreate, rolling, blue-green, canary, feature flags, database changes with no downtime, infrastructure as code and CI/CD on Azure, each with real rollback examples.
 ---
 
+A release should be boring. This chapter shows the ways to release new code without stopping the service. It also shows how to go back quickly when something is wrong.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain the difference between deploy and release
+- Compare rolling, blue-green, canary and feature flags
+- Change a database without downtime
+- Automate releases with infrastructure as code and CI/CD
+- Plan how to roll back
+
 ## In short
 
 Releasing code should be **boring**. In this chapter, a Friday release breaks payments for 40 minutes. The rollback (going back to the old version) takes 30 of those minutes.
-
-You will learn:
-
-- every main release method (recreate, rolling, blue-green, canary, feature flags, dark launches),
-- how to change a database with no downtime, and
-- how to set it all up with **infrastructure as code** and **CI/CD** on Azure.
 
 Then a rollback takes seconds, not half an hour.
 
@@ -38,6 +44,8 @@ Then a rollback takes seconds, not half an hour.
 | CI/CD | Automatic build, test and release |
 
 ## The crisis
+
+A Friday release breaks payments, and going back takes a long time.
 
 **Month 34. 7 million users. Friday, 18:40.**
 
@@ -72,6 +80,11 @@ By the end of this chapter, you will answer all three. You will also play this s
 > **Aha!** Most release disasters are not caused by bad code alone. They are caused by **giving bad code to everyone at once** and **not being able to undo it quickly**. Fix these two things, and bugs become small, short events, not big news.
 
 ## The concept in plain English
+
+These ideas help you compare any release method.
+
+> [!IMPORTANT]
+> Deploy puts code on servers. Release lets users see it. Keep the two apart.
 
 ### Deploy is not release
 
@@ -637,6 +650,8 @@ In production, the bundle connects with a managed identity (Ch 10), not with a p
 
 ## Monolith vs microservices
 
+One large app and many small services are released in different ways.
+
 | Topic | Monolith | Microservices |
 |---|---|---|
 | **What gets deployed** | One big unit; every change ships everything | Each service ships by itself |
@@ -665,6 +680,8 @@ The Friday incident was really a **microservices problem**. The Android app and 
 > </details>
 
 ## The Azure solution
+
+Here you apply each method with Azure services.
 
 ### Azure architecture at a glance
 
@@ -1065,6 +1082,8 @@ Lakshmi's three questions, answered:
 
 ## Production war stories
 
+These stories show release mistakes that are easy to make.
+
 > **Production war story: the sticky setting that was not sticky.** (Illustrative, and sadly very common.) A team deployed to a staging slot that used the **staging** database. The connection string was **not** marked as a slot setting. After the swap, production used the staging database for 20 minutes and wrote real orders into a test system.
 >
 > **Lesson:** mark every setting that differs by environment as a **slot setting**. Use **swap with preview**, so that production settings are applied and checked before the swap finishes.
@@ -1082,6 +1101,8 @@ Lakshmi's three questions, answered:
 > **Lesson:** emergency changes are fine, but you must **write them back into the IaC** the next morning. Regular what-if runs find drift before it causes harm.
 
 ## Interview corner
+
+Practise comparing release methods out loud.
 
 1. **"What is the difference between blue-green and canary deployments?"** Blue-green switches all traffic at once between two complete versions and gives instant rollback. Canary sends a small, growing share of traffic to the new version, so only a few users see a bad change. See [Interview · Junior and mid-level](#services-interview-junior).
 2. **"How do you change a database schema with no downtime?"** Expand and contract. Add the new structures first, make the code work with both, backfill in batches, switch the reads, and remove the old structures in a later release. See [Interview · Senior](#services-interview-senior).
@@ -1148,6 +1169,12 @@ Nothing. Normal deployments leave it there, unmanaged. Delete it yourself or use
 - Old clients (above all mobile apps) live for months. Keep APIs **backward-compatible**.
 - **Infrastructure as code** (Bicep or Terraform) + **CI/CD with OIDC** + **automatic rollback from alerts** make deployments routine, frequent, small events.
 - Measure delivery with the **DORA** measures. Speed and stability improve together.
+
+## Next steps
+
+- [Chapter 10 · Security, secrets and governance](#services-security)
+- [Chapter 11 · Scale, reliability and cost](#services-scale)
+- [Chapter 8 · Where do services live](#services-compute)
 
 ## Sources
 

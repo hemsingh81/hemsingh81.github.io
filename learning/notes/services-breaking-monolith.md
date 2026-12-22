@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: How SwiftBite went from one tangled codebase to a modular monolith, and then to its first real services. It uses Domain-Driven Design, Conway's Law and the Strangler Fig pattern on Azure, and looks honestly at what microservices really cost.
 ---
 
+One large codebase can slow many teams down. This chapter shows how SwiftBite splits it safely, one step at a time. It also looks honestly at what microservices cost.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Find natural boundaries in a business
+- Explain what a modular monolith is
+- Move one service out while the old system keeps running
+- Judge whether microservices are worth their cost
+
 ## In short
 
 You do not "rewrite into microservices". Do it in three steps:
@@ -37,6 +48,8 @@ Microservices let teams work alone and let you scale only the busy parts. You pa
 
 ## The crisis
 
+Six teams now share one codebase, and they keep getting in each other's way.
+
 It is the end of **year 1**. SwiftBite has **500,000 users**, three cities and **40 engineers** in six teams. Maya's monolith, `SwiftBite.Web`, saved the company in [Chapter 1](#services-monolith). Now everybody complains about it at lunch.
 
 **Monday, 09:12.** Dev Sharma now leads the Ordering team. He opens his pull request (his code changes for review). GitHub says: **"This branch has 47 conflicts."** Three teams changed `OrderService.cs` over the weekend. Promotions added discount code. Delivery added an ETA (arrival time) field. Payments added a refund flag.
@@ -62,6 +75,11 @@ You breathe in. "Maybe. But if we cut this codebase into services **today**, we 
 That is the subject of this chapter.
 
 ## The concept in plain English
+
+The choice is not only monolith or microservices. This section shows the steps in between and how to find boundaries.
+
+> [!TIP]
+> Draw clean boundaries inside one codebase first. A wrong boundary is much cheaper to fix there.
 
 ### The architecture spectrum: it's not monolith OR microservices
 
@@ -328,6 +346,8 @@ The book *Team Topologies* (Matthew Skelton and Manuel Pais) gives useful names:
 
 ## Monolith vs microservices
 
+This section compares how the same team problems look in each style.
+
 ### How the "one team breaks everybody" problem plays out
 
 **The everyday example:** a row of houses with one shared fuse box, compared with houses that each have their own. With one box, a neighbour's broken kettle turns off the lights in every house. The example is not perfect: your lights still go out if they get power from your neighbour through a long cable. A checkout that **cannot continue without** Promotions, and waits for it, has that cable.
@@ -388,6 +408,8 @@ No. Modules share one process, so a memory problem in one module restarts all of
 </details>
 
 ## The Azure solution
+
+The split happens in three phases. The Azure services arrive step by step.
 
 SwiftBite's plan has three phases, and the Azure parts arrive step by step.
 
@@ -960,6 +982,8 @@ In the end, SwiftBite has **8 services for about 120 engineers** (by [Chapter 11
 
 ## Production war stories
 
+These stories show how services can stay tied together after a split.
+
 > **Production war story: the shared DTO that stopped six teams.** During the change, SwiftBite created `SwiftBite.Contracts.Common`, a NuGet package (a shared .NET library) with DTOs that every service used. The Ordering team added a required field to `OrderDto`. Five other services broke on their next build. For two weeks, all six teams had to deploy together. **Lesson:** each service owns its own contracts. Each user of a contract keeps its own copy of the shape it needs. Changes only add things, and have versions.
 
 > **Production war story: the rewrite that was never released (illustrative).** Before SwiftBite, Maya worked at a company that tried to rewrite its whole monolith "properly" as microservices. After eighteen months, the new system had 70% of the old features. The old system had grown by 30% in that time. The project was cancelled. **Lesson:** the Strangler Fig works because the business never waits for you. Each step gives value by itself.
@@ -967,6 +991,8 @@ In the end, SwiftBite has **8 services for about 120 engineers** (by [Chapter 11
 > **Production war story: the forgotten delete.** A year after Notifications moved out, an engineer found the old SMS code still in the monolith. It still ran on one rare path (password reset). Customers got **two** SMS messages for every reset. **Lesson:** "delete the old path" is a real task with a ticket, an owner and a date.
 
 ## Interview corner
+
+Use these questions to practise explaining boundaries and migration.
 
 1. **What is a bounded context and how is it related to a microservice?** It is a boundary where one business model and one set of words apply. It is the best starting choice for a service boundary. A service should rarely cover two contexts. More in [Interview bank · Junior and mid-level](#services-interview-junior).
 2. **Why would you choose a modular monolith over microservices?** You get clear boundaries and owners without the network, data and running costs. You can still move parts out later, because the seams are already there.
@@ -1026,6 +1052,12 @@ A distributed monolith. Each service owns its contracts, changes only add things
 - Choose the first service for **low risk and high learning**, not to look brave.
 - Count the **hidden costs**, use the **"when not to" checklist**, and watch for the **distributed monolith**.
 - Services should be **as small as needed, not as small as possible**.
+
+## Next steps
+
+- [Chapter 3 · Who owns the data](#services-data)
+- [Chapter 4 · Observability and correlation IDs](#services-observability)
+- [Chapter 1 · The humble monolith](#services-monolith)
 
 ## Sources
 

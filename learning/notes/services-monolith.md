@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Build SwiftBite's first version (MVP) as a clean ASP.NET Core monolith on App Service and Azure SQL. Learn why starting with a monolith is smart, fix its first big outage, and see the point where it becomes a big ball of mud.
 ---
 
+A **monolith** is one application that you deploy as a single piece. SwiftBite starts this way, and it is a smart choice. You'll build it, fix its first big outage and see where it starts to hurt.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why starting with a monolith is often wise
+- Build a clean ASP.NET Core monolith on Azure
+- Find why a busy system is slow while the CPU stays low
+- Recognise when code is turning into a big ball of mud
+
 ## In short
 
 SwiftBite starts as **one ASP.NET Core application** on **Azure App Service**, with **one Azure SQL database** and **Blob Storage** (Azure's file storage) for menu photos. This is not a weak choice. It is the smartest way to start.
@@ -37,6 +48,8 @@ In this chapter you will:
 | Bicep | Azure's language for describing resources as code |
 
 ## The crisis
+
+SwiftBite's first big failure happens at the busiest hour of the week. Read it and guess the cause before you go on.
 
 **Month 5. Friday. 7:31 p.m.**
 
@@ -85,6 +98,11 @@ It is the new **Restaurant Earnings Report**. The owner of Spice Route Kitchen a
 That question is the subject of this chapter. To answer it, you need to know three things: what a monolith is, why it was still the right choice, and what went wrong.
 
 ## The concept in plain English
+
+Here is the idea behind the story: what a monolith is, and what keeps it healthy.
+
+> [!IMPORTANT]
+> A monolith describes how you deploy. It is not a reason to write tangled code.
 
 ### What a monolith really is
 
@@ -398,6 +416,8 @@ The codebase and founders are the same. What changed was the team size and the c
 
 ## Monolith vs microservices
 
+Would microservices have prevented the outage? This section gives an honest answer.
+
 Friday's outage raises a fair question: would microservices have stopped it? Partly. But they would also bring problems that SwiftBite was not ready for. Here are this chapter's problems, side by side.
 
 | Problem | In SwiftBite's monolith | In a microservices design | Verdict at 50k users |
@@ -430,6 +450,8 @@ Friday's outage raises a fair question: would microservices have stopped it? Par
 So the decision is: **keep the monolith, fix the outage, and build habits that keep the mud away.**
 
 ## The Azure solution
+
+Now you see how to build the first version on Azure and fix what broke.
 
 ### SwiftBite's MVP architecture
 
@@ -898,6 +920,8 @@ app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = c => c.Tags.
 
 ## Production war stories
 
+These short stories show small settings that caused real trouble.
+
 > **Production war story:** **The 7 a.m. slowness.** For weeks, the first customers each morning said the app took 20 seconds to load, and was fine after that. Nobody could repeat it during office hours. The cause: **Always On** was off on an app that started as a staging (test) app and became production. After quiet hours, App Service unloaded the app. The first request then paid for starting up, building the EF Core model and opening new database connections. **Lesson:** turn on Always On in production, add a warm-up path, and set and test your settings with infrastructure as code, not from memory.
 
 > **Production war story:** **Logged out at random.** When SwiftBite first went from one instance to three, customers were logged out in the middle of checkout. Login sessions were stored in server memory, and requests went to different instances. Someone "fixed" it by turning **ARR affinity** on, which tied each user to one instance. Then that instance restarted during an Azure update, and all its users were logged out at once. **Lesson:** keep web instances stateless. Keep session data in a shared store (a distributed cache or the database) and keep ARR affinity off. Use the standard ASP.NET Core data protection setup with keys stored in one central place, so every instance can read every cookie.
@@ -905,6 +929,8 @@ app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = c => c.Tags.
 > **Production war story:** **The email that slowed checkout.** Order confirmation emails were sent **inside** the checkout request. One evening the email company became slow, 8 seconds for each call, and checkout took 9 seconds. Customers pressed "Place order" again. **Lesson:** work that does not have to happen before you answer the user should not happen in the request. Put it on a queue or a background job. (SwiftBite learns this properly, at a much larger size, in [Chapter 6](#services-messaging).)
 
 ## Interview corner
+
+These questions help you explain the choices in this chapter out loud.
 
 **Q: Why might you deliberately start a new product as a monolith?**
 Because you do not know the right service boundaries yet. A monolith lets you change fastest, gives real ACID transactions, is simple to debug and costs little. It is also much cheaper to move a boundary inside one codebase than between services. You split later, based on real proof. More in the [junior and mid-level interview bank](#services-interview-junior).
@@ -1004,6 +1030,12 @@ You open the tipping-point scorecard. You count **six** tipping points.
 It is time to break up the monolith. But **how** you break it decides the result. SwiftBite may get faster. Or it may only get a bigger, more expensive mess, spread across a network.
 
 **Next:** [Chapter 2 · Breaking the monolith](#services-breaking-monolith)
+
+## Next steps
+
+- [Chapter 2 · Breaking the monolith](#services-breaking-monolith)
+- [Chapter 3 · Who owns the data](#services-data)
+- [Chapter 4 · Observability and correlation IDs](#services-observability)
 
 ## Sources
 

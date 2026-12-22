@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Networks fail, retries create duplicates, and one transaction cannot cover many services. This chapter shows how SwiftBite stopped charging customers twice. It uses idempotency keys, Polly, dead-letter queues, sagas and the transactional outbox on Azure.
 ---
 
+Network calls can fail, time out or succeed without telling you. A retry can then do the same action twice. This chapter shows how SwiftBite stops charging customers twice.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a timeout does not mean failure
+- Make actions safe to repeat with idempotency keys
+- Retry calls carefully with backoff
+- Use a saga to finish or undo work across services
+- Publish events reliably with an outbox
+
 ## In short
 
 Every network call can **fail, time out or succeed without you knowing it**.
@@ -39,6 +51,8 @@ On Azure, we use Service Bus, Durable Functions, Azure SQL or Cosmos DB, and Pol
 | Eventual consistency | Parts may disagree for a short time, then they agree |
 
 ## The crisis
+
+Ananya places one order and is affected twice. The story shows how retries cause this.
 
 **Thursday, 19:12. SwiftBite has 3 million users.**
 
@@ -92,6 +106,11 @@ In the post-mortem (the review meeting after a failure), Dev is honest:
 > Retrying is safe only if the receiver can say "I have already done this one."
 
 ## The concept in plain English
+
+Here are the ideas that make calls across a network safe.
+
+> [!IMPORTANT]
+> When a call times out, you don't know the result. Design every retry with that in mind.
 
 ### The eight fallacies of distributed computing
 
@@ -560,6 +579,8 @@ Show honest and exact states. This is better than a loading circle that pretends
 
 ## Monolith vs microservices
 
+One database transaction is simple. Across services you need other tools.
+
 | Concern | Monolith | Microservices |
 |---|---|---|
 | **Network failures inside an operation** | Rare: calls stay inside one program | Every call can time out or fail |
@@ -585,6 +606,8 @@ Show honest and exact states. This is better than a loading circle that pretends
 > </details>
 
 ## The Azure solution
+
+Now you add these protections to checkout, one step at a time.
 
 ### The target architecture
 
@@ -1141,6 +1164,8 @@ Ananya sees one order, one charge and one message. She will never know how many 
 
 ## Production war stories
 
+These stories show how retries and failures grow into outages.
+
 > **Production war story: the 81-call storm.** *(Illustrative.)* PayFlow was partly failing. The mobile app, APIM, Ordering and Payments each retried 3 times. PayFlow got up to 81 calls for one checkout. Its rate limiter blocked SwiftBite completely for 20 minutes. A partial failure became a full outage.
 >
 > **Lesson:** retry at only one layer, add jitter, and limit retries with a budget.
@@ -1154,6 +1179,8 @@ Ananya sees one order, one charge and one message. She will never know how many 
 > **Lesson:** alert on the DLQ size, and treat a dead letter as an incident, not just a line in a log.
 
 ## Interview corner
+
+Practise explaining idempotency, retries and sagas.
 
 1. **What is idempotency, and how do you build it for a `POST /payments`?** An operation is idempotent when doing it many times has the same effect as doing it once. The client creates an `Idempotency-Key`. The server saves it with a unique constraint and the response. On a repeat, it returns the saved response. It rejects a reused key with different data. See the [junior and mid-level bank](#services-interview-junior).
 2. **Why not use two-phase commit across microservices?** Some members (cloud brokers, outside providers) often cannot join it. It holds locks. If the coordinator fails, members are stuck without knowing what to do. Sagas with compensations are the normal cloud choice instead.
@@ -1221,6 +1248,12 @@ There is an event for an order that does not exist. Payments may authorise it, a
 - **Replace ACID transactions with sagas:** local transactions plus idempotent **compensations**. Use an orchestrator for complex flows.
 - **Outbox when sending, inbox when receiving.** And **reconcile** everything that involves money.
 - **Design the screens for eventual consistency**, with honest in-between states.
+
+## Next steps
+
+- [Chapter 6 · Messaging and events](#services-messaging)
+- [Chapter 4 · Observability and correlation IDs](#services-observability)
+- [Chapter 3 · Who owns the data](#services-data)
 
 ## Sources
 

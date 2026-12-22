@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: A detailed comparison of Azure App Service, Azure Functions, Azure Container Apps and AKS. It is told through SwiftBite's mix of hosting choices at 6 million users, with costs, trade-offs, a decision tree and the final home of every service.
 ---
 
+Every service needs a place to run. Azure offers several, and each asks a different amount of work from you. This chapter helps you choose one for each service.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare App Service, Functions, Container Apps and AKS
+- Choose a host from how a service is triggered and how busy it is
+- Count the cost in both money and people
+- Deploy a service to the platform you chose
+
 ## In short
 
 SwiftBite now has about twelve services, hosted in a messy mix of ways. In this chapter you will learn:
@@ -36,6 +47,8 @@ The answer is almost never "Kubernetes for everything". It is also almost never 
 | On-call | The person who answers alerts at night |
 
 ## The crisis
+
+The monthly bill and a messy mix of hosting force the team to rethink.
 
 **Month 30. 6 million users. The monthly review.**
 
@@ -70,6 +83,8 @@ That's this chapter.
 > **Aha!** Hosting choices are not only technical. Every new way of hosting is one more thing your team must **learn, release, watch, patch, secure and wake up for**. The cheapest platform on the bill can be the most expensive one in people.
 
 ## The concept in plain English
+
+**Compute** is where your code runs. The options differ in how much Azure manages for you.
 
 ### Compute is just "where your code runs", with different amounts of help
 
@@ -216,6 +231,8 @@ Now, the four homes.
 
 ## Monolith vs microservices
 
+Hosting one app is one decision. Hosting many services is many decisions.
+
 Hosting looks very different for different kinds of system.
 
 | Question | One monolith | Many microservices |
@@ -238,6 +255,11 @@ For SwiftBite's monolith in Chapter 1, App Service was the clear and correct cho
 > **Boundary check:** "many services" does not mean "many platforms". The best point is usually two or three platforms used on purpose, so every on-call engineer understands them.
 
 ## The Azure solution
+
+This section looks at four platforms in the same order, so you can compare them.
+
+> [!TIP]
+> Start with what triggers the service and how its traffic looks. Then think about your team's skills.
 
 We go through the four platforms one by one, always in the same order:
 
@@ -1011,6 +1033,8 @@ Three habits keep every move cheap:
 
 ## Production war stories
 
+These stories show surprises from hosting settings.
+
 > **Production war story: the cold start at the dinner rush.** In month 22, SwiftBite's Notifications function had zero instances overnight. At 18:55 on a Friday, 40,000 "your order is on its way" messages arrived in a minute. The first instances took seconds to start, and the backlog grew. Customers got "your food has arrived" before "your order is confirmed".
 >
 > **Lesson:** when traffic rises at known times, keep a few **always-ready** instances (Flex Consumption) or a **minimum replica count** (Container Apps), at least in busy hours. Scale to zero is a way to save cost, not a rule you must follow.
@@ -1024,6 +1048,8 @@ Three habits keep every move cheap:
 > **Lesson:** if you run AKS, treat **upgrades like a product with an owner and a calendar**: auto-upgrade channels, planned maintenance times, and test clusters that upgrade first.
 
 ## Interview corner
+
+Practise explaining your hosting choice and its trade-offs.
 
 1. **"How would you choose between App Service, Functions, Container Apps and AKS for a new microservice?"** Start from what triggers the service, its traffic pattern, run time and special needs. Then look at the team's skills. The usual answer: Functions for short event work, Container Apps for services and workers in containers, App Service for steady web apps. Use AKS only with a real need and a platform team. See [Interview · Senior](#services-interview-senior).
 2. **"What is a cold start, and how do you reduce it?"** The delay when a new instance starts from nothing. Reduce it with always-ready or warmed-up instances, minimum replicas, smaller images and faster startup code. See [Interview · Junior and mid-level](#services-interview-junior).
@@ -1090,6 +1116,12 @@ So that the decision is not argued again every quarter. Also, everyone knows wha
 - **Total cost of ownership** includes people. Count H × R, not only C.
 - Keep services **easy to move**: use containers early, take settings from the environment, and add monitoring to everything.
 - Write an **ADR** for big platform decisions, including the conditions that would change your mind.
+
+## Next steps
+
+- [Chapter 9 · Zero-downtime deployments](#services-deployments)
+- [Chapter 11 · Scale, reliability and cost](#services-scale)
+- [Chapter 7 · Gateways, APIs and service discovery](#services-gateways)
 
 ## Sources
 

@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Twenty senior questions on design and trade-offs for microservices and Azure, from bounded contexts and sagas to canary releases, expand-and-contract data changes and multi-region consistency. Each has follow-ups, what great candidates add, and warning signs.
 ---
 
+This page has twenty senior interview questions about design and trade-offs. At this level, you must say what you would give up and what happens when things fail. Each question gives you a model answer.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Draw service boundaries and plan a migration
+- Explain sagas, outbox, idempotency and CQRS
+- Choose between Azure messaging and compute services
+- Describe safe releases and database changes
+- Compare options and defend your choice
+
 ## In short
 
 This is part 2 of the Architect's Interview Bank: **20 senior questions (Q21–Q40)**. Junior questions ask "what is it?" Senior questions ask "**how would you design it, what would you give up, and what happens when it fails?**" Every question has:
@@ -18,6 +30,8 @@ This is part 2 of the Architect's Interview Bank: **20 senior questions (Q21–Q
 Part 1 is [Junior and mid-level (Q1–Q20)](#services-interview-junior). Part 3 is [Principal and architect (Q41–Q60)](#services-interview-principal).
 
 ## How to use this bank
+
+This section shows what changes at senior level and how to shape your answer.
 
 At senior level, the standard is higher. Knowing the pattern is no longer enough. You must know **when not to use it** and **what it costs**.
 
@@ -48,6 +62,8 @@ flowchart TB
 ## Monolith and decomposition
 
 ### Q21. How do you decide where to draw service boundaries?
+
+> **The idea:** A boundary should keep things that change together in one place. Look for business areas with their own words and rules.
 
 **Short answer:** Draw borders around **business capabilities and bounded contexts**. A bounded context is an area with its own words, rules, data and speed of change, owned by one team. Do not cut by data object (a CustomerService) or by technical layer (a "data service"). Check a border like this: most transactions stay inside it, and calls across it are few and large rather than many and small.
 
@@ -119,6 +135,8 @@ Too many. Every service has a fixed cost (pipeline, dashboards, alerts, identity
 - No mention of data ownership.
 
 ### Q22. Walk me through executing a Strangler Fig migration.
+
+> **The idea:** You replace an old system piece by piece while it keeps running. A layer in front decides whether the old or new code handles each request.
 
 **Short answer:** Put a routing layer (facade) in front of the monolith. Take out one capability at a time into a new service, and send only that part of the traffic to it. Prove it works, then delete the old code. Repeat until the monolith disappears. The hard parts are choosing the order, moving the data, and really finishing.
 
@@ -197,6 +215,8 @@ Move them out using events. The monolith publishes events (through an outbox). T
 
 ### Q23. With a database per service, how do you query across services?
 
+> **The idea:** Each service's data is private, so you cannot join tables across them. You either ask each service or keep a prepared copy for reading.
+
 **Short answer:** Never join across service databases directly. Use one of these:
 
 - **API composition** (one part calls several services and joins the results);
@@ -261,6 +281,8 @@ In an analytics store. It is filled by change data capture or events into a lake
 
 ### Q24. What is CQRS, and when is it worth it?
 
+> **The idea:** Writing data and reading it often need different shapes. CQRS uses a separate model for each, which adds work, so the need must be real.
+
 **Short answer:** Command Query Responsibility Segregation (CQRS) separates the model that **changes** data (commands, checks, business rules) from the model that **reads** it (queries, ready-made views shaped for screens). It is worth it when there are far more reads than writes, or reads need a very different shape or store. It is too much for simple create-read-update-delete (CRUD) apps.
 
 **Full answer:**
@@ -305,6 +327,8 @@ The **command side** (the write side). At checkout, Ordering checks the price ag
 - Treating the read model as the source of truth.
 
 ### Q25. Compare cache invalidation strategies.
+
+> **The idea:** A cached copy becomes wrong when the source changes. Each strategy is a different way to notice this or limit how long it lasts.
 
 **Short answer:** The choices are:
 
@@ -386,6 +410,8 @@ Rarely, and only for data you can afford to lose or rebuild: counters, view coun
 
 ### Q26. How do you choose a sampling strategy for distributed tracing?
 
+> **The idea:** Keeping every trace costs too much, so you keep some. The choice is whether to decide before or after you know how the request ended.
+
 **Short answer:** **Head-based** sampling decides at the start of a request (keep 10%, for example). It is cheap and the same in all services, but it may throw away the rare failing request. **Tail-based** sampling decides after the trace ends (keep all errors and slow traces, and only some of the rest). It gives much more useful data, but it needs a collector that holds spans. In both cases, every service must make the same decision for one trace (parent-based sampling).
 
 **Full answer:**
@@ -437,6 +463,8 @@ Connect logs to traces with the trace ID. Then either sample logs with the same 
 ## Resilience
 
 ### Q27. Saga: choreography vs orchestration, and how does compensation work?
+
+> **The idea:** No single transaction covers several services. A saga runs local steps, and if one fails it undoes the earlier ones with new actions.
 
 **Short answer:** A saga is a series of **local transactions** in several services. If a step fails, **compensating actions** undo the earlier steps in business terms (cancel the payment, cancel the order). In **choreography**, services react to each other's events, with nobody in charge: loosely tied, but hard to follow. In **orchestration**, a coordinator (orchestrator) tells each service what to do and keeps the state: clear and easy to watch, but central.
 
@@ -527,6 +555,8 @@ Durable orchestrators save their history. Durable Functions runs the orchestrati
 
 ### Q28. Explain the transactional outbox and inbox patterns.
 
+> **The idea:** Saving data and sending a message are two separate writes, and one can fail. Both patterns record messages in the same database as the data.
+
 **Short answer:** **Outbox:** save the business change *and* the message to send in the same local database, in one transaction. A separate relay (sender) then publishes the outbox rows to the broker. This fixes the dual-write problem: "database saved, but message lost". **Inbox:** the receiver records the IDs of messages it has processed in its own database, in the same transaction as its effects, so copies are ignored. Together they give "effectively once" processing on top of at-least-once delivery (a message may arrive more than once).
 
 **Full answer:**
@@ -599,6 +629,8 @@ With one relay reading in ID order, roughly yes. But with retries and several re
 - Believing that Service Bus guarantees delivery to your handler exactly once.
 
 ### Q29. Design idempotency keys for a payments API that must handle concurrent duplicates.
+
+> **The idea:** Two copies of one request can arrive at the same moment. The server must let only one of them claim the key, then answer repeats from the saved result.
 
 **Short answer:** The client sends a unique key for each logical action.
 
@@ -674,6 +706,8 @@ Longer than any client keeps retrying, plus some extra: often 24 hours to a few 
 - Idempotency only in your API, while the call to the payment provider is not idempotent.
 
 ### Q30. How do you tune a circuit breaker?
+
+> **The idea:** A circuit breaker stops calling something that is failing, so it can recover. Tuning means deciding when to stop, for how long and what to do meanwhile.
 
 **Short answer:** A circuit breaker stops calls to a failing system for a while. To tune it, decide:
 
@@ -757,6 +791,8 @@ Never drop the action silently. Send the breaker state as a metric, so the on-ca
 
 ### Q31. Service Bus vs Event Grid vs Event Hubs: how do you choose?
 
+> **The idea:** The three carry different things. Ask whether you are sending business work, a notice that something changed or a large stream of data.
+
 **Short answer:**
 
 - **Service Bus** is business messaging for commands and business events that must not be lost: queues, topics, sessions, transactions, DLQ.
@@ -819,6 +855,8 @@ Use Event Hubs with enough partitions and capacity. Use the rider ID as partitio
 - Event Hubs for a small command flow that needs dead-lettering.
 
 ### Q32. How do you version events without breaking consumers?
+
+> **The idea:** Other teams read your events, often without telling you. So a change must not break a reader that still expects the old shape.
 
 **Short answer:** Prefer changes that **only add** and still work with old code. Add optional fields. Never remove, rename or change the meaning of existing fields. Make consumers **tolerant readers** that ignore what they do not know. Put a version in the event type or schema (data shape). For a change that really breaks things, publish **v2 next to v1** until every consumer has moved, then remove v1.
 
@@ -890,6 +928,8 @@ SwiftBite uses fat events for main facts that consumers need (order totals, rest
 
 ### Q33. How would you design a Backend for Frontend (BFF)?
 
+> **The idea:** A mobile app and a website need different data. A small backend for each one shapes the answer to fit its screens.
+
 **Short answer:** One backend for each **client experience** (mobile app, web, maybe partners), owned by the team that builds that client. It collects and shapes calls to the services behind it, so the screen needs one round trip instead of nine. It also handles things that are special to that client, such as sessions. Business rules stay in the domain services.
 
 **Full answer:**
@@ -939,6 +979,8 @@ APIM can call several backends (`send-request`) and join the results, which is f
 - BFFs talking to databases directly.
 
 ### Q34. Design rate limiting for a public API.
+
+> **The idea:** A limit protects your service and keeps use fair. Decide who is limited, how requests are counted and what they see when they hit it.
 
 **Short answer:** Decide:
 
@@ -1016,6 +1058,8 @@ Rate limiting is **fairness for each client**: you have used your share. Load sh
 - Returning `500` or `503` instead of `429`.
 
 ### Q35. Which API Management policies would you use, and where?
+
+> **The idea:** A policy is a rule that runs as a request passes through the gateway. Put shared checks there and keep business logic in the services.
 
 **Short answer:** Policies are rules that run in four parts (`inbound`, `backend`, `outbound`, `on-error`) at four levels (global, product, API, operation). They are joined with `<base />`. The common tools are:
 
@@ -1124,6 +1168,8 @@ It *can* with `send-request`, but keep it very small. Anything with logic, branc
 
 ### Q36. Azure Container Apps vs AKS: how do you choose?
 
+> **The idea:** Both run containers. The question is whether you need full Kubernetes control, or only want your containers hosted.
+
 **Short answer:** **Container Apps** is serverless container hosting built on Kubernetes. It has revisions, traffic splitting, KEDA autoscaling (also to zero), Dapr and managed ingress, and there is no cluster to run. **AKS** gives the full Kubernetes API and control: custom operators, service mesh, settings for each node, special hardware. Start with Container Apps. Choose AKS when you need Kubernetes itself, or when a platform team can run it.
 
 **Full answer:**
@@ -1177,6 +1223,8 @@ It depends on the load pattern. Services with sudden peaks or long quiet times a
 ## Deployments
 
 ### Q37. How do you run a canary release with automatic rollback?
+
+> **The idea:** A canary is a small share of users who try the new version first. Automatic checks decide whether to widen the release or go back.
 
 **Short answer:**
 
@@ -1262,6 +1310,8 @@ Long enough to see a useful amount of traffic. Add a **bake time** (waiting time
 
 ### Q38. How do you change a database schema with zero downtime?
 
+> **The idea:** Old and new code run at the same time during a release. So you add the new shape first and remove the old one much later.
+
 **Short answer:** **Expand and contract** (also called parallel change):
 
 1. Add the new structure in a way that still works with old code.
@@ -1333,6 +1383,8 @@ Not easily: the old column is gone. So contract only after the new way has run i
 
 ### Q39. How should JWT validation work across many services?
 
+> **The idea:** Each service should check who is calling, even for internal calls. A check at the front door alone is not enough.
+
 **Short answer:** Check tokens at the **gateway** (signature, issuer, audience, expiry) and again in **every service**. This is zero trust: never believe the internal network is safe. Each service checks its own audience and the scopes or roles needed for each action. For calls between services, use the calling service's own identity (managed identity tokens) or an on-behalf-of exchange. Do not just pass user tokens everywhere.
 
 **Full answer:**
@@ -1387,6 +1439,8 @@ A JWT carries all its information itself, so keep access tokens **short-lived** 
 ## Scale and cost
 
 ### Q40. What are the basics of data consistency across multiple regions?
+
+> **The idea:** Regions are far apart, so keeping copies identical takes time. You trade freshness against speed and the ability to keep working.
 
 **Short answer:** Copying data between regions forces a trade-off between **consistency** (all see the same data), **latency** (delay) and **availability**. CAP describes the choice when the network breaks. PACELC adds the choice between delay and consistency the rest of the time. Most designs use one of these:
 
@@ -1454,6 +1508,8 @@ Inside one session (the client sends a session token): you read your own writes,
 
 ## Rapid-fire round
 
+These quick questions test key terms. Answer each in one or two sentences.
+
 1. **What is a pivot transaction in a saga?** The point of no return: after it, you move forward with retries instead of undoing.
 2. **What is an anti-corruption layer?** A translation layer that keeps ideas from an old system out of a new model.
 3. **At-least-once delivery plus an idempotent consumer gives you…?** Effectively-once processing.
@@ -1466,6 +1522,20 @@ Inside one session (the client sends a session token): you read your own writes,
 10. **RPO vs RTO?** RPO is how much data you can lose; RTO is how long you can be down.
 
 **Next:** [Interview bank · Principal and architect (Q41–Q60)](#services-interview-principal), covering strategy, organisation design and full system-design scenarios.
+
+## Summary
+
+- Ask about the requirement before you name a pattern.
+- Compare two or three options, then choose and say why.
+- Plan for failure: timeouts, repeats and messages that arrive twice.
+- Change contracts and databases in steps that old code can still use.
+- Name the Azure service and the trade-off it brings.
+
+## Next steps
+
+- [Interview bank · Principal and architect](#services-interview-principal)
+- [Interview bank · Junior and mid-level](#services-interview-junior)
+- [Chapter 5 · Idempotency, retries and sagas](#services-resilience)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: If you split the code but not the data, you get a distributed monolith. This chapter shows how SwiftBite gave every service its own data on Azure, with a database per service, different database types, CQRS read models, caching and data sync through events.
 ---
 
+If services share one database, they are not really independent. This chapter shows how SwiftBite gives each service its own data. It also shows how to work with data that lives in several places.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain why a shared database ties services together
+- Choose a data store for each service
+- Read data from several services with read models and caching
+- Keep copies of data in step using events
+
 ## In short
 
 A service that shares its database with other services is not independent. It is only a monolith with extra network steps. Each service must **own its data**. Others reach it only through **its API or its events** (messages that say what happened).
@@ -39,6 +50,8 @@ On Azure this means:
 
 ## The crisis
 
+The services look separate, but they still share one database. This story shows what that costs.
+
 It is **year 2**. SwiftBite has more than **1 million users**. Notifications and Delivery Tracking run as separate services ([Chapter 2](#services-breaking-monolith)). The team is moving Catalog and Promotions out. The dashboards look healthy. Everyone feels very modern.
 
 There is one small fact that nobody wants to talk about: **every service still connects to the same Azure SQL database**, `swiftbite-prod`.
@@ -65,6 +78,11 @@ At the Friday review, Lakshmi says what everyone is thinking: "We split the **co
 You agree. "The database is the last shared thing. It is also the most dangerous one, because nobody can see who depends on what."
 
 ## The concept in plain English
+
+This section explains data ownership and the traps of sharing.
+
+> [!IMPORTANT]
+> Each service owns its data. Others must use its API or its events, not its tables.
 
 ### The shared-database trap
 
@@ -417,6 +435,8 @@ SwiftBite uses **Session** consistency for almost everything in Cosmos DB. Each 
 
 ## Monolith vs microservices
 
+Data is easy to join in one database and harder across many. This section compares the two.
+
 | Concern | In the monolith | In microservices |
 |---|---|---|
 | **Getting related data** | One SQL `JOIN` across tables | API composition, read models or copied data |
@@ -440,6 +460,8 @@ Not composition. It would mean hundreds of thousands of calls to live services, 
 </details>
 
 ## The Azure solution
+
+Here you split SwiftBite's data and choose Azure stores for each part.
 
 ### SwiftBite's data architecture after the split
 
@@ -823,6 +845,8 @@ sequenceDiagram
 
 ## Production war stories
 
+These stories show how copies of data can go wrong.
+
 > **Production war story: the cache that showed yesterday's prices.** After menu caching started, a restaurant raised its prices at 18:00. The menu cache had a 24-hour TTL "for speed". Customers saw old prices, but checkout charged the new prices (correctly, from the main data). Support got 600 angry chats. **Lesson:** use short TTLs plus **removal by event** (`MenuUpdated` clears the key), and always get the checkout price from the owner service.
 
 > **Production war story: the hot partition on cricket night.** An early version of the delivery read model used `/city` as its Cosmos DB partition key. On a big cricket night, every order in Lakeview went to one logical partition. Requests were refused with **429 (request rate too large)**, and the partner dashboard was 20 minutes behind. **Lesson:** design the partition key for the **busiest real queries and writes**, and test with load like production (Azure Load Testing, [Chapter 11](#services-scale)). Remember that a new key means a new container and a data move.
@@ -830,6 +854,8 @@ sequenceDiagram
 > **Production war story: the projection that stopped without any sign.** A bug made the partner-view projection crash on one badly formed event. Service Bus tried it again and again until it went to the **dead-letter queue**, which nobody watched. The dashboard stopped updating for one restaurant for three days, and nobody knew. **Lesson:** set alerts on the number of messages in the dead-letter queue and on **projection lag** (time between event and view update). More in [Chapter 4](#services-observability) and [Chapter 5](#services-resilience).
 
 ## Interview corner
+
+Practise explaining data ownership and how to query across services.
 
 1. **Why is a shared database a bad pattern in microservices?** It creates hidden coupling in schema, load and deployment, so teams cannot change or scale alone. See [Interview bank · Junior and mid-level](#services-interview-junior).
 2. **How do you query data that is in three services?** API composition for small, live results. CQRS read models built from events for busy or complex views. Local copies for a few reference fields.
@@ -899,6 +925,12 @@ With dual writes, the two stores slowly differ, without any sign, each time one 
 - Choose **strong or eventual consistency** for each piece of data, not for the whole system.
 - Move data with **streams, backfills and checks**, never with dual writes.
 - Keep a **data inventory**, so that privacy requests and audits are possible.
+
+## Next steps
+
+- [Chapter 4 · Observability and correlation IDs](#services-observability)
+- [Chapter 5 · Idempotency, retries and sagas](#services-resilience)
+- [Chapter 6 · Messaging and events](#services-messaging)
 
 ## Sources
 

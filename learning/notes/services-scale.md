@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: On the night of the cricket final, SwiftBite's traffic jumps fifteen times and then a whole region stops working. The team learns capacity maths, caching, queues, two-region design, SLOs, load and chaos testing, reduced modes and FinOps (managing cloud cost).
 ---
 
+Splitting a system does not make it scale by itself. You still have to plan for load, failure and cost. This chapter follows SwiftBite through a huge traffic spike and a lost region.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Estimate peak load with simple maths
+- Protect databases with caching and queues
+- Plan for the loss of a whole Azure region
+- Set reliability goals and test them
+- Keep cloud cost under control
+
 ## In short
 
 Microservices do not scale (handle more load) by themselves. They give you **pieces you can scale separately**. Then you still have to:
@@ -51,6 +63,8 @@ You will leave with:
 
 ## The crisis
 
+A big match brings a sudden flood of orders, and then more goes wrong.
+
 ### 18:30: "It's just a cricket match"
 
 It is the final of the Lakeview Premier League: the **Lakeview Lions** against the **Harbour City Hawks**. Half the city is watching. Marketing has a plan: "Order during the innings break and get free delivery." Nobody tells engineering until 17:45.
@@ -96,6 +110,8 @@ Lakshmi Iyer writes three questions on the board:
 This chapter answers all three.
 
 ## The concept in plain English
+
+These ideas help you talk about load and reliability without mixing them up.
 
 ### Four words everyone mixes up
 
@@ -584,6 +600,8 @@ Afterwards there is a **blameless postmortem** within five working days. It cove
 
 ## Monolith vs microservices
 
+You can scale services one by one, but that brings new limits.
+
 | Concern | Monolith | Microservices |
 |---|---|---|
 | **Unit of scaling** | The whole app; you must scale everything to scale anything | Each service separately; scale Ordering without scaling Partner Portal |
@@ -602,6 +620,11 @@ Afterwards there is a **blameless postmortem** within five working days. It cove
 > **Boundary check:** "scale each service separately" only helps when services have **different** load patterns. Catalog jumps 15 times at the innings break, while Partner Portal hardly notices. If every service goes up and down together, you pay the extra work of microservices and get only the scaling of a monolith.
 
 ## The Azure solution
+
+This is what SwiftBite built after match night.
+
+> [!CAUTION]
+> More app copies can mean more database connections. Check the database limit before you add copies.
 
 Here is what SwiftBite built in the eight weeks after match night.
 
@@ -1150,6 +1173,8 @@ Azure's Well-Architected Review assessment and Azure Advisor give you a place to
 
 ## The cricket final, replayed
 
+The same night happens again. See what changes when the team prepares.
+
 Six months later, the Lakeview Lions are in the final again. This time, Marketing plans the promo with engineering **three weeks** before.
 
 - **Two weeks before:** a spike load test at 20× normal peak finds that Partner Portal's dashboard queries still use the Ordering replica too much. The fix is to move them to the reporting store.
@@ -1180,6 +1205,8 @@ timeline
 
 ## Production war stories
 
+These stories show how scaling can make things worse.
+
 > **Production war story: the autoscale that scaled the bottleneck.** That was match night at 20:45. More app replicas meant more database connections. That meant more fighting for the same resources, then slower queries, then even more replicas.
 >
 > **Lesson:** autoscale protects the layer it scales and can hurt the layer behind it. Set `maxReplicas` from the database's limits, limit pool sizes, and put a queue before the costly work.
@@ -1193,6 +1220,8 @@ timeline
 > **Lesson:** cache time is a **business decision**. Remove cache entries by tag when menus change, and keep availability data only for a short time.
 
 ## Interview corner
+
+Practise reasoning about slow systems and capacity.
 
 **1. Your service scales out but latency still goes up under load. Where do you look?**
 At the shared slow point behind it, usually the database: connection counts, worker limits, locks, hot partitions. Use Little's Law: requests in progress = arrival rate × latency. So when latency rises, much more is held at once. Limit replicas and pool sizes to what the database can take, add caching and read replicas, and put costly work in a queue.
@@ -1212,6 +1241,8 @@ Run a game day. Write down what you expect. Fail the region in a controlled way 
 More scale, reliability and cost questions, with follow-ups, are in the [Junior and mid-level](#services-interview-junior), [Senior](#services-interview-senior) and [Principal](#services-interview-principal) interview banks.
 
 ## Epilogue: SwiftBite at 10 million
+
+This closing scene looks back at how far the system has come.
 
 It is the night of SwiftBite's 10-millionth customer. Maya walks through the office, which is now three floors. She stops at a whiteboard that nobody has cleaned since launch day. On it is the very first design drawing: one box labelled **SwiftBite.Web** and one database symbol labelled **SQL**.
 
@@ -1294,6 +1325,12 @@ The budget of 18,000 is almost used up with ten days left. Under the error budge
 - **Test load and failure before real life does:** Azure Load Testing in CI, Chaos Studio and game days for failover.
 - **Reduce features calmly** with a ladder of feature flags.
 - **Cost per order** is the main cost number. Tags, budgets, right-sizing, scale-to-zero and commitments keep it going down.
+
+## Next steps
+
+- [Chapter 10 · Security, secrets and governance](#services-security)
+- [Chapter 8 · Where do services live](#services-compute)
+- [Interview bank · Senior](#services-interview-senior)
 
 ## Sources
 

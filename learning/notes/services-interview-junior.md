@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: Twenty basic questions on service-based architecture and Azure. Each has a short answer, a full answer based on SwiftBite, real follow-up questions, what great candidates add, and warning signs.
 ---
 
+This page helps you prepare for junior and mid-level interviews on service-based architecture. It has twenty questions, each with a short answer and a full one. Practise saying them in your own words.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Answer basic questions on monoliths, data and messaging
+- Explain common safety patterns, such as retries and dead-letter queues
+- Choose between common Azure services
+- Structure a spoken answer and handle follow-up questions
+
 ## In short
 
 This is part 1 of the Architect's Interview Bank: **20 basic questions (Q1–Q20)** for junior and mid-level jobs. Every question has:
@@ -17,6 +28,8 @@ This is part 1 of the Architect's Interview Bank: **20 basic questions (Q1–Q20
 Part 2 covers [Senior (Q21–Q40)](#services-interview-senior). Part 3 covers [Principal and architect (Q41–Q60)](#services-interview-principal).
 
 ## How to use this bank
+
+This section explains what interviewers look for and how to shape an answer.
 
 Here is something most candidates never hear: **interviewers do not score definitions.** Anyone can learn "a circuit breaker stops calling a failing service" by heart. You get the job when you show that you understand *why it exists, what it costs, and what breaks when it goes wrong*.
 
@@ -64,6 +77,8 @@ flowchart TB
 ## Monolith and decomposition
 
 ### Q1. What is a monolith, what are microservices, and when would you choose each?
+
+> **The idea:** The real question is what you deploy. A monolith ships as one unit, while microservices ship separately and own their data. Choose by the problem you have, not by fashion.
 
 **Short answer:** A monolith is one app that you deploy (release) as a whole, with all the features, usually with one shared database. Microservices split the system into small services. Each one is deployed on its own and owns its data. Start with a well-organised monolith. Move to services when the single app becomes the thing that slows you down: the team is too big, parts need very different scaling, or people are afraid to deploy.
 
@@ -124,6 +139,8 @@ No. It is about **independent deployability** (you can release it on its own) an
 
 ### Q2. What does "eventual consistency" mean, and where would you accept it?
 
+> **The idea:** When data is copied to several places, the copies change at different moments. Ask one thing: does a short delay cause harm here?
+
 **Short answer:** Copies of data in different places do not match at once. When updates stop, they all become the same value. Accept this where a short delay does no harm (menus, ratings, dashboards, suggestions). Do not accept it at the exact moment when a decision depends on correct data (charging money, confirming stock). At that moment, check again with the source of truth (the main data).
 
 **Full answer:**
@@ -168,6 +185,8 @@ Do not guess; measure it. Track the time from when the event was put in the queu
 - Using it for money with no second check and no way to fix mistakes.
 
 ### Q3. Explain caching. What is cache-aside, and what can go wrong?
+
+> **The idea:** A cache keeps a nearby copy of data you read often. It saves work, but the copy can become old.
 
 **Short answer:** A cache keeps a copy of often-read data in fast storage (memory or Redis). This makes answers faster and reduces database load. With cache-aside, the app checks the cache first. If the data is not there (a miss), it reads the database and saves the result with an expiry time (TTL). On a write, it updates the database and removes the cached entry. Problems come from old data, stampedes (many requests rebuilding the same data at once) when popular keys expire, and the system starting to depend on the cache.
 
@@ -249,6 +268,8 @@ Anything where old data is dangerous at the moment of a decision (payment status
 
 ### Q4. What is a correlation ID, and why do distributed systems need one?
 
+> **The idea:** One request leaves log lines in many services. A shared ID is the label that lets you collect all of them.
+
 **Short answer:** A unique ID for one user request. It is passed on at every step (HTTP headers, message properties) and written into every log line and span (one timed step). Then you can find everything that happened for that request in all services. Today the standard is the W3C Trace Context trace ID, sent in the `traceparent` header.
 
 **Full answer:**
@@ -305,6 +326,8 @@ Yes. Return the trace ID in a response header and show it on error screens ("Som
 
 ### Q5. What does Application Insights give you out of the box?
 
+> **The idea:** Application Insights watches your running app for you. It records requests, errors and calls to other systems, so you can see what is slow or broken.
+
 **Short answer:** Application Insights is the application performance monitoring (APM) part of Azure Monitor. It collects requests, dependencies (calls to other systems), exceptions (errors), logs and metrics. It shows them as an Application Map, end-to-end transaction views, live metrics, availability tests and alerts. You can query all of it with KQL in a Log Analytics workspace. With the Azure Monitor OpenTelemetry Distro, you turn it on with one line of code.
 
 **Full answer:**
@@ -358,6 +381,8 @@ Azure Monitor is the overall service. A Log Analytics workspace is the data stor
 
 ### Q6. What are health checks, and what's the difference between liveness and readiness?
 
+> **The idea:** The platform needs to ask two different things. Should it restart this copy, and should it send traffic to it?
+
 **Short answer:** Health checks are addresses the platform calls to decide whether a copy of the app should receive traffic or be restarted. **Liveness** asks "is this process alive, or stuck?", and a failure causes a restart. **Readiness** asks "can it serve traffic right now?", and a failure removes it from the traffic list. Keep liveness simple. Check other systems in readiness only with great care.
 
 **Full answer:**
@@ -404,6 +429,8 @@ Apps that start slowly (filling caches, loading models) would fail liveness whil
 ## Resilience
 
 ### Q7. Which HTTP methods are idempotent, and why does it matter?
+
+> **The idea:** A network can fail after the server has done the work. Then the client tries again, so you must know which operations are safe to repeat.
 
 **Short answer:** Idempotent means that doing an operation once or many times leaves the server in the same state. In the HTTP standard, GET, HEAD, OPTIONS, TRACE, PUT and DELETE are idempotent. POST is not, and PATCH is not guaranteed. This matters because networks fail and clients try again. Only idempotent operations are safe to repeat without thinking.
 
@@ -476,6 +503,8 @@ Everyone further down the line. Pass a key to PayFlow (payment providers support
 
 ### Q8. What is retry with exponential backoff and jitter? When should you not retry?
 
+> **The idea:** Some failures pass if you wait a moment. Waiting longer each time, with a little randomness, avoids a crowd of retries. Other errors will never pass.
+
 **Short answer:** Retry temporary failures, waiting longer between attempts (for example 0.5 s, 1 s, 2 s). Add random "jitter" so that thousands of clients do not all retry at the same moment. Do not retry:
 
 - permanent errors (400, 401, 403, 404, validation failures);
@@ -532,6 +561,8 @@ Add faults on purpose. Polly v8 has chaos strategies (adding faults, delays and 
 - Retrying 400s "just in case".
 
 ### Q9. What is a dead-letter queue (DLQ), and what do you do with messages that land there?
+
+> **The idea:** Some messages fail every time. Moving them aside lets the other messages continue, and you can study the bad one later.
 
 **Short answer:** A DLQ is a side queue for messages that could not be processed: too many failed tries, expired, or rejected on purpose. It stops one "poison" message (one that always fails) from blocking a queue or looping for ever. You set an alert on it, find the cause and fix it. Then you choose to send the messages again or delete them.
 
@@ -606,6 +637,8 @@ Transient (the database is away for a short time): let the message be tried agai
 
 ### Q10. Synchronous vs asynchronous communication: what's the difference, and when do you use each?
 
+> **The idea:** The key difference is waiting. In a synchronous call you wait for the answer; with a message you carry on.
+
 **Short answer:** With synchronous calls, the caller sends a request and waits for the answer (HTTP, gRPC). It is simple and immediate, but if the other service is slow or down, so is the caller. With asynchronous messages, the caller sends a message or event and continues (Service Bus, Event Grid). The services are less tied together and survive failures better. But the result arrives later, and debugging is harder. Use sync when you need an answer now. Use async for extra effects and work that can happen later.
 
 **Full answer:**
@@ -653,6 +686,8 @@ No. Reading data that you need right now (a live price, a promo code check) is a
 - "Async is faster." (It survives failures better; it is not faster for one request.)
 
 ### Q11. What's the difference between a queue and a topic?
+
+> **The idea:** Think about who receives a message. A queue gives it to one worker, and a topic gives a copy to every subscriber.
 
 **Short answer:** A queue is point-to-point: **one** consumer processes each message, and several copies of the consumer share the work. A topic is publish–subscribe: each message is copied to **every** subscription, so several independent consumers each get their own copy. In Azure Service Bus, these are queues and topics with subscriptions.
 
@@ -708,6 +743,8 @@ No. A Service Bus subscription only receives messages published after it was cre
 
 ### Q12. REST vs gRPC: when would you choose each?
 
+> **The idea:** Both let services talk. REST is easy to use from anywhere, while gRPC is compact and fast between your own services.
+
 **Short answer:** REST (HTTP + JSON) works everywhere, is easy to read, can be cached and works in every browser. So it is right for public, partner and web APIs. gRPC (HTTP/2 + Protocol Buffers) is small, fast, strongly typed with generated client code, and supports streaming (a continuous flow of messages). So it is very good for busy internal calls between services. Browsers need gRPC-Web to use it.
 
 **Full answer:**
@@ -758,6 +795,8 @@ Add new fields (old clients ignore them). Never reuse or renumber a field; mark 
 - "gRPC is faster, so use it everywhere," including public browser APIs.
 
 ### Q13. What does an API gateway do, and why not let clients call services directly?
+
+> **The idea:** Clients should not need to know how your services are arranged. A gateway gives them one door and handles shared checks there.
 
 **Short answer:** An API gateway is the single front door for clients. It sends requests to the right service. It also handles shared concerns: authentication, rate limiting, TLS, caching, changing requests, versioning and usage data. Without one, clients depend on how your services are laid out, and every service builds security again. On Azure the gateway is API Management, usually behind Azure Front Door.
 
@@ -819,6 +858,8 @@ The gateway is general: it handles shared concerns for all clients. A BFF (Backe
 
 ### Q14. Azure App Service vs Azure Functions: when do you use each?
 
+> **The idea:** Ask what starts the code. A web app waits for requests all the time, while a function runs when an event arrives.
+
 **Short answer:** App Service runs web apps and APIs that are always on, on a plan that you pay for per server. It has deployment slots, autoscale and long requests. Functions run code when an event happens (HTTP, queue, timer, Event Grid, Cosmos DB change feed). On consumption-style plans they can scale to zero and you pay for each run. APIs with steady traffic fit App Service (or Container Apps). Code that reacts to events with uneven traffic fits Functions.
 
 **Full answer:**
@@ -869,6 +910,8 @@ Use always-ready instances on Flex Consumption or pre-warmed instances on Premiu
 - "Functions are always cheaper." (At steady high load, per-execution pricing can cost more than instances.)
 
 ### Q15. Containers vs virtual machines: what's the difference?
+
+> **The idea:** The difference is what gets copied. A virtual machine carries a whole operating system, and a container shares the host's core.
 
 **Short answer:** A virtual machine (VM) imitates hardware and runs a full operating system of its own. So it is heavy: minutes to start and gigabytes in size. A container packs the app and what it needs, shares the host's kernel (the core of the operating system), and starts in seconds. Containers give you one package that runs the same everywhere. VMs give stronger separation and full control of the operating system.
 
@@ -943,6 +986,8 @@ Each service is shipped as a package that never changes (an **immutable artefact
 
 ### Q16. What are App Service deployment slots, and how do they enable zero-downtime deploys?
 
+> **The idea:** A slot is a second live copy of your app. You prepare the new version there, then swap it into production.
+
 **Short answer:** Slots are live copies of your app (for example "staging") with their own web addresses, running on the same App Service plan. You deploy to staging, start it up and test it, then **swap**. Production traffic moves to the servers that are already started, with no cold start. If something is wrong, you swap back.
 
 **Full answer:**
@@ -999,6 +1044,8 @@ Make the connection setting sticky to each slot. Give each slot its own managed 
 
 ### Q17. Blue-green vs rolling deployment: what's the difference?
 
+> **The idea:** Both release without stopping the service. They differ in whether old and new run mixed, and in how fast you can go back.
+
 **Short answer:** Rolling replaces copies of the app a few at a time, old to new, in the same place. It is cheap, but both versions serve traffic during the release, and rollback needs another release. Blue-green builds a complete new environment (green) next to the old one (blue), tests it, then moves all traffic at once. Rollback is an instant switch back, but you need double capacity for a short time.
 
 **Full answer:**
@@ -1035,6 +1082,8 @@ Every schema change must work with both the current and the next version. Add be
 ## Security
 
 ### Q18. Managed identity vs connection string with a password: why prefer managed identity?
+
+> **The idea:** A password in a setting can be copied and leaked. A managed identity lets the app sign in without you holding any secret.
 
 **Short answer:** A managed identity gives an Azure resource its own Microsoft Entra ID identity. Azure creates and changes its credentials, and your code gets tokens through `DefaultAzureCredential`. With no secret in the settings, there is nothing to leak, change or forget. A connection string with a password or key is a secret that *will* leak one day, as SwiftBite learned in [Chapter 10](#services-security).
 
@@ -1090,6 +1139,8 @@ It is a trade-off. A shared identity is simpler (assign roles once, works across
 
 ### Q19. What is Azure Key Vault, and how should apps use it?
 
+> **The idea:** Secrets should live in one protected place with a record of who read them. Apps fetch them while running instead of storing them in code.
+
 **Short answer:** Key Vault is a managed store for secrets, keys and certificates, backed by special hardware. It has access control, audit logs, soft delete and support for rotation. Apps read secrets while they run, using their managed identity. They read directly, or through Key Vault references in App Service, Functions or App Configuration. Secrets are never kept in code or in pipeline variables.
 
 **Full answer:**
@@ -1144,6 +1195,8 @@ Automate this and set an alert before expiry.
 ## Scale and cost
 
 ### Q20. Horizontal vs vertical scaling: what's the difference, and which do microservices prefer?
+
+> **The idea:** You can make one machine bigger, or add more machines. These have different limits and different needs from your app.
 
 **Short answer:** Vertical scaling (scale up) means a bigger machine with more CPU and memory. It is simple and needs no code change. But it has a limit, often needs a restart, and one machine is still a single point of failure. Horizontal scaling (scale out) means more copies behind a load balancer. It has almost no limit and survives failures, but the app must be stateless. Microservices are built to scale out, each service on its own.
 
@@ -1210,6 +1263,8 @@ Many teams scale the database up while they scale the apps out.
 
 ## Rapid-fire round
 
+These are quick questions with one-line answers. Use them to warm up.
+
 1. **What does `202 Accepted` mean?** The request was accepted, but the work is not finished yet.
 2. **Which status code means "rate limited"?** 429 Too Many Requests, ideally with a `Retry-After` header.
 3. **What is a poison message?** A message that fails every time it is processed, so retrying never helps.
@@ -1222,6 +1277,20 @@ Many teams scale the database up while they scale the apps out.
 10. **What is a circuit breaker?** A guard that stops calling a failing system for a while. You fail quickly and give it time to recover.
 
 **Next:** [Interview bank · Senior (Q21–Q40)](#services-interview-senior). There the questions change from "what is it?" to "how would you design it, and what would you trade?"
+
+## Summary
+
+- Start with a short answer, then give an example and a trade-off.
+- A timeout or retry can repeat work, so make actions safe to repeat.
+- Accept delayed data only where it does no harm.
+- Use synchronous calls when you need the answer now, and messages otherwise.
+- Prefer identities over stored passwords.
+
+## Next steps
+
+- [Interview bank · Senior](#services-interview-senior)
+- [The SwiftBite story](#services-story)
+- [Chapter 1 · The humble monolith](#services-monolith)
 
 ## Sources
 

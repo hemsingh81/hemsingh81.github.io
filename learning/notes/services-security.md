@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: A leaked database password and a storage account open to the public force SwiftBite to change. It builds a platform with no passwords and zero trust (check every request), using managed identities, Key Vault, private networking and Azure Policy.
 ---
 
+A leaked password can open your whole system. This chapter shows how SwiftBite removes passwords and checks every request. It also adds rules that stop risky settings.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain zero trust in plain words
+- Replace passwords with managed identities
+- Keep the remaining secrets in Key Vault
+- Close public network access to data
+- Enforce rules with Azure Policy
+
 ## In short
 
 SwiftBite has 8 million users, eight services and many places to hide a password. One week goes very badly:
@@ -44,6 +56,8 @@ You will build it with managed identities, Key Vault, private endpoints, Entra I
 | Guardrail | An automatic rule that blocks a risky change |
 
 ## The crisis
+
+Two serious security mistakes appear in one week.
 
 ### Tuesday, 09:14: "Is this our password?"
 
@@ -152,6 +166,8 @@ Before we build anything new, here is what SwiftBite should have done in the fir
 > </details>
 
 ## The concept in plain English
+
+**Zero trust** means you check every request, even one from inside your network.
 
 ### Castle-and-moat vs the modern hotel
 
@@ -326,6 +342,8 @@ The storage account incident failed at **four** layers at the same time. No iden
 
 ## Monolith vs microservices
 
+More services mean more places to attack and more secrets to protect.
+
 | Concern | Monolith | Microservices |
 |---|---|---|
 | **Attack surface** (places an attacker can try) | One app, one public endpoint, one database | Many services, many endpoints, many data stores, a message broker, a gateway |
@@ -350,6 +368,11 @@ That chance is only real if every service has its own identity, its own narrow p
 > **Boundary check:** the table assumes you really do the microservices work. Eight services that share one Key Vault, one Contributor pipeline and one storage account have most of the surface and little of the separation. Count shared credentials and shared data stores, not services.
 
 ## The Azure solution
+
+The plan has nine steps. Each one closes a door that was left open.
+
+> [!WARNING]
+> If a secret reaches a public place, rotate or cancel it at once. Deleting the file is not enough.
 
 Omkar's plan has nine steps. Each step closes a door that was open during the bad week.
 
@@ -1346,6 +1369,8 @@ Every new SwiftBite service must pass all of these before its first production d
 
 ## Production war stories
 
+These stories show how security changes can break things too.
+
 > **Production war story: the DNS that lied.** This was three weeks after private endpoints started to roll out. At 14:00 Sanjana's team moved the Catalog Cosmos DB account to a private endpoint and turned off public access. At 14:02 every menu page failed. The private endpoint existed. But the `privatelink.documents.azure.com` zone had been created in the staging subscription and linked only to the staging VNet. Production's DNS still returned the public IP, which now refused connections.
 >
 > **Lesson:** create private DNS zones once, centrally in the hub. Link them to every spoke, and let Azure Policy create the records. Test `nslookup` from inside the target VNet *before* you turn off public access.
@@ -1369,6 +1394,8 @@ flowchart TB
 > **Lesson:** pipelines are production. Use OIDC federation and one identity for each service pipeline. Limit it to that service's resource group, with Contributor (not Owner).
 
 ## Interview corner
+
+Practise explaining identities, secrets and access.
 
 **1. What's the difference between a system-assigned and a user-assigned managed identity, and which would you use for a microservice?**
 System-assigned is born and deleted with one resource. User-assigned is a separate resource. You can create it first, give it roles in IaC (infrastructure as code), and share it across a service's slots and revisions. For microservices, one user-assigned identity per service per environment is usually the cleaner choice.
@@ -1449,6 +1476,12 @@ The deny policy, ideally after running it in audit mode first. A checklist depen
 - **People get access only when needed**, with MFA, Conditional Access and PIM. Nobody has permanent production admin rights.
 
 Next: SwiftBite is now secure. Next, it has to survive the biggest night in its history. Go to [Chapter 11 · Scale, reliability and cost](#services-scale).
+
+## Next steps
+
+- [Chapter 11 · Scale, reliability and cost](#services-scale)
+- [Chapter 9 · Zero-downtime deployments](#services-deployments)
+- [Chapter 7 · Gateways, APIs and service discovery](#services-gateways)
 
 ## Sources
 

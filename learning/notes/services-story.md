@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: The story setup, the people, the growth timeline and the map of every chapter. A course on service-based architecture on Microsoft Azure, told as a story.
 ---
 
+This section teaches service-based architecture on Azure through one story. You join a food delivery company as its architect. Each new problem teaches you one new idea.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Describe the SwiftBite story and its people
+- Follow how the architecture changes as the company grows
+- Explain why each pattern starts from a real problem
+- Choose a reading path for your role
+
 ## In short
 
 This section teaches service-based architecture on Microsoft Azure. It covers monoliths, modular monoliths, microservices and what makes them work in production.
@@ -39,6 +50,8 @@ It does this through **one story**:
 
 ## Launch day
 
+The story starts on day one with a small team and a big question: what should we build?
+
 It is 6:42 p.m. on a Thursday in Lakeview. The office smells of cold pizza and fresh paint.
 
 Maya Rao is the co-founder and CTO (head of technology) of SwiftBite. She stands behind Dev Sharma's chair. She is watching one number on a dashboard (a screen with live numbers). It says **3**.
@@ -69,6 +82,8 @@ Maya looks doubtful. "How will we know?"
 You do not know it yet. Over the next few years you will be right about this very often. This section is the story of those Friday nights, and of what you build after each one.
 
 ## Why a story?
+
+This section explains why the problem comes before the pattern.
 
 Most architecture lessons start with the answer: "Here are 14 microservices patterns. Memorise them." That is the wrong order. A pattern (a known way to solve a problem) makes sense only after you feel the problem it solves.
 
@@ -103,6 +118,8 @@ Some developers have only read about microservices. An architect can defend a de
 
 ## Meet the cast
 
+These are the people you'll work with. Each one cares about something different.
+
 | Who | Role | When they join | What they care about |
 |---|---|---|---|
 | **Maya Rao** | Co-founder and CTO | Day one | Releasing fast, keeping the company alive, not wasting money. She wrote the first monolith herself and likes it. |
@@ -125,6 +142,8 @@ And these are the people SwiftBite works for:
 | **PayFlow** | SwiftBite's payment company (not a real one). It works most of the time, but not always. |
 
 ## The growth timeline
+
+The company grows quickly. This table shows the problem at each stage.
 
 SwiftBite grows fast. Each stage brings a new crisis, and each crisis teaches something new.
 
@@ -159,6 +178,8 @@ timeline
 
 ## How the architecture evolves
 
+These five pictures show how the system changes. Each change answers a real problem.
+
 Here is SwiftBite's architecture at five moments. Each step answers a crisis. No step happens because something is fashionable.
 
 ```mermaid
@@ -187,6 +208,8 @@ flowchart TB
 > **Aha!** Look at Stage 2. SwiftBite becomes a **modular monolith** before it moves out any service. Most teams skip this step, but it makes every later step cheap. You may fail to draw clean walls inside one codebase. Then you will draw bad walls across a network, and those cost much more to fix.
 
 ## A preview of the destination
+
+Here is where the story ends up. Don't worry if some boxes are new to you.
 
 Here is SwiftBite at 10 million users. Half of these boxes may be new to you. That is fine. A later chapter introduces each one through a crisis, and then you will know why it is there.
 
@@ -241,6 +264,8 @@ Notice two things:
 
 ## The master table of contents
 
+Use this list to find any chapter.
+
 | # | Page | The crisis | What you'll own by the end |
 |---|---|---|---|
 | — | [The SwiftBite story](#services-story) | — | The setup, people, timeline and map (you are here) |
@@ -260,6 +285,8 @@ Notice two things:
 | III | [Interview bank · Principal and architect](#services-interview-principal) | — | Strategy, scenario and system-design rounds with follow-ups |
 
 ## How every chapter works
+
+All chapters share one shape, so you always know where you are.
 
 Every chapter page has the same shape, so you always know where you are:
 
@@ -289,6 +316,8 @@ You will also see these boxes:
 The war stories in this section are **illustrative**. These kinds of problems happen on real systems, but here they are told through SwiftBite. The Azure services, features and code patterns are real. Check names and versions against Microsoft Learn, because Azure changes fast.
 
 ## Choose your reading path
+
+Pick a path that matches your role.
 
 | You are | Read in this order | Why |
 |---|---|---|
@@ -358,12 +387,16 @@ gantt
 
 ## What you need before you start
 
+Check these basics before you start.
+
 - **You are comfortable with C# and ASP.NET Core.** Code samples use modern .NET (8 or later). Python appears only where it fits better.
 - **You know the basics of HTTP APIs and SQL.** If you have built a simple web app that saves and reads data, you are ready.
 - **An Azure subscription**, if you want to try things yourself. A free or pay-as-you-go subscription is enough for every "Try this yourself" exercise. Delete resource groups when you finish.
 - **You do not need any microservices experience.** That is the point.
 
 ## Glossary: thirty words you'll own
+
+These are the main words of the course, each in one line.
 
 | Term | One-line meaning | Taught in |
 |---|---|---|
@@ -402,6 +435,8 @@ gantt
 
 ## A promise before you begin
 
+Architecture is about trade-offs. This section says how the course treats them.
+
 This section rarely says "always" or "never". Real architecture is a set of trade-offs. Real people make them, under pressure, without all the facts. SwiftBite makes mistakes. Some decisions are wrong, and the team changes them later. This is the most realistic part of the story.
 
 The goal is not to make you memorise the "right" architecture. The goal is to help you find the right architecture **for your situation**, and to explain why.
@@ -409,6 +444,45 @@ The goal is not to make you memorise the "right" architecture. The goal is to he
 Back to launch day. There are three orders on the dashboard, one monolith in production, and a Friday night coming. Let us build it properly.
 
 **Next:** [Chapter 1 · The humble monolith](#services-monolith)
+
+## Summary
+
+- The course follows SwiftBite, a food delivery company, as it grows.
+- Each new problem introduces a new pattern.
+- SwiftBite starts with a monolith and then makes it modular before splitting it.
+- Not every part becomes a microservice.
+- Real architecture is a set of trade-offs.
+
+## Next steps
+
+- [Chapter 1 · The humble monolith](#services-monolith)
+- [Chapter 2 · Breaking the monolith](#services-breaking-monolith)
+
+## Check your knowledge
+
+**1. Why does the course tell a story instead of listing patterns?**
+
+<details><summary>Show answer</summary>
+
+A pattern makes sense only after you feel the problem it solves. So each chapter starts with a problem.
+
+</details>
+
+**2. What does SwiftBite do before it moves out any service?**
+
+<details><summary>Show answer</summary>
+
+It becomes a modular monolith. It draws clean walls inside one codebase, where mistakes are cheaper to fix.
+
+</details>
+
+**3. Is every part of the final system a microservice?**
+
+<details><summary>Show answer</summary>
+
+No. Notifications runs on Azure Functions, and the Partner Portal stays on App Service for most of the story. Hosting depends on the kind of work.
+
+</details>
 
 ## Sources
 

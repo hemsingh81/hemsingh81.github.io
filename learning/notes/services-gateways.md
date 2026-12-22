@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: How SwiftBite went from nine front doors to one. It uses the API Gateway and Backend-for-Frontend patterns, Azure Front Door, API Management, rate limiting, token security, API versioning and service discovery.
 ---
 
+Client apps should not need to know about every service behind them. An **API gateway** gives them one front door. This chapter shows how SwiftBite builds that door on Azure.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain what an API gateway does
+- Decide when a Backend for Frontend helps
+- Set up Front Door and API Management
+- Protect APIs with token checks, rate limits and versions
+- Let services find each other
+
 ## In short
 
 When you have many services, **client apps should not need to know about all of them**.
@@ -35,6 +47,8 @@ When you have many services, **client apps should not need to know about all of 
 | TLS | The encryption that protects HTTPS |
 
 ## The crisis
+
+Too many public doors cause several problems in a short time.
 
 **SwiftBite now has 5 million users. On paper, the move to microservices is a success. Then four bad things happen in two weeks.**
 
@@ -91,6 +105,8 @@ flowchart LR
 ```
 
 ## The concept in plain English
+
+These ideas explain what belongs at the front door and what does not.
 
 ### The hotel reception
 
@@ -484,6 +500,8 @@ In the monolith, Ordering found Catalog by calling a method. Now Catalog runs as
 
 ## Monolith vs microservices
 
+One app has one entry point. Many services need one built for them.
+
 | Concern | In the monolith | With microservices and no gateway | With a gateway, BFFs and platform discovery |
 |---|---|---|---|
 | **Entry point** | One app, one URL | Many public endpoints | One public edge, internal services hidden |
@@ -500,6 +518,11 @@ In the monolith, Ordering found Catalog by calling a method. Now Catalog runs as
 > **Boundary check:** the gateway brings back the monolith's **single entrance**, not its **single version**. Behind the door, services are still released separately and still differ in versions. So versioning and checking at every step stay on the list.
 
 ## The Azure solution
+
+Now you design SwiftBite's new front door, layer by layer.
+
+> [!CAUTION]
+> Be careful when you cache at the gateway. A wrong cache can show one customer another customer's data.
 
 ### SwiftBite's new edge
 
@@ -1072,6 +1095,8 @@ SwiftBite runs a mesh **only on the AKS cluster** for Delivery's dispatch engine
 
 ## Production war stories
 
+These stories show how gateway settings can hurt users.
+
 > **Production war story: the cached order history.** *(Illustrative.)* An engineer added `cache-lookup` to the whole Orders API, to lower the load before a marketing campaign. For eleven minutes, some customers who opened "My orders" saw **another customer's order history**.
 >
 > **Lesson:** at the gateway, cache only public reads with no sign-in. If you cache signed-in data, separate it by user on purpose. Treat gateway policy changes like code: review, test and release them through CI.
@@ -1085,6 +1110,8 @@ SwiftBite runs a mesh **only on the AKS cluster** for Delivery's dispatch engine
 > **Lesson:** policies are for shared concerns. The logic moved into a **Partner BFF** in C#, with unit tests, owned by the Partner team. The policy file went back to 40 lines.
 
 ## Interview corner
+
+Practise explaining gateways and BFFs.
 
 1. **"What's the difference between an API gateway and a BFF?"**
    A gateway is shared infrastructure for shared concerns (routing, sign-in checks, limits, caching). A BFF is a small backend for one kind of client, owned by a frontend team, that combines and shapes data. Many systems use both: the gateway in front and BFFs behind. *(More in [Interview bank · Junior and mid-level](#services-interview-junior).)*
@@ -1157,6 +1184,12 @@ Front Door for public traffic from many places. Application Gateway for a region
 - **Check tokens at every step.** Choose on purpose how identity travels (OBO or trusted subsystem), and never pass on tokens meant for someone else.
 - An API is a **promise**. Give breaking changes a new version, publish retirement dates, and check the use before you remove anything.
 - On Container Apps and AKS, **the platform is your service registry**. Use fixed names. Add a mesh only when its benefits are bigger than its cost.
+
+## Next steps
+
+- [Chapter 8 · Where do services live](#services-compute)
+- [Chapter 10 · Security, secrets and governance](#services-security)
+- [Chapter 6 · Messaging and events](#services-messaging)
 
 ## Sources
 

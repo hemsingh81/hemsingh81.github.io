@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: A failed push notification stopped SwiftBite from taking orders. This chapter compares synchronous and asynchronous calls, explains pub/sub, and shows how Azure Service Bus, Event Grid and Event Hubs turn a weak chain of calls into a calm event-driven system.
 ---
 
+If a service waits for every other service, one failure can stop them all. Messaging lets a service record what happened and carry on. This chapter shows how to do that on Azure.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Compare synchronous and asynchronous calls
+- Tell commands and events apart
+- Choose between Service Bus, Event Grid and Event Hubs
+- Handle messages that are repeated or cannot be processed
+
 ## In short
 
 When services call each other synchronously (and wait for the answer):
@@ -43,6 +54,8 @@ The skill is to know which talk needs an answer **now** and which can happen **l
 | Latency | How long something takes |
 
 ## The crisis
+
+A broken notification stops customers from ordering food. The story shows why.
 
 **Sunday, 12:40. SwiftBite has 4 million users, and it's the lunch rush.**
 
@@ -105,6 +118,8 @@ Maya draws a line on the whiteboard:
 This chapter is about that line.
 
 ## The concept in plain English
+
+This section explains the two ways services talk, and the words that go with them.
 
 ### Two ways to talk: the phone call and the letter
 
@@ -386,6 +401,8 @@ A simple rule: **use choreography for notifications and side effects. Use orches
 
 ## Monolith vs microservices
 
+A method call in one app behaves differently from a message between services.
+
 In the first SwiftBite monolith from [Chapter 1](#services-monolith), "sending a confirmation" was a method call:
 
 ```csharp
@@ -422,6 +439,11 @@ It was fast and simple, and it failed the same way the whole app failed: all tog
 When teams first split a monolith, they often turn every method call into an HTTP call. The result is a **distributed monolith**: all the costs of many services, and none of the independence. SwiftBite's Sunday problem is a typical sign of this. More retries do not fix it. Retries to a dead service only make the line of waiting threads longer. The fix is to **change how the services talk**.
 
 ## The Azure solution
+
+Azure has several messaging services. This section helps you choose one and redesign checkout.
+
+> [!TIP]
+> Ask what the customer must wait for. Keep that synchronous, and send the rest as messages.
 
 ### The four Azure messaging services at a glance
 
@@ -1054,6 +1076,8 @@ sequenceDiagram
 
 ## Production war stories
 
+These stories show what goes wrong with messages.
+
 > **Production war story: the poison message that froze one order.** *(Illustrative.)* A Promotions bug published an `OrderPlaced` with no `currency`. The Delivery consumer threw `NullReferenceException`, abandoned the message and got it back. Ten times. The subscription used **sessions**. So every later message for that order (`OrderPaid`, then `OrderCancelled`) waited behind it for nearly an hour, and the customer's refund was late.
 >
 > **Lesson:** sort your exceptions into types. Validation and data errors go to the DLQ on the first try. Retry only short-lived errors. And alert on the DLQ size.
@@ -1067,6 +1091,8 @@ sequenceDiagram
 > **Lesson:** partition keys need many values that are spread evenly. Changing to `riderId` spread the load across all partitions within a day.
 
 ## Interview corner
+
+Practise explaining when to use messaging and why.
 
 1. **"Why not just make every call between services synchronous with retries?"**
    Availability multiplies along a chain, delay adds up, and retries to a dead service make things worse. Use sync for questions that the user waits on. Use messaging for side effects and fan-out. *(More in [Interview bank · Junior and mid-level](#services-interview-junior).)*
@@ -1140,6 +1166,12 @@ Event Hubs, if the data is still within the keeping time (or captured to storage
 - Treat events as **public contracts**: past-tense names, only additions within a version, tolerant readers, contract tests.
 - **Dead-letter quickly** for errors that will not pass, and **alert on every DLQ**.
 - Queues give you **load levelling** for free: sudden peaks become waiting lines, not outages.
+
+## Next steps
+
+- [Chapter 7 · Gateways, APIs and service discovery](#services-gateways)
+- [Chapter 5 · Idempotency, retries and sagas](#services-resilience)
+- [Chapter 4 · Observability and correlation IDs](#services-observability)
 
 ## Sources
 

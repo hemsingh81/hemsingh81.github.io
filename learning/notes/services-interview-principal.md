@@ -5,6 +5,18 @@ date: 2026-12-01
 summary: Questions 41 to 60 of the architect's interview bank. They cover strategy, data at scale, reliability across regions, platforms, governance, FinOps (cloud cost) and leadership, plus three full system-design rounds. Each has hard follow-ups and model answers.
 ---
 
+This page has the hardest questions in the bank, for principal and architect roles. They test judgement about money, risk, teams and decisions. It ends with three full system-design rounds.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Give advice that includes cost, risk and a timeline
+- Explain consistency, disaster recovery and reliability targets
+- Design platforms, security and governance for many teams
+- Lead architecture decisions and incidents
+- Walk through a system-design round step by step
+
 ## In short
 
 This is the top level of the interview bank.
@@ -16,6 +28,8 @@ This is the top level of the interview bank.
 Every question has a short answer, a full answer, what great candidates add, red flags (warning signs), and the hard follow-ups that a real principal interviewer will ask. The last three are full system-design rounds, based on SwiftBite at 10 million users.
 
 ## What changes at principal level
+
+This section shows how a principal answer differs from a senior one.
 
 Picture two candidates answering "Should SwiftBite move to microservices?"
 
@@ -50,6 +64,8 @@ The **principal** candidate asks three questions first: "How many teams do we ha
 ## Strategy and decomposition
 
 ### Q41. How do you diagnose a distributed monolith, and when would you merge microservices back together?
+
+> **The idea:** Splitting code does not make teams independent. If services must still change and deploy together, you have one system with extra network calls.
 
 **Short answer:** A distributed monolith is a system split into services that still cannot change, deploy or fail on their own. You pay the cost of a distributed system and keep all the tight links of a monolith. I find it using evidence:
 
@@ -113,6 +129,8 @@ No. A modular monolith has module borders that are **enforced**: separate projec
 
 ### Q42. Build vs buy: should SwiftBite build its own messaging, workflow or orchestration platform?
 
+> **The idea:** Every system you build, you must also run. Spend your own effort on what makes your company different, and buy the rest.
+
 **Short answer:** Almost never build things that do not make you different. Buy (or use managed services) for messaging, workflow engines, identity and observability. They are hard and boring, and others do them better. Build only what makes SwiftBite win, such as dispatch and pricing logic. To decide, look at the total cost of ownership, including the people who must run it at 3 a.m.
 
 **Full answer:**
@@ -154,6 +172,8 @@ Lock-in is a cost, not a crime. Keep **business logic** free of SDK types. Put m
 ---
 
 ### Q43. What's your strategy for tech debt and a modernisation roadmap?
+
+> **The idea:** Tech debt is the later cost of an earlier shortcut. You can only manage it once people can see it and what it costs.
 
 **Short answer:** Treat tech debt (old shortcuts that cost you later) like money debt. Make it visible, put a cost on it, and pay the most expensive debt first. I keep a debt list linked to business pain (incidents, delivery time, cost). I keep a fixed part of team time for it. I run modernisation as a plan of small steps that can be measured, never one big rewrite.
 
@@ -206,6 +226,8 @@ Do not argue in engineering words. Show last quarter's incidents and their cost 
 
 ### Q44. Explain CAP and PACELC in plain words, and apply them to SwiftBite.
 
+> **The idea:** When parts of a system cannot talk, you choose between refusing and answering with old data. Even on a normal day, you trade speed against freshness.
+
 **Short answer:** CAP says: when the network breaks in two (a partition), a distributed system must choose. It can stay **consistent** (refuse some requests) or stay **available** (answer, maybe with old data). PACELC adds the normal day: **even with no partition**, you trade **delay (latency)** against **consistency**. Different SwiftBite data needs different choices. Payments choose consistency. Menus and rider locations choose availability and speed.
 
 **Full answer:**
@@ -243,6 +265,8 @@ Payments are not available until failover. That is a choice made on purpose. Wit
 ---
 
 ### Q45. Design multi-region active-active for SwiftBite. How do you resolve write conflicts?
+
+> **The idea:** Active-active means two regions accept writes. Both may change the same data, so you must plan how to avoid or settle that clash.
 
 **Short answer:** Active-active means both regions take real traffic and writes. It is the strongest option against failure and the most complex. I would let many places write only **some** data (carts, preferences, rider state). Money data keeps one writer, with fast failover. Conflicts are handled by design. Avoid them by splitting data (a home region for each customer or city). Solve the rest with "last writer wins", merge rules or a conflict feed (a list of conflicts).
 
@@ -306,6 +330,8 @@ About twice the normal compute, plus data moved and copied between regions. Just
 
 ### Q46. How do you separate analytics from operational data? Would you use a data mesh?
 
+> **The idea:** Running the business and studying the business are different kinds of work. Keep heavy reports away from the databases that serve customers.
+
 **Short answer:** Never run heavy reporting on the live service databases. Services send events or data changes to a reporting platform (for example Microsoft Fabric / OneLake, or a data lake with a warehouse), and reports run there. A data mesh (each business area owns its reporting data as a product) makes sense when many areas and teams create data. For a smaller company, one central platform with clear ownership rules is usually enough.
 
 **Full answer:**
@@ -358,6 +384,8 @@ Then every service's internal table design leaks into dozens of reports. The day
 
 ### Q47. How do you design for RTO and RPO, and how do you prove disaster recovery actually works?
 
+> **The idea:** RTO is how long you can be down, and RPO is how much data you can lose. The business chooses them, and only a real drill proves them.
+
 **Short answer:** RTO is how long you may be down. RPO is how much data you may lose. Set them **for each business ability** with the business. Choose the cheapest design that meets them. Prove it with planned disaster recovery (DR) drills that measure real recovery times. A DR plan that was never tested is only a hope.
 
 **Full answer:**
@@ -409,6 +437,8 @@ Show the price of each option. "Zero and zero" for checkout means active-active 
 
 ### Q48. How do you use SLOs and error budgets as a negotiation tool between product and engineering?
 
+> **The idea:** No system needs to be perfect. An error budget says how much failure is allowed, and that guides how fast teams release.
+
 **Short answer:** An SLO is the reliability target that users really need (for example, "99.9% of checkouts succeed within 2 seconds over 28 days"). The error budget is the failure that is allowed (100% minus the SLO). While budget is left, teams release quickly. When it is used up, reliability work comes first. So "release faster" against "be careful" stops being an argument. It becomes a shared rule agreed before.
 
 **Full answer:**
@@ -450,6 +480,8 @@ Measure current performance for a few weeks. Set the SLO a little below what you
 ---
 
 ### Q49. A major incident is in progress. You're the principal architect. What do you do, and what don't you do?
+
+> **The idea:** In an incident, clear roles matter more than clever ideas. First stop the harm, and look for the root cause later.
 
 **Short answer:** I support the incident commander (the person in charge) and do not take over. I put **stopping the harm before finding the cause** (restore service first, understand later). I bring knowledge about dependencies and safe switches. I keep the important people informed through the right channel. Afterwards, I lead a blameless review that fixes the deeper causes.
 
@@ -498,6 +530,8 @@ Each one gets an owner, a due date and a ticket. They are reviewed every week in
 ## Platform and developer experience
 
 ### Q50. How would you set up a platform team and "golden paths" for 40+ engineers?
+
+> **The idea:** When every team builds its own setup, everyone is slow. A golden path is an easy, supported way to do the common things.
 
 **Short answer:** A platform team builds an internal product (templates, pipelines, infrastructure modules, standard observability). Feature teams (stream-aligned teams) can then release a new service safely in hours, not weeks. A golden path is the ready-made, supported, recommended way to build and run a service. It is optional, but so easy that almost everyone uses it. Measure the platform by how many developers use it and how fast they become, not by how many tools it owns.
 
@@ -564,6 +598,8 @@ Turn the engineer hours saved into money for the CFO (finance head).
 
 ### Q51. For the whole organisation, would you standardise on Azure Container Apps or AKS?
 
+> **The idea:** A standard reduces the number of ways to run things. Pick the simpler platform as the default and require a reason for the exception.
+
 **Short answer:** Make **Container Apps** the standard for most teams. It gives containers, autoscaling (also to zero), revisions, traffic splitting and Dapr, without running Kubernetes yourself. Choose **AKS** when you need full Kubernetes control: custom operators, special networking or scheduling, many GPUs, or a strong platform team to run it. Many organisations use both. Container Apps is the standard, and AKS is the exception that needs a reason.
 
 **Full answer:**
@@ -602,6 +638,8 @@ Ask "outgrow it how?" and list real needs. If none of them apply in the next 18 
 ---
 
 ### Q52. SwiftBite wants to offer a white-label ordering platform to restaurant chains. Which multi-tenancy pattern would you choose?
+
+> **The idea:** A **tenant** is one customer company using your platform. The choice is how much they share, which affects cost and separation.
 
 **Short answer:** It depends on how much separation, compliance and cost each tenant (customer company) needs. The main patterns are:
 
@@ -645,6 +683,8 @@ Make each change work with old and new code (expand, then contract). Run them th
 ## Security and governance
 
 ### Q53. Design zero-trust security for SwiftBite's 100 services.
+
+> **The idea:** Zero trust means a request is not safe just because it comes from inside. Every caller must prove who it is and may do only what it needs.
 
 **Short answer:** Zero trust means "never trust, always check". No service is trusted only because it is "inside the network". Every call is authenticated (who is it?) and authorised (may it?), with identities that have the smallest rights, and no secrets. On Azure: managed identities everywhere, Entra ID tokens between services, private endpoints for data, separated networks, Key Vault only where secrets cannot be avoided, and constant watching with Defender for Cloud.
 
@@ -695,6 +735,8 @@ Checking a JWT is a local signature check with cached keys, so it is cheap. Azur
 
 ### Q54. Thirty teams each want their own Azure subscriptions. How do you govern that without slowing them down?
 
+> **The idea:** Manual approval for every team does not scale. Set the rules into the platform once, so teams can move freely inside them.
+
 **Short answer:** Use **landing zones**. A structure of management groups with policies, network, identity and logging is set up in one place (the platform landing zone). Automation creates ready-configured subscriptions for app teams (application landing zones). Azure Policy enforces guardrails, so teams move quickly inside safe limits instead of waiting for manual reviews.
 
 **Full answer:**
@@ -734,6 +776,8 @@ Move them into the management group tree with policies in audit mode. Measure co
 ---
 
 ### Q55. How do you govern APIs and events across 40 teams without becoming a bottleneck?
+
+> **The idea:** An API or event is a promise to other teams. Let tools check the promise, and keep people for the decisions that need judgement.
 
 **Short answer:** Treat contracts (agreed API and event shapes) as real products. Have:
 
@@ -788,6 +832,8 @@ Neither, until you look at the bounded contexts. "Customer" in Accounts (identit
 ## Cost and FinOps
 
 ### Q56. What's SwiftBite's cost per order, and how would you set up a FinOps operating model?
+
+> **The idea:** A total bill says little on its own. Divide it by orders to see whether each order is getting cheaper or dearer.
 
 **Short answer:** Cost per order is the total platform cost (cloud plus outside services, maybe plus engineers) divided by orders, tracked over time and for each service. FinOps makes cost a daily engineering number that everyone shares:
 
@@ -853,6 +899,8 @@ For design decisions, often yes: a "cheaper" part that you run yourself and that
 ## Leadership and architecture governance
 
 ### Q57. How do you run architecture decisions across many teams? Do you believe in architecture review boards?
+
+> **The idea:** A central board that approves everything slows everyone. Record decisions near the work and widen the review only when the impact is wide.
 
 **Short answer:** Make decisions close to the work and record them in Architecture Decision Records (ADRs). A small, advising group reviews them only when they cross team borders, are expensive to undo or set a standard. An old-style review board that must approve everything becomes a slow point. An "advice process" with clear rights to decide works for many teams.
 
@@ -925,6 +973,8 @@ Using authority is the last choice, and usually a sign that the other tools fail
 
 ## System design rounds
 
+These rounds judge how you think, not only the final drawing.
+
 The last three questions are the real thing: 45-minute design rounds. The interviewer cares less about your final diagram than about **how you reach it**: asking, estimating, choosing and defending your trade-offs. Each walkthrough has the same shape:
 
 1. **Clarify** the requirements (what it does, and qualities such as speed and safety).
@@ -938,6 +988,8 @@ The last three questions are the real thing: 45-minute design rounds. The interv
 > **Watch out!** Do not skip estimation because "the numbers are invented". Interviewers know they are rough. They want to see you **work out** a number (orders per second, messages per second, storage per day) and let it **guide** a decision. A design that never uses a number is a drawing, not an architecture.
 
 ### Q58. Design SwiftBite's checkout for 10 million users and a 15x traffic spike.
+
+> **The idea:** A spike is survived by doing less while the customer waits. Keep the checkout path short and move everything else behind a queue.
 
 **Short answer:**
 
@@ -1080,6 +1132,8 @@ Use Azure Load Testing with realistic scripts (the usual shares of browse, cart 
 
 ### Q59. Design real-time rider tracking for 200,000 concurrent riders.
 
+> **The idea:** This is a flood of small location updates. Keep the latest position somewhere fast, and treat the history as a separate need.
+
 **Short answer:**
 
 - Riders send GPS signals with a light protocol into a streaming system (Event Hubs, maybe with Event Grid's MQTT broker in front).
@@ -1195,6 +1249,8 @@ Show the cost: 4x more events, more battery use and a bigger streaming tier. Sug
 
 ### Q60. Plan the migration of a 15-year-old .NET monolith to Azure services with zero downtime.
 
+> **The idea:** A full rewrite is risky and pays off late. Move the system as it is first, then replace it in small steps you can undo.
+
 **Short answer:**
 
 1. Do not rewrite. First move it to Azure as it is (rehost), copying data with very little downtime. Then you stop paying for the old data centre and get telemetry.
@@ -1294,6 +1350,8 @@ When the old app gets no traffic (telemetry shows zero for an agreed time), the 
 
 ## Final round: questions to ask your interviewer
 
+Good questions show how you think about the job.
+
 At principal level, **your questions are part of the interview**. They show how you think about the job. Choose three or four:
 
 1. "What's the biggest architectural decision you expect this role to make in the first year, and what's making it hard?"
@@ -1308,6 +1366,8 @@ At principal level, **your questions are part of the interview**. They show how 
 ---
 
 ## Your 14-day interview prep plan
+
+This plan spreads your practice over two weeks.
 
 Two weeks, about 90 minutes a day. Read the chapter, then **say your answers aloud**. Explaining under pressure is a different skill from knowing.
 
@@ -1329,6 +1389,20 @@ Two weeks, about 90 minutes a day. Read the chapter, then **say your answers alo
 | 14 | This page, Q58–Q60 | Two timed 45-minute design rounds on a whiteboard; record yourself and review |
 
 > **Try this yourself:** For every design question, practise the seven steps (clarify, estimate, draw, model, break, trade-offs, roadmap) until they are automatic. Interviewers forgive a missing detail. They rarely forgive a missing structure.
+
+## Summary
+
+- Ask what hurts and what it costs before you recommend.
+- State the cost, risk and timeline with every recommendation.
+- Set reliability targets with the business and test recovery.
+- Let automated guardrails replace manual approval where you can.
+- In design rounds, clarify and estimate before you draw.
+
+## Next steps
+
+- [Interview bank · Senior](#services-interview-senior)
+- [Chapter 11 · Scale, reliability and cost](#services-scale)
+- [Chapter 10 · Security, secrets and governance](#services-security)
 
 ## Sources
 

@@ -5,6 +5,17 @@ date: 2026-12-01
 summary: When one checkout uses twelve services, you need one ID that connects every log, metric and trace. This chapter builds it with W3C Trace Context, OpenTelemetry, Application Insights and Log Analytics.
 ---
 
+When one order passes through many services, it leaves clues in many places. **Observability** means understanding a system from what it sends out. This chapter connects all those clues with one ID.
+
+## Learning objectives
+
+After reading this page, you'll be able to:
+
+- Explain logs, metrics and traces
+- Pass one trace ID through services and queues
+- Instrument services with OpenTelemetry
+- Find the cause of one failed checkout in Application Insights
+
 ## In short
 
 In a monolith, one failed request leaves one stack trace (the list of calls at an error) in one log file. In microservices, it leaves small parts of the story in a dozen different logs. **Observability** (seeing what the system does from its output) helps you put the story together again:
@@ -36,6 +47,8 @@ On Azure this means **OpenTelemetry** in your code, **Application Insights** for
 | Probe | A check that the platform runs to see if an instance is healthy |
 
 ## The crisis
+
+One customer's order fails, and the team cannot follow what happened to it.
 
 **Saturday, 20:47. SwiftBite has 2 million users.**
 
@@ -73,6 +86,8 @@ On Monday morning, Maya brings in **Sanjana Kulkarni**, SwiftBite's new SRE (sit
 > **Aha!** The problem was not too few logs. SwiftBite had *millions* of log lines. The problem was that **nothing connected** the logs. Writing more logs does not fix that. A shared ID does.
 
 ## The concept in plain English
+
+These are the ideas you need: what to record and how to connect it.
 
 ### Monitoring vs observability
 
@@ -381,6 +396,8 @@ SwiftBite's rules:
 
 ## Monolith vs microservices
 
+One app has one log. Many services need a way to join many logs.
+
 | Concern | Monolith | Microservices |
 |---|---|---|
 | **Where logs are** | One app, one log | One log per service, per instance |
@@ -411,6 +428,11 @@ SwiftBite's rules:
 > </details>
 
 ## The Azure solution
+
+Now you build tracing step by step and use it to solve the failed order.
+
+> [!WARNING]
+> Queues and background jobs can lose the trace ID. Test every path that carries a message.
 
 ### The target architecture
 
@@ -958,6 +980,8 @@ timeline
 
 ## Production war stories
 
+These stories show how a trace can break.
+
 > **Production war story: the trace that ended at a queue.** A bug in assigning deliveries only showed up in Notifications. Every trace stopped at Ordering's "publish order-placed" span. The cause: Notifications used its own message reading loop that ignored message properties, so every message started a new trace. The fix was three lines that restored the parent context. **Lesson:** test trace propagation on *every* way of sending, not only HTTP.
 
 > **Production war story: the log line that cost 40,000 euros.** *(Illustrative.)* A developer added `LogInformation("Basket: {@Basket}", basket)` to study a price problem. It wrote the whole basket, with menu descriptions, on every request. The amount of log data grew ten times overnight. Worse, baskets had delivery notes like "door code 4471". **Lesson:** review log lines like code, set alerts on the amount of data per table, and never log whole objects.
@@ -965,6 +989,8 @@ timeline
 > **Production war story: the dashboard that everyone trusted.** A team's dashboard showed "0 errors" for a week. The service was failing all the time. The code caught the error and logged it at `Information` level, and the request returned 200 with an error message inside. **Lesson:** failures must be *marked* as failures (status codes, span status), or every tool will say that everything is fine.
 
 ## Interview corner
+
+Practise explaining trace IDs and correlation.
 
 1. **What is the difference between a correlation ID and a trace ID?** A correlation ID is the general idea of one ID shared across services for one action. A W3C trace ID is the standard form of it. It travels in `traceparent`, and span IDs build the parent-child tree. More in the [junior and mid-level bank](#services-interview-junior).
 2. **How does trace context pass through a message queue?** In message properties (for Service Bus, `Diagnostic-Id` / W3C-style properties). The reader creates a span that continues or links to the sender's context. Batches use span links.
@@ -1032,6 +1058,12 @@ At the first failing span in the failed traces (query 6), then at recent release
 - **Alert on symptoms and SLO burn rate**, not on every short CPU jump.
 - **Liveness checks the process; readiness checks dependencies.**
 - **Plan your telemetry cost**: sampling, retention, table plans and log reviews.
+
+## Next steps
+
+- [Chapter 5 · Idempotency, retries and sagas](#services-resilience)
+- [Chapter 6 · Messaging and events](#services-messaging)
+- [Chapter 3 · Who owns the data](#services-data)
 
 ## Sources
 
