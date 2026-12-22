@@ -7,53 +7,53 @@ summary: One page to keep open in design reviews and interviews, with token rule
 
 ## In short
 
-This is the page DocuMind's engineers keep pinned. It doesn't teach; the chapters do. It **decides**, and every section links to the chapter that explains why.
+This is the page DocuMind's engineers keep open all the time. It does not teach; the chapters do. This page **helps you decide**. Every section links to the chapter that explains why.
 
 Four things on this page settle most arguments:
 
-1. **The pipeline numbers.** Top 50 candidates from hybrid search, fused by RRF with k = 60, reranked by a cross-encoder or the semantic ranker (scores 0–4), top 5 to the model. Change a number only after measuring recall@k.
-2. **The strategy table.** RAG for knowledge that changes, needs citations or needs access control. Long context for deep reads of one document. Fine-tuning for format, tone and narrow skills, almost never for facts.
-3. **The security-trimming rule.** Filter by tenant and permissions *inside* the query, never after.
-4. **The rules of thumb.** Thirty-odd sentences DocuMind's design reviews now quote back at each other.
+1. **The pipeline numbers.** (A pipeline is a set of steps in order.) Take the top 50 candidates from hybrid search (word search plus meaning search). Merge the lists with RRF (reciprocal rank fusion) with k = 60. Rerank (sort again) with a cross-encoder or the semantic ranker (scores 0–4). Send the top 5 to the model. Change a number only after you measure recall@k (how often the right passage is in the top k).
+2. **The strategy table.** Use RAG (find text first, then answer) for knowledge that changes, needs citations or needs access control. Use long context (a very large prompt) for close reading of one document. Use fine-tuning (extra training) for format, tone and narrow skills, almost never for facts.
+3. **The security-trimming rule.** (Security trimming means keeping only what the user may read.) Filter by tenant (customer company) and permissions *inside* the query, never after it.
+4. **The rules of thumb.** About thirty short sentences that DocuMind's design reviews now repeat.
 
-Facts were checked in early December 2026 against Microsoft Learn, the MCP specification and the papers in Sources. They change monthly, so check the current docs before you deploy. All money and savings are illustrative.
+The facts were checked in early December 2026 against Microsoft Learn, the MCP specification and the papers in Sources. They change every month, so check the current docs before you deploy. All money and savings are illustrative.
 
 ## How to use this page
 
-| You're asking | Go to |
+| Your question | Go to |
 |---|---|
 | "How many tokens will this cost, and will it fit?" | [Token rules of thumb](#rag-cheatsheet/h-token-rules-of-thumb) |
 | "Should we fine-tune, use RAG, or just send everything?" | [RAG vs long context vs fine-tuning](#rag-cheatsheet/h-rag-vs-long-context-vs-fine-tuning) |
 | "How big should chunks be?" | [Chunking strategies](#rag-cheatsheet/h-chunking-strategies) |
 | "HNSW or DiskANN? Will 40 million vectors fit?" | [Index types and compression](#rag-cheatsheet/h-index-types-and-compression) |
-| "How does hybrid search merge two lists?" | [Hybrid search and RRF, worked by hand](#rag-cheatsheet/h-hybrid-search-and-rrf-worked-by-hand) |
-| "Which reranker, and where does it sit?" | [The reranker pipeline](#rag-cheatsheet/h-the-reranker-pipeline) |
+| "How does hybrid search join two lists?" | [Hybrid search and RRF, worked by hand](#rag-cheatsheet/h-hybrid-search-and-rrf-worked-by-hand) |
+| "Which reranker, and where does it go?" | [The reranker pipeline](#rag-cheatsheet/h-the-reranker-pipeline) |
 | "Do we need agentic RAG or GraphRAG?" | [Agentic RAG patterns chooser](#rag-cheatsheet/h-agentic-rag-patterns-chooser) |
-| "Is this tool safe to give the model?" | [Tool-calling checklist](#rag-cheatsheet/h-tool-calling-checklist) |
-| "How should the bot remember the conversation?" | [Memory patterns](#rag-cheatsheet/h-memory-patterns) |
-| "How do we stop users seeing documents they can't open?" | [The security-trimming pattern](#rag-cheatsheet/h-the-security-trimming-pattern) |
-| "How do we get p95 under 4 seconds?" | [Latency and cost levers](#rag-cheatsheet/h-latency-and-cost-levers) |
+| "Is it safe to give the model this tool?" | [Tool-calling checklist](#rag-cheatsheet/h-tool-calling-checklist) |
+| "How should the bot remember the chat?" | [Memory patterns](#rag-cheatsheet/h-memory-patterns) |
+| "How do we stop users seeing documents they cannot open?" | [The security-trimming pattern](#rag-cheatsheet/h-the-security-trimming-pattern) |
+| "How do we get p95 (95 of 100 answers) under 4 seconds?" | [Latency and cost levers](#rag-cheatsheet/h-latency-and-cost-levers) |
 | "Which model and API are current?" | [Current model and API facts](#rag-cheatsheet/h-current-model-and-api-facts-as-of-december-2026) |
 
 ## Token rules of thumb
 
-A token is the unit a model reads, writes and bills. If tokens are new to you, the Playbook's [How AI actually thinks · Tokens](#azure-how-ai-thinks/h-2-tokens-the-currency-of-ai) and [Tokens and cost engineering · What a token really is](#azure-tokens-cost/h-part-1-what-a-token-really-is) are the gentle start. These are the numbers an architect works with.
+A token is the small unit a model reads, writes and charges for. If tokens are new to you, start with the Playbook's [How AI actually thinks · Tokens](#azure-how-ai-thinks/h-2-tokens-the-currency-of-ai) and [Tokens and cost engineering · What a token really is](#azure-tokens-cost/h-part-1-what-a-token-really-is). The numbers below are the ones an architect works with.
 
 | Rule | Value | Why it matters | Chapter |
 |---|---|---|---|
-| English text | About 4 characters, or about ¾ of a word, per token | Quick estimates: a 1,000-word page is roughly 1,300 tokens | [Ch 1](#rag-llm-internals) |
-| Other languages | Often noticeably more tokens per word than English; measure with the model's tokenizer | DocuMind's German and Polish contracts cost more per page and fill the budget sooner | [Ch 1](#rag-llm-internals) |
-| Context window, current flagships | About 1.05 million tokens for GPT-6.x and GPT-5.6, shared by input, output and reasoning; GPT-6.2 lists 922,000 input and 128,000 output | "Fits" isn't the same as "works": accuracy drops long before the limit | [Ch 1](#rag-llm-internals), [Ch 2](#rag-vs-long-context) |
-| Context window, small models | 400,000 tokens for `gpt-5.4-mini` and `gpt-5.4-nano` (272,000 input, 128,000 output) | The router's effective window is the smallest model in its pool | [Ch 11](#rag-multimodal-latency) |
-| Effective context | Lower than advertised; benchmarks such as RULER find many models degrade well before their limit | Put the evidence that matters at the start or end, and send less of it | [Ch 1](#rag-llm-internals), [Ch 3](#rag-context-engineering) |
-| Reasoning tokens | Hidden, but count toward the output cap and are billed as output | A reasoning model can spend thousands of tokens on a one-line FAQ | [Ch 3](#rag-context-engineering) |
-| Output cap parameter | `max_output_tokens` (Responses) or `max_completion_tokens` (Chat Completions); `max_tokens` doesn't work on reasoning models | A cap set too low returns an incomplete answer, sometimes with HTTP 200 | [Ch 1](#rag-llm-internals) |
-| Prompt caching threshold | At least 1,024 tokens, with the first 1,024 identical | Put fixed instructions and tool definitions first; put the question and chunks last | [Ch 3](#rag-context-engineering) |
-| Embedding input | About 8K tokens per input for `text-embedding-3`; up to 2,048 inputs per call | Chunks longer than the embedding limit get truncated or rejected | [Ch 6](#rag-embeddings-indexes) |
+| English text | One token is about 4 characters, or about ¾ of a word | For quick estimates: a 1,000-word page is roughly 1,300 tokens | [Ch 1](#rag-llm-internals) |
+| Other languages | Often many more tokens per word than English. Measure with the model's tokenizer (the tool that splits text into tokens). | DocuMind's German and Polish contracts cost more per page and fill the budget sooner | [Ch 1](#rag-llm-internals) |
+| Context window (most text in one request), current top models | About 1.05 million tokens for GPT-6.x and GPT-5.6. Input, output and reasoning share it. GPT-6.2 lists 922,000 input and 128,000 output. | Text that "fits" does not always "work": accuracy drops long before the limit | [Ch 1](#rag-llm-internals), [Ch 2](#rag-vs-long-context) |
+| Context window, small models | 400,000 tokens for `gpt-5.4-mini` and `gpt-5.4-nano` (272,000 input, 128,000 output) | For a router (picks a model per request), the real window is that of the smallest model in its group | [Ch 11](#rag-multimodal-latency) |
+| Effective context (what works well in practice) | Lower than advertised. Benchmarks (standard tests) such as RULER find that many models get worse well before their limit. | Put the important evidence at the start or end, and send less of it | [Ch 1](#rag-llm-internals), [Ch 3](#rag-context-engineering) |
+| Reasoning tokens (the model's thinking) | Hidden, but they count toward the output limit and you pay for them as output | A reasoning model can use thousands of tokens on a one-line FAQ | [Ch 3](#rag-context-engineering) |
+| Output limit setting | `max_output_tokens` (Responses) or `max_completion_tokens` (Chat Completions). `max_tokens` does not work on reasoning models. | If the limit is too low, the answer is incomplete, sometimes with HTTP 200 (success) | [Ch 1](#rag-llm-internals) |
+| Prompt caching threshold (smallest size the service reuses) | At least 1,024 tokens, and the first 1,024 must be identical | Put fixed instructions and tool definitions first. Put the question and chunks last. | [Ch 3](#rag-context-engineering) |
+| Embedding input | About 8K tokens per input for `text-embedding-3`. Up to 2,048 inputs per call. | A chunk longer than the embedding limit is cut or rejected | [Ch 6](#rag-embeddings-indexes) |
 
 ### The context budget for one RAG turn
 
-Every request has a budget. Decide it on paper, count it in code, and fail loudly when something essential doesn't fit. This is DocuMind's support-bot budget after the month-2 redesign, about 8,000 tokens in total, all illustrative:
+Every request has a token budget (limit). Decide it on paper and count it in code. If something important does not fit, stop with a clear error. This is DocuMind's support bot budget after the month 2 redesign. The total is about 8,000 tokens, all illustrative:
 
 ```mermaid
 pie showData
@@ -67,25 +67,25 @@ pie showData
   "Reserved for the answer" : 1100
 ```
 
-The prototype sent about 10,300 input tokens per question: 40 chunks in similarity order and no reserve for the answer. The fixed part sits first so it can be cached; the parts that change sit last.
+The prototype sent about 10,300 input tokens per question: 40 chunks in order of similarity, with no space kept for the answer. Now the fixed part comes first, so it can be cached (saved and reused). The parts that change come last.
 
-> **Watch out!** Never truncate a prompt "from the end" to make it fit. The end is where the question and the best evidence live. Drop the lowest-ranked chunks first, summarise old turns second, and if the essential evidence still doesn't fit, say so rather than answer. That's the clause 14.4 bug from [Chapter 1](#rag-llm-internals).
+> **Watch out!** Never cut a prompt "from the end" to make it fit. The end holds the question and the best evidence. First remove the lowest-ranked chunks. Then summarise old turns. If the important evidence still does not fit, say so instead of answering. This is the clause 14.4 bug from [Chapter 1](#rag-llm-internals).
 
 ## RAG vs long context vs fine-tuning
 
-Jayashree's month-1 question as a table. The options aren't exclusive: DocuMind uses RAG for knowledge and long context for deep reads of one contract.
+This table answers Jayashree's question from month 1. You can use more than one option. DocuMind uses RAG for knowledge and long context for close reading of one contract.
 
 | Dimension | RAG | Long context (send whole documents) | Fine-tuning |
 |---|---|---|---|
 | **What it changes** | What the model sees for this question | What the model sees: everything | How the model behaves |
-| **Good for** | Large, changing corpora; answers with citations; per-user permissions | Deep analysis of one or a few documents; cross-references inside one contract | Format, tone, classification labels, narrow repeated tasks |
-| **Bad for** | Questions about the whole corpus at once ("top themes across 10,000 contracts") without extra patterns | Large corpora: cost and latency grow with every token, on every request | Teaching facts: it's unreliable, unciteable and stale the day after training |
-| **Cost per question** | Low: a few thousand tokens plus search | High: hundreds of thousands of tokens, softened by prompt caching for repeated prefixes | Low per call, plus training and hosting costs |
-| **Freshness** | Re-index the changed document: minutes | Send the new document: immediate | Retrain: days, and a new evaluation |
-| **Citations** | Natural: each chunk has an ID and a source | Possible, but harder to verify | None: the knowledge has no source |
-| **Access control** | Filter retrieval by the user's permissions | Only send documents the user may read; easy for one document, hard for many | Impossible: whatever was trained in, every user can extract |
-| **GDPR erasure** | Delete the document's chunks | Stop sending the document | Retrain without it |
-| **DocuMind verdict** | Default for knowledge search and support | Contract deep-read mode, one contract at a time | Not for facts; maybe later for output style |
+| **Good for** | Large sets of documents that change. Answers with citations. Permissions per user. | Deep study of one or a few documents. Links between parts of one contract. | Format, tone, sorting labels, narrow tasks that repeat |
+| **Bad for** | Questions about all documents at once ("top themes across 10,000 contracts"), unless you add other patterns | Large sets of documents: cost and latency (delay) grow with every token, on every request | Teaching facts: it is not reliable, has no citation, and is out of date the day after training |
+| **Cost per question** | Low: a few thousand tokens plus search | High: hundreds of thousands of tokens. Prompt caching lowers this when the start of the prompt repeats. | Low per call, plus costs for training and hosting |
+| **Freshness** | Index the changed document again: minutes | Send the new document: immediate | Train again: days, and a new evaluation (test of quality) |
+| **Citations** | Natural: each chunk has an ID and a source | Possible, but harder to check | None: the knowledge has no source |
+| **Access control** | Filter the search by the user's permissions | Send only documents the user may read. Easy for one document, hard for many. | Impossible: every user can get out anything that was trained in |
+| **GDPR erasure** (deleting data on request) | Delete the document's chunks | Stop sending the document | Train again without it |
+| **DocuMind verdict** | The default for knowledge search and support | A mode for close reading, one contract at a time | Not for facts. Maybe later for output style. |
 
 ```mermaid
 flowchart TB
@@ -107,33 +107,33 @@ flowchart TB
   q4 -->|"no"| pr
 ```
 
-> **Interview tip:** The killer argument against "fine-tune on all 50,000 PDFs" is access control and erasure: a fine-tuned model can't forget one tenant's contract, or hide an HR policy from non-HR users. Say that first, then cost and freshness. [Chapter 2](#rag-vs-long-context) has the full decision record; the Playbook's [Do you even need RAG?](#azure-rag-patterns/h-part-13-do-you-even-need-rag-long-context-cag-and-fine-tuning) is the beginner's version.
+> **Interview tip:** How do you argue against "fine-tune on all 50,000 PDFs"? Start with access control and erasure. A fine-tuned model cannot forget one tenant's contract. It cannot hide an HR policy from users outside HR. Then talk about cost and freshness. [Chapter 2](#rag-vs-long-context) has the full decision record. The Playbook's [Do you even need RAG?](#azure-rag-patterns/h-part-13-do-you-even-need-rag-long-context-cag-and-fine-tuning) is the beginner's version.
 
 ## Chunking strategies
 
-A chunk is the unit you retrieve. Too big and it dilutes the embedding and wastes the budget; too small and it loses the context that makes it answerable. The Playbook's [chunking step](#azure-rag-search/h-step-2-chunking-how-to-cut-the-cake) covers the basics. This is the chooser.
+A chunk is the piece of text that search returns. A chunk that is too big gives a blurred embedding (the numbers that stand for its meaning) and wastes the budget. A chunk that is too small loses the context needed to answer. The Playbook's [chunking step](#azure-rag-search/h-step-2-chunking-how-to-cut-the-cake) covers the basics. This table helps you choose.
 
 | Strategy | How it cuts | Use when | Avoid when |
 |---|---|---|---|
-| **Fixed size with overlap** | Every N tokens, with an overlap of 10–20% | A quick baseline; uniform text with no structure | Contracts, manuals, anything with headings or clauses |
-| **Recursive separators** | Split on paragraphs, then sentences, then words, until under the limit | General prose; a better default than fixed size | Tables and lists, which get split mid-row |
-| **Structure-aware** | Split on headings, sections and list items from layout-aware Markdown | Documents with real structure; the best general default | Scanned text with no reliable headings |
-| **Clause-aware** | Split on legal numbering (12, 12.1, 12.1(a)) and keep cross-references in metadata | Contracts and regulations | Free-form text |
-| **Parent-child (small-to-big)** | Index small child chunks; return their larger parent section to the model | Precise matching but answers that need surrounding context | Very short documents, where the parent is the whole document |
-| **Contextual chunk headers** | Prepend the document title, section path and date to each chunk before embedding | Almost always: it's cheap and fixes "which policy is this?" | Never really; just keep headers short |
-| **Contextual retrieval** | An LLM writes 50–100 tokens explaining where the chunk sits, prepended before embedding and BM25 | Ambiguous chunks ("the Supplier shall…") in long documents | Huge corpora on a tight ingestion budget, without prompt caching |
-| **Late chunking** | Embed the whole document with a long-context embedding model, then pool token vectors per chunk | Chunks that depend on document-wide context | Embedding models without long input; documents longer than the model's window |
-| **Page or image level** | One chunk per page image, for visual retrieval | Diagrams, forms, slides, scanned pages | Text-heavy pages where text extraction works |
+| **Fixed size with overlap** | Every N tokens, repeating 10–20% of the last chunk | You need a quick first version. The text is all alike, with no structure. | Contracts, manuals, anything with headings or clauses |
+| **Recursive separators** | Splits on paragraphs, then sentences, then words, until each piece is small enough | General text. Better than fixed size as a default. | Tables and lists, which get cut in the middle of a row |
+| **Structure-aware** | Splits on headings, sections and list items, using Markdown that keeps the page layout | Documents with real structure. The best general default. | Scanned text with no reliable headings |
+| **Clause-aware** | Splits on legal numbering (12, 12.1, 12.1(a)) and saves cross-references as metadata (data about the chunk) | Contracts and regulations | Free text |
+| **Parent-child (small-to-big)** | Indexes small child chunks. Returns their larger parent section to the model. | You need exact matching, but answers need the text around it | Very short documents, where the parent is the whole document |
+| **Contextual chunk headers** | Adds the document title, section path and date to the start of each chunk before embedding | Almost always. It is cheap and answers "which policy is this?" | Never really. Just keep headers short. |
+| **Contextual retrieval** | An LLM writes 50–100 tokens that say where the chunk sits. They are added before embedding and BM25 (keyword search). | Unclear chunks ("the Supplier shall…") in long documents | Very large document sets with a small loading budget and no prompt caching |
+| **Late chunking** | Embeds the whole document with a model that takes long input, then combines the token vectors for each chunk | Chunks that depend on the context of the whole document | Embedding models that cannot take long input. Documents longer than the model's window. |
+| **Page or image level** | One chunk per page image, for visual search | Diagrams, forms, slides, scanned pages | Pages that are mostly text, where text reading works |
 
-Starting points, all to be tuned on your golden set:
+These are starting values. Tune all of them on your golden set (checked test questions):
 
 | Setting | Illustrative starting point | What moves it |
 |---|---|---|
-| Child chunk size | A few hundred tokens | Smaller for FAQs and error codes; larger for narrative policy text |
+| Child chunk size | A few hundred tokens | Smaller for FAQs and error codes. Larger for policy text written as a story. |
 | Parent section size | A few thousand tokens | The model's budget and how many parents you send |
-| Overlap | 10–20% for fixed or recursive splits; none for structure-aware splits | Overlap patches arbitrary cuts; structure-aware cuts don't need it |
-| Metadata on every chunk | Tenant, document ID, version, effective dates, language, section path, ACL groups, embedding model | Every filter you'll ever need must exist at index time |
-| AI Search Document Layout skill | `chunkingProperties` in text mode: `maximumLength` 300–50,000 characters, overlap under half the maximum | Shape only — check the current docs before relying on it |
+| Overlap | 10–20% for fixed or recursive splits. None for structure-aware splits. | Overlap repairs cuts made in random places. Structure-aware cuts do not need it. |
+| Metadata on every chunk | Tenant, document ID, version, effective dates, language, section path, ACL groups (who may read), embedding model | Every filter you will ever need must exist when you index |
+| AI Search Document Layout skill | `chunkingProperties` in text mode: `maximumLength` 300–50,000 characters, overlap under half the maximum | This shows the shape only. Check the current docs before you rely on it. |
 
 ```mermaid
 flowchart LR
@@ -149,19 +149,25 @@ flowchart LR
   idx --> ask --> send
 ```
 
-> **Aha!** Anthropic's Contextual Retrieval results (September 2024) show why chunk context matters. On a top-20 retrieval-failure metric with a 5.7% baseline, contextual embeddings cut failures by 35% (to 3.7%), adding contextual BM25 cut them by 49% (to 2.9%), and adding a reranker cut them by 67% (to 1.9%). Context, hybrid and reranking stack. [Chapter 5](#rag-chunking) shows how DocuMind generated the context cheaply with prompt caching.
+> **Aha!** Anthropic's Contextual Retrieval results (September 2024) show why context for a chunk matters. They measured how often the right text was missing from the top 20. The starting value was 5.7%.
+>
+> - Contextual embeddings cut failures by 35% (to 3.7%).
+> - Adding contextual BM25 cut them by 49% (to 2.9%).
+> - Adding a reranker cut them by 67% (to 1.9%).
+>
+> Context, hybrid search and reranking each add to the gain. [Chapter 5](#rag-chunking) shows how DocuMind created the context cheaply with prompt caching.
 
 ## Vector stores on Azure
 
-The Playbook's [vector store tour](#azure-semantic-search/h-8-vector-stores-on-azure-which-home-for-your-vectors) explains what each is. This is the architect's comparison, as of December 2026.
+The Playbook's [vector store tour](#azure-semantic-search/h-8-vector-stores-on-azure-which-home-for-your-vectors) explains each one. (A vector store holds embeddings and searches them.) This table compares them for an architect, as of December 2026.
 
 | Store | Index types | Max dimensions | Hybrid and reranking | Security trimming | Best for | Watch out for |
 |---|---|---|---|---|---|---|
-| **Foundry IQ (Azure AI Search)** | HNSW (the only ANN algorithm) and exhaustive KNN | 4,096 per vector field | Native BM25 plus vector with RRF; semantic ranker; agentic retrieval | Filters on ACL fields; native document-level ACLs GA in REST `2026-10-01` | Dedicated search over documents; most RAG workloads | Vector index quota per partition; semantic ranker throttling per search unit |
-| **Azure Cosmos DB for NoSQL** | `flat` (exact), `quantizedFlat`, `diskANN` | 505 for `flat`; 4,096 for `quantizedFlat` and `diskANN` | Full-text plus vector via `ORDER BY RANK RRF(...)`; no built-in reranker | Your own filters, often on the partition key | Vectors next to operational data: chat memory, user profiles, product records | `quantizedFlat` and `diskANN` need at least 1,000 vectors; vector policies can't be edited in place; not with shared throughput |
-| **Azure Database for PostgreSQL** with pgvector | HNSW and IVFFlat; `pg_diskann` (GA) adds DiskANN | 2,000 for `vector` in HNSW; `halfvec` and product quantization go higher (check the docs) | Full-text via `tsvector`; fusion is your SQL; no built-in reranker | Row-level security or your own `WHERE` clauses | Teams already on PostgreSQL; relational filters and joins with vectors | Filtered queries need iterative scans (pgvector 0.8.0 and later); memory sizing; pooling |
-| **Azure SQL Database** | DiskANN vector index (GA in Azure SQL Database) | 1,998 float32 or 3,996 float16 in the `VECTOR` type | Full-text plus vectors in T-SQL; no built-in reranker | Row-level security | SQL Server shops; vectors beside transactional data | Index needs at least 100 vectors; older index versions must be recreated; check feature status per deployment type |
-| **Azure Managed Redis** | Vector search via the search module | Check the docs | No built-in reranker | Key design | Semantic cache, small hot sets, session memory | Not on the Flash Optimized tier |
+| **Foundry IQ (Azure AI Search)** | HNSW (the only ANN, or fast near-match, algorithm) and exhaustive KNN (checks every vector) | 4,096 per vector field | Built-in BM25 plus vector with RRF. Semantic ranker. Agentic retrieval (the model plans the searches). | Filters on ACL fields. Built-in document-level ACLs are GA (fully released) in REST `2026-10-01`. | Search made only for documents. Most RAG workloads. | A limit on vector index size per partition. The semantic ranker slows requests per search unit. |
+| **Azure Cosmos DB for NoSQL** | `flat` (exact), `quantizedFlat`, `diskANN` | 505 for `flat`. 4,096 for `quantizedFlat` and `diskANN`. | Full-text plus vector through `ORDER BY RANK RRF(...)`. No built-in reranker. | Your own filters, often on the partition key | Vectors stored next to app data: chat memory, user profiles, product records | `quantizedFlat` and `diskANN` need at least 1,000 vectors. You cannot edit vector policies later. They do not work with shared throughput. |
+| **Azure Database for PostgreSQL** with pgvector | HNSW and IVFFlat. `pg_diskann` (GA) adds DiskANN. | 2,000 for `vector` in HNSW. `halfvec` and product quantization go higher (check the docs). | Full-text through `tsvector`. You write the merge in SQL. No built-in reranker. | Row-level security or your own `WHERE` clauses | Teams that already use PostgreSQL. Database filters and joins together with vectors. | Filtered queries need iterative scans (searching again until enough match; pgvector 0.8.0 and later). Memory sizing. Connection pooling. |
+| **Azure SQL Database** | DiskANN vector index (GA in Azure SQL Database) | 1,998 float32 or 3,996 float16 in the `VECTOR` type | Full-text plus vectors in T-SQL. No built-in reranker. | Row-level security | Teams that use SQL Server. Vectors next to transaction data. | The index needs at least 100 vectors. You must rebuild older index versions. Check the feature status for your deployment type. |
+| **Azure Managed Redis** | Vector search through the search module | Check the docs | No built-in reranker | Design of the keys | Semantic cache (reusing answers to similar questions), small busy data sets, session memory | Not on the Flash Optimized tier |
 
 ```mermaid
 quadrantChart
@@ -180,42 +186,42 @@ quadrantChart
   Managed Redis cache: [0.2, 0.35]
 ```
 
-> 🔗 **Deep dive:** If you choose Cosmos DB or PostgreSQL, the modelling and scaling rules still apply. See [Databases · Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys) and [Databases · Index types: the right tool for the question](#db-postgres-scale/h-index-types-the-right-tool-for-the-question).
+> 🔗 **Deep dive:** If you choose Cosmos DB or PostgreSQL, the usual rules for data design and scaling still apply. See [Databases · Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys) and [Databases · Index types: the right tool for the question](#db-postgres-scale/h-index-types-the-right-tool-for-the-question).
 
 ## Index types and compression
 
-How the vectors are searched matters more than where they're stored.
+How you search the vectors matters more than where you keep them. (Recall here means how many of the true nearest matches the search finds.)
 
 | Index | How it works, in one line | Recall | Memory | Where on Azure |
 |---|---|---|---|---|
-| **Exhaustive KNN / flat** | Compare the query with every vector | Exact | All vectors | AI Search `exhaustiveKnn` (or `"exhaustive": true` per query); Cosmos `flat`; pgvector with no index |
-| **HNSW** | A layered graph: start at the top, hop towards the query, descend | High, tunable | Graph plus vectors, held in memory | AI Search, pgvector, Azure Managed Redis |
-| **IVFFlat** | Cluster vectors into lists; search only the nearest lists | Good, depends on probes | Lower than HNSW | pgvector |
-| **DiskANN** | A graph designed to live mostly on SSD with compressed vectors in memory | High | Low memory per vector | Cosmos `diskANN`, Azure SQL, `pg_diskann` |
-| **quantizedFlat** | Exact scan over compressed vectors | High | Compressed | Cosmos DB, up to about 50,000 vectors in scope |
+| **Exhaustive KNN / flat** | Compares the query with every vector | Exact | All vectors | AI Search `exhaustiveKnn` (or `"exhaustive": true` per query); Cosmos `flat`; pgvector with no index |
+| **HNSW** | A graph in layers: start at the top, jump towards the query, then go down | High, can be tuned | Graph plus vectors, kept in memory | AI Search, pgvector, Azure Managed Redis |
+| **IVFFlat** | Groups vectors into lists. Searches only the nearest lists. | Good, depends on probes (number of lists searched) | Lower than HNSW | pgvector |
+| **DiskANN** | A graph built to live mostly on SSD (disk), with compressed vectors in memory | High | Little memory per vector | Cosmos `diskANN`, Azure SQL, `pg_diskann` |
+| **quantizedFlat** | Exact search over compressed vectors | High | Compressed | Cosmos DB, up to about 50,000 vectors in scope |
 
 HNSW parameters in Azure AI Search, at the time of writing:
 
 | Parameter | Default | Range | Turn it up when | Cost of turning it up |
 |---|---|---|---|---|
-| `m` (links per node) | 4 | 4–10 | Recall is low on a large, dense index | More memory, slower builds |
-| `efConstruction` | 400 | 100–1,000 | Build quality is poor | Slower indexing |
-| `efSearch` | 500 | 100–1,000 | Query recall is low | Slower queries |
-| Metric | `cosine` for Azure OpenAI embeddings | `cosine`, `dotProduct`, `euclidean`, `hamming` | Match the metric the model was trained for | Wrong metric silently ranks badly |
+| `m` (links per node) | 4 | 4–10 | Recall is low on a large, dense index | More memory, slower index builds |
+| `efConstruction` | 400 | 100–1,000 | The quality of the built index is poor | Slower indexing |
+| `efSearch` | 500 | 100–1,000 | Queries have low recall | Slower queries |
+| Metric (how to compare vectors) | `cosine` for Azure OpenAI embeddings | `cosine`, `dotProduct`, `euclidean`, `hamming` | Use the metric the model was trained for | A wrong metric ranks badly, with no error |
 
-Compression options, all available with rescoring:
+Compression (making vectors smaller) options. All of them work with rescoring (checking the top results again with full detail):
 
 | Option | What it does | Typical reduction | Notes |
 |---|---|---|---|
-| **MRL truncation** | Keep only the first N dimensions of a Matryoshka-trained embedding | 3,072 → 1,024 is a 3× cut | `text-embedding-3` models support it via `dimensions` at embedding time or `truncationDimension` in AI Search |
-| **Scalar quantization** | float32 → int8 per dimension | About 4× | The safe default for large indexes |
-| **Binary quantization** | 1 bit per dimension | Up to 28× in AI Search | Works best above 1,024 dimensions with zero-centred embeddings; always rescore |
-| **Rescoring** | Search compressed vectors, then re-rank the top `k × oversampling` with full precision | Recovers most lost recall | AI Search default oversampling is 4; needs HNSW; `discardOriginals` only with binary |
-| **`Edm.Half` and `stored: false`** | float16 storage; don't keep a retrievable copy of the vector | Halves storage; removes a copy | You can't return the vector in results if it isn't stored |
+| **MRL truncation** | Keeps only the first N dimensions (numbers) of a Matryoshka-trained embedding | 3,072 → 1,024 is a 3× cut | `text-embedding-3` models support it through `dimensions` when you embed, or `truncationDimension` in AI Search |
+| **Scalar quantization** | Stores each dimension as int8 instead of float32 | About 4× | The safe default for large indexes |
+| **Binary quantization** | 1 bit per dimension | Up to 28× in AI Search | Works best above 1,024 dimensions with embeddings centred on zero. Always rescore. |
+| **Rescoring** | Searches the compressed vectors, then ranks the top `k × oversampling` again at full precision | Gets back most of the lost recall | AI Search default oversampling is 4. Needs HNSW. Use `discardOriginals` only with binary. |
+| **`Edm.Half` and `stored: false`** | float16 storage, and no stored copy of the vector to return | Halves storage and removes a copy | If the vector is not stored, you cannot return it in results |
 
 ### Sizing 40 million chunks
 
-The raw vector maths, before any graph overhead. HNSW's graph adds memory on top, so treat these as lower bounds.
+This is the maths for the raw vectors only. The HNSW graph uses extra memory, so the real size is bigger than these numbers.
 
 | Dimensions | float32 | float16 | int8 (scalar) | 1-bit (binary) |
 |---|---|---|---|---|
@@ -223,24 +229,28 @@ The raw vector maths, before any graph overhead. HNSW's graph adds memory on top
 | 1,536 | 245.8 GB | 122.9 GB | 61.4 GB | 7.7 GB |
 | **1,024 (DocuMind, via MRL)** | **163.8 GB** | **81.9 GB** | **41.0 GB** | **5.1 GB** |
 
-Formula: chunks × dimensions × bytes per dimension. 40,000,000 × 1,024 × 4 bytes = 163.84 billion bytes. At the time of writing, AI Search's vector index quota for newer services in most regions is 35 GB per S1 partition, 150 GB per S2 and 300 GB per S3, and lower on older services. That's why the prototype's settings couldn't survive month 5, and why DocuMind runs 1,024 dimensions with scalar quantization and rescoring. [Chapter 6](#rag-embeddings-indexes) walks through the decision.
+The formula is: chunks × dimensions × bytes per dimension.
 
-> **Watch out!** Never mix vectors from two embedding models, or two `dimensions` settings, in one field: their similarities are meaningless. Record the model on every chunk, re-embed into a new index, and cut over. The Playbook's [Changing models](#azure-embeddings/h-9-changing-models-re-embedding-without-downtime) shows the beginner's version.
+- 40,000,000 × 1,024 × 4 bytes = 163.84 billion bytes.
+
+At the time of writing, AI Search gives newer services in most regions this vector index quota (limit) per partition: 35 GB on S1, 150 GB on S2 and 300 GB on S3. Older services get less. So the prototype's settings could not work after month 5. That is why DocuMind uses 1,024 dimensions with scalar quantization and rescoring. [Chapter 6](#rag-embeddings-indexes) explains the decision.
+
+> **Watch out!** Never put vectors from two embedding models, or two `dimensions` settings, in one field. Comparing them means nothing. Save the model name on every chunk. Build a new index with new embeddings, then switch to it. The Playbook's [Changing models](#azure-embeddings/h-9-changing-models-re-embedding-without-downtime) shows the beginner's version.
 
 ## Query transformations
 
-Users don't type the way documents are written. A transformation rewrites the question before search. Most cost an LLM call, so use one only when the golden set says it helps.
+Users do not type the way documents are written. A query transformation changes the question before the search. Most of them cost one LLM call. Use one only when the golden set shows that it helps.
 
 | Transformation | What it does | Helps when | Hurts when |
 |---|---|---|---|
-| **Conversational rewrite** | Turns "and what about the X300?" into a standalone question using chat history | Every multi-turn chat; it's not optional | Never, if the rewrite is logged and checked |
-| **Normalisation and expansion** | Expands acronyms and synonyms from a glossary; normalises codes like `ERR 9042 B` to `ERR-9042B` | Domain jargon, product codes, legal abbreviations | The glossary is stale |
-| **Multi-query** | Generates several phrasings and searches each, then fuses with RRF | Vague questions; vocabulary mismatch | Precise questions, where variants add noise |
-| **HyDE** | Writes a hypothetical answer and embeds that instead of the question | Short questions against long, formal documents | Exact codes and names, which a made-up answer gets wrong; questions the model knows nothing about |
-| **Decomposition** | Splits a multi-part question into subquestions and retrieves for each | Multi-hop and comparison questions | Single-fact questions |
-| **Routing** | Classifies the question to an index, a tool, or "no retrieval needed" | Several indexes or tools; chit-chat mixed with questions | A single small index |
-| **AI Search query rewrite** | The semantic ranker generates up to 10 query variants | Quick wins without your own LLM call | It's preview: check status before production |
-| **Agentic retrieval planning** | Foundry IQ plans subqueries from history, runs them in parallel and merges | Complex questions across several sources | Simple FAQs, where it's slower and costlier than one hybrid query |
+| **Conversational rewrite** | Uses the chat history to turn "and what about the X300?" into a full question | Every chat with more than one turn. You must have it. | Never, if you log and check the rewrite |
+| **Normalisation and expansion** | Writes out short forms and synonyms from a glossary. Fixes codes, such as `ERR 9042 B` to `ERR-9042B`. | Special business words, product codes, legal short forms | The glossary is out of date |
+| **Multi-query** | Writes the question in several ways, searches each, then merges with RRF | Unclear questions, or users and documents use different words | Exact questions, where extra versions add noise |
+| **HyDE** | Writes a pretend answer and embeds that instead of the question | Short questions against long, formal documents | Exact codes and names, which a made-up answer gets wrong. Questions the model knows nothing about. |
+| **Decomposition** | Splits a question with several parts into smaller questions, and searches for each | Multi-hop (needs several steps) and comparison questions | Questions about one fact |
+| **Routing** | Decides if the question needs an index, a tool, or no search at all | Several indexes or tools. Small talk mixed with questions. | One small index |
+| **AI Search query rewrite** | The semantic ranker writes up to 10 versions of the query | Quick gains without your own LLM call | It is in preview: check its status before production |
+| **Agentic retrieval planning** | Foundry IQ plans smaller queries from the history, runs them at the same time and merges them | Hard questions across several sources | Simple FAQs, where it is slower and costs more than one hybrid query |
 
 ```mermaid
 flowchart LR
@@ -259,15 +269,21 @@ flowchart LR
   route -->|"chit-chat"| none
 ```
 
-> **Watch out!** HyDE made DocuMind's error-code questions *worse*: asked about `ERR-9042B`, the model drafted a paragraph about a different error, and its embedding found the wrong article. HyDE helps vague questions and hurts exact ones, which is why [Chapter 7](#rag-hybrid-rerank) keeps a BM25 leg on the original text.
+> **Watch out!** HyDE made DocuMind's error code questions *worse*. A user asked about `ERR-9042B`. The model wrote a draft about a different error, and the search found the wrong article. HyDE helps unclear questions and harms exact ones. So [Chapter 7](#rag-hybrid-rerank) also runs a BM25 keyword search on the original text.
 
 ## Hybrid search and RRF, worked by hand
 
-Vectors find meaning; BM25 finds exact words. Hybrid search runs both and fuses them. Azure AI Search, Cosmos DB and many libraries fuse with **reciprocal rank fusion (RRF)**: each result list contributes `1 / (k + rank)` for each document, and the sums give the fused order. Azure AI Search uses k = 60, the constant from Cormack, Clarke and Büttcher's 2009 paper.
+Vector search finds meaning. BM25 finds exact words. Hybrid search runs both and merges the results. Azure AI Search, Cosmos DB and many libraries merge with **reciprocal rank fusion (RRF)**:
 
-RRF ignores the raw scores. That's its strength: BM25 scores and cosine similarities live on different scales, and RRF only needs the ranks.
+- Each result list gives each document `1 / (k + rank)`. Rank is its position in the list.
+- You add these values for each document.
+- The sums give the new order.
 
-**The query:** "`ERR-9042B` sync fails after 4.2 update", against `support-kb`, the month-6 query from [Chapter 7](#rag-hybrid-rerank).
+Azure AI Search uses k = 60. This number comes from the 2009 paper by Cormack, Clarke and Büttcher.
+
+RRF ignores the raw scores. This is its strength. BM25 scores and cosine similarities (vector closeness scores) use different scales. RRF only needs the positions.
+
+**The query:** "`ERR-9042B` sync fails after 4.2 update", on the `support-kb` index. This is the month 6 query from [Chapter 7](#rag-hybrid-rerank).
 
 | Document | What it is | BM25 rank | Vector rank | BM25 term: 1/(60 + rank) | Vector term: 1/(60 + rank) | RRF score | Fused rank |
 |---|---|---|---|---|---|---|---|
@@ -281,10 +297,10 @@ RRF ignores the raw scores. That's its strength: BM25 scores and cosine similari
 
 What to notice:
 
-1. **Agreement wins.** A document that ranks well in only one list (KB-2210, KB-3301, KB-0777) can't catch one that ranks well in both.
-2. **The scores are tiny.** One list contributes at most 1/61 ≈ 0.0164, so two lists give at most about 0.0328. Don't compare RRF scores with cosine similarities, or threshold on them.
-3. **RRF lifted the exact answer, but not to first.** KB-1187 was 9th in the vector list, and the vector-only prototype sent only the top 5 to the model: the month-6 crisis. Fusion moves it to 4th, inside the top-50 candidate window, still behind three "fairly good on both lists" articles. RRF measures consensus, not relevance; the **reranker** fixes the order (the semantic ranker scored KB-1187 3.61 and put it first).
-4. **Weights tilt it.** A per-vector-query `weight` (default 1.0) multiplies that list's terms. Tune it on the golden set.
+1. **Agreement wins.** A document that ranks well in only one list (KB-2210, KB-3301, KB-0777) cannot beat one that ranks well in both.
+2. **The scores are tiny.** One list gives at most 1/61 ≈ 0.0164. So two lists give at most about 0.0328. Do not compare RRF scores with cosine similarities, and do not use a minimum value on them.
+3. **RRF moved the exact answer up, but not to first.** KB-1187 was 9th in the vector list. The old prototype used vector search only and sent only the top 5 to the model. That caused the month 6 crisis. Merging moves it to 4th, so it is inside the top 50 candidates. Three articles that are "quite good on both lists" are still above it. RRF measures agreement, not relevance. The **reranker** fixes the order: the semantic ranker gave KB-1187 a score of 3.61 and put it first.
+4. **Weights change it.** You can give each vector query a `weight` (default 1.0). It multiplies that list's values. Tune it on the golden set.
 
 ```mermaid
 flowchart LR
@@ -300,19 +316,24 @@ flowchart LR
   rrf --> top --> sem --> out
 ```
 
-In Azure AI Search, RRF runs whenever more than one query runs (text plus vector, or several vector fields), and the semantic ranker runs after it. A cosine vector's `@search.score` is 1 / (1 + cosine distance), from 0.333 to 1.00, not the raw cosine. `debug` returns the subscores.
+In Azure AI Search, RRF runs whenever more than one query runs (text plus vector, or several vector fields). The semantic ranker runs after it. For a cosine vector, `@search.score` is 1 / (1 + cosine distance), from 0.333 to 1.00. It is not the raw cosine. `debug` returns the separate scores.
 
-> **Mini-challenge:** A third query leg is added: a second vector field for document titles, on which KB-1187 ranks 1st and KB-0420 ranks 6th. What are the two documents' new RRF scores, and which is first?
+> **Mini-challenge:** You add a third search: a second vector field for document titles. There, KB-1187 ranks 1st and KB-0420 ranks 6th. What are the new RRF scores of the two documents, and which is first?
 
 <details><summary>Answer</summary>
 
-Add each document's term from the third list. KB-1187 gains 1/61 = 0.01639, so its score is 0.03089 + 0.01639 = **0.04728**. KB-0420 gains 1/66 = 0.01515, so its score is 0.03202 + 0.01515 = **0.04717**. KB-1187 is now first, by 0.00011. With three lists the theoretical maximum is about 3 × 0.0164 = 0.049, which is why hybrid scores grow with the number of fused queries.
+Add each document's value from the third list.
+
+- KB-1187 gets 1/61 = 0.01639 more. Its score is 0.03089 + 0.01639 = **0.04728**.
+- KB-0420 gets 1/66 = 0.01515 more. Its score is 0.03202 + 0.01515 = **0.04717**.
+
+KB-1187 is now first, by 0.00011. With three lists the highest possible score is about 3 × 0.0164 = 0.049. So hybrid scores get bigger when you merge more queries.
 
 </details>
 
 ## The reranker pipeline
 
-First-stage retrieval is a wide, cheap net. Reranking is a careful second look at the catch. A bi-encoder (the embedding model) encodes the query and each passage separately, so it's fast but approximate. A cross-encoder reads the query and passage *together*, so it's slow but much more accurate. That's why it only sees the top few dozen.
+The first search is wide and cheap. Reranking is a careful second look at the results. A bi-encoder (the embedding model) turns the query and each passage into numbers separately. It is fast but not exact. A cross-encoder reads the query and passage *together*. It is slow but much more accurate. So it only reads the top few dozen.
 
 ```mermaid
 sequenceDiagram
@@ -336,42 +357,48 @@ sequenceDiagram
 
 | Reranker | What it is | Strengths | Limits | Status, December 2026 |
 |---|---|---|---|---|
-| **Azure AI Search semantic ranker** | Built-in L2 reranker, multilingual, adapted from Bing | No extra service; captions and answers; `rerankerScore` from 0 to 4 | Top 50 only; text only; about 2,000 tokens per document summarised; per-unit concurrency limits | GA, premium feature with a free monthly allowance |
-| **Cohere Rerank v4.0** (`-pro`, `-fast`) | Cross-encoder sold by Azure in Foundry | 14 languages; works with any store | Another network hop and bill; you pass the candidates | GA; v5 in preview |
-| **Self-hosted cross-encoder** | An open model on your own compute | Full control; can fine-tune on your domain | You run, scale and patch it | Your responsibility |
-| **LLM as reranker** | Ask a chat model to score or order candidates | Can follow nuanced criteria | Slowest and costliest; scores drift | Use sparingly, for small candidate sets |
+| **Azure AI Search semantic ranker** | A built-in second-stage (L2) reranker, for many languages, based on Bing's | No extra service. Captions (key lines) and answers. `rerankerScore` from 0 to 4. | Top 50 only. Text only. Summarises about 2,000 tokens per document. Limits on parallel requests per unit. | GA, a premium feature with a free monthly amount |
+| **Cohere Rerank v4.0** (`-pro`, `-fast`) | A cross-encoder sold by Azure in Foundry | 14 languages. Works with any store. | One more network call and bill. You send it the candidates. | GA. v5 in preview. |
+| **Self-hosted cross-encoder** | An open model on your own servers | Full control. You can fine-tune it on your own subject. | You must run it, scale it and update it | Your responsibility |
+| **LLM as reranker** | You ask a chat model to score or sort the candidates | Can follow detailed rules | The slowest and most expensive. Scores change over time. | Use rarely, for small sets of candidates |
 
-Semantic ranker scores, read as a scale:
+What the semantic ranker scores mean:
 
 | `rerankerScore` | Meaning, per Microsoft Learn |
 |---|---|
-| 4 | Highly relevant; answers the question completely |
-| 3 | Relevant, but lacks some detail |
-| 2 | Somewhat relevant; answers part of it |
+| 4 | Very relevant. Answers the question completely. |
+| 3 | Relevant, but some detail is missing |
+| 2 | Partly relevant. Answers part of it. |
 | 1 | Related, but answers only a small part |
-| 0 | Irrelevant |
+| 0 | Not relevant |
 
-> **Watch out!** Microsoft notes that `rerankerScore` distributions can shift with model and infrastructure updates. Set your floor from the golden set, re-check it after updates, and don't build logic on the second decimal place. If nothing passes the floor, the right answer is "I couldn't find that", not a guess. The Playbook's [Reranking: the expert second opinion](#azure-semantic-search/h-4-reranking-the-expert-second-opinion) is the beginner's introduction.
+> **Watch out!** Microsoft says that the spread of `rerankerScore` values can change when the model or the servers are updated. Set your minimum score from the golden set. Check it again after updates. Do not build logic on the second decimal place. If no result passes the minimum, answer "I couldn't find that". Do not guess. The Playbook's [Reranking: the expert second opinion](#azure-semantic-search/h-4-reranking-the-expert-second-opinion) is the beginner's introduction.
 
 ## Agentic RAG patterns chooser
 
-Most questions need one good retrieval. Some need a plan. Pick the cheapest pattern that answers the question class, and route between them. The Playbook's [Agentic RAG](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag) and [GraphRAG](#azure-rag-patterns/h-part-7-rag-that-sees-the-whole-forest-graphrag) sections introduce them.
+Most questions need one good search. Some need a plan. Choose the cheapest pattern that answers that type of question, and send each question to the right pattern. The Playbook's [Agentic RAG](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag) and [GraphRAG](#azure-rag-patterns/h-part-7-rag-that-sees-the-whole-forest-graphrag) sections introduce them.
 
 | Pattern | What it does | Use for | Latency and cost, relative | Failure mode |
 |---|---|---|---|---|
-| **Single-shot hybrid plus rerank** | One query, one fused list, one rerank | Lookups and most FAQs | Baseline | Misses multi-hop questions |
-| **Agentic retrieval (Foundry IQ knowledge base)** | An LLM plans subqueries from history, runs them in parallel across knowledge sources, reranks and merges | Multi-part and cross-source questions | Medium to high; effort `minimal`, `low` or `medium` | Over-planning simple questions; set the effort and a runtime cap |
-| **Corrective RAG (CRAG)** | Grades retrieved passages; if weak, rewrites, searches elsewhere or refuses | High-stakes answers where a wrong answer is worse than none | Medium: a grading call | A lenient grader lets weak evidence through |
-| **Self-RAG** | A model trained to decide when to retrieve and to critique its own output | Research setting; the idea, not the model, is usually what's adopted | Model-dependent | Needs a specially trained model; most teams approximate it with a grader |
-| **Multi-hop agent loop** | Retrieve, read, decide the next query, repeat | Chains: "who signed the contract that replaced the one in dispute?" | High; must be budgeted | Loops; 15-second answers |
-| **GraphRAG** | Builds an entity graph and community summaries; global, local, DRIFT and basic search | Corpus-wide themes; "what connects these entities?" | Very high indexing cost; moderate query cost | Indexing bill; stale graphs after updates |
-| **RAPTOR** | A tree of recursive summaries over chunks | Questions at mixed levels of detail | High indexing cost | Summaries drift from sources |
-| **Filter, then map-reduce** | Metadata filter to the relevant set, summarise each, then combine | "Top 5 themes across 10,000 contracts" when metadata can narrow the set | High but predictable, and batchable | Needs good metadata |
-| **Text-to-SQL or a tool** | Query structured data instead of text | Counts, sums, dates, totals | Low | Dangerous queries without guardrails ([checklist](#rag-cheatsheet/h-tool-calling-checklist)) |
+| **Single-shot hybrid plus rerank** | One query, one merged list, one rerank | Looking up a fact, and most FAQs | The base level | Misses multi-hop questions |
+| **Agentic retrieval (Foundry IQ knowledge base)** | An LLM plans smaller queries from the history, runs them at the same time on knowledge sources, reranks and merges | Questions with several parts or sources | Medium to high. Effort is `minimal`, `low` or `medium`. | Plans too much for simple questions. Set the effort and a time limit. |
+| **Corrective RAG (CRAG)** | Scores the found passages. If they are weak, it rewrites the query, searches elsewhere or refuses. | Important answers, where a wrong answer is worse than none | Medium: one scoring call | A scorer that is too easy lets weak evidence pass |
+| **Self-RAG** | A model trained to decide when to search and to check its own output | Research. Teams usually copy the idea, not the model. | Depends on the model | Needs a specially trained model. Most teams copy it with a scorer. |
+| **Multi-hop agent loop** | Search, read, choose the next query, repeat | Chains: "who signed the contract that replaced the one in dispute?" | High. It needs a budget. | Endless loops. Answers that take 15 seconds. |
+| **GraphRAG** | Builds a graph of entities (people, things) and group summaries. Has global, local, DRIFT and basic search. | Themes across all documents. "What connects these entities?" | Very high indexing cost. Medium query cost. | A large indexing bill. Graphs go out of date after updates. |
+| **RAPTOR** | A tree of summaries of summaries, built over chunks | Questions at different levels of detail | High indexing cost | Summaries move away from what the sources say |
+| **Filter, then map-reduce** | Filter by metadata to the needed set, summarise each one, then combine | "Top 5 themes across 10,000 contracts" when metadata can make the set smaller | High but predictable, and can run as a batch job | Needs good metadata |
+| **Text-to-SQL or a tool** | Queries data in tables instead of text | Counts, sums, dates, totals | Low | Dangerous queries without safety rules ([checklist](#rag-cheatsheet/h-tool-calling-checklist)) |
 
-Foundry IQ agentic retrieval, at the time of writing: up to 10 knowledge sources per knowledge base on most tiers; `minimal` effort skips LLM planning, while `low` and `medium` plan and pick up to 3 or 5 sources by default; `maxRuntimeInSeconds` 10–600; also exposed as the `knowledge_base_retrieve` MCP tool.
+Foundry IQ agentic retrieval, at the time of writing:
 
-Corrective RAG as a state machine, the way DocuMind's contract bot runs it:
+- Up to 10 knowledge sources per knowledge base on most tiers.
+- `minimal` effort does no LLM planning.
+- `low` and `medium` plan, and by default pick up to 3 or 5 sources.
+- `maxRuntimeInSeconds` can be 10–600.
+- It is also offered as the `knowledge_base_retrieve` MCP tool.
+
+This is Corrective RAG as a state machine (a set of steps and the moves between them), the way DocuMind's contract bot runs it:
 
 ```mermaid
 stateDiagram-v2
@@ -388,42 +415,42 @@ stateDiagram-v2
   Refuse --> [*]
 ```
 
-> **Aha!** Sushma's "top 5 themes across 10,000 contracts" isn't a retrieval question: no top-k list represents 10,000 documents. It needs a pre-computed structure (GraphRAG community summaries, or per-contract summaries) or a batch map-reduce job. [Chapter 8](#rag-agentic-graphrag) prices both.
+> **Aha!** Sushma asks for the "top 5 themes across 10,000 contracts". This is not a search question: no short list of results can stand for 10,000 documents. It needs something built in advance (GraphRAG group summaries, or one summary per contract), or a batch map-reduce job (work on each part, then combine). [Chapter 8](#rag-agentic-graphrag) gives the cost of both.
 
 ## Tool-calling checklist
 
-Tools let the model ask your code to do something: look up an order, run a query, create a ticket. The Playbook's [tool-calling round trip](#azure-api-calls/h-part-7-the-tool-calling-round-trip) shows the mechanics. This is the production checklist. Tick every line before a tool ships.
+Tools let the model ask your code to do something: look up an order, run a query, create a ticket. The Playbook's [tool-calling round trip](#azure-api-calls/h-part-7-the-tool-calling-round-trip) shows how it works. This is the list for production. Tick every line before you release a tool.
 
 **The API**
 
-- [ ] Use the **Responses API** for tools. Several current reasoning models reject `tools` on Chat Completions, or accept them only with reasoning off.
+- [ ] Use the **Responses API** for tools. Several current reasoning models refuse `tools` on Chat Completions, or accept them only with reasoning off.
 - [ ] Set `strict: true` on every function definition.
-- [ ] Follow the strict-schema rules: every field in `required` (use `["type","null"]` for optional ones), `additionalProperties: false` on every object, no root `anyOf`, at most 100 properties and 5 levels of nesting.
-- [ ] Don't rely on `minLength`, `pattern`, `minimum` and similar keywords: strict mode doesn't enforce them. Validate in code.
-- [ ] If you need structured outputs as well, set `parallel_tool_calls: false`; the two aren't supported together.
+- [ ] Follow the rules for strict schemas: every field is in `required` (use `["type","null"]` for optional ones), `additionalProperties: false` is on every object, there is no `anyOf` at the root, and there are at most 100 properties and 5 levels of nesting.
+- [ ] Do not rely on `minLength`, `pattern`, `minimum` and similar words. Strict mode does not enforce them. Check the values in code.
+- [ ] If you also need structured outputs (answers in a fixed format), set `parallel_tool_calls: false`. The two are not supported together.
 
 **The tool**
 
-- [ ] **Read-only by default.** A tool that writes, sends, pays or deletes needs a human approval step and an idempotency key.
-- [ ] **Least privilege.** Each tool runs with its own identity and the narrowest role: a read-only database role for text-to-SQL, never the application's owner login.
-- [ ] **Text-to-SQL guardrails:** a read-only replica or role, an allow-list of views, a parser that rejects anything but `SELECT`, a row limit, a timeout, and tenant filters added by code, not by the model.
-- [ ] **Tenant and user context come from the token, not the arguments.** The model must never be able to choose `tenantId`.
-- [ ] **Timeouts and errors** return as readable tool results, not exceptions that kill the turn. Return only the fields the model needs.
+- [ ] **Read-only by default.** A tool that writes, sends, pays or deletes needs approval from a person, and an idempotency key (an ID that makes a repeat harmless).
+- [ ] **Least privilege.** Each tool runs with its own identity and the smallest role. For text-to-SQL, use a read-only database role, never the app's owner login.
+- [ ] **Text-to-SQL safety rules:** use a read-only copy or role, a list of allowed views, a parser that rejects everything except `SELECT`, a row limit and a time limit. Code, not the model, adds the tenant filter.
+- [ ] **Tenant and user come from the token (sign-in proof), not the arguments.** The model must never be able to choose `tenantId`.
+- [ ] **Time-outs and errors** go back as tool results that can be read, not as exceptions that stop the turn. Return only the fields the model needs.
 
 **The loop**
 
-- [ ] **Budgets:** a maximum number of iterations, a token ceiling per turn and a wall-clock deadline.
+- [ ] **Budgets:** a largest number of loop steps, a token limit per turn and a time deadline.
 - [ ] **Repeat detection:** the same tool with the same arguments twice in a row ends the loop.
-- [ ] **Parallel calls:** handle partial failure. Return each call's result or error by its call ID; never drop one silently.
-- [ ] **Tool results are untrusted input.** They can carry injected instructions. Delimit them, and scan high-risk sources with Prompt Shields document detection.
+- [ ] **Parallel calls:** handle the case where some fail. Return each result or error with its call ID. Never drop one silently.
+- [ ] **You cannot trust tool results.** They can contain hidden instructions. Mark where they start and end, and scan risky sources with Prompt Shields document detection.
 
 **MCP**
 
-- [ ] Target the current spec, `2026-07-28`: stateless, no `initialize` handshake, servers implement `server/discover`.
-- [ ] Use stdio locally or Streamable HTTP remotely. HTTP+SSE is deprecated, as are Roots, Sampling and Dynamic Client Registration.
-- [ ] Remote servers use OAuth 2.1: publish RFC 9728 protected-resource metadata; clients send the RFC 8707 `resource` parameter with PKCE; validate `iss` per RFC 9207; validate the token audience and never pass tokens through.
-- [ ] In APIM, remember MCP support covers **tools only**, not resources or prompts.
-- [ ] In Foundry Agent Service, an empty `allowed_tools` list means *all* tools, not none. List them explicitly, and set `require_approval` to `always` for anything that writes.
+- [ ] Use the current spec, `2026-07-28`: it is stateless (no session), there is no `initialize` handshake, and servers provide `server/discover`.
+- [ ] Use stdio on your own machine or Streamable HTTP for remote servers. HTTP+SSE is deprecated (being removed). So are Roots, Sampling and Dynamic Client Registration.
+- [ ] Remote servers use OAuth 2.1. They publish RFC 9728 protected-resource metadata. Clients send the RFC 8707 `resource` parameter with PKCE. Check `iss` as RFC 9207 says. Check the token audience (who it is meant for), and never pass tokens on.
+- [ ] Remember that MCP support in APIM covers **tools only**, not resources or prompts.
+- [ ] In Foundry Agent Service, an empty `allowed_tools` list means *all* tools, not none. List the tools by name. Set `require_approval` to `always` for anything that writes.
 
 ```mermaid
 stateDiagram-v2
@@ -440,21 +467,21 @@ stateDiagram-v2
   Respond --> [*]
 ```
 
-> 🔗 **Deep dive:** Tool governance is a security topic first. See [Security Ch 8 · LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency) and [Agentic SDLC Ch 11 · MCP-specific risks](#agentic-security/h-mcp-specific-risks). [Chapter 9](#rag-tool-calling) builds DocuMind's tools against this checklist.
+> 🔗 **Deep dive:** Control of tools is first a security topic. See [Security Ch 8 · LLM06 Excessive Agency](#sec-owasp-llm/h-llm06-excessive-agency) (giving a model too much power) and [Agentic SDLC Ch 11 · MCP-specific risks](#agentic-security/h-mcp-specific-risks). [Chapter 9](#rag-tool-calling) builds DocuMind's tools with this checklist.
 
 ## Memory patterns
 
-An LLM is stateless. "Memory" is whatever your application chooses to send back each turn. DocuMind's bot forgot after six turns because the prototype kept `history[-12:]`, the last 12 messages (about six turns), in the API's process memory, so a conversation also vanished whenever scale-out sent the next turn to a different replica.
+An LLM is stateless: it remembers nothing between calls. "Memory" is what your app chooses to send again each turn. DocuMind's bot forgot after six turns because the prototype kept `history[-12:]`. This means the last 12 messages, about six turns. It kept them in the memory of the API process. So a chat was also lost when the next turn went to a different replica (copy of the server).
 
 | Pattern | What it keeps | Good for | Cost per turn | Watch out for |
 |---|---|---|---|---|
-| **Full buffer** | Every message | Short chats | Grows linearly, then hits the budget | The silent-truncation bug in a new place |
-| **Sliding window** | Last N turns | Simple bots | Flat | Forgets anything older than N, abruptly |
-| **Running summary** | A summary of older turns, plus the last few verbatim | Long support conversations | Flat, plus a periodic summarisation call | Summaries lose exact values; keep IDs and numbers verbatim |
-| **Server-side state** | Responses API `previous_response_id`, with compaction | Fewer bytes over the wire; simpler code | Input tokens still count for the whole chain | Stored responses are kept for 30 days by default: a GDPR question |
-| **Retrieval memory** | Past turns embedded and searched like documents | Very long histories; "what did we decide last month?" | A search per turn | Retrieved old turns can contradict new facts |
-| **Profile or entity memory** | Extracted facts: the user's product, plan, preferred language | Personalisation across sessions | Small | Needs consent, review and a delete path |
-| **Task state** | The structured state of a workflow (step, slots filled) | Agents and forms | Small | Belongs in your database, not in the prompt history |
+| **Full buffer** | Every message | Short chats | Grows at a steady rate, then reaches the budget | The silent cutting bug appears in a new place |
+| **Sliding window** | The last N turns | Simple bots | Stays the same | Suddenly forgets anything older than N |
+| **Running summary** | A summary of older turns, plus the last few word for word | Long support chats | Stays the same, plus a summary call now and then | Summaries lose exact values. Keep IDs and numbers word for word. |
+| **Server-side state** | Responses API `previous_response_id`, with compaction (shortening old content) | Less data sent over the network. Simpler code. | You still pay input tokens for the whole chain | Responses are stored for 30 days by default: a GDPR question |
+| **Retrieval memory** | Old turns are embedded and searched like documents | Very long histories: "what did we decide last month?" | One search per turn | Old turns that are found can disagree with new facts |
+| **Profile or entity memory** | Saved facts: the user's product, plan, preferred language | Personal answers across sessions | Small | Needs the user's consent, review and a way to delete |
+| **Task state** | The saved state of a task (current step, fields already filled) | Agents and forms | Small | Keep it in your database, not in the prompt history |
 
 ```mermaid
 flowchart LR
@@ -475,13 +502,24 @@ flowchart LR
   upd --> sess
 ```
 
-Store conversations partitioned by tenant and user ([Databases · Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys)), keep the chunk IDs each answer cited rather than the text, and give every memory store an erasure path: a GDPR request reaches conversations, summaries, profile facts, caches and stored responses, not just the index.
+Rules for storing chats:
+
+- Partition (group) them by tenant and user ([Databases · Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys)).
+- For each answer, keep the IDs of the cited chunks, not their text.
+- Give every memory store a way to delete data. A GDPR request covers chats, summaries, profile facts, caches and stored responses, not just the index.
 
 ## The security-trimming pattern
 
-**The rule:** filter by tenant and permissions *inside* the search query. Never retrieve first and filter afterwards.
+**The rule:** filter by tenant and permissions *inside* the search query. Never search first and filter afterwards.
 
-DocuMind learned this in month 9. The query filtered by tenant, but permissions were checked in code after retrieval. A regional manager at Tenant A belonged to 230 Entra groups, so the token carried no `groups` claim (overage); the Graph fallback timed out at 09:00, and the trimming code failed open. A restricted HR plan reached the answer, and a later citation check hid its source. Three users saw restricted HR content over nine days.
+DocuMind learned this in month 9.
+
+- The query filtered by tenant, but code checked permissions after the search.
+- A regional manager at Tenant A was in 230 Entra groups. That is too many for the token, so it had no `groups` claim (this is called overage).
+- The app then asked Microsoft Graph for the groups. That call timed out at 09:00.
+- The filtering code failed open: when it broke, it let everything through.
+- A restricted HR plan got into the answer. A later citation check hid its source.
+- Three users saw restricted HR content over nine days.
 
 ```mermaid
 sequenceDiagram
@@ -501,38 +539,38 @@ sequenceDiagram
   A-->>U: Answer from permitted chunks only
 ```
 
-The two ways to do it in Azure AI Search:
+There are two ways to do it in Azure AI Search:
 
 | | Classic security filters | Native document-level access control |
 |---|---|---|
-| **Status** | GA, works with any API version | GA in REST `2026-10-01` for ADLS Gen2 ACLs and RBAC, Blob RBAC, SharePoint ACLs and push ACLs; Purview sensitivity labels and OneLake permissions still preview |
-| **How permissions get in** | Your ingestion writes group and user IDs into a filterable string collection on every chunk | Indexers read ACLs from the source, or you push them; fields carry `userIds`, `groupIds` or `rbacScope` annotations |
-| **How the query is trimmed** | Your app builds an OData filter such as `group_ids/any(g: search.in(g, '...'))` from the user's groups | The app sends the user's delegated Entra token in `x-ms-query-source-authorization`; Search evaluates permissions |
-| **Groups** | You resolve the user's groups, including overage | Search resolves them from the token (SharePoint has limits on sites and very large groups) |
-| **Freshness** | As fresh as your ingestion | Indexed snapshots; ADLS ACLs refresh roughly daily or on resync; no instant revocation |
-| **Chunked indexes** | You copy ACL fields to every chunk | Index projections must project ACL fields onto every chunk |
+| **Status** | GA, works with any API version | GA in REST `2026-10-01` for ADLS Gen2 ACLs and RBAC, Blob RBAC, SharePoint ACLs and push ACLs. Purview sensitivity labels and OneLake permissions are still in preview. |
+| **How permissions get in** | Your loading code writes group and user IDs into a filterable list of strings on every chunk | Indexers read ACLs from the source, or you send them. Fields have `userIds`, `groupIds` or `rbacScope` labels. |
+| **How the query is filtered** | Your app builds an OData filter from the user's groups, such as `group_ids/any(g: search.in(g, '...'))` | The app sends the user's own Entra token in `x-ms-query-source-authorization`. Search checks the permissions. |
+| **Groups** | You find the user's groups yourself, including overage | Search finds them from the token (SharePoint has limits on sites and very large groups) |
+| **Freshness** | As fresh as your last load | Copies taken when indexing. ADLS ACLs update about once a day or on resync. Removing access does not work instantly. |
+| **Chunked indexes** | You copy the ACL fields to every chunk | Index projections (rules that build chunk records) must put the ACL fields on every chunk |
 
-Tenancy models, side by side:
+Ways to separate tenants, side by side:
 
 | Model | Isolation | Cost and limits | Use when |
 |---|---|---|---|
-| **Shared index, tenant filter** | Logical: one bug in the filter leaks across tenants | Cheapest; one index to manage | Many small tenants with similar schemas |
-| **Index per tenant** | Stronger: a query can only touch its own index | Index count limits per service tier (for example 50 on S1, 200 on S2 and S3, at the time of writing) | Fewer, larger tenants, or tenants with custom fields |
-| **Service per tenant** | Strongest: separate keys, networks and regions | Highest cost and operational effort | Regulated tenants, data-residency contracts, customer-managed keys |
+| **Shared index, tenant filter** | In software only: one bug in the filter leaks data between tenants | The cheapest. One index to manage. | Many small tenants with similar data shapes |
+| **Index per tenant** | Stronger: a query can only reach its own index | Each service tier limits the number of indexes (for example 50 on S1, 200 on S2 and S3, at the time of writing) | Fewer, larger tenants, or tenants with their own fields |
+| **Service per tenant** | The strongest: separate keys, networks and regions | The highest cost and the most work to run | Tenants under strict rules, contracts on where data is kept, customer-managed keys |
 
 Security-trimming checklist:
 
-- [ ] Tenant ID comes from the validated token, never from the request body or the model.
-- [ ] Every chunk carries tenant and ACL fields at index time. A chunk without them is excluded by default, not included.
-- [ ] Filters run in the search query, before ranking. The reranker, the cache and the logs only ever see permitted results.
-- [ ] The semantic cache is partitioned by tenant (APIM `vary-by`), and by permission scope when users in one tenant see different documents.
-- [ ] Permission filtering doesn't change BM25 statistics, so scores are computed across documents the user can't see. That's fine for ranking, but never show raw scores as "confidence".
+- [ ] The tenant ID comes from the checked token, never from the request body or the model.
+- [ ] Every chunk has tenant and ACL fields when you index it. A chunk without them is left out by default, not shown.
+- [ ] Filters run in the search query, before ranking. The reranker, the cache and the logs only ever see allowed results.
+- [ ] The semantic cache is split by tenant (APIM `vary-by`). If users in one tenant see different documents, split it by permission level too.
+- [ ] Permission filtering does not change the BM25 word counts. So scores are calculated using documents that the user cannot see. This is fine for ranking, but never show raw scores as "confidence".
 
-> 🔗 **Deep dive:** Vector stores as an attack surface are [Security Ch 8 · LLM08 Vector and Embedding Weaknesses](#sec-owasp-llm/h-llm08-vector-and-embedding-weaknesses), and resolving users' groups is [Security Ch 3 · Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat). The Playbook's beginner version is [Step 9: access control](#azure-rag-search/h-step-9-access-control-the-leak-you-must-never-ship). [Chapter 10](#rag-memory-security) builds the full pattern.
+> 🔗 **Deep dive:** For attacks on vector stores, see [Security Ch 8 · LLM08 Vector and Embedding Weaknesses](#sec-owasp-llm/h-llm08-vector-and-embedding-weaknesses). For finding users' groups, see [Security Ch 3 · Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat). The Playbook's beginner version is [Step 9: access control](#azure-rag-search/h-step-9-access-control-the-leak-you-must-never-ship). [Chapter 10](#rag-memory-security) builds the full pattern.
 
 ## Latency and cost levers
 
-In month 10, DocuMind's p95 was 15 seconds and the bill was £54,000. Here's where the 15 seconds went on a typical support question, before the fixes, as traced in [Chapter 11](#rag-multimodal-latency), all illustrative:
+In month 10, DocuMind's p95 was 15 seconds and the bill was £54,000. This chart shows where the 15 seconds went on a typical support question, before the fixes. [Chapter 11](#rag-multimodal-latency) traced it. All numbers are illustrative:
 
 ```mermaid
 pie showData
@@ -548,22 +586,22 @@ pie showData
   "Prompt assembly" : 200
 ```
 
-After the fixes, p95 is about 3 seconds end to end, with p95 time to first token about 1.1 seconds (illustrative).
+After the fixes, p95 is about 3 seconds from start to end. The p95 time to first token (first piece of the answer) is about 1.1 seconds (illustrative).
 
-The levers, with **illustrative** effects. Measure each change on its own.
+These are the levers (things you can change). The effects are **illustrative**. Measure each change on its own.
 
 | Lever | What to do | Latency effect, illustrative | Cost effect, illustrative |
 |---|---|---|---|
-| **Send fewer tokens** | Top 5 reranked chunks instead of 40; summarised memory | Large cut to time to first token | Input tokens down by most of their volume |
-| **Prompt caching** | Fixed instructions and tools first, at least 1,024 tokens, unchanged between requests | Faster first token on cache hits | Cached input billed at a discount |
-| **Route by difficulty** | Small model for FAQs; flagship for analysis; or the model router | Small models answer faster | Most traffic moves to cheaper models |
-| **Lower reasoning effort** | `none` or `low` for lookups, where the model allows it | Fewer hidden tokens before the answer | Fewer output tokens billed |
-| **Cap and shape output** | Concise format, `max_output_tokens`, bullet answers | Generation time scales with length | Fewer output tokens |
-| **Stream with heartbeats** | Server-sent events, early flush, keep-alive comments | Perceived latency drops to time to first token | None |
-| **Semantic cache** | APIM `llm-semantic-cache-lookup` with Azure Managed Redis, partitioned per tenant | Cache hits skip the model entirely | Each hit saves a model call |
-| **Skip planning for simple questions** | Route lookups to one hybrid query; use agentic retrieval only for multi-hop | Removes the planning calls | Removes planning tokens |
-| **Smooth the 09:00 peak** | APIM token limits per tenant, priority lanes, backoff with jitter, `Retry-After` honoured | Fewer retry storms | Fewer wasted calls |
-| **Provisioned throughput with spillover** | PTU for the baseline, spillover to Standard on 429 | Predictable latency at the baseline | Cheaper at steady high volume |
+| **Send fewer tokens** | Send the top 5 reranked chunks instead of 40. Summarise memory. | The first token comes much sooner | Removes most of the input tokens |
+| **Prompt caching** | Put fixed instructions and tools first: at least 1,024 tokens, the same in every request | The first token comes sooner when the cache is used | Cached input is cheaper |
+| **Route by difficulty** | A small model for FAQs, the biggest model for analysis. Or use the model router. | Small models answer faster | Most traffic moves to cheaper models |
+| **Lower reasoning effort** | `none` or `low` for simple lookups, where the model allows it | Fewer hidden tokens before the answer | You pay for fewer output tokens |
+| **Limit and shape output** | Short format, `max_output_tokens`, bullet answers | Longer answers take longer to write, so shorter is faster | Fewer output tokens |
+| **Stream with heartbeats** | Server-sent events, send data early, keep-alive comments | The wait the user feels drops to the time to first token | None |
+| **Semantic cache** | APIM `llm-semantic-cache-lookup` with Azure Managed Redis, split per tenant | A cache hit does not call the model at all | Each hit saves one model call |
+| **No planning for simple questions** | Send lookups to one hybrid query. Use agentic retrieval only for multi-hop. | Removes the planning calls | Removes planning tokens |
+| **Smooth the 09:00 peak** | APIM token limits per tenant, priority lanes, backoff (wait before retry) with jitter (random extra wait), follow `Retry-After` | Fewer floods of retries | Fewer wasted calls |
+| **Provisioned throughput with spillover** | PTU (reserved capacity) for normal load. On 429 ("too many requests"), extra traffic goes to Standard. | Steady latency at normal load | Cheaper when volume is high and steady |
 
 ```mermaid
 quadrantChart
@@ -585,32 +623,32 @@ quadrantChart
   Hedged model calls: [0.6, 0.2]
 ```
 
-APIM facts that matter at 09:00, at the time of writing:
+These APIM facts matter at 09:00, at the time of writing:
 
 | Feature | Behaviour |
 |---|---|
-| Backend pools | Up to 30 backends; round-robin, weighted or priority; lower priorities get traffic only when higher ones trip their circuit breakers |
-| Circuit breaker | Trips on status codes such as 429; `acceptRetryAfter` honours the backend's `Retry-After`; returns 503 while tripped; not on the Consumption tier |
-| `llm-token-limit` | `tokens-per-minute` breach returns 429; `token-quota` breach returns 403; counters are per gateway; streaming always estimates tokens |
-| `llm-semantic-cache-lookup` | `score-threshold` from 0.0 to 1.0, lower is stricter; start around 0.05; above 0.2 risks mismatched answers; use `vary-by` per tenant |
-| PTU spillover | Overflow goes to a Standard deployment of the same model and version; triggered by 429, some 400s for long context, and 500 or 503 |
+| Backend pools | Up to 30 backends (servers behind APIM). Round-robin (in turn), weighted or priority. Lower priorities get traffic only when higher ones trip their circuit breakers. |
+| Circuit breaker (stops calls to a failing service) | Opens on status codes such as 429. `acceptRetryAfter` follows the backend's `Retry-After`. Returns 503 while open. Not on the Consumption tier. |
+| `llm-token-limit` | Going over `tokens-per-minute` returns 429. Going over `token-quota` returns 403. Each gateway counts alone. Streaming always estimates tokens. |
+| `llm-semantic-cache-lookup` | `score-threshold` from 0.0 to 1.0, where lower is stricter. Start around 0.05. Above 0.2 there is a risk of wrong answers. Use `vary-by` per tenant. |
+| PTU spillover | Extra traffic goes to a Standard deployment of the same model and version. It is triggered by 429, some 400s for long context, and 500 or 503. |
 
-> **Watch out!** A semantic cache that ignores language or tenant serves the wrong answer fast. Partition by tenant and permission scope, key on language, and expire entries when the source changes. Caching theory is in [System Design · Cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd); backoff is in [System Design · Retries done right](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
+> **Watch out!** A semantic cache that ignores language or tenant gives the wrong answer quickly. Split it by tenant and permission level. Include the language in the key. Remove entries when the source changes. Caching theory is in [System Design · Cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd). Backoff is in [System Design · Retries done right](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets).
 
 ## Current model and API facts, as of December 2026
 
-Checked against Microsoft Learn and the official specs in early December 2026. These change monthly: check before you deploy.
+These facts were checked against Microsoft Learn and the official specs in early December 2026. They change every month: check before you deploy.
 
 | Area | Fact | Date or version |
 |---|---|---|
 | **Flagship chat and reasoning models** | GPT-6.x (`gpt-6.2-astra`, `gpt-6.2-sol`) and GPT-5.6 (`sol`, `terra`, `luna`); about 1.05M-token context | GPT-6.2 released 2026-11-17; GPT-5.6 2026-07-09 |
-| **Deprecated models** | GPT-4o and GPT-4.1 are deprecated or legacy, with retirements scheduled into 2027 | Per the retirement schedule |
+| **Deprecated models** | GPT-4o and GPT-4.1 are deprecated or legacy (old). Their retirement dates run into 2027. | Per the retirement schedule |
 | **o-series** | o1, o3, o3-mini, o3-pro, o4-mini and o3-deep-research retired; replacements are `gpt-5.6-sol` or `gpt-5.6-terra` | Retired 2026-11-19 |
 | **API surface** | The v1 API: `/openai/v1/`, the plain `OpenAI()` client, no `api-version` | Opt-in since August 2025 |
 | **Recommended API** | Responses API for Azure OpenAI models; Chat Completions still supported for cross-model compatibility | Current |
 | **Retired** | Assistants API (use Foundry Agent Service) and Azure OpenAI "On Your Data" (use Foundry IQ) | On Your Data retired 2026-10-14 |
 | **Deprecated SDK** | `azure-ai-inference`; use the OpenAI SDK on `/openai/v1` | Exact retirement date varies by page: check the docs |
-| **Tools on reasoning models** | Some GPT-6.x models reject `tools` on Chat Completions; others accept them only with `reasoning_effort: none`. Use Responses for agents. | Current |
+| **Tools on reasoning models** | Some GPT-6.x models refuse `tools` on Chat Completions. Others accept them only with `reasoning_effort: none`. Use Responses for agents. | Current |
 | **Reasoning effort** | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, depending on the model; `max` only on GPT-6 and GPT-5.6 via Responses | Current |
 | **Prompt caching** | 1,024-token minimum; `cached_tokens` in usage; from GPT-5.6, explicit breakpoints, `cache_write_tokens`, TTL of 30 minutes (default) or 12 hours | Cache-write charges for 12-hour writes from 2026-11-01 |
 | **Model router** | Version `2025-11-18` GA; balanced, quality and cost modes; Auto and per-request controls in preview | GA retires 2027-05-20 |
@@ -636,61 +674,61 @@ timeline
   November 2026 : o-series retired : GPT-6.2 released
 ```
 
-> **Watch out!** Model names and parameter rules change monthly. The Azure AI Playbook's [Choosing and customising models](#azure-models) and [Calling the model](#azure-api-calls) pages were brought in line with this table in December 2026, but Microsoft Learn is always the final word before you deploy.
+> **Watch out!** Model names and setting rules change every month. The Azure AI Playbook pages [Choosing and customising models](#azure-models) and [Calling the model](#azure-api-calls) were updated to match this table in December 2026. But always check Microsoft Learn last, before you deploy.
 
 ## Rules of thumb
 
 **Strategy and context**
 
-1. Retrieval is the product. If the right passage doesn't reach the model, nothing downstream can save the answer.
+1. Retrieval is the product. If the right passage does not reach the model, no later step can save the answer.
 2. Measure recall@k on a golden set of 50–200 real questions before you tune a prompt, and after every change.
-3. RAG for knowledge, long context for one document read deeply, fine-tuning for behaviour. Never fine-tune to add facts.
-4. A model that can't forget can't honour an erasure request or an access rule. That ends most fine-tuning debates.
-5. Count tokens before you send. Drop the lowest-ranked chunks first; never truncate from the end.
-6. Put the best evidence first and last. The middle of a long prompt is where answers get lost.
-7. Fixed content first, variable content last: it's both the caching rule and the lost-in-the-middle rule.
-8. The model reads; code decides. Sums, dates, versions, permissions and validation happen in code.
+3. Use RAG for knowledge, long context for close reading of one document, fine-tuning for behaviour. Never fine-tune to add facts.
+4. A model that cannot forget cannot follow a delete request or an access rule. This ends most fine-tuning arguments.
+5. Count tokens before you send. Remove the lowest-ranked chunks first. Never cut from the end.
+6. Put the best evidence first and last. Answers get lost in the middle of a long prompt.
+7. Put fixed content first and changing content last. This follows both the caching rule and the lost-in-the-middle rule.
+8. The model reads; code decides. Do sums, dates, versions, permissions and checks in code.
 
 **Ingestion and chunking**
 
-9. Garbage in, confident garbage out. Fix parsing before chunking, and chunking before embeddings.
-10. Use layout-aware parsing for anything with tables, columns or scans. Plain text extraction flattens the meaning.
-11. Cut on structure, not character counts. A clause belongs with its sub-clauses and its exceptions.
+9. Bad input gives bad answers that sound sure. Fix parsing (reading the files) before chunking, and chunking before embeddings.
+10. Use layout-aware parsing for anything with tables, columns or scans. Plain text reading loses the meaning.
+11. Cut by structure, not by number of characters. A clause stays with its sub-clauses and its exceptions.
 12. Index small, send big: child chunks for matching, parent sections for answering.
-13. Every chunk carries tenant, ACLs, version, effective dates, language, section path and embedding model. Filters you forget at index time don't exist at query time.
+13. Every chunk has tenant, ACLs, version, effective dates, language, section path and embedding model. A filter you forget at index time does not exist at query time.
 
 **Embeddings and indexes**
 
-14. Never mix embedding models or dimension settings in one vector field. Re-embed into a new index and cut over.
-15. Size the index before you choose the tier: chunks × dimensions × bytes, plus graph overhead.
-16. Truncate with MRL and quantize to int8 before you buy more partitions; always rescore.
+14. Never mix embedding models or dimension settings in one vector field. Embed again into a new index and switch.
+15. Work out the index size before you choose the tier: chunks × dimensions × bytes, plus space for the graph.
+16. Truncate with MRL and quantize to int8 before you buy more partitions. Always rescore.
 
 **Retrieval and reranking**
 
-17. Hybrid by default. Vectors miss exact codes, SKUs, names and clause numbers; BM25 doesn't.
+17. Use hybrid search by default. Vector search misses exact codes, SKUs (product codes), names and clause numbers. BM25 does not.
 18. RRF measures agreement, not relevance. Let a reranker fix the order.
-19. Retrieve wide, rerank narrow: about 50 candidates in, about 5 out.
-20. Set the reranker floor from data, and refuse when nothing clears it.
-21. HyDE helps vague questions and hurts exact ones. Keep a keyword leg on the original text.
-22. Route before you plan. Most questions need one retrieval, not an agent.
-23. Aggregation isn't retrieval. "Across all 10,000 contracts" needs a pre-built structure or a batch job.
+19. Search wide, then rerank to a few: about 50 candidates in, about 5 out.
+20. Set the reranker minimum score from data. Refuse when nothing passes it.
+21. HyDE helps unclear questions and harms exact ones. Keep a keyword search on the original text.
+22. Route before you plan. Most questions need one search, not an agent.
+23. Adding up is not searching. "Across all 10,000 contracts" needs something built in advance, or a batch job.
 
 **Answers, tools and memory**
 
-24. No citation, no answer. Check that every cited ID was actually retrieved.
-25. Use strict structured outputs for anything code will parse, and validate what the schema can't.
-26. Tools are read-only until a human says otherwise. Writes need approval and an idempotency key.
+24. No citation, no answer. Check that every cited ID was really found by the search.
+25. Use strict structured outputs for anything that code will read. Check in code what the schema cannot check.
+26. Tools are read-only until a person says otherwise. Writes need approval and an idempotency key.
 27. The model never chooses the tenant. Identity comes from the token.
-28. Every loop has a budget: iterations, tokens and seconds.
-29. Memory is a design choice, not a buffer. Summarise old turns, keep numbers verbatim, and give every store a delete path.
+28. Every loop has a budget: steps, tokens and seconds.
+29. Memory is a design choice, not just a list of messages. Summarise old turns, keep numbers exactly, and give every store a way to delete.
 
 **Security and production**
 
-30. Trim inside the query. A post-filter is a leak waiting for a second code path.
-31. Test revocation, not just access: how long until a removed user stops seeing the document?
-32. Time to first token is the latency users feel; total tokens is the cost you pay. Optimise both, separately.
-33. Treat 429s as a capacity signal: honour `Retry-After`, back off with jitter, and shape traffic per tenant at the gateway.
-34. Model names, API versions and limits change monthly. Write them down with a date, and check before you ship.
+30. Filter inside the query. A filter after the search will leak when a second code path appears.
+31. Test removing access, not just giving it: how long until a removed user stops seeing the document?
+32. Time to first token is the delay users feel. Total tokens are the cost you pay. Improve both, separately.
+33. A 429 means you are at capacity. Follow `Retry-After`, back off with jitter, and control traffic per tenant at the gateway.
+34. Model names, API versions and limits change every month. Write them down with a date, and check before you release.
 
 ## Sources
 

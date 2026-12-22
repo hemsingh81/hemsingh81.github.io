@@ -7,75 +7,149 @@ summary: The premise, cast, crisis map and platform behind a story-driven RAG an
 
 ## In short
 
-This track teaches **how to build LLM applications that survive production**: retrieval-augmented generation (RAG), chunking, embeddings, vector and hybrid search, reranking, tool calling, conversational memory, security-trimmed retrieval, and the latency and cost engineering that keeps all of it affordable. It's taught through one story. You're the new principal AI architect at **DocuMind AI**, a UK company whose knowledge-search, contract-analysis and support bot started life as a weekend prototype and is now answering questions for enterprise customers who expect it to be right.
+This track teaches **how to build LLM applications that survive production** (real use by real customers). An LLM (large language model) is the AI model that reads and writes text.
 
-This track is **the engineering home for RAG and LLM application architecture on this site**. The Azure AI Playbook is the beginner's on-ramp. This track is the depth: why a 40-chunk prompt loses the answer in the middle, why pure vector search can't find `ERR-9042B`, how to filter by access rights *inside* the query, and how to take a £54,000 monthly bill down to about £16,000. Where another track already owns a topic, this page says exactly where.
+The topics are:
 
-Every chapter follows the same loop: a production AI failure, the mechanism under the hood, the boundaries and anti-patterns, a decision matrix, and Python, C# and Azure implementation. You'll finish able to design a retrieval pipeline in a whiteboard interview, defend each stage with a number, and spot the failure mode before your users do.
+- retrieval-augmented generation (RAG): find the right text first, then ask the model to answer from it;
+- chunking (cutting documents into small pieces);
+- embeddings (lists of numbers that stand for the meaning of text);
+- vector search (search by meaning) and hybrid search (meaning plus exact words);
+- reranking (putting the search results in a better order);
+- tool calling (the model asks your code to run a function);
+- conversational memory (remembering the chat);
+- security-trimmed retrieval (users only get what they may read);
+- latency (delay) and cost engineering, so that all of this stays affordable.
+
+It is all taught through one story. You are the new principal AI architect at **DocuMind AI**, a UK company. Its product does knowledge search, contract analysis and support chat. The bot started as a weekend prototype (a quick first version). Now it answers questions for enterprise customers, and they expect it to be right.
+
+This track is **the main place on this site for the engineering and design of RAG and LLM applications**. The Azure AI Playbook is for beginners. This track goes deeper. For example:
+
+- why a model misses the answer in the middle of a 40-chunk prompt;
+- why pure vector search cannot find `ERR-9042B`;
+- how to filter by access rights *inside* the search query;
+- how to cut a £54,000 monthly bill to about £16,000.
+
+Where another track already covers a topic, this page says exactly where.
+
+Every chapter follows the same steps:
+
+1. A failure of an AI system in production.
+2. How the technology works inside.
+3. Its limits and anti-patterns (common bad designs).
+4. A decision matrix (a table that compares options).
+5. Python, C# and Azure code.
+
+At the end, you can design a retrieval pipeline (the steps that find text) in a whiteboard interview. You can defend each stage with a number. You can spot the failure before your users do.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| LLM | Large language model, the AI that reads and writes text |
+| Prompt | The text you send to the model |
+| Token | A small piece of text, such as a word or part of a word |
+| RAG | Find the right text first, then answer from it |
+| Chunk | A small piece of a document |
+| Index | A store that is built for fast search |
+| Retrieval | Finding the text that helps to answer a question |
+| Citation | A pointer to the source of a fact |
+| Temperature | A setting for how random the answers are |
+| Truncation | Cutting text off because it is too long |
+| Tenant | One customer company inside a shared system |
+| Latency | The time you wait for an answer |
+| p95 | 95 out of 100 requests are faster than this time |
 
 ## Week 1: the demo, the invoice and the missing clause
 
 ### Thursday, 14:00: the demo
 
-It's your first week at DocuMind. Anand Deshmukh, the CTO, asks you to sit in on a customer demo. "It's Nilesh's bot," he says. "It's good. Mostly."
+It is your first week at DocuMind. Anand Deshmukh, the CTO, asks you to join a customer demo. "It's Nilesh's bot," he says. "It's good. Mostly."
 
-DocuMind AI is six weeks old. Nilesh Bapat built the bot over a weekend: a PDF loader, a splitter that cuts every document into 1,000-character pieces, one vector index, and one prompt that says *answer using the context below*. It worked so well on the ten documents he tested that it became the demo.
+DocuMind AI is six weeks old. Nilesh Bapat built the bot in one weekend. It has four parts:
 
-The audience is a prospective customer's finance and legal leads, and the bot is running over their own sample pack of 312 PDFs. At 14:07 the finance lead asks: "How many line items are on invoice 4471, and what's the total?"
+- a PDF loader (reads the text from PDF files);
+- a splitter that cuts every document into pieces of 1,000 characters;
+- one vector index (a store for search by meaning);
+- one prompt that says *answer using the context below*.
 
-The bot answers confidently: 21 line items, £48,317.50. The finance lead frowns. The invoice has 23 line items, and the real total is £48,371.50. The bot lost two rows and swapped two digits on the way.
+It worked very well on the ten documents he tested. So it became the demo.
 
-There's a short silence. Then Jayashree Mokashi, the CEO and founder, smiles at the customer and says, "That's exactly the kind of thing our new architect is here for."
+The audience is the finance lead and the legal lead of a possible new customer. The bot is running on their own sample set of 312 PDFs. At 14:07 the finance lead asks: "How many line items are on invoice 4471, and what's the total?"
 
-> **Aha!** An LLM doesn't add up numbers the way a spreadsheet does. It predicts the next token. Counting 23 rows, read from a table that the PDF loader flattened into one line of text, is the worst case for a next-token predictor. The fix isn't a better prompt. It's extracting the table properly and letting code do the sum. That's [Chapter 1](#rag-llm-internals) and [Chapter 4](#rag-ingestion).
+The bot sounds sure. It answers: 21 line items, £48,317.50. The finance lead frowns. The invoice has 23 line items, and the real total is £48,371.50. The bot lost two rows and swapped two digits.
+
+There is a short silence. Then Jayashree Mokashi, the CEO and founder, smiles at the customer. She says, "That's exactly the kind of thing our new architect is here for."
+
+> **Aha!** An LLM does not add numbers like a spreadsheet does. It predicts the next token (small piece of text). The PDF loader turned the table into one line of text. The model then had to count 23 rows from that line. This is the hardest kind of task for a model that predicts tokens. A better prompt does not fix it. The fix is to read the table properly and let code do the sum. See [Chapter 1](#rag-llm-internals) and [Chapter 4](#rag-ingestion).
 
 ### 14:12: the answer in the middle
 
-The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" The bot says the agreement doesn't specify one.
+The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" (She means: how much warning must you give to end the main contract without a special reason?) The bot says the agreement does not give one.
 
-It does: ninety days' written notice. When you open the logs afterwards, the bot had retrieved 40 chunks, about 9,000 tokens, and the answer was in the prompt, as chunk 19 of 40. The model didn't use it. Liu and colleagues named this "lost in the middle" in 2023: models use information at the start and end of a long context far better than information in the middle.
+But it does: ninety days' written notice. You open the logs later. The bot had found 40 chunks, about 9,000 tokens. The answer was in the prompt, as chunk 19 of 40. The model did not use it. In 2023, Liu and colleagues named this "lost in the middle". Models use the start and end of a long context (input text) much better than the middle.
 
 ### 14:15: same question, three answers
 
-Jayashree, trying to rescue the moment, asks the same question again. This time the bot says "30 days". The third time, it says "90 days". Nilesh had left the temperature at 1.0, the default in the sample code he copied. Every answer is a fresh sample from the model's probability distribution. For a creative-writing app that's a feature. For a contract or support bot it's a liability.
+Jayashree tries to save the moment and asks the same question again. This time the bot says "30 days". The third time, it says "90 days".
+
+Nilesh had left the temperature (randomness setting) at 1.0. It was the default in the sample code he copied. With this setting, the model picks each answer at random from its likely options. That is good for a creative writing app. It is a serious risk for a contract or support bot.
 
 ### 14:20: the clause that wasn't there
 
-The legal lead tries another way in: "Summarise the termination section of the MSA." The 40 chunks ran past the token budget in Nilesh's code, which trimmed the prompt from the end to fit. The termination section sat near the end, and the cut landed mid-clause. The summary leaves out clause 14.4, termination for insolvency, entirely: no error, no warning, a confident summary with a hole in it.
+The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) The 40 chunks were more than the token limit in Nilesh's code. His code cut the end of the prompt to make it fit. The termination section was near the end, and the cut fell in the middle of a clause.
 
-> **Watch out!** Silent truncation is the most dangerous bug in an LLM application, because the output still looks perfect. Always count tokens before you send, log what you dropped, and fail loudly when something essential doesn't fit. [Chapter 1](#rag-llm-internals) shows the token budget; [Chapter 3](#rag-context-engineering) shows how to order context so the important parts aren't in the middle.
+The summary leaves out clause 14.4, termination for insolvency (ending the contract when a company cannot pay its debts). There is no error and no warning. The summary sounds sure, but part of it is missing.
+
+> **Watch out!** Silent truncation (cutting text without telling anyone) is the most dangerous bug in an LLM application. The output still looks perfect. Always count tokens before you send. Log what you removed. If something important does not fit, stop with a clear error. [Chapter 1](#rag-llm-internals) shows the token budget. [Chapter 3](#rag-context-engineering) shows how to order the context so important parts are not in the middle.
 
 ### 14:26: the stream that froze
 
-The last question asks for a one-page summary of the payment terms across all the invoices. The browser shows a spinner. Thirty seconds. Forty-five. At 62 seconds the whole answer appears at once, just as the legal lead says she has another meeting. Nilesh had enabled streaming, but a reverse proxy on the demo VM buffered the response until it ended, and its idle timeout was close to firing.
+The last question asks for a one-page summary of the payment terms in all the invoices. The browser shows a loading symbol. Thirty seconds. Forty-five. At 62 seconds the whole answer appears at once. At that moment the legal lead says she has another meeting.
 
-"So the fix is a faster model?" asks Pradyumna Kale, the platform and SRE lead, when you go through it afterwards.
+Nilesh had turned on streaming (sending the answer word by word). But a reverse proxy (a server in front of the app) on the demo VM held the whole response until it ended. Its idle timeout (the longest quiet time it allows) was also about to stop the connection.
 
-"Partly," you say. "Mostly it's sending a smaller prompt, turning off buffering on the stream path, sending a heartbeat, and getting the first token out sooner." That's [Chapter 1](#rag-llm-internals) for the streaming mechanics and [Chapter 11](#rag-multimodal-latency) for latency engineering.
+"So the fix is a faster model?" asks Pradyumna Kale, the platform and SRE lead, when you discuss it later. SRE means keeping the service running well.
+
+"Partly," you say. "Mostly we need to do four things:
+
+- send a smaller prompt;
+- turn off buffering (holding back data) on the streaming path;
+- send a heartbeat (a small signal that the connection is alive);
+- get the first token out sooner."
+
+See [Chapter 1](#rag-llm-internals) for how streaming works and [Chapter 11](#rag-multimodal-latency) for how to reduce delay.
 
 ### Friday morning: the support desk sees it too
 
-Satish Limaye runs customer-support operations. His own team of about 60 agents has been trialling the bot on real customer tickets, checking every answer before it goes out. On Friday morning he walks over with a printout.
+Satish Limaye runs customer support. His own team of about 60 agents has been trying the bot on real customer tickets. They check every answer before it goes out. On Friday morning he comes to you with a printed page.
 
-"Same question, asked three times in ten minutes," he says. "Three different answers. Two of them are fine. One tells the customer to delete a folder that's still syncing. My agents have stopped trusting it."
+"Same question, asked three times in ten minutes," he says. "Three different answers. Two of them are fine. One tells the customer to delete a folder that is still syncing. My agents have stopped trusting it."
 
-It's the demo's 14:15 failure again: temperature 1.0 on a bot whose job is to be consistent.
+This is the same failure as at 14:15 in the demo. The temperature is 1.0, but this bot must give the same answer every time.
 
 ### Friday: what you write on the whiteboard
 
-On Friday afternoon you get everyone who matters into one room: Jayashree, Anand, Nilesh, Gitanjali Sathe who owns search and indexing, Sushma Karve who runs contract-analysis product, Mrunal, Satish, Ketaki Bhave who owns security and compliance, and Pradyumna.
+On Friday afternoon you bring all the key people into one room:
 
-You draw the prototype on the whiteboard. It takes a third of the board. Then you write three lines under it.
+- Jayashree, Anand and Nilesh;
+- Gitanjali Sathe, who owns search and indexing;
+- Sushma Karve, who runs the contract analysis product;
+- Mrunal and Satish;
+- Ketaki Bhave, who owns security and compliance (following the rules and laws);
+- Pradyumna.
 
-> 1. **Retrieval is the product.** If the right passage doesn't reach the model, no prompt and no model can save the answer. Measure retrieval first.
-> 2. **The model reads; code decides.** Arithmetic, access control, dates, versions and anything a lawyer will check are done in code and data, not trusted to a token predictor.
-> 3. **Every answer must be checkable.** A citation to a real passage, a refusal when the evidence is weak, and a log that shows what the model saw.
+You draw the prototype on the whiteboard. It fills one third of the board. Then you write three lines under it.
 
-Nilesh is quiet. You add a fourth line in the corner, smaller: **The prototype worked. That's why it shipped.** It proved there's a product. Now the job is to make it safe to depend on.
+> 1. **Retrieval is the product.** If the right text does not reach the model, no prompt and no model can save the answer. Measure retrieval first.
+> 2. **The model reads; code decides.** Code and data handle sums, access control, dates, versions and anything a lawyer will check. Do not trust a model that predicts tokens with these.
+> 3. **Every answer must be checkable.** Give a citation to a real passage. Refuse when the evidence is weak. Keep a log that shows what the model saw.
 
-Jayashree raises her hand. "Before we start: why don't we just fine-tune a model on all 50,000 PDFs? Then it would *know* everything."
+Nilesh is quiet. You add a fourth line in the corner, in smaller writing: **The prototype worked. That's why it shipped.** It proved that there is a product. Now the job is to make it safe to depend on.
 
-That's month 1's question. You write it on the board and draw a box around it.
+Jayashree raises her hand. "Before we start: why don't we just fine-tune a model on all 50,000 PDFs? Then it would *know* everything." (To fine-tune means to train a model more on your own data.)
+
+That is the question for month 1. You write it on the board and draw a box around it.
 
 ```mermaid
 timeline
@@ -88,20 +162,27 @@ timeline
   Friday : Three rules on the whiteboard, and the fine-tuning question
 ```
 
-> **Aha!** None of week 1's failures was a model bug. The model did exactly what it was asked: read a flattened table, read a truncated prompt, sample at high temperature. Every failure was in the system *around* the model. That's the whole thesis of this track.
+> **Aha!** None of the failures in week 1 was a bug in the model. The model did exactly what it was asked to do. It read a flattened table. It read a prompt that was cut short. It picked answers at a high temperature. Every failure was in the system *around* the model. That is the main idea of this track.
 
 ## The premise
 
 ### What DocuMind AI is
 
-DocuMind AI sells an enterprise knowledge platform. Customers upload their documents, and DocuMind lets their staff search them, ask questions in plain language, analyse contracts, and run a support bot over their product knowledge. It's based in the UK, serves UK and EU customers, and so works under UK GDPR and the EU GDPR.
+DocuMind AI sells a knowledge platform to large companies. Customers upload their documents. Their staff can then:
+
+- search the documents;
+- ask questions in everyday language;
+- analyse contracts;
+- run a support bot that knows their products.
+
+The company is in the UK and serves UK and EU customers. So it must follow UK GDPR and the EU GDPR (the data protection laws).
 
 | Product | What it does | Why it's hard |
 |---|---|---|
-| **Knowledge search** | Ask a question across a tenant's policies, manuals and procedures; get an answer with citations | Six languages, scanned PDFs, tables, and many versions of the same policy |
-| **Contract analysis** | Find clauses, compare them with a playbook, flag risky terms, summarise obligations | Clauses refer to other clauses; a lawyer checks every citation; "except as provided in 12.3" matters |
-| **Support bot** | Answers DocuMind customers' product questions, used by Satish's own team of about 60 and by customers' contact-centre agents (1,400 at the biggest support customer by month 10) | Exact error codes, SKUs and firmware versions; answers must be consistent; volume peaks at 09:00 |
-| **Tenant admin** | Upload, permissions, retention, audit logs | Documents carry access rights from SharePoint and file shares; GDPR erasure requests |
+| **Knowledge search** | Ask a question about a tenant's (customer company's) policies, manuals and procedures. Get an answer with citations. | Six languages, scanned PDFs, tables, and many versions of the same policy |
+| **Contract analysis** | Find clauses. Compare them with a playbook (the company's standard rules). Mark risky terms. Summarise duties. | Clauses refer to other clauses. A lawyer checks every citation. Words like "except as provided in 12.3" matter. |
+| **Support bot** | Answers product questions from DocuMind's customers. Satish's own team of about 60 uses it. So do contact-centre agents at customers (1,400 at the biggest support customer by month 10). | Exact error codes, SKUs (product codes) and firmware (device software) versions. Answers must not change. Traffic is highest at 09:00. |
+| **Tenant admin** | Upload, permissions, how long to keep data, audit logs (records of who did what) | Documents carry access rights from SharePoint and file shares. There are GDPR requests to delete data. |
 
 DocuMind's numbers, all illustrative:
 
@@ -109,7 +190,7 @@ DocuMind's numbers, all illustrative:
 |---|---|
 | Enterprise tenants | A few pilot customers at the start, about 120 by month 10 |
 | Documents in the corpus | About 50,000 PDFs: contracts, policies, product manuals and support articles |
-| Chunks at peak | About 40 million, after versioning and the move to smaller child chunks |
+| Chunks at peak | About 40 million, after adding versions and moving to smaller child chunks (small pieces of a larger section) |
 | Languages | 6: English, German, French, Spanish, Dutch and Polish |
 | Questions per working day | About 20,000 in month 1 (440,000 a month), about 120,000 by month 10 |
 | Monthly model and search bill | £18,000 at the start, £54,000 at its worst in month 10, about £16,000 after the fixes |
@@ -119,22 +200,28 @@ The Azure resources you'll see in every chapter:
 
 | Resource | Name | What it does |
 |---|---|---|
-| Foundry IQ (Azure AI Search) service | `srch-documind-prod` | Hosts the indexes |
-| Contract index | `contracts-v2` | Contract and policy chunks, with clause, version and access metadata |
-| Support index | `support-kb` | Manuals and support articles, with product, SKU and firmware metadata |
+| Foundry IQ (Azure AI Search) service | `srch-documind-prod` | Holds the indexes |
+| Contract index | `contracts-v2` | Contract and policy chunks, with data about clause, version and access |
+| Support index | `support-kb` | Manuals and support articles, with product, SKU and firmware data |
 | Microsoft Foundry project | `documind-prod` | Model deployments, connections and agents |
-| API Management | `apim-documind` | The AI gateway: token limits, load balancing, semantic cache, MCP tools |
-| Embedding model | `text-embedding-3-large`, truncated to 1,024 dimensions | Uses Matryoshka (MRL) truncation to cut index size |
+| API Management | `apim-documind` | The AI gateway (the front door for AI calls): token limits, sharing load, semantic cache (reusing answers to similar questions), MCP tools (tools shared by a standard protocol) |
+| Embedding model | `text-embedding-3-large`, truncated to 1,024 dimensions | Cuts the vectors short to make the index smaller. This is called Matryoshka (MRL) truncation. |
 
 ### Why RAG needs one engineering home
 
-Before this track, RAG on this site lived in several places: the Playbook's first build, the Security track's prompt-injection chapter, the Databases track's Cosmos DB partitioning. Each is right for its context. DocuMind's codebase had the same problem: one team's chunker, another's prompt, a third's idea of "relevant". **This track explains the retrieval pipeline once, as a system**, owns the *why* and the *which*, and links to the rest.
+Before this track, RAG on this site was spread across several places:
+
+- the first build in the Playbook;
+- the prompt injection chapter in the Security track;
+- the Cosmos DB partitioning page in the Databases track.
+
+Each one is right for its own topic. DocuMind's code had the same problem. One team wrote the chunker, another wrote the prompt, and a third decided what "relevant" means. **This track explains the retrieval pipeline once, as one system.** It explains the *why* and the *which*, and it links to the rest.
 
 ### What this track is not
 
-- **Not a beginner's introduction.** If "token" or "embedding" are new words, start with the Playbook's [How AI actually thinks](#azure-how-ai-thinks) and [Giving AI your data](#azure-rag-search).
-- **Not an evaluation course.** You get enough measurement to decide: a golden set, recall@k and MRR. The rest is in the [LLMOps and AI Evaluation track](#llmops-story).
-- **Not a fine-tuning or security course.** Fine-tuning is a decision you'll mostly decline ([Ch 2](#rag-vs-long-context)); threat models live in the Security and Identity track.
+- **It is not an introduction for beginners.** If "token" or "embedding" are new words, start with the Playbook's [How AI actually thinks](#azure-how-ai-thinks) and [Giving AI your data](#azure-rag-search).
+- **It is not an evaluation course.** You learn enough measurement to make decisions: a golden set (checked test questions), recall@k and MRR (two search quality scores). The rest is in the [LLMOps and AI Evaluation track](#llmops-story).
+- **It is not a fine-tuning or security course.** You will mostly decide not to fine-tune ([Ch 2](#rag-vs-long-context)). Threat models (studies of how attackers can harm a system) are in the Security and Identity track.
 
 ## Meet the cast
 
@@ -142,47 +229,47 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Jayashree Mokashi** | CEO and founder | The fine-tuning question (Ch 2); the board update after the bill triples (Ch 11) | Enterprise deals that depend on answers lawyers can trust |
-| **Anand Deshmukh** | CTO | Funding the rebuild; the "no answer without a citation" rule (Ch 3) | Shipping new products without a second week 1 |
-| **Nilesh Bapat** | AI engineer who built the weekend prototype | Every chapter's "before" picture, and later the strongest advocate of the golden set | Never again finding out from a customer that the bot was wrong |
-| **Gitanjali Sathe** | Search and information-retrieval engineer; owns indexes, hybrid search and reranking | Chunking (Ch 5), index internals (Ch 6), the `ERR-9042B` fix (Ch 7) | Recall she can measure, not relevance she has to argue about |
-| **Sushma Karve** | Head of product for contract analysis | The 10,000-contract themes question (Ch 8), clause comparison | Features a legal team will pay for |
-| **Mrunal Ghate** | In-house legal expert | Spotting the hallucinated clause (Ch 3), the clause-and-exception problem (Ch 5) | Every citation pointing at a real clause, in the right version |
-| **Satish Limaye** | Customer-support operations lead | The inconsistent answers (Ch 1), the error-code misses (Ch 7), the forgetful bot (Ch 10) | Answers his own team of about 60, and the 1,400 contact-centre agents at DocuMind's biggest support customer, can repeat to a customer without checking |
-| **Ketaki Bhave** | Security and compliance lead; owns tenancy, ACLs and GDPR | The HR-document leak (Ch 10), MCP authorisation (Ch 9), erasure requests | Nobody ever seeing a document they couldn't open in SharePoint |
-| **Pradyumna Kale** | Platform and SRE lead; owns latency, 429s and cost | The 09:00 429 storm and the tripled bill (Ch 11), the frozen streams (Ch 1) | A p95 under 4 seconds and a bill that doesn't surprise the CFO |
-| **You** | DocuMind's principal AI architect | Every chapter | Decisions that remove whole classes of failure, not one bad answer at a time |
+| **Jayashree Mokashi** | CEO and founder | The fine-tuning question (Ch 2). The update to the board after the bill triples (Ch 11). | Large company deals that need answers lawyers can trust |
+| **Anand Deshmukh** | CTO | Paying for the rebuild. The "no answer without a citation" rule (Ch 3). | Releasing new products without a second week 1 |
+| **Nilesh Bapat** | AI engineer who built the weekend prototype | He built the "before" version in every chapter. Later he is the strongest supporter of the golden set. | Never again hearing from a customer first that the bot was wrong |
+| **Gitanjali Sathe** | Search engineer. Owns indexes, hybrid search and reranking. | Chunking (Ch 5), how indexes work inside (Ch 6), the `ERR-9042B` fix (Ch 7) | Recall (finding the right text) that she can measure, not arguments about what is relevant |
+| **Sushma Karve** | Head of product for contract analysis | The question about themes in 10,000 contracts (Ch 8). Comparing clauses. | Features that a legal team will pay for |
+| **Mrunal Ghate** | Legal expert inside the company | Finding the clause the model invented (Ch 3). The clause and exception problem (Ch 5). | Every citation points at a real clause, in the right version |
+| **Satish Limaye** | Head of customer support operations | Answers that change (Ch 1), missed error codes (Ch 7), the bot that forgets (Ch 10) | Answers that agents can repeat to a customer without checking. This means his own team of about 60, and the 1,400 contact-centre agents at DocuMind's biggest support customer. |
+| **Ketaki Bhave** | Security and compliance lead. Owns tenancy, ACLs (access lists) and GDPR. | The HR document leak (Ch 10), MCP authorisation (who may use a tool) (Ch 9), requests to delete data | Nobody ever sees a document that they could not open in SharePoint |
+| **Pradyumna Kale** | Platform and SRE lead. Owns latency, 429s ("too many requests" errors) and cost. | The 09:00 flood of 429 errors and the tripled bill (Ch 11). The frozen streams (Ch 1). | A p95 (95 of 100 answers) under 4 seconds, and a bill that does not surprise the CFO |
+| **You** | DocuMind's principal AI architect | Every chapter | Decisions that remove a whole group of failures, not one bad answer at a time |
 
-And the people outside DocuMind, all described by role:
+And these are the people outside DocuMind. They are known only by their role:
 
 | Who | Role in the story |
 |---|---|
-| **A client's general counsel** | Receives the contract review with the hallucinated citation in month 2 |
-| **A tenant's HR administrator** | Reports the restricted HR document that appeared in another user's answer in month 9 |
-| **The data protection officer at a tenant** | Asks in month 9 how DocuMind honours an erasure request across indexes, caches and memory |
+| **A client's general counsel** (chief lawyer) | Receives the contract review with the invented citation in month 2 |
+| **A tenant's HR administrator** | Reports in month 9 that a restricted HR document appeared in another user's answer |
+| **The data protection officer at a tenant** | Asks in month 9 how DocuMind deletes a person's data from indexes, caches (temporary stores) and memory |
 
-> **Watch out!** Nilesh appears in the "before" section of almost every chapter, because the prototype was his. He isn't the villain. The prototype did what prototypes are for: it proved the idea in a weekend. The failure was letting a prototype become production without anyone asking what it would need. If your post-incident review produces a name instead of a design change, you'll get the same incident again.
+> **Watch out!** Nilesh appears in the "before" part of almost every chapter, because the prototype was his. He is not the bad person in this story. The prototype did its job: it proved the idea in one weekend. The mistake was that it became the real product, and nobody asked what it needed for that. After a failure, a review should lead to a design change. If it only names a person, the same failure will happen again.
 
 ## The crisis map
 
-Every chapter opens with a production AI failure. Here's the whole map, in story order:
+Every chapter starts with a failure of the AI system in production. Here is the whole list, in story order:
 
 | Ch | Stage | The production AI failure | What it forces |
 |---|---|---|---|
-| [1](#rag-llm-internals) | Week 1 | The bot miscounts invoice lines. A 40-chunk prompt loses the answer in the middle. Answers vary at temperature 1.0. A contract's termination clause is silently truncated. Streams freeze behind a proxy. | Tokens, attention, context windows, sampling, KV cache, streaming, and why LLMs are bad at arithmetic |
-| [2](#rag-vs-long-context) | Month 1 | Jayashree asks: fine-tune on all 50,000 PDFs, or stuff everything into a 1M-token prompt? | Cost, latency, freshness, citations and access control compared for RAG, long context and fine-tuning |
-| [3](#rag-context-engineering) | Month 2 | A citation to a clause that doesn't exist reaches a client. JSON output breaks the parser. A reasoning model answers simple FAQs slowly and expensively. | Context engineering, grounding and citation checks, structured outputs, reasoning effort, prompt caching |
-| [4](#rag-ingestion) | Month 3 | Pricing tables come out scrambled. Two-column policies interleave. Scanned invoices return empty text. Charts disappear. | Layout-aware parsing with Document Intelligence and Content Understanding, OCR, tables, figures |
-| [5](#rag-chunking) | Month 4 | A chunk boundary separates a clause from its exception. Old and new policy versions get mixed. | Structure-aware, parent-child and contextual chunking; effective-date and version metadata |
-| [6](#rag-embeddings-indexes) | Month 5 | Re-embedding mixes vector spaces. Index memory blows up at 40 million chunks. Cosine and dot product are confused. | Embedding models, MRL, HNSW and DiskANN internals, quantization, choosing a vector store |
-| [7](#rag-hybrid-rerank) | Month 6 | Vector search misses `ERR-9042B`, product SKUs, acronyms and clause numbers. | BM25, hybrid search, RRF, query transformation, HyDE, semantic ranker and cross-encoders |
-| [8](#rag-agentic-graphrag) | Month 7 | Multi-hop questions take 15 seconds. "Top 5 themes across 10,000 contracts" fails. Weak retrieval still produces an answer. | Agentic retrieval, corrective RAG, Self-RAG, GraphRAG and RAPTOR, and when each is worth its cost |
-| [9](#rag-tool-calling) | Month 8 | Text-to-SQL drafts a dangerous query. An agent loops on one tool. Parallel tool calls fail. Systems need integrating through MCP. | Tool calling on the Responses API, structured workflows, loop budgets, MCP and its authorisation |
-| [10](#rag-memory-security) | Month 9 | The bot forgets after 6 turns. A Tenant A user sees a restricted HR document because trimming ran after retrieval. | Conversational memory patterns, multi-tenancy models, security trimming inside the query |
-| [11](#rag-multimodal-latency) | Month 10 | Scanned forms and diagrams. p95 latency of 15 seconds. 429 storms at 09:00. The bill triples. | Multimodal RAG, latency budgets, caching, APIM load balancing, PTU spillover, cost engineering |
-| [I–III](#rag-interview-tier1) | Any time | The interview loop for DocuMind's next AI engineer, and for yours | 56 questions in three tiers, each with follow-ups |
+| [1](#rag-llm-internals) | Week 1 | The bot counts invoice lines wrongly. It misses the answer in the middle of a 40-chunk prompt. Answers change at temperature 1.0. A contract's termination clause is cut off silently. Streams freeze behind a proxy. | Tokens, attention, context windows, sampling, KV cache, streaming, and why LLMs are bad at sums |
+| [2](#rag-vs-long-context) | Month 1 | Jayashree asks: should we fine-tune on all 50,000 PDFs, or put everything into a 1M-token prompt? | A comparison of RAG, long context (very large prompts) and fine-tuning: cost, latency, freshness, citations and access control |
+| [3](#rag-context-engineering) | Month 2 | A client receives a citation to a clause that does not exist. Broken JSON output stops the parser. A reasoning model answers simple FAQs slowly and at high cost. | Choosing what goes into the prompt, grounding (tying answers to sources), citation checks, structured outputs, reasoning effort, prompt caching |
+| [4](#rag-ingestion) | Month 3 | Price tables come out mixed up. Text from two columns gets mixed together. Scanned invoices give empty text. Charts disappear. | Parsing that understands page layout, with Document Intelligence and Content Understanding. OCR (reading text from images), tables, figures. |
+| [5](#rag-chunking) | Month 4 | A chunk boundary separates a clause from its exception. Old and new policy versions get mixed. | Chunking that follows document structure, parent-child and contextual chunking. Data for effective date and version. |
+| [6](#rag-embeddings-indexes) | Month 5 | Re-embedding mixes vectors from two models. The index needs far too much memory at 40 million chunks. People confuse cosine and dot product (two ways to compare vectors). | Embedding models, MRL, how HNSW and DiskANN indexes work, quantization (storing numbers with fewer bits), choosing a vector store |
+| [7](#rag-hybrid-rerank) | Month 6 | Vector search misses `ERR-9042B`, product SKUs, short forms and clause numbers. | BM25 (keyword ranking), hybrid search, RRF (merging result lists), changing the query, HyDE, semantic ranker and cross-encoders |
+| [8](#rag-agentic-graphrag) | Month 7 | Questions that need several searches take 15 seconds. "Top 5 themes across 10,000 contracts" fails. Weak search results still produce an answer. | Agentic retrieval (the model plans the searches), corrective RAG, Self-RAG, GraphRAG and RAPTOR, and when each is worth its cost |
+| [9](#rag-tool-calling) | Month 8 | Text-to-SQL writes a dangerous query. An agent calls one tool again and again. Parallel tool calls fail. Systems must be connected through MCP. | Tool calling on the Responses API, fixed workflows, limits on loops, MCP and its authorisation |
+| [10](#rag-memory-security) | Month 9 | The bot forgets after 6 turns. A Tenant A user sees a restricted HR document, because the access filter ran after the search. | Ways to store chat memory, ways to separate tenants, access filtering inside the query |
+| [11](#rag-multimodal-latency) | Month 10 | Scanned forms and diagrams. p95 latency of 15 seconds. Floods of 429 errors at 09:00. The bill triples. | Multimodal RAG (text and images), time budgets, caching, APIM load balancing, PTU spillover, cost control |
+| [I–III](#rag-interview-tier1) | Any time | Interviews for DocuMind's next AI engineer, and for yours | 56 questions in three levels, each with follow-up questions |
 
-The same crises, laid out in time:
+Here are the same failures in time order:
 
 ```mermaid
 timeline
@@ -200,7 +287,7 @@ timeline
   Month 10 : 15-second p95, 09.00 429 storms, a tripled bill
 ```
 
-In week 1, you and Anand plot every known failure on one chart. The axes are your estimates: how often users hit it, and how much damage a wrong answer does. Everything in the top-right gets fixed first.
+In week 1, you and Anand put every known failure on one chart. The two scales are your own estimates: how often users meet the problem, and how much harm a wrong answer does. You fix everything in the top right first.
 
 ```mermaid
 quadrantChart
@@ -223,11 +310,11 @@ quadrantChart
   Mixed policy versions: [0.35, 0.7]
 ```
 
-> **Aha!** The most dangerous item on the chart is the one nobody has hit yet: a user seeing another tenant's or another department's document. It's in the "rarely hit" column only because nobody has looked. You put it on the list in week 1 even though it doesn't bite until [Chapter 10](#rag-memory-security). Access control that's added late is access control that's added after retrieval, and that's the bug.
+> **Aha!** The most dangerous item on the chart is one that nobody has seen yet: a user sees a document from another tenant or another department. It is on the "rarely hit" side only because nobody has looked. You add it to the list in week 1, although it does not cause trouble until [Chapter 10](#rag-memory-security). If you add access control late, you add it after retrieval. That is the bug.
 
 ## DocuMind's platform, before and after
 
-This is the Friday whiteboard from week 1, cleaned up. Every weak arrow on it becomes a chapter.
+This is the Friday whiteboard from week 1, drawn neatly. Every weak arrow on it becomes a chapter.
 
 ### Before: the weekend prototype
 
@@ -249,25 +336,25 @@ flowchart LR
   app --> user
 ```
 
-It's a perfectly reasonable prototype. Read it as a list of findings:
+This is a sensible prototype. Now read it as a list of problems:
 
 | Finding | Where you can see it | Chapter |
 |---|---|---|
-| 40 chunks stuffed into one prompt; truncated from the end when too long; temperature 1.0; no arithmetic in code | The arrow from the chat API to the model | [Ch 1](#rag-llm-internals) |
-| No decision record for "why RAG", so the fine-tuning question keeps coming back | Not on the diagram at all | [Ch 2](#rag-vs-long-context) |
-| No citations, no grounding check, free-text output parsed with regular expressions | The answer arrow | [Ch 3](#rag-context-engineering) |
-| Plain-text PDF extraction: tables flattened, columns interleaved, scans empty | The PDF loader | [Ch 4](#rag-ingestion) |
-| Fixed 1,000-character cuts, no structure, no version or date metadata | The splitter | [Ch 5](#rag-chunking) |
-| One embedding model, no versioning, full 3,072 dimensions, default index settings | The embedding and index boxes | [Ch 6](#rag-embeddings-indexes) |
-| Vector-only search, no keyword leg, no reranker | The query arrow | [Ch 7](#rag-hybrid-rerank) |
-| One retrieval per question, no matter how hard the question is | The query arrow again | [Ch 8](#rag-agentic-graphrag) |
-| No tools: the bot can't look anything up in a live system | Missing entirely | [Ch 9](#rag-tool-calling) |
-| No conversation memory beyond the last few turns; one index for all tenants with no filter | The chat API and the index | [Ch 10](#rag-memory-security) |
-| No gateway, no cache, no backoff, one regional deployment | Missing entirely | [Ch 11](#rag-multimodal-latency) |
+| 40 chunks pushed into one prompt. The end is cut when it is too long. Temperature 1.0. No sums done in code. | The arrow from the chat API to the model | [Ch 1](#rag-llm-internals) |
+| No written decision on "why RAG", so the fine-tuning question keeps coming back | Not on the diagram at all | [Ch 2](#rag-vs-long-context) |
+| No citations. No grounding check. Free text output is read with regular expressions (text patterns). | The answer arrow | [Ch 3](#rag-context-engineering) |
+| PDF reading gives plain text only: tables become flat, columns get mixed, scans are empty | The PDF loader | [Ch 4](#rag-ingestion) |
+| Cuts every 1,000 characters. Ignores structure. No version or date data. | The splitter | [Ch 5](#rag-chunking) |
+| One embedding model, no version record, full 3,072 dimensions, default index settings | The embedding and index boxes | [Ch 6](#rag-embeddings-indexes) |
+| Vector search only. No keyword search. No reranker. | The query arrow | [Ch 7](#rag-hybrid-rerank) |
+| One search per question, however hard the question is | The query arrow again | [Ch 8](#rag-agentic-graphrag) |
+| No tools: the bot cannot look up anything in a live system | Missing completely | [Ch 9](#rag-tool-calling) |
+| Remembers only the last few turns. One index for all tenants, with no filter. | The chat API and the index | [Ch 10](#rag-memory-security) |
+| No gateway, no cache, no backoff (waiting before a retry), only one region | Missing completely | [Ch 11](#rag-multimodal-latency) |
 
 ### After: the production platform at month 10
 
-By month 10, the same platform looks like this:
+By month 10, the same platform looks like this. (ACL means access control list, the list of who may read something.)
 
 ```mermaid
 flowchart LR
@@ -295,25 +382,25 @@ flowchart LR
   orch --> cosmos
 ```
 
-The shape of the change, in one table:
+This table shows what changed:
 
 | Concern | Before | After | Taught in |
 |---|---|---|---|
-| What reaches the model | 40 raw chunks, truncated silently | Top 5 reranked chunks, best first, in a counted budget | [Ch 1](#rag-llm-internals), [Ch 3](#rag-context-engineering) |
-| Strategy | "Maybe we should fine-tune" | A written decision: RAG for knowledge, long context for deep single-document reads | [Ch 2](#rag-vs-long-context) |
-| Answers | Free text, temperature 1.0 | Structured output; citations checked against retrieved IDs; "I don't know" when evidence is weak | [Ch 3](#rag-context-engineering) |
-| Parsing | Plain text | Layout-aware Markdown: tables, reading order, OCR, figure descriptions | [Ch 4](#rag-ingestion) |
-| Chunking | 1,000 characters, cut anywhere | Clause-aware children, parent sections, version and effective-date metadata | [Ch 5](#rag-chunking) |
-| Vectors | 3,072 float32 dimensions | 1,024 dimensions via MRL, scalar quantization with rescoring, model version on every chunk | [Ch 6](#rag-embeddings-indexes) |
-| Search | Vector only, top 40 | Hybrid BM25 plus vector, RRF, top 50 to the semantic ranker, top 5 out | [Ch 7](#rag-hybrid-rerank) |
-| Hard questions | One retrieval for everything | A router: one shot, agentic retrieval, or a pre-built summary graph | [Ch 8](#rag-agentic-graphrag) |
-| Live data | None | Read-only tools with budgets; approval for writes; MCP for shared integrations | [Ch 9](#rag-tool-calling) |
-| Memory and tenancy | Last few turns; one unfiltered index | Summarised memory; tenant and ACL filters inside every query | [Ch 10](#rag-memory-security) |
-| Production | One deployment, no gateway | APIM limits and load balancing, semantic cache, PTU with spillover, model routing | [Ch 11](#rag-multimodal-latency) |
+| What reaches the model | 40 raw chunks, cut silently | The best 5 chunks after reranking, best first, with a counted token limit | [Ch 1](#rag-llm-internals), [Ch 3](#rag-context-engineering) |
+| Strategy | "Maybe we should fine-tune" | A written decision: RAG for knowledge, long context for close reading of one document | [Ch 2](#rag-vs-long-context) |
+| Answers | Free text, temperature 1.0 | Output in a fixed format. Citations are checked against the IDs of the found chunks. "I don't know" when evidence is weak. | [Ch 3](#rag-context-engineering) |
+| Parsing | Plain text | Markdown that keeps the layout: tables, reading order, OCR, descriptions of figures | [Ch 4](#rag-ingestion) |
+| Chunking | 1,000 characters, cut anywhere | Small child chunks that respect clauses, larger parent sections, data for version and effective date | [Ch 5](#rag-chunking) |
+| Vectors | 3,072 float32 dimensions | 1,024 dimensions through MRL, scalar quantization (fewer bits per number) with rescoring (checking the top results again), model version on every chunk | [Ch 6](#rag-embeddings-indexes) |
+| Search | Vector only, top 40 | Hybrid BM25 plus vector, merged with RRF. The top 50 go to the semantic ranker. The top 5 come out. | [Ch 7](#rag-hybrid-rerank) |
+| Hard questions | One search for everything | A router picks: one search, agentic retrieval, or a summary graph built earlier | [Ch 8](#rag-agentic-graphrag) |
+| Live data | None | Read-only tools with limits. A person approves any change. MCP for shared connections. | [Ch 9](#rag-tool-calling) |
+| Memory and tenancy | Last few turns. One index with no filter. | Summarised memory. Tenant and access filters inside every query. | [Ch 10](#rag-memory-security) |
+| Production | One deployment, no gateway | APIM limits and load sharing, semantic cache, PTU (reserved capacity) with spillover, sending each question to a suitable model | [Ch 11](#rag-multimodal-latency) |
 
 ### One question, end to end
 
-Here's what happens at month 10 when a support agent asks the bot, "Sync stopped with `ERR-9042B` after the 4.2 update. What should the customer do?":
+This is what happens at month 10. A support agent asks the bot: "Sync stopped with `ERR-9042B` after the 4.2 update. What should the customer do?"
 
 ```mermaid
 sequenceDiagram
@@ -340,13 +427,19 @@ sequenceDiagram
   O-->>U: Answer with links to the source pages
 ```
 
-Every numbered step is a design decision with a chapter behind it. Step 6 is where the `ERR-9042B` miss was fixed ([Ch 7](#rag-hybrid-rerank)). Step 6's filter is where the HR leak was fixed ([Ch 10](#rag-memory-security)). Step 10 is the defence against lost in the middle ([Ch 3](#rag-context-engineering)). Step 12 is what would have caught the hallucinated clause ([Ch 3](#rag-context-engineering)). Step 4 is one of the cost levers ([Ch 11](#rag-multimodal-latency)).
+Every numbered step is a design decision, and a chapter explains it:
 
-> **Interview tip:** When an interviewer says "design a RAG system", draw this sequence, not a box labelled "vector DB". Then say which step you'd measure first and why. The answer is almost always retrieval: recall@k on a small golden set, before anyone tunes a prompt.
+- Step 6 fixes the missed `ERR-9042B` ([Ch 7](#rag-hybrid-rerank)).
+- The filter in step 6 fixes the HR leak ([Ch 10](#rag-memory-security)).
+- Step 10 protects against lost in the middle ([Ch 3](#rag-context-engineering)).
+- Step 12 would have caught the invented clause ([Ch 3](#rag-context-engineering)).
+- Step 4 is one of the ways to save money ([Ch 11](#rag-multimodal-latency)).
+
+> **Interview tip:** An interviewer may say "design a RAG system". Draw this sequence, not one box called "vector DB". Then say which step you would measure first, and why. The answer is almost always retrieval. Measure recall@k on a small golden set before anyone changes a prompt.
 
 ### The knowledge model as data
 
-Gitanjali's favourite diagram isn't the architecture. It's the data model, because most of DocuMind's wrong answers trace back to a missing field on one of these entities.
+Gitanjali's favourite diagram is not the system design. It is the data model. Most of DocuMind's wrong answers come from a missing field on one of these data objects.
 
 ```mermaid
 erDiagram
@@ -373,15 +466,15 @@ erDiagram
   }
 ```
 
-Three of the year's crises are visible here once you know where to look:
+When you know where to look, you can see three of the year's failures here:
 
-- **Mixed policy versions** ([Ch 5](#rag-chunking)): the prototype had no `DOCUMENT_VERSION` entity and no effective dates, so version 4.2 of a tenant's Information Security Policy (72 hours) and its replacement, version 5.0 (24 hours), were equally "relevant".
-- **Mixed vector spaces** ([Ch 6](#rag-embeddings-indexes)): the prototype didn't record `embeddingModel` on each chunk, so nobody could tell which vectors came from which model.
-- **The HR leak** ([Ch 10](#rag-memory-security)): the prototype had no `ACL_GROUP` relationship on chunks. Permissions lived only on the source file, and nobody copied them down.
+- **Mixed policy versions** ([Ch 5](#rag-chunking)): the prototype had no `DOCUMENT_VERSION` object and no effective dates. So version 4.2 of a tenant's Information Security Policy (72 hours) and the new version 5.0 (24 hours) looked equally "relevant".
+- **Mixed vector spaces** ([Ch 6](#rag-embeddings-indexes)): the prototype did not save `embeddingModel` on each chunk. So nobody knew which model had made which vectors.
+- **The HR leak** ([Ch 10](#rag-memory-security)): in the prototype, chunks had no link to `ACL_GROUP`. Only the source file had permissions, and nobody copied them to the chunks.
 
 ### A document's life in the index
 
-A document isn't "in the index" or "not in the index". It moves through states, and every state change must reach every chunk, every cache and every memory that holds a copy. Ketaki drew this in month 9, when a tenant's data protection officer asked how erasure works.
+A document is not simply "in the index" or "not in the index". It moves through several states. Every change of state must reach every chunk, every cache and every memory that holds a copy. Ketaki drew this in month 9, when a tenant's data protection officer asked how deleting data works.
 
 ```mermaid
 stateDiagram-v2
@@ -398,11 +491,11 @@ stateDiagram-v2
   Erased --> [*]
 ```
 
-> **Watch out!** "Erased" means erased from the index, the semantic cache, conversation memory, any summary graph built from it, and the evaluation set if a sample was copied there. DocuMind's first erasure request found copies in four places, and only one had a delete path. [Chapter 10](#rag-memory-security) covers the full list.
+> **Watch out!** "Erased" means deleted from all of these: the index, the semantic cache, the chat memory, any summary graph built from it, and the test set if a copy was put there. DocuMind's first delete request found copies in four places. Only one of them had a way to delete. [Chapter 10](#rag-memory-security) has the full list.
 
 ### Where the money went
 
-In month 10, the CFO forwards Pradyumna the invoice: £54,000, three times month 1's £18,000. Usage had grown about six times, but nobody could say where the money went. Pradyumna's breakdown, all illustrative:
+In month 10, the CFO sends Pradyumna the invoice: £54,000. This is three times the £18,000 of month 1. Use had grown about six times, but nobody could say where the money went. Here is Pradyumna's breakdown, with illustrative numbers:
 
 ```mermaid
 pie showData
@@ -415,22 +508,28 @@ pie showData
   "Redis, Cosmos DB and APIM" : 2000
 ```
 
-Half the bill was input tokens: 40 chunks per question, a system prompt that changed on every request so it never hit the prompt cache, and the full history resent every turn. [Chapter 11](#rag-multimodal-latency), with changes from Chapters 3, 7 and 10, brought it to about £16,000 at the higher volume:
+Half the bill was input tokens (the text sent to the model). There were three reasons:
+
+- 40 chunks for each question;
+- a system prompt (fixed instructions) that changed on every request, so the prompt cache never worked;
+- the full chat history sent again on every turn.
+
+[Chapter 11](#rag-multimodal-latency), with changes from Chapters 3, 7 and 10, cut the bill to about £16,000, even with more use:
 
 | Lever | What changed | Illustrative effect on the bill |
 |---|---|---|
-| Fewer, better chunks | Top 5 reranked chunks instead of 40 raw ones | Input tokens per question fall by roughly 80% |
-| Prompt caching | Static instructions and tool definitions first, over 1,024 tokens, unchanged between requests | Cached input billed at a discount on cache hits |
-| Model routing | A small model for FAQs; the flagship only for contract analysis | Most questions move to the cheaper model |
-| Semantic cache | Near-identical support questions answered from Azure Managed Redis, partitioned per tenant | A share of the 09:00 peak never reaches a model |
-| Summarised memory | A running summary instead of the full transcript | Long conversations stop growing linearly |
-| Reasoning effort | `low` or `none` for simple questions where the model allows it | Fewer hidden reasoning tokens billed as output |
+| Fewer, better chunks | The best 5 chunks after reranking instead of 40 raw ones | Input tokens per question fall by roughly 80% |
+| Prompt caching | Fixed instructions and tool definitions go first. They are over 1,024 tokens and do not change between requests. | Cheaper price for input that is already cached |
+| Model routing (choosing a model per question) | A small model for FAQs. The biggest model only for contract analysis. | Most questions move to the cheaper model |
+| Semantic cache | Very similar support questions are answered from Azure Managed Redis, kept separate for each tenant | Part of the 09:00 rush never reaches a model |
+| Summarised memory | A short running summary instead of the full chat | Long chats stop growing at a steady rate |
+| Reasoning effort (how much the model thinks) | `low` or `none` for simple questions, where the model allows it | Fewer hidden thinking tokens, which are billed as output |
 
-> **Watch out!** These effects are illustrative. Your savings depend on your traffic, models and prices, so measure one change at a time. Pricing basics are in the Playbook's [Tokens and cost engineering](#azure-tokens-cost).
+> **Watch out!** These effects are illustrative. Your savings depend on your traffic, models and prices. So change one thing at a time and measure it. Basic pricing is in the Playbook's [Tokens and cost engineering](#azure-tokens-cost).
 
 ### What it felt like from the support desk
 
-Satish tracked his agents' trust in the bot across the year. It's the most honest chart in this story, because it shows the dip in month 6 when the bot was faster but still missing error codes.
+Satish recorded how much his agents trusted the bot during the year. This is the most honest chart in the story. It shows the drop in month 6, when the bot was faster but still missed error codes.
 
 ```mermaid
 journey
@@ -451,7 +550,7 @@ journey
 
 ## The 5-step loop
 
-Every chapter is taught with the same five steps, in the same order:
+Every chapter uses the same five steps, in the same order:
 
 ```mermaid
 flowchart LR
@@ -466,33 +565,59 @@ flowchart LR
 
 | Step | Section in each chapter | The question it answers | What you get |
 |---|---|---|---|
-| **1 · The failure** | The production AI failure | Why would anyone need this? | A DocuMind incident with timestamps and numbers |
-| **2 · Under the hood** | Under the hood | How does it actually work? | The mechanism: an analogy first, a diagram second |
-| **3 · Boundaries** | Boundaries, trade-offs and anti-patterns | When should I use it, when not, and how does it break? | When to use it, when not, hard limits and failure modes |
+| **1 · The failure** | The production AI failure | Why would anyone need this? | A DocuMind incident with times and numbers |
+| **2 · Under the hood** | Under the hood | How does it really work? | How it works inside: first a comparison from daily life, then a diagram |
+| **3 · Boundaries** | Boundaries, trade-offs and anti-patterns | When should I use it, when not, and how does it break? | When to use it, when not, strict limits and ways it fails |
 | **4 · Decision matrix** | Architecture decision matrix | Which option should I pick? | Options compared on cost, latency, quality and effort |
-| **5 · Implementation** | Python, C# and Azure implementation | How do I build it? | Python and C# (.NET 10), the OpenAI v1 client, managed identity, a production checklist |
+| **5 · Implementation** | Python, C# and Azure implementation | How do I build it? | Python and C# (.NET 10), the OpenAI v1 client, managed identity (Azure login without passwords), a production checklist |
 
-Every chapter then closes with war stories, an interview corner that links to the three interview banks, key takeaways and sources with arXiv IDs and Microsoft Learn links.
+Every chapter then ends with:
 
-Step 3 is where this track earns its keep. Most RAG tutorials show you how to make a demo work. Production, design reviews and interviews are won or lost on when a technique *doesn't* work: when HyDE makes retrieval worse, when GraphRAG's indexing bill isn't worth it, when a reranker adds 400 milliseconds for no gain.
+- war stories (short stories of real problems);
+- an interview corner that links to the three question banks;
+- key points;
+- sources with arXiv IDs (research paper numbers) and Microsoft Learn links.
 
-You'll meet the site's usual callouts throughout: **🔗 Deep dive** links to another track's exact section, and **Aha!**, **Watch out!**, **Interview tip**, **Try this yourself**, **Mini-challenge** and **War story** mark the insight, the trap, the interview angle, a one-hour experiment, a self-test and a short incident. Here's a mini-challenge to start:
+Step 3 is the most useful part of this track. Most RAG guides show you how to make a demo work. But production, design reviews and interviews depend on knowing when a method does *not* work. For example:
 
-> **Mini-challenge:** DocuMind's prototype used `top 40` and no reranker. The new pipeline uses top 50 candidates but sends only 5 to the model. Why retrieve 50 at all, if only 5 are used?
+- when HyDE makes search worse;
+- when GraphRAG's indexing cost is not worth it;
+- when a reranker adds 400 milliseconds and gives no benefit.
+
+You will also see the usual boxes of this site:
+
+- **🔗 Deep dive** links to the exact section in another track;
+- **Aha!** is a key idea;
+- **Watch out!** is a trap;
+- **Interview tip** is advice for interviews;
+- **Try this yourself** is a one-hour experiment;
+- **Mini-challenge** is a test for yourself;
+- **War story** is a short incident.
+
+Here is a mini-challenge to start:
+
+> **Mini-challenge:** DocuMind's prototype used `top 40` and no reranker. The new pipeline finds the top 50 candidates but sends only 5 to the model. Why find 50 at all, if only 5 are used?
 
 <details><summary>Answer</summary>
 
-Because the first-stage retrievers (BM25 and vectors) are fast but rough, and the reranker is accurate but slow. Retrieving 50 gives the reranker enough candidates that the truly best passage is very likely among them (high recall). The reranker then picks the 5 that are actually relevant (high precision). Sending all 50 to the model would cost about ten times the input tokens and bury the best passage in the middle. Retrieving only 5 would skip the reranker's chance to fix the first stage's mistakes. Azure AI Search's semantic ranker reranks the top 50 by design.
+The first search (BM25 and vectors) is fast but rough. The reranker is accurate but slow.
+
+- Finding 50 gives the reranker enough choices. The best passage is very likely among them (high recall).
+- The reranker then picks the 5 that are really relevant (high precision).
+- Sending all 50 to the model would cost about ten times more input tokens. It would also hide the best passage in the middle.
+- Finding only 5 would give the reranker no chance to fix the mistakes of the first search.
+
+Azure AI Search's semantic ranker reranks the top 50 by design.
 
 </details>
 
 ## The cross-link map
 
-This track has one rule above all others: **explain the RAG system once, here, and link to the basics and the neighbours where they already live.** When a chapter touches something another track teaches, it recaps it in a sentence or two and links to the exact section, like this:
+This track has one main rule: **explain the RAG system once, here, and link to the basics and related topics where they already are.** When a chapter needs something that another track teaches, it repeats it in one or two sentences and links to the exact section, like this:
 
-> 🔗 **Deep dive:** How Entra emits group claims, and what happens when a user is in too many groups to fit in a token, is in [Security Ch 3 · Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat). [Chapter 10](#rag-memory-security) uses it to resolve the group IDs that security trimming filters on.
+> 🔗 **Deep dive:** How does Entra send a user's groups inside the token (sign-in proof)? What happens when a user is in too many groups to fit? See [Security Ch 3 · Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat). [Chapter 10](#rag-memory-security) uses it to find the group IDs for the access filter.
 
-Here's which tracks feed which parts of this one:
+This diagram shows which tracks support which parts of this one:
 
 ```mermaid
 flowchart LR
@@ -518,85 +643,96 @@ flowchart LR
 
 ### Azure AI Playbook (beginner) vs this track (depth)
 
-The Azure AI Playbook is the beginner's on-ramp. It follows one product, the AirPure support copilot, from first API call to production, and it explains each idea gently. This track assumes you've met those ideas and goes underneath them. Read the left column first if a term is new; come here for the mechanism, the trade-offs and the failure modes.
+The Azure AI Playbook is for beginners. It follows one product, the AirPure support assistant, from the first API call to production, and it explains each idea gently. This track expects that you know those ideas, and it goes deeper. If a term is new, read the middle column first. Come to the right column to learn how it works, what you give up and how it fails.
 
 | Topic | Azure AI Playbook (beginner) | This track (depth) |
 |---|---|---|
-| **What an LLM is, tokens and the context window** | [How AI actually thinks · Tokens](#azure-how-ai-thinks/h-2-tokens-the-currency-of-ai); [The context window: the model's desk](#azure-how-ai-thinks/h-3-the-context-window-the-model-s-desk) | Attention and why cost grows with context, the KV cache, lost in the middle, effective vs advertised context, why LLMs miscount ([Ch 1](#rag-llm-internals)) |
-| **Calling the model and streaming** | [Calling the model · Streaming](#azure-api-calls/h-part-5-streaming-so-users-see-words-immediately); [Errors, retries and timeouts](#azure-api-calls/h-part-10-errors-retries-and-timeouts) | Time to first token, proxies that buffer SSE, heartbeats, errors that arrive inside an HTTP 200 stream ([Ch 1](#rag-llm-internals), [Ch 11](#rag-multimodal-latency)) |
-| **Prompting techniques** | [Prompt engineering · Context placement, length and caching](#azure-prompt-engineering/h-part-4-context-placement-length-and-caching) | Context as a budget: what goes in, in which order, with what provenance; strict schemas and checkable citations; reasoning effort; cache breakpoints ([Ch 3](#rag-context-engineering)) |
-| **Token pricing** | [Tokens and cost engineering · One RAG chat turn](#azure-tokens-cost/h-example-2-one-rag-chat-turn); [Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill) | DocuMind's £54,000 bill taken apart, lever by lever, with latency as well as cost ([Ch 11](#rag-multimodal-latency), [cheat sheet](#rag-cheatsheet)) |
-| **Choosing models and fine-tuning types** | [Choosing and customising models · Fine-tuning, every type](#azure-models/h-part-8-fine-tuning-every-type-explained); [When NOT to fine-tune](#azure-models/h-part-10-when-not-to-fine-tune) | RAG vs long context vs fine-tuning on cost, latency, freshness, citations and access control, for a 50,000-document corpus ([Ch 2](#rag-vs-long-context)) |
-| **A first RAG app on Azure AI Search** | [Giving AI your data · Chunking](#azure-rag-search/h-step-2-chunking-how-to-cut-the-cake); [Foundry IQ and agentic retrieval](#azure-rag-search/h-step-11-foundry-iq-and-agentic-retrieval) | Layout-aware ingestion, structure-aware and parent-child chunking, versions and effective dates at 40 million chunks ([Ch 4](#rag-ingestion), [Ch 5](#rag-chunking)) |
-| **Embeddings** | [Embeddings in depth · Dimensions](#azure-embeddings/h-3-dimensions-how-many-numbers-do-you-keep); [Changing models](#azure-embeddings/h-9-changing-models-re-embedding-without-downtime) | MRL truncation, cosine vs dot product vs normalisation, vector-space versioning and blue-green re-embedding ([Ch 6](#rag-embeddings-indexes)) |
-| **Vector stores** | [Semantic search · Vector stores on Azure](#azure-semantic-search/h-8-vector-stores-on-azure-which-home-for-your-vectors) | HNSW, DiskANN and IVF internals, quantization and rescoring maths, memory sizing, and the AI Search vs Cosmos DB vs pgvector decision ([Ch 6](#rag-embeddings-indexes)) |
-| **Hybrid search and reranking** | [Semantic search · Hybrid search](#azure-semantic-search/h-3-hybrid-search); [Reranking](#azure-semantic-search/h-4-reranking-the-expert-second-opinion) | BM25 scoring, RRF maths with k = 60, weights, query transformation and HyDE, cross-encoders vs the semantic ranker ([Ch 7](#rag-hybrid-rerank)) |
-| **RAG pattern catalogue** | [RAG patterns · Agentic RAG](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag); [GraphRAG](#azure-rag-patterns/h-part-7-rag-that-sees-the-whole-forest-graphrag); [Long context, CAG and fine-tuning](#azure-rag-patterns/h-part-13-do-you-even-need-rag-long-context-cag-and-fine-tuning) | When each pattern pays for itself: latency, indexing cost and failure modes of agentic retrieval, CRAG, Self-RAG, GraphRAG and RAPTOR ([Ch 8](#rag-agentic-graphrag)) |
-| **Tools and agents** | [Building smart AI agents · Tools, the agent's hands](#azure-agents/h-part-1-tools-the-agent-s-hands); [Agent Framework](#azure-agents/h-part-5-build-the-airpure-agent-with-microsoft-agent-framework) | Tool loops on the Responses API, loop budgets, parallel-call failure handling, safe text-to-SQL ([Ch 9](#rag-tool-calling)) |
-| **MCP** | [Building smart AI agents · MCP](#azure-agents/h-part-10-mcp-sharing-tools-across-all-your-agents) | The stateless 2026-07-28 spec, `server/discover`, OAuth 2.1 authorisation, APIM's tools-only support ([Ch 9](#rag-tool-calling)) |
-| **Multimodal input** | [Beyond text · Content Understanding](#azure-beyond-text/h-content-understanding-the-newer-multimodal-middle-ground) | Multimodal RAG over scanned forms and diagrams: describe, embed or page-image retrieval ([Ch 4](#rag-ingestion), [Ch 11](#rag-multimodal-latency)) |
-| **Responsible AI and safety** | [Production-ready · Responsible AI](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on); [Content Safety](#azure-production/h-guard-5-content-safety-for-harmful-content) | Where guardrails sit in a RAG pipeline, and refusing when evidence is weak ([Ch 3](#rag-context-engineering), [Ch 8](#rag-agentic-graphrag)) |
+| **What an LLM is, tokens and the context window** | [How AI actually thinks · Tokens](#azure-how-ai-thinks/h-2-tokens-the-currency-of-ai); [The context window: the model's desk](#azure-how-ai-thinks/h-3-the-context-window-the-model-s-desk) | Attention (how the model links words) and why cost grows with context. The KV cache (saved work). Lost in the middle. Real and advertised context size. Why LLMs count wrongly. ([Ch 1](#rag-llm-internals)) |
+| **Calling the model and streaming** | [Calling the model · Streaming](#azure-api-calls/h-part-5-streaming-so-users-see-words-immediately); [Errors, retries and timeouts](#azure-api-calls/h-part-10-errors-retries-and-timeouts) | Time to first token. Proxies that hold back SSE (streaming events). Heartbeats. Errors inside an HTTP 200 (success) stream. ([Ch 1](#rag-llm-internals), [Ch 11](#rag-multimodal-latency)) |
+| **Prompting techniques** | [Prompt engineering · Context placement, length and caching](#azure-prompt-engineering/h-part-4-context-placement-length-and-caching) | Context as a budget: what goes in, in which order, and from which source. Strict schemas (output formats) and citations you can check. Reasoning effort. Cache breakpoints. ([Ch 3](#rag-context-engineering)) |
+| **Token pricing** | [Tokens and cost engineering · One RAG chat turn](#azure-tokens-cost/h-example-2-one-rag-chat-turn); [Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill) | DocuMind's £54,000 bill explained part by part, with latency as well as cost ([Ch 11](#rag-multimodal-latency), [cheat sheet](#rag-cheatsheet)) |
+| **Choosing models and fine-tuning types** | [Choosing and customising models · Fine-tuning, every type](#azure-models/h-part-8-fine-tuning-every-type-explained); [When NOT to fine-tune](#azure-models/h-part-10-when-not-to-fine-tune) | RAG, long context and fine-tuning compared on cost, latency, freshness, citations and access control, for 50,000 documents ([Ch 2](#rag-vs-long-context)) |
+| **A first RAG app on Azure AI Search** | [Giving AI your data · Chunking](#azure-rag-search/h-step-2-chunking-how-to-cut-the-cake); [Foundry IQ and agentic retrieval](#azure-rag-search/h-step-11-foundry-iq-and-agentic-retrieval) | Ingestion (loading documents) that understands layout. Structure-aware and parent-child chunking. Versions and effective dates at 40 million chunks. ([Ch 4](#rag-ingestion), [Ch 5](#rag-chunking)) |
+| **Embeddings** | [Embeddings in depth · Dimensions](#azure-embeddings/h-3-dimensions-how-many-numbers-do-you-keep); [Changing models](#azure-embeddings/h-9-changing-models-re-embedding-without-downtime) | MRL truncation. Cosine, dot product and normalisation. Versions of vector spaces. Blue-green re-embedding (build the new index beside the old one, then switch). ([Ch 6](#rag-embeddings-indexes)) |
+| **Vector stores** | [Semantic search · Vector stores on Azure](#azure-semantic-search/h-8-vector-stores-on-azure-which-home-for-your-vectors) | How HNSW, DiskANN and IVF indexes work. The maths of quantization and rescoring. Memory sizing. Choosing between AI Search, Cosmos DB and pgvector. ([Ch 6](#rag-embeddings-indexes)) |
+| **Hybrid search and reranking** | [Semantic search · Hybrid search](#azure-semantic-search/h-3-hybrid-search); [Reranking](#azure-semantic-search/h-4-reranking-the-expert-second-opinion) | BM25 scoring. RRF maths with k = 60, and weights. Changing the query and HyDE. Cross-encoders compared with the semantic ranker. ([Ch 7](#rag-hybrid-rerank)) |
+| **RAG pattern catalogue** | [RAG patterns · Agentic RAG](#azure-rag-patterns/h-part-5-rag-that-thinks-agentic-rag); [GraphRAG](#azure-rag-patterns/h-part-7-rag-that-sees-the-whole-forest-graphrag); [Long context, CAG and fine-tuning](#azure-rag-patterns/h-part-13-do-you-even-need-rag-long-context-cag-and-fine-tuning) | When each pattern is worth it. Latency, indexing cost and failures of agentic retrieval, CRAG, Self-RAG, GraphRAG and RAPTOR. ([Ch 8](#rag-agentic-graphrag)) |
+| **Tools and agents** | [Building smart AI agents · Tools, the agent's hands](#azure-agents/h-part-1-tools-the-agent-s-hands); [Agent Framework](#azure-agents/h-part-5-build-the-airpure-agent-with-microsoft-agent-framework) | Tool loops on the Responses API. Limits on loops. What to do when parallel calls fail. Safe text-to-SQL. ([Ch 9](#rag-tool-calling)) |
+| **MCP** | [Building smart AI agents · MCP](#azure-agents/h-part-10-mcp-sharing-tools-across-all-your-agents) | The stateless (no session) 2026-07-28 spec, `server/discover`, OAuth 2.1 authorisation, and APIM's support for tools only ([Ch 9](#rag-tool-calling)) |
+| **Multimodal input** | [Beyond text · Content Understanding](#azure-beyond-text/h-content-understanding-the-newer-multimodal-middle-ground) | RAG over scanned forms and diagrams: describe them, embed them, or search page images ([Ch 4](#rag-ingestion), [Ch 11](#rag-multimodal-latency)) |
+| **Responsible AI and safety** | [Production-ready · Responsible AI](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on); [Content Safety](#azure-production/h-guard-5-content-safety-for-harmful-content) | Where safety checks go in a RAG pipeline, and refusing when evidence is weak ([Ch 3](#rag-context-engineering), [Ch 8](#rag-agentic-graphrag)) |
 
-> **Watch out!** Model facts age fast. As of December 2026, GPT-4o and GPT-4.1 are deprecated, the o-series retired on 2026-11-19, and the current Azure OpenAI flagships are the GPT-6.x and GPT-5.6 families; the Playbook was updated to match in December 2026. This track's [cheat sheet](#rag-cheatsheet/h-current-model-and-api-facts-as-of-december-2026) keeps the current model and API facts in one table. Check Microsoft Learn before you deploy.
+> **Watch out!** Facts about models get old quickly. As of December 2026:
+>
+> - GPT-4o and GPT-4.1 are deprecated (being removed);
+> - the o-series retired on 2026-11-19;
+> - the current Azure OpenAI top models are the GPT-6.x and GPT-5.6 families.
+>
+> The Playbook was updated to match in December 2026. This track's [cheat sheet](#rag-cheatsheet/h-current-model-and-api-facts-as-of-december-2026) keeps the current model and API facts in one table. Check Microsoft Learn before you deploy.
 
-The older [RAG fundamentals primer](#rag-fundamentals) also stays in "Start here" as a short refresher. Treat it as a quick read, not a fact source.
+The older [RAG fundamentals primer](#rag-fundamentals) (a short first guide) is still in "Start here" as a quick reminder. Use it for a fast read, not as a source of facts.
 
 ### Security and identity
 
 | Topic | Where it lives | What this track adds |
 |---|---|---|
-| **Prompt injection, direct and indirect** | [Security Ch 8 · LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) | Retrieved chunks as untrusted input: delimiting, spotlighting and Prompt Shields document scanning in the pipeline ([Ch 3](#rag-context-engineering), [Ch 9](#rag-tool-calling)) |
-| **Vector and embedding weaknesses** | [Security Ch 8 · LLM08 Vector and Embedding Weaknesses](#sec-owasp-llm/h-llm08-vector-and-embedding-weaknesses) | How cross-tenant leakage happens in an index, and the filter-in-query design that prevents it ([Ch 10](#rag-memory-security)) |
-| **Tenant-filtered retrieval** | [Security Ch 8 · Tenant-filtered retrieval in Azure AI Search](#sec-owasp-llm/h-tenant-filtered-retrieval-in-azure-ai-search) | The full security-trimming pattern: classic `search.in` filters vs native ACLs with `x-ms-query-source-authorization`, freshness and chunk projection ([Ch 10](#rag-memory-security)) |
-| **APIM as the AI gateway** | [Security Ch 8 · APIM as the AI gateway](#sec-owasp-llm/h-apim-as-the-ai-gateway) | Load balancing, circuit breakers on 429, PTU spillover and the semantic cache ([Ch 11](#rag-multimodal-latency)) |
+| **Prompt injection (hidden commands in text), direct and indirect** | [Security Ch 8 · LLM01 Prompt Injection](#sec-owasp-llm/h-llm01-prompt-injection) | Treating found chunks as input you cannot trust. Marking them clearly (delimiting and spotlighting). Scanning documents with Prompt Shields in the pipeline. ([Ch 3](#rag-context-engineering), [Ch 9](#rag-tool-calling)) |
+| **Vector and embedding weaknesses** | [Security Ch 8 · LLM08 Vector and Embedding Weaknesses](#sec-owasp-llm/h-llm08-vector-and-embedding-weaknesses) | How data leaks between tenants in an index, and how a filter inside the query stops it ([Ch 10](#rag-memory-security)) |
+| **Tenant-filtered retrieval** | [Security Ch 8 · Tenant-filtered retrieval in Azure AI Search](#sec-owasp-llm/h-tenant-filtered-retrieval-in-azure-ai-search) | The full access filtering design: classic `search.in` filters or built-in ACLs with `x-ms-query-source-authorization`, freshness, and copying access data to chunks ([Ch 10](#rag-memory-security)) |
+| **APIM as the AI gateway** | [Security Ch 8 · APIM as the AI gateway](#sec-owasp-llm/h-apim-as-the-ai-gateway) | Sharing load, circuit breakers (stop calling a failing service) on 429, PTU spillover and the semantic cache ([Ch 11](#rag-multimodal-latency)) |
 | **Managed identity to Search, OpenAI and Cosmos DB** | [Security Ch 4 · DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential) | Every code sample in this track uses it, with no keys |
-| **Groups, roles and token claims** | [Security Ch 3 · Scopes, app roles and groups](#sec-entra-authz/h-scopes-app-roles-and-groups-three-different-questions); [Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat) | Resolving a user's groups for ACL filters at query time ([Ch 10](#rag-memory-security)) |
+| **Groups, roles and token claims** (facts inside the token) | [Security Ch 3 · Scopes, app roles and groups](#sec-entra-authz/h-scopes-app-roles-and-groups-three-different-questions); [Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat) | Finding a user's groups for access filters at query time ([Ch 10](#rag-memory-security)) |
 
 ### Agents and MCP governance
 
 | Topic | Where it lives | What this track adds |
 |---|---|---|
-| **Agent threat model and the lethal trifecta** | [Agentic SDLC Ch 11 · The lethal trifecta](#agentic-security/h-the-lethal-trifecta) | The same risk in a customer-facing RAG agent: private data, untrusted content and an exit route ([Ch 9](#rag-tool-calling)) |
-| **MCP-specific risks** | [Agentic SDLC Ch 11 · MCP-specific risks](#agentic-security/h-mcp-specific-risks) | Tool descriptions as untrusted text, allow-lists, audience-validated tokens ([Ch 9](#rag-tool-calling)) |
+| **Agent threat model and the lethal trifecta** (three things that are dangerous together) | [Agentic SDLC Ch 11 · The lethal trifecta](#agentic-security/h-the-lethal-trifecta) | The same risk in a RAG agent that customers use: private data, content you cannot trust, and a way to send data out ([Ch 9](#rag-tool-calling)) |
+| **MCP-specific risks** | [Agentic SDLC Ch 11 · MCP-specific risks](#agentic-security/h-mcp-specific-risks) | Treating tool descriptions as text you cannot trust, lists of allowed items, tokens checked for the right audience ([Ch 9](#rag-tool-calling)) |
 | **Foundry IQ as a knowledge tool** | [Agentic SDLC Ch 4 · Grounding on internal docs: Foundry IQ through MCP](#agentic-context/h-grounding-on-internal-docs-foundry-iq-through-mcp) | Knowledge bases, knowledge sources and the `knowledge_base_retrieve` tool inside a production RAG flow ([Ch 8](#rag-agentic-graphrag)) |
 
 ### Databases, caching, infrastructure and decisions
 
 | Topic | Where it lives | What this track adds |
 |---|---|---|
-| **Cosmos DB modelling for chat history** | [Databases · Embedding vs referencing](#db-cosmos-modeling/h-embedding-vs-referencing) | The conversation and memory document shapes, and when a turn belongs in its own item ([Ch 10](#rag-memory-security)) |
-| **Cosmos DB partitioning** | [Databases · Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys); [429s are a signal, not a failure](#db-cosmos-partitioning/h-429s-are-a-signal-not-a-failure) | Tenant and conversation keys for memory, and Cosmos DB vector indexes as a store option ([Ch 6](#rag-embeddings-indexes), [Ch 10](#rag-memory-security)) |
-| **PostgreSQL indexes and pooling** | [Databases · Index types](#db-postgres-scale/h-index-types-the-right-tool-for-the-question); [Why connections must be pooled](#db-postgres-scale/h-why-connections-must-be-pooled-on-the-server) | pgvector HNSW and IVFFlat, pg_diskann, iterative scans for filtered vector queries ([Ch 6](#rag-embeddings-indexes)) |
-| **Caching theory** | [System Design · Cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd); [Azure Managed Redis](#sd-caching/h-azure-managed-redis) | Semantic caching: similarity thresholds, per-tenant partitions, what must never be cached ([Ch 11](#rag-multimodal-latency)) |
-| **Rate limiting and backoff** | [System Design · Retries done right](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets); [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) | 429s from Azure OpenAI, `Retry-After`, token-based limits and priority lanes ([Ch 11](#rag-multimodal-latency)) |
-| **Private endpoints for AI services** | [Azure Infrastructure · The privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain); [Disabling public network access](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) | Which RAG components need private endpoints, and the indexer's shared private link ([Ch 10](#rag-memory-security), [Ch 11](#rag-multimodal-latency)) |
-| **Recording the big decisions** | [Enterprise Architecture · ADR (MADR style)](#ea-templates/h-2-adr-madr-style) | DocuMind's "RAG, not fine-tuning" decision record, filled in ([Ch 2](#rag-vs-long-context)) |
+| **Cosmos DB modelling for chat history** | [Databases · Embedding vs referencing](#db-cosmos-modeling/h-embedding-vs-referencing) | The data shape for chats and memory, and when one turn should be its own item ([Ch 10](#rag-memory-security)) |
+| **Cosmos DB partitioning** (splitting data into groups) | [Databases · Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys); [429s are a signal, not a failure](#db-cosmos-partitioning/h-429s-are-a-signal-not-a-failure) | Tenant and chat keys for memory, and Cosmos DB vector indexes as a store option ([Ch 6](#rag-embeddings-indexes), [Ch 10](#rag-memory-security)) |
+| **PostgreSQL indexes and pooling** (reusing connections) | [Databases · Index types](#db-postgres-scale/h-index-types-the-right-tool-for-the-question); [Why connections must be pooled](#db-postgres-scale/h-why-connections-must-be-pooled-on-the-server) | pgvector HNSW and IVFFlat, pg_diskann, iterative scans (searching again until enough match) for filtered vector queries ([Ch 6](#rag-embeddings-indexes)) |
+| **Caching theory** | [System Design · Cache stampede](#sd-caching/h-6-failure-mode-1-the-cache-stampede-thundering-herd); [Azure Managed Redis](#sd-caching/h-azure-managed-redis) | Semantic caching: how similar is similar enough, separate space per tenant, what must never be cached ([Ch 11](#rag-multimodal-latency)) |
+| **Rate limiting and backoff** | [System Design · Retries done right](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets); [Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control) | 429s from Azure OpenAI, `Retry-After` (how long to wait), limits based on tokens, and priority lanes ([Ch 11](#rag-multimodal-latency)) |
+| **Private endpoints** (private network addresses) **for AI services** | [Azure Infrastructure · The privatelink CNAME chain](#az-private-endpoints-dns/h-the-privatelink-cname-chain); [Disabling public network access](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) | Which RAG parts need private endpoints, and the indexer's shared private link ([Ch 10](#rag-memory-security), [Ch 11](#rag-multimodal-latency)) |
+| **Recording the big decisions** | [Enterprise Architecture · ADR (MADR style)](#ea-templates/h-2-adr-madr-style) | DocuMind's filled-in ADR (architecture decision record) for "RAG, not fine-tuning" ([Ch 2](#rag-vs-long-context)) |
 
 ### Tracks still to come
 
-Four neighbouring tracks pick up where this one stops: [LLMOps and AI Evaluation](#llmops-story) (offline scoring, LLM-as-judge, CI evaluation gates, online monitoring), [Observability and SRE](#sre-story) (tracing and SLOs for AI requests), [Data Engineering](#de-story) (the pipelines that land documents before ingestion) and the [Azure Services Field Guide](#azs-story).
+Four related tracks continue where this one stops:
+
+- [LLMOps and AI Evaluation](#llmops-story): scoring offline, using an LLM as a judge, quality gates in CI (the automatic build), and monitoring live traffic.
+- [Observability and SRE](#sre-story): tracing and SLOs (service level targets) for AI requests.
+- [Data Engineering](#de-story): the pipelines that deliver documents before ingestion.
+- The [Azure Services Field Guide](#azs-story).
 
 ## Master table of contents
 
 | # | Page | One line |
 |---|---|---|
-| — | [The DocuMind AI story and cross-link map](#rag-story) | The premise, cast, crisis map, platform and every link out of this track (you are here) |
-| — | [RAG and LLM architecture cheat sheet](#rag-cheatsheet) | Token rules, decision tables, RRF worked example, patterns, checklists, current facts and rules of thumb |
-| — | [RAG fundamentals primer](#rag-fundamentals) | The older short primer, kept as a refresher |
-| 1 | [How LLMs actually work](#rag-llm-internals) | Tokens, attention, context windows, sampling, KV cache, streaming and the failure modes every application engineer must know |
-| 2 | [RAG vs long context vs fine-tuning](#rag-vs-long-context) | The architect's decision framework, applied to Jayashree's question |
+| — | [The DocuMind AI story and cross-link map](#rag-story) | The premise (starting idea), cast, failure list, platform and every link out of this track (you are here) |
+| — | [RAG and LLM architecture cheat sheet](#rag-cheatsheet) | Token rules, decision tables, a worked RRF example, patterns, checklists, current facts and rules of thumb |
+| — | [RAG fundamentals primer](#rag-fundamentals) | The older short guide, kept as a reminder |
+| 1 | [How LLMs actually work](#rag-llm-internals) | Tokens, attention, context windows, sampling, KV cache, streaming, and the failures every application engineer must know |
+| 2 | [RAG vs long context vs fine-tuning](#rag-vs-long-context) | How an architect decides, used on Jayashree's question |
 | 3 | [Production prompt and context engineering](#rag-context-engineering) | Context budgets, grounding, citations that code checks, structured outputs, reasoning effort, caching |
 | 4 | [Data ingestion and layout-aware parsing](#rag-ingestion) | Tables, columns, scans and figures with Document Intelligence and Content Understanding |
-| 5 | [Chunking strategies and metadata enrichment](#rag-chunking) | Structure-aware, parent-child, contextual and late chunking; versions and effective dates |
+| 5 | [Chunking strategies and metadata enrichment](#rag-chunking) | Structure-aware, parent-child, contextual and late chunking. Versions and effective dates. |
 | 6 | [Embeddings and vector index internals](#rag-embeddings-indexes) | Embedding models, MRL, HNSW, DiskANN, quantization, sizing and choosing a store |
-| 7 | [Hybrid search, query transformation and reranking](#rag-hybrid-rerank) | BM25, RRF, HyDE and rewrites, the semantic ranker and cross-encoders |
-| 8 | [Agentic RAG, corrective RAG, Self-RAG and GraphRAG](#rag-agentic-graphrag) | Multi-hop retrieval, self-checking pipelines, corpus-wide questions and their costs |
-| 9 | [Tool calling, MCP and structured workflows](#rag-tool-calling) | Tool loops, budgets, safe text-to-SQL, MCP and its authorisation |
-| 10 | [Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security) | Memory patterns, tenancy models, ACL filters inside the query, GDPR erasure |
-| 11 | [Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency) | Forms and diagrams, the p95 budget, 429 storms, caching, routing and the bill |
+| 7 | [Hybrid search, query transformation and reranking](#rag-hybrid-rerank) | BM25, RRF, HyDE and query rewrites, the semantic ranker and cross-encoders |
+| 8 | [Agentic RAG, corrective RAG, Self-RAG and GraphRAG](#rag-agentic-graphrag) | Searches in several steps, pipelines that check themselves, questions about all documents, and their costs |
+| 9 | [Tool calling, MCP and structured workflows](#rag-tool-calling) | Tool loops, limits, safe text-to-SQL, MCP and its authorisation |
+| 10 | [Conversational memory, multi-tenancy and security-trimmed RAG](#rag-memory-security) | Memory patterns, tenancy models, access filters inside the query, GDPR deletion |
+| 11 | [Multimodal RAG, latency engineering and production resilience](#rag-multimodal-latency) | Forms and diagrams, the p95 time budget, floods of 429s, caching, routing and the bill |
 | I | [Interview bank · Tier 1](#rag-interview-tier1) | Q1–Q16: tokens, embeddings, chunking, prompts and basic RAG |
 | II | [Interview bank · Tier 2](#rag-interview-tier2) | Q17–Q38: hybrid search, reranking, HyDE, parent-child chunking, tools and memory |
-| III | [Interview bank · Tier 3](#rag-interview-tier3) | Q39–Q56: GraphRAG, multi-tenant security, lost in the middle, latency and system design |
+| III | [Interview bank · Tier 3](#rag-interview-tier3) | Q39–Q56: GraphRAG, security with many tenants, lost in the middle, latency and system design |
 
 The whole track on one page:
 
@@ -644,70 +780,80 @@ flowchart TB
 
 | You are | Read in this order | Why |
 |---|---|---|
-| **An application engineer** | This page → [1](#rag-llm-internals) → [3](#rag-context-engineering) → [5](#rag-chunking) → [7](#rag-hybrid-rerank) → [cheat sheet](#rag-cheatsheet) → [9](#rag-tool-calling) → [10](#rag-memory-security) | You write orchestration, prompts and tools: start with what the model does with your context. |
-| **An architect** | This page → [2](#rag-vs-long-context) → [6](#rag-embeddings-indexes) → [8](#rag-agentic-graphrag) → [10](#rag-memory-security) → [11](#rag-multimodal-latency) → [cheat sheet](#rag-cheatsheet) → [Tier 3](#rag-interview-tier3) | Strategy, store, tenancy and cost are expensive to reverse: read the decision matrices first. |
-| **A search or IR engineer** | [4](#rag-ingestion) → [5](#rag-chunking) → [6](#rag-embeddings-indexes) → [7](#rag-hybrid-rerank) → [8](#rag-agentic-graphrag) | You own recall and precision, from parsing to reranking. |
-| **Preparing for an interview** | [Cheat sheet](#rag-cheatsheet) → [Tier 1](#rag-interview-tier1) → [Tier 2](#rag-interview-tier2) → [Tier 3](#rag-interview-tier3), dipping into chapters when an answer feels thin | Interviewers probe the pairs people confuse: RAG vs fine-tuning, BM25 vs vectors, bi-encoder vs cross-encoder, filter before vs after retrieval. |
+| **An application engineer** | This page → [1](#rag-llm-internals) → [3](#rag-context-engineering) → [5](#rag-chunking) → [7](#rag-hybrid-rerank) → [cheat sheet](#rag-cheatsheet) → [9](#rag-tool-calling) → [10](#rag-memory-security) | You write the control code, prompts and tools. Start with what the model does with your context. |
+| **An architect** | This page → [2](#rag-vs-long-context) → [6](#rag-embeddings-indexes) → [8](#rag-agentic-graphrag) → [10](#rag-memory-security) → [11](#rag-multimodal-latency) → [cheat sheet](#rag-cheatsheet) → [Tier 3](#rag-interview-tier3) | Strategy, store, tenancy and cost are expensive to change later. Read the decision tables first. |
+| **A search or IR engineer** (IR means information retrieval) | [4](#rag-ingestion) → [5](#rag-chunking) → [6](#rag-embeddings-indexes) → [7](#rag-hybrid-rerank) → [8](#rag-agentic-graphrag) | You own recall and precision (finding all, and only, the right text), from parsing to reranking. |
+| **Preparing for an interview** | [Cheat sheet](#rag-cheatsheet) → [Tier 1](#rag-interview-tier1) → [Tier 2](#rag-interview-tier2) → [Tier 3](#rag-interview-tier3). Open a chapter when an answer feels weak. | Interviewers test the pairs that people mix up: RAG or fine-tuning, BM25 or vectors, bi-encoder or cross-encoder, filter before or after retrieval. |
 
 **A ten-day interview plan** (about an hour a day):
 
 | Day | Read | Practise out loud |
 |---|---|---|
-| 1 | This page and the cheat sheet's token rules and decision tables | Choose RAG, long context or fine-tuning for five scenarios, in under a minute each |
-| 2 | Chapter 1 | Explain lost in the middle, temperature and why an LLM miscounts invoice lines |
-| 3 | Chapters 2 and 3 | Defend "RAG, not fine-tuning" to a CEO; design a citation check |
-| 4 | Chapters 4 and 5 | Chunk a contract so a clause stays with its exception; explain parent-child chunking |
+| 1 | This page and the token rules and decision tables in the cheat sheet | Choose RAG, long context or fine-tuning for five cases, each in under a minute |
+| 2 | Chapter 1 | Explain lost in the middle, temperature and why an LLM counts invoice lines wrongly |
+| 3 | Chapters 2 and 3 | Defend "RAG, not fine-tuning" to a CEO. Design a citation check. |
+| 4 | Chapters 4 and 5 | Chunk a contract so a clause stays with its exception. Explain parent-child chunking. |
 | 5 | Tier 1 bank | Every answer in under two minutes |
-| 6 | Chapters 6 and 7 | Size an index for 40 million chunks; compute an RRF score by hand |
-| 7 | Chapters 8 and 9 | Say when GraphRAG is worth its indexing bill; design a safe text-to-SQL tool |
-| 8 | Tier 2 bank | Three minutes per answer, trade-offs first |
-| 9 | Chapters 10 and 11 | Explain why trimming after retrieval leaks; cut a p95 from 15 seconds to under 4 |
-| 10 | Tier 3 bank | One full scenario: design DocuMind's platform for 120 tenants, as if presenting to Anand |
+| 6 | Chapters 6 and 7 | Work out the index size for 40 million chunks. Calculate an RRF score by hand. |
+| 7 | Chapters 8 and 9 | Say when GraphRAG is worth its indexing cost. Design a safe text-to-SQL tool. |
+| 8 | Tier 2 bank | Three minutes per answer. Say the trade-offs (what you gain and lose) first. |
+| 9 | Chapters 10 and 11 | Explain why filtering after retrieval leaks data. Cut a p95 from 15 seconds to under 4. |
+| 10 | Tier 3 bank | One full case: design DocuMind's platform for 120 tenants, as if you present it to Anand |
 
-> **Try this yourself:** Before you read Chapter 1, write down DocuMind's 20 most common questions and the passage that answers each one. That's a golden set. Run the prototype's pipeline against it and count how often the right passage is in the top 5 (recall@5). Every chapter after this one changes that number. Keep the spreadsheet.
+> **Try this yourself:** Do this before you read Chapter 1. Write down DocuMind's 20 most common questions, and the passage that answers each one. That is a golden set. Run the prototype's pipeline on it. Count how often the right passage is in the top 5 (recall@5). Every later chapter changes that number. Keep the spreadsheet.
 
 ## Vocabulary
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
-| **Token** | The unit a model reads and writes: a word, part of a word or a punctuation mark. Roughly four characters of English. | [Ch 1](#rag-llm-internals) |
-| **Context window** | The total tokens a model can handle in one request, shared by input, output and reasoning | [Ch 1](#rag-llm-internals) |
-| **Lost in the middle** | Models use information at the start and end of a long context better than in the middle (Liu et al., 2023) | [Ch 1](#rag-llm-internals), [Ch 3](#rag-context-engineering) |
-| **RAG** | Retrieval-augmented generation: find relevant passages first, then ask the model to answer from them | [Ch 2](#rag-vs-long-context) |
-| **Context engineering** | Deciding what goes into the prompt, in what order and with what provenance, within a token budget | [Ch 3](#rag-context-engineering) |
-| **Parent-child chunking** | Retrieve small, precise child chunks; send their larger parent section to the model | [Ch 5](#rag-chunking) |
-| **Embedding** | A list of numbers that places text in a space where similar meanings sit close together | [Ch 6](#rag-embeddings-indexes) |
-| **MRL** | Matryoshka representation learning: embeddings whose first N dimensions still work on their own, so you can truncate them | [Ch 6](#rag-embeddings-indexes) |
-| **HNSW** | Hierarchical navigable small world: a layered graph index for ANN search, held in memory | [Ch 6](#rag-embeddings-indexes) |
-| **DiskANN** | A graph index designed to keep most of its data on SSD, for very large vector sets | [Ch 6](#rag-embeddings-indexes) |
-| **Quantization** | Storing vectors with fewer bits (int8 or 1 bit per dimension) to cut memory, usually with rescoring | [Ch 6](#rag-embeddings-indexes) |
-| **BM25** | The classic keyword-ranking formula: rare words that appear often in a short passage score highly | [Ch 7](#rag-hybrid-rerank) |
-| **RRF** | Reciprocal rank fusion: each list adds 1 / (k + rank) per document, with k = 60 | [Ch 7](#rag-hybrid-rerank) |
-| **Reranker** | A slower, more accurate model that reorders a short candidate list | [Ch 7](#rag-hybrid-rerank) |
-| **Semantic ranker** | Azure AI Search's built-in reranker: reorders the top 50 and scores them from 0 to 4 | [Ch 7](#rag-hybrid-rerank) |
-| **HyDE** | Hypothetical document embeddings: embed a generated draft answer instead of the question | [Ch 7](#rag-hybrid-rerank) |
-| **Recall@k** | The share of questions whose right passage appears in the top k results | Every chapter |
+| **Token** | The unit a model reads and writes: a word, part of a word or a punctuation mark. About four characters of English. | [Ch 1](#rag-llm-internals) |
+| **Context window** | The total tokens a model can handle in one request. Input, output and reasoning share it. | [Ch 1](#rag-llm-internals) |
+| **Lost in the middle** | Models use the start and end of a long context better than the middle (Liu et al., 2023) | [Ch 1](#rag-llm-internals), [Ch 3](#rag-context-engineering) |
+| **RAG** | Retrieval-augmented generation: first find useful passages, then ask the model to answer from them | [Ch 2](#rag-vs-long-context) |
+| **Context engineering** | Deciding what goes into the prompt, in what order and from what source, within a token limit | [Ch 3](#rag-context-engineering) |
+| **Parent-child chunking** | Search small, exact child chunks. Send their larger parent section to the model. | [Ch 5](#rag-chunking) |
+| **Embedding** | A list of numbers that places text in a space where similar meanings are close together | [Ch 6](#rag-embeddings-indexes) |
+| **MRL** | Matryoshka representation learning: the first N numbers of the embedding still work alone, so you can cut off the rest | [Ch 6](#rag-embeddings-indexes) |
+| **HNSW** | Hierarchical navigable small world: a graph index in layers for ANN (fast, near-match) search, kept in memory | [Ch 6](#rag-embeddings-indexes) |
+| **DiskANN** | A graph index that keeps most of its data on SSD (disk), for very large sets of vectors | [Ch 6](#rag-embeddings-indexes) |
+| **Quantization** | Storing vectors with fewer bits (int8 or 1 bit per dimension) to save memory, usually with rescoring | [Ch 6](#rag-embeddings-indexes) |
+| **BM25** | The classic keyword ranking formula: rare words that appear often in a short passage score high | [Ch 7](#rag-hybrid-rerank) |
+| **RRF** | Reciprocal rank fusion: each list adds 1 / (k + rank) for each document, with k = 60 | [Ch 7](#rag-hybrid-rerank) |
+| **Reranker** | A slower, more accurate model that puts a short list of results in a better order | [Ch 7](#rag-hybrid-rerank) |
+| **Semantic ranker** | The reranker built into Azure AI Search: it reorders the top 50 and scores them from 0 to 4 | [Ch 7](#rag-hybrid-rerank) |
+| **HyDE** | Hypothetical document embeddings: write a draft answer and search with that instead of the question | [Ch 7](#rag-hybrid-rerank) |
+| **Recall@k** | The share of questions whose right passage is in the top k results | Every chapter |
 | **MRR** | Mean reciprocal rank: the average of 1 / (position of the first right passage) | Every chapter |
-| **Agentic retrieval** | An LLM plans several subqueries, runs them, and merges the results; in Azure, Foundry IQ knowledge bases | [Ch 8](#rag-agentic-graphrag) |
-| **CRAG** | Corrective RAG: grade retrieval quality, and correct course (rewrite, search elsewhere or refuse) when it's weak | [Ch 8](#rag-agentic-graphrag) |
-| **GraphRAG** | Builds an entity graph and community summaries from the corpus, to answer corpus-wide questions | [Ch 8](#rag-agentic-graphrag) |
-| **Tool calling** | The model asks your code to run a named function with JSON arguments; your code runs it and returns the result | [Ch 9](#rag-tool-calling) |
-| **MCP** | Model Context Protocol: an open standard for exposing tools to AI applications; spec `2026-07-28` is stateless | [Ch 9](#rag-tool-calling) |
-| **Security trimming** | Filtering results to what the asking user may read, inside the search query | [Ch 10](#rag-memory-security) |
-| **Semantic cache** | A cache keyed by meaning: a new question close enough to an old one gets the old answer | [Ch 11](#rag-multimodal-latency) |
-| **TTFT** | Time to first token: how long the user waits before the answer starts to appear | [Ch 1](#rag-llm-internals), [Ch 11](#rag-multimodal-latency) |
-| **PTU** | Provisioned throughput units: reserved model capacity, with spillover to pay-as-you-go when full | [Ch 11](#rag-multimodal-latency) |
-| **Golden set** | A small, hand-checked list of questions with their correct passages and answers | Every chapter |
+| **Agentic retrieval** | An LLM plans several smaller searches, runs them and joins the results. In Azure, this is Foundry IQ knowledge bases. | [Ch 8](#rag-agentic-graphrag) |
+| **CRAG** | Corrective RAG: score the search results. If they are weak, correct course (rewrite, search elsewhere or refuse). | [Ch 8](#rag-agentic-graphrag) |
+| **GraphRAG** | Builds a graph of things and their links, plus group summaries, to answer questions about all documents | [Ch 8](#rag-agentic-graphrag) |
+| **Tool calling** | The model asks your code to run a named function with JSON inputs. Your code runs it and returns the result. | [Ch 9](#rag-tool-calling) |
+| **MCP** | Model Context Protocol: an open standard that offers tools to AI applications. Spec `2026-07-28` is stateless. | [Ch 9](#rag-tool-calling) |
+| **Security trimming** | Keeping only the results that the user may read, inside the search query | [Ch 10](#rag-memory-security) |
+| **Semantic cache** | A cache based on meaning: a new question that is close to an old one gets the old answer | [Ch 11](#rag-multimodal-latency) |
+| **TTFT** | Time to first token: how long the user waits before the answer starts | [Ch 1](#rag-llm-internals), [Ch 11](#rag-multimodal-latency) |
+| **PTU** | Provisioned throughput units: reserved model capacity. When it is full, extra traffic goes to pay-as-you-go. | [Ch 11](#rag-multimodal-latency) |
+| **Golden set** | A small list of questions with their correct passages and answers, checked by hand | Every chapter |
 
 ## A promise before you begin
 
-This track won't tell you that RAG "grounds the model" and leave it there. It'll show you where grounding fails: the chunk that never reached the prompt, the right chunk in the wrong position, the citation the model made up, the document the user shouldn't have seen.
+Many guides say that RAG "grounds the model" and stop there. This track shows you where grounding fails:
 
-It won't pretend DocuMind gets everything right, either. Some fixes make things worse before they make them better, and some expensive ideas lose to cheap ones. That's what real AI engineering looks like: measure, change one thing, measure again.
+- a chunk that never reached the prompt;
+- the right chunk in the wrong position;
+- a citation that the model invented;
+- a document that the user should not have seen.
 
-The goal isn't to memorise HNSW parameters. It's to look at any LLM application and ask, for each arrow: what reaches the model, how do we know it's the right thing, who is allowed to see it, and what happens when it's wrong?
+DocuMind does not get everything right either. Some fixes make things worse before they make them better. Some expensive ideas lose against cheap ones. This is real AI engineering: measure, change one thing, and measure again.
 
-Back to week 1. An invoice added up wrong, a clause cut off at the end of a prompt, and three lines on a whiteboard. Let's start with what the model actually does with the tokens you send it.
+The goal is not to memorise HNSW settings. The goal is to look at any LLM application and ask these questions for each arrow:
+
+- What reaches the model?
+- How do we know it is the right thing?
+- Who is allowed to see it?
+- What happens when it is wrong?
+
+Go back to week 1: an invoice with a wrong total, a clause cut off at the end of a prompt, and three lines on a whiteboard. Let's start with what the model really does with the tokens you send it.
 
 **Next:** [Chapter 1 · How LLMs actually work](#rag-llm-internals)
 
