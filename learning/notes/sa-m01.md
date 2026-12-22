@@ -2,62 +2,75 @@
 title: Module 1 answers · Azure Compute & Serverless Architecture (Q1–Q50)
 track: Solution Architect Interview Encyclopedia
 date: 2026-12-06
-summary: Full architectural answers to the Module 1 scenarios on App Service, Azure Functions, VMs, Spot and Batch, each with the root cause, the production fix, the trade-offs and a bar-raiser follow-up.
+summary: Full design answers to the Module 1 cases on App Service, Azure Functions, VMs, Spot and Batch. Each one has the root cause, the production fix, the trade-offs and a harder follow-up question.
 ---
 
 ## In short
 
-This page holds the full answers to Module 1 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover App Service plans, scaling and slots; Azure Functions hosting; Durable Functions; VMs and scale sets; and Spot and Batch.
+This page has the full answers to Module 1 of the [Solution Architect Interview Encyclopedia](#sa-index-1). The questions cover:
 
-**All 50 answers are here: Q1–Q50.** The titles are also listed in [Index Part 1](#sa-index-1/h-module-1-azure-compute-serverless-architecture-q1-q50), and the next module continues in [Module 2 answers](#sa-m02).
+- App Service plans, scaling and slots
+- Azure Functions hosting
+- Durable Functions
+- VMs and scale sets
+- Spot and Batch
 
-Product behaviour, settings and limits were checked against Microsoft Learn in December 2026, and the pages relied on are listed under Sources. Anything that could not be confirmed is marked "check the current docs" or "shape only". All companies and numbers in the scenarios are invented.
+**All 50 answers are here: Q1–Q50.** [Index Part 1](#sa-index-1/h-module-1-azure-compute-serverless-architecture-q1-q50) also lists the titles. The next module continues in [Module 2 answers](#sa-m02).
+
+We checked product behaviour, settings and limits against Microsoft Learn in December 2026. The pages we used are listed under Sources. If we could not confirm something, it is marked "check the current docs" or "shape only". All companies and numbers in the cases are invented.
 
 ## How each answer is built
 
 | Part | What you get |
 |---|---|
 | **Scenario** | The production situation, word for word from the index. |
-| **1. Root cause / core challenge** | What is really happening, the hidden limit or coupling, and how to prove it with a metric, log or query. |
-| **2. Production architectural fix** | Mitigate first, then the durable fix, then the guardrail, with the exact Azure settings and a short snippet where it helps. |
-| **3. Key trade-offs** | What the fix costs and when you would choose differently. |
-| **Follow-up** | The bar-raiser's next question, with a 2–3 sentence answer. |
+| **1. Root cause / core challenge** | What is really happening. The hidden limit or link between parts. How to prove it with a metric, log or query. |
+| **2. Production architectural fix** | First reduce the damage. Then the lasting fix. Then the guardrail (a check that stops it happening again). Exact Azure settings, and a short code example where it helps. |
+| **3. Key trade-offs** | What the fix costs, and when you would choose something else. |
+| **Follow-up** | The interviewer's harder next question, with a 2–3 sentence answer. |
 
-> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it, two minutes on the fix in order, and 30 seconds on trade-offs. Interviewers notice when you jump to a bigger SKU before naming the real limit.
+> **Interview tip:** Answer out loud before you read. Spend 30 seconds on the root cause and how you would prove it. Spend two minutes on the fix, in order. Spend 30 seconds on trade-offs. Interviewers notice if you pick a bigger SKU (size or price level) before you name the real limit.
 
 ## App Service plans, scaling and slots (Q1–Q11)
 
 ### Q1. Fourteen apps on one plan with a noisy neighbour
 
-> **Scenario.** A UK insurer's quote portal hosts 14 apps on one Premium v3 plan. When the motor-quote app autoscales from 4 to 12 instances on Monday mornings, a memory-hungry reporting app recycles every 20 minutes on every new instance. What is wrong with the plan design, and how do you restructure it?
+> **Scenario.** A UK insurer's quote website runs 14 apps on one Premium v3 plan. On Monday mornings, the motor-quote app autoscales (adds servers by itself) from 4 to 12 instances. Then a memory-hungry reporting app restarts every 20 minutes on every new instance. What is wrong with the plan design? How do you change it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The plan is the unit of scale, not the app. With per-app scaling off (the default, `perSiteScaling = false`), every app and every deployment slot runs on every instance in the plan. When autoscale adds 8 instances for motor-quote, App Service also starts the other 13 apps on each of them: 8 × 14 = 112 cold starts, most of them for apps nobody asked to scale. The reporting app grows its working set on every fresh worker until the instance crosses the proactive auto-heal threshold (on Windows: more than 90% of memory for more than 30 seconds), and the platform does an overlapping restart. Then it grows again, which gives the 20-minute rhythm.
+The unit of scale is the plan (the set of servers), not the app.
 
-The plan is also probably over-dense. Microsoft's guidance caps a P1v3 at about 16 apps and a P2v3 at about 32, and an active slot counts as an app. So 14 apps with a few staging slots is already past the P1v3 line.
+- Per-app scaling is off by default (`perSiteScaling = false`).
+- With it off, every app and every deployment slot runs on every instance (server) in the plan.
+- So when autoscale adds 8 instances for motor-quote, App Service also starts the other 13 apps on each one.
+- That is 8 × 14 = 112 cold starts (apps starting from nothing). Most are for apps nobody asked to scale.
+
+The reporting app uses more and more memory on every new server. Then the server passes the limit for proactive auto-heal (automatic restart). On Windows, the limit is more than 90% of memory for more than 30 seconds. The platform starts a new copy before it stops the old one. Then memory grows again. That is why it repeats every 20 minutes.
+
+The plan probably also has too many apps. Microsoft advises at most about 16 apps on a P1v3 and about 32 on a P2v3. An active slot counts as an app. So 14 apps plus a few staging slots is already over the P1v3 limit.
 
 How to prove it:
 
-- Plot `MemoryPercentage` on the plan, split by instance, against the instance count.
-- Plot each app's `MemoryWorkingSet`, split by instance.
+- Plot `MemoryPercentage` on the plan, split by instance, against the number of instances.
+- Plot each app's `MemoryWorkingSet` (memory in use), split by instance.
 - Run the Memory Analysis detector in *Diagnose and solve problems* to see the proactive auto-heal events.
-- Check the activity log for the autoscale scale-out at the same minute.
+- Check the activity log for the autoscale scale-out (adding servers) at the same minute.
 
 **2. Production architectural fix**
 
-1. **Stop the bleeding (same day).** Turn on per-app scaling on the existing plan. Cap the reporting app at `numberOfWorkers = 2` so new instances stop receiving it. Cap the other back-office apps at 2 as well.
-2. **Split the plan by scaling profile (this sprint).** Apps that scale together belong together:
-   - **Plan A, quote front end:** motor-quote and the customer-facing quote apps that follow the same Monday curve. P1v3, autoscale from 4 to 12 or more.
-   - **Plan B, reporting:** a memory-optimised SKU such as P1mv3 (2 vCPU, 16 GB) or P2mv3 (4 vCPU, 32 GB), at a fixed 2 instances. This plan scales on memory if it scales at all. Better still, move report generation to a queued job so it never competes with quotes.
-   - **Plan C, back office:** the remaining small apps on a high-density plan with per-app scaling and a limit of 2 workers each.
-3. **Move the apps.** An app can only move to a plan in the same resource group, region, OS and webspace. A new plan in the same resource group and region lands in the same webspace. You must disable VNet integration before the move and re-enable it straight after, so schedule a short window.
+1. **Reduce the damage (same day).** Turn on per-app scaling on the current plan. Limit the reporting app to `numberOfWorkers = 2`. Then new instances no longer get it. Limit the other back-office apps to 2 as well.
+2. **Split the plan by how apps scale (this sprint).** Put apps that scale together in the same plan:
+   - **Plan A, quote front end:** motor-quote and the customer quote apps with the same Monday traffic pattern. P1v3, autoscale from 4 to 12 or more.
+   - **Plan B, reporting:** a SKU with more memory, such as P1mv3 (2 vCPU, 16 GB) or P2mv3 (4 vCPU, 32 GB). Use a fixed 2 instances. If this plan scales at all, it scales on memory. Even better, make reports a queued background job. Then they never compete with quotes.
+   - **Plan C, back office:** the other small apps on a plan that holds many apps. Use per-app scaling with a limit of 2 workers each.
+3. **Move the apps.** An app can move only to a plan in the same resource group, region, OS and webspace (an internal hosting group). A new plan in the same resource group and region is in the same webspace. You must turn off VNet integration (the link to your private network) before the move. Turn it on again right after. So plan a short change window.
 4. **Guardrails.**
-   - Alert when `MemoryPercentage` stays above 80% for any single instance.
-   - Add a custom auto-heal rule that takes a memory dump before it recycles, so the reporting team gets evidence rather than restarts.
-   - Review apps per plan (slots included) against the density table at every release.
+   - Alert when `MemoryPercentage` stays above 80% on any one instance.
+   - Add a custom auto-heal rule that saves a memory dump (a copy of memory) before it restarts. Then the reporting team gets evidence, not just restarts.
+   - At every release, check apps per plan (slots included) against Microsoft's limits above.
 
 ```bash
 # Plan C: high-density back office, per-app scaling on
@@ -72,58 +85,66 @@ az appservice plan create -g rg-quotes-uks -n asp-reporting-uks \
 
 **3. Key trade-offs**
 
-- **Cost:** three plans cost more at idle than one. But Monday scale-out now adds 8 instances running only the quote apps, so the extra instance-hours buy quote capacity instead of 13 passengers.
-- **Per-app scaling only (no split):** cheaper and faster to do. But placement is best effort and does not depend on metrics, and the plan still autoscales on aggregate CPU and memory that reporting skews. Treat it as a mitigation, not the design.
-- **Operations:** more plans means more autoscale settings, alerts and patching to own. Use a single Bicep module so each plan is cheap to stamp.
-- **Choose differently when** the 14 apps are tiny and none of them is spiky. Then one dense plan with per-app limits is the right, cheap answer.
+- **Cost:** three plans cost more than one when traffic is low. But on Monday, the 8 new instances now run only the quote apps. So the extra money buys quote capacity, not 13 other apps.
+- **Per-app scaling only (no split):** cheaper and faster to do. But the platform places apps as well as it can, without looking at metrics. The plan still autoscales on total CPU and memory, and reporting distorts those numbers. Use it as a short-term fix, not as the design.
+- **Operations:** more plans means more autoscale settings, alerts and patching to look after. Use one Bicep module (Azure's infrastructure code) so each plan is easy to create.
+- **Choose differently when** all 14 apps are tiny and none has sudden traffic peaks. Then one full plan with per-app limits is the right, cheap answer.
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** Why not just turn on per-app scaling, cap reporting at 2 and keep one plan?
+> **Follow-up:** Why not just turn on per-app scaling, limit reporting to 2 and keep one plan?
 >
-> **Quick answer:** It stops reporting from landing on all 12 instances, but the 2 workers that host it still share RAM with motor-quote, so the noisy neighbour stays, just on fewer machines. Plan autoscale also still reacts to plan-wide CPU and memory that the reporting app inflates. Per-app limits control placement; only a separate plan isolates the compute.
+> **Quick answer:** Then reporting no longer lands on all 12 instances. But its 2 workers still share RAM with motor-quote, so the problem stays, just on fewer servers. Autoscale also still reacts to CPU and memory across the whole plan, which reporting pushes up. Per-app limits control where apps run. Only a separate plan separates the servers.
 
 > 🔗 **Go deeper:** [Azure App Service in the compute chapter](#azs-compute/h-azure-app-service) · [App Service settings that save you at 2 a.m.](#services-monolith/h-app-service-settings-that-save-you-at-2-a-m)
 
 ### Q2. Autoscale flapping during a ticket on-sale
 
-> **Scenario.** A global ticketing marketplace autoscales its App Service plan on CPU above 70%, yet during an on-sale the plan flaps between 6 and 20 instances every 10 minutes and checkout p99 hits 9 s at each scale-in. Why do the rules fight each other, and how do you redesign them?
+> **Scenario.** A global ticket-selling site autoscales its App Service plan when CPU is above 70%. During a ticket sale, the plan keeps jumping between 6 and 20 instances every 10 minutes. Each time it removes instances, checkout p99 (the slowest 1% of requests) reaches 9 s. Why do the rules work against each other? How do you redesign them?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Azure Monitor autoscale has a built-in flapping guard. Before it scales in, it estimates the load on the remaining instances by dividing the total across fewer instances. If that estimate would trip a scale-out rule, it scales in by less or not at all. Do the sum: 20 instances at 25% CPU is 20 × 25 / 6 = 83% on 6 instances. That is above 70%, so a CPU-on-CPU rule pair could not legally drop to 6. The rules must be fighting in one of these ways:
+Azure Monitor autoscale has a built-in guard against flapping (scaling up and down again and again). Before it removes servers, it estimates the load on the servers that remain. It divides the total load across fewer instances. If that estimate would trigger a scale-out rule, it removes fewer servers, or none.
 
-- **Different metrics.** Scale-out uses `CpuPercentage`, but scale-in uses something else, such as requests or `MemoryPercentage`. The guard only checks the metrics in the rules, so it never sees the CPU spike that dropping 14 instances will cause. Microsoft's best-practice guide calls out exactly this pattern.
-- **Huge steps.** Rules like "+14" or "ExactCount 20", and "−14" or "ExactCount 6", turn one breach into a 3.3× load jump on each survivor (20 / 6).
-- **A lagging signal.** CPU averaged over a 10-minute `timeWindow`, plus a short cooldown, means each decision reacts to the previous swing. That is your 10-minute period.
+Do the sum:
 
-The p99 of 9 s is the survivors absorbing 3.3× their load at once, with cold connection pools and ARR-affinity sessions re-pinned. CPU then crosses 70%, and the cycle restarts.
+- 20 instances at 25% CPU.
+- 20 × 25 / 6 = 83% on 6 instances.
+- 83% is above 70%. So two rules that both use CPU could never drop to 6.
+
+So the rules must be working against each other in one of these ways:
+
+- **Different metrics.** Scale-out uses `CpuPercentage`, but scale-in (removing servers) uses something else, such as requests or `MemoryPercentage`. The guard only checks the metrics in the rules. So it does not see the CPU jump that removing 14 instances will cause. Microsoft's best-practice guide warns about exactly this.
+- **Very big steps.** Rules like "+14" or "ExactCount 20", and "−14" or "ExactCount 6". Then one breach makes the load on each remaining server jump 3.3× (20 / 6).
+- **A slow signal.** CPU is averaged over a 10-minute `timeWindow`, with a short cooldown (waiting time after a change). So each decision reacts to the last change. That explains the 10-minute cycle.
+
+The p99 of 9 s happens when the remaining servers suddenly get 3.3× their load. Their connection pools (ready database and network connections) are cold. Users tied to a server by ARR affinity (sticky sessions) move to new ones. CPU then passes 70%, and the cycle starts again.
 
 How to prove it:
 
-- Export the setting with `az monitor autoscale show` and read the rule metrics and steps.
+- Export the setting with `az monitor autoscale show`. Read the rule metrics and step sizes.
 - Check the autoscale *Run history* tab.
-- Query `AzureActivity` for `Microsoft.Insights/AutoscaleSettings/Flapping/Action`. If you see no flapping events at all, that tells you the guard never engaged, which points to the different-metric rules.
+- Query `AzureActivity` for `Microsoft.Insights/AutoscaleSettings/Flapping/Action`. If there are no flapping events at all, the guard never worked. That points to rules with different metrics.
 
 **2. Production architectural fix**
 
-1. **Pin capacity for the on-sale (immediate).** Add a fixed-date profile for the sale window with minimum 20 and no aggressive scale-in rule. Fixed-date profiles win over the default profile.
-2. **Scale out fast, scale in slow, on the same metric.**
+1. **Fix the capacity for the sale (right now).** Add a fixed-date profile for the sale period, with a minimum of 20 and no fast scale-in rule. A fixed-date profile overrides the default profile.
+2. **Scale out fast, scale in slowly, on the same metric.**
    - Scale out: `CpuPercentage > 70` over 5 minutes, +4 instances, cooldown 5 minutes.
-   - Add a second scale-out rule on `HttpQueueLength`, because a queue builds before CPU saturates.
-   - Scale in: `CpuPercentage < 40` over 15 minutes, −1 instance, cooldown 15 minutes, plus a matching low-queue rule. Scale-in requires *all* scale-in rules to be true, so the pair stays coherent.
-   - The 70 to 40 gap means removing one instance from 20 at 40% gives 40 × 20 / 19 ≈ 42%. That is nowhere near the scale-out line.
+   - Add a second scale-out rule on `HttpQueueLength` (requests waiting). A queue grows before CPU is full.
+   - Scale in: `CpuPercentage < 40` over 15 minutes, −1 instance, cooldown 15 minutes. Add a matching low-queue rule. Scale-in needs *all* scale-in rules to be true, so the two rules stay consistent.
+   - The gap between 70 and 40 is wide. Removing one instance from 20 at 40% gives 40 × 20 / 19 ≈ 42%. That is far below the scale-out level.
 3. **Make scale-in gentle.**
-   - Turn ARR affinity off so sessions are not tied to an instance that is about to disappear.
-   - Turn on health check so new instances are pinged before they take traffic.
-   - Keep checkout state in Redis or the database, not in memory.
-4. **Consider automatic scaling** (Premium v2 to v4) for this HTTP-driven app. It scales on HTTP load with always-ready instances, and only begins a scale-in review about 5–10 minutes after load stops increasing. Run only one scaling method per plan.
+   - Turn ARR affinity off, so users are not tied to a server that will soon go.
+   - Turn on health check, so new instances are tested before they get traffic.
+   - Keep checkout state in Redis or the database, not in server memory.
+4. **Consider automatic scaling** (Premium v2 to v4) for this HTTP-driven app. It scales on HTTP load and keeps always-ready instances running. It starts to consider scale-in only about 5–10 minutes after load stops growing. Use only one scaling method per plan.
 5. **Guardrails.**
    - Set an activity-log alert on `Flapping` and on failed scale actions.
-   - Replay the on-sale curve in Azure Load Testing before each big event.
-   - Put a virtual waiting room in front of checkout so arrivals are metered.
+   - Before each big event, repeat the sale traffic in Azure Load Testing.
+   - Put a virtual waiting room in front of checkout, so users arrive at a controlled rate.
 
 ```bash
 # Shape only: check the current az monitor autoscale docs
@@ -141,38 +162,44 @@ az monitor autoscale rule create -g rg-tix -n as-checkout \
 
 | Choice | Cost | When to choose differently |
 |---|---|---|
-| Slow scale-in (−1 every 15 minutes) | Going from 20 to 6 takes 14 × 15 = 210 minutes. About 14 × 3.5 / 2 ≈ 25 extra instance-hours per sale | Traffic falls off a cliff and cost matters more than p99: use −2 steps with a wider gap |
-| Fixed-date minimum of 20 | You pay for 20 even if the sale flops | Sale size is unpredictable: use automatic scaling with always-ready instances |
-| Queue-length rule | One more signal to tune per SKU | The app is CPU-bound with no request queueing |
+| Slow scale-in (−1 every 15 minutes) | Going from 20 to 6 takes 14 × 15 = 210 minutes. That is about 14 × 3.5 / 2 ≈ 25 extra instance-hours per sale | Traffic drops very sharply and cost matters more than p99: use −2 steps with a wider gap |
+| Fixed-date minimum of 20 | You pay for 20 even if the sale fails | You cannot predict the sale size: use automatic scaling with always-ready instances |
+| Queue-length rule | One more signal to tune for each SKU | The app is limited by CPU and requests do not queue |
 
 #### Follow-up question and quick answer
 
-> **Follow-up:** The CFO asks why you are paying for 20 instances for three hours after the sale ends. What do you say?
+> **Follow-up:** The CFO (finance director) asks why you pay for 20 instances for three hours after the sale ends. What do you say?
 >
-> **Quick answer:** The slow tail costs roughly 25 instance-hours per on-sale. One flapping cycle cost us a 9-second checkout p99 at peak demand, which is lost revenue and refund work. If the tail still matters, shorten the scale-in cooldown only after load tests prove that −1 steps never re-trigger a scale-out.
+> **Quick answer:** The slow scale-down costs about 25 instance-hours per sale. One flapping cycle gave us a 9-second checkout p99 at the busiest time. That means lost sales and refund work. If the cost still matters, we can shorten the scale-in cooldown. But only after load tests prove that −1 steps never trigger a scale-out again.
 
 > 🔗 **Go deeper:** [App Service: affinity off, health check on, autoscale that scales out fast](#sd-scaling/h-app-service-affinity-off-health-check-on-autoscale-that-scales-out-fast) · [Deep dive: the virtual waiting room](#sd-case-flash-sale/h-deep-dive-2-the-virtual-waiting-room-and-the-lottery)
 
 ### Q3. 90 seconds of 503s under automatic scaling
 
-> **Scenario.** After a retail product API moves to App Service automatic scaling, a 40x flash-sale surge still produces 90 seconds of 503s before new instances take traffic. Where is that time going, and which mix of prewarmed instances, minimum instances and application initialisation would you configure?
+> **Scenario.** A shop's product API moves to App Service automatic scaling. A flash sale brings 40x more traffic. Users still get 503 errors for 90 seconds before new instances serve traffic. Where does that time go? Which prewarmed instances, minimum instances and application initialisation settings would you use?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Automatic scaling reacts to load. It does not predict it. The 90 seconds is three costs stacked up:
+Automatic scaling reacts to load. It does not predict it. The 90 seconds is three delays added together:
 
-1. **Detection and allocation.** The platform checks worker health every few seconds, and checks more often under load. It adds instances as requests slow down, at a rate Microsoft describes as roughly one VM every few seconds to a minute, depending on startup time.
-2. **A prewarmed buffer of one.** The default prewarmed count is 1. That single instance is ready at once; every instance after it is a cold allocation. A 40x step burns through the buffer in seconds.
-3. **App start and a lenient readiness check.** Each new worker must start the runtime, JIT the code, resolve Key Vault references and prime the product cache. On Linux the default warm-up ping is `/robots933456.txt`, and *any* response, even a 404 or 502, counts as ready. So traffic reaches workers that are up but not warm, requests queue on the always-ready instances, and clients get 503s.
+1. **Noticing and adding servers.** The platform checks server health every few seconds, and more often under load. It adds instances when requests slow down. Microsoft describes the rate as about one VM every few seconds to a minute, depending on startup time.
+2. **Only one prewarmed spare.** A prewarmed instance is already started and waiting. The default count is 1. That one spare is ready at once. Every instance after it starts from nothing. A 40x jump uses up the spare in seconds.
+3. **App start and a weak readiness check.** Each new server must start the runtime and compile the code (JIT). It must also read Key Vault references and load the product cache. On Linux the default warm-up request goes to `/robots933456.txt`. *Any* response counts as ready, even a 404 or 502. So traffic reaches servers that are up but not warm. Requests queue on the always-ready instances, and users get 503s.
 
-There is also a capacity ceiling. Suppose the baseline is 3 instances at 25% CPU. Then 40x the load is 3 × 0.25 × 40 = 30 fully busy instances, or about 43 at a safe 70%. Maximum burst for Premium v2 to v4 is 30. **App Service alone cannot absorb this surge.** Some of the load must be removed before it arrives.
+There is also a capacity limit. Suppose normal load is 3 instances at 25% CPU:
+
+- 40x the load is 3 × 0.25 × 40 = 30 fully busy instances.
+- At a safe 70%, that is about 43 instances.
+- The maximum burst for Premium v2 to v4 is 30.
+
+**App Service alone cannot handle this jump.** Some load must be removed before it reaches the app.
 
 How to prove it:
 
-- Chart `AutomaticScalingInstanceCount` against `Requests` and `Http5xx` at a 1-minute grain.
-- In Application Insights, group request duration by `cloud_RoleInstance` to see each instance's slow first minute.
+- Chart `AutomaticScalingInstanceCount` against `Requests` and `Http5xx`, one point per minute.
+- In Application Insights, group request duration by `cloud_RoleInstance`. This shows each instance's slow first minute.
 - Count `AppServiceHTTPLogs` rows with `ScStatus == 503` by minute.
 
 ```mermaid
@@ -188,15 +215,15 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Shrink the surge.** Put Azure Front Door in front with caching on product and price GETs (short TTL plus purge on price change). A high edge hit ratio can cut origin load by an order of magnitude. Set the per-app **Maximum scale limit** so the database is protected.
-2. **Raise always-ready instances before the sale.** The sale is scheduled, so the pipeline should set always-ready to the expected peak (say 20) 30 minutes before start, then drop it back after. Always-ready is the minimum, and you pay for it.
-3. **Raise the prewarmed count modestly**, for example to 2 or 3. That covers the next step beyond always-ready while more instances start. Microsoft says the default of 1 suits most apps, and you are billed per second for prewarmed instances once the always-ready ones are busy.
-4. **Make readiness truthful.**
-   - Linux: set `WEBSITE_WARMUP_PATH=/health/ready` and `WEBSITE_WARMUP_STATUSES=200`, and keep `WEBSITES_CONTAINER_START_TIME_LIMIT` (default 230 s) above the real start time.
-   - Windows: list the heavy paths in the `<applicationInitialization>` element in `web.config`.
-   - Point the **health check** at the same endpoint, because App Service pings it on scale-out. Have it return 200 only once caches are primed.
-5. **Turn ARR affinity off.** Enabling automatic scaling disables it on existing apps, but check new apps too.
-6. **Guardrail.** Replay the 40x curve in Azure Load Testing before each sale, and alert on `Http5xx` above 1% for 2 minutes.
+1. **Make the jump smaller.** Put Azure Front Door (a global entry point with caching) in front. Cache product and price GETs. Use a short TTL (time to live) and clear the cache when a price changes. If most requests are answered at the edge, the app's load can fall to about a tenth. Set the per-app **Maximum scale limit** to protect the database.
+2. **Raise always-ready instances before the sale.** You know the sale time. So the pipeline should set always-ready to the expected peak (say 20) 30 minutes before the start. Then lower it after. Always-ready is the minimum, and you pay for it.
+3. **Raise the prewarmed count a little**, for example to 2 or 3. That covers the next step above always-ready while more instances start. Microsoft says the default of 1 is right for most apps. You pay per second for prewarmed instances once the always-ready ones are busy.
+4. **Make the readiness check honest.**
+   - Linux: set `WEBSITE_WARMUP_PATH=/health/ready` and `WEBSITE_WARMUP_STATUSES=200`. Keep `WEBSITES_CONTAINER_START_TIME_LIMIT` (default 230 s) longer than the real start time.
+   - Windows: list the slow paths in the `<applicationInitialization>` element in `web.config`.
+   - Point the **health check** at the same address, because App Service calls it on scale-out. Return 200 only after the caches are loaded.
+5. **Turn ARR affinity off.** Turning on automatic scaling turns it off for existing apps. Check new apps too.
+6. **Guardrail.** Before each sale, repeat the 40x traffic in Azure Load Testing. Alert when `Http5xx` is above 1% for 2 minutes.
 
 ```bash
 az appservice plan update -g rg-shop -n asp-products --elastic-scale true \
@@ -213,36 +240,50 @@ az webapp config set -g rg-shop -n app-products \
 
 **3. Key trade-offs**
 
-- **Always-ready at peak:** the most predictable option, but you pay for 20 instances for the whole window. It only works for scheduled surges.
-- **More prewarmed instances:** cheap insurance, but the buffer refills only as instances are used, so it cannot absorb a 40x step on its own.
-- **A strict readiness check:** fewer 503s, but slower time-to-traffic, and a broken dependency now blocks scale-out entirely. Keep the readiness check to the essential dependencies.
-- **Edge caching:** the biggest win, but stale prices are a business risk. Agree the TTL and purge path with the merchandising owner.
+- **Always-ready at peak:** the most predictable choice. But you pay for 20 instances for the whole period. It only works when you know the time of the jump.
+- **More prewarmed instances:** cheap protection. But new spares appear only as spares are used, so they cannot handle a 40x jump alone.
+- **A strict readiness check:** fewer 503s, but new servers take longer to get traffic. A broken dependency now stops scale-out completely. So check only the dependencies you truly need.
+- **Edge caching:** the biggest gain, but old prices are a business risk. Agree the TTL and the cache-clearing method with the person who owns pricing.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not set prewarmed instances to 20 and leave always-ready at 3?
 >
-> **Quick answer:** Prewarmed instances are allocated only once the always-ready instances are active. The buffer is consumed and refilled as the app grows, and Microsoft recommends keeping it at 1 for most apps. A known step change is a capacity-planning problem, so set always-ready ahead of time and keep prewarm as a small cushion.
+> **Quick answer:** Prewarmed instances are added only after the always-ready instances are active. The spares are used and replaced as the app grows. Microsoft advises keeping the count at 1 for most apps. A known sudden jump is a capacity-planning problem. So set always-ready early, and keep prewarm as a small extra margin.
 
 > 🔗 **Go deeper:** [Autoscaling modes](#sd-scaling/h-autoscaling-modes) · [Cold starts, pre-warming and graceful scale-in](#messaging-dapr-keda/h-cold-starts-pre-warming-and-graceful-scale-in)
 
 ### Q4. Slot swap that pointed production at staging
 
-> **Scenario.** A retail bank swaps its staging slot into production every night. After one swap, payments fail for 4 minutes with errors showing connections to the staging database. What did the team misunderstand about slot-sticky settings and swap warm-up, and how do you make swaps safe?
+> **Scenario.** A retail bank swaps its staging slot (a test copy of the app) into production every night. After one swap, payments fail for 4 minutes. The errors show connections to the staging database. What did the team get wrong about slot-sticky settings and swap warm-up? How do you make swaps safe?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The team believed that config stays with the slot. In fact, **app settings and connection strings swap with the content by default**. A setting only stays put if its name is marked as a *deployment slot setting*. Most likely, that night's release added a new connection string, such as `PaymentsDb`, on both slots and nobody ticked the sticky box. The swap carried the staging value into production. The 4 minutes was detection plus a swap-back, which warms the instances all over again.
+The team believed that settings stay with the slot. In fact, **by default, app settings and connection strings move with the code in a swap**. A setting stays only if its name is marked as a *deployment slot setting* (also called "sticky").
 
-They also misread warm-up. In phase 1 of a swap, App Service applies the *target's sticky* settings to the source and restarts it. It then pings `/` on each instance, or the path in `WEBSITE_SWAP_WARMUP_PING_PATH`, and **any HTTP response counts as warm** unless `WEBSITE_SWAP_WARMUP_PING_STATUSES` says otherwise. The app ran perfectly well against the staging database, so the warm-up passed. Warm-up proves the app is alive. It does not prove the app is correct.
+Most likely:
+
+- That night's release added a new connection string, such as `PaymentsDb`, on both slots.
+- Nobody ticked the sticky box.
+- The swap moved the staging value into production.
+
+The 4 minutes was the time to notice and swap back. Swapping back warms up the servers again.
+
+They also misunderstood warm-up:
+
+- In phase 1 of a swap, App Service applies production's *sticky* settings to the staging slot and restarts it.
+- It then calls `/` on each instance, or the path in `WEBSITE_SWAP_WARMUP_PING_PATH`.
+- **Any HTTP response counts as warm**, unless `WEBSITE_SWAP_WARMUP_PING_STATUSES` says otherwise.
+
+The app ran perfectly well with the staging database, so warm-up passed. Warm-up proves the app is running. It does not prove the app is correct.
 
 How to prove it:
 
 - Look for `Swap Web App Slots` in the activity log.
-- Diff the output of `az webapp config connection-string list` for both slots, and check the `slotSetting` flag on each entry.
-- Read the Application Insights dependency telemetry: the SQL `target` changed at the swap minute.
+- Compare the output of `az webapp config connection-string list` for both slots. Check the `slotSetting` flag on each entry.
+- Read the Application Insights dependency data. The SQL `target` changed at the minute of the swap.
 
 ```mermaid
 sequenceDiagram
@@ -259,8 +300,8 @@ sequenceDiagram
 
 **2. Production architectural fix**
 
-1. **Roll back (immediate).** Swap the same two slots again to restore the last known good version. Reconcile in-flight payments: the old instances are recycled at the end of a swap, and long-running work on them is abandoned. So payment processing must be idempotent, keyed by the payment ID.
-2. **Declare stickiness in code, not by clicking in the portal.** Keep the sticky list in Bicep as `slotConfigNames` on the parent app. Include every environment-bound name: database, Key Vault URI, Service Bus namespace, App Configuration label and `EXPECTED_ENVIRONMENT`.
+1. **Roll back (right now).** Swap the same two slots again to get the last good version back. Check the payments that were in progress. Old instances are restarted at the end of a swap, and long-running work on them is lost. So payment processing must be idempotent (safe to run twice), using the payment ID as the key.
+2. **Set stickiness in code, not by clicking in the portal.** Keep the sticky list in Bicep as `slotConfigNames` on the main app. Include every name that depends on the environment: database, Key Vault URI, Service Bus namespace, App Configuration label and `EXPECTED_ENVIRONMENT`.
 
    ```bicep
    resource sticky 'Microsoft.Web/sites/config@2024-11-01' = {
@@ -273,134 +314,152 @@ sequenceDiagram
    }
    ```
 
-3. **Make warm-up a correctness gate.**
+3. **Make warm-up check that the app is correct.**
    - Set `WEBSITE_SWAP_WARMUP_PING_PATH=/health/ready` and `WEBSITE_SWAP_WARMUP_PING_STATUSES=200`.
-   - Have `/health/ready` read an environment marker row from the database it is connected to and compare it with the sticky `EXPECTED_ENVIRONMENT`. If they differ, return 503.
-   - A non-listed status stops the swap. Each warm-up request waits up to 90 seconds and is retried up to five times.
-4. **Use swap with preview.** Phase 1 pauses with staging running on production's sticky settings. The pipeline runs smoke tests against the staging host name, then completes or resets the swap. It cannot be used if App Service authentication is enabled on either slot.
-5. **Give each slot its own identity.** Managed identities are not swapped. Grant the staging identity no access to the production vault or database, so a mis-wired setting fails closed.
-6. **Guardrail.** Add a pipeline check that fails the release if any setting matching `*Db|*Uri|*Namespace` is missing from `slotConfigNames`.
+   - Make `/health/ready` read an environment marker row from its connected database. Compare it with the sticky `EXPECTED_ENVIRONMENT`. If they differ, return 503.
+   - A status that is not in the list stops the swap. Each warm-up request waits up to 90 seconds and is retried up to five times.
+4. **Use swap with preview.** Phase 1 pauses, with staging running on production's sticky settings. The pipeline runs smoke tests (quick basic tests) against the staging host name. Then it completes or cancels the swap. You cannot use this if App Service authentication is on for either slot.
+5. **Give each slot its own identity.** Managed identities (Azure-run service accounts) do not swap. Give the staging identity no access to the production vault or database. Then a wrong setting fails safely with "no access".
+6. **Guardrail.** Add a pipeline check. Fail the release if any setting matching `*Db|*Uri|*Namespace` is missing from `slotConfigNames`.
 
 **3. Key trade-offs**
 
-- **Swap with preview** adds a manual or scripted pause of several minutes to each release, which is worth it for a payments path.
-- **A strict readiness gate** blocks swaps when the database is degraded. Accept that: it is better to block a release than to swap into a broken dependency.
-- **Separate identities per slot** mean more role assignments to manage, and phase-1 validation must use the production slot's settings, not its identity.
-- **Choose differently** for stateless marketing sites, where a plain auto swap is enough.
+- **Swap with preview** adds a pause of several minutes to each release, manual or scripted. That is worth it for payments.
+- **A strict readiness check** blocks swaps when the database is slow or partly failing. Accept that. It is better to block a release than to swap into a broken dependency.
+- **A separate identity per slot** means more role assignments to manage. Phase-1 testing must use the production slot's settings, not its identity.
+- **Choose differently** for simple marketing sites with no state. There a plain auto swap is enough.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Should the staging slot ever point at a staging database?
 >
-> **Quick answer:** Not in a swap model. After phase 1 the slot runs with production's settings anyway, so it is a release vehicle, not a test environment. Functional testing belongs in a separate pre-production app and plan. Schema changes must follow expand-contract so the old and new code both work against the production database during the swap.
+> **Quick answer:** Not when you release by swapping. After phase 1 the slot runs with production's settings anyway. So it is a tool for releasing, not a test environment. Do functional testing in a separate pre-production app and plan. Database changes must use expand-contract (add the new, move over, then remove the old). Then old and new code both work with the production database during the swap.
 
 > 🔗 **Go deeper:** [What are App Service deployment slots?](#services-interview-junior/h-q16-what-are-app-service-deployment-slots-and-how-do-they-enable-zero-downtime-deploys) · [Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green) · [The database: where zero downtime goes to die](#services-deployments/h-the-database-where-zero-downtime-goes-to-die)
 
 ### Q5. Scale out or move to Premium v4
 
-> **Scenario.** A SaaS vendor's in-process document-rendering service is memory-bound at 85% on Premium v3. Do you scale out to 30 small instances or move to fewer Premium v4 instances with NVMe local storage? Which do you pick, and what evidence would change your mind?
+> **Scenario.** A software company's document-creating service runs inside the app and is limited by memory, at 85% on Premium v3. Do you scale out to 30 small instances? Or move to fewer Premium v4 instances with fast NVMe local disks? Which do you pick, and what proof would change your mind?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Be clear about which kind of memory problem this is. Scaling out lowers **concurrency per instance**. It does nothing for the **peak memory of a single render**. If a 400-page PDF needs 3 GB in-process, a 4 GB instance still falls over, however many of them you run.
+First, know which memory problem you have:
 
-The proposal also has hidden costs:
+- Scaling out means **each instance does fewer jobs at once**.
+- It does nothing for the **peak memory of one render** (one document being created).
+- If a 400-page PDF needs 3 GB inside the app, a 4 GB instance still crashes. This is true however many instances you run.
 
-- **No headroom.** Thirty is the maximum scale-out for Premium v2, v3 and v4. Running at the limit leaves nothing for a spike.
-- **Fixed overhead.** Every instance pays a baseline for the OS, the runtime and the app. Example: today's 10 × P1v3 (8 GB) is 80 GB at 85%, so about 68 GB is in use. Thirty P0v3 (4 GB) give 120 GB, but with an illustrative 1.5 GB baseline each, 45 GB goes on overhead. Five P2mv4 (4 vCPU, 32 GB) give 160 GB with about 7.5 GB of overhead.
-- **Proactive auto-heal.** On Windows, an instance above 90% memory for 30 seconds gets an overlapping restart. At 85% you are one large document away from that.
+The 30-instance plan also has hidden costs:
+
+- **No spare room.** 30 is the maximum scale-out for Premium v2, v3 and v4. If you run at the limit, nothing is left for a traffic peak.
+- **Fixed overhead.** Every instance uses some memory just for the OS, the runtime and the app. Example with an illustrative 1.5 GB base per instance:
+
+| Setup | Total memory | What goes on |
+|---|---|---|
+| Today: 10 × P1v3 (8 GB) | 80 GB | At 85%, about 68 GB is in use |
+| 30 × P0v3 (4 GB) | 120 GB | 45 GB goes on overhead |
+| 5 × P2mv4 (4 vCPU, 32 GB) | 160 GB | About 7.5 GB of overhead |
+
+- **Proactive auto-heal.** On Windows, an instance above 90% memory for 30 seconds is restarted (a new copy starts first). At 85%, one large document can push you there.
 
 How to prove it:
 
-- Capture the distribution of peak memory per render, by document size and type: log private bytes before and after each job.
-- Separate the managed heap from native memory with `dotnet-counters` and a `dotnet-gcdump`.
-- Watch `MemoryPercentage` per instance next to render concurrency.
+- Record peak memory per render, by document size and type. Log private bytes (the app's own memory) before and after each job.
+- Separate .NET managed memory from native memory with `dotnet-counters` and a `dotnet-gcdump`.
+- Watch `MemoryPercentage` per instance next to the number of renders running at once.
 
 **2. Production architectural fix**
 
-My pick: **fewer, larger, memory-optimised instances, with bounded concurrency.** Use Pmv4 where it is available, and Pmv3 as the fallback.
+My choice: **fewer, larger, memory-optimised instances, with a limit on renders at once.** Use Pmv4 where it is available. Otherwise use Pmv3.
 
-1. **Quick win (today).** Scale up from P1v3 to P1mv3: the same 2 vCPU with 16 GB instead of 8. It is normally an in-place scale-up within Premium v3, so you buy time without a migration. Check that your deployment unit offers Pmv3 first.
-2. **Bound concurrency in code.** Use a `SemaphoreSlim` sized as (instance RAM − baseline) ÷ p99 render peak. On 32 GB with a 2 GB p99 peak, that is about 14 concurrent renders. Requests over the limit queue, or return 429 so the caller retries.
-3. **Spill to local disk, not RAM.** Stream page images and fonts to temp storage instead of holding whole documents in memory. Pv4's NVMe-backed temporary storage makes this cheap. It is wiped on restart, so treat it as scratch space only.
+1. **Quick win (today).** Scale up from P1v3 to P1mv3. It has the same 2 vCPU with 16 GB instead of 8. This is normally a simple scale-up inside Premium v3. So you gain time without a migration. First check that your deployment unit (the Azure server group hosting your plan) offers Pmv3.
+2. **Limit concurrency in code.** Use a `SemaphoreSlim` (a counter that limits parallel work). Set its size to (instance RAM − baseline) ÷ p99 render peak. On 32 GB with a 2 GB p99 peak, that is about 14 renders at once. Extra requests wait in a queue, or get a 429 so the caller tries again.
+3. **Write to local disk, not RAM.** Stream page images and fonts to temp storage. Do not hold whole documents in memory. Pv4 has fast NVMe temporary disks, so this is cheap. The disk is wiped on restart, so use it only for temporary files.
 4. **Move to Premium v4.**
    - Check availability with `az appservice list-locations --sku P2MV4`.
-   - If the current webspace cannot take Pv4, create a new plan in a new resource group and redeploy.
-   - **Pv4 has no stable outbound IPs.** If partners allowlist your egress, add NAT Gateway first.
-   - Microsoft advises scaling Pv4 out in steps of two or fewer instances per request.
-5. **Size it.** For example, 5 × P2mv4 across zones in UK South, which supports Pv4 with availability zones. Autoscale on `MemoryPercentage` with the same metric for scale-out and scale-in.
+   - If the current webspace cannot use Pv4, create a new plan in a new resource group and deploy again.
+   - **Pv4 has no stable outbound IPs.** If partners only allow your known IP addresses, add NAT Gateway (a fixed exit address) first.
+   - Microsoft advises scaling Pv4 out by two instances or fewer per request.
+5. **Choose the size.** For example, 5 × P2mv4 across zones in UK South, which supports Pv4 with availability zones. Autoscale on `MemoryPercentage`, using the same metric to scale out and in.
 6. **Guardrails.**
-   - Alert at 75% memory for any single instance.
-   - Add an auto-heal rule that dumps memory before recycling.
+   - Alert at 75% memory on any one instance.
+   - Add an auto-heal rule that saves a memory dump before restarting.
    - Run a monthly load test that reports cost per 1,000 renders.
 
 **3. Key trade-offs**
 
 | Option | Wins | Loses |
 |---|---|---|
-| 30 small Pv3 | Small blast radius per instance | At the 30 limit, high overhead, large documents still fail |
-| P1mv3 scale-up | Fastest, same plan | No CPU gain, no NVMe |
-| Fewer Pmv4 | Lowest overhead, NVMe scratch, Microsoft reports over 25% better performance than Pmv3 | Bigger blast radius per instance, migration, NAT Gateway for stable egress |
+| 30 small Pv3 | One failing instance affects little | At the 30 limit, high overhead, large documents still fail |
+| P1mv3 scale-up | Fastest, same plan | No extra CPU, no NVMe |
+| Fewer Pmv4 | Lowest overhead, NVMe temp disk, Microsoft reports over 25% better performance than Pmv3 | One failing instance affects more, migration work, NAT Gateway for a stable exit IP |
 
-**Evidence that would change my mind:**
+**Proof that would change my mind:**
 
-- The p99 render peak is small (under 500 MB) and the pressure is just concurrency. Then scale out, but on medium SKUs, not 30 tiny ones.
-- The service makes heavy outbound calls to allowlisting partners and NAT Gateway is not approved. Then stay on Pmv3.
-- Renders are bursty and asynchronous. Then a queue with Container Apps jobs beats always-on App Service.
+- The p99 render peak is small (under 500 MB) and the only problem is many renders at once. Then scale out, but on medium SKUs, not 30 tiny ones.
+- The service makes many outbound calls to partners with IP allow-lists, and NAT Gateway is not approved. Then stay on Pmv3.
+- Renders come in bursts and can run later. Then a queue with Container Apps jobs is better than an App Service that is always on.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The renderer leaks about 50 MB an hour. Does a bigger instance fix that?
 >
-> **Quick answer:** No. It only stretches the time until auto-heal recycles the instance, and it hides the leak from your alerts. Take two `dotnet-gcdump` snapshots an hour apart, diff the retained types, and fix the root (often cached fonts or undisposed native handles). Until then, schedule a rolling restart behind health check.
+> **Quick answer:** No. It only gives more time before auto-heal restarts the instance. It also hides the leak from your alerts. Take two `dotnet-gcdump` snapshots an hour apart. Compare which object types are kept, and fix the cause (often cached fonts or native handles that are never released). Until then, plan a restart one instance at a time, with health check on.
 
 > 🔗 **Go deeper:** [The Master Compute Decision Matrix](#azs-compute/h-the-master-compute-decision-matrix) · [Egress: NAT Gateway, SNAT and default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access)
 
 ### Q6. VNet integration subnet caps scale out
 
-> **Scenario.** A public-sector benefits portal cannot scale beyond 9 instances on deadline day, and the activity log shows failed scale operations even though its tier allows far more. The plan uses regional VNet integration on a /28 subnet. What is the hidden limit, and how do you fix it without downtime?
+> **Scenario.** A government benefits website cannot go above 9 instances on deadline day. The activity log shows failed scale operations, but its tier allows far more. The plan uses regional VNet integration (a link to a private network) on a /28 subnet. What is the hidden limit? How do you fix it without downtime?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The ceiling is IP addresses, not compute. Regional VNet integration mounts a virtual interface on every plan instance, and each instance takes one address from the delegated subnet. A /28 has 16 addresses. Azure reserves 5, leaving 11. At 9 instances, only 2 are free.
+The limit is IP addresses, not compute power.
 
-Those 2 are not really spare. Microsoft Learn says platform upgrades need free addresses. It also says addresses can take a while to be released after scale operations (up to 12 hours in rare cases), so a day of autoscale flapping uses up the headroom. The worst trap is scaling **up** to a bigger SKU. That temporarily doubles the plan's IP use while new instances come online: 9 × 2 = 18, which is more than 11, so it fails as well.
+- Regional VNet integration connects every plan instance to the network.
+- Each instance takes one address from the delegated subnet (a small network range given to App Service).
+- A /28 has 16 addresses. Azure keeps 5, so 11 remain.
+- At 9 instances, only 2 are free.
 
-The subnet cannot be resized after it is assigned, so there is no quick in-place fix.
+Those 2 are not really spare. Microsoft Learn says platform upgrades need free addresses. It also says addresses can take a while to be freed after scaling (up to 12 hours in rare cases). So a day of autoscale flapping uses up the spare room.
+
+The worst trap is scaling **up** to a bigger SKU. That doubles the IP use for a short time while new instances start. 9 × 2 = 18, which is more than 11. So it fails too.
+
+You cannot resize the subnet after it is assigned. So there is no quick fix in place.
 
 How to prove it:
-- In the activity log, filter on failed `Microsoft.Web/serverfarms/write` operations and read the error detail.
+- In the activity log, filter on failed `Microsoft.Web/serverfarms/write` operations. Read the error details.
 - Check the run history of the autoscale setting.
-- Run `az network vnet subnet show --query addressPrefix` against the integration subnet.
-- Look at the subnet's address usage on the plan's **Networking > VNet integration** blade.
+- Run `az network vnet subnet show --query addressPrefix` on the integration subnet.
+- Check how many subnet addresses are used on the plan's **Networking > VNet integration** blade (portal page).
 
 **2. Production architectural fix**
 
-1. **Stop the bleeding (deadline day).**
-   - Don't scale up.
-   - Freeze scale-in. Set a long scale-in cool-down or a minimum of 9, so addresses stop churning.
-   - Cut the load each instance carries. Cache static and eligibility-rule pages at Azure Front Door. Put non-urgent submissions on a Service Bus queue and process them later.
-2. **Build a correctly sized subnet.**
-   - Create a new subnet, at least /26 (64 − 5 = 59 usable). Microsoft Learn says a /26 covers the maximum scale of one multitenant plan, which follows its "double your planned maximum" rule.
-   - If several plans will share the subnet through multi-plan subnet join (MPSJ), /26 is the minimum, so go larger.
+1. **Reduce the damage (deadline day).**
+   - Do not scale up.
+   - Stop scale-in. Set a long scale-in cooldown, or a minimum of 9, so addresses stop changing hands.
+   - Reduce the work each instance does. Cache fixed pages and eligibility-rule pages at Azure Front Door. Put non-urgent submissions on a Service Bus queue and process them later.
+2. **Build a subnet of the right size.**
+   - Create a new subnet, at least /26 (64 − 5 = 59 usable). Microsoft Learn says a /26 covers the maximum scale of one multitenant plan. This follows its "double your planned maximum" rule.
+   - If several plans will share the subnet through multi-plan subnet join (MPSJ), /26 is the minimum, so choose a larger one.
    - Delegate the subnet to `Microsoft.Web/serverFarms`.
    - Give it the **same** NSG, route table and NAT gateway as the old subnet.
-3. **Move without a restart window.** Two documented facts make this awkward:
+3. **Move without downtime.** Two documented facts make this harder:
    - Moving the integration restarts the app.
    - VNet integration is **not** swapped with deployment slots.
    
-   So do a parallel-stamp cutover:
+   So build a second copy and move traffic to it:
    - Create plan B on the new subnet and deploy the same build.
-   - Warm it up and add it as a second origin in the existing Front Door or Application Gateway.
-   - Shift weight from 10% to 50% to 100%, then drain and delete plan A.
-4. **Fix downstream allow-lists.** Anything that trusts the old subnet's range must also trust the new one. That includes SQL virtual network rules, storage firewalls with service endpoints and on-premises firewall rules. This is the second-order outage that teams miss.
+   - Warm it up. Add it as a second origin (backend) in the existing Front Door or Application Gateway.
+   - Move traffic from 10% to 50% to 100%. Then let plan A finish its requests, and delete it.
+4. **Fix allow-lists in other systems.** Anything that trusts the old subnet's address range must also trust the new one. That includes SQL virtual network rules, storage firewalls with service endpoints and on-premises firewall rules. Teams often forget this, and it causes a second outage.
 5. **Add guardrails.**
-   - Add an IaC lint rule or Azure Policy that rejects `Microsoft.Web/serverFarms`-delegated subnets smaller than /26.
-   - Track integration subnets in your IPAM.
+   - Add an IaC (infrastructure as code) check or Azure Policy that rejects `Microsoft.Web/serverFarms`-delegated subnets smaller than /26.
+   - Record integration subnets in your IPAM (IP address management) tool.
    - Alert when a failed scale operation appears in the activity log.
 
 ```bash
@@ -419,68 +478,75 @@ az resource update -g rg-app -n benefits-portal-b \
 
 | Option | Cost | When to choose it |
 |---|---|---|
-| Parallel stamp behind Front Door | Double plan cost for hours, plus pipeline work | Zero downtime is a hard requirement |
-| Re-point the integration in a quiet window | One restart | A low-traffic window exists |
-| One big MPSJ subnet for many plans | Bigger blast radius if the subnet or NSG is misconfigured | Many small plans and tight address space |
-| Oversize every subnet (/24) | Wastes address space in a hub-spoke design | Rarely; /26 per plan is the documented sizing |
+| Second copy behind Front Door | Double plan cost for some hours, plus pipeline work | You must have no downtime |
+| Change the integration at a quiet time | One restart | There is a time with little traffic |
+| One big MPSJ subnet for many plans | A wrong subnet or NSG setting affects more apps | Many small plans and few spare addresses |
+| Make every subnet very big (/24) | Wastes addresses in a hub-spoke design | Rarely; /26 per plan is the documented size |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not give every App Service plan a /24 so this can never happen again?
 >
-> **Quick answer:** Address space in a hub-spoke estate is finite and shared with on-premises ranges. A /24 per plan wastes about 190 addresses that a /26 would not use. Size each plan's subnet at /26 (double the maximum scale). Use MPSJ with a /25 or larger only when you deliberately share a subnet across several plans, and record it in IPAM.
+> **Quick answer:** A hub-spoke network (one central network linked to many others) has a limited number of addresses, shared with on-premises ranges. A /24 per plan wastes about 190 addresses that a /26 would not use. Size each plan's subnet at /26 (double the maximum scale). Use MPSJ with a /25 or larger only when you choose to share a subnet between several plans. Record it in IPAM.
 
 > 🔗 **Go deeper:** [CIDR planning and IPAM](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo) · [The subnet with no addresses left](#az-hub-spoke/h-wednesday-11-30-the-subnet-with-no-addresses-left) · [NAT Gateway and SNAT](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access)
 
 ### Q7. Exposed Kudu site and basic-auth publishing
 
-> **Scenario.** A penetration test of a clinic-booking app finds the Kudu SCM site reachable from the internet with basic-auth publishing credentials enabled, even though the main site sits behind a private endpoint. What is your remediation plan, and how do you keep CI/CD deployments working afterwards?
+> **Scenario.** A security test of a clinic booking app finds the Kudu SCM site (the app's admin tool) open to the internet. Simple username and password publishing is turned on. This is true even though the main site uses a private endpoint. What is your plan to fix it? How do you keep CI/CD (automatic build and release) working?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A private endpoint adds a private way in. It does not close the public one unless you tell it to. App Service has two sites behind the default public endpoint: the main site and the advanced tools site (SCM, also called Kudu). Each site has its own access restriction rules and its own action for traffic that matches no rule.
+A private endpoint adds a private way in. It does not close the public way unless you set that.
 
-The usual chain of events:
-1. IaC sets `publicNetworkAccess` to `Enabled`. With no value set, a private endpoint would have turned public access off.
-2. Someone locks down the main site with rules.
-3. The SCM site has no rules and "use main site rules" is unticked, so its unmatched action is effectively allow.
-4. SCM basic auth is still on, so anyone holding the publish profile can reach Kudu and Web Deploy from the internet.
+App Service has two sites behind the default public endpoint:
 
-Kudu means code execution, so a leaked publish profile is enough to take over the app.
+- the main site
+- the advanced tools site (SCM, also called Kudu)
+
+Each site has its own access restriction rules. Each also has its own action for traffic that matches no rule.
+
+This is what usually happens:
+1. The IaC code sets `publicNetworkAccess` to `Enabled`. If no value were set, the private endpoint would have turned public access off.
+2. Someone adds rules to protect the main site.
+3. The SCM site has no rules, and "use main site rules" is not ticked. So traffic that matches no rule is allowed.
+4. SCM basic auth (username and password) is still on. So anyone with the publish profile (a file with deployment passwords) can reach Kudu and Web Deploy from the internet.
+
+Kudu can run code on the server. So one leaked publish profile is enough to take over the app.
 
 How to prove it:
 - Read `publicNetworkAccess`, `scmIpSecurityRestrictions`, `scmIpSecurityRestrictionsUseMain` and `scmIpSecurityRestrictionsDefaultAction` from `az webapp config show`.
 - Query the `basicPublishingCredentialsPolicies/scm` and `/ftp` resources.
-- Check every slot as well. Slots have their own SCM hostnames, and private endpoints are not cloned across slots.
+- Check every slot too. Slots have their own SCM addresses. Private endpoints are not copied to slots.
 
 **2. Production architectural fix**
 
-1. **Contain it in hours, not days.**
-   - Set the SCM unmatched action to `Deny`.
-   - Turn off SCM and FTP basic auth on the app and on every slot, with `az resource update ... --resource-type basicPublishingCredentialsPolicies --name scm --set properties.allow=false`, then the same with `ftp`.
+1. **Close the hole within hours, not days.**
+   - Set the action for unmatched SCM traffic to `Deny`.
+   - Turn off SCM and FTP basic auth on the app and on every slot. Use `az resource update ... --resource-type basicPublishingCredentialsPolicies --name scm --set properties.allow=false`, then the same with `ftp`.
    - Reset the publish profile, because it has been exposed.
-2. **Assess the exposure.** This is a clinic, so treat it as a possible patient-data incident.
-   - Send `AppServiceAuditLogs` to Log Analytics. It logs successful and attempted FTP and Web Deploy logins with the client address.
-   - Look for logins from outside your build agents during the exposure window.
+2. **Check whether anyone got in.** This is a clinic, so treat it as a possible leak of patient data.
+   - Send `AppServiceAuditLogs` to Log Analytics. It records successful and attempted FTP and Web Deploy logins, with the client address.
+   - While the site was exposed, look for logins that did not come from your build agents.
    - If you find any, start the incident process.
 3. **Close the public path for good.**
-   - Set `publicNetworkAccess` to `Disabled`, which closes the default endpoint for both the main and SCM sites.
+   - Set `publicNetworkAccess` to `Disabled`. This closes the default endpoint for both the main and SCM sites.
    - Check that the private DNS zone `privatelink.azurewebsites.net` has the `<app>.scm.privatelink` record. A zone group adds it for you.
-   - Disable FTP completely (`ftpsState: Disabled`). FTP uses the public inbound address and is not supported over a private endpoint.
-4. **Deploy with Entra ID, not passwords.**
-   - Create a user-assigned identity or app registration with a federated credential for the repository and environment.
-   - Grant it **Website Contributor** scoped to the app only.
+   - Turn FTP off completely (`ftpsState: Disabled`). FTP uses the public inbound address and does not work over a private endpoint.
+4. **Deploy with Entra ID (Azure's sign-in service), not passwords.**
+   - Create a user-assigned identity or app registration with a federated credential (trust without a stored password) for the repository and environment.
+   - Give it the **Website Contributor** role on this app only.
    - In the workflow, use `azure/login@v2` with `client-id`, `tenant-id` and `subscription-id` and `permissions: id-token: write`, then `azure/webapps-deploy@v3`.
-   - From Azure CLI 2.48.1, `az webapp deploy` falls back to Entra ID automatically.
+   - From Azure CLI 2.48.1, `az webapp deploy` switches to Entra ID by itself.
    - Azure Pipelines with the `AzureWebApp` task keeps working.
-5. **Make the runner reach the private SCM endpoint.**
+5. **Make the build runner reach the private SCM endpoint.**
    - GitHub-hosted runners cannot reach a private SCM endpoint. Use self-hosted runners or Managed DevOps Pools agents inside the VNet, or GitHub's Azure private networking for hosted runners (check the current docs for your plan).
 6. **Add guardrails.**
-   - Assign the built-in audit and remediation policies for SCM and FTP basic auth, for apps and slots.
-   - Add a policy that requires public network access to be disabled (check the current built-in name).
-   - Create a custom role with `NotActions` on `Microsoft.Web/sites/basicPublishingCredentialsPolicies/Write` and the slot equivalent, so nobody quietly turns basic auth back on.
+   - Assign the built-in audit and fix policies for SCM and FTP basic auth, for apps and slots.
+   - Add a policy that requires public network access to be off (check the current built-in name).
+   - Create a custom role with `NotActions` on `Microsoft.Web/sites/basicPublishingCredentialsPolicies/Write` and the slot version. Then nobody can silently turn basic auth back on.
 
 ```mermaid
 flowchart LR
@@ -495,65 +561,65 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Self-hosted agents.** Patching, scaling and hardening the agents is now your job. In return, deployment traffic never leaves the VNet.
-- **Public access disabled.** Partners and testers now need VPN or Bastion access. Ad hoc debugging gets slower, which is the point.
-- **OIDC federation.** It needs one credential per repo, branch or environment subject. It removes stored secrets entirely.
-- **Entra-only Kudu.** Some legacy tools stop working: FTP clients, local Git and Bitbucket integration. Budget migration time for them.
+- **Self-hosted agents.** You must now patch, scale and secure the agents yourself. In return, deployment traffic never leaves the VNet.
+- **Public access off.** Partners and testers now need VPN or Azure Bastion (a secure way to reach private servers). Quick debugging gets slower. That is the intention.
+- **OIDC federation** (the trust-without-password method). It needs one credential per repo, branch or environment. It removes stored secrets completely.
+- **Entra-only Kudu.** Some old tools stop working: FTP clients, local Git and Bitbucket integration. Plan time to move them.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** A vendor engineer needs Kudu for a one-off diagnosis next week. How do you allow it without undoing all this?
 >
-> **Quick answer:** Give an eligible, time-boxed Website Contributor assignment through Privileged Identity Management, scoped to that one app. The vendor connects from a jump host or Azure Bastion in the VNet, through the private endpoint, and signs in with Entra ID. `AppServiceAuditLogs` and activity logs record the session, and the access expires on its own.
+> **Quick answer:** Use Privileged Identity Management to give Website Contributor on that one app, for a limited time. The vendor connects from a jump server or Azure Bastion inside the VNet, through the private endpoint, and signs in with Entra ID. `AppServiceAuditLogs` and activity logs record the session. The access ends by itself.
 
 > 🔗 **Go deeper:** [Anatomy of a private endpoint](#az-private-endpoints-dns/h-anatomy-of-a-private-endpoint) · [Workload identity federation](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else) · [GitHub Actions with OIDC](#az-iac/h-github-actions-terraform-with-oidc-plan-approval-apply)
 
 ### Q8. Moving 40 apps to Key Vault references
 
-> **Scenario.** An education platform keeps storage keys and a payment partner's API secret as plain app settings on 40 App Service apps, and an auditor shows that any Contributor can read them. How do you move to managed identity and Key Vault references, and what breaks if you sequence the rollout wrongly?
+> **Scenario.** An education platform stores storage keys and a payment partner's API secret as plain app settings on 40 App Service apps. An auditor shows that any Contributor can read them. How do you move to managed identity and Key Vault references? What breaks if you roll out the steps in the wrong order?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-App settings are encrypted at rest, but they are not access-controlled secrets. Microsoft Learn says Owner, Contributor and Website Contributor can all read the values. So every Contributor on 40 apps holds the payment secret and full-control storage keys.
+App settings are encrypted when stored. But they are not secrets with their own access control. Microsoft Learn says Owner, Contributor and Website Contributor can all read the values. So every Contributor on 40 apps can read the payment secret and the full-access storage keys.
 
 There are two different problems:
-- **The storage keys should not exist at all.** Replace them with managed identity and data-plane RBAC.
-- **The payment secret must exist.** It belongs in Key Vault, surfaced through a Key Vault reference.
+- **The storage keys should not exist at all.** Replace them with managed identity and data-plane RBAC (roles for reading and writing data).
+- **The payment secret must exist.** Keep it in Key Vault (Azure's secret store). The app reads it through a Key Vault reference.
 
-The hard part is ordering. A Key Vault reference that cannot be resolved does not fail loudly. App Service passes the literal `@Microsoft.KeyVault(...)` string to your code. The payment client sends that string as the API key and gets a 401 at checkout.
+The hard part is the order of steps. If a Key Vault reference cannot be read, there is no clear error. App Service gives your code the raw text `@Microsoft.KeyVault(...)`. The payment client sends that text as the API key, and checkout gets a 401.
 
-How to prove the current exposure and progress:
-- List settings whose names match `Key|Secret|ConnectionString` with Azure Resource Graph or `az webapp config appsettings list` across the 40 apps.
-- Check each reference's resolution status. You can see it in the portal setting editor or with the **Key Vault Application Settings Diagnostics** detector.
+How to prove what is exposed now, and track progress:
+- List settings with names matching `Key|Secret|ConnectionString` across the 40 apps. Use Azure Resource Graph or `az webapp config appsettings list`.
+- Check whether each reference resolves (can be read). See it in the portal setting editor or with the **Key Vault Application Settings Diagnostics** detector.
 
 **2. Production architectural fix**
 
 1. **Identity first, then role, then reference.**
-   - Use one user-assigned identity per app group. Set it as `keyVaultReferenceIdentity` on **every slot**.
-   - Managed identities are not swapped. If only production's identity can read the vault, the reference passes validation in staging and then breaks in production after the swap.
-   - Grant **Key Vault Secrets User**, scoped to the individual secret or vault.
-   - Allow a few minutes for the role assignment to take effect before you switch settings.
+   - Use one user-assigned identity per group of apps. Set it as `keyVaultReferenceIdentity` on **every slot**.
+   - Managed identities do not swap. Suppose only production's identity can read the vault. Then the reference passes checks in staging, and breaks in production after the swap.
+   - Give the **Key Vault Secrets User** role, on the single secret or on the vault.
+   - Wait a few minutes for the role to take effect before you change settings.
 2. **Fix the network path before the reference.**
    - If the vault is behind a private endpoint, Linux apps need `vnetRouteAllEnabled`.
-   - The vault log will show a 403 from the public IP followed by a successful read over the private path. Microsoft documents this as expected.
-3. **Change settings through a slot, in waves.**
-   - Every app-setting change restarts the app, and every restart fetches all references again.
-   - Put the reference in the staging slot and confirm it resolves. Then swap.
-   - Afterwards, mark environment-specific references as slot settings in both slots.
-   - Roll out 5 to 10 apps per wave so 40 restarts don't hit vault throttling at once (check the current Key Vault limits).
-4. **Remove the storage keys entirely.**
+   - The vault log will show a 403 from the public IP, then a successful read over the private path. Microsoft documents this as expected.
+3. **Change settings through a slot, in groups.**
+   - Every app setting change restarts the app. Every restart reads all references again.
+   - Put the reference in the staging slot and check that it resolves. Then swap.
+   - After that, mark environment-specific references as slot settings in both slots.
+   - Do 5 to 10 apps at a time, so 40 restarts do not hit Key Vault request limits together (check the current Key Vault limits).
+4. **Remove the storage keys completely.**
    - Change the code to use `DefaultAzureCredential` with **Storage Blob Data Reader** or **Storage Blob Data Contributor**.
-   - Before disabling Shared Key, query `StorageBlobLogs | where AuthenticationType == "AccountKey"` to find anything still using keys: storage mounts, account SAS, old jobs.
-   - Then rotate both keys, because they leaked, and set `allowSharedKeyAccess=false`.
+   - Before you turn off Shared Key (access by account key), run `StorageBlobLogs | where AuthenticationType == "AccountKey"`. This finds anything still using keys: storage mounts, account SAS, old jobs.
+   - Then rotate (replace) both keys, because they leaked, and set `allowSharedKeyAccess=false`.
 5. **Plan secret rotation.**
    - A reference without a version picks up a new secret version within 24 hours, because App Service caches the value.
-   - Ask the payment partner for a two-secret overlap, or call `POST .../config/configreferences/appsettings/refresh` after each rotation.
+   - Ask the payment partner to accept two secrets for a short time. Or call `POST .../config/configreferences/appsettings/refresh` after each rotation.
 6. **Add guardrails.**
    - An Azure Policy audit for settings that look like secrets.
-   - Website Contributor only for pipeline identities, and Privileged Identity Management for humans on production.
-   - SCM basic auth disabled (see Q7). Anyone who can deploy code can still read the secret through the app's identity.
+   - Website Contributor only for pipeline identities. People get production access through Privileged Identity Management.
+   - SCM basic auth turned off (see Q7). Anyone who can deploy code can still read the secret through the app's identity.
 
 ```bash
 az webapp identity assign -g rg-edu -n app-07 --slot staging --identities $UAMI_ID
@@ -571,42 +637,50 @@ az webapp deployment slot swap -g rg-edu -n app-07 --slot staging --target-slot 
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Key Vault reference | No code change, central audit | Up to 24 hours of staleness, a restart per change, literal string on failure |
-| Key Vault SDK in code | Instant rotation, explicit errors | Code change and resilience work in 40 apps |
-| Managed identity to storage | Nothing secret left to leak | Code change; must hunt down every Shared Key consumer |
-| Shared user-assigned identity | Simple to grant, works before the app exists | Bigger blast radius than one identity per app |
+| Key Vault reference | No code change, one place to audit | Value can be up to 24 hours old, a restart per change, raw text if it fails |
+| Key Vault SDK in code | New secrets apply at once, clear errors | Code changes and error-handling work in 40 apps |
+| Managed identity to storage | No secret left to leak | Code change; you must find every user of Shared Key |
+| Shared user-assigned identity | Easy to set up, works before the app exists | One leaked identity affects more than with one identity per app |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The Application Insights connection string is in the same list. Do you move it to Key Vault too?
 >
-> **Quick answer:** No. Microsoft does not treat it as a secret, and putting it behind a Key Vault reference stops the portal from showing the app's telemetry. Leave it as a plain setting, and protect ingestion with Entra-authenticated ingestion if spoofed telemetry is a concern.
+> **Quick answer:** No. Microsoft does not treat it as a secret. A Key Vault reference for it stops the portal from showing the app's monitoring data. Leave it as a plain setting. If you worry about fake monitoring data, require Entra sign-in for sending it.
 
 > 🔗 **Go deeper:** [Key Vault for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist) · [Tokens are cached](#sec-managed-identity/h-tokens-are-cached-what-that-means-for-role-changes) · [Entra auth to data services](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings)
 
 ### Q9. Health check evicting healthy instances
 
-> **Scenario.** A streaming service's catalogue app on Linux App Service has instances replaced every few hours at peak, with no exceptions in its logs. Its health check endpoint also pings the database. What do you suspect, and how do you stop one sick dependency from evicting every healthy instance?
+> **Scenario.** A streaming service runs its catalogue app on Linux App Service. At busy times, instances are replaced every few hours, with no errors in the logs. Its health check also calls the database. What do you suspect? How do you stop one sick dependency from removing every healthy instance?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The health check is measuring the database, but App Service acts on the **instance**. This is how the feature works:
-- It pings the path on every instance every minute.
-- After 10 failures in a row (the default for `WEBSITE_HEALTHCHECK_MAXPINGFAILURES`), it takes the instance out of the load balancer.
+The health check is testing the database, but App Service acts on the **instance** (the server). This is how the feature works:
+- It calls the health path on every instance every minute.
+- After 10 failures in a row (the default for `WEBSITE_HEALTHCHECK_MAXPINGFAILURES`), it removes the instance from the load balancer.
 - A response slower than one minute counts as a failure.
-- If the instance stays unhealthy for an hour, App Service replaces it. That happens at most once per hour and three times per day per plan.
+- If the instance stays unhealthy for an hour, App Service replaces it. This happens at most once per hour and three times per day per plan.
 - If every instance is unhealthy, none is removed, but replacement still happens.
 
-At peak the database slows down, so the health endpoint's database ping times out on the busiest instances. Up to 50% of instances are removed (the default `WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT`). The survivors then carry double load, slow down and fail too. An hour later a fresh instance arrives with a cold connection pool and cache, and the cycle repeats. That matches "replaced every few hours".
+This is what happens here:
 
-There are no exceptions because health check requests are sent internally and don't appear in web server logs, and the endpoint catches its own failure and returns 503.
+- At peak, the database slows down.
+- So the health endpoint's database test times out on the busiest instances.
+- Up to 50% of instances are removed (the default `WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT`).
+- The other instances now carry double load. They slow down and fail too.
+- An hour later, a new instance starts with a cold connection pool and cache. Then it all happens again.
+
+That matches "replaced every few hours".
+
+There are no exceptions for two reasons. Health check requests are sent internally and do not appear in web server logs. And the endpoint catches its own failure and returns 503.
 
 How to prove it:
-- Look at the **Health check status** metric split by instance.
+- Look at the **Health check status** metric, split by instance.
 - Use the Health Check detector in **Diagnose and solve problems**.
-- Run this query against Application Insights:
+- Run this query in Application Insights:
 
 ```kusto
 AppRequests
@@ -615,25 +689,25 @@ AppRequests
     by AppRoleInstance, bin(TimeGenerated, 5m)
 ```
 
-If the failures line up with database latency, and the set of `AppRoleInstance` values changes about an hour after each spike, the case is proven.
+Check two things. Do the failures happen at the same times as slow database calls? Do the `AppRoleInstance` values (server names) change about an hour after each peak? If both, you have proved it.
 
 **2. Production architectural fix**
 
-1. **Stop the churn.**
-   - Point Health check at a shallow liveness path.
+1. **Stop the constant replacing.**
+   - Point Health check at a simple liveness path (a test that only asks "is the app running?").
    - Set `WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT` lower, for example 25. This limits how many instances can be removed at once.
-   - Both changes restart the app. Health check configuration is **not** slot-specific and moves with the swap, so make the changes in the staging slot and swap.
-2. **Separate liveness from dependency health.**
-   - `/health` answers only "is this process able to serve?": it is responsive, the thread pool isn't starved and it has finished warming up.
-   - `/health/deep` checks the database with a 2-second timeout. It returns `Degraded` (HTTP 200) and is used for alerting and availability tests, not for eviction.
-   - Microsoft Learn suggests checking critical dependencies. Apply that only to failures **specific to one instance**, such as a broken outbound route or a poisoned local pool. Never apply it to a dependency that every instance shares, because replacing instances cannot fix a shared database.
+   - Both changes restart the app. Health check settings do **not** stay with the slot. They move in a swap. So make the changes in the staging slot and then swap.
+2. **Separate "am I alive?" from "are my dependencies healthy?"**
+   - `/health` answers only "can this process serve requests?". It responds, it has free threads, and it has finished warming up.
+   - `/health/deep` tests the database with a 2-second timeout. It returns `Degraded` (HTTP 200). Use it for alerts and availability tests, not for removing instances.
+   - Microsoft Learn suggests testing critical dependencies. Do that only for failures **that affect one instance**, such as a broken outbound route or a bad local connection pool. Never do it for a dependency that all instances share. Replacing instances cannot fix a shared database.
 3. **Protect the request path.**
-   - Put a circuit breaker and short timeouts on database calls, so request threads fail fast instead of piling up.
-   - Serve stale catalogue data from cache while the database is degraded.
+   - Put a circuit breaker (stops calls to a failing service for a while) and short timeouts on database calls. Then requests fail fast instead of piling up.
+   - While the database is slow, show slightly old catalogue data from the cache.
 4. **Add guardrails.**
    - Alert when the Health check status metric drops below 100%, and when instances are replaced.
-   - Keep `MAXPINGFAILURES` at 10 so short database blips don't cause evictions.
-   - Inject database latency in pre-production with Azure Chaos Studio and confirm that nothing is evicted.
+   - Keep `MAXPINGFAILURES` at 10, so short database problems do not remove instances.
+   - In pre-production, add database delay with Azure Chaos Studio (a tool that causes faults on purpose). Check that nothing is removed.
 
 ```csharp
 builder.Services.AddHealthChecks()
@@ -658,34 +732,36 @@ flowchart TD
 
 **3. Key trade-offs**
 
-- **Shallow liveness** keeps a genuinely broken instance in rotation a little longer, unless you add checks for instance-specific faults.
-- **A lower eviction cap** protects capacity during shared outages, but bad instances get removed more slowly.
-- **Fewer evictions** make the database's own health more visible, so you need good alerting on `/health/deep`.
-- **A single instance** gets none of the rerouting benefit. Run at least two.
+- **A simple liveness test** keeps a truly broken instance in use a bit longer, unless you add tests for faults on that one instance.
+- **A lower removal limit** keeps capacity during shared outages, but bad instances are removed more slowly.
+- **Fewer removals** mean database problems now show only in the database's own health. So you need good alerts on `/health/deep`.
+- **A single instance** gets no benefit from rerouting. Run at least two.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Microsoft's own guidance says the health path should check the database. Are you contradicting it?
 >
-> **Quick answer:** No, I'm narrowing it. Check what one instance can get wrong on its own, such as its route, DNS or local pool, with tight timeouts. Report the health of shared dependencies as `Degraded`, because evicting instances cannot fix a database that every instance depends on.
+> **Quick answer:** No, I am making it more precise. Test what one instance can get wrong by itself, such as its route, DNS or local pool, with short timeouts. Report shared dependencies as `Degraded`. Removing instances cannot fix a database that every instance needs.
 
 > 🔗 **Go deeper:** [Health checks: liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness) · [Health Endpoint Monitoring pattern](#dp-ops-security/h-pattern-health-endpoint-monitoring) · [App Service: affinity off, health check on](#sd-scaling/h-app-service-affinity-off-health-check-on-autoscale-that-scales-out-fast)
 
 ### Q10. ARR affinity pins traffic to one instance
 
-> **Scenario.** After a mobile client release, one of 8 App Service instances behind a logistics tracking API runs at 95% CPU while the other 7 idle. Adding instances changes nothing. What is the root cause, and what do you change in ARR affinity and client connection behaviour?
+> **Scenario.** A new mobile app version is released. Then one of 8 App Service instances behind a delivery tracking API runs at 95% CPU. The other 7 sit idle, and adding instances changes nothing. What is the root cause? What do you change in ARR affinity (sticky sessions) and in how clients connect?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-App Service session affinity (ARR affinity) sets an `ARRAffinity` cookie on the first response. After that, the front end sends every request that carries the cookie to the same instance.
+App Service session affinity (ARR affinity) sets an `ARRAffinity` cookie on the first response. After that, every request with that cookie goes to the same instance.
 
-That is harmless when each device gets its own cookie from whichever instance served it first. It becomes a single point of overload when clients **share one cookie value**. The new mobile release almost certainly replays a fixed cookie. Typical causes:
-- A default `Cookie` header captured during testing and shipped in the build.
-- A cookie store shared through a bootstrap call.
+This is fine when each device gets its own cookie from the server that answered it first. It overloads one server when many clients **share one cookie value**.
 
-Either way, all devices present the same instance's cookie. That also explains why scaling out does nothing: new instances only receive requests that don't carry a valid affinity cookie, and there are almost none.
+The new mobile release almost certainly sends a fixed cookie again and again. Usual causes:
+- A default `Cookie` header, copied during testing and shipped in the app.
+- A cookie store shared through a startup call.
+
+Either way, all devices send the same instance's cookie. This also explains why adding instances does nothing. New instances only get requests without a valid affinity cookie, and there are almost none.
 
 How to prove it with App Service HTTP logs:
 
@@ -698,83 +774,90 @@ AppServiceHTTPLogs
 | order by Requests desc
 ```
 
-If one `Affinity` value carries most requests from thousands of client addresses, all with the new app version in `UserAgent`, the case is proven.
+Look for one `Affinity` value that carries most requests, from thousands of client addresses, all with the new app version in `UserAgent`. If you see that, you have proved it.
 
 **2. Production architectural fix**
 
 1. **Turn affinity off.**
-   - Microsoft Learn says session affinity can be **Off** for stateless apps. A tracking API with bearer tokens should be stateless.
+   - Microsoft Learn says session affinity can be **Off** for stateless apps (apps that keep no user data in memory). A tracking API with bearer tokens should be stateless.
    - Run `az webapp update -g rg-track -n api-tracking --client-affinity-enabled false`.
-   - Check for hidden state first: in-memory session, per-instance caches that must stay consistent, or SignalR connections. Move them to Redis or Azure SignalR Service.
-   - Apply the change in a quiet period or through a slot, because configuration changes restart the app.
+   - First look for hidden state: session data in memory, per-server caches that must match, or SignalR connections. Move them to Redis or Azure SignalR Service.
+   - Make the change at a quiet time or through a slot, because configuration changes restart the app.
 2. **Fix the client.**
-   - Ship a hotfix that stops sending cookies to the API host. Use a cookie-less session; API identity travels in the `Authorization` header.
-   - Until most users have updated, turning affinity off already makes the server ignore the stale cookie.
-3. **Keep connection reuse, but put a limit on it.**
-   - Reusing one HTTP client per app is right for TLS cost, latency and battery.
-   - Do cap the pooled connection lifetime, for example `SocketsHttpHandler.PooledConnectionLifetime` of a few minutes in .NET MAUI clients. This matters if any hop on the path balances per connection rather than per request, such as an NVA or an L4 load balancer.
-   - Add jittered exponential backoff so a fleet of phones doesn't retry in lockstep after a blip.
-4. **If Front Door or Application Gateway sits in front,** keep its own session affinity off as well. Turn on **Session affinity proxy** only if you genuinely need affinity through a reverse proxy on the default hostname.
+   - Release a quick fix that stops sending cookies to the API host. Use a client with no cookies. The API identity is already in the `Authorization` header.
+   - Many users will not update at once. But with affinity off, the server already ignores the old cookie.
+3. **Keep reusing connections, but set a limit.**
+   - One reused HTTP client per app is right. It saves TLS setup cost, time and battery.
+   - Do limit how long a pooled connection lives. For example, set `SocketsHttpHandler.PooledConnectionLifetime` to a few minutes in .NET MAUI clients. This matters if any step on the path balances per connection, not per request, such as an NVA (network virtual appliance) or an L4 load balancer.
+   - Add exponential backoff (wait longer after each failure) with jitter (a random extra delay). Then many phones do not all retry at the same moment.
+4. **If Front Door or Application Gateway is in front,** keep its own session affinity off too. Turn on **Session affinity proxy** only if you truly need affinity through a reverse proxy on the default host name.
 5. **Add guardrails.**
-   - Run a pipeline check, such as PSRule's `Azure.AppService.ARRAffinity` rule, that fails stateful-by-default templates.
-   - Alert on per-instance CPU skew: the plan's `CpuPercentage` split by instance, with max minus average above an illustrative 40 points for 10 minutes.
-   - Load test with real client builds, not synthetic tools that ignore cookies.
+   - Run a pipeline check, such as PSRule's `Azure.AppService.ARRAffinity` rule, that fails templates that keep affinity on by default.
+   - Alert when one instance is much busier than the rest. Use the plan's `CpuPercentage` split by instance. Alert when max minus average is above an illustrative 40 points for 10 minutes.
+   - Load test with real app builds, not test tools that ignore cookies.
 
 **3. Key trade-offs**
 
 | Change | Benefit | Cost or risk |
 |---|---|---|
-| Affinity off | Even spread; scale-out works at once | Breaks any hidden in-memory state |
-| Externalised state (Redis) | Any instance can serve any request | Extra hop, a few milliseconds, and another service to run |
-| Capped connection lifetime | Rebalances after scale-out | Extra TLS handshakes; keep the cap in minutes, not seconds |
-| Client hotfix | Removes the cause | App-store rollout lag means the server-side fix must come first |
+| Affinity off | Load spreads evenly; adding instances works at once | Breaks any hidden data kept in memory |
+| State stored outside (Redis) | Any instance can serve any request | One extra network step, a few milliseconds, and one more service to run |
+| Limited connection lifetime | Load spreads again after adding instances | Extra TLS handshakes; keep the limit in minutes, not seconds |
+| Quick client fix | Removes the cause | App-store updates take time, so the server-side fix must come first |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Product says the shipment-booking wizard needs sticky sessions. Now what?
 >
-> **Quick answer:** Store wizard state in Azure Managed Redis or Cosmos DB, keyed by a draft ID carried in the request, so any instance can resume it. If one legacy flow truly needs affinity, isolate it in its own app with affinity on, so the high-volume tracking API stays stateless.
+> **Quick answer:** Store the wizard's progress in Azure Managed Redis or Cosmos DB. Use a draft ID, sent with each request, as the key. Then any instance can continue it. If one old flow truly needs affinity, put it in its own app with affinity on. Then the busy tracking API stays stateless.
 
 > 🔗 **Go deeper:** [Sticky sessions and why they hurt](#sd-scaling/h-sticky-sessions-how-they-work-and-why-they-hurt) · [Session affinity: avoid it, then do it properly](#az-load-balancing/h-session-affinity-avoid-it-then-do-it-properly)
 
 ### Q11. ASE v3 versus multi-tenant Premium v4
 
-> **Scenario.** A telecom self-care portal runs on App Service Environment v3 purely for network isolation, at 20% utilisation and a cost the CFO now questions. Would you move it to multi-tenant Premium v4 with private endpoints and VNet integration, and which compliance or scale facts would stop you?
+> **Scenario.** A telecom customer self-service website runs on App Service Environment v3 only to isolate its network. It is 20% used, and the CFO (finance head) now questions the cost. Would you move it to shared Premium v4 with private endpoints and VNet integration? Which compliance or scale facts would stop you?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The portal bought a whole single-tenant stamp to get one property: no public exposure. Microsoft's own comparison page now says plainly that private inbound access alone does not require App Service Environment v3. Multi-tenant App Service gives private ingress through a private endpoint with public network access disabled, and private egress through VNet integration. So the real question is not "is multi-tenant secure enough?" but "is there any ASE-only capability the portal actually depends on?"
+The team bought a whole private copy of App Service to get one thing: no public access. Microsoft's own comparison page now says clearly that private inbound access alone does not need App Service Environment v3.
 
-The cost problem has two parts. ASE v3 bills per Isolated v2 instance, and an empty environment is still billed as one Windows I1v2. At 20% utilisation, you are paying for roughly five times the compute you use.
+Normal multi-tenant App Service can do it:
 
-To prove the case, take these steps:
+- Private inbound: a private endpoint, with public network access turned off.
+- Private outbound: VNet integration.
 
-- Pull 30 days of `CpuPercentage` and `MemoryPercentage` per App Service plan from Azure Monitor, at the p95, not the average.
+So the question is not "is multi-tenant secure enough?". It is "does the portal truly need any feature that only ASE has?".
+
+The cost problem has two parts. ASE v3 bills per Isolated v2 instance. An empty environment is still billed as one Windows I1v2. At 20% use, you pay for about five times the compute you use.
+
+To build the case:
+
+- Get 30 days of `CpuPercentage` and `MemoryPercentage` per App Service plan from Azure Monitor. Use p95, not the average.
 - List every ASE-level setting in use: custom domain suffix, cluster settings such as TLS cipher order, the upgrade preference, and private-CA root certificates.
-- Ask compliance for the exact wording of the control the ASE was bought to satisfy.
+- Ask compliance for the exact words of the rule the ASE was bought to meet.
 
 **2. Production architectural fix**
 
-1. **Run the stop-list first.** Each item below is a hard blocker, so you stay on ASE if any one applies:
-   - The control literally requires single-tenant supporting infrastructure, or hardware isolation. Only ASE v3 offers dedicated hosts.
-   - Any plan needs more than **30 instances**. That is the multi-tenant per-plan cap, and it can't be raised. ASE v3 allows 100 per plan and 200 per environment.
-   - Inbound TLS uses certificates from a **private CA**, or code-deployed apps present private-CA client certificates outbound.
-   - Auditors require NSG blocking of non-HTTP platform ports such as FTP, Web Deploy (8172) and remote debugging. Multi-tenant can't block these at the network.
-   - The portal uses a custom domain that resolves only on private DNS. Multi-tenant needs public DNS for domain verification.
+1. **Check the blockers first.** Each item below is a firm blocker. If any one applies, stay on ASE:
+   - The rule truly requires infrastructure used by one tenant only, or separate hardware. Only ASE v3 offers dedicated hosts.
+   - Any plan needs more than **30 instances**. That is the multi-tenant limit per plan, and it cannot be raised. ASE v3 allows 100 per plan and 200 per environment.
+   - Inbound TLS uses certificates from a **private CA** (your own certificate authority). Or apps deployed as code send private-CA client certificates outbound.
+   - Auditors require NSG (network security group) rules that block non-HTTP platform ports such as FTP, Web Deploy (8172) and remote debugging. Multi-tenant cannot block these at network level.
+   - The portal uses a custom domain that exists only in private DNS. Multi-tenant needs public DNS to verify the domain.
    - A change-freeze policy needs the ASE **manual upgrade preference**.
-2. **Check egress.** Premium v4 has **no stable outbound IPs**: the portal shows "Dynamic". If billing or CRM systems allowlist the portal's IPs, add a NAT Gateway on the integration subnet. Also compare SNAT ports: 128 per instance on multi-tenant, against 256 to 1,024 on ASE v3.
-3. **Right-size on paper (illustrative arithmetic).**
-   - Today: 8 × I2v2 (4 vCPU each) = 32 vCPU. At 20% that is about 6.4 vCPU busy.
-   - Target 60% at peak: 6.4 / 0.6 ≈ 10.7 vCPU, so three 4-vCPU Pv4 instances (12 vCPU), spread across zones.
-   - Pv4 runs on newer processors, so validate this with a load test rather than trusting the percentages.
-4. **Build alongside, then cut over.** This is not an in-place conversion. Create a new Pv4 plan in a **new resource group**, so that it lands on a deployment unit that supports Pv4. Then:
+2. **Check outbound traffic.** Premium v4 has **no stable outbound IPs**: the portal shows "Dynamic". If billing or CRM systems only allow the portal's known IPs, add a NAT Gateway on the integration subnet. Also compare SNAT ports (ports for outbound connections): 128 per instance on multi-tenant, against 256 to 1,024 on ASE v3.
+3. **Estimate the size on paper (illustrative numbers).**
+   - Today: 8 × I2v2 (4 vCPU each) = 32 vCPU. At 20%, about 6.4 vCPU are busy.
+   - Aim for 60% at peak: 6.4 / 0.6 ≈ 10.7 vCPU. So use three 4-vCPU Pv4 instances (12 vCPU), spread across zones.
+   - Pv4 runs on newer processors. So check this with a load test, do not just trust the percentages.
+4. **Build the new one next to the old, then switch.** You cannot convert in place. Create a new Pv4 plan in a **new resource group**, so it lands on a deployment unit that supports Pv4. Then:
    - Add a private endpoint (group `sites`) and set `publicNetworkAccess=Disabled`.
-   - Add VNet integration on a dedicated `/26`, which covers a single multi-tenant plan at maximum scale, with route-all enabled.
+   - Add VNet integration on its own `/26` subnet. That covers one multi-tenant plan at maximum scale. Turn route-all on.
    - Link the private DNS zone `privatelink.azurewebsites.net`.
-   - Repoint the Application Gateway backend, and run both stacks in parallel for one billing cycle.
-5. **Guardrail.** In an ASE, network controls sit outside the app. In multi-tenant they are per-app settings that anyone with Contributor can flip. Use Azure Policy to deny `publicNetworkAccess != Disabled` and to require VNet integration.
+   - Point the Application Gateway backend at the new app. Run both sets side by side for one billing cycle.
+5. **Guardrail.** In an ASE, network controls are outside the app. In multi-tenant they are per-app settings that any Contributor can change. Use Azure Policy to deny `publicNetworkAccess != Disabled` and to require VNet integration.
 
 ```bash
 # shape only — check the current docs for flag names
@@ -788,20 +871,20 @@ az webapp update -g rg-portal-pv4 -n portal --set publicNetworkAccess=Disabled
 
 **3. Key trade-offs**
 
-| Dimension | Stay on ASE v3 | Move to Pv4 + PE + VNet integration |
+| Topic | Stay on ASE v3 | Move to Pv4 + PE + VNet integration |
 |---|---|---|
-| Cost shape | Per Iv2 instance; minimum of one I1v2 even when empty | Per Pv4 instance, plus private endpoint and NAT Gateway charges |
-| Scale | 100 per plan, slower scale-out | 30 per plan (hard cap), faster scale-out |
-| Controls | Environment-wide, outside the app | Per app, so it needs Policy |
-| Egress | Predictable | Dynamic on Pv4, so NAT Gateway is needed for allowlists |
+| How you pay | Per Iv2 instance; at least one I1v2 even when empty | Per Pv4 instance, plus private endpoint and NAT Gateway charges |
+| Scale | 100 per plan, slower to scale out | 30 per plan (firm limit), faster to scale out |
+| Controls | One set for the whole environment, outside the app | Set per app, so you need Policy |
+| Outbound IPs | Predictable | Dynamic on Pv4, so you need NAT Gateway for allow-lists |
 
-Choose differently when one ASE hosts many workloads. A well-packed ASE amortises its cost. The fix for a near-empty ASE is to consolidate other workloads into it, not to leave it.
+Choose differently when one ASE hosts many workloads. A full ASE spreads its cost well. For an almost empty ASE, another fix is to move more workloads into it instead of leaving it.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The security team says that a shared front end means another tenant's traffic touches our requests. Is that a valid objection?
 >
-> **Quick answer:** Partly. Workers in a Basic-or-higher plan are dedicated to you, but the front ends and file servers are shared. If the control names shared supporting infrastructure, that is exactly the line where the comparison page says ASE v3 is the right choice. Otherwise, end-to-end TLS (encryption from the front end to the worker) and private endpoints meet "no public exposure", so ask for the control's text before you decide.
+> **Quick answer:** Partly. In a Basic or higher plan, the workers (servers running your code) are yours alone. But the front ends and file servers are shared. If the rule names shared supporting infrastructure, the comparison page says ASE v3 is the right choice. Otherwise, end-to-end TLS (encrypted from the front end to the worker) and private endpoints meet "no public exposure". So ask for the rule's text before you decide.
 
 > 🔗 **Go deeper:** [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) · [Azure App Service](#azs-compute/h-azure-app-service)
 
@@ -809,21 +892,29 @@ Choose differently when one ASE hosts many workloads. A well-packed ASE amortise
 
 ### Q12. Cold start anatomy on Windows Consumption
 
-> **Scenario.** A card issuer's fraud-alert function on Windows Consumption takes 6–11 s to answer the first request after quiet periods, breaching a 2 s SLA for overnight alerts. Walk me through every contributor to that cold start, and which ones you can remove without changing plan.
+> **Scenario.** A card company's fraud alert function runs on Windows Consumption. After quiet periods, the first request takes 6–11 s. This breaks a 2 s SLA (promised limit) for night alerts. Explain everything that adds to that cold start (slow first start). Which parts can you remove without changing plan?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Windows Consumption scales to zero after a few idle minutes, and Microsoft documents no cold-start mitigation for it. The 6–11 s is not one delay but a chain of them. The platform takes a pre-warmed placeholder and specialises it: it mounts your content and applies your settings, including Key Vault references. Then the Functions host loads extensions and indexes functions. Next, the .NET isolated worker starts and JIT-compiles. Your `Program.cs` builds the DI container. Finally, the first request pays for token acquisition and TLS handshakes, plus a SQL login, to every dependency.
+Windows Consumption scales to zero after a few idle minutes. A cold start is the delay while the app starts again from nothing. Microsoft documents no fix for it on this plan.
 
-Each instance gets about 1.5 GB and one CPU, so heavy start-up code is CPU-bound on a single core.
+The 6–11 s is not one delay. It is a chain:
 
-To prove which link dominates:
+1. The platform takes a pre-warmed empty worker and makes it yours. It connects your files and applies your settings, including Key Vault references.
+2. The Functions host (the runtime program) loads extensions and finds your functions.
+3. The .NET isolated worker (your code's separate process) starts and compiles the code (JIT).
+4. Your `Program.cs` builds the DI container (the object that creates your services).
+5. The first request gets tokens, sets up TLS and signs in to SQL, for every dependency.
 
-- Read the host's start-up lines in `traces` for each new instance; the exact message text is shape only, so check the current docs.
-- Correlate the first `requests` row per `cloud_RoleInstance` with its `dependencies`.
-- Check whether the database is a serverless Azure SQL database that auto-pauses overnight. Its resume is a second cold start hidden behind the first.
+Each instance has about 1.5 GB and one CPU. So heavy startup code runs on a single core and is slow.
+
+To prove which step takes longest:
+
+- Read the host's startup lines in `traces` for each new instance. The exact message text is shape only, so check the current docs.
+- Match the first `requests` row per `cloud_RoleInstance` with its `dependencies`.
+- Check if the database is a serverless Azure SQL database that pauses itself overnight. Waking it is a second cold start, hidden behind the first.
 
 ```kusto
 // shape only — check the current docs
@@ -846,17 +937,17 @@ flowchart LR
 
 **2. Production architectural fix**
 
-Without changing plan, attack each link in order of payoff:
+Without changing plan, shorten each step. Start with the biggest gain:
 
-1. **Turn on the platform's .NET optimisations.** Set `WEBSITE_USE_PLACEHOLDER_DOTNETISOLATED=1`. Make `netFrameworkVersion` match the target framework (.NET 8 or later) and run the app as 64-bit. Microsoft warns that a mismatch here can stop the app from starting, so test in a non-production slot first.
-2. **Compile ReadyToRun** with `<PublishReadyToRun>true</PublishReadyToRun>` and `<RuntimeIdentifier>win-x64</RuntimeIdentifier>`. This removes most JIT work. Keep the worker SDK current: `Microsoft.Azure.Functions.Worker` 1.19.0 or later, plus the `Microsoft.AspNetCore.App` framework reference.
-3. **Run from package** with `WEBSITE_RUN_FROM_PACKAGE=1`. A single mounted zip beats thousands of small files over the content share. Trim the package by removing unused extensions and analysers.
-4. **Make start-up cheap.**
-   - Register `SqlConnection` factories, the Key Vault client and the HTTP clients as singletons, created lazily.
+1. **Turn on the platform's .NET speed-ups.** Set `WEBSITE_USE_PLACEHOLDER_DOTNETISOLATED=1`. Make `netFrameworkVersion` match your target framework (.NET 8 or later). Run the app as 64-bit. Microsoft warns that a mismatch here can stop the app from starting. So test in a non-production slot first.
+2. **Compile ReadyToRun** (compile the code before deployment) with `<PublishReadyToRun>true</PublishReadyToRun>` and `<RuntimeIdentifier>win-x64</RuntimeIdentifier>`. This removes most JIT work. Keep the worker SDK up to date: `Microsoft.Azure.Functions.Worker` 1.19.0 or later, plus the `Microsoft.AspNetCore.App` framework reference.
+3. **Run from package** with `WEBSITE_RUN_FROM_PACKAGE=1`. One zip file is much faster than thousands of small files on the file share. Make the package smaller by removing unused extensions and analysers.
+4. **Make startup cheap.**
+   - Register `SqlConnection` factories, the Key Vault client and the HTTP clients as singletons (one shared copy), created only when first used.
    - Move model loading and warm-up queries out of `Program.cs`.
-   - Replace start-time Key Vault calls with Key Vault references, or fetch them on first use with a cache.
-5. **Remove the hidden second cold start.** If the alert path reads an auto-pausing serverless database, disable auto-pause or move that database to provisioned compute. A resume can eat the whole budget; check the current docs for typical resume times.
-6. **Keep-warm, honestly labelled.** A timer trigger in the same app, firing every few minutes, usually stops the app idling to zero. It costs a few thousand cheap executions a month. It is a hack: it warms only one instance, gives no guarantee, and does nothing for scale-out instances.
+   - Replace Key Vault calls at startup with Key Vault references. Or read the secret on first use and cache it.
+5. **Remove the hidden second cold start.** If the alert path reads a serverless database that auto-pauses, turn auto-pause off, or move the database to fixed (provisioned) compute. Waking it can use the whole 2 s budget. Check the current docs for typical wake-up times.
+6. **Keep it warm, and be honest about it.** A timer trigger in the same app, every few minutes, usually stops the app going to zero. It costs a few thousand cheap runs a month. It is a hack (a trick, not a real fix). It warms only one instance, gives no guarantee, and does not help new instances added under load.
 
 ```bash
 az functionapp config appsettings set -g rg-fraud -n fn-fraud \
@@ -865,60 +956,72 @@ az functionapp config set -g rg-fraud -n fn-fraud \
   --net-framework-version <target-version> --use-32bit-worker-process false   # version string format: check the current docs
 ```
 
-**What you can't remove on this plan:** placeholder specialisation, worker process start, and the first TLS handshake and SQL login. You can only shrink them. If p99 must hold under 2 s every night, the durable fix is a plan with pre-provisioned capacity: Flex Consumption always-ready, or Premium always-ready. That is a plan change, so take it to the business as a cost decision.
+**What you cannot remove on this plan:** making the empty worker yours, starting the worker process, and the first TLS handshake and SQL sign-in. You can only make them shorter.
+
+If p99 must stay under 2 s every night, the lasting fix is a plan that keeps servers ready: Flex Consumption always-ready, or Premium always-ready. That changes the plan, so take it to the business as a cost decision.
 
 **3. Key trade-offs**
 
-- **Placeholders and ReadyToRun.** Both are free. ReadyToRun makes the package bigger, and it ties the build to a runtime identifier, so a 32-bit or 64-bit mismatch fails at start-up.
-- **Keep-warm timer.** It is close to free, but it masks the problem and won't survive a platform recycle or a second instance.
-- **Disabling SQL auto-pause.** It turns a per-second bill into an always-on baseline for that database.
-- **Changing plan.** It is the only guarantee. Weigh a small always-on baseline against an SLA penalty or a missed fraud alert.
+- **Placeholders and ReadyToRun.** Both are free. ReadyToRun makes the package bigger. It also ties the build to one platform type, so a 32-bit or 64-bit mismatch fails at startup.
+- **Keep-warm timer.** It is almost free. But it hides the problem, and it does not help after a platform restart or on a second instance.
+- **Turning off SQL auto-pause.** You now pay for that database all the time, not per second of use.
+- **Changing plan.** It is the only guarantee. Compare a small always-on cost with an SLA penalty or a missed fraud alert.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** After all this, the first request takes 1.8 s, but when two alerts arrive together, the second takes 7 s. Why?
 >
-> **Quick answer:** The concurrent request triggered a scale-out, or landed while the worker was still initialising, so it paid a fresh cold start on a new instance. Keep-warm tricks only ever cover one instance. Only always-ready or pre-warmed capacity covers bursts, and that means changing plan.
+> **Quick answer:** The second request came at the same time, so the platform added an instance, or it arrived while the worker was still starting. So it had its own cold start on a new instance. Keep-warm tricks only cover one instance. Only always-ready or pre-warmed capacity covers bursts, and that means changing plan.
 
 > 🔗 **Go deeper:** [Azure Functions: the taxi](#services-compute/h-2-azure-functions-the-taxi) · [Azure Functions](#azs-compute/h-azure-functions)
 
 ### Q13. Triage 120 Linux Consumption apps
 
-> **Scenario.** A UK retailer has 120 function apps on Linux Consumption, which gets no new features after 2025-09-30 and retires after 2028-09-30. How do you triage which apps move to Flex Consumption, which to Elastic Premium and which to a dedicated plan, and what breaks in each move?
+> **Scenario.** A UK shop chain has 120 function apps on Linux Consumption. It gets no new features after 2025-09-30, and it retires after 2028-09-30. How do you decide which apps move to Flex Consumption, Elastic Premium or a dedicated plan? What breaks in each move?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-This is a portfolio problem, not 120 separate migrations. None of the moves is in place. Flex Consumption can't adopt an existing app, and the Consumption-to-Premium CLI migration works only on Windows. So every app becomes a new app, with a new hostname, new keys and new role assignments.
+Think of these as one group to plan, not 120 separate moves. No move can be done in place:
 
-There is also a hidden urgency. Apps still on the end-of-life v3 runtime on Linux Consumption stopped running after 30 September 2026. So triage first for anything already silently down.
+- Flex Consumption cannot take over an existing app.
+- The Consumption-to-Premium CLI migration works only on Windows.
 
-The second-order trap is the **Flex regional subscription memory quota**. By default it is 250 cores per subscription per region, shared by every Flex app in that subscription and region. Illustrative arithmetic: 120 apps × 3 peak instances × 1 core (2,048 MB) = 360 cores, which is more than 250. Moving everything into one subscription would throttle the whole estate's scale-out.
+So every app becomes a new app, with a new host name, new keys and new role assignments.
 
-To prove the shape of the estate:
+Some of it is already urgent. Apps still on the old v3 runtime (end of life) on Linux Consumption stopped running after 30 September 2026. So first look for apps that are already down without anyone noticing.
 
-- Run `az functionapp flex-migration list`, which returns `eligible_apps` and `ineligible_apps`.
-- Add an Azure Resource Graph export of language stack, triggers, slots, settings and 30-day instance counts from metrics.
+The hidden trap is the **Flex regional subscription memory quota** (a memory limit per subscription per region). By default it is 250 cores. All Flex apps in that subscription and region share it. Illustrative maths:
+
+- 120 apps × 3 instances at peak × 1 core (2,048 MB) = 360 cores.
+- 360 is more than 250.
+
+So if everything moves into one subscription, scaling out would be blocked for all of them.
+
+To see what you have:
+
+- Run `az functionapp flex-migration list`. It returns `eligible_apps` and `ineligible_apps`.
+- Also export from Azure Resource Graph: language stack, triggers (what starts a function), slots, settings and 30-day instance counts from metrics.
 
 **2. Production architectural fix**
 
-1. **Inventory and score each app** on stack, triggers, slots, region, memory, duty cycle and network needs. Tag each app with its target plan.
-2. **Default to Flex Consumption.** It is Microsoft's recommended serverless plan. An app is a candidate when it:
+1. **List and score each app** on language stack, triggers, slots, region, memory, how often it runs and network needs. Tag each app with its target plan.
+2. **Use Flex Consumption by default.** Microsoft recommends it as the serverless plan. An app can use it when it:
    - runs a supported stack: isolated .NET, Node.js, Python, Java, PowerShell, Go or custom handlers;
    - is in a supported region;
    - fits 512, 2,048 or 4,096 MB instances;
-   - starts within the 30 s host-initialisation timeout;
+   - starts within the 30 s host-initialisation timeout (time limit for startup);
    - can live without deployment slots.
 
-   Use `az functionapp flex-migration start`, which carries configuration across. Pass `--maximum-instance-count` explicitly; the default is 100.
-3. **Route to Elastic Premium** the apps that are:
-   - near-continuously busy, or have many small executions and a high execution bill (Microsoft's own Premium criterion);
-   - in need of slots (3 per app) or a custom Linux container in production (Flex containers are preview);
-   - in need of up to 14 GB per instance (EP3);
-   - well suited to packing, since one plan holds up to 100 apps and that amortises the always-billed minimum instance.
-4. **Route to Dedicated** the apps that can sit on already-paid, under-used App Service plans, need fully predictable billing, or must live in an ASE. Accept that you then own autoscale rules and `Always On`.
-5. **Fix the quota before Wave 2.** Request a Flex quota increase (Microsoft cites 250 to 1,000 cores or more as possible), or spread the apps across subscriptions. Monitor with the portal's Flex Consumption Quota tool.
+   Use `az functionapp flex-migration start`, which copies the configuration. Set `--maximum-instance-count` yourself; the default is 100.
+3. **Send to Elastic Premium** the apps that:
+   - are busy almost all the time, or have many short runs and a high bill for runs (Microsoft's own reason for Premium);
+   - need slots (3 per app) or a custom Linux container in production (containers on Flex are still in preview);
+   - need up to 14 GB per instance (EP3);
+   - can share a plan. One plan holds up to 100 apps, which spreads the cost of the always-billed minimum instance.
+4. **Send to Dedicated** (a normal App Service plan) the apps that fit on plans you already pay for but under-use. Also those that need a fully predictable bill, or must run in an ASE. Then you must write your own autoscale rules and turn on `Always On`.
+5. **Fix the quota before the second group of moves.** Ask for a higher Flex quota (Microsoft says 250 to 1,000 cores or more is possible). Or spread the apps across subscriptions. Watch usage with the portal's Flex Consumption Quota tool.
 
 ```bash
 az functionapp flex-migration list --query "eligible_apps[].name" -o tsv
@@ -930,65 +1033,75 @@ az functionapp flex-migration start --source-name fn-stock --source-resource-gro
 
 | Target | Breaks or changes |
 |---|---|
-| Flex Consumption | The in-process .NET model is unsupported (its support ended 10 November 2026). Blob polling triggers must move to the Event Grid source. No slots. `WEBSITE_TIME_ZONE` and `TZ` are unsupported, so timer CRONs run in UTC. No PowerShell managed dependencies. Certificates are limited to 3 private and 3 public per app, and `WEBSITE_LOAD_CERTIFICATES` is ignored. Deprecated settings (`WEBSITE_RUN_FROM_PACKAGE`, `WEBSITE_CONTENTSHARE`, `FUNCTIONS_WORKER_RUNTIME`) break IaC templates. The VNet subnet must be delegated to `Microsoft.App/environments`. |
-| Elastic Premium | An always-billed baseline of at least one instance per plan. Linux max scale is 20 to 100 by region. The VNet subnet needs at least 100 free addresses. Plans must share an OS. |
-| Dedicated | No event-driven scale, so you write autoscale rules on queue length. `Always On` is required. You pay for idle time. |
+| Flex Consumption | The in-process .NET model is not supported (its support ended 10 November 2026). Blob polling triggers must move to the Event Grid source. No slots. `WEBSITE_TIME_ZONE` and `TZ` are not supported, so timer schedules (CRON) run in UTC. No PowerShell managed dependencies. Certificates are limited to 3 private and 3 public per app. `WEBSITE_LOAD_CERTIFICATES` is ignored. Old settings (`WEBSITE_RUN_FROM_PACKAGE`, `WEBSITE_CONTENTSHARE`, `FUNCTIONS_WORKER_RUNTIME`) break IaC templates. The VNet subnet must be delegated to `Microsoft.App/environments`. |
+| Elastic Premium | At least one instance per plan is always billed. Maximum scale on Linux is 20 to 100, depending on region. The VNet subnet needs at least 100 free addresses. Apps in a plan must use the same OS. |
+| Dedicated | Events do not trigger scaling, so you write autoscale rules on queue length. `Always On` is required. You pay even when idle. |
 
-Q16 covers the deployment and indexing checklist itself.
+Q16 has the checklist for deployment and function indexing.
 
 **3. Key trade-offs**
 
-- **Flex-first** keeps per-execution economics and adds VNet support. Its cost is code changes for in-process and blob-polling apps.
-- **Premium** buys warm capacity and slots for an always-on floor. Packing many apps into one plan is what makes it pay.
-- **Dedicated** suits only spare capacity or ASE-bound apps. Otherwise it is the most expensive way to idle.
-- **Waves:** run inventory, then the easy Flex moves, then code-change moves, then the Premium and Dedicated outliers. That leaves well over a year of margin before 30 September 2028.
+- **Flex first** keeps pay-per-run pricing and adds VNet support. The price is code changes for in-process and blob-polling apps.
+- **Premium** gives ready servers and slots, but you always pay a minimum. It is worth it when many apps share one plan.
+- **Dedicated** suits only spare capacity or apps that must stay in an ASE. Otherwise it is the most expensive way to run idle apps.
+- **Order of work:** first the inventory, then the easy Flex moves, then the moves that need code changes, then the special Premium and Dedicated cases. That still leaves more than a year before 30 September 2028.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Twenty of the apps are tiny HTTP webhooks owned by teams that have disbanded. What do you do?
 >
-> **Quick answer:** Check the 90-day invocation counts. Delete the zero-traffic apps after a brownout: disable the app for a week and watch for complaints. Consolidate the rest into a single Flex app per domain, which also eases the quota. Give every survivor a named owner tag before migration, so ownerless apps don't come back.
+> **Quick answer:** Check the number of calls in the last 90 days. For apps with no traffic, first switch them off for a week and watch for complaints. Then delete them. Merge the others into one Flex app per business area, which also helps with the quota. Give every remaining app a named owner tag before the move, so apps without owners do not return.
 
 > 🔗 **Go deeper:** [Q2. Azure Functions hosting plans](#azs-interview-tier1/h-q2-what-are-the-azure-functions-hosting-plans-and-which-would-you-choose-for-horizoncloud-s-order-processing-functions) · [Azure Functions](#azs-compute/h-azure-functions)
 
 ### Q14. Flex always-ready versus Premium pre-warmed
 
-> **Scenario.** A claims-intake HTTP API needs p99 under 400 ms and private VNet access. Flex Consumption with always-ready instances, or Elastic Premium with pre-warmed instances? Which do you pick, and how does the cost comparison change between 5 million and 80 million executions a month?
+> **Scenario.** An HTTP API that receives insurance claims needs p99 under 400 ms and private VNet access. Do you use Flex Consumption with always-ready instances, or Elastic Premium with pre-warmed instances? Which do you pick? How does the cost compare at 5 million and at 80 million executions a month?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Both plans meet the VNet requirement, and both can hold warm capacity. The difference is **what happens just past the warm floor**, and **what you pay per request**.
+Both plans support VNet. Both can keep servers ready. The difference is **what happens when load goes above the ready servers**, and **what you pay per request**.
 
-On **Flex Consumption**, always-ready instances serve first. The platform then adds on-demand instances based on HTTP per-instance concurrency (default 16 at 2,048 MB). Those on-demand instances start cold, although Flex cold starts are faster than legacy Consumption.
+On **Flex Consumption**:
 
-On **Elastic Premium**, always-ready instances (`minimumElasticInstanceCount`) serve first, and one **pre-warmed** instance (`preWarmedInstanceCount`, default 1) waits as a buffer. Each scale-out step lands on an instance that is already warm, and a new buffer instance is created behind it.
+- Always-ready instances take requests first.
+- Then the platform adds on-demand instances, based on how many HTTP requests each instance handles at once (default 16 at 2,048 MB).
+- Those new instances start cold. Flex cold starts are still faster than on the old Consumption plan.
 
-The p99 risk on Flex is therefore the burst that outruns the always-ready capacity. On Premium, the risk is a burst that outruns the buffer refill.
+On **Elastic Premium**:
 
-Cost shape differs as well:
+- Always-ready instances (`minimumElasticInstanceCount`) take requests first.
+- One **pre-warmed** instance (`preWarmedInstanceCount`, default 1) waits as a spare.
+- Each scale-out step uses an instance that is already warm. A new spare is then created.
 
-- **Flex** bills always-ready memory as a baseline (GB-s, with no free grant), plus active GB-s, plus a **per-execution** charge. The minimum billable execution period is 1,000 ms, rounded up in 100 ms steps after that.
-- **Premium** bills core-seconds and memory for allocated instances, with **no execution charge** and at least one instance always billed.
+So the p99 risk on Flex is a sudden jump bigger than the always-ready capacity. On Premium, the risk is a jump faster than the spare can be replaced.
 
-To prove this, load-test with a step burst: from the baseline to 5× in 10 seconds. Read p99 in `requests`, split by whether `cloud_RoleInstance` existed before the step.
+The billing is different too:
+
+- **Flex** charges for always-ready memory all the time (GB-s, with no free amount), plus active GB-s, plus a charge **per run**. The minimum billed time per run is 1,000 ms, then rounded up in 100 ms steps.
+- **Premium** charges core-seconds and memory for the instances you hold, with **no charge per run**. At least one instance is always billed.
+
+To test this, run a load test with a sudden jump: from normal load to 5× in 10 seconds. Read p99 in `requests`. Split it by whether that `cloud_RoleInstance` existed before the jump.
 
 **2. Production architectural fix**
 
-1. **Size the warm floor (illustrative arithmetic, 200 ms average).**
-   - At 5 M executions a month: 5,000,000 / 2,592,000 s ≈ 1.9 req/s average. Assume a 10× peak, so 19 req/s × 0.2 s ≈ 4 concurrent requests. One instance handles that, but keep **2** for zone redundancy; Flex requires at least two always-ready instances when zone redundancy is on.
-   - At 80 M executions a month: 80,000,000 / 2,592,000 ≈ 31 req/s average, so about 310 req/s at peak, × 0.2 s ≈ 62 concurrent. At concurrency 16 that is about 4 instances.
-2. **At 5 M, pick Flex.** Set `http=2` always-ready, keep concurrency at 16, and put VNet integration on a delegated `/27` or larger. The execution charge on 5 M requests is small next to two always-ready baselines. Premium's comparable floor is 2 EP1 instances billed every hour, plus the buffer once traffic flows.
-3. **At 80 M, recompute.** Flex's execution charge grows linearly: 16× the requests means 16× the execution meter. Premium cost grows only with peak instance-hours, so 3 to 4 EP1 instances at peak and 2 off-peak.
+1. **Choose the number of ready instances (illustrative maths, 200 ms average).**
+   - At 5 M runs a month: 5,000,000 / 2,592,000 s ≈ 1.9 requests per second on average. Assume a 10× peak, so 19 req/s × 0.2 s ≈ 4 requests at the same time. One instance can handle that. But keep **2** for zone redundancy. Flex needs at least two always-ready instances when zone redundancy is on.
+   - At 80 M runs a month: 80,000,000 / 2,592,000 ≈ 31 req/s on average. So about 310 req/s at peak, × 0.2 s ≈ 62 at once. At concurrency 16, that is about 4 instances.
+2. **At 5 M, choose Flex.** Set `http=2` always-ready, keep concurrency at 16, and put VNet integration on a delegated `/27` or larger. The per-run charge on 5 M requests is small compared with two always-ready instances. The matching minimum on Premium is 2 EP1 instances billed every hour, plus the spare once traffic flows.
+3. **At 80 M, calculate again.** The Flex per-run charge grows in a straight line: 16× the requests means 16× that charge. Premium cost grows only with instance-hours at peak. So it needs 3 to 4 EP1 instances at peak and 2 off-peak.
 
-   Illustrative and unit-free: Premium ≈ 2 instances × 730 h + 2 extra peak instances × 200 h ≈ 1,860 instance-hours a month. Flex ≈ 2 always-ready baselines + active GB-s + 80 M execution units.
+   Illustrative example without prices:
+   - Premium ≈ 2 instances × 730 h + 2 extra peak instances × 200 h ≈ 1,860 instance-hours a month.
+   - Flex ≈ 2 always-ready instances + active GB-s + 80 M run units.
 
-   Run both through the pricing calculator. Microsoft's own guidance names "many small executions with a high execution bill" as the Premium case, and 80 M short requests is exactly that.
-4. **Close the p99 gap on whichever plan you pick.**
-   - On Flex, raise always-ready to cover the known daily peak, because always-ready instances aren't subject to the on-demand scale curve.
-   - On Premium, raise `preWarmedInstanceCount` only if a custom container warms slowly.
-   - On Premium, note that **private-endpoint-restricted HTTP triggers scale to at most 20 instances**.
+   Put both into the pricing calculator. Microsoft's own guidance says Premium suits "many small executions with a high execution bill". 80 M short requests is exactly that.
+4. **Fix the p99 problem on the plan you choose.**
+   - On Flex, set always-ready high enough for the known daily peak. Always-ready instances do not wait for on-demand scaling.
+   - On Premium, raise `preWarmedInstanceCount` only if a custom container warms up slowly.
+   - On Premium, note that **HTTP triggers restricted to private endpoints scale to at most 20 instances**.
 
 ```bash
 az functionapp scale config always-ready set -g rg-claims -n fn-claims --settings http=2
@@ -1002,44 +1115,53 @@ az functionapp update -g rg-claims -n fn-claims-ep --set siteConfig.minimumElast
 
 | Factor | Flex + always-ready | Premium + pre-warmed |
 |---|---|---|
-| Burst past the floor | Cold on-demand instances | A warm buffer instance |
-| Cost driver | Baseline + GB-s + executions | Instance-seconds only |
+| Jump above the ready servers | Cold on-demand instances | A warm spare instance |
+| What drives cost | Fixed ready memory + GB-s + runs | Instance-seconds only |
 | Slots | None (rolling updates in preview) | 3 per app |
-| Scale ceiling | 1,000 per group, quota-bound | 20 to 100 by region; 20 behind a private endpoint |
+| Maximum scale | 1,000 per group, limited by quota | 20 to 100 by region; 20 behind a private endpoint |
 
-Pick Premium at any volume if the claims team needs slot swaps for zero-downtime releases, or runs Windows-only code.
+Choose Premium at any volume if the claims team needs slot swaps to release without downtime, or runs Windows-only code.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Finance asks for one number: at what volume should we switch plans?
 >
-> **Quick answer:** There isn't a fixed number. It depends on duration, memory and the peak-to-average ratio. Build a cost-per-1,000-claims model from Cost Management exports for each plan, re-run it monthly, and switch when Flex's execution meter passes Premium's instance-hours for two consecutive months.
+> **Quick answer:** There is no fixed number. It depends on run time, memory and how high peaks are compared with the average. For each plan, build a cost per 1,000 claims from Cost Management exports. Run it every month. Switch when the Flex per-run charge is more than Premium's instance-hour cost for two months in a row.
 
 > 🔗 **Go deeper:** [Cold starts, pre-warming and graceful scale-in](#messaging-dapr-keda/h-cold-starts-pre-warming-and-graceful-scale-in) · [Unit economics: the number that ends arguments](#ea-finops/h-unit-economics-the-number-that-ends-arguments)
 
 ### Q15. Capping Service Bus fan-out into SQL
 
-> **Scenario.** A gaming studio's Service Bus-triggered leaderboard function on Flex Consumption scales out hard during a tournament, and its Azure SQL database starts refusing new connections within minutes. What is the root cause, and how do you cap concurrency at the trigger, instance and app level?
+> **Scenario.** A game company's leaderboard function reads from Service Bus and runs on Flex Consumption. During a tournament, it scales out very fast. Within minutes, its Azure SQL database refuses new connections. What is the root cause? How do you limit concurrency (work done at once) per trigger, instance and app?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The function does exactly what it was told to do. On Flex, a Service Bus function scales on its own instances using target-based scaling:
+The function does exactly what it was set to do. On Flex, a Service Bus function scales on its own instances using target-based scaling (instances are chosen from the queue length):
 
 desired instances = queue length ÷ target executions per instance
 
-With single dispatch, the target is `maxConcurrentCalls`, which defaults to 16. A tournament backlog of 200,000 messages asks for 12,500 instances. The default cap of 100 instances lets through 100 × 16 = **1,600 concurrent executions**. At the 4,096 MB size, an instance has 2 cores, and `maxConcurrentCalls` is multiplied by core count, so the true figure is 3,200.
+With single dispatch (one message per run), the target is `maxConcurrentCalls` (messages handled at once). Its default is 16.
 
-Each instance also keeps its own ADO.NET pool, with a default `Max Pool Size` of 100. An Azure SQL `GP_Gen5_8` database allows **800 concurrent workers**. The login storm from new instances also consumes workers. And leaderboard upserts on the same hot rows block each other, so each worker is held for longer.
+- A tournament backlog of 200,000 messages asks for 12,500 instances.
+- The default limit of 100 instances allows 100 × 16 = **1,600 runs at once**.
+- At the 4,096 MB size, an instance has 2 cores. `maxConcurrentCalls` is multiplied by the core count. So the real number is 3,200.
 
-SQL returns error **10928**, whose text says the request limit has been reached. The limit actually reached is the worker limit. Service Bus then redelivers the failed messages, which adds load and pushes messages towards dead-lettering.
+The database has much lower limits:
+
+- Each instance keeps its own ADO.NET connection pool, with a default `Max Pool Size` of 100.
+- An Azure SQL `GP_Gen5_8` database allows **800 concurrent workers** (threads that run requests).
+- Many new instances signing in at once also use workers.
+- Leaderboard updates on the same busy rows block each other. So each worker is held longer.
+
+SQL returns error **10928**. Its text says the request limit has been reached. The limit really reached is the worker limit. Service Bus then delivers the failed messages again. That adds load and pushes messages towards the dead-letter queue (where failed messages go).
 
 To prove it:
 
 - Read the database's `workers_percent` and `sessions_count` metrics.
 - Search `exceptions` for 10928.
-- Count distinct instances per minute:
+- Count different instances per minute:
 
 ```kusto
 requests
@@ -1059,19 +1181,19 @@ flowchart LR
 
 **2. Production architectural fix**
 
-Work out a **concurrency budget** from the database, then enforce it at three levels. Illustrative budget: give this function 50% of 800 workers, which is 400 concurrent executions at MAXDOP 1.
+Work out how much parallel work the database can take (a **concurrency budget**). Then enforce it at three levels. Illustrative budget: give this function 50% of 800 workers. That is 400 runs at once at MAXDOP 1 (each query uses one core).
 
-1. **Immediate, at the app level.** Set the maximum instance count with `az functionapp scale config set --maximum-instance-count 25`. That gives 25 × 16 = 400. On Flex the cap applies per function group and excludes always-ready instances, so add any always-ready count for `function:Leaderboard` to the budget. The backlog then waits safely in Service Bus, because the queue is the buffer.
-2. **At the trigger level.** Set `maxConcurrentCalls` in `host.json`. Remember the core multiplier, and keep `maxAutoLockRenewalDuration` longer than the slowest execution. **Don't enable dynamic concurrency** here: it ignores `maxConcurrentCalls` and tunes for instance CPU and thread health, not for SQL's worker count.
-3. **At the instance level.** Set `Max Pool Size=20` in the connection string, so that 25 instances × 20 gives a hard ceiling of 500 sessions. Register one `SqlConnection` factory as a singleton, and open connections late and close them early.
-4. **Durable fix: batch and aggregate.**
-   - Switch to batch dispatch (`IsBatched = true`, `maxMessageBatchSize` such as 500). Batch invocations run one at a time per instance. Target-based scaling then divides the backlog by 500, so the same backlog needs far fewer instances.
-   - Write each batch with one set-based `MERGE` from a table-valued parameter, instead of 500 single-row upserts.
-   - Better still, keep live ranks in a Redis sorted set and flush them to SQL every few seconds.
+1. **Right away, at the app level.** Set the maximum instance count with `az functionapp scale config set --maximum-instance-count 25`. That gives 25 × 16 = 400. On Flex the limit applies per function group and does not count always-ready instances. So add any always-ready count for `function:Leaderboard` to the budget. The backlog then waits safely in Service Bus, because the queue is a buffer.
+2. **At the trigger level.** Set `maxConcurrentCalls` in `host.json`. Remember it is multiplied by cores. Keep `maxAutoLockRenewalDuration` longer than the slowest run. **Do not turn on dynamic concurrency** here. It ignores `maxConcurrentCalls`. It tunes for instance CPU and thread health, not for SQL's worker limit.
+3. **At the instance level.** Set `Max Pool Size=20` in the connection string. Then 25 instances × 20 gives a firm limit of 500 sessions. Register one `SqlConnection` factory as a singleton. Open connections late and close them early.
+4. **Lasting fix: work in batches and combine updates.**
+   - Switch to batch dispatch (`IsBatched = true`, `maxMessageBatchSize` such as 500). Each instance runs one batch at a time. Scaling then divides the backlog by 500, so the same backlog needs far fewer instances.
+   - Write each batch with one `MERGE` over all the rows, using a table-valued parameter, instead of 500 single-row updates.
+   - Even better, keep live ranks in a Redis sorted set and save them to SQL every few seconds.
 5. **Guardrails:**
    - Alert when SQL `workers_percent` passes 70%.
-   - Use an Azure Policy or IaC lint rule that fails any Flex app without an explicit `maximumInstanceCount`.
-   - Run a load test that replays a tournament backlog before each season.
+   - Use an Azure Policy or IaC check that fails any Flex app without a set `maximumInstanceCount`.
+   - Before each season, run a load test that repeats a tournament backlog.
 
 ```json
 {
@@ -1088,61 +1210,67 @@ Work out a **concurrency budget** from the database, then enforce it at three le
 
 **3. Key trade-offs**
 
-- **Capping instances** trades lower throughput for database survival. Backlog drains slower, so watch lock renewal and the message time-to-live.
-- **Batching** makes failure handling coarser: one poison message affects a whole batch, so settle messages individually with `ServiceBusMessageActions`.
-- **Redis aggregation** adds a component, and makes SQL eventually consistent with the live leaderboard.
-- **Scaling SQL up** is a valid short-term lever, but it rewards an unbounded fan-out. Do it only alongside the caps.
+- **Limiting instances** gives slower processing in return for a database that survives. The backlog drains more slowly. So watch lock renewal and message time-to-live (how long a message is kept).
+- **Batching** makes failure handling less precise. One bad message affects a whole batch. So complete or reject messages one by one with `ServiceBusMessageActions`.
+- **Redis** adds one more component. SQL will be a few seconds behind the live leaderboard.
+- **A bigger SQL size** helps for a short time, but it allows the unlimited fan-out to continue. Do it only together with the limits.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just set the maximum instance count to 1 and run with very high `maxConcurrentCalls`?
 >
-> **Quick answer:** One instance is a single point of failure, and one Flex instance has 0.25 to 2 cores. You would swap a database bottleneck for CPU starvation and lock-renewal failures. Several modest instances under a hard total budget give the same database protection with resilience.
+> **Quick answer:** If that one instance fails, everything stops. And one Flex instance has only 0.25 to 2 cores. You would replace a database problem with CPU shortage and lock-renewal failures. Several medium instances with a firm total limit protect the database just as well and survive failures.
 
 > 🔗 **Go deeper:** [The 1,000-pod database meltdown](#messaging-dapr-keda/h-the-1-000-pod-database-meltdown) · [Autoscale every compute tier, with limits that protect the database](#services-scale/h-1-autoscale-every-compute-tier-with-limits-that-protect-the-database) · [Backpressure: how the system says "slow down"](#messaging-operations/h-backpressure-how-the-system-says-slow-down)
 
 ### Q16. Flex deployments that index no functions
 
-> **Scenario.** After migrating a ticket-validation function app from Linux Consumption to Flex Consumption, deployments report success but no functions are indexed and every call returns 404. What changed in how Flex deploys and configures apps, and what checklist do you hand the 30 remaining teams?
+> **Scenario.** A team moves a ticket checking function app from Linux Consumption to Flex Consumption. Deployments report success, but no functions are found and every call returns 404. What changed in how Flex deploys and sets up apps? What checklist do you give the 30 other teams?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The pipeline is green because it is still running a Linux Consumption deployment, and every step of that still succeeds. On Linux Consumption, the standard pipeline path is an **external package URL**: upload the zip to a blob, then point `WEBSITE_RUN_FROM_PACKAGE` at it. On Flex, Microsoft lists that setting as deprecated and "not used for deployments". Flex reads code only from the **deployment storage container** named in `properties.functionAppConfig.deployment.storage`. So the setting update succeeds, the host starts against an empty or stale container, indexes nothing, and every route returns 404.
+The pipeline shows success because it still runs a Linux Consumption deployment, and every step still works.
 
-Three other causes give the same symptom. Rule them out in the same pass:
+- On Linux Consumption, the usual way is an **external package URL**: upload the zip to a blob, then point `WEBSITE_RUN_FROM_PACKAGE` at it.
+- On Flex, Microsoft lists that setting as deprecated and "not used for deployments".
+- Flex reads code only from the **deployment storage container** named in `properties.functionAppConfig.deployment.storage`.
 
-- **The package doesn't match the worker.** Typical cases are an in-process .NET build, a Python package built on Windows without a remote build, or a zip with `host.json` one folder too deep. The host starts, but indexing finds nothing.
-- **IaC still sets deprecated settings.** Examples are `FUNCTIONS_WORKER_RUNTIME`, `FUNCTIONS_EXTENSION_VERSION`, `WEBSITE_CONTENTSHARE` and `linuxFxVersion`. The runtime and version now live in `functionAppConfig.runtime`.
-- **The app can't read the container.** The identity named for deployment storage lacks `Storage Blob Data Contributor` on that account.
+So the setting update succeeds. The host starts with an empty or old container, finds no functions, and every route returns 404.
 
-"Success" also proves less than it looks. Flex validates a new package on a temporary instance. If validation fails, is skipped or times out, it falls back to the older deployment process. Microsoft says a successful deployment doesn't necessarily mean validation passed.
+Three other causes give the same result. Check them at the same time:
 
-To prove which cause it is:
+- **The package does not match the worker.** Common cases: an in-process .NET build, a Python package built on Windows without a remote build, or a zip with `host.json` one folder too deep. The host starts but finds nothing.
+- **IaC still sets old settings.** Examples are `FUNCTIONS_WORKER_RUNTIME`, `FUNCTIONS_EXTENSION_VERSION`, `WEBSITE_CONTENTSHARE` and `linuxFxVersion`. The runtime and version are now set in `functionAppConfig.runtime`.
+- **The app cannot read the container.** The identity for deployment storage does not have `Storage Blob Data Contributor` on that account.
+
+"Success" also proves less than it seems. Flex tests a new package on a temporary instance. If that test fails, is skipped or takes too long, Flex uses the older deployment process. Microsoft says a successful deployment does not always mean the test passed.
+
+To find which cause it is:
 
 - Open **Diagnose and solve problems**, then **Flex Consumption Deployment**. It shows deployment history and package status.
-- List the deployment container's blobs.
-- Run `az functionapp function list`. Zero rows confirms nothing was indexed.
-- Search `traces` for the host's start-up line about functions found. The exact message text is shape only, so check the current docs.
+- List the blobs in the deployment container.
+- Run `az functionapp function list`. Zero rows means no functions were found.
+- Search `traces` for the host's startup line about functions found. The exact message text is shape only, so check the current docs.
 
 **2. Production architectural fix**
 
-1. **Unblock this app.** Deploy with a Flex-native method: `az functionapp deployment source config-zip`, Core Tools, or `Azure/functions-action` with OIDC. Add a remote build for Python (`--build-remote true`, or `remote-build: true` in the action). Delete `WEBSITE_RUN_FROM_PACKAGE` and every other deprecated setting.
-2. **Fix the template, not each app.** Ship one shared Bicep module per language stack, containing:
+1. **Fix this app first.** Deploy with a method made for Flex: `az functionapp deployment source config-zip`, Core Tools, or `Azure/functions-action` with OIDC. For Python, add a remote build (`--build-remote true`, or `remote-build: true` in the action). Delete `WEBSITE_RUN_FROM_PACKAGE` and every other old setting.
+2. **Fix the template, not each app.** Provide one shared Bicep module per language, containing:
    - an `FC1` (`FlexConsumption`) plan;
-   - a `functionAppConfig` block with `deployment.storage` (type `blobContainer`, a **unique container per app**, identity authentication);
+   - a `functionAppConfig` block with `deployment.storage` (type `blobContainer`, a **separate container per app**, identity authentication);
    - `runtime` name and version;
-   - `scaleAndConcurrency`, with an explicit `maximumInstanceCount` and `instanceMemoryMB`.
+   - `scaleAndConcurrency`, with a set `maximumInstanceCount` and `instanceMemoryMB`.
 
    Only `AzureWebJobsStorage__accountName` and the Application Insights settings stay as app settings.
-3. **Hand the 30 teams this checklist:**
-   - **Code.** Use the .NET isolated worker, because in-process support ended on 10 November 2026. Non-C# apps need extension bundle `[4.0.0, 5.0.0)` or later. Move blob triggers to the Event Grid source. Remove `WEBSITE_TIME_ZONE`, `TZ` and PowerShell managed dependencies. Start-up must finish within the 30 s host-initialisation timeout.
-   - **Identity.** Grant `Storage Blob Data Contributor` on deployment storage and `Storage Blob Data Owner` on host storage. Re-create every role the old system-assigned identity held.
-   - **Pipeline.** Log in with OIDC. If a publish profile remains, add `sku: flexconsumption`. Drop `scm-do-build-during-deployment` and `enable-oryx-build`.
+3. **Give the 30 teams this checklist:**
+   - **Code.** Use the .NET isolated worker, because in-process support ended on 10 November 2026. Non-C# apps need extension bundle `[4.0.0, 5.0.0)` or later. Move blob triggers to the Event Grid source. Remove `WEBSITE_TIME_ZONE`, `TZ` and PowerShell managed dependencies. Startup must finish within the 30 s host-initialisation timeout.
+   - **Identity.** Give `Storage Blob Data Contributor` on deployment storage and `Storage Blob Data Owner` on host storage. Create again every role the old system-assigned identity had.
+   - **Pipeline.** Sign in with OIDC. If you still use a publish profile, add `sku: flexconsumption`. Remove `scm-do-build-during-deployment` and `enable-oryx-build`.
    - **Network.** Delegate the subnet to `Microsoft.App/environments` and register the `Microsoft.App` provider.
-   - **Cut-over.** The new app has a new hostname and new keys, so update callers before switching traffic.
-4. **Guardrail: a post-deploy gate.** The pipeline fails when fewer functions are indexed than the repo declares.
+   - **Switch-over.** The new app has a new host name and new keys. So update the callers before you move traffic.
+4. **Guardrail: a check after deployment.** The pipeline fails if fewer functions are found than the code repository declares.
 
 ```bash
 az functionapp deployment source config-zip -g rg-tickets -n fn-ticketval-flex --src app.zip
@@ -1154,53 +1282,53 @@ host=$(az functionapp show -g rg-tickets -n fn-ticketval-flex --query defaultHos
 curl -fsS "https://$host/api/health" > /dev/null
 ```
 
-[Q13](#sa-m01/h-q13-triage-120-linux-consumption-apps) has the full list of what else breaks per target plan.
+[Q13](#sa-m01/h-q13-triage-120-linux-consumption-apps) has the full list of what else breaks for each target plan.
 
 **3. Key trade-offs**
 
-- **A shared module** takes freedom away from teams. At 30 apps, that is the point.
-- **The indexing gate** adds about a minute per release. In exchange, a silent empty deployment can never reach production again.
-- **One storage account with a container per app** keeps operations simple. An account per app gives cleaner RBAC and a smaller blast radius, but you manage 30 more accounts.
-- **Remote builds** slow deployments down, but they stop Windows-built Python wheels from reaching a Linux host.
-- **No slots.** Rolling updates are still preview. If a team needs zero-downtime releases today, it runs two Flex apps behind API Management or Front Door, or stays on Premium.
+- **A shared module** gives teams less freedom. With 30 apps, that is the goal.
+- **The function-count check** adds about a minute per release. In return, an empty deployment can never reach production silently again.
+- **One storage account with a container per app** is simpler to run. An account per app gives cleaner access control and limits damage, but you manage 30 more accounts.
+- **Remote builds** make deployments slower. But they stop Python packages built on Windows from reaching a Linux host.
+- **No slots.** Rolling updates are still in preview. If a team needs releases without downtime today, it runs two Flex apps behind API Management or Front Door, or stays on Premium.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Without slots, how do you roll back a bad Flex release in minutes?
 >
-> **Quick answer:** Keep every released zip as an immutable, versioned build artefact and redeploy the last good one through the same gated pipeline. Microsoft also documents a recovery procedure for bad Flex deployments; check it for the current options. For instant rollback, run blue and green Flex apps behind API Management and flip the backend.
+> **Quick answer:** Keep every released zip as a saved, versioned build file that never changes. To roll back, deploy the last good one again with the same checked pipeline. Microsoft also documents how to recover from bad Flex deployments; check it for the current options. For instant rollback, run two Flex apps (blue and green) behind API Management and switch the backend.
 
 > 🔗 **Go deeper:** [Deploy is not release](#services-deployments/h-deploy-is-not-release) · [Azure Functions](#azs-compute/h-azure-functions)
 
 ### Q17. Event Hubs lag with a flat instance count
 
-> **Scenario.** A factory telemetry pipeline's Event Hubs-triggered function on Elastic Premium falls 40 minutes behind at peak while the instance count sits flat at 3. Its storage and Event Hubs are reachable only privately. Why is the platform not adding instances, and what do you change?
+> **Scenario.** A factory sensor data pipeline uses a function triggered by Event Hubs on Elastic Premium. At peak, it falls 40 minutes behind, but the instance count stays at 3. Its storage and Event Hubs can be reached only privately. Why does Azure not add instances? What do you change?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-On Elastic Premium, the **scale controller** decides instance counts by reading the event source, here unprocessed events per partition. The scale controller runs outside your virtual network, so it can't read an Event Hubs namespace or checkpoint store that is reachable only through private endpoints.
+On Elastic Premium, the **scale controller** (the part that decides how many instances to run) reads the event source. Here that means the count of unprocessed events per partition. The scale controller runs outside your virtual network. So it cannot read an Event Hubs namespace or checkpoint store (saved reading position) that is reachable only through private endpoints.
 
-Microsoft is explicit about the default: virtual network triggers don't scale the app beyond its warm instance count. The flat 3 is the plan's always-ready floor. Lifting it requires **runtime scale monitoring**, where the function host inside the VNet reports its own scale needs.
+Microsoft says clearly what happens by default: virtual network triggers do not scale the app beyond its warm instance count. The flat 3 is the plan's always-ready minimum. To go higher, you need **runtime scale monitoring**. With it, the function host inside the VNet reports how many instances it needs.
 
-**Illustrative arithmetic.** Ingress at peak is 20,000 events/s, and each instance processes about 4,000 events/s:
+**Illustrative maths.** At peak, 20,000 events/s arrive. Each instance processes about 4,000 events/s.
 
-- 3 instances drain 12,000 events/s, a deficit of 8,000 events/s.
+- 3 instances process 12,000 events/s. So 8,000 events/s are left over.
 - After 100 minutes of peak, the backlog is 8,000 × 6,000 s = 48 M events.
-- At 20,000 events/s, 48 M events is 40 minutes of production. That is the lag.
+- At 20,000 events/s, 48 M events is 40 minutes of incoming data. That is the delay.
 
-Even with monitoring on, there are other ceilings:
+Even with monitoring on, there are other limits:
 
-- **Partitions.** The hub's partition count caps the target instance count. With 32 partitions, the valid counts are 1–9, 11, 16 and 32.
+- **Partitions** (parallel lanes in the hub). The partition count limits the target instance count. With 32 partitions, the valid counts are 1–9, 11, 16 and 32.
 - **Region.** Linux Premium allows 20 to 100 instances, depending on the region.
-- **Content share.** Without `vnetContentShareEnabled`, an app with VNet-restricted storage scales only within one stamp, roughly 1–20 instances.
+- **Content share** (the file share holding the app). Without `vnetContentShareEnabled`, an app with storage limited to the VNet scales only within one stamp (one server group), about 1–20 instances.
 
 To prove it:
 
-- Check `functionsRuntimeScaleMonitoringEnabled` on the site config.
-- Set `SCALE_CONTROLLER_LOGGING_ENABLED=AppInsights:Verbose` (preview) and read the scale decisions.
-- Compare Event Hubs `IncomingMessages` with `OutgoingMessages`, alongside a flat `InstanceCount`.
+- Check `functionsRuntimeScaleMonitoringEnabled` in the site config.
+- Set `SCALE_CONTROLLER_LOGGING_ENABLED=AppInsights:Verbose` (preview) and read the scaling decisions.
+- Compare Event Hubs `IncomingMessages` with `OutgoingMessages`, next to a flat `InstanceCount`.
 
 ```mermaid
 flowchart LR
@@ -1213,20 +1341,20 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Drain now.** Raise the always-ready floor to 8 (`minimumElasticInstanceCount=8`, a valid count for 32 partitions). Always-ready instances are allocated whatever the scale decision says. Remember that you pay for all 8 continuously.
-2. **Turn on runtime scale monitoring.** The change restarts the app.
-3. **Upgrade the Event Hubs extension** to 5.2.0 or later. That unlocks target-based scaling under runtime monitoring; older versions fall back to coarser scaling. For the isolated worker, check which version the `Microsoft.Azure.Functions.Worker.Extensions.EventHubs` package references.
-4. **Remove the other ceilings:**
+1. **Clear the backlog now.** Raise the always-ready minimum to 8 (`minimumElasticInstanceCount=8`, a valid count for 32 partitions). Always-ready instances are given to you whatever the scale decision says. But you pay for all 8 all the time.
+2. **Turn on runtime scale monitoring.** This change restarts the app.
+3. **Upgrade the Event Hubs extension** to 5.2.0 or later. That allows target-based scaling with runtime monitoring. Older versions use a rougher scaling method. For the isolated worker, check which version the `Microsoft.Azure.Functions.Worker.Extensions.EventHubs` package uses.
+4. **Remove the other limits:**
    - Set `vnetContentShareEnabled=true`.
-   - Confirm the subnet has at least 100 free addresses.
-   - Raise the plan's maximum burst (`--max-burst`) to at least 32, and set an app scale limit for the downstream.
-   - Confirm the region allows 32 or more Linux instances.
-5. **Tune the target.** The default `maxEventBatchSize` is 100 from extension v6.0.0 (10 before). You can set `targetUnprocessedEventThreshold` to tune scaling without changing batch size. Keep `batchCheckpointFrequency` at 1, because higher values make the platform over-count unprocessed events.
-6. **Check the other side.** On Standard, throughput units limit egress, so confirm they cover peak egress. Make sure the sink can take 32 instances' worth of writes; if not, cap the app as in [Q15](#sa-m01/h-q15-capping-service-bus-fan-out-into-sql).
+   - Check the subnet has at least 100 free addresses.
+   - Raise the plan's maximum burst (`--max-burst`) to at least 32. Set an app scale limit to protect the system you write to.
+   - Check the region allows 32 or more Linux instances.
+5. **Tune the target.** The default `maxEventBatchSize` is 100 from extension v6.0.0 (10 before). You can set `targetUnprocessedEventThreshold` to tune scaling without changing batch size. Keep `batchCheckpointFrequency` at 1. Higher values make the platform count too many unprocessed events.
+6. **Check the other side.** On the Standard tier, throughput units limit outgoing data, so check they cover the peak. Check that the destination can take writes from 32 instances. If not, limit the app as in [Q15](#sa-m01/h-q15-capping-service-bus-fan-out-into-sql).
 7. **Guardrails:**
-   - Alert on lag in minutes, measured as the last enqueued sequence number against the checkpoint.
-   - Alert when `InstanceCount` stays flat while lag rises for 10 minutes.
-   - Add a policy or IaC lint rule: any Premium app with private trigger sources must have runtime scale monitoring on.
+   - Alert on delay in minutes. Measure it as the last added sequence number compared with the checkpoint.
+   - Alert when `InstanceCount` stays flat while the delay grows for 10 minutes.
+   - Add a policy or IaC check: any Premium app with private trigger sources must have runtime scale monitoring on.
 
 ```bash
 az resource update -g rg-telemetry -n fn-telemetry/config/web --resource-type Microsoft.Web/sites \
@@ -1239,28 +1367,33 @@ az functionapp update -g rg-telemetry -n fn-telemetry --set siteConfig.minimumEl
 
 | Option | Gain | Cost |
 |---|---|---|
-| Runtime scale monitoring | Real scale-out on a private network | A small host overhead; only listed extensions scale |
-| Higher always-ready floor | Capacity regardless of scale decisions | Billed 24/7 |
-| More partitions | A higher scale ceiling | Often fixed at creation; plan the count up front |
-| Move to Flex Consumption | VNet triggers scale natively, with per-function scaling | A new app, no slots, and the Flex quota to manage |
+| Runtime scale monitoring | Real scale-out on a private network | A little extra host work; only listed extensions scale |
+| Higher always-ready minimum | Capacity whatever the scale decisions say | Billed 24/7 |
+| More partitions | A higher scaling limit | Often fixed at creation; plan the number early |
+| Move to Flex Consumption | VNet triggers scale by default, each function on its own | A new app, no slots, and the Flex quota to manage |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** After the fix, it scales to 32 instances but lag still grows. What next?
 >
-> **Quick answer:** You are now at the partition ceiling, so more instances can't help. Raise per-instance throughput with larger batches, async I/O and fewer per-event round trips. Check for a hot partition from a skewed partition key, and check egress throttling on the namespace. The durable fix is more partitions on a tier that allows them, or splitting the stream by line or site.
+> **Quick answer:** You have hit the partition limit, so more instances cannot help. Make each instance faster: bigger batches, async I/O (not blocking while waiting) and fewer network calls per event. Check for a hot partition (one lane gets most events) caused by an uneven partition key. Check for outgoing throttling on the namespace. The lasting fix is more partitions on a tier that allows it, or splitting the stream by factory line or site.
 
 > 🔗 **Go deeper:** [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) · [Event Hubs: throughput and partitions](#sd-numbers/h-event-hubs-throughput-and-partitions) · [9. Monitoring lag the way that actually helps](#messaging-kafka/h-9-monitoring-lag-the-way-that-actually-helps)
 
 ### Q18. Flex concurrency versus instance memory for images
 
-> **Scenario.** An image-resizing function on Flex Consumption passes load tests, but in production it times out and runs out of memory once instances handle hundreds of concurrent requests each. How do per-instance concurrency and instance memory size interact, and how do you tune them?
+> **Scenario.** An image resizing function on Flex Consumption passes load tests. In production, it times out and runs out of memory. This happens when each instance handles hundreds of requests at once. How do concurrency per instance and instance memory size affect each other? How do you tune them?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-On Flex, **instance memory picks the box** and **per-instance concurrency decides how many requests share it**. The three sizes are:
+On Flex, two settings work together:
+
+- **Instance memory** picks the size of the server.
+- **Per-instance concurrency** decides how many requests share it at once.
+
+The three sizes are:
 
 | Instance memory | Cores | Default HTTP concurrency |
 |---|---|---|
@@ -1268,45 +1401,47 @@ On Flex, **instance memory picks the box** and **per-instance concurrency decide
 | 2,048 MB | 1 | 16 |
 | 4,096 MB | 2 | 32 |
 
-Python apps default to a concurrency of 1. The platform also adds 272 MB as a buffer for the host, and your code shares the instance with the Functions host.
+Python apps have a default concurrency of 1. The platform also adds 272 MB as a spare amount for the host. Your code shares the instance with the Functions host.
 
-"Hundreds per instance" means someone set `perInstanceConcurrency` by hand, probably after a load test with small thumbnails, to cut the instance count. Once you set the value, it **no longer follows the instance size**.
+"Hundreds per instance" means someone set `perInstanceConcurrency` by hand. Probably they did it after a load test with small thumbnail images, to use fewer instances. Once you set this value, it **no longer changes with the instance size**.
 
-**Illustrative arithmetic.** Production uploads are 12 MP photos:
+**Illustrative maths.** Real uploads are 12 MP (megapixel) photos:
 
-- Decoded RGBA is 4,000 × 3,000 × 4 bytes = 48 MB. Add the resized copy and encoder buffers, and the peak is about 80 MB per request.
-- 200 concurrent requests × 80 MB = 16 GB, on a 4 GB instance. That is the out-of-memory error.
-- CPU fails first in practice. If one resize costs 300 ms of CPU, 2 cores finish about 6.7 resizes a second. By Little's law, 200 in flight ÷ 6.7/s ≈ 30 s average latency.
-- Bursts push the tail past the **230 s HTTP response limit** set by the load balancer, whatever `functionTimeout` says.
+- An unpacked image in memory (RGBA) is 4,000 × 3,000 × 4 bytes = 48 MB.
+- Add the resized copy and output buffers. The peak is about 80 MB per request.
+- 200 requests at once × 80 MB = 16 GB, on a 4 GB instance. That is the out-of-memory error.
+- In practice CPU runs out first. If one resize takes 300 ms of CPU, 2 cores finish about 6.7 resizes a second.
+- By Little's law (time = items waiting ÷ rate), 200 waiting ÷ 6.7/s ≈ 30 s average wait.
+- In bursts, the slowest requests pass the **230 s HTTP response limit** of the load balancer. `functionTimeout` does not change this limit.
 
-To prove it, chart these per instance against the load test's numbers:
+To prove it, chart these per instance and compare them with the load test numbers:
 
 - `MemoryWorkingSet` and `CpuPercentage`;
 - `requests` duration by image size, logged as a custom dimension;
-- Gen 2 GC counts, because large pixel buffers land on the LOH and fragment it.
+- Gen 2 GC (garbage collection) counts. Large image buffers go to the LOH (large object heap) and break it into small pieces.
 
 **2. Production architectural fix**
 
-1. **Cap concurrency from a budget, not a guess.** Take the minimum of two bounds:
-   - Memory bound: (4,096 − about 500 MB baseline) ÷ 80 MB ≈ 45.
-   - CPU bound: throughput × latency target = 6.7/s × 2 s ≈ 13.
+1. **Set the limit from a calculation, not a guess.** Take the smaller of two numbers:
+   - Memory limit: (4,096 − about 500 MB base) ÷ 80 MB ≈ 45.
+   - CPU limit: rate × target response time = 6.7/s × 2 s ≈ 13.
 
-   Set 12. Then size scale-out to match. A peak of 300 req/s ÷ 6.7 per instance needs about 45 instances, which is 90 cores of the 250-core regional quota. Raise `maximumInstanceCount` to cover that, and check the quota.
-2. **Pick the instance size from per-request peak memory.** At 2,048 MB, the same budget gives concurrency 6 on 90 instances: the same cores and GB-s, but finer scaling. Use 4,096 MB only when a single image's working set needs the headroom.
-3. **Refuse what you can't afford.** Read the image header before decoding, and reject anything over an agreed megapixel cap. The host's 210 MB request limit is far too generous for this.
+   Set 12. Then set the number of instances to match. A peak of 300 req/s ÷ 6.7 per instance needs about 45 instances. That is 90 cores of the 250-core regional quota. Raise `maximumInstanceCount` to cover this, and check the quota.
+2. **Choose the instance size from the peak memory of one request.** At 2,048 MB, the same plan gives concurrency 6 on 90 instances. That is the same cores and GB-s, but scaling in smaller steps. Use 4,096 MB only when one image needs the extra memory.
+3. **Refuse what you cannot handle.** Read the image header before opening the full image. Reject anything over an agreed megapixel limit. The host's 210 MB request limit is much too high for this.
 4. **Make the code cheaper.**
-   - Stream from Blob Storage instead of copying whole uploads into a `MemoryStream`.
-   - Use the imaging library's decode-with-downscale and pooled buffers where it offers them; check your library's docs.
-   - Dispose images promptly.
+   - Stream from Blob Storage. Do not copy whole uploads into a `MemoryStream`.
+   - If your image library can shrink while reading and reuse buffers, use that; check your library's docs.
+   - Free image objects as soon as you finish.
    - Keep temp files small: Flex has about 0.8 GB of temporary storage.
-5. **Durable fix: take resizing off the HTTP path.**
-   - Clients upload directly to Blob Storage with a user delegation SAS, and the API returns `202` with a status URL.
-   - An Event Grid-sourced blob trigger resizes. It scales in the `blob` group, separately from the `http` group, so CPU-heavy work no longer hurts API latency and the 230 s limit disappears.
-   - Budget its concurrency the same way. Check which setting governs the Event Grid blob trigger's concurrency in the current docs.
+5. **Lasting fix: move resizing out of the HTTP request.**
+   - Clients upload straight to Blob Storage with a user delegation SAS (a short-lived access link). The API returns `202` (accepted) with a status URL.
+   - A blob trigger fed by Event Grid does the resize. It scales in the `blob` group, separate from the `http` group. So heavy CPU work no longer slows the API, and the 230 s limit is gone.
+   - Set its concurrency limit the same way. Check in the current docs which setting controls the Event Grid blob trigger's concurrency.
 6. **Guardrails:**
-   - Alert at 75% of instance memory per instance.
-   - Load-test with the production size distribution, at p50, p95 and p99 megapixels.
-   - Add a `SemaphoreSlim` bulkhead in code, sized to the same number, as defence in depth.
+   - Alert at 75% of instance memory, per instance.
+   - Load test with the same mix of image sizes as production, at p50, p95 and p99 megapixels.
+   - Add a `SemaphoreSlim` limit in code (a bulkhead), with the same number, as a second layer of protection.
 
 ```bash
 # Illustrative budget at 4,096 MB: ~80 MB peak per resize, ~6.7 resizes/s per instance
@@ -1317,39 +1452,45 @@ az functionapp scale config set -g rg-media -n fn-resize --maximum-instance-coun
 
 **3. Key trade-offs**
 
-| Lever | Gain | Cost |
+| Setting or change | Gain | Cost |
 |---|---|---|
-| Lower concurrency | Stable memory and predictable latency | More instances, more cold starts, more quota |
-| 4,096 MB instances | Headroom for huge images | Coarser scaling; each failure loses more in-flight work |
-| Async blob pipeline | No 230 s limit; API isolated from CPU work | Clients must poll or subscribe; more moving parts |
-| Megapixel cap | Bounded worst case | Some uploads are refused, so product must agree the limit |
+| Lower concurrency | Stable memory and predictable response time | More instances, more cold starts, more quota used |
+| 4,096 MB instances | Room for very large images | Scaling in bigger steps; each failure loses more work in progress |
+| Async blob pipeline | No 230 s limit; API separated from CPU work | Clients must check again or subscribe; more parts to run |
+| Megapixel limit | The worst case is known | Some uploads are refused, so product must agree the limit |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not run 512 MB instances with a concurrency of 1, like Python's default?
 >
-> **Quick answer:** A quarter of a core makes each CPU-bound resize about four times slower. An 80 MB peak plus host overhead leaves little room in 512 MB. You'd also need roughly four times as many instances against the same maximum and quota. 512 MB suits light, I/O-bound handlers, not image decoders.
+> **Quick answer:** With a quarter of a core, each CPU-heavy resize is about four times slower. An 80 MB peak plus the host's own use leaves little room in 512 MB. You would also need about four times as many instances within the same maximum and quota. 512 MB is good for light work that mostly waits on I/O, not for processing images.
 
 > 🔗 **Go deeper:** [Bulkheads, fallbacks and load shedding](#services-resilience/h-bulkheads-fallbacks-and-load-shedding) · [Backpressure: how the system says "slow down"](#messaging-operations/h-backpressure-how-the-system-says-slow-down)
 
 ### Q19. Timer jobs across the clock change
 
-> **Scenario.** A UK bank's nightly statement timer function posted every statement twice on the October clock-change night and skipped a run in March. Nobody changed the code. What is the root cause in the schedule configuration, and how do you make scheduled financial jobs safe?
+> **Scenario.** A UK bank has a nightly timer function that creates statements. On the October night when clocks changed, it posted every statement twice. In March, it skipped a run. Nobody changed the code. What is wrong in the schedule settings? How do you make scheduled money jobs safe?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The job is scheduled in **local wall-clock time, inside the hour that the UK's clock changes repeat or remove**. NCRONTAB schedules run in UTC unless `WEBSITE_TIME_ZONE` is set. Here it was set to the UK zone (`GMT Standard Time` on Windows, `Europe/London` on Linux Premium or Dedicated), with a schedule such as `0 30 1 * * *`. Microsoft documents that the schedule then adjusts for daylight saving changes. That is exactly the problem:
+The job is set to run at a **local UK time, inside the hour that the clock change repeats or removes**.
 
-- **Last Sunday in March:** at 01:00 GMT, clocks jump to 02:00 BST. Local 01:30 never exists, so the run was skipped.
-- **Last Sunday in October:** at 02:00 BST, clocks fall back to 01:00 GMT. Local 01:30 happens twice, at 00:30 UTC and 01:30 UTC, so the job ran twice.
+- NCRONTAB schedules (the timer format) use UTC unless `WEBSITE_TIME_ZONE` is set.
+- Here it was set to the UK zone (`GMT Standard Time` on Windows, `Europe/London` on Linux Premium or Dedicated).
+- The schedule was something like `0 30 1 * * *` (01:30 every day).
 
-The timer's storage lock doesn't help. It stops two instances running the same occurrence, but these are two separate occurrences an hour apart. Learn doesn't document how the scheduler resolves a missing or repeated local time, so treat the behaviour as undefined and design around it.
+Microsoft documents that the schedule then follows daylight saving changes. That is exactly the problem:
 
-The real flaw sits underneath: **the job isn't idempotent per business date**. A timer can also be missed after a restart (`IsPastDue`), and a timer never retries after a failure.
+- **Last Sunday in March:** at 01:00 GMT, clocks jump to 02:00 BST. Local 01:30 never happens, so the run was skipped.
+- **Last Sunday in October:** at 02:00 BST, clocks go back to 01:00 GMT. Local 01:30 happens twice, at 00:30 UTC and 01:30 UTC, so the job ran twice.
 
-To prove it, find the days without exactly one run. Then compare against a calendar to spot days with none, because days with zero runs don't appear in this query.
+The timer's storage lock does not help. It stops two instances running the same scheduled run. But these are two separate runs, one hour apart. Microsoft Learn does not say how the scheduler handles a missing or repeated local time. So treat the behaviour as unknown and design around it.
+
+The deeper fault is this: **the job is not safe to run twice for one business date** (not idempotent). A timer can also be missed after a restart (`IsPastDue`). And a timer never retries after a failure.
+
+To prove it, find days that did not have exactly one run. Then compare with a calendar to find days with none, because days with zero runs do not appear in this query.
 
 ```kusto
 requests
@@ -1360,20 +1501,25 @@ requests
 
 **2. Production architectural fix**
 
-1. **Contain the damage now.**
-   - Use the posting table to find statements posted twice for the same account and period, and reverse the duplicates.
-   - Re-run the missed March date through the timer's manual-invoke endpoint.
-2. **Move the schedule out of the ambiguous hour.** The safest option is to remove `WEBSITE_TIME_ZONE`, schedule in UTC, and compute the London business date in code. 02:30 UTC is 02:30 GMT or 03:30 BST, both outside the changeover. This also matters for portability: `WEBSITE_TIME_ZONE` isn't supported on Flex or Linux Consumption, where setting it can cause SSL problems and break metrics.
-3. **Make the job idempotent per business date.**
-   - Create a run-ledger table with a unique key on (job, business date).
-   - The function claims the date with an insert. A second run hits the key and exits.
-   - Each posting is keyed by account and statement period, so a partial rerun can't double-post.
-   - A claimed run that never finished becomes retryable after a timeout.
-4. **Detect missed runs.** A second, hourly timer checks that yesterday's ledger row is `Completed` by 06:00 London time. If it isn't, it pages the on-call engineer, or triggers the run. This covers clock changes, platform restarts and failed runs, because timers don't retry.
+1. **Fix the damage now.**
+   - Use the posting table to find statements posted twice for the same account and period. Reverse the duplicates.
+   - Run the missed March date again through the timer's manual start endpoint.
+2. **Move the schedule out of the risky hour.** The safest choice:
+   - Remove `WEBSITE_TIME_ZONE`.
+   - Schedule in UTC.
+   - Work out the London business date in code.
+
+   02:30 UTC is 02:30 GMT or 03:30 BST. Both are outside the change hour. This also helps portability: `WEBSITE_TIME_ZONE` is not supported on Flex or Linux Consumption. Setting it there can cause SSL problems and break metrics.
+3. **Make the job safe to run twice for one business date.**
+   - Create a run record table (a ledger) with a unique key on (job, business date).
+   - The function claims the date by inserting a row. A second run hits the unique key and stops.
+   - Each posting has a key of account and statement period. So running part of the job again cannot post twice.
+   - If a claimed run never finishes, it can be retried after a time limit.
+4. **Detect missed runs.** A second timer runs every hour. It checks that yesterday's ledger row is `Completed` by 06:00 London time. If not, it calls the on-call engineer, or starts the run. This covers clock changes, platform restarts and failed runs, because timers do not retry.
 5. **Guardrails:**
-   - A unit test computes next occurrences across both UK changeover dates.
-   - An IaC lint rule rejects local-time schedules between 01:00 and 01:59 UK time.
-   - An alert fires when the ledger shows zero or two completions for any business date.
+   - A unit test calculates the next run times across both UK clock-change dates.
+   - An IaC check rejects local-time schedules between 01:00 and 01:59 UK time.
+   - An alert fires when the ledger shows zero or two completed runs for any business date.
 
 ```csharp
 [Function("NightlyStatements")]
@@ -1396,41 +1542,41 @@ public async Task Run([TimerTrigger("0 30 2 * * *")] TimerInfo timer) // UTC, no
 
 **3. Key trade-offs**
 
-- **UTC scheduling** makes the local run time shift by an hour between seasons. Agree that with the business, or keep local time but stay outside 01:00–01:59.
-- **The ledger** adds a table and a dependency. It is also the audit trail a regulator will ask for.
-- **A missed-run detector that auto-runs** is faster than paging, but it must use the same ledger claim, or it becomes a third source of duplicates.
-- **An orchestrator**, such as Durable Functions with a business-calendar entity, suits multi-step close processes. For one nightly job it's overkill.
+- **UTC scheduling** means the local run time moves by an hour between summer and winter. Agree this with the business. Or keep local time, but stay outside 01:00–01:59.
+- **The ledger** adds a table and a dependency. It is also the audit record a regulator will ask for.
+- **A detector that starts missed runs itself** is faster than calling someone. But it must use the same ledger claim, or it becomes a third source of duplicates.
+- **An orchestrator** (a workflow that coordinates steps), such as Durable Functions with a business-calendar entity, suits month-end processes with many steps. For one nightly job it is too much.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Operations insists the run happens at 01:30 UK time every night. Can you honour that?
 >
-> **Quick answer:** Not literally: 01:30 doesn't exist one night in March. Agree a rule, such as "first moment at or after 01:30 local". Implement it as a UTC timer every 15 minutes that checks the local time and the ledger. The ledger guarantees exactly one completed run per business date, whatever the clock does.
+> **Quick answer:** Not exactly: 01:30 does not exist on one night in March. Agree a rule, such as "the first moment at or after 01:30 local". Build it as a UTC timer every 15 minutes that checks the local time and the ledger. The ledger makes sure there is exactly one completed run per business date, whatever the clock does.
 
 > 🔗 **Go deeper:** [Idempotent consumers: the inbox](#services-resilience/h-idempotent-consumers-the-inbox) · [Part E: clocks you can't trust](#sd-coordination/h-part-e-clocks-you-can-t-trust) · [6. Scheduled jobs: a root with links, and a flush before exit](#sre-async-tracing/h-6-scheduled-jobs-a-root-with-links-and-a-flush-before-exit)
 
 ### Q20. Keyless AzureWebJobsStorage across 60 apps
 
-> **Scenario.** Security wants account keys removed from every function app. After switching `AzureWebJobsStorage` to an identity-based connection, HTTP functions work but queue and timer triggers stop firing. Which roles and settings are missing, and how do you roll this out across 60 apps without an outage?
+> **Scenario.** The security team wants account keys removed from every function app. You switch `AzureWebJobsStorage` to sign in with an identity. HTTP functions work, but queue and timer triggers stop running. Which roles and settings are missing? How do you roll this out to 60 apps without downtime?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A connection string carries full account access, so every trigger worked by accident. An identity gets **only the data-plane roles you assign**, and each trigger uses host storage differently.
+A connection string gives full access to the account. So every trigger worked without anyone thinking about permissions. An identity gets **only the data-plane roles (roles to read and write data) that you assign**. And each trigger uses host storage (the app's own storage account) in a different way.
 
 HTTP keeps working because it needs little more than blob access for host keys. The two failing triggers need more:
 
-- **Timer triggers** take blob locks through `AzureWebJobsStorage` and persist schedule status. Microsoft documents **Storage Blob Data Owner** as the minimum for host storage and for timer locks. A rollout script that grants only Storage Blob Data Contributor, or Reader, falls short of that.
-- **Queue triggers** on the host account default to the `AzureWebJobsStorage` connection. They need **Storage Queue Data Reader** plus **Storage Queue Data Message Processor**, and a sender role for output bindings and poison queues. A blob-only rollout gives them nothing.
+- **Timer triggers** take blob locks through `AzureWebJobsStorage` and save the schedule status there. Microsoft documents **Storage Blob Data Owner** as the minimum for host storage and timer locks. A rollout script that gives only Storage Blob Data Contributor, or Reader, is not enough.
+- **Queue triggers** on the host account use the `AzureWebJobsStorage` connection by default. They need **Storage Queue Data Reader** plus **Storage Queue Data Message Processor**. They also need a sender role for output bindings (writing results) and poison queues (for failed messages). A blob-only rollout gives them nothing.
 
-Three setting mistakes produce the same symptom:
+Three setting mistakes give the same result:
 
-- **User-assigned identity without the right settings.** Without `AzureWebJobsStorage__credential=managedidentity` and `__clientId`, the app silently uses its system-assigned identity, which has no roles. Setting `AZURE_CLIENT_ID` instead doesn't help on Consumption, where the platform ignores those variables for scaling.
+- **User-assigned identity without the right settings.** Without `AzureWebJobsStorage__credential=managedidentity` and `__clientId`, the app silently uses its system-assigned identity, which has no roles. Setting `AZURE_CLIENT_ID` instead does not help on Consumption, where the platform ignores those variables for scaling.
 - **The `accountName` shortcut on other connections.** `__accountName` works only for `AzureWebJobsStorage`. A separate queue connection needs `<prefix>__queueServiceUri`.
-- **Old extensions.** The extension version must support identity-based connections. In-process apps on old Storage extensions can't use them.
+- **Old extensions.** The extension version must support identity-based connections. In-process apps on old Storage extensions cannot use them.
 
-To prove it, query the account's resource logs for 403s. The error code to look for is `AuthorizationPermissionMismatch`.
+To prove it, search the account's resource logs for 403s. The error code to look for is `AuthorizationPermissionMismatch`.
 
 ```kusto
 union StorageQueueLogs, StorageBlobLogs   // shape only — check the current columns
@@ -1440,23 +1586,23 @@ union StorageQueueLogs, StorageBlobLogs   // shape only — check the current co
 
 **2. Production architectural fix**
 
-1. **Grant the roles this app's triggers need, on host storage:**
+1. **Give the roles that this app's triggers need, on host storage:**
    - Storage Blob Data Owner, for the host and timers;
    - Storage Queue Data Contributor, for queue triggers, output bindings and poison queues;
    - Storage Table Data Contributor, for diagnostic events.
 
-   Add roles per trigger type: Event Hubs Data Receiver for Event Hubs triggers, and blob, queue and table contributor roles for Durable Functions.
-2. **Set the identity settings and remove the key in one change.** In IaC this is one deployment; the CLI sketch after this list restarts the app twice.
-3. **Know which apps can't go fully keyless yet.** On Consumption and Elastic Premium, the Azure Files content share (`WEBSITE_CONTENTAZUREFILECONNECTIONSTRING`) doesn't support managed identity. Move that one string to a Key Vault reference. Don't disable Shared Key on that account until the app moves to Flex or Dedicated, or runs without Azure Files.
-4. **Roll out across 60 apps in waves.**
-   - Generate a role matrix from each app's triggers.
-   - Grant roles first. Role assignments take time to propagate, so check the current docs before you switch settings.
-   - Start with a 3-app canary, then a wave of 10, then the remaining 47.
-   - Gate each wave: every timer shows its next run firing, a test queue message is processed, and no 403s appear for 30 minutes.
+   Add roles for each trigger type: Event Hubs Data Receiver for Event Hubs triggers, and blob, queue and table contributor roles for Durable Functions.
+2. **Set the identity settings and remove the key in one change.** In IaC this is one deployment. The CLI example after this list restarts the app twice.
+3. **Know which apps cannot be fully keyless yet.** On Consumption and Elastic Premium, the Azure Files content share (`WEBSITE_CONTENTAZUREFILECONNECTIONSTRING`) does not support managed identity. Move that one string to a Key Vault reference. Do not turn off Shared Key on that account until the app moves to Flex or Dedicated, or runs without Azure Files.
+4. **Roll out to the 60 apps in groups.**
+   - Build a table of roles from each app's triggers.
+   - Give roles first. Role assignments take time to apply, so check the current docs before you change settings.
+   - Start with 3 test apps (a canary), then 10, then the other 47.
+   - Check each group before the next: every timer shows its next run, a test queue message is processed, and there are no 403s for 30 minutes.
    - Keep the old string as a Key Vault reference for 7 days, so rollback is one setting.
-5. **Close the door.**
-   - Rotate the storage keys, which invalidates copies lying in pipelines and laptops.
-   - Use Azure Policy in audit mode, then deny mode, for "Storage accounts should prevent Shared Key access". Exclude content-share accounts until their apps move.
+5. **Close the old way for good.**
+   - Rotate (replace) the storage keys. This makes copies in pipelines and laptops useless.
+   - Use the Azure Policy "Storage accounts should prevent Shared Key access", first in audit mode, then in deny mode. Leave out content-share accounts until their apps move.
 
 ```bash
 SA_ID=$(az storage account show -g rg-orders -n storders --query id -o tsv)
@@ -1485,38 +1631,44 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Queue Data Contributor instead of Reader plus Message Processor** is one role to manage, at the cost of slightly broader rights. Choose the minimum pair where an auditor demands it.
-- **A user-assigned identity per app** keeps the blast radius small. One identity per domain means fewer role assignments, but one compromise exposes every app in that domain.
-- **Key Vault for the content share** is a compromise. Full keyless operation on dynamic plans means Flex.
-- **Waves** take about a week. A big-bang change saves days and risks 60 silent timer outages.
+- **Queue Data Contributor instead of Reader plus Message Processor** is one role to manage, but it gives slightly more rights. Use the smaller pair where an auditor requires it.
+- **One user-assigned identity per app** limits the damage if it leaks. One identity per business area means fewer role assignments, but one stolen identity exposes every app in that area.
+- **Key Vault for the content share** is a middle way. Fully keyless on pay-per-use plans means Flex.
+- **Groups** take about a week. Changing everything at once saves days, but risks 60 timers stopping without anyone noticing.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Two Premium apps share one host storage account. Does switching to identity change anything between them?
 >
-> **Quick answer:** Yes. Each identity needs its own role assignments on the shared account. The host-ID risk stays too: timers in two apps with the same host ID share one storage lock, so only one runs. Host IDs come from the app name, so check the current docs on collisions. Better still, give each app its own host account: it simplifies least privilege and the move to Flex.
+> **Quick answer:** Yes. Each identity needs its own roles on the shared account. The host ID risk also stays. If timers in two apps have the same host ID, they share one storage lock, so only one runs. Host IDs come from the app name, so check the current docs about clashes. Even better, give each app its own host account. That makes least privilege (only the rights needed) and a move to Flex simpler.
 
 > 🔗 **Go deeper:** [Template 2: role assignment matrix](#sec-managed-identity/h-template-2-role-assignment-matrix-data-plane-per-service-per-environment) · [3. Bicep: user-assigned identity, role assignments and local auth off](#sec-managed-identity/h-3-bicep-user-assigned-identity-role-assignments-and-local-auth-off) · [App Service, Functions and Container Apps: the identity endpoint](#sec-managed-identity/h-app-service-functions-and-container-apps-the-identity-endpoint)
 
 ### Q21. Private-only function app build order
 
-> **Scenario.** A hospital-scheduling function app must not touch the public internet, but locking its storage account behind private endpoints stops the app from starting at all. Which dependency did the team miss, and what is the correct build order for a private-only function app?
+> **Scenario.** A hospital scheduling function app must not use the public internet. When its storage account is locked behind private endpoints, the app does not start at all. Which dependency did the team miss? What is the correct setup order for a private-only function app?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-For the Functions host, the storage account is the boot disk. On Elastic Premium (and Windows Consumption), the app's code and configuration live in an **Azure Files content share**, named by `WEBSITE_CONTENTSHARE` and reached through `WEBSITE_CONTENTAZUREFILECONNECTIONSTRING`. The host mounts that share before it loads a single function. The same account also holds function keys and leases in Blob, diagnostic events in Table, and Durable Functions task hubs in Queue and Table.
+For the Functions host, the storage account works like the start-up disk of a computer. On Elastic Premium (and Windows Consumption), the app's code and configuration are in an **Azure Files content share** (a network file share). `WEBSITE_CONTENTSHARE` names it, and `WEBSITE_CONTENTAZUREFILECONNECTIONSTRING` connects to it. The host connects the share before it loads any function.
 
-The usual miss: a `blob` private endpoint only, then public access disabled. The file mount still goes the public way, hits the storage firewall, and the host never starts. Two quieter misses sit alongside it:
+The same account also holds:
 
-- **Content share routing is off.** On Premium and Dedicated, traffic to the content share uses the virtual network only when `vnetContentShareEnabled` is `true` (formerly `WEBSITE_CONTENTOVERVNET=1`).
-- **DNS.** The private DNS zones aren't linked to the integration VNet, or a custom DNS server doesn't forward to `168.63.129.16`. The app then resolves `<account>.file.core.windows.net` to the public IP.
+- function keys and leases (locks) in Blob;
+- diagnostic events in Table;
+- Durable Functions task hubs (workflow data stores) in Queue and Table.
+
+The common mistake: only a `blob` private endpoint is added, then public access is turned off. The file share connection still goes the public way. The storage firewall blocks it, and the host never starts. Two other mistakes are easy to miss:
+
+- **Content share routing is off.** On Premium and Dedicated, traffic to the content share uses the virtual network only when `vnetContentShareEnabled` is `true` (before, `WEBSITE_CONTENTOVERVNET=1`).
+- **DNS.** The private DNS zones are not linked to the integration VNet. Or a custom DNS server does not forward to `168.63.129.16` (Azure's DNS address). Then the app finds the public IP for `<account>.file.core.windows.net`.
 
 To prove it:
 
-- From the Kudu console, run `nslookup <account>.file.core.windows.net`. A public address means DNS is wrong.
-- In the storage account's resource logs (`StorageFileLogs`, `StorageBlobLogs`), look for requests the network rules denied. Check the exact status text in the current docs.
+- In the Kudu console, run `nslookup <account>.file.core.windows.net`. A public address means DNS is wrong.
+- In the storage account's resource logs (`StorageFileLogs`, `StorageBlobLogs`), look for requests that network rules blocked. Check the exact status text in the current docs.
 - Read the app's site properties for `vnetRouteAllEnabled` and `vnetContentShareEnabled`.
 
 ```mermaid
@@ -1533,21 +1685,21 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Mitigate.** Don't reopen the firewall to "Allow all". Add the missing `file` endpoint and routing settings, or temporarily allow only the integration subnet through a `Microsoft.Storage` service endpoint.
-2. **Choose the plan deliberately.**
-   - **Flex Consumption** removes the Azure Files dependency altogether. Code-package apps deploy from a Blob container, support managed-identity connections, and inherit DNS from the integrated VNet. That makes it the cleanest private-only design, and Microsoft recommends it for secured storage with dynamic scale.
-   - **Elastic Premium** needs Azure Files, and Azure Files still doesn't support identity-based connections. A key therefore stays in `WEBSITE_CONTENTAZUREFILECONNECTIONSTRING`, unless you run from an external package URL without Azure Files and accept limited scaling.
-   - The legacy Consumption plan can't use a network-secured storage account at all.
+1. **Reduce the damage first.** Do not open the firewall to "Allow all". Add the missing `file` endpoint and routing settings. Or, for a short time, allow only the integration subnet through a `Microsoft.Storage` service endpoint.
+2. **Choose the plan on purpose.**
+   - **Flex Consumption** does not need Azure Files at all. Apps deployed as code packages load from a Blob container. They support managed identity connections and use the DNS of the connected VNet. That makes it the cleanest private-only design. Microsoft recommends it for locked-down storage with dynamic scaling.
+   - **Elastic Premium** needs Azure Files, and Azure Files still does not support identity-based connections. So a key stays in `WEBSITE_CONTENTAZUREFILECONNECTIONSTRING`. The other option is to run from an external package URL without Azure Files and accept limited scaling.
+   - The old Consumption plan cannot use a storage account protected by network rules at all.
 3. **Build in this order** (see the diagram):
-   - Create the VNet. The integration subnet is delegated to `Microsoft.Web/serverFarms` (Premium; `/26` is recommended on Linux) or to `Microsoft.App/environments` (Flex; `/27` minimum).
-   - Create private DNS zones `privatelink.{blob,file,queue,table}.core.windows.net` and link them to the VNet, or use the hub's central zones.
-   - Create the storage account, **create the file share in the same template**, and set an explicit, unique `WEBSITE_CONTENTSHARE` per slot. Don't make it a slot setting.
+   - Create the VNet. Delegate the integration subnet to `Microsoft.Web/serverFarms` (Premium; `/26` is recommended on Linux) or to `Microsoft.App/environments` (Flex; at least `/27`).
+   - Create private DNS zones `privatelink.{blob,file,queue,table}.core.windows.net` and link them to the VNet. Or use the hub network's central zones.
+   - Create the storage account. **Create the file share in the same template.** Set a clear, unique `WEBSITE_CONTENTSHARE` for each slot. Do not make it a slot setting.
    - Add private endpoints for `blob`, `file`, `queue` and `table`. Microsoft lists `file`, `blob` and `table`, plus `queue` for Durable Functions. A scheduling app with queue or blob triggers needs `queue` anyway.
-   - Create the app with VNet integration, then set `vnetRouteAllEnabled=true` and `vnetContentShareEnabled=true`. Without the content-share property, a Premium app scales only within one stamp, roughly 1–20 instances.
-   - On Premium, set `WEBSITE_DNS_SERVER=168.63.129.16` if custom DNS can't resolve the private zones.
-   - Add an inbound private endpoint for the app (`sites`) and disable public network access. Deploy from a self-hosted agent inside the VNet.
-4. **Close the other internet paths.** Send Application Insights through an Azure Monitor Private Link Scope, put Key Vault behind its own private endpoint, and route `0.0.0.0/0` through Azure Firewall with deny-by-default. "No public internet" covers telemetry too.
-5. **Guardrails.** Azure Policy denies storage with public access and function apps without route-all. A pipeline smoke test restarts a staging copy and waits for a healthy host. `WEBSITE_SKIP_CONTENTSHARE_VALIDATION=1` is a last resort only.
+   - Create the app with VNet integration. Then set `vnetRouteAllEnabled=true` and `vnetContentShareEnabled=true`. Without the content share setting, a Premium app scales only within one stamp, about 1–20 instances.
+   - On Premium, set `WEBSITE_DNS_SERVER=168.63.129.16` if your custom DNS cannot find the private zones.
+   - Add an inbound private endpoint for the app (`sites`) and turn off public network access. Deploy from a self-hosted build agent inside the VNet.
+4. **Close the other internet paths.** Send Application Insights data through an Azure Monitor Private Link Scope. Put Key Vault behind its own private endpoint. Send `0.0.0.0/0` (all outbound traffic) through Azure Firewall, which blocks everything not allowed. "No public internet" includes monitoring data too.
+5. **Guardrails.** Azure Policy rejects storage with public access and function apps without route-all. A pipeline smoke test restarts a staging copy and waits for a healthy host. Use `WEBSITE_SKIP_CONTENTSHARE_VALIDATION=1` only as a last option.
 
 ```bash
 # Premium plan; shape only — check the current docs for exact flags
@@ -1560,56 +1712,56 @@ az resource update -g rg-sched -n fn-sched --resource-type Microsoft.Web/sites \
 
 | Choice | Cost or risk | Choose differently when |
 |---|---|---|
-| Flex Consumption | No slots; new app and hostname | You need slots or Windows |
-| Premium with Azure Files | A storage key stays in settings; four endpoints | Flex can't host the stack |
-| Premium without Azure Files | You maintain the package URL; scaling may be limited | Zero secrets outrank elastic scale |
-| Private endpoint on the app | Premium HTTP triggers then scale to 20 instances at most | Peak needs more than 20; front the app with Application Gateway and access restrictions instead |
+| Flex Consumption | No slots; new app and host name | You need slots or Windows |
+| Premium with Azure Files | A storage key stays in settings; four endpoints | Flex cannot run your language stack |
+| Premium without Azure Files | You look after the package URL; scaling may be limited | Having no secrets matters more than flexible scaling |
+| Private endpoint on the app | Premium HTTP triggers then scale to at most 20 instances | Peak needs more than 20; then put Application Gateway in front with access restrictions instead |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Two Premium apps in the same plan share one storage account for content. After the change, one starts and the other doesn't. Why?
 >
-> **Quick answer:** Apps and slots sharing a content-share account must all use the same `vnetContentShareEnabled` value and VNet integration, or one routes publicly and is blocked. Align them, or better, give each app its own storage account, which Microsoft also recommends for performance.
+> **Quick answer:** Apps and slots that share a content share account must all use the same `vnetContentShareEnabled` value and VNet integration. If not, one goes the public way and is blocked. Make them the same. Even better, give each app its own storage account, which Microsoft also recommends for performance.
 
 > 🔗 **Go deeper:** [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16) · [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) · [Q13. Triage 120 Linux Consumption apps](#sa-m01/h-q13-triage-120-linux-consumption-apps)
 
 ### Q22. Functions or App Service for fare search
 
-> **Scenario.** A travel aggregator's fare-search API holds long-lived connections to 15 supplier APIs, runs at a steady 50 RPS around the clock and spikes to 900 RPS during sales. Should it run on Functions at all, or on App Service, and what cost and latency evidence would settle it?
+> **Scenario.** A travel search site has a fare search API. It keeps long connections to 15 supplier APIs. It runs at a steady 50 RPS all day and jumps to 900 RPS during sales. Should it run on Functions at all, or on App Service? What cost and speed proof would decide it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The workload has three properties that point in different directions:
+This workload has three features that point to different choices:
 
-- **It never idles.** The serverless discount is idle time, and this API has none.
-- **It bursts 18×** during sales.
-- **Its latency depends on warm connection pools.** Each pool and each TLS session to a supplier lives inside one process.
+- **It is never idle.** Serverless saves money on idle time, and this API has none.
+- **It jumps 18×** during sales.
+- **Its speed depends on warm connection pools.** Each pool and each TLS session to a supplier lives inside one process.
 
-Run the numbers (illustrative; assume 0.8 s per search for the fan-out to 15 suppliers):
+Do the maths (illustrative; assume each search takes 0.8 s to call all 15 suppliers):
 
-- **Executions.** The steady 50 RPS alone is 50 × 3,600 × 730 ≈ 131 M executions a month, before any sale.
-- **Concurrency** (Little's Law). Steady: 50 × 0.8 = 40 requests in flight. Sale: 900 × 0.8 = 720.
-- **Outbound connections.** At the sale peak: 720 × 15 = 10,800 supplier calls in flight. Over HTTP/1.1 that is roughly one connection each.
+- **Executions.** The steady 50 requests per second alone is 50 × 3,600 × 730 ≈ 131 M runs a month, before any sale.
+- **Requests at the same time** (Little's Law: rate × time). Steady: 50 × 0.8 = 40. Sale: 900 × 0.8 = 720.
+- **Outbound connections.** At the sale peak: 720 × 15 = 10,800 supplier calls at once. Over HTTP/1.1 that is about one connection each.
 
-On **Flex Consumption**, at the default per-instance HTTP concurrency of 16, the sale needs about 45 instances. Each new instance starts with empty pools, so it pays a fresh TLS handshake per supplier exactly when latency matters most. You also pay the execution meter on more than 131 M requests. Microsoft's own guidance points continuously running apps with many small executions away from consumption billing.
+On **Flex Consumption**, with the default HTTP concurrency of 16 per instance, the sale needs about 45 instances. Each new instance starts with empty pools. So it must do a new TLS handshake with each supplier exactly when speed matters most. You also pay per run on more than 131 M requests. Microsoft's own guidance advises against consumption billing for apps that run all the time with many small runs.
 
-The hidden limit is **SNAT**. Multi-tenant App Service pre-allocates 128 SNAT ports per instance. 10,800 connections across a handful of instances exhausts that unless egress goes through a NAT Gateway (64,512 ports per public IP, up to 16 IPs).
+The hidden limit is **SNAT** (the ports used for outbound connections). Multi-tenant App Service gives each instance 128 SNAT ports in advance. 10,800 connections across a few instances use them all up, unless outbound traffic goes through a NAT Gateway (64,512 ports per public IP, up to 16 IPs).
 
 **2. Production architectural fix**
 
-1. **Settle it with evidence, not opinion.** Build one container image and run the same Azure Load Testing script against three candidates: Flex Consumption, App Service Premium v4 and Azure Container Apps. Replay the last sale's traffic shape. Measure:
-   - p95 and p99 latency, overall and for the first 60 s of the spike;
-   - the share of supplier dependency calls that opened a new connection (compare new against reused handshakes in `dependencies`);
+1. **Decide with test results, not opinions.** Build one container image. Run the same Azure Load Testing script against three options: Flex Consumption, App Service Premium v4 and Azure Container Apps. Repeat the traffic pattern of the last sale. Measure:
+   - p95 and p99 response time, overall and for the first 60 s of the jump;
+   - what share of supplier calls opened a new connection (compare new and reused handshakes in `dependencies`);
    - SNAT or connection failures;
-   - cost per 1,000 searches from Cost Management exports, split into the steady month and the sale days.
-2. **Expected outcome: a long-running host, not Functions.**
-   - **App Service Pv4.** Run three zone-spread instances for the steady load. Add a **scheduled** autoscale profile 30 minutes before each sale, plus a metric rule as a backstop, because rule-based autoscale reacts in minutes.
-   - **Container Apps.** Set `minReplicas` to 3 and an HTTP rule. The rule counts requests over the past 15 seconds divided by 15, so `concurrentRequests=50` asks for 18 replicas at 900 RPS. Scale-out steps run 1, 4, 8, 16 and so on. At 50 RPS replicas never qualify for the idle rate, so price them at the active rate.
-3. **Make the pools explicit.** Use one named `HttpClient` per supplier, with a bounded pool lifetime so DNS changes are picked up, and HTTP/2 where the supplier supports it.
-4. **Fix egress.** Put a NAT Gateway on the integration subnet. This also gives suppliers a stable IP allowlist.
-5. **Keep Functions for the asynchronous edges**: cache warmers, price-drop alerts and sale pre-computation.
+   - cost per 1,000 searches from Cost Management exports, split into the normal month and the sale days.
+2. **Expected result: an always-running host, not Functions.**
+   - **App Service Pv4.** Run three instances across zones for the steady load. Add a **scheduled** autoscale profile 30 minutes before each sale. Also add a metric rule as a safety net, because metric-based autoscale takes minutes to react.
+   - **Container Apps.** Set `minReplicas` to 3 and an HTTP rule. The rule counts requests over the last 15 seconds, divided by 15. So `concurrentRequests=50` asks for 18 replicas (copies) at 900 RPS. Scale-out steps go 1, 4, 8, 16 and so on. At 50 RPS the replicas never count as idle, so price them at the active rate.
+3. **Set up the pools on purpose.** Use one named `HttpClient` per supplier. Limit how long pooled connections live, so DNS changes are picked up. Use HTTP/2 where the supplier supports it.
+4. **Fix outbound traffic.** Put a NAT Gateway on the integration subnet. This also gives suppliers a fixed IP address for their allow-list.
+5. **Keep Functions for background tasks**: filling caches, price-drop alerts and calculating sale data in advance.
 
 ```csharp
 builder.Services.AddHttpClient("supplier-07", c => c.BaseAddress = new(cfg["Suppliers:07:Url"]!))
@@ -1626,71 +1778,71 @@ builder.Services.AddHttpClient("supplier-07", c => c.BaseAddress = new(cfg["Supp
 
 | Option | Strength | Cost |
 |---|---|---|
-| Flex Consumption | Fastest burst scale, no capacity planning | Execution meter on 131 M+ requests a month; cold pools on every new instance |
-| Elastic Premium | Warm buffer instance, no execution meter | Linux scale tops out at 20–100 instances; you still pay for the Functions model |
-| App Service Pv4 | Warm pools, slots, predictable bill | Slower reactive scale, so you need scheduled profiles |
-| Container Apps | Fast KEDA steps, scale to the minimum replica count | Idle discount unused at 50 RPS; you run a container supply chain |
+| Flex Consumption | Fastest scaling for jumps, no capacity planning | Per-run charge on 131 M+ requests a month; cold pools on every new instance |
+| Elastic Premium | Warm spare instance, no per-run charge | Linux scale stops at 20–100 instances; you still pay for the Functions model |
+| App Service Pv4 | Warm pools, slots, predictable bill | Reacts to load more slowly, so you need scheduled profiles |
+| Container Apps | Fast KEDA (event-based scaler) steps, can scale down to the minimum replica count | No idle discount at 50 RPS; you must build and look after container images |
 
-Choose Flex if the steady 50 RPS turns out to be bots you can cache at the edge, and the real load is the spikes.
+Choose Flex in one case. The steady 50 RPS turns out to be bots, which you can answer from an edge cache. Then the real load is only the peaks.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** A supplier caps you at 200 concurrent connections. What does horizontal scale do to that?
 >
-> **Quick answer:** It breaks it. Each instance has its own pool, so 10 instances × 400 per instance blows through 200. Divide the supplier's cap by your maximum instance count to set `MaxConnectionsPerServer`, or route that supplier through a shared egress service with a single bounded pool and a queue in front of it.
+> **Quick answer:** It breaks the limit. Each instance has its own pool. So 10 instances × 400 per instance goes far over 200. Divide the supplier's limit by your maximum number of instances, and use that for `MaxConnectionsPerServer`. Or send that supplier's traffic through one shared outbound service, with a single limited pool and a queue in front.
 
 > 🔗 **Go deeper:** [App Service, Container Apps and VMs: requests per instance](#sd-numbers/h-app-service-container-apps-and-vms-requests-per-instance) · [The giant comparison table](#services-compute/h-the-giant-comparison-table) · [Q14. Flex always-ready versus Premium pre-warmed](#sa-m01/h-q14-flex-always-ready-versus-premium-pre-warmed)
 
 ### Q23. Isolated worker cold start regression
 
-> **Scenario.** After a logistics team moves its .NET function app from the in-process model to the isolated worker model, cold starts grow from 2 s to 7 s and memory per instance rises 40%. What changed in the process model, and which optimisations recover the loss?
+> **Scenario.** A delivery company moves its .NET function app from the in-process model to the isolated worker model. Cold starts grow from 2 s to 7 s. Memory per instance rises 40%. What changed in the process model? Which improvements win back the loss?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-In-process, your class library loaded into the Functions host's own .NET runtime, so there was one process, one JIT and one heap. Microsoft's comparison table rates in-process cold start as **"Optimized"**. For the isolated model it says **"Configurable optimizations"**. In other words, the speed is there, but you have to switch it on.
+With in-process, your code loaded into the Functions host's own .NET runtime. So there was one process, one JIT compiler and one memory heap. Microsoft's comparison table rates in-process cold start as **"Optimized"**. For the isolated model it says **"Configurable optimizations"**. This means the speed is possible, but you must turn it on.
 
 Isolated means **two processes**:
 
 1. The host starts.
-2. The host launches your app as a separate `dotnet` worker.
-3. That worker loads its own runtime, JIT-compiles the worker SDK, gRPC and ASP.NET Core integration, and builds your DI container.
-4. The worker reports its function metadata back to the host.
+2. The host starts your app as a separate `dotnet` worker.
+3. That worker loads its own runtime, compiles the worker SDK, gRPC (the link between the two) and ASP.NET Core integration, and builds your DI container.
+4. The worker tells the host which functions it has.
 5. Only then does the first request run.
 
-Two runtimes also means two GC heaps and duplicate framework assemblies. That accounts for most of the 40%, and some of it is the permanent price of isolation.
+Two runtimes also means two memory heaps (garbage collection areas) and two copies of framework libraries. That explains most of the 40%. Some of it is the permanent cost of isolation.
 
-The 5 s regression usually comes from optimisations that were never enabled:
+The 5 s slowdown usually comes from speed-ups that were never turned on:
 
-- `WEBSITE_USE_PLACEHOLDER_DOTNETISOLATED` isn't set. Placeholders are opt-in for .NET 8 and later.
-- `netFrameworkVersion` doesn't match the target framework, or the app is still 32-bit. Only 64-bit apps get some of the optimisations.
-- ReadyToRun isn't used. Publishing with the default "Portable" target produces no ReadyToRun code.
-- The packages are old. `Microsoft.Azure.Functions.Worker` is below 1.19.0, or the project predates the optimised executor (on by default from SDK 1.16.2) and `Azure.Functions.Sdk`.
+- `WEBSITE_USE_PLACEHOLDER_DOTNETISOLATED` is not set. For .NET 8 and later, you must turn placeholders on yourself.
+- `netFrameworkVersion` does not match the target framework, or the app is still 32-bit. Some speed-ups work only for 64-bit apps.
+- ReadyToRun is not used. Publishing with the default "Portable" target produces no ReadyToRun code.
+- The packages are old. `Microsoft.Azure.Functions.Worker` is below 1.19.0. Or the project is older than the faster executor (on by default from SDK 1.16.2) and `Azure.Functions.Sdk`.
 
-To prove which link dominates:
+To find which step takes longest:
 
-- In Kudu's process view, confirm the two processes and their working sets.
-- In `traces`, time the gap between host start, worker start-up and the first invocation per `cloud_RoleInstance`. The exact message text is shape only, so check the current docs.
+- In Kudu's process view, check you see two processes and their memory use.
+- In `traces`, measure the time between host start, worker startup and the first call, per `cloud_RoleInstance`. The exact message text is shape only, so check the current docs.
 - Run `az functionapp config show --query "{bit32:use32BitWorkerProcess,fx:netFrameworkVersion}"`.
 
 **2. Production architectural fix**
 
-Q12 covers the generic cold-start chain. These steps are specific to the migration:
+Q12 explains the general cold start steps. The steps here are only for this migration:
 
-1. **Update the project.** Use `Azure.Functions.Sdk` 1.0.0 or later as the project SDK, `Microsoft.Azure.Functions.Worker` 1.19.0 or later (2.50.0 or later for .NET 10), and a `FrameworkReference` to `Microsoft.AspNetCore.App`. These are Microsoft's minimums for the performance features.
-2. **Turn on placeholders.** Set `WEBSITE_USE_PLACEHOLDER_DOTNETISOLATED=1`, make `netFrameworkVersion` match the target framework, and set `use32BitWorkerProcess=false`. Microsoft warns that if any of these is wrong, the app may fail to start, so apply them together in a staging slot.
-3. **Publish ReadyToRun** with the runtime identifier that matches the host (`win-x64` or `linux-x64`). Linux 32-bit isn't supported, and a mismatch fails at start-up.
-4. **Slim the worker's start-up.**
-   - Register Azure SDK clients lazily.
+1. **Update the project.** Use `Azure.Functions.Sdk` 1.0.0 or later as the project SDK, `Microsoft.Azure.Functions.Worker` 1.19.0 or later (2.50.0 or later for .NET 10), and a `FrameworkReference` to `Microsoft.AspNetCore.App`. These are Microsoft's minimum versions for the speed features.
+2. **Turn on placeholders.** Set `WEBSITE_USE_PLACEHOLDER_DOTNETISOLATED=1`. Make `netFrameworkVersion` match the target framework. Set `use32BitWorkerProcess=false`. Microsoft warns that if any of these is wrong, the app may not start. So apply them together in a staging slot.
+3. **Publish ReadyToRun** with the runtime identifier that matches the host (`win-x64` or `linux-x64`). Linux 32-bit is not supported, and a mismatch fails at startup.
+4. **Make worker startup lighter.**
+   - Create Azure SDK clients only when first used.
    - Move warm-up queries out of `Program.cs`.
-   - Check that the migration didn't copy `FUNCTIONS_WORKER_PROCESS_COUNT` above 1. Each extra worker is another runtime and heap; on Flex this setting isn't valid at all.
-5. **Recover memory where it is optional.**
-   - Profile both processes with `dotnet-counters` and `dotnet-gcdump`.
-   - Remove duplicate telemetry pipelines: configure the worker's Application Insights once, and lower the host's log levels in `host.json`.
-   - Treat GC-mode changes (workstation or server GC) as an experiment, measured under load; check the current docs for the worker's default.
-6. **Accept the residual and re-size.** If memory per instance stays materially higher after profiling, move from 2,048 MB to 4,096 MB instances on Flex, or lower per-instance concurrency. Don't fight the process model.
-7. **Guardrail.** Add a CI check that fails the build if `PublishReadyToRun`, the runtime identifier or the placeholder setting goes missing. Alert on p95 duration of the first request per instance.
+   - Check that the migration did not copy `FUNCTIONS_WORKER_PROCESS_COUNT` above 1. Each extra worker is another runtime and heap. On Flex this setting is not valid at all.
+5. **Get memory back where you can.**
+   - Measure both processes with `dotnet-counters` and `dotnet-gcdump`.
+   - Remove double monitoring: set up the worker's Application Insights once, and lower the host's log levels in `host.json`.
+   - Treat a change of GC mode (workstation or server GC) as a test, measured under load. Check the current docs for the worker's default.
+6. **Accept what is left and resize.** If memory per instance is still clearly higher after measuring, move from 2,048 MB to 4,096 MB instances on Flex, or lower per-instance concurrency. Do not fight the process model.
+7. **Guardrail.** Add a build check (CI) that fails if `PublishReadyToRun`, the runtime identifier or the placeholder setting is missing. Alert on the p95 time of the first request per instance.
 
 ```xml
 <Project Sdk="Azure.Functions.Sdk/1.0.0">
@@ -1709,16 +1861,16 @@ Q12 covers the generic cold-start chain. These steps are specific to the migrati
 
 **3. Key trade-offs**
 
-- **Placeholders** are free, but they make the configuration brittle: one mismatched setting stops the app starting.
-- **ReadyToRun** gives a bigger package and ties the build to one OS and bitness, so you need one build per target.
-- **Bigger instances** buy back headroom for money. Lower concurrency buys it back at the cost of more instances.
-- **Going back to in-process isn't an option.** Its support ended on 10 November 2026, and Flex never supported it.
+- **Placeholders** are free, but the setup becomes fragile: one wrong setting stops the app from starting.
+- **ReadyToRun** makes the package bigger and ties the build to one OS and 32/64-bit type. So you need one build for each target.
+- **Bigger instances** get spare memory back, but cost money. Lower concurrency also gets it back, but needs more instances.
+- **Going back to in-process is not possible.** Its support ended on 10 November 2026, and Flex never supported it.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** After all the fixes, Windows Premium cold start is 2.5 s, but on Flex it is still 4 s. Why?
 >
-> **Quick answer:** On Premium you have an always-ready instance plus a pre-warmed buffer, so scale-out usually lands on a warm worker. On Flex, on-demand instances start cold unless you configure always-ready instances. Flex also manages the runtime through `functionAppConfig`, so the `netFrameworkVersion` and 32-bit levers don't apply there; check the current docs for how placeholders behave on Flex. Set always-ready instances for the HTTP group to cover the known baseline.
+> **Quick answer:** On Premium you have an always-ready instance plus a pre-warmed spare. So scaling out usually uses a warm worker. On Flex, new on-demand instances start cold unless you set always-ready instances. Flex also manages the runtime through `functionAppConfig`. So the `netFrameworkVersion` and 32-bit settings do not apply there; check the current docs for how placeholders work on Flex. Set always-ready instances for the HTTP group to cover the known normal load.
 
 > 🔗 **Go deeper:** [Q12. Cold start anatomy on Windows Consumption](#sa-m01/h-q12-cold-start-anatomy-on-windows-consumption) · [Azure Functions](#azs-compute/h-azure-functions)
 
@@ -1726,41 +1878,41 @@ Q12 covers the generic cold-start chain. These steps are specific to the migrati
 
 ### Q24. Rescuing a non-deterministic orchestration deploy
 
-> **Scenario.** An online retailer redeployed its Durable Functions order orchestration with a new activity inserted mid-sequence, and 3,000 in-flight instances now fail with non-deterministic workflow errors. What is the root cause, how do you rescue those instances, and what versioning strategy should the team have used?
+> **Scenario.** An online shop runs orders with Durable Functions (functions that remember their progress). It deploys a new step in the middle of the flow. Now 3,000 running instances fail with non-deterministic workflow errors. What is the root cause? How do you save those instances, and how should the team have handled versions?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-An orchestrator doesn't store its position in the code. It stores an append-only **history**, and every time it wakes it re-runs the function from the top. Each `CallActivityAsync` is matched in order against the history.
+An orchestrator (the function that controls the workflow steps) does not save its place in the code. It saves a **history** that only grows. Each time it wakes up, it runs the function again from the top (this is called replay). Each `CallActivityAsync` is matched, in order, against the history.
 
-Take an order that completed `ValidateOrder` and `ProcessPayment` under the old code. It wakes under the new code and asks for `ApplyDiscount` where the history says `ShipOrder`. The runtime raises a non-deterministic orchestration error.
+Take an order that finished `ValidateOrder` and `ProcessPayment` under the old code. It wakes up with the new code and asks for `ApplyDiscount`, but the history says `ShipOrder`. The runtime raises a non-deterministic orchestration error (the code and history do not match).
 
-Microsoft's breaking-change checklist names exactly this: adding, removing or reordering activity, timer, sub-orchestration or event calls. Renaming an activity or changing its input or output types breaks replay in the same way.
+Microsoft's list of breaking changes names exactly this: adding, removing or reordering calls to activities, timers, sub-orchestrations or events. Renaming an activity, or changing its input or output types, breaks replay in the same way.
 
-The second-order effect: **the failures arrive as a slow wave, not a spike.** An instance fails only when it next wakes, when its awaited activity completes, its timer fires or its event arrives. Orders parked on a "wait for warehouse pick" event can fail days later. So 3,000 is today's count, not the final count.
+A second effect: **the failures arrive slowly over time, not all at once.** An instance fails only when it next wakes up: when its activity finishes, its timer fires or its event arrives. Orders waiting for a "wait for warehouse pick" event can fail days later. So 3,000 is today's count, not the final count.
 
-To prove the scope:
+To find how many are affected:
 
-- Query instances whose status is `Failed` and that were created before the deployment time T0.
-- Query instances still `Running` and created before T0. These are the ones still to come.
+- Query instances with status `Failed` that were created before the deployment time T0.
+- Query instances still `Running` that were created before T0. These have not failed yet.
 - Check the failure details for the non-determinism error type. Microsoft notes that breaking changes can also leave instances stuck in `Running`, so query both statuses.
 
 **2. Production architectural fix**
 
-1. **Stop the wave with a two-path hotfix, not a blind rollback.** Orders created after T0 already have `ApplyDiscount` in their history, so rolling back would break *them*. Ship a build that:
-   - sets `defaultVersion: "2.0"` in `host.json`, keeping the defaults `versionMatchStrategy: CurrentOrOlder` and `versionFailureStrategy: Reject`;
-   - routes un-versioned orders created before T0 down the old path.
+1. **Stop new failures with a fix that handles both paths, not a simple rollback.** Orders created after T0 already have `ApplyDiscount` in their history. So a rollback would break *them*. Release a build that:
+   - sets `defaultVersion: "2.0"` in `host.json`, and keeps the defaults `versionMatchStrategy: CurrentOrOlder` and `versionFailureStrategy: Reject`;
+   - sends orders without a version, created before T0, down the old path.
 
-   At the very top of the orchestrator, before any `await`, `context.CurrentUtcDateTime` is the time of the first episode, replayed from history. That makes it a deterministic discriminator. Orchestration versioning needs `Microsoft.Azure.Functions.Worker.Extensions.DurableTask` 1.14.0 or later.
-2. **Revive the failed 3,000.** Failed is terminal for normal processing.
-   - Rewind (`RewindInstanceAsync` in .NET isolated) puts a failed instance back to `Running`. Microsoft scopes it to unexpected failures, and it doesn't support instances that use durable timers. Rehearse it on 10 instances in staging first, then rewind in throttled batches of about 100 a minute, so payment and warehouse APIs aren't flooded.
-   - If the flow uses timers, or the rewind rehearsal fails, **reconcile** instead. Read each order's last completed step from its business state. Start a new versioned orchestration (`resume-{orderId}`) that begins at that step. Every activity must be idempotent on the order ID.
-3. **Prevent a repeat.**
-   - Make orchestration versioning standard and bump `defaultVersion` on every breaking change.
-   - Keep the old branches until a query shows no running instances on that version.
-   - Use a separate task hub, side by side, only for full rewrites.
-   - In CI, flag any diff that touches an orchestrator without a version bump. The Roslyn analyzer catches type mismatches (DURABLE2001/2002) but not added steps.
+   At the very top of the orchestrator, before any `await`, `context.CurrentUtcDateTime` is the time of the first run, read back from history. So it gives the same answer on every replay, and you can use it to choose the path. Orchestration versioning needs `Microsoft.Azure.Functions.Worker.Extensions.DurableTask` 1.14.0 or later.
+2. **Bring back the failed 3,000.** A failed instance does not continue on its own.
+   - Rewind (`RewindInstanceAsync` in .NET isolated) sets a failed instance back to `Running`. Microsoft says it is for unexpected failures, and it does not support instances that use durable timers. First test it on 10 instances in staging. Then rewind in controlled groups of about 100 a minute, so the payment and warehouse APIs are not overloaded.
+   - If the workflow uses timers, or the rewind test fails, **reconcile** instead. Read each order's last completed step from the business data. Start a new versioned orchestration (`resume-{orderId}`) from that step. Every activity must be idempotent (safe to run twice) on the order ID.
+3. **Stop it happening again.**
+   - Make orchestration versioning standard. Increase `defaultVersion` on every breaking change.
+   - Keep the old code branches until a query shows no running instances on that version.
+   - Use a separate task hub, running next to the old one, only for complete rewrites.
+   - In CI (the build pipeline), flag any change to an orchestrator that does not change the version. The Roslyn analyzer (a code checking tool) finds type mismatches (DURABLE2001/2002) but not added steps.
 
 ```csharp
 [Function("OrderOrchestrator")]
@@ -1778,55 +1930,55 @@ public static async Task<string> Run([OrchestrationTrigger] TaskOrchestrationCon
 }
 ```
 
-The code above simplifies the real sequence; keep each version's exact order of calls. `Cutover.T0Utc` is a constant compiled into the build, not configuration.
+The code above is a simple version of the real steps. Keep the exact order of calls for each version. `Cutover.T0Utc` is a fixed value compiled into the build, not a setting.
 
 **3. Key trade-offs**
 
 | Strategy | Gain | Cost |
 |---|---|---|
-| Orchestration versioning | One codebase, works with any backend, zero-downtime deploys | Branches pile up until old instances drain |
-| Side-by-side task hub | Full isolation | Two apps, double monitoring, and old instances drain on old code |
-| Rewind | Keeps history and avoids re-approvals | Doesn't work with timers; only for unexpected failures |
-| Reconciliation | Works for every failure mode | Needs idempotent activities and business-state lookups |
+| Orchestration versioning | One codebase, works with any backend, deploys without downtime | Old code branches collect until old instances finish |
+| Second task hub side by side | Full separation | Two apps, double monitoring, and old instances finish on old code |
+| Rewind | Keeps history, so no new approvals needed | Does not work with timers; only for unexpected failures |
+| Reconciliation | Works for every kind of failure | Needs idempotent activities and lookups in business data |
 
-Stopping all in-flight instances is acceptable only in development.
+Stopping all running instances is acceptable only in development.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not put the new step at the end of the orchestration, where it can't clash with history?
 >
-> **Quick answer:** For an instance that hasn't reached that point, an appended call is new work rather than a replay mismatch, so it usually survives. But it silently changes behaviour for orders already in flight, and the next change won't be so conveniently placed. Version it anyway: "it happens to replay" isn't a release strategy.
+> **Quick answer:** For an instance that has not reached that point, a step added at the end is new work, not a replay mismatch. So it usually survives. But it silently changes what happens to orders already in progress. And the next change may not fit so neatly at the end. Use a version anyway: "it happens to replay correctly" is not a release strategy.
 
 > 🔗 **Go deeper:** [7. The checkout saga with Durable Functions](#messaging-failures/h-7-the-checkout-saga-with-durable-functions) · [Step 7: the checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions)
 
 ### Q25. Replay bugs that activate SIMs twice
 
-> **Scenario.** A telecom SIM-provisioning orchestrator calls `DateTime.Now` and creates GUIDs inside orchestrator code, and after host restarts under load it activates some SIMs twice. Explain the replay model, why the bug only shows under load, and the fix.
+> **Scenario.** A telecom company activates SIM cards with an orchestrator (a function that controls the steps). The orchestrator code calls `DateTime.Now` and creates GUIDs. After restarts under load, it activates some SIMs twice. Explain the replay model, why the bug appears only under load, and the fix.
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-**The replay model.** An orchestrator runs in episodes. At each `await` on a durable task, the framework:
+**How replay works.** An orchestrator runs in short pieces, called episodes. At each `await` on a durable task, the framework:
 
-- appends new events to the history;
-- enqueues messages for the activities to run;
-- unloads the orchestrator.
+- adds new events to the history;
+- puts messages on a queue for the activities (the steps that do real work);
+- removes the orchestrator from memory.
 
-When a result arrives, the orchestrator re-executes from the top. Calls that already appear in the history return their recorded results instead of running again. That only works if the code makes the same decisions on every run. Microsoft's code constraints explicitly ban `DateTime.Now`, `DateTime.UtcNow` and `Guid.NewGuid()` in orchestrators.
+When a result arrives, the orchestrator runs again from the top. Calls that are already in the history return their saved results and do not run again. This works only if the code makes the same decisions every time. Microsoft's code rules clearly ban `DateTime.Now`, `DateTime.UtcNow` and `Guid.NewGuid()` in orchestrators.
 
-**How a SIM gets activated twice.** There are two paths, and both need a restart.
+**How a SIM gets activated twice.** There are two ways, and both need a restart.
 
-- **Re-executed episode with a new key.** The Azure Storage backend gives no transactional guarantee between its table writes and its queue messages. A host can die after the `ActivateSim` message has left but before the episode's checkpoint is safe. The episode then runs again. With `Guid.NewGuid()`, the second message carries a *different* request ID, so the carrier's de-duplication sees two distinct requests and activates twice.
-- **A branch that flips.** If the code decides "resend activation if more than 60 s have passed" using `DateTime.Now`, the re-run evaluates that at a different wall-clock time and can take the other branch.
+- **An episode runs again with a new key.** The Azure Storage backend (where the state is kept) does not save its table writes and queue messages as one all-or-nothing step. A host can stop after the `ActivateSim` message has been sent, but before the episode's checkpoint (save point) is stored. Then the episode runs again. With `Guid.NewGuid()`, the second message has a *different* request ID. So the carrier's duplicate check sees two different requests and activates twice.
+- **A decision that changes.** Suppose the code uses `DateTime.Now` to decide "send the activation again if more than 60 s have passed". The second run checks this at a different time, and can take the other path.
 
-Separately, activities are at-least-once by design, so `ActivateSim` must be idempotent no matter what.
+Also, activities run at least once by design. So `ActivateSim` must be idempotent (safe to run twice) in any case.
 
 **Why only under load:**
 
-- Restarts cluster under load: scale-in, memory pressure and partition lease moves.
-- Storage throttling widens the gap between sending messages and committing the checkpoint.
-- Queue backlog stretches the wall-clock gap between the original run and the re-run from milliseconds to minutes, so time-based branches flip.
+- Restarts happen more under load: removing instances, memory pressure, and partitions (work groups) moving between servers.
+- Storage throttling (slowing requests) makes the gap longer between sending messages and saving the checkpoint.
+- A full queue makes the gap between the first run and the rerun grow from milliseconds to minutes. So time-based decisions change.
 
 ```mermaid
 sequenceDiagram
@@ -1842,7 +1994,7 @@ sequenceDiagram
   S->>C: Activate with key B, a duplicate the carrier accepts
 ```
 
-To prove it, count carrier activation calls per ICCID that have two distinct request IDs, and join them to host start events in `traces`:
+To prove it, find SIMs (by ICCID, the SIM's number) where activation calls to the carrier have two different request IDs. Join them to host start events in `traces`:
 
 ```kusto
 // shape only — custom dimension names are illustrative
@@ -1854,18 +2006,18 @@ dependencies
 
 **2. Production architectural fix**
 
-1. **Stop the harm today.** Make `ActivateSim` check before it acts: read the SIM's state from the carrier or the provisioning database, and skip if it is already active. Use **ICCID plus operation** as the carrier's idempotency key, not a GUID.
-2. **Make the orchestrator deterministic.**
+1. **Stop the harm today.** Make `ActivateSim` check before it acts. Read the SIM's state from the carrier or the provisioning database, and do nothing if it is already active. Use **ICCID plus operation** as the carrier's idempotency key (the key that marks duplicates), not a GUID.
+2. **Make the orchestrator deterministic** (same decisions on every run).
    - Replace `DateTime.Now` with `context.CurrentUtcDateTime`.
-   - Replace `Guid.NewGuid()` with `context.NewGuid()`, which returns name-based (type 5) UUIDs that are the same on every replay. A business key is better still.
+   - Replace `Guid.NewGuid()` with `context.NewGuid()`. It returns name-based (type 5) UUIDs that are the same on every replay. A business key is even better.
    - Replace `Task.Delay` with `context.CreateTimer`.
    - Log through `context.CreateReplaySafeLogger()`.
-3. **De-duplicate at the front door.** Start one orchestration per SIM with instance ID `activate-{iccid}`, so a retried HTTP starter doesn't spawn a twin.
-4. **Ship it as a new orchestration version.** The change can alter branches for instances already in flight (see Q24).
+3. **Remove duplicates at the entry point.** Start one orchestration per SIM with instance ID `activate-{iccid}`. Then a retried HTTP start does not create a second copy.
+4. **Release it as a new orchestration version.** The change can alter the path of instances already running (see Q24).
 5. **Guardrails.**
-   - The Durable Task Roslyn analyzer ships with `Microsoft.Azure.Functions.Worker.Extensions.DurableTask` 1.6.0 and later. Raise DURABLE0001 (`DateTime`), DURABLE0002 (`Guid.NewGuid`) and DURABLE0003 (sleep or delay) to `error` in `.editorconfig`.
-   - Run a chaos test that kills the host mid-activation under load.
-   - Run a nightly reconciliation of carrier activations against orchestrations.
+   - The Durable Task Roslyn analyzer (a code checker) comes with `Microsoft.Azure.Functions.Worker.Extensions.DurableTask` 1.6.0 and later. Set DURABLE0001 (`DateTime`), DURABLE0002 (`Guid.NewGuid`) and DURABLE0003 (sleep or delay) to `error` in `.editorconfig`.
+   - Run a chaos test that stops the host during activation, under load.
+   - Every night, compare carrier activations with orchestrations.
 
 ```csharp
 [Function("ProvisionSim")]
@@ -1887,38 +2039,46 @@ public static async Task Run([OrchestrationTrigger] TaskOrchestrationContext ctx
 
 **3. Key trade-offs**
 
-- **Business-key idempotency** needs the carrier to honour the key, or a provisioning-side ledger. That is one more table, but it is the only real defence against at-least-once execution.
-- **Analyzer errors** will fail builds on legacy code, so fix those in one sweep first.
-- **Durable Task Scheduler or MSSQL backends** offer stronger consistency than Azure Storage. That narrows the re-execution window, but doesn't remove the need for idempotency, and it is a migration.
-- **Polling with timers** adds history rows per SIM. Keep the loop bounded.
+- **Business-key idempotency** needs the carrier to respect the key, or a record table on your provisioning side. That is one more table, but it is the only real protection against "at least once" running.
+- **Analyzer errors** will break builds with old code. So fix all of those first, in one go.
+- **Durable Task Scheduler or MSSQL backends** keep data more consistently than Azure Storage. That makes the rerun window smaller. But you still need idempotency, and it is a migration.
+- **Polling with timers** (checking again and again) adds history rows for each SIM. Limit the number of loops.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** If `context.NewGuid()` returns the same value on replay, can you use it as the carrier idempotency key?
 >
-> **Quick answer:** Within one instance, yes: it is replay-safe, so the same call position yields the same value. But a second orchestration for the same SIM gets a different value, so it can't stop duplicates across instances. Use the ICCID-based key for anything external, and keep `NewGuid()` for internal correlation.
+> **Quick answer:** Inside one instance, yes. It is safe for replay, so the same call in the same place gives the same value. But a second orchestration for the same SIM gets a different value. So it cannot stop duplicates between instances. Use the key based on ICCID for anything outside. Keep `NewGuid()` for linking internal records.
 
 > 🔗 **Go deeper:** [Idempotency: the lift button](#services-resilience/h-idempotency-the-lift-button) · [Idempotent consumers: the inbox](#services-resilience/h-idempotent-consumers-the-inbox) · [Singletons with Durable Functions](#sd-coordination/h-singletons-with-durable-functions)
 
 ### Q26. Hierarchical fan-out for 200,000 policies
 
-> **Scenario.** A fan-out/fan-in orchestration that scores 200,000 insurance policies in one instance slows to a crawl after 40 minutes, while its task hub history grows into millions of rows. How do you redesign it with sub-orchestrations and batching, and how do you choose a storage backend?
+> **Scenario.** One orchestration scores 200,000 insurance policies by running many tasks in parallel and collecting the results. After 40 minutes it becomes very slow, and its history grows to millions of rows. How do you redesign it with sub-orchestrations and batches? How do you choose where to store its state?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Fan-out is cheap, but fan-in is not. Activities spread across every worker. The single orchestration instance, though, lives on one partition and one VM, and Microsoft's own guidance says fan-in is limited to a single VM.
+Fan-out (starting many tasks at once) is cheap. Fan-in (collecting all the results) is not. Activities spread across all the workers. But one orchestration instance lives on one partition and one VM. Microsoft's own guidance says fan-in is limited to a single VM.
 
-The second-order effect is replay cost. On the Azure Storage provider, every activity adds at least a `TaskScheduled` and a `TaskCompleted` row to the History table. So 200,000 activities means 400,000 or more rows for one instance. Completions arrive in control-queue batches of up to 32 messages, and each batch starts a new episode. Unless instance caching is on, each episode reloads and replays the whole history. Extended sessions, the Azure Storage cache, only work on the .NET in-process worker, and support for that model ended on 10 November 2026. Illustrative arithmetic: 200,000 / 32 ≈ 6,250 episodes, each replaying a history of up to 400,000 rows. That cost grows quadratically, which explains why the run was fine for 40 minutes and then collapsed.
+The second problem is the cost of replay:
 
-There is also a hard ceiling. The host.json reference lists `maxOrchestrationActions` with a default of 100,000 actions per execution cycle. One episode that schedules 200,000 activities can breach it.
+- With Azure Storage, each activity adds at least two rows to the History table: `TaskScheduled` and `TaskCompleted`.
+- So 200,000 activities means 400,000 or more rows for one instance.
+- Results arrive in control-queue batches of up to 32 messages. Each batch starts a new episode.
+- Unless instance caching is on, each episode loads and replays the whole history.
+- Extended sessions (the Azure Storage cache) work only on the .NET in-process worker, and support for that model ended on 10 November 2026.
+
+Illustrative maths: 200,000 / 32 ≈ 6,250 episodes, each replaying a history of up to 400,000 rows. The cost grows with the square of the size. That is why the run was fine for 40 minutes and then became extremely slow.
+
+There is also a firm limit. The host.json reference lists `maxOrchestrationActions` with a default of 100,000 actions per run cycle. One episode that schedules 200,000 activities can pass it.
 
 How to prove it:
 
-- In Application Insights, chart orchestrator episode duration: `requests | where name == "ScorePolicies" | summarize p95=percentile(duration,95), n=count() by bin(timestamp,5m)`. A rising p95 with a flat count confirms the replay cost.
-- Count History rows for the instance ID partition key.
-- Check the Storage account's `Transactions` metric split by `ResponseType` for throttling.
+- In Application Insights, chart the time of each orchestrator episode: `requests | where name == "ScorePolicies" | summarize p95=percentile(duration,95), n=count() by bin(timestamp,5m)`. If p95 rises while the count stays flat, the replay cost is the cause.
+- Count the History rows for the instance ID partition key.
+- Check the Storage account's `Transactions` metric, split by `ResponseType`, for throttling.
 
 ```mermaid
 flowchart TD
@@ -1934,11 +2094,11 @@ flowchart TD
 
 **2. Production architectural fix**
 
-1. **Stop the bleeding.** Activities should already upsert scores by policy ID, so the work done so far is safe. Terminate the giant instance, purge it, and requeue only the unscored policies.
-2. **Batch inside activities.** Score 50 policies per activity call, not one. That gives 200,000 / 50 = 4,000 activities, a 50× cut in history and in messages.
-3. **Add a hierarchy.** The parent starts 200 sub-orchestrations of 1,000 policies each. Each sub-orchestration fans out 20 activities. Every history stays small: the parent holds about 400 events, and each child about 40. Fan-in now happens on many VMs.
-4. **Pass references, not data.** Inputs are `{runId, batchNo}`. Activities read their policy ranges from storage and return only counts. Outputs above 45 KB would otherwise be compressed into the `-largemessages` blob container and re-read on every replay.
-5. **Release work in waves** of about 25 sub-orchestrations, so the backend and the scoring database aren't flooded. Use deterministic child instance IDs, so a rerun can't create duplicates. Keep idempotency mechanics to the one rule above; Module 5 covers the patterns.
+1. **Reduce the damage first.** Activities should already upsert (insert or update) scores by policy ID, so the finished work is safe. Stop the very large instance, purge it (delete its history), and queue again only the policies without a score.
+2. **Do batches inside activities.** Score 50 policies per activity call, not one. 200,000 / 50 = 4,000 activities. That makes history and messages 50× smaller.
+3. **Add levels.** The parent starts 200 sub-orchestrations (child workflows) of 1,000 policies each. Each child starts 20 activities. Every history stays small: about 400 events in the parent and about 40 in each child. Fan-in now happens on many VMs.
+4. **Pass references, not data.** Inputs are `{runId, batchNo}`. Activities read their own policies from storage and return only counts. Otherwise, outputs above 45 KB are compressed into the `-largemessages` blob container and read again on every replay.
+5. **Release the work in groups** of about 25 sub-orchestrations, so the backend and the scoring database are not overloaded. Use predictable child instance IDs, so a rerun cannot create duplicates. For idempotency, follow that one rule; Module 5 explains the patterns.
 
 ```csharp
 // shape only — check the current docs for SubOrchestrationOptions
@@ -1955,62 +2115,62 @@ for (int w = 0; w < run.BatchCount; w += 25)
 return scored;
 ```
 
-6. **Choose the backend on evidence:**
-   - **Durable Task Scheduler.** This is Microsoft's recommended provider. It is GA, and existing apps move to it with no code changes. The Dedicated SKU gives 2,000 actions/s per capacity unit, up to 3 CUs; Consumption gives 500 actions/s. One run is about 4,000 × 2 + 200 × 2 + 1 ≈ 8,400 actions, which is trivial.
-   - **Azure Storage.** Cheapest and most mature, but rated "moderate" throughput, with at most 16 partitions.
-   - **MSSQL.** For disconnected or portable needs.
-   - **Netherite.** Avoid for new work, because support ends on 31 March 2028.
-7. **Guardrail.** Purge completed runs on a schedule and alert on episode p95. Data can't be migrated between providers, so a switch means a new app and task hub, with the old one drained.
+6. **Choose the backend (state store) using facts:**
+   - **Durable Task Scheduler.** Microsoft recommends this provider. It is generally available (GA), and existing apps move to it without code changes. The Dedicated SKU gives 2,000 actions/s per capacity unit, up to 3 CUs. Consumption gives 500 actions/s. One run is about 4,000 × 2 + 200 × 2 + 1 ≈ 8,400 actions, which is very small.
+   - **Azure Storage.** Cheapest and most mature, but rated "moderate" speed, with at most 16 partitions.
+   - **MSSQL.** For systems that are not connected, or that must be portable.
+   - **Netherite.** Do not use it for new work, because support ends on 31 March 2028.
+7. **Guardrail.** Purge finished runs on a schedule, and alert on episode p95. You cannot move data between providers. So a change means a new app and task hub, while the old one finishes its work.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
 | Batching in activities | 50× fewer tasks | A failed batch retries 50 policies |
-| Sub-orchestrations | Small histories, parallel fan-in | More instances to purge and trace |
-| Waves | Protects the backend and the database | Longer wall-clock time |
-| Durable Task Scheduler | Throughput, dashboard, autopurge | Separate resource bill, and 1 MB payload limits |
+| Sub-orchestrations | Small histories, fan-in done in parallel | More instances to purge and trace |
+| Groups | Protects the backend and the database | The whole job takes longer |
+| Durable Task Scheduler | Speed, dashboard, automatic purge | A separate bill, and 1 MB data limits |
 
-If the whole job is a nightly batch with no human steps, Azure Batch or a Spark job may be simpler than any orchestrator.
+If the whole job is a nightly batch with no steps done by people, Azure Batch or a Spark job may be simpler than any orchestrator.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not just raise `partitionCount` to 16 and add workers?
 >
-> **Quick answer:** Partitions spread *many* instances. One orchestration instance still lives on one partition, so its fan-in and replay stay on one VM. Also, the partition count can't be changed on an existing task hub: you would need a new hub.
+> **Quick answer:** Partitions spread out *many* instances. One orchestration instance still lives on one partition. So its fan-in and replay stay on one VM. Also, you cannot change the partition count on an existing task hub: you would need a new one.
 
 > 🔗 **Go deeper:** [Big messages: the claim-check pattern](#messaging-service-bus/h-big-messages-the-claim-check-pattern) · [Azure Functions](#azs-compute/h-azure-functions)
 
 ### Q27. Eternal monitor drowning in its own history
 
-> **Scenario.** An eternal monitoring orchestration that polls a partner API every 30 seconds has run for three months, and each wake-up now spends 20 s replaying history while memory climbs. What did the design miss, and how do you fix it without losing state?
+> **Scenario.** A never-ending monitoring orchestration checks a partner API every 30 seconds. After three months, each wake-up spends 20 s replaying history, and memory keeps rising. What did the design miss? How do you fix it without losing state?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The orchestrator is an infinite `while` loop with no `ContinueAsNew`. An orchestrator's state is rebuilt by replaying its entire history on every wake-up. Microsoft's eternal-orchestration guidance is explicit: an orchestrator that loops forever without continue-as-new accumulates history until it causes performance problems and excessive memory use.
+The orchestrator is an endless `while` loop without `ContinueAsNew` (which starts again with an empty history). An orchestrator rebuilds its state on every wake-up by replaying its whole history. Microsoft's guidance on eternal (never-ending) orchestrations says it clearly: a loop without continue-as-new builds up history until it causes slowness and very high memory use.
 
-The illustrative arithmetic:
+Illustrative maths:
 
-- A 30-second cadence is 2 polls a minute × 1,440 minutes = 2,880 iterations a day. Over about 91 days that is roughly 262,000 iterations.
-- Each iteration writes a timer created/fired pair, an activity scheduled/completed pair, and orchestrator start/complete markers for two episodes. That is about 8 events, so the history is around 2 million events.
-- Every wake-up loads all of it into memory, deserialises it and replays the loop 262,000 times to reach the current line. The 20 s replay and the climbing memory are the same cost seen from two sides.
+- Every 30 seconds is 2 polls a minute × 1,440 minutes = 2,880 loops a day. Over about 91 days that is about 262,000 loops.
+- Each loop writes timer created and fired events, activity scheduled and completed events, and orchestrator start and end markers for two episodes. That is about 8 events. So the history is about 2 million events.
+- Every wake-up loads all of it into memory, converts it back into objects, and runs the loop 262,000 times to reach the current line. The 20 s replay and the growing memory are the same problem.
 
-The design also missed that the monitor's real state is tiny: a cursor, a failure count and maybe a last-seen ETag. None of it needs history.
+The design also missed that the monitor's real state is very small: a position marker (cursor), a failure count and maybe the last ETag (version tag). None of it needs history.
 
 To prove it:
 
-- Chart orchestrator duration in the `requests` table for the monitor function. It should rise linearly with calendar time.
+- Chart the orchestrator run time in the `requests` table for the monitor function. It should rise steadily with each day.
 - Compare worker memory just before and after each wake-up.
 - Count the instance's rows in the History table (Azure Storage provider), or open its timeline in the Durable Task Scheduler dashboard.
 
 **2. Production architectural fix**
 
-1. **Don't hot-patch the running code.** Adding `ContinueAsNew` to the existing orchestrator changes its replay path. That is the non-deterministic deployment trap covered in [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy). Ship a new orchestrator name instead, `PartnerMonitorV2`.
-2. **Recover the state once.** If the cursor lives only in local variables, read the last `TaskCompleted` result with the status API, using `showHistory=true&showHistoryOutput=true`. This is expensive on this instance, so run it once, off-peak. If the custom status already carries the cursor, read that instead.
-3. **Cut over with no double polling.** Terminate the old instance, then start V2 with a fixed singleton instance ID such as `partner-monitor`, passing the recovered state as input. Then purge the old instance: purge accepts only Completed, Failed or Terminated instances. One missed 30-second poll is the price.
-4. **The durable pattern.** Each generation polls once, waits, and calls `ContinueAsNew` with a small state record. The instance ID stays the same, a new execution ID is created and the history resets.
+1. **Do not patch the running code.** Adding `ContinueAsNew` to the existing orchestrator changes its replay path. That is the non-deterministic deployment trap in [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy). Release a new orchestrator name instead, `PartnerMonitorV2`.
+2. **Get the state back, once.** If the cursor is only in local variables, read the last `TaskCompleted` result with the status API, using `showHistory=true&showHistoryOutput=true`. This is slow and costly on this instance, so run it once, at a quiet time. If the custom status already holds the cursor, read that instead.
+3. **Switch over without polling twice.** Stop (terminate) the old instance. Then start V2 with a fixed, single instance ID such as `partner-monitor`, and pass it the saved state. Then purge the old instance: purge works only on Completed, Failed or Terminated instances. You miss one 30-second poll, and that is acceptable.
+4. **The lasting pattern.** Each round polls once, waits, and calls `ContinueAsNew` with a small state record. The instance ID stays the same, a new execution ID is created, and the history starts empty.
 
 ```csharp
 public record MonitorState(string? Cursor, int Failures);
@@ -2031,60 +2191,60 @@ public static async Task PartnerMonitorV2([OrchestrationTrigger] TaskOrchestrati
 }
 ```
 
-5. **Make the state survive the instance.** Have `PollPartner` also upsert the cursor to a table row. If the instance is ever terminated by mistake, you restart from the row rather than from history.
+5. **Keep the state outside the instance too.** Make `PollPartner` also upsert the cursor to a table row. If someone stops the instance by mistake, you restart from the row, not from history.
 6. **Guardrails:**
-   - Start the monitor idempotently: check the status of the fixed ID before scheduling it.
+   - Start the monitor safely: check the status of the fixed ID before you schedule it.
    - Alert when orchestrator episode p95 goes above 2 s.
-   - Don't count on caching. Extended sessions only ever applied to the .NET in-process worker, whose support ended on 10 November 2026, and caching reduces replay but can't eliminate it.
+   - Do not rely on caching. Extended sessions only ever worked on the .NET in-process worker, whose support ended on 10 November 2026. And caching reduces replay but cannot remove it.
 
 **3. Key trade-offs**
 
-- **`ContinueAsNew` every iteration.** This writes a fresh input each time, a small extra cost. Calling it every *N* iterations amortises that, but lets history grow *N* times larger. At a 30 s cadence, every iteration is simplest.
-- **Incomplete tasks are discarded on continue-as-new.** A pending timer, for example, is dropped. So call it only at the end of the loop, after awaiting.
-- **Autopurge never removes the instance.** Durable Task Scheduler autopurge skips `ContinuedAsNew` instances because they are not terminal. That is correct for a monitor, but count it in the storage budget.
-- **Ask whether it should be an orchestration at all.** A timer trigger plus a table row is cheaper, but runs can overlap if a poll is slow. If the partner offers webhooks or Event Grid, push beats polling outright.
+- **`ContinueAsNew` on every loop** writes new input each time, a small extra cost. Calling it every *N* loops spreads that cost, but lets history grow *N* times larger. At 30 seconds, every loop is simplest.
+- **Unfinished tasks are thrown away on continue-as-new.** A waiting timer, for example, is dropped. So call it only at the end of the loop, after all `await`s.
+- **Automatic purge never removes this instance.** Durable Task Scheduler autopurge skips `ContinuedAsNew` instances because they are not finished. That is right for a monitor, but include it in the storage budget.
+- **Ask if it should be an orchestration at all.** A timer trigger plus a table row is cheaper, but runs can overlap if a poll is slow. If the partner offers webhooks or Event Grid, being told (push) is much better than asking (polling).
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** A `Stop` event arrives during the few milliseconds between `ContinueAsNew` and the next generation. Is it lost?
 >
-> **Quick answer:** In C# and Java, `ContinueAsNew` preserves unprocessed external events by default, so the next generation's `WaitForExternalEvent` receives it. In Python you must pass `save_events=True`, and JavaScript requires an explicit `saveEvents` flag. Otherwise the event is silently dropped.
+> **Quick answer:** In C# and Java, `ContinueAsNew` keeps unhandled external events by default. So `WaitForExternalEvent` in the next round receives it. In Python you must pass `save_events=True`, and JavaScript needs a `saveEvents` flag. Otherwise the event is silently lost.
 
 > 🔗 **Go deeper:** [Singletons with Durable Functions](#sd-coordination/h-singletons-with-durable-functions) · [Module 1 answers](#sa-m01)
 
 ### Q28. Patient data in task hub history
 
-> **Scenario.** A clinic-scheduling workflow passes patient details as orchestration inputs, and an auditor finds them in plain text in the task hub's history for every instance since go-live. How do you remove the exposure, purge existing history and redesign the payloads?
+> **Scenario.** A clinic scheduling workflow passes patient details as inputs to the orchestration. An auditor finds them in plain text in the stored history of every instance since launch. How do you remove the exposure, delete the old history and redesign the data you pass?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Durable Functions persists every orchestrator, activity and entity input and output, along with external event payloads, custom status, exceptions and Durable HTTP payloads. That is how replay works. Instance state is **not** deleted when an orchestration completes; it stays until someone purges it.
+Durable Functions saves every input and output of orchestrators, activities and entities. It also saves external event data, custom status, errors and Durable HTTP data. That is how replay works. This data is **not** deleted when an orchestration finishes. It stays until someone purges it.
 
-On the Azure Storage provider, patient details therefore sit in several places:
+With Azure Storage, patient details are in several places:
 
 - the `Instances` table (input, output and custom status);
 - the `History` table (the `ExecutionStarted` input and every `TaskCompleted` result);
-- the `<hub>-largemessages` blob container, for any payload over 45 KB (compressed, not encrypted);
-- queue messages, briefly.
+- the `<hub>-largemessages` blob container, for any data over 45 KB (compressed, not encrypted);
+- queue messages, for a short time.
 
-The team probably assumed "encrypted at rest" meant protected. Microsoft's guidance says plainly that storage encryption at rest still lets anyone with access to the storage account read the data in unencrypted form. That includes holders of account keys, SAS tokens or Storage Table Data Reader, and anyone using Storage Explorer.
+The team probably thought "encrypted at rest" (encrypted on disk) meant protected. Microsoft's guidance says clearly that anyone with access to the storage account still reads the data unencrypted. That includes people with account keys, SAS tokens or Storage Table Data Reader, and anyone using Storage Explorer.
 
-To prove the extent:
+To find how big the problem is:
 
 - Query the History table for a sample of instances.
-- List data-plane role assignments and whether shared-key access is enabled on the account.
-- Check whether `traceInputsAndOutputs` was ever `true`, because that copies full payloads into Application Insights.
-- If table diagnostic logs were on, query them for reads by unexpected identities. The shape is `StorageTableLogs | where OperationName == "QueryEntities" | summarize count() by RequesterObjectId, AuthenticationType` (shape only, check the current docs). If logs were off, you can't prove who read the data. Treat it as a potential breach and involve the data protection officer.
+- List data-plane role assignments, and check if shared-key access is on for the account.
+- Check if `traceInputsAndOutputs` was ever `true`, because that copies full data into Application Insights.
+- If table diagnostic logs were on, search them for reads by unexpected identities. The shape is `StorageTableLogs | where OperationName == "QueryEntities" | summarize count() by RequesterObjectId, AuthenticationType` (shape only, check the current docs). If logs were off, you cannot prove who read the data. Treat it as a possible data breach, and involve the data protection officer.
 
 **2. Production architectural fix**
 
-1. **Contain within hours:**
-   - Move the app to an identity-based connection; the extension supports this from v2.7.0. Grant the managed identity Storage Blob, Queue and Table Data Contributor.
-   - Set `allowSharedKeyAccess=false`, remove human data-plane roles, add private endpoints, and send `StorageRead` and `StorageWrite` logs to Log Analytics.
-2. **Stop new exposure.** The starter passes only an opaque `appointmentId`. Activities fetch patient details from the system of record using the managed identity, and return non-identifying results such as a slot ID or a status. Apply the same rule to external events, custom status and exception messages. Ship this as a new orchestrator name, not an in-place edit; see [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy).
-3. **Purge the backlog.** Purge works only on Completed, Failed or Terminated instances, and bulk purge is I/O-heavy on Azure Storage. So walk it one creation-day at a time, from go-live:
+1. **Limit access within hours:**
+   - Move the app to an identity-based connection; the extension supports this from v2.7.0. Give the managed identity Storage Blob, Queue and Table Data Contributor.
+   - Set `allowSharedKeyAccess=false`, remove people's data-plane roles, add private endpoints, and send `StorageRead` and `StorageWrite` logs to Log Analytics.
+2. **Stop new exposure.** The starter passes only an `appointmentId` that says nothing about the patient. Activities read patient details from the main record system using the managed identity. They return results that identify nobody, such as a slot ID or a status. Use the same rule for external events, custom status and error messages. Release this as a new orchestrator name, not an edit in place; see [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy).
+3. **Purge the old data.** Purge works only on Completed, Failed or Terminated instances. A large purge causes heavy disk and network work on Azure Storage. So do it one creation day at a time, starting from go-live:
 
 ```csharp
 // shape only — check the current docs. Cursor is your own small table row.
@@ -2102,62 +2262,62 @@ public static async Task Run([TimerTrigger("0 */10 * * * *")] TimerInfo t,
 }
 ```
 
-4. **Deal with in-flight instances.** Either let them finish on the old code and catch them in a final purge pass, or terminate them, restart them with reference inputs, then purge.
-5. **Sweep the leftovers:**
-   - Check that the `-largemessages` container is empty for purged instances, and check its blob soft-delete and versioning retention.
-   - Look for older task hubs left behind by past `hubName` changes.
-   - Check Application Insights retention, if payload tracing was ever on.
+4. **Handle instances still running.** Either let them finish on the old code and remove them in a last purge. Or stop them, start them again with reference inputs, then purge.
+5. **Clean up what is left:**
+   - Check that the `-largemessages` container is empty for purged instances. Check how long soft delete and versioning keep old copies.
+   - Look for old task hubs left over from past `hubName` changes.
+   - Check how long Application Insights keeps data, if payload tracing was ever on.
 6. **Guardrails:**
-   - Run a daily retention purge, for example completed instances older than 30 days.
-   - Or move new work to Durable Task Scheduler: its autopurge is on by default with 30-day retention, adjustable from 0 to 90 days. It applies only to terminal instances.
+   - Run a daily purge by age, for example finished instances older than 30 days.
+   - Or move new work to Durable Task Scheduler. Its automatic purge is on by default with 30-day retention, and you can set it from 0 to 90 days. It applies only to finished instances.
    - Add an Azure Policy that denies shared-key access.
-   - Add a code-review rule: orchestration inputs are identifiers, never records.
+   - Add a code review rule: orchestration inputs are IDs, never full records.
 
 **3. Key trade-offs**
 
-- **Purging destroys workflow evidence.** If clinical audit needs it, first write a redacted audit record to an append-only store.
-- **Reference passing adds a read per activity.** That means more latency and a runtime dependency on the system of record, but the read happens in activities, which can retry.
-- **App-level encryption through a custom serialiser is possible**, but Microsoft recommends it only for short-lived orchestrations. A long-running instance can outlive the key that encrypted its history.
-- **Customer-managed keys on the storage account** satisfy key-custody controls, but they don't stop readers who hold data-plane access.
+- **Purging destroys evidence of the workflow.** If clinical audit needs it, first write an audit record with personal details removed to a store where records can only be added.
+- **Passing references adds a read in each activity.** That means more delay and a dependency on the main record system. But the read is inside activities, which can retry.
+- **Encrypting data in the app with a custom serialiser is possible.** Microsoft recommends it only for short orchestrations. A long-running instance can live longer than the key that encrypted its history.
+- **Customer-managed keys on the storage account** meet rules about who holds keys. But they do not stop people who have data-plane access from reading.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Can we isolate the data by giving each clinic its own task hub in the same storage account?
 >
-> **Quick answer:** No. Microsoft states that task hubs in the same backend are not a security boundary: anyone with access to the storage account or database reaches every hub. Real tenant isolation needs separate storage accounts, or separate Durable Task Scheduler instances.
+> **Quick answer:** No. Microsoft says that task hubs in the same backend are not a security boundary. Anyone with access to the storage account or database can reach every hub. Real separation between clinics needs separate storage accounts, or separate Durable Task Scheduler instances.
 
 > 🔗 **Go deeper:** [9. Big payloads: the claim check](#messaging-service-bus/h-9-big-payloads-the-claim-check) · [Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service)
 
 ### Q29. Durable Functions or Logic Apps for approvals
 
-> **Scenario.** A procurement approval flow has human approvals lasting up to 30 days, 12 external system calls and business analysts who want to change the steps. Durable Functions or Logic Apps Standard? Which do you choose, and where does each one break first?
+> **Scenario.** A purchase approval flow waits up to 30 days for people to approve. It makes 12 calls to external systems, and business analysts want to change the steps. Durable Functions or Logic Apps Standard? Which do you choose, and where does each one break first?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Both tools can wait 30 days cheaply. What decides it is who owns change.
+Both tools can wait 30 days cheaply. The deciding point is who makes the changes.
 
-- **Durable Functions** is code-first. A step change needs a developer, a build and a deployment. Each deployment must also stay compatible with every in-flight instance.
-- **Logic Apps Standard** is designer-first. It has more than 1,400 prebuilt connectors and stateful workflows that persist every action's state to storage.
+- **Durable Functions** is written as code. Changing a step needs a developer, a build and a deployment. Each deployment must also work with every instance already running.
+- **Logic Apps Standard** is built in a visual designer. It has more than 1,400 ready-made connectors. Its stateful workflows save the state of every action to storage.
 
-The hidden coupling is time multiplied by change rate. Suppose the team deploys weekly and approvals last up to 30 days. Then at any moment about 30 / 7 ≈ 4–5 generations of the process are running at once. In Durable Functions, every generation is code you must keep replay-compatible. In Logic Apps, it is a deployment discipline you must enforce.
+The hidden problem is long running time combined with frequent change. Suppose the team deploys every week and approvals last up to 30 days. Then about 30 / 7 ≈ 4–5 versions of the process are running at the same time. In Durable Functions, every version is code that you must keep compatible with replay. In Logic Apps, it is a deployment rule that you must enforce.
 
-Map each requirement to each tool:
+Compare each requirement:
 
 | Requirement | Durable Functions | Logic Apps Standard |
 |---|---|---|
-| 30-day waits | Durable timer plus `WaitForExternalEvent`. .NET and Java timers can be arbitrarily long; JavaScript, Python and PowerShell cap at 6 days, so you loop. | Stateful run duration defaults to 90 days. |
-| 12 external calls | You write the auth, retry and throttling code for each one. | Prebuilt or custom connectors. |
-| Analysts edit steps | Not realistic. | The designer, with the workflow JSON kept in Git. |
+| 30-day waits | Durable timer plus `WaitForExternalEvent`. .NET and Java timers can be as long as you like. JavaScript, Python and PowerShell allow at most 6 days, so you loop. | A stateful run can last 90 days by default. |
+| 12 external calls | You write the sign-in, retry and throttling code for each one. | Ready-made or custom connectors. |
+| Analysts edit steps | Not realistic. | In the visual designer, with the workflow JSON kept in Git. |
 | Monitoring | Application Insights, plus the Durable Task Scheduler dashboard. | Run history in the portal, Azure Monitor Logs and Application Insights. |
 
 **2. Production architectural fix**
 
-Choose **Logic Apps Standard** as the process owner, with guardrails. Delegate to Functions only where code clearly wins.
+Choose **Logic Apps Standard** to run the process, with guardrails. Call Functions only where code is clearly better.
 
-1. **Model the approval as a stateful workflow.** Use an approval or webhook action for each approver, plus a parallel escalation branch on a delay, for example a reminder on day 7 and escalation on day 14.
-2. **Size retention above the longest run.** In Standard, run duration is tied to the run-history retention in force when the run started, and it should never exceed that retention. Approvals of 30 days plus escalations fit inside the 90-day default. If you raise it, set both values:
+1. **Build the approval as a stateful workflow.** Use an approval or webhook action for each approver. Add a parallel reminder branch with a delay, for example a reminder on day 7 and a move to a manager on day 14.
+2. **Keep run history longer than the longest run.** In Standard, how long a run can last depends on the history retention setting in force when the run started. A run should never be longer than that. 30-day approvals plus escalations fit inside the 90-day default. If you raise it, set both values:
 
 ```bash
 # shape only — check the current docs; values are illustrative
@@ -2167,61 +2327,61 @@ az logicapp config appsettings set -g rg-procurement -n la-procurement \
 # controls how often old runs are swept (default 7 days).
 ```
 
-3. **Govern analyst change.** Analysts edit in a dev Logic App. Export the workflow JSON to Git and promote it through a pipeline to test and production. Never edit production in the designer. Make breaking changes as a new workflow (`procurement-v2`), so new requests start there while old runs drain. Check the current docs for how your version treats runs already in flight before you rely on in-place edits.
-4. **Push heavy logic into code.** Complex scoring, large data shaping or bulk fan-out run as Azure Functions called from the workflow. A Durable sub-process is reserved for steps needing thousands of parallel tasks.
-5. **Protect run history.** Turn on Secure Inputs and Secure Outputs on actions that carry supplier bank or personal data, so the run history doesn't become the next audit finding (see Q28).
-6. **Compensation across the 12 systems** is a saga problem. Keep it to "each step has a named undo action", and see Module 5 for the pattern depth.
+3. **Control analyst changes.** Analysts edit a Logic App in the dev environment. Save the workflow JSON to Git and move it through a pipeline to test and production. Never edit production in the designer. For a breaking change, create a new workflow (`procurement-v2`). New requests start there while old runs finish. Before you rely on editing in place, check the current docs for how your version treats runs already in progress.
+4. **Put heavy logic in code.** Complex scoring, large data changes or large fan-out run as Azure Functions that the workflow calls. Use a Durable sub-process only for steps that need thousands of parallel tasks.
+5. **Protect the run history.** Turn on Secure Inputs and Secure Outputs on actions that carry supplier bank or personal data. Then the run history does not become the next audit problem (see Q28).
+6. **Undoing changes across the 12 systems** is a saga problem (a chain of steps, each with an undo step). Keep it to "each step has a named undo action". Module 5 explains the pattern in detail.
 
 **Where each one breaks first:**
 
 - **Logic Apps Standard:**
-  - Expression-heavy branching becomes unreadable.
-  - `Until` loops default to 60 iterations and a 1-hour timeout (maximum 5,000 iterations), which bites reminder loops.
-  - Runs that outlive retention vanish from history.
-  - Uncontrolled designer edits in production.
+  - Branches with many expressions become hard to read.
+  - `Until` loops default to 60 rounds and a 1-hour timeout (maximum 5,000 rounds). This affects reminder loops.
+  - Runs longer than the retention time disappear from history.
+  - People edit production in the designer without control.
 - **Durable Functions:**
-  - Analysts are locked out.
-  - Long-lived instance versioning across weekly deployments (Q24).
-  - Twelve hand-written integrations to maintain.
-  - Payload hygiene in the task hub.
+  - Analysts cannot make changes.
+  - Versioning long-running instances across weekly deployments (Q24).
+  - Twelve integrations written by hand to look after.
+  - Keeping sensitive data out of the task hub.
 
 **3. Key trade-offs**
 
-- **Operations.** Logic Apps Standard runs on a hosting plan plus storage transactions for stateful runs. Durable runs on a Functions plan plus its backend. Neither is free while waiting, but both are near-idle.
-- **Testability.** Durable Functions are unit-testable C#. Logic Apps testing is improving; a code-first C# SDK for Standard is in preview.
-- **When I would choose Durable Functions:** developers own the steps, the flow is algorithmic rather than integration-heavy, or it needs high-throughput fan-out.
-- **Hybrid is normal.** The Microsoft comparison explicitly supports calling functions from workflows and workflows from functions.
+- **Operations.** Logic Apps Standard runs on a hosting plan, plus storage transactions for stateful runs. Durable runs on a Functions plan plus its backend. Waiting is not free in either, but both do almost nothing while waiting.
+- **Testing.** Durable Functions are C# that you can unit test. Testing Logic Apps is getting better; a code-first C# SDK for Standard is in preview.
+- **When I would choose Durable Functions:** developers own the steps, the flow is mostly logic rather than system connections, or it needs a very large fan-out.
+- **Mixing both is normal.** Microsoft's comparison clearly supports calling functions from workflows and workflows from functions.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Analysts want to insert a new approval tier while 400 requests are mid-approval. What happens?
 >
-> **Quick answer:** Treat it as a new workflow version. Route new requests to `procurement-v2` and let the 400 runs finish on v1. If those 400 also need the tier, cancel and resubmit them deliberately, with an audit note. The Durable equivalent is orchestration versioning, which is exactly what weekly deployments against 30-day instances make painful.
+> **Quick answer:** Treat it as a new workflow version. Send new requests to `procurement-v2` and let the 400 runs finish on v1. If those 400 also need the new level, cancel them and send them again on purpose, with an audit note. In Durable Functions this is orchestration versioning. Weekly deployments with 30-day instances make that painful.
 
 > 🔗 **Go deeper:** [Q38. Asynchronous request-reply with Durable Functions](#dp-interview-senior/h-q38-how-do-you-implement-asynchronous-request-reply-with-durable-functions-and-what-are-the-edge-cases) · [Pattern: Saga](#dp-saga/h-pattern-saga)
 
 ### Q30. Sharding a hot seat-inventory entity
 
-> **Scenario.** A concert-ticketing site keeps seat inventory in Durable Entities, and one hot entity for a headline show becomes the bottleneck at 2,000 updates per second. Why does a single entity serialise its work, and how do you shard it without overselling seats?
+> **Scenario.** A concert ticket site keeps seat stock in Durable Entities (small stored objects). The entity for one very popular show gets 2,000 updates per second and becomes the slow point. Why does one entity handle its work one at a time? How do you split it without selling a seat twice?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A durable entity is a tiny actor. To prevent conflicts, it runs operations **serially, one after another**, on one thread, and it is pinned to one partition. That single-writer design is exactly what stops overselling, and exactly why one entity can't scale.
+A durable entity is a tiny object that holds its own state (an actor). To stop conflicts, it runs operations **one after another**, on one thread, and it lives on one partition. This single writer is exactly what stops overselling. It is also exactly why one entity cannot scale.
 
-Microsoft's Azure Storage performance target for a single entity is about 64 operations per second, measured with extended sessions on a small VM. Against 2,000 updates/s, that is 2,000 / 64 ≈ 31× over the line.
+Microsoft's Azure Storage performance target for one entity is about 64 operations per second, measured with extended sessions on a small VM. You need 2,000 updates/s. 2,000 / 64 ≈ 31×, so you are far over the limit.
 
-Two hidden multipliers make it worse:
+Two other things make it worse:
 
-- **State size.** A whole-show seat map holds tens of thousands of seats, and every batch deserialises and rewrites it. On Azure Storage, anything over 45 KB is compressed into a blob. On Durable Task Scheduler, entity state is capped at 1 MB.
-- **Batching.** Up to 5,000 operations per batch outside Consumption (50 on Consumption) improves throughput, but each operation still waits its turn. Any I/O inside an operation blocks every queued buyer.
+- **State size.** A seat map for a whole show holds tens of thousands of seats. Every batch loads and rewrites all of it. On Azure Storage, anything over 45 KB is compressed into a blob. On Durable Task Scheduler, entity state is limited to 1 MB.
+- **Batching.** Up to 5,000 operations per batch outside Consumption (50 on Consumption) helps speed, but each operation still waits its turn. Any database or network call inside an operation blocks every buyer in the queue.
 
 To prove it:
 
-- Watch the queue length of the one control queue (`<hub>-control-0N`) that owns the entity, while the other partitions sit idle.
-- Chart the gap between a signal being sent and the operation being processed.
-- Measure entity state size per batch.
+- Watch the length of the one control queue (`<hub>-control-0N`) that owns the entity, while other partitions have nothing to do.
+- Chart the time between sending a signal and processing the operation.
+- Measure the entity state size per batch.
 
 ```mermaid
 flowchart LR
@@ -2237,9 +2397,9 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Immediate.** Throttle demand before it reaches the entity, using admission control or a waiting room and a per-user limit on holds.
-2. **Shard by ownership, not by counter.** Each seat belongs to exactly one `SeatBlock` entity, keyed `{showId}:{blockId}`. Illustratively, 60,000 seats / 100 blocks = 600 seats per shard, and 2,000 / 100 = 20 operations/s per shard on average. Every seat still has a single writer, so overselling is impossible by construction. There is no global "seats left" counter, which would simply recreate the hot entity.
-3. **Check and set inside one operation.** `Hold` succeeds only if every requested seat in that block is free, then marks them held with an expiry. Pass in the time rather than reading the clock, so the operation is testable.
+1. **Right away.** Limit demand before it reaches the entity. Use admission control or a waiting room, and limit how many seats one user can hold.
+2. **Shard by ownership, not by counter.** Sharding means splitting the data into parts. Each seat belongs to exactly one `SeatBlock` entity, keyed `{showId}:{blockId}`. Illustratively, 60,000 seats / 100 blocks = 600 seats per shard. And 2,000 / 100 = 20 operations/s per shard on average. Every seat still has one writer, so this design cannot oversell. There is no single "seats left" counter, because that would be a hot entity again.
+3. **Check and change inside one operation.** `Hold` works only if every requested seat in that block is free. Then it marks them held, with an expiry time. Pass the time in instead of reading the clock, so you can test the operation.
 
 ```csharp
 // shape only — check the current docs for TaskEntity<T> in the isolated worker
@@ -2257,51 +2417,51 @@ public class SeatBlock : TaskEntity<SeatBlockState>
 }
 ```
 
-4. **Route "best available" requests** using an approximate read model refreshed every few seconds. The read model is only a hint; the entity is the arbiter. A rejection means "try the next block", never "sold".
-5. **Handle groups that span blocks** with an orchestration that opens a critical section using `LockAsync` on both block entities. Critical sections are deadlock-free by design, but they can't be nested or start sub-orchestrations. Alternatively, keep group bookings inside one block.
-6. **Keep operations pure.** No payment or database calls inside entity operations. Checkout runs in an orchestration with activities, and calls `Release` when a hold expires or a payment fails.
-7. **Size against the backend:**
-   - On Azure Storage, entities hash onto at most 16 partitions, so entity work can't spread beyond 16 workers. Load-test it.
-   - Durable Task Scheduler processed about 5× more work items in Microsoft's benchmark, and honours `maxConcurrentEntityFunctions`.
-   - If you still miss the target, per-seat records with optimistic concurrency (ETags) in Azure Cosmos DB are the better tool for a high-contention inventory.
+4. **For "best available" requests**, use a rough read copy refreshed every few seconds. The copy is only a hint. The entity makes the final decision. A rejection means "try the next block", never "sold".
+5. **For groups that cross blocks**, use an orchestration that locks both block entities with `LockAsync` (a critical section). Critical sections cannot deadlock by design. But you cannot nest them or start sub-orchestrations inside them. Another option is to keep group bookings inside one block.
+6. **Keep operations simple and free of outside calls.** No payment or database calls inside entity operations. Checkout runs in an orchestration with activities. It calls `Release` when a hold expires or a payment fails.
+7. **Size it for the backend:**
+   - On Azure Storage, entities are spread over at most 16 partitions. So entity work cannot use more than 16 workers. Load test it.
+   - Durable Task Scheduler processed about 5× more work items in Microsoft's test, and it respects `maxConcurrentEntityFunctions`.
+   - If you still miss the target, use one record per seat in Azure Cosmos DB with optimistic concurrency. This uses ETags: a change is rejected if someone else changed the record first. That suits inventory with many competing buyers better.
 
 **3. Key trade-offs**
 
-- **More shards mean less contention, but more routing misses.** Best-available requests can bounce between blocks. Premium blocks also skew hot, so shard them more finely.
-- **The read model is eventually consistent.** It can show seats that are already held. That is acceptable for display and routing, never for a decision.
-- **Cross-block locks serialise both blocks** while they are held, so keep critical sections short.
-- **Entities give simple single-writer semantics.** A database gives higher throughput but needs explicit concurrency control.
+- **More shards mean less waiting, but more wrong guesses.** Best-available requests may jump between blocks. Premium blocks are also much busier, so split them into smaller parts.
+- **The read copy is a little behind** (eventually consistent). It can show seats that are already held. That is fine for display and for choosing a block, never for a decision.
+- **Locks across blocks block both blocks** while held, so keep them short.
+- **Entities give a simple one-writer model.** A database gives more speed, but you must handle concurrent changes yourself.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** How do you show "seats remaining" to 200,000 browsers without touching the entities?
 >
-> **Quick answer:** A timer-triggered function reads block states every couple of seconds through the entity client. It caches the totals in Redis or at the CDN, and the browsers read only the cache. The number is approximate by design. The block entities remain the only authority on whether a hold succeeds.
+> **Quick answer:** A timer function reads the block states every few seconds through the entity client. It saves the totals in Redis or at the CDN (content delivery network). Browsers read only that cache. The number is approximate on purpose. Only the block entities decide whether a hold succeeds.
 
 > 🔗 **Go deeper:** [Hot-key fixes](#sd-replication-sharding/h-hot-key-fixes) · [Deep dive 3: the inventory gate and the slot claim](#sd-case-flash-sale/h-deep-dive-3-the-inventory-gate-and-the-slot-claim)
 
 ### Q31. Two slots sharing one task hub
 
-> **Scenario.** Staging and production slots of a Durable Functions app share one storage account and task hub name. Production orchestrations now stall at random or complete with staging code. What happened, and how do you isolate task hubs across slots and environments?
+> **Scenario.** The staging and production slots of a Durable Functions app share one storage account and task hub name. Now production orchestrations stall at random, or finish with staging code. What happened? How do you separate task hubs for each slot and environment?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A task hub is just a name prefix in storage: queues, the `Instances` and `History` tables and lease blobs. Two slots with the same `hubName` and connection are, to the runtime, two apps on one hub. Microsoft says apps sharing a task hub compete for messages, with undefined behaviour including stuck orchestrations, and that each staging slot needs a unique hub name.
+A task hub is just a shared name start in storage: queues, the `Instances` and `History` tables, and lease blobs (lock files). To the runtime, two slots with the same `hubName` and connection are two apps on one hub. Microsoft says apps that share a task hub compete for messages. The result is unpredictable, including stuck orchestrations. Each staging slot needs its own hub name.
 
-The symptoms come from the **app lease**. Since extension 2.3.0, `useAppLease` defaults to `true`. The first app to start takes an app-level blob lease, and only that app processes the hub's queues. The others wait until the lease expires.
+The symptoms come from the **app lease** (a lock). Since extension 2.3.0, `useAppLease` is `true` by default. The first app to start takes an app-level lock on a blob. Only that app processes the hub's queues. The others wait until the lock expires.
 
-- When **staging** holds the lease, it runs every production instance on staging code. Those instances complete with the wrong logic, or fail replay if the code differs (see [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy)).
-- Who holds the lease depends on restart order. Every deploy, restart or scale event can move it, and production stalls while the handover waits for expiry. That is why it looks random.
+- When **staging** holds the lock, it runs every production instance on staging code. Those instances finish with the wrong logic, or fail replay if the code is different (see [Q24](#sa-m01/h-q24-rescuing-a-non-deterministic-orchestration-deploy)).
+- Who holds the lock depends on restart order. Every deploy, restart or scale change can move it. Production stalls while it waits for the lock to expire. That is why it looks random.
 
-How the names collided: either `hubName` is hard-coded in `host.json`, which ships identically to both slots, or it comes from an app setting nobody marked as a slot setting, so a swap carried it across.
+How the names became the same: either `hubName` is written directly in `host.json`, which is identical in both slots. Or it comes from an app setting that nobody marked as a slot setting, so a swap moved it.
 
 To prove it:
 
-- Resolve the hub name in both slots: `host.json` plus `az functionapp config appsettings list --slot staging`.
-- List the storage account. One set of `<hub>Instances`, `<hub>History` and `<hub>-control-0N` objects means one hub.
-- In Application Insights, group orchestrator executions for production instance IDs by `cloud_RoleInstance`. Staging hosts appearing there is the smoking gun.
+- Find the hub name in both slots: check `host.json` and `az functionapp config appsettings list --slot staging`.
+- List the storage account. One set of `<hub>Instances`, `<hub>History` and `<hub>-control-0N` objects means there is one hub.
+- In Application Insights, group orchestrator runs for production instance IDs by `cloud_RoleInstance`. If staging servers appear there, that is the proof.
 
 ```mermaid
 flowchart LR
@@ -2316,10 +2476,10 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Contain.** Stop the staging slot so production can take the lease when it expires. Freeze staging deploys.
-2. **Rename staging, never production.** A new hub name creates a new, empty hub, and the old data is not deleted. Renaming production would strand its in-flight instances.
-3. **Triage the overlap window.** Reconcile instances that staging hosts completed against business state; handle failed ones with the Q24 playbook.
-4. **Make the hub name configuration, and pin it to the slot.** Use `"hubName": "%TaskHubName%"`. Names must be alphanumeric, start with a letter and be 3–45 characters, so `ordersprod`, not `orders-prod`. Give each slot its own storage account through a dedicated connection, so the slots share neither a name nor a namespace.
+1. **Contain it.** Stop the staging slot, so production can take the lock when it expires. Stop staging deployments.
+2. **Rename staging, never production.** A new hub name creates a new, empty hub. The old data is not deleted. Renaming production would leave its running instances behind.
+3. **Check the period of overlap.** Compare instances that staging servers completed with the business data. Handle failed ones with the steps in Q24.
+4. **Make the hub name a setting, and tie it to the slot.** Use `"hubName": "%TaskHubName%"`. Names use only letters and numbers, start with a letter and are 3–45 characters. So use `ordersprod`, not `orders-prod`. Give each slot its own storage account through its own connection, so the slots share neither a name nor storage.
 
 ```jsonc
 // host.json: identical in every slot
@@ -2340,26 +2500,26 @@ resource sticky 'Microsoft.Web/sites/config@2024-11-01' = {
 }
 ```
 
-5. **Pick one swap model deliberately:**
-   - **Hub stays with the slot** (the sticky settings above). Production always drains the production hub. After a swap, new code replays old instances, so orchestration versioning is mandatory.
-   - **Hub travels with the code.** This is Microsoft's status-check pattern: the Durable connection is *not* a slot setting, and each slot uses its own storage account. Old instances keep draining on old code in the staging slot, but you must drain that hub before the next deploy overwrites it. Microsoft positions it for orchestrations under 24 hours with idle windows.
-6. **Isolate environments as security boundaries.** Dev, test and production get separate storage accounts, or separate Durable Task Scheduler task hubs. Task hubs in one backend are not a security boundary ([Q28](#sa-m01/h-q28-patient-data-in-task-hub-history)). On Durable Task Scheduler, scope **Durable Task Worker** to one task hub per slot identity. Slot identities don't swap, so a mis-wired staging slot fails closed.
-7. **Guardrails.** Fail CI if `hubName` isn't a `%setting%`, or if `slotConfigNames` misses the hub settings. Add a staging smoke test that asserts its resolved hub differs from production's. Keep `useAppLease` on: it limited the damage to one slot at a time.
+5. **Choose one swap model on purpose:**
+   - **The hub stays with the slot** (the sticky settings above). Production always processes the production hub. After a swap, new code replays old instances, so you must use orchestration versioning.
+   - **The hub moves with the code.** This is Microsoft's status-check pattern. The Durable connection is *not* a slot setting, and each slot uses its own storage account. Old instances keep finishing on old code in the staging slot. But you must let that hub finish before the next deployment replaces the code. Microsoft suggests it for orchestrations shorter than 24 hours, with quiet periods.
+6. **Separate environments as security boundaries.** Dev, test and production get separate storage accounts, or separate Durable Task Scheduler task hubs. Task hubs in one backend are not a security boundary ([Q28](#sa-m01/h-q28-patient-data-in-task-hub-history)). On Durable Task Scheduler, give the **Durable Task Worker** role for one task hub only to each slot identity. Slot identities do not swap, so a wrongly set staging slot fails safely with no access.
+7. **Guardrails.** Fail the build if `hubName` is not a `%setting%`, or if `slotConfigNames` is missing the hub settings. Add a staging smoke test that checks its hub name is different from production's. Keep `useAppLease` on: it limited the damage to one slot at a time.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| Hub stays with the slot | Simple mental model, no drain windows | Every breaking change needs versioning |
-| Hub travels with the code | Old instances finish on old code | Drain gate before each deploy; not for 24/7 flows |
-| Storage account per slot | No shared namespace or keys | Extra accounts, role assignments and monitoring |
-| Durable Task Scheduler per environment | RBAC per task hub, dashboard | Separate resource and bill |
+| Hub stays with the slot | Easy to understand, no waiting periods | Every breaking change needs versioning |
+| Hub moves with the code | Old instances finish on old code | Check the hub is empty before each deployment; not for 24/7 workflows |
+| Storage account per slot | No shared names or keys | Extra accounts, role assignments and monitoring |
+| Durable Task Scheduler per environment | Access control per task hub, dashboard | A separate resource and bill |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not rely on the default task hub name, which comes from the app name?
 >
-> **Quick answer:** Microsoft's own guidance still says to give each staging slot a unique, explicitly configured name, so the default is not a slot-isolation guarantee. Explicit, slot-sticky names are also auditable in a pipeline check. And any blue-green move to a new app silently gets a new, empty hub, which strands the old app's in-flight instances.
+> **Quick answer:** Microsoft's own guidance still says to give each staging slot a unique name that you set yourself. So the default does not promise that slots are separate. Names you set and tie to the slot can also be checked by the pipeline. And a blue-green move to a new app silently gets a new, empty hub. The old app's running instances are then left behind.
 
 > 🔗 **Go deeper:** [Q4. Slot swap that pointed production at staging](#sa-m01/h-q4-slot-swap-that-pointed-production-at-staging) · [Q20. Keyless AzureWebJobsStorage across 60 apps](#sa-m01/h-q20-keyless-azurewebjobsstorage-across-60-apps)
 
@@ -2367,52 +2527,52 @@ resource sticky 'Microsoft.Web/sites/config@2024-11-01' = {
 
 ### Q32. Private subnet strands a new scale set
 
-> **Scenario.** A manufacturer deploys a new VM Scale Set into a VNet created in May 2026 from last year's unchanged template. Instances boot, but extensions cannot download agents and OS activation fails. What is the root cause, and which explicit outbound option do you choose for this fleet?
+> **Scenario.** A manufacturer deploys a new VM Scale Set (a group of identical servers) into a VNet created in May 2026. It uses last year's template with no changes. The servers start, but extensions cannot download agents and OS activation fails. What is the root cause? Which explicit outbound (internet exit) option do you choose?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-**Default outbound access** was an implicit, Microsoft-owned public IP that VMs used when nobody configured egress. For the networking API version released after 31 March 2026, subnets in **new** VNets default to `defaultOutboundAccess=false`, which makes them private. The portal already behaved that way. Existing VNets are unchanged.
+**Default outbound access** was a hidden public IP, owned by Microsoft, that VMs used when nobody set up outbound traffic. In the networking API version released after 31 March 2026, subnets in **new** VNets have `defaultOutboundAccess=false` by default. That makes them private. The portal already worked this way. Existing VNets have not changed.
 
-The catch in "unchanged template": deployments that use an older API version keep the old, implicit behaviour. So check which of two paths removed the egress:
+The point about "unchanged template": deployments that use an older API version keep the old, hidden behaviour. So find which of two ways removed the internet access:
 
-- **The subnet really is private.** The VNet was created through a path that uses the new API: the portal, a CLI or PowerShell call, or a shared module whose API version was bumped.
-- **The scale set uses Flexible orchestration.** Flexible instances never get default outbound access, whatever the subnet says. Since November 2023, CLI and PowerShell create Flexible scale sets when no mode is given.
+- **The subnet really is private.** The VNet was created in a way that uses the new API. Examples: the portal, a CLI or PowerShell command, or a shared module with a newer API version.
+- **The scale set uses Flexible orchestration** (the newer scale set mode). Flexible instances never get default outbound access, whatever the subnet says. Since November 2023, CLI and PowerShell create Flexible scale sets when you give no mode.
 
-Either way, the instances have no route to public endpoints:
+Either way, the instances cannot reach public addresses:
 
 - Windows activation calls `azkms.core.windows.net:1688` and fails with 0xC004F074 ("No Key Management Service (KMS) could be contacted").
-- Extensions that fetch agents or packages from vendor or distribution endpoints time out.
-- VMs in a private subnet can still reach Azure Storage in the same region. That makes the failure look partial and confusing.
+- Extensions that download agents or packages from vendor or Linux distribution servers time out.
+- VMs in a private subnet can still reach Azure Storage in the same region. So only some things fail, which is confusing.
 
 To prove it:
 
 - `az network vnet subnet show --query defaultOutboundAccess` returns `false`.
 - `az vmss show --query orchestrationMode` shows the mode.
-- On an instance, `Test-NetConnection azkms.core.windows.net -Port 1688` fails. A Network Watcher connectivity check to a package mirror fails too.
+- On an instance, `Test-NetConnection azkms.core.windows.net -Port 1688` fails. A Network Watcher connection test to a package server fails too.
 
 **2. Production architectural fix**
 
-1. **Don't "fix" it by re-enabling default outbound.** Setting the subnet back to non-private is allowed. But the IP can change without notice and differs between scale set instances, and Flexible instances wouldn't get it anyway.
-2. **Choose the egress option. My default for this fleet is NAT Gateway StandardV2 on the scale set subnet:**
-   - It is subnet-level, so every new instance inherits it with no per-VM configuration.
-   - It provides outbound immediately, with no route table.
-   - It is zone-redundant.
-   - It gives you customer-owned static IPs that suppliers and licence servers can allowlist.
+1. **Do not "fix" it by turning default outbound back on.** You are allowed to make the subnet non-private again. But that IP can change without notice, it is different for each scale set instance, and Flexible instances would not get it anyway.
+2. **Choose an outbound method. My default for these servers is NAT Gateway StandardV2 on the scale set subnet.** NAT Gateway gives a whole subnet one managed way out to the internet.
+   - It is set on the subnet, so every new instance gets it with no settings per VM.
+   - It gives outbound access at once, with no route table.
+   - It works across zones (zone-redundant).
+   - It gives you fixed IPs that you own. Suppliers and licence servers can allow them.
 
 | Option | Choose it when |
 |---|---|
-| NAT Gateway StandardV2 | The default for VM fleets |
-| Hub firewall through a UDR to 0.0.0.0/0 | Policy requires FQDN filtering or inspection, typical for plant-network integration. The UDR overrides NAT, so put NAT on the firewall subnet instead |
-| Load balancer outbound rules | A public Standard load balancer already fronts the fleet. You then own the SNAT port allocation per instance |
-| Instance-level public IPs | Almost never: they expose inbound attack surface on every instance |
+| NAT Gateway StandardV2 | The default for groups of VMs |
+| Hub firewall through a UDR (custom route) to 0.0.0.0/0 | Policy requires filtering by domain name or traffic inspection. This is common when connected to a factory network. The UDR takes priority over NAT, so put NAT on the firewall subnet instead |
+| Load balancer outbound rules | A public Standard load balancer is already in front of the servers. You then manage the SNAT ports per instance |
+| A public IP on each instance | Almost never: every instance is then open to attacks from outside |
 
-Learn documents the precedence as: UDR to an appliance or gateway, then NAT gateway, then instance public IP, then load balancer outbound rules.
+Microsoft Learn documents the order of priority as: UDR to an appliance or gateway, then NAT gateway, then instance public IP, then load balancer outbound rules.
 
-3. **Re-run the failed steps.** Reapply the extensions (`az vmss update-instances`, or reimage). Activation retries on its own.
-4. **Shrink what needs the internet.** Bake agents into an Azure Compute Gallery image, so boot downloads nothing. That also speeds up scale-out. Mirror packages privately, and use private endpoints for Azure services.
-5. **Fix the template, not just the subnet.** Declare `defaultOutboundAccess: false` and the NAT association explicitly, and pin API versions on purpose:
+3. **Run the failed steps again.** Apply the extensions again (`az vmss update-instances`, or reimage, which rebuilds the VM from the image). Activation retries by itself.
+4. **Need less from the internet.** Put agents into an Azure Compute Gallery image (your stored server image), so startup downloads nothing. This also makes scaling out faster. Keep private copies of packages, and use private endpoints for Azure services.
+5. **Fix the template, not only the subnet.** State `defaultOutboundAccess: false` and the NAT link clearly. Choose API versions on purpose:
 
 ```bicep
 // shape only — check the current docs for StandardV2 API versions
@@ -2431,50 +2591,50 @@ resource nat 'Microsoft.Network/natGateways@2025-07-01' = {
 // subnet properties: defaultOutboundAccess: false, natGateway: { id: nat.id }
 ```
 
-6. **Guardrail.** Add a CI rule such as PSRule's `Azure.VNET.PrivateSubnet`, plus an Azure Policy that audits subnets with VMs but no NAT gateway or firewall route. Check the current built-in policy list before you write a custom one.
+6. **Guardrail.** Add a build check such as PSRule's `Azure.VNET.PrivateSubnet`. Add an Azure Policy that reports subnets with VMs but no NAT gateway or firewall route. Check the current built-in policy list before you write your own.
 
-SNAT design and port maths belong to [Module 3](#sa-index-1/h-outbound-connectivity-nat-gateway-and-snat-exhaustion).
+SNAT design and port calculations are in [Module 3](#sa-index-1/h-outbound-connectivity-nat-gateway-and-snat-exhaustion).
 
 **3. Key trade-offs**
 
-- **StandardV2 needs StandardV2 public IPs.** It has no in-place upgrade from Standard, and it isn't offered in a few regions (for example Canada East and West India). There, use a zonal Standard NAT gateway.
-- **New egress IPs** mean every supplier allowlist must be updated before go-live.
-- **A hub firewall** adds per-GB processing and a hop of latency, but it gives you FQDN rules and logs.
-- **Baked images** need an image pipeline, which is worth it for fast, internet-independent scale-out.
+- **StandardV2 needs StandardV2 public IPs.** You cannot upgrade in place from Standard. A few regions do not offer it (for example Canada East and West India). There, use a zonal Standard NAT gateway.
+- **New outbound IPs** mean every supplier allow-list must be updated before go-live.
+- **A hub firewall** adds a charge per GB and one extra network step, but gives you domain name rules and logs.
+- **Ready-made images** need an image pipeline. It is worth it for fast scale-out that does not need the internet.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The template pins an old API version, so the subnet isn't private. Why do Flexible instances still have no egress?
 >
-> **Quick answer:** Flexible orchestration is secure by default: its instances never get a default outbound IP, so they need an explicit method regardless of the subnet flag. Uniform instances in the same subnet would have worked, which is why the template "worked last year".
+> **Quick answer:** Flexible orchestration is secure by default. Its instances never get a default outbound IP, so they need an explicit method whatever the subnet setting says. Uniform (the older mode) instances in the same subnet would have worked. That is why the template "worked last year".
 
 > 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Virtual Machine Scale Sets (Flexible orchestration)](#sd-scaling/h-virtual-machine-scale-sets-flexible-orchestration)
 
 ### Q33. Inventory 300 VMs on default outbound
 
-> **Scenario.** A retail chain's 300 legacy VMs in older VNets still depend on default outbound access, and an auditor wants proof of which ones can reach the internet and explicit egress before any new subnet is added. How do you inventory them and cut over without breaking patching?
+> **Scenario.** A shop chain has 300 old VMs in older VNets that still use default outbound access. An auditor wants proof of which ones can reach the internet. They also want explicit internet exits set up before any new subnet is added. How do you list the VMs and switch them without breaking patching?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Default outbound access is a **behaviour, not a resource**, so there is nothing to list in the portal. The 2026 change made only *new* VNets private by default. Existing VNets keep handing out default outbound IPs, even to new VMs, until someone makes the subnet private.
+Default outbound access is a **behaviour, not a resource**. So there is nothing to list in the portal. The 2026 change made only *new* VNets private by default. Existing VNets still give out default outbound IPs, even to new VMs, until someone makes the subnet private.
 
-"Can reach the internet" has three separate layers of evidence, and the auditor needs all three:
+"Can reach the internet" needs three separate kinds of proof, and the auditor needs all three:
 
-1. **Configuration:** the VM has no explicit method (NAT gateway, firewall route, public IP or load balancer outbound) and sits in a non-private subnet.
-2. **Effective path:** the NIC's effective route for 0.0.0.0/0 is `Internet`, and the effective NSG still allows outbound.
-3. **Observed traffic:** the VM actually opened flows to public IPs.
+1. **Settings:** the VM has no chosen outbound method (NAT gateway, firewall route, public IP or load balancer outbound), and it is in a non-private subnet.
+2. **Actual path:** the network card's (NIC) effective route for 0.0.0.0/0 is `Internet`, and the effective NSG (network rules) still allows outbound.
+3. **Real traffic:** the VM really connected to public IPs.
 
-There is a trap in layer 1. A NIC can carry a default outbound IP (`defaultOutboundConnectivityEnabled=true`) while its traffic really leaves through a NAT gateway or firewall. Learn says that IP isn't used unless the explicit method is removed. So the flag alone over-reports.
+There is a trap in the first kind. A NIC can have a default outbound IP (`defaultOutboundConnectivityEnabled=true`) while its traffic really leaves through a NAT gateway or firewall. Microsoft Learn says that IP is not used unless the chosen method is removed. So the flag alone reports too many VMs.
 
-Patching is the hidden dependency: Windows Update, KMS activation and Linux distribution mirrors all ride on default outbound today. Learn also warns that, once a subnet is private, UDRs with next hop `Internet` break. Old hub-and-spoke designs often use exactly such routes to bypass the firewall for KMS or service tags.
+Patching (installing updates) is the hidden dependency. Windows Update, KMS activation and Linux package servers all use default outbound today. Learn also warns that once a subnet is private, UDRs with next hop `Internet` stop working. Old hub-and-spoke designs often use exactly these routes to skip the firewall for KMS or service tags.
 
 **2. Production architectural fix**
 
-1. **Build the inventory in one evening:**
+1. **Build the list in one evening:**
    - Azure Advisor, under Operational Excellence, has two recommendations: "Add explicit outbound method to disable default outbound", one for VMs and one for scale sets. Each lists the affected NICs.
-   - Cross-check with Azure Resource Graph. A Microsoft community query infers default outbound from the absence of NAT, firewall route, public IP and load balancer outbound, and it flags Basic load balancers too. Add the NIC flag:
+   - Check again with Azure Resource Graph (a search over all your resources). A Microsoft community query finds default outbound by checking that there is no NAT, firewall route, public IP or load balancer outbound. It also flags Basic load balancers. Add the NIC flag:
 
 ```kusto
 // shape only — check the current property path in Resource Graph
@@ -2487,75 +2647,82 @@ resources
 | order by vms desc
 ```
 
-2. **Collect evidence of real traffic.** Turn on VNet flow logs with traffic analytics for two to four weeks. NSG flow logs can no longer be created and retire on 30 September 2027. The output tells you, per VM, which public destinations it actually uses: patch endpoints, KMS, suppliers. Give the auditor a matrix of VM × flag × explicit method × observed public flows.
-3. **Find source-IP dependencies.** Any supplier that allowlists today's egress needs the new NAT IPs *before* the cutover. Default outbound IPs can change without notice, so a hidden allowlist is already a risk.
-4. **Cut over by subnet, because NAT is per subnet.** Pilot about 10% (30 VMs) in one subnet. The order is what keeps patching alive:
-   - Attach NAT Gateway StandardV2, or a UDR to the hub firewall with rules for Windows Update, `azkms.core.windows.net:1688` and your Linux mirrors. NAT takes over all new connections at once, with no route change.
-   - Validate: an on-demand Azure Update Manager assessment, `slmgr /ato`, and `apt-get update` or `dnf check-update`. Replace any `Internet` next-hop UDRs.
-   - Then set `defaultOutboundAccess=false`. Running VMs are untouched.
-   - Clear each VM's flag at its next maintenance window. Only a stop and deallocate removes the default IP, so schedule it with patching.
-   - Do these steps in the wrong order, for example private and deallocate before NAT, and the next patch run fails.
-5. **Gate every new subnet.** Templates declare `defaultOutboundAccess: false` plus an egress association. A CI rule (`Azure.VNET.PrivateSubnet`) and an Azure Policy audit back that up. A weekly Resource Graph export feeds the auditor's dashboard until it reads zero.
+2. **Collect proof of real traffic.** Turn on VNet flow logs (records of network connections) with traffic analytics for two to four weeks. You can no longer create NSG flow logs, and they are retired on 30 September 2027. The result shows, per VM, which public addresses it really uses: update servers, KMS, suppliers. Give the auditor a table: each VM, its flag, its chosen method and the public traffic seen.
+3. **Find partners that depend on your source IP.** Any supplier that allows today's outbound IP needs the new NAT IPs *before* the switch. Default outbound IPs can change without notice, so a hidden allow-list is already a risk.
+4. **Switch one subnet at a time, because NAT is set per subnet.** First try about 10% (30 VMs) in one subnet. This order keeps patching working:
+   - Attach NAT Gateway StandardV2. Or attach a UDR to the hub firewall, with rules for Windows Update, `azkms.core.windows.net:1688` and your Linux package servers. NAT takes all new connections at once, with no route change.
+   - Test: an on-demand Azure Update Manager assessment, `slmgr /ato`, and `apt-get update` or `dnf check-update`. Replace any `Internet` next-hop UDRs.
+   - Then set `defaultOutboundAccess=false`. Running VMs do not change.
+   - Clear each VM's flag at its next maintenance time. Only a stop and deallocate (release the server) removes the default IP, so plan it together with patching.
+   - If you do the steps in the wrong order, for example private and deallocate before NAT, the next patch run fails.
+5. **Check every new subnet.** Templates state `defaultOutboundAccess: false` plus an outbound method. A build check (`Azure.VNET.PrivateSubnet`) and an Azure Policy audit support this. A weekly Resource Graph export feeds the auditor's dashboard until it shows zero.
 
-Design-level SNAT and firewall-versus-NAT economics live in [Module 3](#sa-index-1/h-outbound-connectivity-nat-gateway-and-snat-exhaustion).
+The design of SNAT, and the cost of firewall against NAT, are in [Module 3](#sa-index-1/h-outbound-connectivity-nat-gateway-and-snat-exhaustion).
 
 **3. Key trade-offs**
 
 | Choice | Cost | When to choose differently |
 |---|---|---|
-| Flow logs for 2–4 weeks | Per-GB collection plus traffic analytics | Use 1 week for subnets with no partner traffic |
-| NAT per subnet | One NAT gateway and IPs per VNet | Central inspection mandated: use the hub firewall |
-| Deallocate in patch windows | A reboot per VM | Never for a 24/7 single-instance VM; plan a failover first |
-| Firewall rules for patch endpoints | Rule upkeep as endpoints change | Use service tags or FQDN tags where they exist |
+| Flow logs for 2–4 weeks | Charge per GB collected, plus traffic analytics | Use 1 week for subnets with no partner traffic |
+| NAT per subnet | One NAT gateway and IPs per VNet | Central inspection is required: use the hub firewall |
+| Deallocate at patch time | One restart per VM | Never for a single VM that runs 24/7; plan a failover (backup server) first |
+| Firewall rules for update servers | Keep rules up to date as addresses change | Use service tags or domain name (FQDN) tags where they exist |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Advisor still flags a VM whose subnet already has a NAT gateway. Is the auditor right that it uses default outbound?
 >
-> **Quick answer:** Not necessarily. Learn says a default outbound IP can stay assigned in a non-private subnet even with NAT or a firewall route, but it isn't used for egress while that explicit method exists. Show flow logs leaving through the NAT IP. Then make the subnet private and deallocate the VM to clear the flag for good.
+> **Quick answer:** Not always. Microsoft Learn says a default outbound IP can stay assigned in a non-private subnet, even with NAT or a firewall route. But it is not used for outbound traffic while that chosen method exists. Show flow logs that leave through the NAT IP. Then make the subnet private and deallocate the VM to clear the flag for good.
 
 > 🔗 **Go deeper:** [Q33. How does outbound internet access work in Azure, what is SNAT port exhaustion, and why use NAT Gateway?](#az-interview-tier2/h-q33-how-does-outbound-internet-access-work-in-azure-what-is-snat-port-exhaustion-and-why-use-nat-gateway) · [Azure Firewall and egress control](#sec-zero-trust/h-azure-firewall-and-egress-control)
 
 ### Q34. Health signal that lets a bad image roll
 
-> **Scenario.** A payments gateway's VM Scale Set rolls out a new image with rolling upgrades. Load balancer probes pass, but 30% of transactions fail because instances report healthy before the app finishes warming up. How do you fix the health signal and upgrade policy so a bad image stops itself?
+> **Scenario.** A payment service's VM Scale Set rolls out a new image with rolling upgrades. The load balancer health checks pass, but 30% of payments fail. Servers report healthy before the app has finished warming up. How do you fix the health check and upgrade policy so a bad image stops itself?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-A rolling upgrade has exactly one brake: **per-instance health**. If that signal says "healthy" when the process merely listens on its port, every batch passes. The load balancer then routes payments to instances that haven't loaded keys, opened HSM or tokeniser sessions, warmed connection pools or JIT-compiled hot paths. The probe checked liveness while the business needed readiness.
+A rolling upgrade (updating servers a few at a time) has only one brake: **health of each instance**. Suppose "healthy" only means that the process is listening on its port. Then every group passes. The load balancer sends payments to servers that are not ready:
 
-The default policy makes it worse. A batch size of 20%, unhealthy thresholds of 20% and a 2-second pause between batches mean nothing bakes.
+- keys not loaded;
+- HSM (hardware security module) or tokeniser sessions not open;
+- connection pools not warm;
+- busy code not yet compiled.
 
-Illustrative arithmetic: with 20 instances in batches of 4, the second batch is upgraded while the first is still cold. Six cold instances out of 20 behind an evenly spreading load balancer is 6 / 20 = 30% of new transactions.
+The health test (probe) only checked that the app was running. The business needed to know it was ready.
 
-A *bad* image fails in the same way and never trips `maxUnhealthyUpgradedInstancePercent`, because it is "healthy" too.
+The default policy makes it worse. Groups of 20%, unhealthy limits of 20% and a 2-second pause between groups mean there is no time to watch each group.
+
+Illustrative maths: with 20 instances in groups of 4, the second group is upgraded while the first is still cold. 6 cold instances out of 20, behind a load balancer that spreads traffic evenly, is 6 / 20 = 30% of new transactions.
+
+A *bad* image fails in the same way and never triggers `maxUnhealthyUpgradedInstancePercent`, because it also looks "healthy".
 
 To prove it:
 
 - `az vmss rolling-upgrade get-latest` shows every instance succeeded.
-- Chart the failure rate per `cloud_RoleInstance` against minutes since instance start. Failures cluster in the first minutes.
-- The load balancer's health-probe status per backend IP was "up" during those minutes.
+- Chart the failure rate per `cloud_RoleInstance` against minutes since the instance started. Failures group in the first minutes.
+- The load balancer's health status for each backend IP was "up" during those minutes.
 
 **2. Production architectural fix**
 
-1. **Stop and roll back.** Run `az vmss rolling-upgrade cancel`, point the model back at the last good Azure Compute Gallery image version (pin versions, never `latest`), and start a new rolling upgrade.
-2. **Build a real readiness endpoint, `/health/ready`:**
+1. **Stop and roll back.** Run `az vmss rolling-upgrade cancel`. Point the scale set model (its settings) back at the last good Azure Compute Gallery image version. Always name a version, never `latest`. Then start a new rolling upgrade.
+2. **Build a real readiness address, `/health/ready`:**
    - While warming up, return 503.
-   - When warm, after a synthetic transaction succeeds, return 200 with `{"ApplicationHealthState": "Healthy"}`.
-   - Return `Unhealthy` only for instance-local faults.
-3. **Use the Application Health extension with Rich Health States** (type handler version 2.0). Flexible scale sets require the extension for rolling upgrades. Uniform sets can use it instead of the probe. A scale set takes one health source, so drop the load balancer probe as the *scale set's* source.
+   - When warm, and after a test transaction succeeds, return 200 with `{"ApplicationHealthState": "Healthy"}`.
+   - Return `Unhealthy` only for faults on that one instance.
+3. **Use the Application Health extension with Rich Health States** (type handler version 2.0). Flexible scale sets need this extension for rolling upgrades. Uniform sets can use it instead of the load balancer probe. A scale set uses only one health source. So remove the load balancer probe as the *scale set's* source.
 
-   Rich states add **Initializing**. It ends only after `numberOfProbes` consecutive identical Healthy or Unhealthy results, or when `gracePeriod` (maximum 14,400 s) expires, which yields Unknown. A rolling upgrade waits while an instance is Initializing, and treats Unknown as Unhealthy. So the 503s keep the instance Initializing, and a never-warming bad image ends Unknown and counts against the upgrade.
-4. **Point the load balancer's HTTP probe at the same path**, so routing and upgrade gating agree.
-5. **Tighten the rolling policy:**
-   - Batches of 10%, which is 2 of 20.
-   - `maxUnhealthyUpgradedInstancePercent` of 5%: 20 × 5% = 1, so two bad instances in the first batch cancel the upgrade.
+   Rich states add **Initializing** (still starting). It ends only after `numberOfProbes` Healthy or Unhealthy results in a row, or when `gracePeriod` (maximum 14,400 s) ends, which gives Unknown. A rolling upgrade waits while an instance is Initializing, and treats Unknown as Unhealthy. So the 503s keep the instance in Initializing. A bad image that never warms up ends as Unknown and counts against the upgrade.
+4. **Point the load balancer's HTTP probe at the same path.** Then traffic routing and upgrade checks agree.
+5. **Make the rolling policy stricter:**
+   - Groups of 10%, which is 2 of 20.
+   - `maxUnhealthyUpgradedInstancePercent` of 5%: 20 × 5% = 1. So two bad instances in the first group cancel the upgrade.
    - A 5-minute pause to catch slow failures.
-   - `prioritizeUnhealthyInstances` and `maxSurge`, so new instances must be healthy before old ones go.
+   - `prioritizeUnhealthyInstances` and `maxSurge` (extra new instances first), so new ones must be healthy before old ones are removed.
    - On Uniform, `rollbackFailedInstancesOnPolicyBreach`.
-6. **Enable automatic instance repairs** with a grace period longer than warm-up (10–90 minutes). Repairs touch at most 5% of the instances at once, or one at a time below 20 instances.
+6. **Turn on automatic instance repairs** (replace unhealthy VMs) with a grace period longer than warm-up (10–90 minutes). Repairs change at most 5% of instances at once, or one at a time below 20 instances.
 
 ```bash
 cat > health.json <<'EOF'
@@ -2585,58 +2752,58 @@ stateDiagram-v2
 
 **3. Key trade-offs**
 
-- **Slower rollouts.** Ten batches × (about 3 minutes of warm-up + a 5-minute pause) ≈ 80 minutes for 20 instances.
-- **`maxSurge`** pays for extra instances during the rollout, and needs quota for them.
-- **A long `gracePeriod`** delays detecting a dead image. Set it to about twice the p99 warm-up, not the maximum.
-- **Repairs replace instances from the current model.** If the model holds the bad image, repairs recreate bad VMs until the platform sets repairs to `Suspended`. Alert on that state, and revert the model first.
+- **Slower rollouts.** 10 groups × (about 3 minutes warm-up + a 5-minute pause) ≈ 80 minutes for 20 instances.
+- **`maxSurge`** costs extra instances during the rollout, and needs quota for them.
+- **A long `gracePeriod`** delays finding a broken image. Set it to about twice the p99 warm-up time, not the maximum.
+- **Repairs create new VMs from the current model.** If the model has the bad image, repairs create bad VMs again and again, until the platform sets repairs to `Suspended`. Alert on that state, and fix the model first.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Your readiness check calls the HSM, and the HSM has a 10-minute outage. What happens to the fleet?
 >
-> **Quick answer:** Every instance turns Unhealthy, the load balancer drains them all, and repairs start replacing healthy VMs, so you have amplified a dependency blip into a full outage. Keep the readiness and repair signal instance-local (warm, configured, able to serve). Report shared-dependency health to alerts and circuit breakers, not to the health extension.
+> **Quick answer:** Every instance becomes Unhealthy. The load balancer removes them all, and repairs start replacing healthy VMs. A small dependency problem has become a full outage. So the readiness and repair signal must only check the instance itself (warm, configured, able to serve). Report the health of shared dependencies to alerts and circuit breakers, not to the health extension.
 
 > 🔗 **Go deeper:** [Health probes: four different doctors](#az-load-balancing/h-health-probes-four-different-doctors) · [Code: readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down) · [Why a liveness probe that checks the database kills the whole cluster](#k8s-pod-lifecycle/h-why-a-liveness-probe-that-checks-the-database-kills-the-whole-cluster)
 
 ### Q35. Autoscale blind to a request queue
 
-> **Scenario.** A news site's VM Scale Set autoscales on average CPU, but during a breaking-news spike requests queue for 12 s while CPU sits at 40%. Why did autoscale never fire, which signal should drive it, and how do you get that signal into the autoscale rules?
+> **Scenario.** A news site's VM Scale Set autoscales on average CPU. During a breaking news spike, requests wait 12 s in a queue, but CPU stays at 40%. Why did autoscale never start? Which measurement should drive it, and how do you feed it into the autoscale rules?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-CPU measures utilisation, but the site is failing on **saturation**. Requests waiting 12 s at 40% CPU are blocked, not computing. Typical causes:
+CPU measures how busy the processor is. But the site fails because it is **full in another way**. Requests that wait 12 s at 40% CPU are blocked, not computing. Usual causes:
 
-- thread-pool starvation from synchronous calls to the CMS or database;
-- an exhausted connection pool;
-- outbound connection limits;
-- the web server's own request-queue limits.
+- no free threads, because threads wait on slow calls to the CMS (content system) or database;
+- a used-up connection pool;
+- limits on outbound connections;
+- the web server's own queue limits.
 
-None of these burns CPU, so a CPU rule stays silent while the queue grows. Under starvation, CPU can even *fall*.
+None of these uses CPU. So a CPU rule does nothing while the queue grows. When threads run out, CPU can even *go down*.
 
-Three amplifiers sit on top:
+Three things make it worse:
 
-- **Averaging.** `Percentage CPU` is averaged across instances and over a `timeWindow` of at least 5 minutes. A hot subset disappears into the mean.
-- **The control loop.** The autoscale job runs every 30–60 seconds, and then new VMs still need boot, extensions and warm-up. Breaking news ramps in seconds.
-- **Predictive autoscale doesn't help.** It forecasts only `Percentage CPU` (Average), and only for cyclical patterns with at least 7 days of history. It scales out only.
+- **Averaging.** `Percentage CPU` is averaged across instances, over a `timeWindow` of at least 5 minutes. A few very busy servers disappear in the average.
+- **The reaction time.** The autoscale job runs every 30–60 seconds. Then new VMs still need to boot, run extensions and warm up. Breaking news grows in seconds.
+- **Predictive autoscale does not help.** It predicts only `Percentage CPU` (Average), only for repeating patterns with at least 7 days of history. And it only scales out.
 
 To prove it:
 
-- Read the autoscale run history: no rule was triggered.
-- Application Gateway timing metrics: `BackendFirstByteResponseTime` rises while `BackendConnectTime` stays flat. That puts the delay in the application, not the network.
-- Per instance, `requests | summarize p95=percentile(duration,95), n=count() by bin(timestamp,1m), cloud_RoleInstance` set against host CPU. Then a `dotnet-counters` thread-pool queue reading confirms starvation ([Module 9](#sa-index-2/h-thread-pool-starvation-sync-over-async-and-deadlocks)).
+- Read the autoscale run history: no rule fired.
+- Application Gateway timing metrics: `BackendFirstByteResponseTime` goes up while `BackendConnectTime` stays flat. So the delay is in the application, not the network.
+- Per instance, compare `requests | summarize p95=percentile(duration,95), n=count() by bin(timestamp,1m), cloud_RoleInstance` with server CPU. Then a `dotnet-counters` reading of the thread pool queue confirms that threads ran out ([Module 9](#sa-index-2/h-thread-pool-starvation-sync-over-async-and-deadlocks)).
 
 **2. Production architectural fix**
 
-1. **Immediate relief.** Raise the profile minimum by hand. More importantly, cache article pages at the edge for 30–60 s: breaking news is a handful of URLs read millions of times ([Module 4](#sa-index-1/h-azure-front-door-global-routing-caching-and-private-link-origins)).
-2. **Fix the bottleneck CPU hides.** Make the CMS calls async and cap concurrency to the database. Otherwise new instances just add blocked threads and more database pressure.
-3. **Drive scale-out with a per-instance load or saturation signal.** Autoscale can use a metric from another resource. Options, best first:
-   - **Application Gateway `AvgRequestCountPerHealthyHost`.** It is already per host and has a `BackendSettingsPool` dimension that the rule can filter on.
-   - **An Application Insights metric**, such as in-flight requests per instance. Autoscale supports only the `Standard` and `Azure.ApplicationInsights` namespaces. Use `dividePerInstance` for Sum or Count metrics.
-   - **Guest counters**, such as the web server's queue length. Whether Azure Monitor Agent guest metrics are selectable for scale set autoscale needs checking in the current docs.
-4. **Calibrate from a load test.** Say one instance holds 1,200 requests per minute at p95 under 500 ms. Scale out at 900, about 75%. Keep CPU as a second scale-out rule: any triggered rule scales out to the highest capacity, while scale-in needs *all* rules. Flapping mechanics are as in [Q2](#sa-m01/h-q2-autoscale-flapping-during-a-ticket-on-sale).
-5. **Scale out in big steps.** Going from 10 to 34 instances (30,000 / 900) at +1 per 5-minute cooldown takes 24 × 5 = 120 minutes. At +50% it is 10 → 15 → 23 → 35, three actions in about 15 minutes.
+1. **Quick relief.** Raise the minimum instance count by hand. Even more important, cache article pages at the edge for 30–60 s. Breaking news is a few pages read millions of times ([Module 4](#sa-index-1/h-azure-front-door-global-routing-caching-and-private-link-origins)).
+2. **Fix the blockage that CPU does not show.** Make the CMS calls async, and limit how many database calls run at once. Otherwise new instances just add more blocked threads and more database pressure.
+3. **Scale out on a per-instance load or queue signal.** Autoscale can use a metric from another resource. Options, best first:
+   - **Application Gateway `AvgRequestCountPerHealthyHost`** (average requests per healthy server). It is already per server, and the rule can filter on its `BackendSettingsPool` dimension.
+   - **An Application Insights metric**, such as requests in progress per instance. Autoscale supports only the `Standard` and `Azure.ApplicationInsights` namespaces. Use `dividePerInstance` for Sum or Count metrics.
+   - **Guest counters** (measured inside the VM), such as the web server's queue length. Check in the current docs whether Azure Monitor Agent guest metrics can be chosen for scale set autoscale.
+4. **Set the numbers from a load test.** Say one instance handles 1,200 requests a minute with p95 under 500 ms. Scale out at 900, about 75%. Keep CPU as a second scale-out rule. Any one rule that fires scales out to the highest capacity, but scale-in needs *all* rules. Flapping works as described in [Q2](#sa-m01/h-q2-autoscale-flapping-during-a-ticket-on-sale).
+5. **Scale out in big steps.** You need to go from 10 to 34 instances (30,000 / 900). At +1 per 5-minute cooldown, that takes 24 × 5 = 120 minutes. At +50% it is 10 → 15 → 23 → 35: three steps in about 15 minutes.
 
 ```json
 { "metricTrigger": {
@@ -2651,58 +2818,63 @@ To prove it:
                    "value": "50", "cooldown": "PT5M" } }
 ```
 
-The fragment above is shape only: check the current docs for the dimension value format.
+The code piece above is shape only: check the current docs for the dimension value format.
 
-6. **Cut provisioning time:**
-   - Standby pools keep pre-provisioned VMs, stopped (deallocated) or hibernated, which is what Microsoft suggests alongside autoscale. They need Flexible orchestration and a fault domain count of 1.
-   - Bake agents into the image.
-   - Use predictive autoscale in forecast-only mode for the daily commute peak, with a 5–60 minute pre-launch.
-7. **Guardrail.** Alert when p95 breaches the SLO while capacity is below maximum, because that means autoscale is blind again.
+6. **Make new servers ready faster:**
+   - Standby pools keep VMs prepared in advance, stopped (deallocated) or hibernated. Microsoft suggests this together with autoscale. They need Flexible orchestration and a fault domain count of 1.
+   - Put agents into the image.
+   - Use predictive autoscale in forecast-only mode for the daily travel-time peak, starting servers 5–60 minutes early.
+7. **Guardrail.** Alert when p95 is worse than the SLO (target) while the scale set is below its maximum. That means autoscale cannot see the problem again.
 
 **3. Key trade-offs**
 
 | Choice | Cost | When to choose differently |
 |---|---|---|
-| Edge caching of articles | Stale pages for up to the TTL | Live blogs: purge on publish, or use a shorter TTL |
-| Request-rate signal | Needs recalibration when the code changes | The app is genuinely CPU-bound: keep CPU primary |
-| +50% steps | Overshoot cost on false alarms | Smooth traffic: use smaller steps |
-| Standby pool | Disks and IPs billed while idle | Spikes always arrive with warning: use a scheduled profile |
+| Edge caching of articles | Old pages until the TTL ends | Live blogs: clear the cache when you publish, or use a shorter TTL |
+| Request-count signal | Must be measured again when the code changes | The app really is limited by CPU: keep CPU as the main signal |
+| +50% steps | Extra cost on false alarms | Smooth traffic: use smaller steps |
+| Standby pool | Disks and IPs billed while idle | You always know about peaks early: use a scheduled profile |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Even with the right signal, VMs take minutes and the spike peaks in 90 seconds. What carries those 90 seconds?
 >
-> **Quick answer:** Headroom and the edge, not autoscale. A minimum sized for a "normal big story" and edge caching absorb the first wave. Load shedding keeps it from becoming a queue: return a lightweight page or 503 with `Retry-After` when in-flight requests pass a limit. Autoscale then catches up for the long tail.
+> **Quick answer:** Spare capacity and the edge cache, not autoscale. A minimum sized for a "normal big story", plus edge caching, takes the first wave. Load shedding (refusing some requests) stops a queue from forming: return a small page or a 503 with `Retry-After` when requests in progress pass a limit. Autoscale then catches up for the rest of the event.
 
 > 🔗 **Go deeper:** [Autoscaling modes](#sd-scaling/h-autoscaling-modes) · [CDNs and the edge: bringing the far end closer](#sd-networking/h-cdns-and-the-edge-bringing-the-far-end-closer)
 
 ### Q36. Flexible or Uniform for new scale sets
 
-> **Scenario.** A SaaS platform team creating new scale sets in 2026 wants Uniform orchestration because its old Terraform modules use it. Flexible or Uniform? Which do you choose, and how does the choice affect zone spreading, mixing Spot with regular VMs and managing single instances?
+> **Scenario.** In 2026, a platform team creating new scale sets wants Uniform mode, because its old Terraform modules use it. Flexible or Uniform? Which do you choose? How does it affect spreading across zones, mixing Spot (cheap spare servers) with regular VMs, and managing single servers?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The real decision is not "which mode do we like" but "which mode can we never change". The orchestration mode is set when the scale set is created and cannot be updated later, and there is no automated tool to turn a Uniform set into a Flexible one. Picking Uniform today because a module is old locks every new estate into the mode Microsoft no longer recommends. Microsoft Learn names Flexible as the recommended mode for new scale sets, and the Azure CLI and PowerShell now create Flexible by default.
+The real question is not "which mode do we like?". It is "which mode can we never change?". You set the orchestration mode when you create the scale set. You cannot change it later, and there is no automatic tool to turn a Uniform set into a Flexible one. Choosing Uniform today because a module is old locks every new system into the mode that Microsoft no longer recommends. Microsoft Learn names Flexible as the recommended mode for new scale sets. The Azure CLI and PowerShell now create Flexible by default.
 
-The hidden coupling is the instance type. Flexible instances are ordinary `Microsoft.Compute/virtualMachines` resources. Uniform instances are scale-set child VMs that the standard VM APIs, per-VM tags and RBAC, Azure Backup and Azure Site Recovery do not see. Most of the "Uniform is simpler" feeling comes from the old Terraform resource (`azurerm_linux_virtual_machine_scale_set` creates Uniform; Flexible needs `azurerm_orchestrated_virtual_machine_scale_set`, shape only — check the current provider docs), not from the platform.
+The hidden link is the type of server:
 
-How to prove what you have today: run an Azure Resource Graph query on `Microsoft.Compute/virtualMachineScaleSets` and project `properties.orchestrationMode`, then list which sets need Backup, Spot or per-VM operations.
+- Flexible instances are normal `Microsoft.Compute/virtualMachines` resources.
+- Uniform instances are child VMs of the scale set. The normal VM APIs, per-VM tags and access roles, Azure Backup and Azure Site Recovery do not see them.
+
+Most of the feeling that "Uniform is simpler" comes from the old Terraform resource, not from the platform. `azurerm_linux_virtual_machine_scale_set` creates Uniform. Flexible needs `azurerm_orchestrated_virtual_machine_scale_set` (shape only — check the current provider docs).
+
+To find what you have today: run an Azure Resource Graph query on `Microsoft.Compute/virtualMachineScaleSets` and show `properties.orchestrationMode`. Then list which sets need Backup, Spot or actions on single VMs.
 
 **2. Production architectural fix**
 
-1. **Default to Flexible for every new general-purpose scale set.** Keep a short, written exception list for Uniform: Service Fabric node types, AKS-managed node pools (AKS owns those), and InfiniBand HPC that needs a single placement group.
-2. **Rewrite the module once, not per team.** The Learn migration checklist tells you what changes:
-   - Remove the load balancer NAT pool (use per-instance NAT rules) and the overprovisioning flag.
-   - Set `platformFaultDomainCount` (1 for max spreading) and `singlePlacementGroup = false`.
-   - Use a user-assigned managed identity (Flexible does not take system-assigned).
-   - Replace the load balancer health probe with the Application Health extension; Flexible needs it for rolling upgrades and automatic instance repairs.
-   - Give explicit outbound access (NAT Gateway on the subnet). Flexible instances created by autoscale get no default outbound access.
-3. **Zone spreading.** Both modes spread across 1, 2 or 3 zones. Flexible also lets you place one VM in a named zone and fault domain, and keeps fault-domain guarantees up to 1,000 instances. Use zones 1–3 with max spreading and best-effort zone balance for stateless tiers.
-4. **Spot with regular VMs.** Only Flexible can mix them. Spot Priority Mix keeps `baseRegularPriorityCount` regular VMs and splits the rest by `regularPriorityPercentageAboveBase`. Instance mix (up to five VM sizes in one set) is also Flexible-only. A Uniform set is all Spot or all regular.
-5. **Single instances.** In Flexible you start, stop, back up, tag, protect or attach and detach individual VMs with the normal VM APIs, and you can keep or delete a VM's NIC and disks.
-6. **Guardrail.** Add a policy (or a Terraform module test) that rejects `orchestrationMode = Uniform` unless the set carries an approved exception tag.
+1. **Use Flexible by default for every new general scale set.** Keep a short, written list of exceptions for Uniform. These are Service Fabric node types and node pools managed by AKS (AKS owns those). Also InfiniBand HPC (high-performance computing) that needs a single placement group.
+2. **Rewrite the module once, not once per team.** The Microsoft Learn migration checklist lists the changes:
+   - Remove the load balancer NAT pool (use NAT rules per instance) and the overprovisioning setting.
+   - Set `platformFaultDomainCount` (1 for maximum spreading) and `singlePlacementGroup = false`.
+   - Use a user-assigned managed identity (Flexible does not accept system-assigned).
+   - Replace the load balancer health probe with the Application Health extension. Flexible needs it for rolling upgrades and automatic instance repairs.
+   - Set up outbound access yourself (NAT Gateway on the subnet). Flexible instances created by autoscale get no default outbound access.
+3. **Spreading across zones.** Both modes spread across 1, 2 or 3 zones. Flexible also lets you place one VM in a chosen zone and fault domain (hardware group). It keeps fault domain guarantees up to 1,000 instances. For stateless servers, use zones 1–3 with maximum spreading and best-effort zone balance.
+4. **Spot with regular VMs.** Spot VMs are cheap spare capacity that Azure can take back. Only Flexible can mix them with regular VMs. Spot Priority Mix keeps `baseRegularPriorityCount` regular VMs and splits the rest by `regularPriorityPercentageAboveBase`. Instance mix (up to five VM sizes in one set) is also only in Flexible. A Uniform set is all Spot or all regular.
+5. **Single instances.** In Flexible you can start, stop, back up, tag, protect, attach or detach single VMs with the normal VM APIs. You can also keep or delete a VM's network card and disks.
+6. **Guardrail.** Add a policy (or a Terraform module test) that rejects `orchestrationMode = Uniform` unless the set has an approved exception tag.
 
 ```bash
 # Flexible, zone-spanning, 6 regular VMs then 50/50 regular/Spot above that
@@ -2718,55 +2890,66 @@ az vmss create -g rg-saas-prod -n vmss-api-flex \
 
 | Topic | Flexible | Uniform |
 |---|---|---|
-| Spot plus regular, multiple sizes | Yes | No |
-| Backup, Site Recovery, per-VM RBAC and tags | Yes | No |
-| Image-based automatic OS upgrades | Preview | Generally available |
-| Default outbound access | None, so you must design egress | Yes |
+| Spot plus regular, several sizes | Yes | No |
+| Backup, Site Recovery, per-VM access roles and tags | Yes | No |
+| Automatic OS upgrades from new images | Preview | Generally available |
+| Default outbound access | None, so you must design outbound traffic | Yes |
 | Service Fabric, AKS node pools | No | Yes |
 
-- **Cost of the change:** one module rewrite and a learning curve for operators (Resource Graph instead of the scale-set VM APIs).
-- **Choose Uniform** only for the exception list above, or if a set depends on GA automatic OS image upgrades and cannot wait for the Flexible preview to reach GA.
+- **Cost of the change:** rewriting one module, and some learning for operators (Resource Graph instead of the scale set VM APIs).
+- **Choose Uniform** only for the exception list above. Or if a set depends on the generally available (GA) automatic OS image upgrades and cannot wait for the Flexible preview to become GA.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The AKS team says its node pools are Uniform scale sets. Doesn't that contradict your rule?
 >
-> **Quick answer:** No. AKS creates and owns those Uniform sets, and you never author them in Terraform. The Flexible default applies to scale sets your teams build and operate themselves, where Backup, Spot mixing and per-VM control matter.
+> **Quick answer:** No. AKS creates and owns those Uniform sets, and you never write them in Terraform. The Flexible default is for scale sets that your teams build and run themselves, where Backup, Spot mixing and control of single VMs matter.
 
 > 🔗 **Go deeper:** [Virtual Machine Scale Sets (Flexible orchestration)](#sd-scaling/h-virtual-machine-scale-sets-flexible-orchestration) · [Virtual Machines and Virtual Machine Scale Sets](#azs-compute/h-virtual-machines-and-virtual-machine-scale-sets)
 
 ### Q37. Zonal allocation failure blocks a scale-out
 
-> **Scenario.** A zone-redundant VM Scale Set for a travel booking engine fails to grow from 30 to 60 instances during a regional demand spike, with allocation failures in one zone while two zones have room. How do you get capacity now, and how do you design so it cannot happen again?
+> **Scenario.** A travel booking system's VM Scale Set runs in several zones. During high demand in the region, it cannot grow from 30 to 60 servers. One zone cannot give servers, while two zones have room. How do you get capacity now? How do you design so it cannot happen again?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The scale set never asked for "60 VMs in the region". It asked for 10 more of one exact size in *each* zone: 30 is 10/10/10, and a balanced 60 is 20/20/20. One zone has run out of that size, so every request there fails with `ZonalAllocationFailed`, or with `OverconstrainedZonalAllocationRequest` if extra constraints such as Accelerated Networking, Ultra Disk, Premium SSD v2 or a proximity placement group narrow the pool. Quota is not capacity: quota is permission, capacity is hardware in that zone.
+The scale set never asked for "60 VMs in the region". It asked for 10 more of one exact size in *each* zone (a separate group of data centres). 30 is 10/10/10, and a balanced 60 is 20/20/20.
 
-Zone balance then decides how bad it gets. A scale set counts as balanced when every zone is within ±1 VM. With **strict** balancing (`zoneBalance = true`), any scale-out that would leave the set unbalanced is blocked, so the 20 VMs the other two zones could host are refused as well. With **best-effort** balancing, Learn allows a temporary imbalance when one zone is unavailable. Do not assume a capacity shortfall counts as "unavailable"; check what actually happened.
+One zone has no more of that size. So every request there fails with `ZonalAllocationFailed`. Or it fails with `OverconstrainedZonalAllocationRequest` if extra requirements make the choice smaller. Examples are Accelerated Networking, Ultra Disk, Premium SSD v2 or a proximity placement group.
+
+Quota is not capacity. Quota is permission. Capacity is the real hardware in that zone.
+
+Zone balance then decides how bad it gets. A scale set is balanced when every zone is within ±1 VM.
+
+- With **strict** balancing (`zoneBalance = true`), any scale-out that would leave the set unbalanced is blocked. So the 20 VMs that the other two zones could run are refused too.
+- With **best-effort** balancing, Microsoft Learn allows a temporary imbalance when one zone is unavailable. Do not assume that a shortage of capacity counts as "unavailable"; check what really happened.
 
 How to prove it:
 
-- Filter the activity log for failed `Microsoft.Compute` writes on the scale set and read the error codes per zone.
+- In the activity log, filter for failed `Microsoft.Compute` writes on the scale set. Read the error codes per zone.
 - Count instances per zone with Resource Graph (`properties.zones` or the VM's `zones` field).
-- Read `zoneBalance` and the SKU from the scale set model. For Uniform, also read `singlePlacementGroup`: a single placement group scopes allocation to one cluster.
+- Read `zoneBalance` and the SKU from the scale set model. For Uniform, also read `singlePlacementGroup`. A single placement group limits allocation to one hardware cluster.
 
 **2. Production architectural fix**
 
-*Capacity now (minutes):*
+*Get capacity now (minutes):*
 
-1. **Add an overflow scale set in the two healthy zones.** Use the same image and the same load balancer backend pool, pin it to the two zones that have room, and scale it to 20. That gives 50 at once, and the main set can catch up later.
-2. **Try a sibling size in the starved zone.** The error often suggests alternative sizes. Pick one with the same storage interface, generation and security profile (for example, the AMD and Intel variants of the same v5 size) and add it through the overflow set.
-3. **Shed non-critical load.** Serve cached fare search at the edge and queue confirmation emails, so the 50 instances carry bookings.
+1. **Add an extra scale set in the two healthy zones.** Use the same image and the same load balancer backend pool. Limit it to the two zones with room, and scale it to 20. That gives 50 at once. The main set can catch up later.
+2. **Try a similar size in the zone without capacity.** The error often suggests other sizes. Pick one with the same storage interface, generation and security profile (for example, the AMD and Intel versions of the same v5 size). Add it through the extra set.
+3. **Drop work that can wait.** Serve cached fare search at the edge and queue confirmation emails. Then the 50 instances can handle bookings.
 
-*So it cannot recur:*
+*Stop it happening again:*
 
-4. **Reserve the floor with On-demand Capacity Reservations.** Create a capacity reservation group with eligible zones 1–3 and one reservation of the size per zone. Reserve what you cannot lose, say 15 per zone (45 in all). It is billed at the pay-as-you-go rate whether used or not, but Reserved Instances and savings plans apply to it, and it carries a capacity SLA. VMs beyond the reserved quantity "overallocate" the group, which has no SLA.
-5. **Put burst on a second, instance-mix scale set.** Instance mix (Flexible only) takes up to five sizes with `allocationStrategy = capacityOptimized`. The sizes must share architecture, storage interface, local disk layout and security profile, and instance mix does not support capacity reservations. That is why the reserved core and the flexible burst live in two scale sets.
-6. **Keep zones honest after the spike.** Use best-effort balancing for this stateless tier and turn on Automatic Zone Balance. It moves one VM at a time, creating the new VM before it deletes the old one, so leave one VM of quota and autoscale headroom.
-7. **Guardrails.** Alert on failed scale actions in the activity log, pre-scale with a scheduled autoscale profile before known peaks, and review reservation size every quarter.
+4. **Reserve the minimum with On-demand Capacity Reservations** (Azure holds the hardware for you). Create a capacity reservation group with zones 1–3, and one reservation of the size in each zone. Reserve what you cannot lose, say 15 per zone (45 in all).
+   - You pay the pay-as-you-go rate whether you use it or not.
+   - Reserved Instances and savings plans (discounts for a commitment) apply to it.
+   - It comes with a capacity SLA (guarantee).
+   - VMs above the reserved number "overallocate" the group, which has no SLA.
+5. **Put burst capacity on a second scale set with instance mix** (several VM sizes). Instance mix (Flexible only) takes up to five sizes with `allocationStrategy = capacityOptimized`. The sizes must share CPU architecture, storage interface, local disk layout and security profile. Instance mix does not support capacity reservations. That is why the reserved core and the flexible burst are in two scale sets.
+6. **Keep zones balanced after the peak.** Use best-effort balancing for these stateless servers, and turn on Automatic Zone Balance. It moves one VM at a time, and creates the new VM before it deletes the old one. So keep room for one VM in quota and autoscale limits.
+7. **Guardrails.** Alert on failed scale actions in the activity log. Scale up in advance with a scheduled autoscale profile before known peaks. Review the reservation size every quarter.
 
 ```mermaid
 flowchart LR
@@ -2779,155 +2962,163 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Reserving 45 while you run 30 off-peak** means paying for 15 idle units (15 × the VM rate), unless a reservation or savings plan absorbs them. Reserve the must-have floor, not the peak.
-- **Instance mix** buys allocation success at the price of mixed performance. Keep the sizes close in vCPU and memory: the load balancer spreads flows evenly, so the small ones saturate first.
-- **Strict zone balance** protects zone resilience, but it turns a single-zone shortage into a total scale-out failure. Use it only where an uneven spread is worse than missing capacity.
+- **Reserving 45 while you run 30 at quiet times** means paying for 15 unused VMs (15 × the VM rate). A reservation or savings plan can cover that cost. Reserve the minimum you must have, not the peak.
+- **Instance mix** gets capacity more often, but performance is mixed. Keep the sizes close in vCPU and memory. The load balancer spreads traffic evenly, so the small ones fill up first.
+- **Strict zone balance** protects against losing a zone, but a shortage in one zone stops all scale-out. Use it only where an uneven spread is worse than missing capacity.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not make the set regional (non-zonal), so Azure can put VMs wherever there is room?
 >
-> **Quick answer:** It does widen the allocation pool, but you lose any guarantee of spread across zones: a zone outage could take most or all of the instances, and you drop to the non-zonal SLA. For a booking engine, reserve the zonal floor and let burst capacity be flexible instead.
+> **Quick answer:** It does give more places to find capacity. But you lose the promise that VMs are spread across zones. One zone failure could take most or all instances, and you get the lower non-zonal SLA. For a booking engine, reserve the minimum per zone and let the burst capacity be flexible instead.
 
 > 🔗 **Go deeper:** [Availability zones vs regions](#services-scale/h-availability-zones-vs-regions) · [Availability zones vs availability sets](#az-interview-tier2/h-q30-availability-zones-vs-availability-sets-what-does-each-protect-against)
 
 ### Q38. Bake-off and rollout from v5 to v7
 
-> **Scenario.** A platform team wants to move 800 v5 D-series VMs to the v7 families, AMD Turin `Dasv7` or Intel Xeon 6 `Dsv7`, for an expected 20% lower cost per transaction. How do you run the bake-off, what can break in images and disks, and how do you roll it out?
+> **Scenario.** A platform team wants to move 800 v5 D-series VMs to the v7 families. The options are AMD Turin `Dasv7` and Intel Xeon 6 `Dsv7`. They expect 20% lower cost per transaction. How do you compare them fairly, what can break in images and disks, and how do you roll it out?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Two things are hidden in this request. First, "20% cheaper" is a hypothesis about *cost per transaction at the SLO*, not about the hourly price or a benchmark. Second, v5 to v7 is not a resize. Learn's v6/v7 modernisation guide lists what changes underneath:
+Two things are hidden in this request.
 
-- **Boot:** v6 and v7 are Generation 2 (UEFI). Trusted Launch is the default for Gen2 but is not required.
-- **Storage:** disks are presented over NVMe. The disk controller is fixed when the VM is created, so you cannot resize a SCSI size into a remote-NVMe size. On Windows you also cannot resize between a size with a temp disk and one without.
-- **Networking:** the MANA adapter needs a current driver (Linux kernel 5.15 or later).
-- **Local disk:** only on sizes with a `d` (such as `Ddsv7`), presented as NVMe. On Linux it is raw, not auto-formatted, and re-created on every deallocate.
+First, "20% cheaper" is a guess that must be tested. It is about *cost per transaction while meeting the SLO* (the performance target). It is not about the hourly price or a benchmark score.
+
+Second, v5 to v7 is not a simple resize. Microsoft Learn's v6/v7 upgrade guide lists what changes underneath:
+
+- **Boot:** v6 and v7 are Generation 2 (UEFI, the newer boot method). Trusted Launch (protected boot) is the default for Gen2 but is not required.
+- **Storage:** disks connect through NVMe (a faster disk interface). The disk controller is fixed when the VM is created. So you cannot resize a SCSI size into a size with remote NVMe. On Windows you also cannot resize between sizes with and without a temp disk.
+- **Networking:** the MANA network adapter needs a current driver (Linux kernel 5.15 or later).
+- **Local disk:** only on sizes with a `d` (such as `Ddsv7`), seen as NVMe. On Linux it is raw (not formatted for you), and it is created again after every deallocate.
 - **Encryption and hibernation:** Azure Disk Encryption is not available on v6 or v7, so you need encryption at host. No v6 or v7 sizes are listed for hibernation yet.
-- **Commercial:** quota, Reserved Instances and savings plan scoping are per family.
+- **Money:** quota, Reserved Instances and savings plan scope are set per VM family.
 
-How to prove readiness: use Resource Graph to list size, `securityProfile.securityType`, image reference and any Azure Disk Encryption extension for all 800 VMs. In the guest, grep `/etc/fstab` and scripts for `/dev/sd*` and `/dev/disk/azure/scsi1/lun*`, and check the kernel version.
+How to check readiness: use Resource Graph to list the size, `securityProfile.securityType`, image reference and any Azure Disk Encryption extension for all 800 VMs. Inside each VM, search `/etc/fstab` and scripts for `/dev/sd*` and `/dev/disk/azure/scsi1/lun*`, and check the kernel version.
 
 **2. Production architectural fix**
 
-1. **Classify the 800.** Use the guide's patterns: image-based pools (replace the whole pool), customer-managed VMs (redeploy one by one) and appliances (vendor certification is a gate). Most of the gain comes from the pools.
-2. **Fix the image once.** Build a Gen2 image that is NVMe- and MANA-ready with Azure VM Image Builder and publish it to Azure Compute Gallery. Mount disks by UUID or label, refresh the VM agent, and format and mount the `d`-size local disk at boot if you use it.
-3. **Run the bake-off.** Use three arms in the same region and zone: `D8s_v5` (control), `D8as_v7` and `D8s_v7`. Put at least 3 VMs in each arm, all from the same image. Replay production traffic (or use Azure Load Testing) up to the p99 SLO knee. Then:
-   - Compute cost per transaction = (VM, disk and licence cost per hour) ÷ (transactions per hour at the SLO).
-   - Illustrative example: if v7 sustains 1,300 tx/s against v5's 1,000 at 1.05× the price, the ratio is 1.05 ÷ 1.3 = 0.81, so 19% cheaper. That is just short of the target, so also test `D4` v7 sizes. Rightsizing is where much of the saving comes from.
-   - Check whether a vCPU is a full core or a thread on each size, because per-core licences change the result.
-4. **Secure supply and money before waves.** Request quota for the new family early. Hold On-demand Capacity Reservations in the zones each wave must land in. Exchange or re-scope reservations so the discount follows the workload.
-5. **Roll out in parallel, not in place.** Microsoft recommends this pattern: deploy new, move the workload, validate, retire old.
-   - For each app, create a new Flexible scale set behind the same load balancer. You cannot blend v5 and v7 in one instance-mix set, because SCSI and NVMe sizes cannot be mixed.
-   - Rings: non-production, then about 2% of production (16 VMs), then 10%, 50% and 100%.
-   - Gate each ring on error rate, p99, cost per transaction and boot diagnostics.
-   - Keep the v5 set scaled down but intact for a two-week rollback window.
-6. **Guardrail.** Add an allowed-SKUs policy so no new v5 sizes appear, and a pipeline test that boots every image version on a v7 size.
+1. **Sort the 800 into groups.** Use the guide's patterns. Replace whole groups built from images. Redeploy VMs that the customer manages one by one. Appliances (vendor-supplied products) need vendor approval first. Most of the gain comes from the image-based groups.
+2. **Fix the image once.** Build a Gen2 image that works with NVMe and MANA, using Azure VM Image Builder. Publish it to Azure Compute Gallery. Mount disks by UUID or label, update the VM agent, and format and mount the local disk of `d` sizes at boot if you use it.
+3. **Run the comparison test (bake-off).** Use three groups in the same region and zone: `D8s_v5` (the baseline), `D8as_v7` and `D8s_v7`. Put at least 3 VMs in each group, all from the same image. Replay production traffic (or use Azure Load Testing) until p99 reaches the SLO limit. Then:
+   - Cost per transaction = (VM, disk and licence cost per hour) ÷ (transactions per hour while meeting the SLO).
+   - Illustrative example: v7 handles 1,300 tx/s against v5's 1,000, at 1.05× the price. The ratio is 1.05 ÷ 1.3 = 0.81, so 19% cheaper. That is just short of the target, so also test `D4` v7 sizes. Much of the saving comes from choosing the right size.
+   - Check whether a vCPU is a full core or one thread on each size, because licences priced per core change the result.
+4. **Secure capacity and discounts before the rollout.** Ask for quota for the new family early. Hold On-demand Capacity Reservations in the zones each group will use. Exchange or move reservations, so the discount follows the work.
+5. **Roll out next to the old, not in place.** Microsoft recommends this: deploy new, move the work, check, remove the old.
+   - For each app, create a new Flexible scale set behind the same load balancer. You cannot mix v5 and v7 in one instance-mix set, because SCSI and NVMe sizes cannot be mixed.
+   - Stages (rings): non-production, then about 2% of production (16 VMs), then 10%, 50% and 100%.
+   - Check each stage on error rate, p99, cost per transaction and boot diagnostics before the next.
+   - Keep the v5 set, scaled down but complete, for two weeks so you can go back.
+6. **Guardrail.** Add an allowed-SKUs policy so no new v5 sizes appear. Add a pipeline test that boots every image version on a v7 size.
 
 **3. Key trade-offs**
 
-- **Parallel deploy** needs double quota during each wave and a short spell of double cost, but rollback is just moving traffic back.
-- **AMD or Intel:** pick on measured cost per transaction, then on regional and zonal availability. `Dasv7` reached GA in January 2026 and `Dsv7` in May 2026, so check stock in your zones.
-- **Pets with OS-disk state** may justify Learn's in-place SCSI-to-NVMe conversion, but it carries more risk: take a backup and keep a bootable SCSI clone.
+- **Running old and new together** needs double quota during each stage and costs double for a short time. But going back is just moving traffic back.
+- **AMD or Intel:** choose by measured cost per transaction, then by availability in your region and zones. `Dasv7` became generally available (GA) in January 2026 and `Dsv7` in May 2026, so check stock in your zones.
+- **VMs that keep their own state on the OS disk** ("pets") may justify Microsoft Learn's in-place change from SCSI to NVMe. It carries more risk: take a backup and keep a SCSI copy that can boot.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Both families beat 20%. What breaks the tie?
 >
-> **Quick answer:** Supply. Check zonal availability and capacity reservation support: the capacity reservation list shows `Dsv7` as preview, while AMD `Das` v4 and newer are listed as supported. Then check reservation coverage. A family you can reserve in all three zones beats a slightly cheaper one you cannot guarantee.
+> **Quick answer:** Supply. Check availability per zone and support for capacity reservations. The capacity reservation list shows `Dsv7` as preview, while AMD `Das` v4 and newer are listed as supported. Then check which you can cover with reservations. A family you can reserve in all three zones is better than a slightly cheaper one you cannot be sure of.
 
 > 🔗 **Go deeper:** [Block storage for virtual machines](#azs-storage/h-block-storage-for-virtual-machines) · [Azure Reservations or savings plans for compute?](#ea-interview-tier2/h-q23-azure-reservations-or-azure-savings-plans-for-compute-how-do-you-decide)
 
 ### Q39. Fsv2 capacity restrictions on a render farm
 
-> **Scenario.** A media rendering farm built on `Fsv2` scale sets starts failing scale-outs in its home region in mid-2026, although its quota is ample and nothing else changed. What changed on the platform side, and how do you pick and validate a replacement family without a rendering-quality regression?
+> **Scenario.** A video rendering farm uses `Fsv2` scale sets. In mid-2026, adding servers starts to fail in its home region. The quota is large enough and nothing else changed. What changed on Azure's side? How do you pick and test a new VM family without losing picture quality?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The F, Fs and Fsv2 series are in the End of Life stage. Capacity growth restrictions for them began in July 2026, and they are scheduled to retire on 15 November 2028. Under the restrictions:
+The F, Fs and Fsv2 series are in the End of Life stage. Limits on their capacity growth started in July 2026. They will be retired on 15 November 2028. Under these limits:
 
-- Existing subscriptions can still deploy within quota they already have, *subject to capacity availability*.
-- Extra quota is not approved, and new subscriptions cannot deploy these series at all.
-- Azure is no longer expanding the underlying hardware.
+- Existing subscriptions can still deploy within the quota they already have, *if capacity is available*.
+- No extra quota is approved, and new subscriptions cannot deploy these series at all.
+- Azure no longer adds hardware for them.
 
-Learn says it plainly: quota is an approved limit, not a capacity guarantee.
+Microsoft Learn says it plainly: quota is an approved limit, not a promise of capacity.
 
-A render farm is the worst case for this. It scales in to near zero overnight and back to hundreds of VMs for a job. Every scale-in hands hardware back to a shrinking pool, and every scale-out is a fresh allocation that may now fail with `AllocationFailed`. Reserved Instances do not help, because they are a billing discount, not a capacity guarantee.
+A render farm (many servers that create video frames) is the worst case. It shrinks to almost nothing overnight and grows back to hundreds of VMs for a job. Every time it shrinks, it gives hardware back to a smaller and smaller pool. Every time it grows, it asks again and may now get `AllocationFailed`. Reserved Instances do not help. They are a billing discount, not a capacity promise.
 
-How to prove it:
+To prove it:
 
 - Read the error codes on failed scale-outs in the activity log.
-- Confirm that the portal no longer offers a quota increase for the family.
+- Check that the portal no longer offers a quota increase for the family.
 - Check Service Health and Advisor for the retirement notices.
 
 **2. Production architectural fix**
 
-1. **Stop losing what you hold.** Raise the farm's minimum instance count to the normal working floor. Create On-demand Capacity Reservations for Fsv2 *within existing quota in the same subscription*. Shared reservations across subscriptions can fail, because the consuming subscription cannot get new quota.
-2. **Shortlist replacements by shape, not name.**
-   - Fsv2 is Intel with Hyper-Threading and about 2 GiB per vCPU, with a local temp disk.
-   - **`Falsv7`** (AMD Turin, up to 4.5 GHz, 2 GiB per vCPU) matches that memory ratio. `Faldsv7` adds local NVMe for scratch. `Fasv7` gives 4 GiB per vCPU.
-   - `Falsv6` (Genoa) is the fallback if v7 stock is thin.
-   - The F v7 series have no SMT, so each vCPU is a full core. An `F16s_v2` has 8 physical cores; an `F16als_v7` has 16. Expect to need far fewer vCPUs, and re-cost any per-core renderer licences.
-3. **Fix the image.** `Fasv7` supports Gen2 only and works only on NVMe-capable images. It does not support ephemeral OS disks, which many farms use. Its local disk is raw NVMe, so format and mount the scratch volume at boot with cloud-init, and update any path that assumed `/dev/sdb`.
-4. **Validate quality before throughput.** Build a golden-frame suite from 20–50 representative shots, rendered on Fsv2 with the same renderer version, fixed sampler seeds and deterministic mode where the renderer has one. Re-render them on each candidate and compare pixel by pixel against an agreed tolerance, using a perceptual metric such as SSIM or FLIP. Look hard at denoised and motion-blurred shots: different vector code paths and thread counts can change the floating-point results.
-5. **Then measure economics.** Frames per hour per pound, with peak RAM per frame, so a leaner memory ratio does not cause out-of-memory failures on heavy shots.
-6. **Roll out as new scale sets.** Re-queue failed buckets on the new set. Use Spot Priority Mix for frames that tolerate restart. If you add instance mix, list only sizes with the same storage interface and local disk layout: `Falsv7` with `Fasv7` works, but `Faldsv7` cannot join them. Add a policy that denies new F, Fs and Fsv2 deployments.
+1. **Do not lose what you have now.** Raise the farm's minimum instance count to the normal working level. Create On-demand Capacity Reservations for Fsv2 *within your existing quota, in the same subscription*. Reservations shared across subscriptions can fail, because the other subscription cannot get new quota.
+2. **Choose candidate replacements by their features, not their names.**
+   - Fsv2 is Intel with Hyper-Threading (two threads per core), about 2 GiB of memory per vCPU, and a local temp disk.
+   - **`Falsv7`** (AMD Turin, up to 4.5 GHz, 2 GiB per vCPU) has the same memory ratio. `Faldsv7` adds local NVMe for temporary files. `Fasv7` gives 4 GiB per vCPU.
+   - `Falsv6` (Genoa) is the backup choice if v7 stock is low.
+   - The F v7 series have no SMT (no thread sharing), so each vCPU is a full core. An `F16s_v2` has 8 physical cores; an `F16als_v7` has 16. Expect to need far fewer vCPUs, and recalculate renderer licences priced per core.
+3. **Fix the image.** `Fasv7` supports only Gen2 and only images that work with NVMe. It does not support ephemeral (temporary) OS disks, which many farms use. Its local disk is raw NVMe. So format and mount the temporary disk at boot with cloud-init, and change any path that expected `/dev/sdb`.
+4. **Check picture quality before speed.** Build a test set of 20–50 typical shots. Render them on Fsv2 with a fixed renderer version and fixed random seeds, in deterministic mode if the renderer has one. Render them again on each candidate and compare pixel by pixel against an agreed tolerance. Use a measure close to human vision, such as SSIM or FLIP. Look carefully at denoised and motion-blurred shots. Different CPU instructions and thread counts can change decimal calculation results.
+5. **Then measure cost.** Frames per hour per pound, and peak RAM per frame. This stops a smaller memory ratio causing out-of-memory failures on heavy shots.
+6. **Roll out as new scale sets.** Queue failed work again on the new set. Use Spot Priority Mix for frames that can safely restart. If you add instance mix, list only sizes with the same storage interface and local disk layout: `Falsv7` with `Fasv7` works, but `Faldsv7` cannot join them. Add a policy that denies new F, Fs and Fsv2 deployments.
 
 **3. Key trade-offs**
 
-- **Holding a warm floor** costs idle hours, but it is the only certain Fsv2 capacity left. Shrink it as the new family takes load.
-- **Full-core v7 sizes** cost more per vCPU but usually less per frame. Per-core licences can reverse that, so model both.
-- **A tolerance-based quality gate** accepts tiny numeric differences. Where clients need bit-identical re-renders, such as long-running series, finish them on the old family under reservation.
+- **Keeping servers running** costs idle hours. But it is the only Fsv2 capacity you can be sure of. Reduce it as the new family takes over.
+- **Full-core v7 sizes** cost more per vCPU, but usually less per frame. Per-core licences can change that, so calculate both.
+- **A quality test with a tolerance** accepts very small number differences. Some clients need exactly identical re-renders, for example for long series. Finish their work on the old family with a reservation.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Finance bought three-year Fsv2 Reserved Instances last year. Are we stuck?
 >
-> **Quick answer:** The RIs keep discounting matching usage for their term, but they never guaranteed capacity. For the affected v1–v3-era series, Learn says RI exchanges are available until 1 February 2027, after which each eligible active reservation keeps one final exchange. Move the commitment to the new family or to a compute savings plan before that date.
+> **Quick answer:** The reserved instances (RIs) still give a discount on matching use for their term. But they never promised capacity. For the affected v1–v3 series, Microsoft Learn says RI exchanges are available until 1 February 2027. After that, each eligible active reservation keeps one final exchange. Before that date, move the commitment to the new family or to a compute savings plan.
 
 > 🔗 **Go deeper:** [Capacity planning on Azure: methods, not magic numbers](#sd-numbers/h-capacity-planning-on-azure-methods-not-magic-numbers) · [Transcoding compute](#sd-case-video/h-transcoding-compute)
 
 ### Q40. Trusted Launch golden image pipeline rebuild
 
-> **Scenario.** A bank's image pipeline still produces Gen1 golden images with an outdated agent and no Trusted Launch, and regulators now require secure boot and vTPM for every new VM. How do you rebuild the pipeline with Azure Compute Gallery and roll the fleet without breaking legacy workloads?
+> **Scenario.** A bank still builds old Gen1 standard images with an old agent and no Trusted Launch. Regulators now require secure boot and vTPM for every new VM. How do you rebuild the image process with Azure Compute Gallery? How do you update all servers without breaking old workloads?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The pipeline is the source of the non-compliance. Gen1 VMs boot through BIOS and MBR, and Trusted Launch (Secure Boot plus a TPM 2.0 vTPM) exists only on Generation 2 UEFI VMs. Azure VM Image Builder always distributes an image of the same generation as its source, so a Gen1 source produces Gen1 VMs for ever.
+The image pipeline is the cause of the rule breaking. A golden image is the standard master image that VMs are created from.
+
+- Gen1 VMs boot with BIOS and MBR (the old method).
+- Trusted Launch (Secure Boot plus a TPM 2.0 vTPM, a virtual security chip) exists only on Generation 2 UEFI VMs.
+- Azure VM Image Builder always produces an image of the same generation as its source. So a Gen1 source gives Gen1 VMs for ever.
 
 Two more traps:
 
-- Trusted Launch does not support managed images. Images must live in Azure Compute Gallery.
-- Image Builder accepts a `TrustedLaunchSupported` source only when the distribution target is also `TrustedLaunchSupported`. A `TrustedLaunch` image (one carrying VM guest state) is not supported as a build source.
+- Trusted Launch does not support managed images. Images must be in Azure Compute Gallery.
+- Image Builder accepts a `TrustedLaunchSupported` source only when the target is also `TrustedLaunchSupported`. A `TrustedLaunch` image (one that carries VM guest state) cannot be used as a source.
 
 How to prove the gap:
 
-- Run a Resource Graph query on `properties.securityProfile.securityType` and the Gallery image definitions' `hyperVGeneration`.
-- Assign the built-in Trusted Launch policy initiative ("Virtual machine should have Trusted launch enabled", plus the check for capable OS and size).
+- Run a Resource Graph query on `properties.securityProfile.securityType` and on `hyperVGeneration` of the Gallery image definitions.
+- Assign the built-in Trusted Launch policy set ("Virtual machine should have Trusted launch enabled", plus the check for a capable OS and size).
 - Read the Defender for Cloud recommendations for Secure Boot, vTPM and the Guest Attestation extension.
 
 **2. Production architectural fix**
 
-1. **Stop new leaks first.** Deploy with Compute API 2025-11-01 or later, so new Gen2 VMs and scale sets default to Trusted Launch when the image and size support it. Add a deny policy for any VM or scale set whose `securityType` is not `TrustedLaunch` with Secure Boot and vTPM on (custom policy; shape only — check the current aliases).
-2. **Rebuild the image.** Start from a Gen2 Marketplace image. Customise with the current Azure VM Agent, signed security and backup agents, and the bank's hardening. Distribute to a Gallery image definition created as V2 and `TrustedLaunchSupported`, which can build either Gen2 or Trusted Launch VMs.
-3. **Gate every version.** Publish with `excludeFromLatest = true`. Boot a test VM with Secure Boot and vTPM on and the Guest Attestation extension installed (allow the `AzureAttestation` service tag outbound). Promote only when attestation is healthy and smoke tests pass.
-4. **Roll the stateless fleet.**
-   - Update the scale set's image reference and `securityProfile` (generally available for Uniform, preview for Flexible). Sets with data disks need a rolling upgrade with MaxSurge. Blue/green into a new scale set is the cleaner path.
-   - After that, automatic OS image upgrades pick up each new Gallery version as it replicates to the region.
-5. **Upgrade the Gen1 pets in place, where allowed.**
-   - Resize off unsupported families (Dv2, Dv3, A-family).
+1. **Stop new non-compliant VMs first.** Deploy with Compute API 2025-11-01 or later. Then new Gen2 VMs and scale sets use Trusted Launch by default when the image and size support it. Add a deny policy for any VM or scale set whose `securityType` is not `TrustedLaunch` with Secure Boot and vTPM on. This is a custom policy (shape only — check the current aliases).
+2. **Rebuild the image.** Start from a Gen2 Marketplace image. Add the current Azure VM Agent, signed security and backup agents, and the bank's security settings. Publish to a Gallery image definition created as V2 and `TrustedLaunchSupported`. It can build both Gen2 and Trusted Launch VMs.
+3. **Test every version.** Publish with `excludeFromLatest = true` (not used automatically yet). Boot a test VM with Secure Boot and vTPM on, and the Guest Attestation extension installed (allow the `AzureAttestation` service tag outbound). Attestation is a check that the boot was trustworthy. Release the version only when attestation is healthy and basic tests pass.
+4. **Update the stateless servers.**
+   - Change the scale set's image reference and `securityProfile` (generally available for Uniform, preview for Flexible). Sets with data disks need a rolling upgrade with MaxSurge. A blue/green switch to a new scale set is cleaner.
+   - After that, automatic OS image upgrades take each new Gallery version once it is copied to the region.
+5. **Upgrade the old Gen1 pet servers in place, where allowed.** (Pets are servers that are kept and repaired, not replaced.)
+   - Move off unsupported size families (Dv2, Dv3, A-family).
    - Windows Server 2016 is not supported, so upgrade the OS first.
-   - On Windows, extend C: before you run `MBR2GPT /validate` and then `/convert`, because the system volume cannot be extended afterwards. Disable OS-volume BitLocker first.
-   - Move Azure Backup to the Enhanced policy, and disable Site Recovery during the change.
-   - Take a restore point first: the change to Trusted Launch cannot be rolled back to Gen1.
+   - On Windows, make C: bigger before you run `MBR2GPT /validate` and then `/convert`, because you cannot extend the system volume afterwards. Turn off BitLocker on the OS volume first.
+   - Move Azure Backup to the Enhanced policy, and turn off Site Recovery during the change.
+   - Take a restore point first. You cannot roll Trusted Launch back to Gen1.
    - The image reference stays Gen1 afterwards, so never reimage these VMs.
-6. **Handle legacy honestly.** Workloads with unsigned kernel drivers, or on sizes that do not support Trusted Launch, go on an exception register with compensating controls and an end date. The rule covers *new* VMs, so legacy workloads need a documented path, not a silent waiver.
+6. **Handle old workloads honestly.** Some have unsigned kernel drivers, or use sizes that do not support Trusted Launch. Put them on an exception list, with other protections and an end date. The rule covers *new* VMs. So old workloads need a written plan, not a silent exception.
 
 ```bash
 az sig image-definition create -g rg-images -r galBank -i win2022-hardened \
@@ -2949,39 +3140,39 @@ flowchart LR
 
 **3. Key trade-offs**
 
-- **Redeploying versus in-place upgrade:** redeploying from the new image is clean and repeatable. In-place upgrade keeps IPs and state but is one-way and fiddly (MBR2GPT, BitLocker, Backup policy).
-- **Secure Boot blocks unsigned drivers.** Older antivirus or backup filter drivers may stop loading, so test the full agent stack in the gate.
-- **Cost:** Trusted Launch adds no VM charge. The cost is the pipeline work and the waves.
-- **Choose differently** for appliances the vendor certifies only on Gen1: keep them on the exception register until the vendor ships a Gen2 image.
+- **Redeploy or upgrade in place:** redeploying from the new image is clean and repeatable. Upgrading in place keeps IPs and state, but cannot be undone and is difficult (MBR2GPT, BitLocker, Backup policy).
+- **Secure Boot blocks unsigned drivers.** Old antivirus or backup drivers may stop loading. So test all the agents in the test step.
+- **Cost:** Trusted Launch adds no VM charge. The cost is the pipeline work and the rollout stages.
+- **Choose differently** for appliances that the vendor supports only on Gen1: keep them on the exception list until the vendor releases a Gen2 image.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** A vendor's Linux kernel module is unsigned. Can we just turn Secure Boot off for those VMs?
 >
-> **Quick answer:** Technically yes, and vTPM stays on, but attestation then fails and you breach the regulator's rule. Ask the vendor for a signed module. Otherwise, sign it yourself and add your key to the image's Secure Boot UEFI database through Azure Compute Gallery's custom UEFI key support (check the current docs), and record a time-boxed exception while that is done.
+> **Quick answer:** You can, and vTPM stays on, but attestation then fails and you break the regulator's rule. Ask the vendor for a signed module. Otherwise sign it yourself, and add your key to the image's Secure Boot UEFI database using Azure Compute Gallery's custom UEFI key support (check the current docs). Record an exception with an end date while you do that.
 
 > 🔗 **Go deeper:** [Patching](#az-ops-hybrid/h-patching) · [Signing and verifying images](#sec-devsecops/h-signing-and-verifying-images)
 
 ### Q41. Purging a contractor's SSH key from 200 VMs
 
-> **Scenario.** An offboarded contractor's SSH key is still present on 200 Linux VMs, and many VMs keep public IPs for admin convenience. How do you remove standing access at fleet scale and replace it with Entra ID sign-in, Bastion and just-in-time access?
+> **Scenario.** A contractor has left, but their SSH key is still on 200 Linux VMs. Many VMs also keep public IPs to make admin work easy. How do you remove permanent access on all of them? How do you replace it with Entra ID sign-in, Bastion and just-in-time access?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-An SSH public key in `authorized_keys` is a standing credential that lives on the VM, not in the directory. Disabling the contractor's Entra account removed portal and RBAC access, but `sshd` still trusts whoever holds the private key. Public IPs with port 22 open mean that key works from anywhere on the internet.
+An SSH public key in the `authorized_keys` file is a permanent way in. It is stored on the VM, not in the central user directory. Disabling the contractor's Entra account removed portal and RBAC (role) access. But `sshd` (the SSH service) still trusts anyone who has the private key. With public IPs and port 22 open, that key works from anywhere on the internet.
 
-There are two second-order traps:
+There are two hidden traps:
 
-- **The model re-plants the key.** If the key was injected at deployment, it is also in the VM or scale-set model (`osProfile.linuxConfiguration.ssh.publicKeys`), so new scale-set instances get it again.
+- **The model adds the key again.** If the key was added at deployment, it is also in the VM or scale set model (`osProfile.linuxConfiguration.ssh.publicKeys`). So new scale set instances get it again.
 - **Shared accounts.** Keys get copied into `azureuser` or `root`.
 
-How to prove the extent:
+How to find the size of the problem:
 
-- **Exposure.** Query Resource Graph for NICs with a public IP, and look for NSG rules allowing 22 from `Internet`.
-- **Presence.** A read-only Run Command script fingerprints every `authorized_keys` file with `ssh-keygen -lf`.
-- **Use.** Search the auth logs for `Accepted publickey` with the key's SHA256 fingerprint after offboarding. A hit makes this a security incident.
+- **Exposure.** Query Resource Graph for network cards with a public IP. Look for NSG rules that allow port 22 from `Internet`.
+- **Presence.** A read-only Run Command script makes a fingerprint (short ID) of every `authorized_keys` file with `ssh-keygen -lf`.
+- **Use.** Search the sign-in logs for `Accepted publickey` with the key's SHA256 fingerprint after the contractor left. One match makes this a security incident.
 
 ```kusto
 resources
@@ -2993,8 +3184,8 @@ resources
 
 **2. Production architectural fix**
 
-1. **Hour 0: cut the path, not the key.** Add a priority-100 NSG rule on each subnet that denies inbound 22 from `Internet`. A deny at that priority beats any lower-priority allow, so all 200 VMs are closed in minutes, whatever their key files hold.
-2. **Remove the key at fleet scale with Run Command.** It works through the VM agent, so it needs no open port. It runs one script at a time per VM, returns only the last 4,096 bytes of output, and times out after 90 minutes. Fan out in parallel and keep the output as audit evidence. Check `sshd -T | grep authorizedkeysfile` for non-default key paths.
+1. **Hour 0: block the route first, not the key.** Add a priority-100 NSG rule on each subnet that denies inbound port 22 from `Internet`. A deny at this priority beats any allow rule with a lower priority. So all 200 VMs are closed within minutes, whatever their key files contain.
+2. **Remove the key from all VMs with Run Command.** It works through the VM agent, so it needs no open port. It runs one script at a time per VM, returns only the last 4,096 bytes of output, and stops after 90 minutes. Run it on many VMs in parallel, and keep the output as proof for audit. Check `sshd -T | grep authorizedkeysfile` for key files in unusual places.
 
 ```bash
 # purge.sh (shape only — check the current docs). KEY = base64 blob of the contractor's public key
@@ -3011,62 +3202,66 @@ az vm list -g rg-fleet --query "[?storageProfile.osDisk.osType=='Linux'].name" -
     --query "value[0].message" -o tsv >> purge-results.txt
 ```
 
-   For a named contractor account, VMAccess `remove_user` is cleaner. Don't use VMAccess to manage keys: `az vm user update` only *appends* keys, and user updates rewrite `sshd_config` to `PasswordAuthentication yes`.
-3. **Fix the models.** Rebuild the affected scale sets and templates without the key, using the image pipeline from [Q40](#sa-m01/h-q40-trusted-launch-golden-image-pipeline-rebuild). `osProfile` is largely immutable after creation: check the current docs before you plan an in-place change.
-4. **Entra ID sign-in.**
-   - Enable a system-assigned managed identity and install `AADSSHLoginForLinux`. The built-in policy "Configure Windows and Linux virtual machines to use Microsoft Entra ID for sign-in" (DeployIfNotExists) does this at scale.
-   - Assign Virtual Machine Administrator Login or Virtual Machine User Login to groups at resource-group scope. Owner and Contributor don't grant sign-in.
-   - Require MFA through Conditional Access on the "Azure Linux VM Sign-In" app.
-   - Users get short-lived OpenSSH certificates through `az ssh vm`, so disabling the account ends access. That is the property that was missing.
-   - The VM needs outbound 443 to `login.microsoftonline.com`, `pas.windows.net` and `packages.microsoft.com`, which means explicit egress on private subnets (Q32).
-5. **Bastion, then drop the public IPs.** Native-client SSH (`az network bastion ssh --auth-type "AAD"`) needs Standard or higher. Premium adds session recording and private-only deployment. Basic is fixed at 80 SSH sessions; Standard and Premium scale to 50 instances × 40 sessions. Allow 22 only from `AzureBastionSubnet` (/26 or larger), then dissociate the public IPs.
-6. **JIT for break-glass paths only.** It needs Defender for Servers Plan 2 and an NSG or Azure Firewall. The default maximum window is 3 hours. Keep one break-glass key in Key Vault, and alert on its use.
+   For a named contractor account, VMAccess `remove_user` is cleaner. Do not use VMAccess to manage keys: `az vm user update` only *adds* keys. And user updates rewrite `sshd_config` to `PasswordAuthentication yes`.
+3. **Fix the models.** Rebuild the affected scale sets and templates without the key, using the image pipeline from [Q40](#sa-m01/h-q40-trusted-launch-golden-image-pipeline-rebuild). Most of `osProfile` cannot be changed after creation: check the current docs before you plan a change in place.
+4. **Entra ID sign-in** (sign in with the company account).
+   - Turn on a system-assigned managed identity and install the `AADSSHLoginForLinux` extension. The built-in policy "Configure Windows and Linux virtual machines to use Microsoft Entra ID for sign-in" (DeployIfNotExists) does this across all VMs.
+   - Give Virtual Machine Administrator Login or Virtual Machine User Login to groups, at resource group level. Owner and Contributor roles do not allow sign-in to the VM.
+   - Require MFA (a second sign-in step) with Conditional Access on the "Azure Linux VM Sign-In" app.
+   - Users get short-lived OpenSSH certificates with `az ssh vm`. So disabling the account ends access. This is what was missing before.
+   - The VM needs outbound port 443 to `login.microsoftonline.com`, `pas.windows.net` and `packages.microsoft.com`. On private subnets you must set up outbound access yourself (Q32).
+5. **Use Azure Bastion, then remove the public IPs.** Bastion is a managed, safe entry point to your VMs.
+   - Signing in with your own SSH client (`az network bastion ssh --auth-type "AAD"`) needs the Standard tier or higher.
+   - Premium adds session recording and private-only deployment.
+   - Basic is fixed at 80 SSH sessions. Standard and Premium scale to 50 instances × 40 sessions.
+   - Allow port 22 only from `AzureBastionSubnet` (/26 or larger). Then remove the public IPs.
+6. **Use JIT (just-in-time access) only for emergency paths.** It opens a port for a limited time. It needs Defender for Servers Plan 2 and an NSG or Azure Firewall. The default maximum window is 3 hours. Keep one emergency key in Key Vault, and alert when it is used.
 7. **Guardrails.**
-   - Assign "Network interfaces should not have public IPs" (Deny), with named exemptions.
-   - Audit with "Management ports should be closed on your virtual machines".
-   - Pilot "Configure Linux Server to disable local users." before enforcing it.
-   - Rerun the fingerprint inventory weekly.
+   - Assign "Network interfaces should not have public IPs" (Deny), with named exceptions.
+   - Report with "Management ports should be closed on your virtual machines".
+   - Try "Configure Linux Server to disable local users." on a test group before you enforce it.
+   - Run the key check again every week.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost or risk |
 |---|---|---|
-| NSG deny first | Closes the exposure in minutes | Admins lose direct SSH until Bastion is live |
-| Run Command purge | No port needed, auditable | Slow at scale; 4 KB output cap |
-| Entra certificates | Access dies with the account; MFA | VM egress needed; extension needs at least 1 GB of memory |
-| Bastion Premium | Recording, no public IP | Hourly cost per hub; a /26 subnet |
-| JIT | Time-boxed direct path | Plan 2 licence; still a public path |
+| NSG deny first | Closes the exposure in minutes | Admins cannot SSH directly until Bastion is working |
+| Run Command removal | No port needed, can be audited | Slow across many VMs; output limited to 4 KB |
+| Entra certificates | Access ends with the account; MFA | The VM needs outbound access; the extension needs at least 1 GB of memory |
+| Bastion Premium | Recording, no public IP | Hourly cost per hub network; needs a /26 subnet |
+| JIT | A direct path for a limited time | Needs a Plan 2 licence; it is still a public path |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Entra ID or Bastion is unavailable during a P1 incident. How do engineers get in?
 >
-> **Quick answer:** Run Command still works through the control plane and the VM agent, with no open port. For deeper work, a break-glass local account whose key lives in Key Vault is used through Bastion's `ssh-key` auth type, behind an approval and an alert. Test both paths quarterly, or they will fail when you need them.
+> **Quick answer:** Run Command still works through the Azure management layer and the VM agent, with no open port. For deeper work, use an emergency local account. Its key is in Key Vault, and you use it through Bastion's `ssh-key` sign-in type, after approval and with an alert. Test both ways every three months, or they will fail when you need them.
 
 > 🔗 **Go deeper:** [Bastion: nobody needs a public IP to log in](#az-hub-spoke/h-bastion-nobody-needs-a-public-ip-to-log-in) · [Just-in-time access and PIM](#sec-zero-trust/h-just-in-time-access-and-pim)
 
 ### Q42. Zone-wide maintenance wipes the route cache
 
-> **Scenario.** A logistics firm's VM Scale Set holds an in-memory route cache, and a platform maintenance event restarts every instance in one zone at once, leaving the app rebuilding state for 25 minutes. How do you use maintenance configurations, Scheduled Events and instance protection so it never recurs?
+> **Scenario.** A delivery company's VM Scale Set keeps a route cache in memory. Azure maintenance restarts every server in one zone at once. The app then takes 25 minutes to rebuild its data. How do you use maintenance configurations, Scheduled Events and instance protection so this does not happen again?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The platform behaved as designed. Microsoft states that a single deployment that needs a reboot rolls out **one zone at a time**. A zone is the platform's fault and update unit, so losing a whole zone together is the expected shape, not bad luck. The real defect is that the state lived only in process memory.
+The platform worked as designed. Microsoft says that one deployment that needs a restart is updated **one zone at a time**. A zone is the platform's unit for both failures and updates. So losing a whole zone together is expected, not bad luck. The real fault is that the data lived only in the app's memory.
 
-Two things then compounded:
+Then two things made it worse:
 
-- **The capacity hit.** With an illustrative 30 instances, 10 per zone, the survivors carry 1.5× load.
-- **The stampede.** All ten restarted instances rebuilt their caches at once from the routing database. Each one rejoined the load balancer as soon as the port answered, served cache misses, and added to the stampede. That is why recovery took 25 minutes and not two.
+- **Less capacity.** With an illustrative 30 instances, 10 per zone, the remaining servers carry 1.5× load.
+- **The stampede** (many requests hitting the same thing at once). All ten restarted instances rebuilt their caches together from the routing database. Each one rejoined the load balancer as soon as its port answered. It had no cached data, and added to the pressure. That is why recovery took 25 minutes, not two.
 
-The scenario's three tools also deserve a correction:
+The three tools in the question also need a correction:
 
-- **Maintenance configurations.** The host scope applies only to isolated VMs, isolated scale sets and dedicated hosts. A normal scale set can't defer host maintenance with it.
-- **Instance protection.** It blocks autoscale scale-in and scale-set actions such as upgrade, reimage and deallocate. It does **not** block platform maintenance.
-- **Scheduled Events.** This is the only one of the three that helps directly. It is enabled by the first request and disabled after 24 hours without one, so nobody was listening.
+- **Maintenance configurations.** The host type applies only to isolated VMs, isolated scale sets and dedicated hosts. A normal scale set cannot delay host maintenance with it.
+- **Instance protection.** It blocks autoscale scale-in and scale set actions such as upgrade, reimage and deallocate. It does **not** block platform maintenance.
+- **Scheduled Events** (advance notices to the VM). This is the only one of the three that helps directly. It turns on with the first request, and turns off after 24 hours without one. So nobody was listening.
 
-To prove it, correlate per-instance cache hit ratio and p95 latency with the zone. Then check Resource Health and the Resource Graph VM availability data for the reboot window, and database CPU during the 25 minutes.
+To prove it, compare the cache hit rate and p95 response time of each instance with its zone. Then check Resource Health and the Resource Graph VM availability data for the restart period, and database CPU during the 25 minutes.
 
 **2. Production architectural fix**
 
@@ -3086,16 +3281,16 @@ sequenceDiagram
   A->>L: health 200 once warm
 ```
 
-1. **Listen.** Run a daemon on every instance that polls `http://169.254.169.254/metadata/scheduledevents?api-version=2020-07-01` once a second with the `Metadata:true` header.
-   - Minimum notice is 15 minutes for `Reboot` and `Freeze`, and 10 for `Redeploy`.
-   - Events for a placement group are broadcast to every VM regardless of zone, so act only when your name is in `Resources`.
-   - On an event, drain, fail the health endpoint and snapshot.
-   - Don't approve early. A `StartRequests` approval releases *every* listed resource, so let `NotBefore` arrive unless a leader confirms that all affected instances are ready.
-2. **Make the state restartable.**
-   - Snapshot the route cache to Blob storage every few minutes and on each event. Restart loads the snapshot and applies deltas from a change feed. Managed disks survive a reboot, but the temp disk is lost on `Redeploy`, so don't keep the snapshot there.
-   - Alternatively, put Azure Managed Redis behind a small in-process L1 cache, so a restart is warm in seconds.
-3. **Gate readiness.** Report healthy only when the cache is at least, say, 95% loaded (the warm-up gate from [Q34](#sa-m01/h-q34-health-signal-that-lets-a-bad-image-roll)). Add jittered, rate-limited rebuilds so ten instances can't stampede the database.
-4. **Take control of timing where the platform allows it.** For reboot-requiring maintenance there is a self-service window, typically 35 days for host maintenance. When `isCustomerInitiatedMaintenanceAllowed` is true, walk the instances one at a time at 03:00 yourself:
+1. **Listen.** Run a background program on every instance. It asks `http://169.254.169.254/metadata/scheduledevents?api-version=2020-07-01` once a second, with the `Metadata:true` header.
+   - The minimum notice is 15 minutes for `Reboot` and `Freeze`, and 10 for `Redeploy`.
+   - Events for a placement group are sent to every VM in it, in any zone. So act only when your name is in `Resources`.
+   - On an event: drain (finish current requests, take no new ones), make the health check fail, and save a snapshot.
+   - Do not approve early. A `StartRequests` approval releases *every* listed resource. So let the `NotBefore` time come, unless a leader instance confirms that all affected instances are ready.
+2. **Keep the data so a restart can reload it.**
+   - Save the route cache to Blob storage every few minutes, and on each event. After a restart, load the snapshot and apply later changes from a change feed. Managed disks survive a restart, but the temp disk is lost on `Redeploy`, so do not keep the snapshot there.
+   - Or put Azure Managed Redis behind a small in-memory cache in the app (L1, first level). Then a restart is warm within seconds.
+3. **Do not report ready too early.** Report healthy only when the cache is at least, say, 95% loaded (the warm-up check from [Q34](#sa-m01/h-q34-health-signal-that-lets-a-bad-image-roll)). Limit the rebuild rate and add random delays, so ten instances cannot flood the database.
+4. **Choose the timing yourself where the platform allows it.** For maintenance that needs a restart, there is a self-service window, usually 35 days for host maintenance. When `isCustomerInitiatedMaintenanceAllowed` is true, restart the instances one at a time yourself at 03:00:
 
 ```bash
 # shape only — check the current CLI reference
@@ -3104,25 +3299,25 @@ az vmss list-instances -g rg-routes -n vmss-routes --expand instanceView \
 az vmss perform-maintenance -g rg-routes -n vmss-routes --instance-ids 7
 ```
 
-5. **Use maintenance configurations where they actually apply.**
-   - The OS image scope controls *your own* automatic OS image upgrades. It needs a window of at least 5 hours, so they never coincide with peak.
-   - If the business truly needs to control host maintenance, the only routes are isolated sizes or Dedicated Hosts with host-scope configurations. Those need a 2-hour minimum window and a 35-day maximum deferral, at a much higher price.
-6. **Use instance protection for what it does.** Set `protectFromScaleIn` on the surviving warm instances during recovery, so autoscale doesn't delete them. Also enable Terminate notifications (5 to 15 minutes) so scale-in hands off cleanly.
-7. **Add N+1 zone headroom.** Size the set so that two zones can carry peak load: if 20 instances handle the peak, run 30, about 66% utilised at peak. Rehearse it: a user-initiated restart raises a real `Reboot` event, so restart one zone's instances during a game day.
+5. **Use maintenance configurations where they really apply.**
+   - The OS image type controls *your own* automatic OS image upgrades. It needs a window of at least 5 hours. So set it so upgrades never happen at busy times.
+   - If the business really needs to control host maintenance, the only ways are isolated sizes or Dedicated Hosts with host-type configurations. These need a window of at least 2 hours, allow at most 35 days of delay, and cost much more.
+6. **Use instance protection for its real purpose.** Set `protectFromScaleIn` on the remaining warm instances during recovery, so autoscale does not delete them. Also turn on Terminate notifications (5 to 15 minutes), so scale-in hands over work cleanly.
+7. **Keep a spare zone's worth of capacity (N+1).** Size the set so two zones can carry peak load. If 20 instances handle the peak, run 30, about 66% used at peak. Practise it: a restart that you start yourself raises a real `Reboot` event. So restart one zone's instances during a game day (a planned failure drill).
 
 **3. Key trade-offs**
 
-- **Snapshot to blob** is cheap and keeps the cache local. Its deltas add complexity.
-- **Redis as L2** removes most cold-start pain, but adds a hop, a bill and a dependency.
-- **N+1 headroom** costs about 50% more capacity.
-- **Self-service maintenance** controls timing, but is toil unless scripted.
-- **Dedicated Hosts** are the only true control over host maintenance. Choose them only for workloads that can't tolerate a reboot.
+- **Snapshot to blob** is cheap and keeps the cache close. Applying later changes adds complexity.
+- **Redis as a second level (L2)** removes most of the cold-start problem. It adds one network step, a bill and a dependency.
+- **N+1 spare capacity** costs about 50% more.
+- **Self-service maintenance** gives you control of timing, but it is boring manual work unless you script it.
+- **Dedicated Hosts** are the only full control over host maintenance. Choose them only for workloads that cannot survive a restart.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The event is a 5-second `Freeze` for live migration, not a reboot. Do you still drain?
 >
-> **Quick answer:** No. Memory and the cache survive a freeze, so approve it immediately if `DurationInSeconds` is short. Drain only on `Reboot`, `Redeploy`, `Preempt` or `Terminate`. Do tune `TCP_USER_TIMEOUT` so stalled connections fail in seconds, not the 15 minutes that Linux defaults allow.
+> **Quick answer:** No. Memory and the cache survive a freeze. So if `DurationInSeconds` is short, approve it at once. Drain only on `Reboot`, `Redeploy`, `Preempt` or `Terminate`. Do set `TCP_USER_TIMEOUT`, so stuck connections fail in seconds, not in the 15 minutes that Linux allows by default.
 
 > 🔗 **Go deeper:** [Stampede fixes](#sd-caching/h-stampede-fixes) · [Virtual Machine Scale Sets (Flexible orchestration)](#sd-scaling/h-virtual-machine-scale-sets-flexible-orchestration)
 
@@ -3130,23 +3325,29 @@ az vmss perform-maintenance -g rg-routes -n vmss-routes --instance-ids 7
 
 ### Q43. Spot eviction wave sinks a Monte Carlo deadline
 
-> **Scenario.** A pharmaceutical analytics team's overnight Monte Carlo run on a Spot scale set loses 70% of its instances in one eviction wave at 03:00, and the whole job restarts from zero. How do you redesign checkpointing, eviction handling and the Spot-to-regular mix so the 07:00 deadline holds?
+> **Scenario.** A drug research team runs a long risk simulation (Monte Carlo) at night on a Spot scale set. At 03:00, Azure takes back 70% of the servers at once, and the whole job restarts from zero. How do you redesign saving progress, handling eviction and the Spot and regular mix, so the 07:00 deadline holds?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The design treated Spot as cheap regular capacity. Spot has no SLA, gives at most about 30 seconds' notice through a best-effort `Preempt` event, and evicts in correlated waves. Every instance was the same size in the same region, so they all shared one capacity pool.
+The design treated Spot VMs like cheap normal VMs. Spot is spare capacity that Azure can take back at any time (eviction).
 
-The fatal choice was making the *run*, not the *chunk*, the unit of work. Illustrative arithmetic:
+- Spot has no SLA.
+- It gives at most about 30 seconds' notice, through a `Preempt` event that is not guaranteed to arrive.
+- It evicts many VMs together.
 
-- The job needs 600 instance-hours. On 100 Spot instances it runs from 23:00 to 05:00, leaving 2 hours of buffer.
-- At 03:00, 400 instance-hours are done when 70 instances vanish.
-- Restarting from zero needs 600 instance-hours in 4 hours, which is 150 instances. The deadline is lost, though two-thirds of the work had already been paid for.
+Every instance was the same size in the same region, so they all used one pool of capacity.
+
+The deadly choice was to make the whole *run* the unit of work, not a small *piece* (chunk). Illustrative maths:
+
+- The job needs 600 instance-hours. On 100 Spot instances it runs from 23:00 to 05:00, leaving 2 spare hours.
+- At 03:00, 400 instance-hours are done when 70 instances disappear.
+- Starting from zero needs 600 instance-hours in 4 hours, which is 150 instances. The deadline is lost, although two thirds of the work was already paid for.
 
 How to prove it:
 
-- Compare the scale set's instance count over time with the job's progress counter. You'll see one cliff and progress reset to zero.
+- Compare the scale set's instance count over time with the job's progress counter. You will see one sharp drop and progress going back to zero.
 - Check Spot eviction rates for that size and region in the Resource Graph `SpotResources` table.
 
 ```mermaid
@@ -3163,8 +3364,8 @@ flowchart LR
 
 **2. Production architectural fix**
 
-1. **Make the chunk the unit of work.** Split the run into 3,600 chunks of about 10 instance-minutes each. Each chunk gets a planner-assigned seed and a pinned, counter-based random number generator, so a rerun produces bit-identical results. That keeps reruns idempotent and keeps results reproducible for regulators.
-2. **Checkpoint by completion, not by snapshot.** Write each chunk's partial sums to `runId/chunk-NNNNNN` with `If-None-Match: *`, so a duplicate write is harmless. The worst-case loss is in-flight work: 70 × 10 minutes ≈ 12 instance-hours, not 400. For chunks longer than about 15 minutes, also persist the RNG counter and running sums every few minutes.
+1. **Make the chunk the unit of work.** Split the run into 3,600 chunks of about 10 instance-minutes each. A planner gives each chunk its own seed (random start number). Use a fixed, counter-based random number generator. Then a rerun gives exactly the same results, bit for bit. So reruns are safe (idempotent), and regulators can reproduce the results.
+2. **Save progress by finishing chunks, not by snapshots.** Write each chunk's partial totals to `runId/chunk-NNNNNN` with `If-None-Match: *`, so writing twice does no harm. The most you can lose is work in progress: 70 × 10 minutes ≈ 12 instance-hours, not 400. For chunks longer than about 15 minutes, also save the random generator's counter and running totals every few minutes.
 
 ```csharp
 // shape only — check the current Azure SDK docs
@@ -3184,78 +3385,84 @@ await foreach (var msg in receiver.ReceiveMessagesAsync(stop))          // peek-
 }
 ```
 
-3. **Handle eviction without relying on it.**
-   - A sidecar polls Scheduled Events every second. On `Preempt` it stops taking work and abandons the in-flight message, so the message is redelivered at once rather than after its lock expires.
-   - Because `Preempt` is best-effort, and an immediate eviction may give no signal, an external watcher also treats a disappeared instance as an abandoned lock.
-4. **Diversify the Spot capacity.** Use a Flexible scale set with instance mix: up to 5 sizes from the D, E and F families, with the `lowestPrice` or `capacityOptimized` strategy, across three zones. At 22:30, check the Spot placement score for the planned count (up to 8 regions and 5 sizes, scored High, Medium or Low). Use the Delete eviction policy so replacements can land in any size or zone.
-5. **Set a regular floor with Spot Priority Mix.** For example, set `baseRegularPriorityCount` to 20 and `regularPriorityPercentageAboveBase` to 0. Those 20 regular instances are never evicted.
-6. **Add a deadline guard.** Every 5 minutes, compute the required capacity: remaining chunks ÷ (time to 06:30). Replay the same wave on the new design: 20 regular plus 80 Spot, with 70% of the Spot instances (56) evicted.
-   - Remaining work is about 200 + 9 in-flight = 209 instance-hours.
+3. **Handle eviction, but do not depend on the notice.**
+   - A sidecar (a small helper process) checks Scheduled Events every second. On `Preempt` it stops taking work and gives back the current message. Then the message is delivered again at once, not after its lock expires.
+   - `Preempt` is not guaranteed, and an immediate eviction may give no signal. So an outside watcher also treats a missing instance as a released lock.
+4. **Spread the Spot capacity.** Use a Flexible scale set with instance mix: up to 5 sizes from the D, E and F families, across three zones. Use the `lowestPrice` or `capacityOptimized` strategy. At 22:30, check the Spot placement score (a chance-of-success rating) for the planned count. It covers up to 8 regions and 5 sizes, scored High, Medium or Low. Use the Delete eviction policy, so replacements can appear in any size or zone.
+5. **Keep a minimum of regular VMs with Spot Priority Mix.** For example, set `baseRegularPriorityCount` to 20 and `regularPriorityPercentageAboveBase` to 0. Those 20 regular instances are never evicted.
+6. **Add a deadline check.** Every 5 minutes, calculate the capacity needed: remaining chunks ÷ (time until 06:30). Now repeat the same eviction wave on the new design: 20 regular plus 80 Spot, and 70% of the Spot instances (56) are evicted.
+   - Work left is about 200 + 9 in progress = 209 instance-hours.
    - At 03:05 that needs 209 ÷ 3.4 hours ≈ 62 instances.
-   - 44 survive (20 regular + 24 Spot), so the guard scales a separate regular scale set by about 18.
-   - The regular quota for that burst must be pre-approved.
+   - 44 survive (20 regular + 24 Spot). So the check scales up a separate regular scale set by about 18.
+   - The regular quota for that extra capacity must be approved in advance.
 
 **3. Key trade-offs**
 
-| Lever | Gain | Cost |
+| Choice | Gain | Cost |
 |---|---|---|
-| 10-minute chunks | Loses at most 12 instance-hours to a wave | Queue and blob transactions, plus a reducer |
-| Regular floor of 20 | Guaranteed progress | About 20% of the fleet at full price |
-| Deadline guard | Holds the 07:00 deadline | Regular quota reserved but idle most nights |
-| Instance mix | Uncorrelated evictions | Doesn't support ephemeral OS disks (`diffDiskSettings`) |
+| 10-minute chunks | A wave loses at most 12 instance-hours | Queue and blob transactions, plus a step that combines results |
+| Minimum of 20 regular VMs | Progress is guaranteed | About 20% of the servers at full price |
+| Deadline check | Meets the 07:00 deadline | Regular quota is reserved but unused most nights |
+| Instance mix | Evictions do not all happen together | Does not support ephemeral OS disks (`diffDiskSettings`) |
 
-If the team doesn't want to own a queue and a guard, Azure Batch is the managed alternative (Q46). It requeues preempted tasks automatically and lets autoscale formulas read `$PreemptedNodeCount`. But Batch Spot nodes can't set a maximum price, and you still own checkpointing.
+If the team does not want to run a queue and a deadline check itself, Azure Batch is the managed option (Q46). It puts interrupted tasks back in the queue by itself, and lets autoscale formulas read `$PreemptedNodeCount`. But Batch Spot nodes cannot set a maximum price, and you still have to save progress yourself.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not checkpoint the whole simulation state when the `Preempt` notice arrives?
 >
-> **Quick answer:** The notice is best-effort, at most about 30 seconds, and sometimes absent. A multi-gigabyte state dump from 70 instances at once can't finish in that window. Design so the notice is an optimisation that saves seconds of rework, and continuous chunk completion is the real checkpoint.
+> **Quick answer:** The notice is not guaranteed, lasts at most about 30 seconds, and sometimes does not arrive. 70 instances cannot each save several gigabytes in that time. Design so that the notice only saves a few seconds of repeated work. Finishing chunks all the time is the real save point.
 
 > 🔗 **Go deeper:** [Idempotency: the lift button](#services-resilience/h-idempotency-the-lift-button) · [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero)
 
 ### Q44. Moving a 400-agent CI farm to Spot
 
-> **Scenario.** A game studio's CI farm runs 400 build agents on regular VMs, and finance wants everything on Spot. Which workloads go to Spot, which eviction policy and maximum price do you set, and how do you stop release builds being evicted on ship day?
+> **Scenario.** A game company runs 400 build agents (servers that build the code) on regular VMs. Finance wants all of them on Spot. Which work goes to Spot? Which eviction policy and maximum price do you set? How do you stop release builds being evicted on release day?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-"Everything on Spot" prices the VM but not the rerun. The cost of an eviction is the job's elapsed time multiplied by the chance of eviction during it. Spot eviction rates are published per hour, so long jobs suffer much more than short ones. Illustrative, at a 10% hourly rate:
+"Everything on Spot" counts the VM price but not the cost of running jobs again. The cost of an eviction is the time the job has run, multiplied by the chance of eviction during it. Spot eviction rates are published per hour. So long jobs suffer much more than short ones. Illustrative, at a 10% hourly rate:
 
-- A 20-minute PR build has about 1 − 0.9^(1/3) ≈ 3.5% risk.
-- A 4-hour full asset cook has about 1 − 0.9^4 ≈ 34% risk. Roughly one in three cooks reruns, and the release timeline slips.
+- A 20-minute PR (pull request) build has about 1 − 0.9^(1/3) ≈ 3.5% risk.
+- A 4-hour full asset cook (processing all game art and data) has about 1 − 0.9^4 ≈ 34% risk. About one in three cooks must run again, and the release date moves.
 
-There is also a tooling constraint. Azure Pipelines scale-set agent pools document Uniform orchestration, disabled autoscale and no instance protection. Spot Priority Mix and instance mix both need Flexible orchestration. Spot in Managed DevOps Pools is still on the roadmap with no date, as of the page's December 2026 update. So one mixed pool isn't available off the shelf: the design needs **separate pools**.
+There is also a tool limit:
 
-How to prove it: export 30 days of pipeline history and bucket jobs by duration, branch and type. Then pull the eviction rates for candidate sizes from Resource Graph `SpotResources`, and compute the expected reruns per bucket.
+- Azure Pipelines scale set agent pools document Uniform orchestration, with autoscale off and no instance protection.
+- Spot Priority Mix and instance mix both need Flexible orchestration.
+- Spot in Managed DevOps Pools is still on the roadmap with no date, as of the page's December 2026 update.
+
+So one mixed pool is not available ready-made. The design needs **separate pools**.
+
+How to prove it: export 30 days of pipeline history and group jobs by run time, branch and type. Then get the eviction rates for possible VM sizes from Resource Graph `SpotResources`. Calculate the expected number of reruns for each group.
 
 **2. Production architectural fix**
 
-1. **Classify the jobs.**
+1. **Sort the jobs.**
 
 | Spot | Regular |
 |---|---|
-| PR validation and unit-test shards | Release-candidate and ship builds |
-| Shader and asset-cook *shards* under about 45 minutes | Code signing and platform submission packaging |
-| Static analysis and nightly performance runs | Monolithic links or cooks over 2 hours |
-| Integration-test matrices with retries | Agents holding large warm incremental caches |
+| PR checks and unit test parts | Release candidate and ship builds |
+| Shader and asset cook *parts* under about 45 minutes | Code signing and packaging for platform submission |
+| Static analysis and nightly performance runs | Single large link steps or cooks over 2 hours |
+| Integration test sets with retries | Agents that hold large warm incremental caches |
 
-   An illustrative split is 300 agents on Spot and 100 regular. Splitting the long cook into shards moves even more work to Spot.
-2. **Set the eviction policy to Delete.** Agents are cattle. Deallocate keeps quota and disk charges for VMs you will never restart, and Azure Pipelines replaces lost agents anyway. Use ephemeral OS disks for fast reimage, which the agent guidance recommends where the size supports it.
-3. **Set the maximum price to `-1`.** That makes eviction capacity-only: you are never charged above the pay-as-you-go price, and you get no price evictions. A low cap adds evictions to save little. Use one only if finance needs a hard ceiling, then measure the rerun rate.
-4. **Shape the Spot pool for survival.**
-   - Run two or three Spot pools on different sizes, so one capacity squeeze doesn't empty them all.
+   An illustrative split is 300 agents on Spot and 100 regular. Splitting the long cook into parts moves even more work to Spot.
+2. **Set the eviction policy to Delete.** Agents are "cattle" (easy to replace). Deallocate keeps using quota and charging for disks, for VMs you will never restart. And Azure Pipelines replaces lost agents anyway. Use ephemeral (temporary) OS disks for fast reimage. The agent guidance recommends this where the size supports it.
+3. **Set the maximum price to `-1`.** Then eviction happens only when capacity is needed. You are never charged more than the pay-as-you-go price, and price never causes eviction. A low price limit adds evictions and saves little. Use one only if finance needs a firm limit, then measure how often jobs rerun.
+4. **Build the Spot pool to survive.**
+   - Run two or three Spot pools on different sizes, so one capacity shortage does not empty them all.
    - Check the Spot placement score before you scale them.
-   - On every agent, a Scheduled Events sidecar marks the agent offline on `Preempt` and uploads partial test results.
-   - Push build caches to remote storage, so a rerun starts warm.
-   - Add automatic job retry for infrastructure failures. Check how your Azure Pipelines version reports a lost agent, and retry only that failure class.
+   - On every agent, a Scheduled Events helper marks the agent offline on `Preempt` and uploads the test results so far.
+   - Store build caches remotely, so a rerun starts warm.
+   - Retry jobs automatically when the failure is in the infrastructure. Check how your Azure Pipelines version reports a lost agent, and retry only that kind of failure.
 5. **Protect ship day.**
-   - Release pipelines extend a required YAML template that pins them to the regular `ci-release` pool, and branch policy enforces the template.
-   - In ship week, raise the release pool's standby count. Consider an on-demand capacity reservation for its VM size, which guarantees allocation but bills whether used (check the current docs).
-   - Keep a documented switch that reroutes PR builds to regular capacity if Spot eviction spikes.
-6. **Make finance's number honest.** Report cost per *successful* build, including reruns, rather than VM price alone.
+   - Release pipelines use a required YAML template that ties them to the regular `ci-release` pool. Branch policy enforces the template.
+   - In ship week, raise the number of standby agents in the release pool. Consider an on-demand capacity reservation for its VM size. It guarantees the VMs but is billed whether used or not (check the current docs).
+   - Keep a written switch that sends PR builds to regular capacity if Spot evictions rise sharply.
+6. **Give finance an honest number.** Report the cost per *successful* build, including reruns, not only the VM price.
 
 ```bash
 # shape only — Spot pool scale set for Azure Pipelines (Uniform, as the agent docs require)
@@ -3267,49 +3474,49 @@ az vmss create -g rg-ci -n vmss-ci-spot-d16 --orchestration-mode Uniform \
   --single-placement-group false --platform-fault-domain-count 1 --load-balancer ""
 ```
 
-   Spot on Azure Pipelines scale-set pools isn't explicitly documented, so pilot one pool before the farm.
+   Spot on Azure Pipelines scale set pools is not clearly documented. So test one pool before you move the whole farm.
 
 **3. Key trade-offs**
 
-- **Savings.** Spot can be up to 90% cheaper, but the discount varies. Illustratively, 300 of 400 agents at a 70% discount cuts compute by about 52% before reruns.
-- **Reruns cost developer time.** A PR that waits 20 extra minutes is more expensive than the VM saving. Track queue time as a service-level objective.
-- **Separate pools mean more admin**: images, capacity and alerts per pool.
-- **Capacity reservations** remove ship-day risk, but bill whether you use them. Buy them for the ship window, not all year.
+- **Savings.** Spot can be up to 90% cheaper, but the discount changes. Illustratively, 300 of 400 agents at a 70% discount cuts compute cost by about 52%, before reruns.
+- **Reruns cost developer time.** A PR that waits 20 extra minutes costs more than the VM saving. Track waiting time in the queue as a service target (SLO).
+- **Separate pools mean more work**: images, capacity and alerts for each pool.
+- **Capacity reservations** remove the ship-day risk, but you pay for them whether you use them or not. Buy them for the ship period, not all year.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Wouldn't a savings plan or reserved instances beat Spot for the 100 regular agents?
 >
-> **Quick answer:** For the steady regular baseline, yes. Commit to the floor that runs 24/7, and leave the bursty remainder on pay-as-you-go or Spot. Spot and commitments are complementary: commit to what never stops, and use Spot for what can stop.
+> **Quick answer:** For the steady normal load, yes. Commit to the minimum that runs 24/7. Keep the changing part on pay-as-you-go or Spot. Spot and commitments work together: commit to what never stops, and use Spot for what can stop.
 
 > 🔗 **Go deeper:** [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero) · [The architectural cost levers](#ea-finops/h-the-architectural-cost-levers)
 
 ### Q45. Deallocated Spot instances exhausting quota
 
-> **Scenario.** A transcoding fleet on Spot with the Deallocate eviction policy starts failing scale-outs with quota errors, although only 20 instances are running and the quota should allow 200. What is consuming the quota, and how do you change the eviction design?
+> **Scenario.** A video converting fleet on Spot uses the Deallocate eviction policy. Adding servers now fails with quota errors. Only 20 instances are running, and the quota should allow 200. What is using up the quota? How do you change the eviction design?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The quota is held by evicted instances that nobody can see as running. Under the Deallocate policy, an evicted Spot VM moves to stopped-deallocated. Microsoft's Spot documentation is explicit: deallocated VMs **count against your quota**, and you keep paying for their disks.
+The quota is used by evicted instances that do not show as running. With the Deallocate policy, an evicted Spot VM becomes stopped-deallocated (stopped, with its server released). Microsoft's Spot documentation says clearly: deallocated VMs **count against your quota**, and you keep paying for their disks.
 
-Spot vCPU quota is a separate regional pool across all VM families, shared between standalone VMs and scale-set instances. Illustrative arithmetic, if the fleet uses 8-vCPU sizes against a 1,600 Spot vCPU quota (200 instances):
+Spot vCPU quota is a separate pool per region, across all VM families. Single VMs and scale set instances share it. Illustrative maths, if the servers use 8-vCPU sizes with a 1,600 Spot vCPU quota (200 instances):
 
 - 20 running × 8 = 160 vCPUs;
 - 180 deallocated × 8 = 1,440 vCPUs;
-- that totals 1,600, so there is zero headroom.
+- the total is 1,600, so there is no room left.
 
-Two second-order effects made it silent:
+Two more effects meant nobody noticed:
 
-- **Deallocated instances still count toward capacity.** Autoscale's view of capacity no longer matched the running workers. Each scale-out added new VMs on top of the stopped ones, and every new VM hit the quota check.
-- **Nothing restarts them.** Try & restore is disabled on scale sets that use autoscale, so the evicted instances sat there for weeks, holding quota and billing 180 OS disks.
+- **Deallocated instances still count as capacity.** Autoscale's idea of capacity no longer matched the running workers. Each scale-out added new VMs on top of the stopped ones, and every new VM hit the quota check.
+- **Nothing restarts them.** Try & restore (automatic restart of evicted VMs) is off on scale sets that use autoscale. So the evicted instances stayed there for weeks, using quota and billing for 180 OS disks.
 
-Microsoft's scale-set guidance says to use autoscale on Spot only with the Delete policy, for exactly these two reasons.
+Microsoft's scale set guidance says to use autoscale on Spot only with the Delete policy, for exactly these two reasons.
 
 How to prove it:
 
-- Run `az vm list-usage -l <region> -o table` and find the Spot vCPU line (named `lowPriorityCores` in the API; check the current docs). It will be at the limit while the running count is 20.
+- Run `az vm list-usage -l <region> -o table` and find the Spot vCPU line (named `lowPriorityCores` in the API; check the current docs). It will be at the limit while only 20 are running.
 - Count instances by power state in Resource Graph:
 
 ```kusto
@@ -3320,72 +3527,76 @@ resources
 | summarize vms = count() by state, vmss = tostring(properties.virtualMachineScaleSet.id)
 ```
 
-That query covers Flexible scale sets, whose instances are ordinary VMs. Uniform instances live in a different Resource Graph table; check the current samples.
+That query covers Flexible scale sets, whose instances are normal VMs. Uniform instances are in a different Resource Graph table; check the current examples.
 
 **2. Production architectural fix**
 
 1. **Free the quota now.**
-   - First confirm that no evicted instance holds unsynced output on its data disk. Workers should upload each segment before they acknowledge it, but verify.
-   - Then delete the deallocated instances with `az vmss delete-instances --instance-ids …`. The quota returns at once and the disk charges stop.
-2. **Switch to the Delete eviction policy.** Eviction then removes the VM and its disks, and frees quota, so a replacement can land in any size or zone. If the existing scale set won't accept the change, build a new Flexible scale set and drain the old one.
-3. **Redesign the scale set for churn:**
-   - Use instance mix with 3 to 5 sizes and `lowestPrice`, across zones, so one size's capacity squeeze doesn't stall the fleet.
-   - Set the maximum price to `-1`, which gives capacity-only eviction.
-   - Choose between instance mix and ephemeral OS disks: instance mix doesn't support `diffDiskSettings`. For a stateless transcoder, size diversity usually matters more.
+   - First check that no evicted instance has output on its data disk that was not saved elsewhere. Workers should upload each segment before they confirm it, but check.
+   - Then delete the deallocated instances with `az vmss delete-instances --instance-ids …`. The quota is free at once and the disk charges stop.
+2. **Change to the Delete eviction policy.** Eviction then removes the VM and its disks and frees quota. So a replacement can appear in any size or zone. If the current scale set does not accept the change, build a new Flexible scale set and empty the old one.
+3. **Redesign the scale set for frequent changes:**
+   - Use instance mix with 3 to 5 sizes and `lowestPrice`, across zones. Then a shortage of one size does not stop the whole group.
+   - Set the maximum price to `-1`, so eviction happens only when Azure needs the capacity.
+   - You must choose between instance mix and ephemeral OS disks: instance mix does not support `diffDiskSettings`. For a transcoder (video converter) that keeps no state, a mix of sizes usually matters more.
    - Set `singlePlacementGroup` to false.
-4. **Scale on the work, not on CPU.** Drive autoscale from queue depth (Service Bus active messages, or Storage queue length) and keep a maximum instance count below the quota. With Delete, capacity equals running instances again, so the rules mean what they say.
-5. **Keep the evicted work small.**
-   - Split each title into segments of a few seconds each, aligned to group-of-pictures boundaries.
-   - A Scheduled Events sidecar abandons the in-flight message on `Preempt`, so the message is redelivered.
-   - Outputs are written idempotently by segment ID, so a duplicate encode is harmless.
+4. **Scale on the amount of work, not on CPU.** Drive autoscale from queue depth (number of waiting messages: Service Bus active messages, or Storage queue length). Keep the maximum instance count below the quota. With Delete, capacity equals running instances again, so the rules mean what they say.
+5. **Keep lost work small.**
+   - Split each video into parts of a few seconds, cut at group-of-pictures boundaries (natural cut points in video).
+   - A Scheduled Events helper gives back the current message on `Preempt`, so it is delivered again.
+   - Write outputs using the part ID, so doing the same part twice does no harm.
 6. **Guardrails.**
-   - Alert at 80% of Spot vCPU quota usage.
-   - Alert when the deallocated Spot count is above zero, a cheap signal in Resource Graph.
+   - Alert at 80% of the Spot vCPU quota.
+   - Alert when the number of deallocated Spot VMs is above zero. This is an easy check in Resource Graph.
    - Check the Spot placement score before large backlog runs.
-   - If a regular floor is needed for SLA titles, add Spot Priority Mix with `baseRegularPriorityCount`, and size the *regular* quota for it separately.
+   - If urgent titles with an SLA need a minimum of regular VMs, add Spot Priority Mix with `baseRegularPriorityCount`. Plan the *regular* quota for it separately.
 
 **3. Key trade-offs**
 
 | Policy | When it wins | What it costs |
 |---|---|---|
-| Delete | Stateless, interchangeable workers; autoscale; multiple sizes | Full provisioning time on every replacement |
-| Deallocate | One specific size, a long install, local state worth keeping | Holds quota and disk costs; needs an external restarter; stuck in its original zone |
+| Delete | Workers that keep no state and can replace each other; autoscale; several sizes | Every replacement takes the full setup time |
+| Deallocate | One specific size, a long install, local data worth keeping | Uses quota and costs disk money; needs something of your own to restart VMs; tied to its original zone |
 
-Deallocate is defensible only with a deliberate restart pipeline and quota budgeted for the whole stopped fleet. For a transcoding farm it is the wrong default.
+Deallocate makes sense only if you have a planned restart process and quota for all the stopped VMs. For a transcoding farm it is the wrong default.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Finance asks why the disk bill rose 40% while compute fell. What happened, and how do you stop it recurring?
 >
-> **Quick answer:** The 180 deallocated instances kept their managed OS disks, and those bill whether the VM runs or not. Delete-on-evict removes them. A weekly Resource Graph check for stopped-deallocated Spot VMs, plus a cost-anomaly alert on the disk meter, catches the pattern before quota does.
+> **Quick answer:** The 180 deallocated instances kept their managed OS disks, and disks are billed whether the VM runs or not. Delete-on-eviction removes them. Run a weekly Resource Graph check for stopped-deallocated Spot VMs, plus an unusual-cost alert on the disk charge. These find the problem before the quota does.
 
 > 🔗 **Go deeper:** [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero) · [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts)
 
 ### Q46. Batch pool cold start eats the first hour
 
-> **Scenario.** An insurer's catastrophe-modelling run on Azure Batch has 50,000 tasks a night. The pool autoscales from zero only once jobs appear, and start tasks install 6 GB of dependencies, so the first hour is lost. How do you redesign pool images, autoscale formulas and task packaging?
+> **Scenario.** An insurer runs a disaster risk model on Azure Batch, with 50,000 tasks a night. The pool starts from zero only when jobs arrive, and start tasks install 6 GB of software. So the first hour is lost. How do you redesign the server images, autoscale formulas and task packaging?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Three delays stack, and the autoscale formula adds to them instead of hiding them.
+Azure Batch is a service that runs many tasks on a pool of servers (nodes). Three delays add up here, and the autoscale formula makes them worse instead of hiding them.
 
-- **The formula reacts late by design.** Batch evaluates the formula every 15 minutes by default (the minimum is 5). Samples are recorded every 30 seconds but take about a minute to reach the formula. The common guard, `GetSamplePercent(TimeInterval_Minute * 15) < 70`, falls back to a starting value while history is thin. So the first one or two evaluations after 22:00 ask for almost nothing: up to 30 minutes of near-zero capacity.
-- **Every node then builds itself.** Each new node downloads and installs 6 GB. At 100 nodes that is 600 GB pulled from one storage account at the same moment, so every start task runs slowly. With `waitForSuccess` on, no task starts until the install finishes.
-- **Packaging adds overhead.** If each of the 50,000 tasks lists its own resource files, storage and the scheduler see 50,000 small download bursts as well.
+- **The formula reacts late on purpose.** Batch runs the formula every 15 minutes by default (the minimum is 5). Samples are recorded every 30 seconds but take about a minute to reach the formula. The usual safety check, `GetSamplePercent(TimeInterval_Minute * 15) < 70`, uses a starting value while there is little history. So the first one or two runs after 22:00 ask for almost nothing: up to 30 minutes with nearly no capacity.
+- **Every node then sets itself up.** Each new node downloads and installs 6 GB. With 100 nodes, that is 600 GB pulled from one storage account at the same moment. So every start task (setup script on the node) runs slowly. With `waitForSuccess` on, no task starts until the install finishes.
+- **Task packaging adds more.** If each of the 50,000 tasks lists its own resource files, storage and the scheduler also see 50,000 small downloads.
 
-Illustrative arithmetic: 50,000 tasks × 6 slot-minutes = 5,000 slot-hours. Over a 22:00–06:00 window that needs 625 slots, or 79 nodes of 8 slots. Lose the first hour and you need 714 slots (90 nodes): about 14% more pool, every night, just to stand still.
+Illustrative maths:
+
+- 50,000 tasks × 6 slot-minutes = 5,000 slot-hours.
+- From 22:00 to 06:00 that needs 625 slots, or 79 nodes of 8 slots.
+- If you lose the first hour, you need 714 slots (90 nodes). That is about 14% more servers, every night, just to finish on time.
 
 How to prove it:
 
-- Read the `PoolAutoScaleEvent` history to see each evaluation's target.
-- Plot node states over time: how long nodes sit in `creating`, `starting` and `waitingForStartTask`.
-- Compare start-task `startTime` and `endTime` per node. If install time grows with node count, storage is the bottleneck.
+- Read the `PoolAutoScaleEvent` history to see the target chosen at each run.
+- Plot node states over time: how long nodes stay in `creating`, `starting` and `waitingForStartTask`.
+- Compare the start task `startTime` and `endTime` per node. If install time grows with the number of nodes, storage is the bottleneck.
 
 **2. Production architectural fix**
 
-1. **Pre-warm with a time-based floor.** Set the evaluation interval to 5 minutes, and add a floor that starts before the data lands. The formula uses `max` of the latest sample and the average, as Microsoft's task-based example does, so a fresh queue is seen at once.
+1. **Start servers early with a time-based minimum.** Set the evaluation interval to 5 minutes. Add a minimum that starts before the data arrives. The formula uses `max` of the latest sample and the average, as in Microsoft's task-based example. So a new queue is seen at once.
 
 ```
 // shape only — check the current docs; times are UTC, adjust for BST
@@ -3401,45 +3612,50 @@ $TargetDedicatedNodes = max($prewarm ? floorNodes : 0, need);
 $NodeDeallocationOption = taskcompletion;
 ```
 
-2. **Bake the 6 GB into an Azure Compute Gallery image.** Microsoft's guidance is that pre-installing on the OS disk is more efficient and less error-prone than a start task. Batch only accepts generalised gallery images. Keep at least one replica per 300 nodes, and build the image from a VM with ReadWrite OS disk caching, which Microsoft recommends for faster pool provisioning. The start task shrinks to configuration and a health check, still with `waitForSuccess` on. Rebuild the image monthly through the image pipeline (see [Q40](#sa-m01/h-q40-trusted-launch-golden-image-pipeline-rebuild)).
-3. **If the model ships as containers,** prefetch images with `containerImageNames` from an Azure Container Registry in the same region, pulled with the pool's user-assigned identity (`AcrPull`). Prefetch still pulls on every new node, so bake the large base layers into the gallery image as well (shape only — check the current docs).
-4. **Repackage the tasks by how often things change.**
-   - Static libraries and reference data go in the image.
-   - Model code that changes weekly goes in an application package. Packages are cached between tasks, with up to 10 per pool.
-   - Per-task inputs use one resource file with `storageContainerUrl` and `blobPrefix`, not long file lists, which can make Batch reject a task as too large.
-   - Per-job data goes in a job preparation task, which runs once per node.
-   - Set `taskSlotsPerNode` to match cores.
-5. **Guardrail.** Track an objective of "90% of target slots busy within 10 minutes of submission". Alert from autoscale events and node-state counts, and fail the image build if the start task exceeds 2 minutes.
+2. **Put the 6 GB into an Azure Compute Gallery image.** Microsoft's guidance is that installing on the OS disk in advance is faster and fails less than a start task.
+   - Batch accepts only generalised (reusable, with machine-specific details removed) gallery images.
+   - Keep at least one replica (copy) per 300 nodes.
+   - Build the image from a VM with ReadWrite OS disk caching, which Microsoft recommends for faster pool setup.
+   - The start task then only does configuration and a health check, still with `waitForSuccess` on.
+   - Rebuild the image every month with the image pipeline (see [Q40](#sa-m01/h-q40-trusted-launch-golden-image-pipeline-rebuild)).
+3. **If the model is delivered as containers,** download images early with `containerImageNames`, from an Azure Container Registry in the same region, using the pool's user-assigned identity (`AcrPull`). This still downloads on every new node. So also put the large base layers into the gallery image (shape only — check the current docs).
+4. **Package by how often things change.**
+   - Libraries and reference data that rarely change go into the image.
+   - Model code that changes weekly goes into an application package. Packages are kept on the node between tasks, with up to 10 per pool.
+   - For each task's inputs, use one resource file with `storageContainerUrl` and `blobPrefix`, not long file lists. Long lists can make Batch reject a task as too large.
+   - Data for one job goes into a job preparation task, which runs once per node.
+   - Set `taskSlotsPerNode` to match the cores.
+5. **Guardrail.** Set a target: "90% of target slots busy within 10 minutes of submission". Alert using autoscale events and node state counts. Fail the image build if the start task takes more than 2 minutes.
 
 **3. Key trade-offs**
 
-- **Pre-warm floor.** 20 idle nodes for up to an hour is a known, small cost compared with 90 nodes running an hour late. If the data feed is unreliable, trigger the floor from the "data landed" event instead of the clock.
-- **Gallery images** add an image pipeline to own, but remove a whole class of start-task failures.
-- **A 5-minute interval** means more resize churn. Keep `taskcompletion` so scale-in never kills running work.
-- **Application packages** suit slow-changing binaries. Per-task inputs stay as resource files.
+- **Early minimum.** 20 idle nodes for up to an hour is a small, known cost. Compare it with 90 nodes running an hour late. If the data feed is unreliable, start the minimum from the "data arrived" event instead of the clock.
+- **Gallery images** add an image pipeline to look after, but remove a whole group of start task failures.
+- **A 5-minute interval** means the pool changes size more often. Keep `taskcompletion`, so shrinking never stops running work.
+- **Application packages** suit programs that change slowly. Inputs for each task stay as resource files.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not keep the pool at full size all night with a fixed target?
 >
-> **Quick answer:** The run has a long tail: the last few thousand tasks finish over an hour or more while most nodes sit idle. A fixed size pays for that idle tail every night. Pre-warm the start, scale on queue depth in the middle, and let `taskcompletion` drain the tail.
+> **Quick answer:** The run has a long ending. The last few thousand tasks take an hour or more while most nodes wait. A fixed size pays for that waiting every night. Start early, scale on the number of waiting tasks in the middle, and let `taskcompletion` empty the pool at the end.
 
 > 🔗 **Go deeper:** [Q43](#sa-m01/h-q43-spot-eviction-wave-sinks-a-monte-carlo-deadline) · [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero)
 
 ### Q47. Rebuilding a Batch pool with no public IPs
 
-> **Scenario.** A bank's risk-engine Batch pool gives every node a public IP, and its start task carries a storage SAS token valid for a year in plain text. How do you rebuild it with no public IPs, managed identities and explicit egress from a private-by-default subnet?
+> **Scenario.** A bank's risk calculation Batch pool gives every server a public IP. Its start task holds a storage SAS token (an access key) in plain text, valid for a year. How do you rebuild it with no public IPs, managed identities and an explicit internet exit from a private-by-default subnet?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-These are two separate exposures, plus a design built for an older platform.
+There are two separate security holes, plus a design made for an older version of the platform.
 
-- **Public IPs are the Batch default.** By default, every node in a VM configuration pool gets a public IP for inbound and outbound access. Classic node communication also needed inbound ports 29876 and 29877 from `BatchNodeManagement.<region>`. Classic mode was retired on 31 March 2026, so this pool is on borrowed time anyway.
-- **The SAS is a bearer secret in plain sight.** A start task's command line and resource file URLs are pool properties. Anyone who can read the pool through the Batch API, portal or ARM can see them, and they often leak into stdout and logs.
-  - A year-long SAS can't be revoked on its own. You can only revoke it by deleting its stored access policy, if it has one, or by rotating the account key that signed it.
-- **The new subnet is private by default.** Since default outbound access retired (2026-03-31), new VNets default to private subnets. A pool with no public IPs gets no internet egress by default either. Without a planned path to the Batch node management endpoint, nodes go `unusable`.
+- **Public IPs are the Batch default.** By default, every node in a VM configuration pool gets a public IP for inbound and outbound access. The old "classic" node communication also needed inbound ports 29876 and 29877 from `BatchNodeManagement.<region>`. Classic mode was retired on 31 March 2026, so this pool could stop working at any time.
+- **The SAS is a secret in plain text.** A SAS token is a link with built-in access: anyone who holds it can use it. A start task's command line and file URLs are pool settings. Anyone who can read the pool through the Batch API, portal or ARM can see them. They often appear in output and logs too.
+  - You cannot cancel a year-long SAS by itself. You can only cancel it by deleting its stored access policy, if it has one, or by changing the account key that signed it.
+- **The new subnet is private by default.** Since default outbound access was retired (2026-03-31), new VNets have private subnets by default. So a pool with no public IPs also has no internet access by default. Without a planned path to the Batch node management address, nodes go `unusable`.
 
 How to prove it:
 
@@ -3453,26 +3669,26 @@ StorageBlobLogs
 | order by calls desc
 ```
 
-Any caller outside the pool's addresses means the token has escaped.
+Any caller outside the pool's addresses means the token has leaked.
 
 **2. Production architectural fix**
 
-1. **Contain it today.** Revoke the SAS: delete its stored access policy, or rotate the signing key. Check `StorageBlobLogs` for use since it was issued. Once every consumer uses Entra ID, set `allowSharedKeyAccess` to false, which also kills key-signed SAS.
-2. **Give the pool an identity.** Create a user-assigned managed identity and grant it:
+1. **Contain it today.** Cancel the SAS: delete its stored access policy, or rotate (replace) the signing key. Check `StorageBlobLogs` for use since it was created. When every user of the account uses Entra ID, set `allowSharedKeyAccess` to false. That also stops SAS tokens signed with account keys.
+2. **Give the pool an identity.** Create a user-assigned managed identity and give it:
    - `Storage Blob Data Reader` on the input container;
    - `Storage Blob Data Contributor` on the output container (output files support identity);
    - `Key Vault Secrets User` on the vault;
    - `AcrPull` on the registry.
 
-   Resource files then use `identityReference`, and tasks fetch other tokens from IMDS. Pools with managed identities can only be created through the management plane with Entra authentication. Identities can't be changed in place on active nodes.
+   Resource files then use `identityReference`, and tasks get other tokens from IMDS (the local Azure service on each VM). Pools with managed identities can only be created through the management layer with Entra sign-in. You cannot change identities on nodes that are running.
 3. **Build a new pool on a private subnet.**
    - Create the subnet with `defaultOutboundAccess=false`.
    - Set `publicIPAddressConfiguration.provision` to `NoPublicIPAddresses` and `targetNodeCommunicationMode` to `Simplified`.
-   - Set the Batch account's `publicNetworkAccess` to Disabled. Add private endpoints for the `batchAccount` sub-resource (job submission) and `nodeManagement` (the nodes), with the `privatelink.batch.azure.com` zone linked.
+   - Set the Batch account's `publicNetworkAccess` to Disabled. Add private endpoints for the `batchAccount` part (sending jobs) and `nodeManagement` (the nodes), and link the `privatelink.batch.azure.com` zone.
    - Add private endpoints for Blob, Key Vault and Container Registry.
-   - No-public-IP pools don't support the task authentication token: another reason for managed identity.
-4. **Make egress explicit.** If nodes need package mirrors or OS updates, route `0.0.0.0/0` through a UDR to Azure Firewall with an FQDN allow-list. A NAT Gateway gives egress but no filtering, which a bank's auditors will question.
-5. **Cut over.** Run both pools for one night and compare risk outputs. Then drain the old pool with `taskcompletion` and delete it. Debug access is through Bastion with IP-based connection, never public SSH.
+   - Pools without public IPs do not support the task authentication token. This is another reason to use managed identity.
+4. **Set up outbound access yourself.** If nodes need package servers or OS updates, send `0.0.0.0/0` through a UDR to Azure Firewall with an allow-list of domain names (FQDNs). A NAT Gateway gives access but no filtering, and a bank's auditors will question that.
+5. **Switch over.** Run both pools for one night and compare the risk results. Then empty the old pool with `taskcompletion` and delete it. For debugging, use Bastion with an IP-based connection, never public SSH.
 
 ```bicep
 // shape only — check the current Microsoft.Batch API version and property names
@@ -3496,40 +3712,46 @@ resource pool 'Microsoft.Batch/batchAccounts/pools@2024-07-01' = {
 }
 ```
 
-6. **Guardrail.** Add custom Azure Policy that denies Batch pools without `NoPublicIPAddresses` and storage accounts with shared key enabled (shape only — check the aliases). Add secret scanning on pipeline and pool definitions.
+6. **Guardrail.** Add a custom Azure Policy that denies Batch pools without `NoPublicIPAddresses`, and storage accounts with shared key turned on (shape only — check the aliases). Add secret scanning on pipeline and pool definitions.
 
 **3. Key trade-offs**
 
 | Choice | Gain | Cost |
 |---|---|---|
-| `nodeManagement` private endpoint | No inbound rules, no internet dependency | Private endpoint and DNS to own |
-| Azure Firewall egress | Auditable allow-list | Firewall cost, and a rule for every new dependency |
-| NAT Gateway egress | Cheap and simple | No filtering |
-| Managed identity | No secret to leak or rotate | Pool must be rebuilt, and RBAC propagation adds minutes |
+| `nodeManagement` private endpoint | No inbound rules, no need for the internet | A private endpoint and DNS to look after |
+| Azure Firewall outbound | An allow-list that can be audited | Firewall cost, and a new rule for every new dependency |
+| NAT Gateway outbound | Cheap and simple | No filtering |
+| Managed identity | No secret to leak or replace | The pool must be rebuilt, and roles take some minutes to apply |
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Wouldn't a SAS minted per job, valid for two hours, have been good enough?
 >
-> **Quick answer:** Far better than a year, but still a bearer token in task properties and logs, usable from anywhere until it expires. Managed identity removes the secret, and RBAC scopes access to the container. Keep short-lived user delegation SAS only for tools that can't take an identity.
+> **Quick answer:** It is much better than a year. But it is still a secret that works for whoever holds it, stored in task settings and logs, and usable from anywhere until it ends. Managed identity removes the secret, and roles limit access to the container. Use short-lived user delegation SAS only for tools that cannot use an identity.
 
 > 🔗 **Go deeper:** [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access) · [Disabling public network access, the right way round](#az-private-endpoints-dns/h-disabling-public-network-access-the-right-way-round) · [What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is)
 
 ### Q48. Phantom crashes on Batch Spot nodes
 
-> **Scenario.** An engineering simulation job on Azure Batch Spot nodes shows 30% of tasks failing with exit codes that look like application crashes, yet manual reruns always succeed. What is really happening, and how do you configure retries, task checkpointing and a dedicated-node floor?
+> **Scenario.** An engineering simulation runs on Azure Batch Spot servers. 30% of tasks fail with exit codes that look like app crashes, but running them again by hand always works. What is really happening? How do you set up retries, saving task progress and a minimum number of dedicated servers?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Preemption itself isn't failing the tasks. When a Spot node is preempted, Batch marks it `Preempted`, effectively deletes the VM along with its local data, and automatically requeues the running task to another node. The failures are second-order effects of that churn:
+The eviction (preemption) itself does not fail the tasks. When a Spot node is preempted, Batch marks it `Preempted` and in effect deletes the VM with its local data. It puts the running task back in the queue for another node by itself. The failures are side effects of this:
 
-- **Torn checkpoints.** The interrupted attempt was overwriting `ckpt.bin` in shared storage. The requeued attempt resumes from a half-written file, and the solver segfaults. A manual rerun starts from a clean output path, so it "always succeeds".
-- **Half-built nodes.** Replacement nodes keep their IDs but are reinitialised, going through `creating` and `starting` again. If the start task has `waitForSuccess` set to false, or the solver installs lazily on first use, tasks land before dependencies are ready (exit 127, missing libraries).
-- **No retries.** `maxTaskRetryCount` defaults to 0, so one environmental failure is final.
+- **Half-written checkpoints.** A checkpoint is saved progress. The stopped attempt was writing over `ckpt.bin` in shared storage. The new attempt continues from a half-written file, and the solver (simulation program) crashes. A manual rerun starts with a clean output path, so it "always succeeds".
+- **Half-built nodes.** Replacement nodes keep their IDs but are set up again, going through `creating` and `starting`. If the start task has `waitForSuccess` set to false, or the solver installs only on first use, tasks arrive before everything is ready (exit 127, missing libraries).
+- **No retries.** `maxTaskRetryCount` is 0 by default, so one failure caused by the environment is final.
 
-Learn says the interrupted task is requeued, but not which counter that increments. `retryCount` counts non-zero-exit retries, `requeueCount` counts user-requested requeues, and `systemTaskVersion` counts internal retries. Run a test preemption and check all three.
+Microsoft Learn says the stopped task is queued again, but not which counter goes up:
+
+- `retryCount` counts retries after a non-zero exit code.
+- `requeueCount` counts requeues that a user asked for.
+- `systemTaskVersion` counts internal retries.
+
+Run a test eviction and check all three.
 
 ```mermaid
 sequenceDiagram
@@ -3550,19 +3772,19 @@ sequenceDiagram
 
 How to prove it:
 
-- Split the failure rate by node type, using `isDedicated` or `AZ_BATCH_NODE_IS_DEDICATED`. Near 0% on dedicated nodes and 30% on Spot points at churn, not code.
-- For each failed task, compare its `startTime` with the node's start-task end time.
-- Compare the checkpoint blob's last-modified time with the previous attempt's end. A checkpoint written seconds before a preemption is the smoking gun.
+- Split the failure rate by node type, using `isDedicated` or `AZ_BATCH_NODE_IS_DEDICATED`. Almost 0% on dedicated (normal) nodes and 30% on Spot means evictions are the cause, not the code.
+- For each failed task, compare its `startTime` with the time the node's start task ended.
+- Compare the last change time of the checkpoint blob with the end of the previous attempt. A checkpoint written seconds before an eviction is the proof.
 
 **2. Production architectural fix**
 
-1. **Stop the bleeding.** Set the job's `maxTaskRetryCount` to 3 and a `maxWallClockTime` per task to catch hangs. Make the application return a distinct exit code for bad input, and use `exitConditions` to block dependent tasks on that code instead of carrying on.
-2. **Never schedule onto a half-built node.** Set `waitForSuccess` to true. The start task verifies the solver's checksum and exits non-zero on mismatch, and a node whose start task fails is assigned no tasks. Better still, bake the solver into the image ([Q46](#sa-m01/h-q46-batch-pool-cold-start-eats-the-first-hour)).
-3. **Make checkpoints atomic and outputs idempotent.**
-   - Write each checkpoint as a new blob, `ckpt/<task>/<step>.bin`, with a checksum. Then update a small `latest` pointer blob with `If-Match` on its ETag.
-   - On resume, validate the checksum and fall back one step if it fails.
-   - Upload final results with `outputFiles` on task success to a deterministic path, so a duplicate attempt overwrites identical bytes.
-4. **Add a dedicated floor that grows near the deadline.**
+1. **Reduce the damage first.** Set the job's `maxTaskRetryCount` to 3, and a `maxWallClockTime` per task to stop stuck tasks. Make the application return a special exit code for bad input. Use `exitConditions` to block dependent tasks on that code, instead of carrying on.
+2. **Never run tasks on a half-built node.** Set `waitForSuccess` to true. The start task checks the solver's checksum (a value that proves the file is complete) and exits with an error if it is wrong. A node whose start task fails gets no tasks. Even better, put the solver into the image ([Q46](#sa-m01/h-q46-batch-pool-cold-start-eats-the-first-hour)).
+3. **Make checkpoints all-or-nothing, and outputs safe to repeat.**
+   - Write each checkpoint as a new blob, `ckpt/<task>/<step>.bin`, with a checksum. Then update a small `latest` pointer blob with `If-Match` on its ETag (change only if nobody else changed it).
+   - When resuming, check the checksum, and go back one step if it is wrong.
+   - When a task succeeds, upload final results with `outputFiles` to a fixed path, so a second attempt writes the same bytes over them.
+4. **Keep a minimum of dedicated nodes that grows near the deadline.**
 
 ```
 // shape only — check the current docs; 4 slots per node, UTC
@@ -3578,65 +3800,74 @@ $TargetLowPriorityNodes = max(0, need - $TargetDedicatedNodes);
 $NodeDeallocationOption = taskcompletion;
 ```
 
-5. **Use job priority.** Give deadline jobs priority 500 and exploratory sweeps −500 (the range is −1000 to 1000). Priority orders scheduling within a pool, but it never preempts running tasks. Tasks longer than about an hour without checkpoints go to a dedicated pool.
-6. **Guardrail.** Alert on the Preempted Node Count metric alongside the failure rate by node type. Report cost per *completed* job, including duplicate compute, as Microsoft's Spot guidance recommends.
+5. **Use job priority.** Give deadline jobs priority 500 and test runs −500 (the range is −1000 to 1000). Priority decides which task runs next in a pool, but it never stops running tasks. Tasks longer than about an hour without checkpoints go to a dedicated pool.
+6. **Guardrail.** Alert on the Preempted Node Count metric, together with the failure rate by node type. Report cost per *completed* job, including repeated work, as Microsoft's Spot guidance recommends.
 
 **3. Key trade-offs**
 
-- **Retries** hide transient failures, but they also hide real bugs. Cap them, and watch the retry rate.
-- **Atomic checkpoints** cost storage transactions and a little code. They remove the whole torn-file class of bug.
-- **A 25% dedicated floor** costs full price on a quarter of the pool. It buys guaranteed progress and a deadline that holds.
-- Batch Spot nodes can't set a maximum price and are evicted only for capacity. Ephemeral OS disks aren't supported, because the service-managed eviction policy is Stop-Deallocate.
+- **Retries** hide short-lived failures, but they also hide real bugs. Limit them, and watch the retry rate.
+- **All-or-nothing checkpoints** cost storage transactions and a little code. They remove the whole half-written file problem.
+- **A minimum of 25% dedicated nodes** costs full price for a quarter of the pool. It gives guaranteed progress, so the deadline is met.
+- Batch Spot nodes cannot set a maximum price and are evicted only when capacity is needed. Ephemeral OS disks are not supported, because the eviction policy managed by the service is Stop-Deallocate.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Why not set `maxTaskRetryCount` to −1 and stop worrying?
 >
-> **Quick answer:** Unlimited retries turn a deterministic bug or a bad input file into an endless Spot bill and a job that never finishes. Cap retries at 2–3, separate "bad input" exit codes from environmental ones, and alert when the retry rate crosses a threshold.
+> **Quick answer:** With unlimited retries, a real bug or a bad input file becomes an endless Spot bill and a job that never finishes. Limit retries to 2–3. Give "bad input" different exit codes from environment failures. Alert when the retry rate passes a limit.
 
 > 🔗 **Go deeper:** [Q43](#sa-m01/h-q43-spot-eviction-wave-sinks-a-monte-carlo-deadline) · [Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets) · [Idempotency: the lift button](#services-resilience/h-idempotency-the-lift-button)
 
 ### Q49. Choosing a scheduler for 64-node MPI
 
-> **Scenario.** A manufacturer runs nightly tightly coupled MPI simulations across 64 nodes on a hand-built scale set with a homegrown scheduler that only one engineer understands. Azure Batch, Azure CycleCloud with Slurm, or keep the scale set? Which do you pick, and what decides it?
+> **Scenario.** A manufacturer runs nightly simulations where 64 servers work closely together (MPI). They run on a hand-built scale set with a home-made scheduler that only one engineer understands. Azure Batch, Azure CycleCloud with Slurm, or keep the scale set? Which do you pick, and what decides it?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-The scale set isn't the problem. The single person is. A tightly coupled MPI job also makes every one of the 64 nodes a single point of failure. The real decision is who owns scheduling, InfiniBand placement, images and failure handling once that engineer is on holiday.
+The scale set is not the problem. The dependence on one person is. Also, in an MPI job (where servers work closely together), the failure of any one of the 64 nodes stops the job.
 
-The hard constraints are:
+The real decision is this: who looks after scheduling, InfiniBand placement (the very fast network between nodes), images and failures when that engineer is on holiday?
 
-- **InfiniBand placement.** RDMA works only between VMs in the same scale set or availability set. A scale set must be limited to a single placement group (`singlePlacementGroup=true`), which defaults to 100 VMs and can be raised to 300 on request.
-- **Address space.** The RDMA network reserves `172.16.0.0/16`. The VNet must not overlap it.
-- **Spot doesn't fit.** Microsoft's Batch guidance says long-running multi-node MPI jobs aren't suited to Spot. One preempted VM reruns the whole job.
+The fixed limits are:
 
-How to assess it:
+- **InfiniBand placement.** RDMA (direct memory access over the network) works only between VMs in the same scale set or availability set. The scale set must be limited to a single placement group (`singlePlacementGroup=true`). That is 100 VMs by default, and can be raised to 300 on request.
+- **Address space.** The RDMA network uses `172.16.0.0/16`. Your VNet must not overlap it.
+- **Spot does not fit.** Microsoft's Batch guidance says long-running MPI jobs on many nodes are not suited to Spot. One evicted VM means the whole job runs again.
 
-- Sit with the engineer and list what the homegrown scheduler actually does: queues, dependencies, licence-token checks, node health checks, retries, placement.
-- Measure the job failure rate, idle node-hours, and the time from node boot to MPI-ready.
-- That inventory is the requirements list for the replacement.
+How to study the current system:
+
+- Sit with the engineer and list what the home-made scheduler really does: queues, dependencies, licence token checks, node health checks, retries, placement.
+- Measure the job failure rate, idle node-hours, and the time from node start until ready for MPI.
+- That list becomes the requirements for the replacement.
 
 **2. Production architectural fix**
 
 | Criterion | Keep the scale set | Azure Batch (multi-instance tasks) | Azure CycleCloud Workspace for Slurm |
 |---|---|---|---|
-| Scheduler skills | Known by one person | Batch API: new to the team | Slurm: industry standard, hireable |
-| Scale ceiling for MPI | 100, raisable to 300 per placement group | Inter-node pools are capped at 100 nodes (Batch service mode) or 80 (user subscription mode). 64 fits, with little headroom | CycleCloud creates and scales the node arrays (check placement-group sizing) |
-| Failure model | Custom code | If any subtask fails, the whole task fails and is retried up to the limit | Slurm requeue, plus your application's restart files |
-| Images and drivers | Hand-built | Gallery image or HPC Marketplace images | Preconfigured with PMIx, Pyxis and enroot |
-| Who operates it | Your code | Microsoft runs scheduling; you own pools | You own CycleCloud, Slurm, upgrades and security: it is *not* PaaS |
-| Migration effort | None | Rewrite submission into multi-instance tasks | Port scripts to `sbatch` |
+| Scheduler skills | Known by one person | Batch API: new to the team | Slurm: the industry standard, you can hire people who know it |
+| Scale ceiling for MPI | 100, can be raised to 300 per placement group | Pools with node-to-node traffic are limited to 100 nodes (Batch service mode) or 80 (user subscription mode). 64 fits, with little room to grow | CycleCloud creates and scales groups of nodes (check placement group sizing) |
+| Failure model | Your own code | If any subtask fails, the whole task fails and is retried up to the limit | Slurm puts the job back in the queue, plus your application's restart files |
+| Images and drivers | Built by hand | Gallery image or HPC Marketplace images | Already set up with PMIx, Pyxis and enroot |
+| Who operates it | Your code | Microsoft runs scheduling; you look after pools | You look after CycleCloud, Slurm, upgrades and security: it is *not* PaaS (a fully managed service) |
+| Migration effort | None | Rewrite job submission as multi-instance tasks | Change scripts to use `sbatch` |
 
-**My pick is CycleCloud Workspace for Slurm.** Engineering MPI users think in job scripts and partitions. Slurm skills fix the bus factor: you can hire for them. Batch's cap on inter-node pools leaves little room to grow from 64 to 96 nodes, and Batch earns its keep on independent, high-throughput tasks rather than one 64-rank job. Workspace for Slurm is a Marketplace solution template that deploys CycleCloud, Slurm, networking and storage into your own subscription. Microsoft's own decision table steers teams that want Slurm without operating scheduler plumbing from scratch towards it.
+**My choice is CycleCloud Workspace for Slurm.**
+
+- Engineers who use MPI already think in job scripts and partitions (node queues).
+- Slurm skills fix the one-person risk, because you can hire for them.
+- Batch's limit on connected pools leaves little room to grow from 64 to 96 nodes.
+- Batch is at its best with many independent tasks, not with one job that needs all 64 nodes together.
+
+Workspace for Slurm is a ready solution template from the Azure Marketplace. It deploys CycleCloud, Slurm, networking and storage into your own subscription. Microsoft's own decision table points teams towards it when they want Slurm without building the scheduler setup from nothing.
 
 Steps:
 
-1. **Stabilise now.** Pair a second engineer with the owner for two weeks. Write the runbook, and capture the current node image into Azure Compute Gallery.
-2. **Deploy into the existing hub and spoke as a brownfield deployment.** Use no public IPs and Bastion access. Put an HPC partition on an HB-series size, and pre-approve quota.
-3. **Choose storage.** Use Azure Managed Lustre for scratch and Azure NetApp Files for home directories, and benchmark both before you commit.
-4. **Benchmark and run in parallel.** Run the same case at 64 nodes and compare wall-clock time and scaling efficiency. Run both systems in parallel for two weeks, then retire the homegrown scheduler.
+1. **Make things safe now.** Put a second engineer with the owner for two weeks. Write the runbook (operating guide), and save the current node image in Azure Compute Gallery.
+2. **Deploy into your existing hub-and-spoke network** (a brownfield deployment, meaning into what already exists). Use no public IPs, with access through Bastion. Use an HB-series VM size for the HPC partition, and get the quota approved in advance.
+3. **Choose storage.** Use Azure Managed Lustre for temporary working data and Azure NetApp Files for users' home folders. Measure the speed of both before you decide.
+4. **Test and run both side by side.** Run the same case on 64 nodes. Compare total run time and how well speed grows with more nodes. Run both systems in parallel for two weeks, then remove the home-made scheduler.
 
 ```bash
 #!/bin/bash
@@ -3651,39 +3882,44 @@ module load mpi/hpcx
 srun --mpi=pmix ./solver -i case.inp -restart latest
 ```
 
-5. **Guardrail.** Keep the cluster definition in IaC and Slurm accounting turned on. Consider an on-demand capacity reservation for the HB-series nodes if the nightly run is business-critical. It guarantees allocation but bills whether used.
+5. **Guardrail.** Keep the cluster definition in IaC, and keep Slurm accounting turned on. If the nightly run is critical for the business, consider an on-demand capacity reservation for the HB-series nodes. It guarantees the VMs but is billed whether used or not.
 
 **3. Key trade-offs**
 
-- **Workspace for Slurm** gives you skills you can hire for and scheduler features, but you still patch and upgrade CycleCloud and Slurm.
-- **Batch** removes scheduler operations. Choose it when jobs are mostly independent tasks, MPI runs stay well under 80–100 nodes, and the team is comfortable with APIs.
-- **Keeping the scale set** is the cheapest option this quarter and the most expensive the day the engineer resigns. Accept it only as an interim, with documentation.
+- **Workspace for Slurm** gives you skills you can hire for and scheduler features. But you still patch and upgrade CycleCloud and Slurm yourself.
+- **Batch** removes the work of running a scheduler. Choose it when jobs are mostly independent tasks, MPI runs stay well under 80–100 nodes, and the team is comfortable with APIs.
+- **Keeping the scale set** is the cheapest choice this quarter and the most expensive on the day the engineer leaves. Accept it only for a short time, with documentation.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** Could the nightly run use Spot to halve the cost?
 >
-> **Quick answer:** Not for a 64-rank coupled job. If each node has an illustrative 1% chance of eviction per hour, the chance that all 64 survive an hour is 0.99^64 ≈ 53%. That is a coin toss each hour, and every loss reruns the whole job. Put Spot on the independent pre- and post-processing, and commit to the MPI floor instead.
+> **Quick answer:** Not for one job that needs all 64 nodes together. Suppose each node has a 1% chance of eviction per hour (illustrative). Then the chance that all 64 survive one hour is 0.99^64 ≈ 53%. That is like tossing a coin every hour, and every loss runs the whole job again. Use Spot for the independent work before and after the simulation, and commit (reserve) the minimum for MPI instead.
 
 > 🔗 **Go deeper:** [Virtual Machines and Virtual Machine Scale Sets](#azs-compute/h-virtual-machines-and-virtual-machine-scale-sets) · [Q46](#sa-m01/h-q46-batch-pool-cold-start-eats-the-first-hour)
 
 ### Q50. Commitment strategy for a £1.2M compute bill
 
-> **Scenario.** A SaaS analytics vendor spends £1.2M a year on compute: 40% steady API servers, 35% nightly batch and 25% bursty traffic. Build the commitment strategy across reservations, savings plan, Spot and autoscale floors, and explain what happens to it when half the fleet moves to v7 families next year.
+> **Scenario.** A data analytics company spends £1.2M a year on servers. 40% is steady API servers, 35% is nightly batch and 25% is uneven traffic. Plan the mix of reservations, savings plan, Spot and autoscale minimums. What happens to the plan when half the servers move to v7 families next year?
 
 #### Architectural answer
 
 **1. Root cause / core challenge**
 
-Each instrument fits one usage *shape*, and the bill hides those shapes behind a yearly total. Commitments are measured hourly:
+A commitment is a promise to pay for some use, in return for a discount. Each type of discount suits one *shape* of usage. A yearly total hides those shapes. Commitments are measured hour by hour:
 
-- **Reservations** lock a family and region for the deepest discount. Instance size flexibility only works within one instance size flexibility group.
-- **A savings plan for compute** is a fixed hourly spend across families and regions. Unused commitment in any hour expires, and the plan can't be cancelled or refunded.
-- **Reservations apply first**, then the savings plan, and neither covers licences.
+- **Reservations** fix one VM family and region, for the biggest discount. Instance size flexibility (the discount moving between sizes) works only inside one size flexibility group.
+- **A savings plan for compute** is a fixed amount of spend per hour, across families and regions. Any commitment not used in an hour is lost. You cannot cancel the plan or get a refund.
+- **Reservations apply first**, then the savings plan. Neither covers software licences.
 
-So the commitment must sit below the trough of the *hourly* curve. A nightly batch floor that runs 8 hours would waste 16 hours of any 24-hour commitment.
+So the commitment must be below the lowest point of the *hourly* usage curve. A nightly batch minimum that runs 8 hours would waste 16 hours of any 24-hour commitment.
 
-How to prove the shapes: export 60 days of hourly amortised cost, group it by workload tag and VM family, and take the 5th-percentile hour per group. Cross-check with Advisor's recommendations.
+How to find the shapes:
+
+- Export 60 days of hourly amortised cost (with up-front payments spread over time).
+- Group it by workload tag and VM family.
+- For each group, take the 5th-percentile hour (only 5% of hours are lower).
+- Compare with Azure Advisor's recommendations.
 
 ```mermaid
 flowchart TB
@@ -3695,42 +3931,50 @@ flowchart TB
 
 **2. Production architectural fix**
 
-1. **Right-size first.** Discounts reduce rates, not waste. That is Microsoft's own recommended order.
-2. **Allocate the bill.** These are pay-as-you-go-equivalent amounts, with illustrative floors.
+1. **Right-size first** (choose correct sizes). Discounts lower the price, not the waste. This is also the order Microsoft recommends.
+2. **Divide up the bill.** These are amounts at pay-as-you-go prices, with illustrative minimum levels.
 
 | Workload | Annual | Shape | Instrument | Amount |
 |---|---|---|---|---|
-| Steady API | £480k | 95% is a 24/7 floor = £456k | Reservations on the half that stays on its family | £228k |
+| Steady API | £480k | 95% runs 24/7 = £456k | Reservations on the half that stays on its family | £228k |
 | | | | Savings plan for the half moving to v7 | £228k |
-| | | | Pay-as-you-go headroom | £24k |
+| | | | Pay-as-you-go spare room | £24k |
 | Nightly batch | £420k | 8 hours a night | Spot nodes, 70% | £294k |
-| | | | Dedicated floor, pay-as-you-go | £126k |
-| Bursty | £300k | Autoscale floor is 40% | Savings plan | £120k |
+| | | | Dedicated minimum, pay-as-you-go | £126k |
+| Bursty | £300k | Autoscale minimum is 40% | Savings plan | £120k |
 | | | | Peaks, pay-as-you-go | £180k |
 
-   Totals: reservations £228k, savings plan £348k, Spot £294k and pay-as-you-go £330k, which sums to £1,200k. About 48% is committed.
-3. **Show the savings without guessing discounts.** Annual saving = 228r + 348s + 294p, where r, s and p are the discounts on the pricing pages for your SKUs and region. Each percentage point is worth £2.3k on reservations, £3.5k on the savings plan and £2.9k on Spot. The savings plan's hourly commitment is £348k × (1 − s) ÷ 8,760 ≈ £39.73 × (1 − s) an hour.
-4. **Set autoscale floors from the data.** Use the measured 5th-percentile, not hope. A floor set too high turns committed spend into paid idle.
-5. **Plan for v7, which is where the timing matters.**
-   - **Reservations don't follow the move.** A v5 reservation won't cover v7 VMs, because they sit in different flexibility groups (check the ratios via the API).
-   - **Exchange rules change on 1 February 2027.** Reservations bought *after* that date for services that savings plans cover, including VMs, can't be exchanged. Reservations bought before it keep one final exchange.
-   - **So the order matters.** Buy reservations only for the half that stays. Cover the moving half with the savings plan, which follows the move to Dasv7 or Dsv7 automatically. Reserve v7 only after 30 days of stable v7 usage.
-   - **If a reservation strands,** you can trade it in for a savings plan (trade-in policy is unchanged), or refund it within the USD 50,000 per rolling 12-month cap.
-   - **Older series are already out.** One-year RIs for older series (Dv2, Fsv2 and others) and all RIs for Dv3, Dsv3, Ev3 and Esv3 could no longer be bought or renewed from 1 July 2026. Any of those still running belong under the savings plan, or should be migrated.
-6. **Guardrail.** Alert when reservation or savings plan utilisation drops below 95%, and re-run the 5th-percentile analysis before every renewal.
+   Totals:
+   - reservations £228k;
+   - savings plan £348k;
+   - Spot £294k;
+   - pay-as-you-go £330k.
+
+   Together that is £1,200k. About 48% is committed.
+3. **Show the savings without guessing discounts.** Annual saving = 228r + 348s + 294p. Here r, s and p are the discounts on the pricing pages for your SKUs and region.
+   - Each percentage point is worth £2.3k on reservations, £3.5k on the savings plan and £2.9k on Spot.
+   - The savings plan's hourly commitment is £348k × (1 − s) ÷ 8,760 ≈ £39.73 × (1 − s) an hour.
+4. **Set autoscale minimums from the data.** Use the measured 5th percentile, not hope. If the minimum is too high, you pay committed money for idle servers.
+5. **Plan for v7. This is where timing matters.**
+   - **Reservations do not follow the move.** A v5 reservation will not cover v7 VMs, because they are in different flexibility groups (check the ratios with the API).
+   - **Exchange rules change on 1 February 2027.** For services that savings plans cover, including VMs, reservations bought *after* that date cannot be exchanged. Reservations bought before it keep one last exchange.
+   - **So the order matters.** Buy reservations only for the half that stays. Cover the moving half with the savings plan, which follows the move to Dasv7 or Dsv7 automatically. Reserve v7 only after 30 days of stable v7 use.
+   - **If a reservation is left unused,** you can trade it for a savings plan (the trade-in policy has not changed). Or refund it, within the limit of USD 50,000 per rolling 12 months.
+   - **Older series are already closed.** From 1 July 2026, you cannot buy or renew one-year RIs for older series (Dv2, Fsv2 and others). The same applies to all RIs for Dv3, Dsv3, Ev3 and Esv3. Put any that still run under the savings plan, or move them.
+6. **Guardrail.** Alert when use of reservations or the savings plan drops below 95%. Repeat the 5th-percentile study before every renewal.
 
 **3. Key trade-offs**
 
-- **Reservations** give the deepest discount but lock family and region. They're wrong for anything that is migrating.
-- **A savings plan** survives the v7 move but discounts less. It can't be cancelled, and Learn notes that current savings plan pricing applies even to existing plans. For MCA customers the rates are in USD, so a sterling budget carries currency risk.
-- **Spot** gives the biggest discount, but needs checkpointing and a dedicated floor ([Q48](#sa-m01/h-q48-phantom-crashes-on-batch-spot-nodes)).
-- **48% committed** leaves some money on the table, but over-committing turns every right-sizing win into paid idle. Ratchet up quarterly.
+- **Reservations** give the biggest commitment discount but fix the family and region. They are wrong for anything that is moving.
+- **A savings plan** still works after the v7 move but gives a smaller discount. You cannot cancel it. Microsoft Learn notes that the current savings plan prices apply even to existing plans. For MCA (Microsoft Customer Agreement) customers the rates are in USD, so a budget in pounds has currency risk.
+- **Spot** gives the biggest discount, but needs saved progress (checkpoints) and a minimum of dedicated nodes ([Q48](#sa-m01/h-q48-phantom-crashes-on-batch-spot-nodes)).
+- **48% committed** misses some savings. But committing too much turns every right-sizing gain into idle time you pay for. Increase the commitment step by step each quarter.
 
 #### Follow-up question and quick answer
 
 > **Follow-up:** The CFO wants 80% committed for a bigger headline discount. What do you say?
 >
-> **Quick answer:** Only the 24/7 floor can be committed safely. Above it, every uncovered hour of a savings plan is money spent for nothing, and the v7 move makes reservations on moving families a stranding risk. Show the hourly curve with the 5th-percentile line: commit to that line now, and ratchet up each quarter as the post-migration usage settles.
+> **Quick answer:** Only the part that runs 24/7 can be committed safely. Above it, every unused hour of a savings plan is wasted money. And because of the v7 move, reservations on moving families could be left unused. Show the hourly curve with the 5th-percentile line. Commit to that line now. Increase each quarter as usage becomes stable after the move.
 
 > 🔗 **Go deeper:** [Commitment-based discounts: Reservations and savings plans](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans) · [Q39. Reservations vs savings plans vs Azure Hybrid Benefit](#az-interview-tier2/h-q39-reservations-vs-savings-plans-vs-azure-hybrid-benefit-how-do-you-choose) · [Q44](#sa-m01/h-q44-moving-a-400-agent-ci-farm-to-spot)
 
