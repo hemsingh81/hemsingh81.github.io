@@ -2,16 +2,45 @@
 title: Case study 1 · URL shortener and distributed rate limiter
 track: System Design
 date: 2026-12-01
-summary: Designing PulseStream's pls.to share links for 100 million daily users, end to end, and the distributed rate limiter that keeps them, and every other PulseStream API, safe from floods.
+summary: Designing PulseStream's pls.to share links for 100 million daily users, from start to finish, and the distributed rate limiter that protects them, and every other PulseStream API, from floods of requests.
 ---
 
 ## In short
 
-A URL shortener looks like a weekend project: take a long URL, give back a short code, redirect when someone clicks. At 100 million daily users it becomes a lesson in **key generation, read-heavy caching, hot keys, analytics at a billion events a day, and abuse**. And once you're defending a public endpoint that anyone can hammer, you need the second half of this case study: a **distributed rate limiter** that answers "is this caller allowed?" in about a millisecond, in every region, even when part of it is broken.
+A URL shortener looks like a small weekend project. You take a long URL and give back a short code. When someone clicks, you redirect them (send them to the long URL).
+
+At 100 million daily users it teaches you much more:
+
+- **key generation** (how to create the short codes);
+- **read-heavy caching** (saving copies of data that is read very often);
+- **hot keys** (one item that gets a huge share of the traffic);
+- **analytics** (click reports) at a billion events a day;
+- **abuse** (people misusing the service).
+
+Anyone on the internet can flood a public endpoint (a public web address of your service) with requests. So this case study has a second part: a **distributed rate limiter** (a limit on requests, shared by many servers). It answers "is this caller allowed?" in about a millisecond. It does this in every region, even when part of it is broken.
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| Redirect | A reply that says "go to this other address" |
+| Cache | A fast, temporary copy of data |
+| Edge / POP | Servers close to the user (POP means point of presence) |
+| Origin | Your own servers, behind the edge |
+| p99 | 99 out of 100 requests are faster than this time |
+| QPS | Queries (requests) per second |
+| Partition key | The field the database uses to decide where to store an item |
+| Point read | Reading one item directly by its key |
+| TTL | Time to live: how long data stays before it is deleted |
+| Rate limiter | A part that says "too many requests, please wait" |
+| Token bucket | A limit method: each request spends a token, and tokens refill over time |
+| Atomic | Happens completely as one step. Nothing can get in between. |
+| Fail open / fail closed | When broken, allow everything / refuse everything |
+| Idempotency key | An ID that lets the server spot a retried request |
 
 ## The story
 
-It's year 5. PulseStream has just reached **100 million daily active users**. Every video, every Drop, every creator profile has a **Share** button, and until now that button produced URLs like:
+It is year 5. PulseStream has just reached **100 million daily active users**. Every video, every Drop and every creator profile has a **Share** button. Until now, that button made URLs like this:
 
 ```plaintext
 https://www.pulsestream.app/v/7f3c9e2a-41b8-4d0e-9a61-2b7c1e5d8f04?ref=share&src=android&cr=anushka.rathore&utm_campaign=drop-autumn
@@ -19,83 +48,102 @@ https://www.pulsestream.app/v/7f3c9e2a-41b8-4d0e-9a61-2b7c1e5d8f04?ref=share&src
 
 Ishaan Kapoor, the CEO, holds his phone up in the Monday product meeting.
 
-On the screen is last night's screenshot: Anushka's teaser post, PulseStream's link wrapped across four lines of a caption box and ending in a sad little ellipsis.
+The screen shows a screenshot from last night. It is Anushka's preview post. PulseStream's link is spread over four lines of the caption box. The end of the link is cut off and shows "...".
 
-"Anushka shared her new Drop teaser on three other platforms last night. **Two of them cut the link off** at the question mark. One of them showed it as a wall of gibberish. We lost maybe a third of the clicks. I want short links. `pls.to/something`. By the autumn Drop."
+"Anushka shared her new Drop preview on three other platforms last night. **Two of them cut the link off** at the question mark. One of them showed it as a long block of nonsense. We lost maybe a third of the clicks. I want short links. `pls.to/something`. By the autumn Drop."
 
-Ira Deshpande, the CTO, turns to you. "Short links are easy. Short links for a hundred million people, with click analytics creators can see, that never break, and that spammers can't abuse... that's a design. Can you have one on the whiteboard by Thursday?"
+Ira Deshpande, the CTO, turns to you. "Short links are easy. But we need short links for a hundred million people. Creators must see click reports. The links must never break. Spammers must not be able to misuse them. That needs a real design. Can you have one on the whiteboard by Thursday?"
 
-Sid Nair, who leads Core Platform, adds the part nobody wanted to say. "And while you're there: last week a botnet created **2.3 million** fake accounts' worth of junk calls against our comment API in an hour. We need a proper rate limiter, not the in-memory counters each pod keeps today. If we're building a public short-link service, that's the first thing it'll need."
+Sid Nair leads Core Platform. He adds the part that nobody wanted to say. "Also, last week a botnet (a network of hijacked computers) attacked our comment API. In one hour it sent **2.3 million** junk calls from fake accounts. We need a proper rate limiter. Today each pod (one running copy of the app) keeps its own count in memory. That is not enough. If we build a public short-link service, it will need a rate limiter first."
 
-So this case study has two halves:
+So this case study has two parts:
 
 1. **pls.to**, the URL shortener.
-2. **The PulseStream rate limiter**, a shared platform service that pls.to uses first, and every other API uses next.
+2. **The PulseStream rate limiter**. It is a shared platform service. pls.to uses it first. Every other API uses it next.
 
-> **Aha!** These two problems belong together. A URL shortener is the purest example of a **read-heavy, public, abusable** endpoint. The rate limiter is the purest example of a **write-heavy, latency-critical, shared-state** service. Designing both teaches you most of Part II and Part III of this track.
+> **Aha!** These two problems belong together.
+>
+> - A URL shortener is the best example of a **read-heavy, public, abusable** endpoint. It is mostly read, anyone can reach it, and people can misuse it.
+> - The rate limiter is the best example of a **write-heavy, latency-critical, shared-state** service. It writes a lot, it must be very fast, and many servers share its data.
+>
+> Designing both teaches you most of Part II and Part III of this track.
 
 ## Step 1 · Requirements
 
-You start where every good design starts: by asking questions instead of drawing boxes. (If you're doing this in an interview, see [the 45-minute framework](#sd-interview-framework).)
+A good design starts with questions, not with drawing boxes. (For an interview, see [the 45-minute framework](#sd-interview-framework).)
 
-**In plain English:** pls.to swaps a long address for a short one and sends anyone who clicks it to the right place, quickly, for years. The limiter decides, in about a millisecond, whether a caller has had their fair share.
+**In plain English:** pls.to swaps a long address for a short one. It sends anyone who clicks to the right place, quickly, for years. The limiter decides, in about a millisecond, whether a caller has already used their fair share.
 
-**The everyday analogy:** a cloakroom ticket. You hand over a bulky coat and get a small numbered tag; show the tag, get the same coat back, every time, even years later. The rate limiter is the doorman who stops one person collecting forty coats a minute. Where the analogy breaks: a cloakroom has one counter, while pls.to answers 58,000 tags a second from every continent.
+**The everyday analogy:** a cloakroom ticket. You hand over a big coat and get a small numbered tag. You show the tag and get the same coat back, even years later. The rate limiter is the doorman who stops one person from collecting forty coats a minute.
+
+Where the analogy is not true: a cloakroom has one counter. pls.to answers 58,000 tags a second from every continent.
 
 ### Functional requirements: pls.to
 
+Functional requirements are the things the system must do.
+
 | # | Requirement | Notes |
 |---|---|---|
-| F1 | Create a short link for any PulseStream URL (and, for verified creators, external URLs) | Returns `https://pls.to/<code>` |
-| F2 | Redirect `pls.to/<code>` to the long URL | The hot path |
-| F3 | Optional **custom alias** for verified creators | `pls.to/anushka-drop` |
-| F4 | Optional **expiry** date | Default: never for content links; 30 days for campaign links |
-| F5 | **Click analytics** for the link owner | Clicks per day, country, platform, referrer, unique visitors (approximate is fine) |
-| F6 | Owners and Trust & Safety can **disable** a link | Must take effect within a minute, everywhere |
+| F1 | Create a short link for any PulseStream URL (verified creators can also use external URLs) | Returns `https://pls.to/<code>` |
+| F2 | Redirect `pls.to/<code>` to the long URL | The busiest path |
+| F3 | Optional **custom alias** (a name the creator chooses) for verified creators | `pls.to/anushka-drop` |
+| F4 | Optional **expiry** (end) date | Default: content links never expire. Campaign links expire after 30 days. |
+| F5 | **Click analytics** for the link owner | Clicks per day, country, platform, referrer (where the click came from), unique visitors (an estimate is fine) |
+| F6 | Owners and Trust & Safety (the team that stops abuse) can **disable** a link | Must work everywhere within a minute |
 
 ### Functional requirements: rate limiter
 
 | # | Requirement |
 |---|---|
-| R1 | Limit by **user**, **IP**, **API key**, **device**, and **endpoint**, in any combination |
-| R2 | Different limits per **tier** (free user, verified creator, partner API key) |
-| R3 | Rules change **without a deploy**, and can run in **shadow mode** (count but don't block) |
-| R4 | Tell callers their limit through standard **response headers**, and return **429 Too Many Requests** with `Retry-After` when blocked |
+| R1 | Limit by **user**, **IP**, **API key**, **device** and **endpoint**, in any combination |
+| R2 | Different limits per **tier** (user level: free user, verified creator, partner API key) |
+| R3 | Rules change **without a deploy**. They can run in **shadow mode** (count but do not block). |
+| R4 | Tell callers their limit in standard **response headers**. When blocked, return **429 Too Many Requests** with `Retry-After` (how long to wait). |
 
 ### Non-functional requirements
 
+These say how well the system must work.
+
 | Property | Target | Why |
 |---|---|---|
-| Redirect latency | p99 under **50 ms** at origin; most redirects served from the edge in a few ms | A slow redirect feels like a broken link |
-| Availability | Redirects **99.99%** (about 52 minutes a year); link creation 99.9% | A dead share link is a lost viewer, forever |
-| Durability | A created link **never** points somewhere else | Links are printed on posters and embedded in old posts |
-| Limiter overhead | p99 under **2 ms** added per request | It runs on every API call |
-| Limiter accuracy | Within about **5%** of the configured limit | Exactness costs too much; see below |
-| Scale | 100M DAU, viral spikes of 10× on a single link | Anushka has 40 million followers |
+| Redirect latency (delay) | p99 under **50 ms** at origin. Most redirects come from the edge in a few ms. | A slow redirect feels like a broken link |
+| Availability (time it works) | Redirects **99.99%** (about 52 minutes down a year). Link creation 99.9%. | If a share link is dead, you lose that viewer for good |
+| Durability | A created link **never** points somewhere else | Links are printed on posters and placed in old posts |
+| Limiter overhead (extra time) | p99 under **2 ms** added to each request | It runs on every API call |
+| Limiter accuracy | Within about **5%** of the set limit | Being exact costs too much (see below) |
+| Scale | 100M DAU (daily active users). One viral link can spike to 10×. | Anushka has 40 million followers |
 
 ### Out of scope
 
-- A general public URL shortener for the whole internet (only PulseStream content and verified creators).
-- Editing where an existing short link points (a design choice explained in Deep dive 3).
-- Billing for partner API usage (the rate limiter produces the counts; billing is another system).
+We will not build these:
 
-> **Boundary check:** 99.99% is for **redirects** only; creation gets 99.9% because a creator can retry a failed share, but a viewer clicking a dead link just leaves. And "within about 5%" means the limiter may admit 31 comments a minute against a limit of 30. If a rule must be exact, such as an OTP cap, it needs a different, slower design.
+- A public URL shortener for the whole internet. It is only for PulseStream content and verified creators.
+- Changing where an existing short link points. This is a design choice (see Deep dive 3).
+- Billing partners for API use. The rate limiter produces the counts. Another system does the billing.
+
+> **Boundary check:**
+>
+> - 99.99% is for **redirects** only. Creation gets 99.9%, because a creator can try again. A viewer who clicks a dead link just leaves.
+> - "Within about 5%" means the limiter may allow 31 comments a minute when the limit is 30.
+> - Some rules must be exact, such as a cap on OTPs (one-time passwords). Those need a different, slower design.
 
 > **Mini-challenge:** Ishaan asks to let creators "fix a typo" in where a link points. What do you offer instead?
 
 <details><summary>Answer</summary>
 
-A new link, plus disabling the old one with a friendly page that links to the new one. Repointing would let a link that passed every safety check become a scam later, and every cache layer would need invalidating, not just purging a disabled state.
+Make a new link. Disable the old one with a friendly page that points to the new one.
+
+If links could be repointed, a link that passed every safety check could later become a scam. Also, every cache layer would need a refresh. Today we only need to remove disabled links from the caches.
 
 </details>
 
-> **Watch out!** "Can a link's destination change after creation?" sounds like a small product question. It decides your **caching strategy**, your **HTTP status code** and your **abuse model**. Always ask it early.
+> **Watch out!** "Can a link's destination change after it is created?" sounds like a small product question. It decides your **caching strategy**, your **HTTP status code** and your **abuse model** (how people could misuse it). Always ask it early.
 
 ## Step 2 · Back-of-the-envelope
 
-Numbers first, so the design is sized for reality, not vibes. (Method and latency numbers: [Numbers every engineer should know](#sd-numbers).)
+Do quick, rough maths first. Then the design fits the real size, not a guess. (For the method and the speed numbers, see [Numbers every engineer should know](#sd-numbers).)
 
-**The everyday analogy:** a library with 18 billion books where nearly everyone asks for this week's bestsellers. You don't make the whole building faster; you put a bestseller shelf by the door. The 10 GB hot set is that shelf.
+**The everyday analogy:** a library with 18 billion books, where almost everyone asks for this week's bestsellers. You do not make the whole building faster. You put a bestseller shelf by the door. The 10 GB hot set (the data used most) is that shelf.
 
 ### Assumptions
 
@@ -104,9 +152,9 @@ Numbers first, so the design is sized for reality, not vibes. (Method and latenc
 | Daily active users | 100 million | Given |
 | New short links per user per day | 0.1 | One in ten users shares something each day |
 | Read : write ratio | 100 : 1 | Each shared link is clicked about 100 times on average |
-| Peak-to-average ratio | 5× | Evening peaks; 10× on a single viral link |
-| Retention | 5 years | Links live forever, but we size storage for 5 years |
-| Average record size | 500 bytes | Code, long URL (about 200 bytes), owner, timestamps, flags, metadata |
+| Peak-to-average ratio | 5× | Busy evenings. 10× on one viral link. |
+| Retention | 5 years | Links live forever, but we plan storage for 5 years |
+| Average record size | 500 bytes | Code, long URL (about 200 bytes), owner, timestamps, flags, other details |
 
 ### Write load (link creation)
 
@@ -142,7 +190,7 @@ with indexes/overhead (~2x) and 3 replicas
 
 ### Key space
 
-How long must a code be? With base62 (`0–9`, `a–z`, `A–Z`):
+The key space is the number of possible codes. How long must a code be? With base62 (`0–9`, `a–z`, `A–Z`, which is 62 characters):
 
 ```text
 62^6 = 56,800,235,584 ~ 56.8 billion
@@ -153,9 +201,11 @@ How long must a code be? With base62 (`0–9`, `a–z`, `A–Z`):
        -> plenty, but one extra character on every link.
 ```
 
-**Seven characters.** `pls.to/` plus 7 characters is 14 characters: short enough for any platform, any poster, any SMS.
+**Seven characters.** `pls.to/` plus 7 characters is 14 characters. That is short enough for any platform, poster or text message.
 
 ### Bandwidth
+
+Bandwidth is the amount of data sent per second.
 
 ```text
 redirect response ~ 500 bytes (status line,
@@ -167,7 +217,7 @@ peak egress       = 58,000 x 500 B ~ 29 MB/s
 
 ### Cache memory
 
-The classic 80/20 rule: a small fraction of links gets most of the clicks.
+This uses the classic 80/20 rule: a small share of the links gets most of the clicks.
 
 ```text
 distinct links clicked per day ~ 100,000,000
@@ -176,7 +226,7 @@ cache the hottest 20% = 20,000,000 links x 500 B
                       ~ 10 GB
 ```
 
-10 GB fits comfortably in one Redis node per region. **The working set is small even though the total data set is 9 TB.** That's the shape that makes this system cheap.
+10 GB fits easily in one Redis node (server) per region. **The total data is 9 TB, but the data in active use is small.** This is why the system is cheap.
 
 ### Analytics events
 
@@ -198,30 +248,40 @@ peak (5x)              ~ 290,000 checks/s,
                          across all regions
 ```
 
-Every one of those checks is a read-modify-write on shared state. That's why the limiter needs as much care as the shortener.
+Each of those checks reads shared data, changes it and writes it back. So the limiter needs as much care as the shortener.
 
-> **Aha!** Look at the two shapes side by side. pls.to is **100× more reads than writes**, with a tiny hot working set: a caching problem. The rate limiter is **one write per read**, at 290,000 per second, with a 2 ms budget: a shared-state problem. Same platform, opposite physics.
+> **Aha!** Compare the two side by side.
+>
+> - pls.to has **100× more reads than writes**, and only a small part of the data is busy. This is a caching problem.
+> - The rate limiter does **one write for each read**, 290,000 times a second, with only 2 ms allowed. This is a shared-state problem.
+>
+> They are on the same platform, but they behave in opposite ways.
 
-> **Boundary check:** the 80/20 split is an assumption, and share links are more skewed than that: a Drop teaser can take millions of clicks while most links get a handful. That helps the cache, but the long tail of one-click links still lands on Cosmos DB, so origin load grows with **distinct** links, not total clicks.
+> **Boundary check:** the 80/20 split is an assumption. Share links are even more uneven. A Drop preview can get millions of clicks, while most links get only a few. That helps the cache. But the many one-click links still reach Cosmos DB. So load on the origin grows with the number of **different** links, not with total clicks.
 
 **Edge cases and exceptions:**
 
-- **Crawlers and link previews.** Every platform that shows a preview fetches the link once per post, often before any human clicks. Count them as bots in analytics (Deep dive 6), but they're real load.
-- **Peaks concentrate on one code.** "58,000 a second" is spread over many links; "50,000 a second on one code" is a different problem, solved at the edge (Deep dive 2).
+- **Crawlers and link previews.** A crawler is a program that visits links. Each platform that shows a preview opens the link once per post, often before any person clicks. Count these as bots in analytics (Deep dive 6). They are still real load.
+- **Peaks on one code.** "58,000 a second" is spread over many links. "50,000 a second on one code" is a different problem. The edge solves it (Deep dive 2).
 
 > **Mini-challenge:** at 10× (1 billion DAU), do seven characters still work?
 
 <details><summary>Answer</summary>
 
-Five years of links becomes 182.5 billion, about 5.2% of 62^7, so first-attempt collisions approach 5% and the 1% alert fires around the end of year 1. Creation still works with retries, but it's time to issue 8-character codes for new links, exactly as Step 7 plans; old links keep working.
+- Five years of links becomes 182.5 billion.
+- That is about 5.2% of 62^7.
+- So first-try collisions (the code is already taken) get close to 5%.
+- The 1% alert fires around the end of year 1.
+
+Creation still works, because it retries. But it is time to give new links 8-character codes, as Step 7 plans. Old links keep working.
 
 </details>
 
 ## Step 3 · API design
 
-**In plain English:** two public calls matter: create a link and follow one. Everything else is for owners and admins.
+**In plain English:** two public calls matter: create a link, and follow a link. All other calls are for owners and admins.
 
-**The everyday analogy:** a coat-check counter has two windows, "leave a coat" and "collect a coat", and only collecting has a queue on a busy night. That's why `GET /{code}` is built for speed and `POST /v1/links` for care.
+**The everyday analogy:** a coat counter has two windows, "leave a coat" and "collect a coat". On a busy night, only the collect window has a queue. That is why `GET /{code}` is built for speed, and `POST /v1/links` is built for care.
 
 ### pls.to
 
@@ -260,20 +320,20 @@ Cache-Control: public, max-age=60            ← short edge caching; see Deep di
 | `POST /v1/links` | Create a link (rate-limited per user and per IP) |
 | `GET /{code}` | Redirect (rate-limited per IP at the edge only) |
 | `GET /v1/links/{code}` | Link details for the owner |
-| `DELETE /v1/links/{code}` | Owner disables a link (returns `410 Gone` afterwards) |
+| `DELETE /v1/links/{code}` | Owner disables a link (after this it returns `410 Gone`) |
 | `GET /v1/links/{code}/stats?from=&to=&groupBy=day,country` | Analytics for the owner |
 
 ### Rate limiter
 
-The limiter is a **library plus a shared store**, not a network hop (see Deep dive 7), but it has an admin API:
+The limiter is a **library plus a shared store**, not a separate service called over the network (see Deep dive 7). It does have an admin API:
 
 | Endpoint | Purpose |
 |---|---|
-| `PUT /v1/rules/{ruleId}` | Create or update a rule (versioned) |
+| `PUT /v1/rules/{ruleId}` | Create or update a rule (each change gets a version) |
 | `POST /v1/rules/{ruleId}/shadow` | Run a rule in shadow mode |
 | `GET /v1/usage?key=user:123&rule=comments-per-min` | Current usage, for support and debugging |
 
-Every rate-limited API response carries headers (Deep dive 10):
+Every rate-limited API response has these headers (Deep dive 10):
 
 ```http
 RateLimit-Limit: 30
@@ -281,7 +341,7 @@ RateLimit-Remaining: 12
 RateLimit-Reset: 41
 ```
 
-And a blocked call returns:
+A blocked call returns:
 
 ```http
 429 Too Many Requests
@@ -291,18 +351,23 @@ RateLimit-Remaining: 0
 RateLimit-Reset: 41
 ```
 
-> **Boundary check:** `Idempotency-Key` protects one client's retries, not two people sharing the same video; they get two links by design. And the rate-limit headers describe **this** rule for **this** caller, not every limit in front of them; an edge block can arrive with no headers at all.
+> **Boundary check:**
+>
+> - `Idempotency-Key` protects one client's retries only. Two people who share the same video get two links, on purpose.
+> - The rate-limit headers describe **this** rule for **this** caller. They do not describe every other limit on the way. A block at the edge can arrive with no headers at all.
 
 **Edge cases and exceptions:**
 
-- **The same key, a different body.** A buggy client reuses an `Idempotency-Key` for a different URL. Return an error, not the first link, or the client silently shares the wrong video.
-- **A deleted link at the edge.** `DELETE` must also purge Front Door, or the POPs keep serving the old `302` until `max-age` runs out.
+- **The same key, a different body.** A buggy client uses one `Idempotency-Key` again for a different URL. Return an error, not the first link. Otherwise the client shares the wrong video without knowing.
+- **A deleted link at the edge.** `DELETE` must also purge (remove the cached copy from) Front Door. If not, the POPs keep sending the old `302` until `max-age` (cache lifetime) ends.
 
-> **Mini-challenge:** a mobile client times out on `POST /v1/links` and retries without an `Idempotency-Key`. What does the creator end up with?
+> **Mini-challenge:** a mobile app gets a timeout on `POST /v1/links` and tries again without an `Idempotency-Key`. What does the creator get?
 
 <details><summary>Answer</summary>
 
-Two links to the same video, the first unseen. Mostly harmless, but analytics split across both, and the creation limit is charged twice. The key makes the retry return the first link instead.
+Two links to the same video. The creator never sees the first one.
+
+This is mostly harmless. But the click reports are split between the two links, and the creation limit is counted twice. With the key, the retry returns the first link instead.
 
 </details>
 
@@ -310,9 +375,9 @@ Two links to the same video, the first unseen. Mostly harmless, but analytics sp
 
 ### Links (Cosmos DB for NoSQL, container `links`)
 
-**In plain English:** one document per link, filed under its own code, so every redirect is a single direct lookup. Everything else is a copy shaped for another question.
+**In plain English:** there is one document (record) per link, stored under its own code. So every redirect is one direct lookup. All other data is a copy, arranged to answer a different question.
 
-**The everyday analogy:** a coat-check rail where the hanger number **is** the ticket number. No index card, no search: walk to hanger 4417. Where the analogy breaks: the rail never runs out of space, but the owner can't find their coats by hanger, so "list my links" needs a second rail sorted by owner.
+**The everyday analogy:** a coat rail where the hanger number **is** the ticket number. You need no index and no search. You walk straight to hanger 4417. Where the analogy is not true: this rail never runs out of space. But you cannot find an owner's coats by hanger number. So "list my links" needs a second rail, sorted by owner.
 
 ```json
 {
@@ -330,12 +395,14 @@ Two links to the same video, the first unseen. Mostly harmless, but analytics sp
 
 | Choice | Value | Why |
 |---|---|---|
-| Partition key | `/code` | Every redirect is a **point read** by code: the cheapest, fastest operation Cosmos DB has (about 1 RU for a 1 KB item). Codes are random, so writes spread evenly across partitions. |
-| Secondary access | "List my links" | A separate container `links_by_owner` with partition key `/ownerId`, filled from the change feed. **Never** fan out a cross-partition query on the hot container. |
-| Expiry | Cosmos DB **per-item TTL** | The database deletes expired links for you; no cleanup job. |
-| Uniqueness | `id` is unique within a partition, and partition = code | A **conditional create** fails with `409 Conflict` if the code already exists. No locks, no separate uniqueness index. |
+| Partition key | `/code` | Every redirect is a **point read** by code. This is the cheapest and fastest operation in Cosmos DB (about 1 RU, the database's cost unit, for a 1 KB item). Codes are random, so writes spread evenly across partitions. |
+| Secondary access (a second way to find data) | "List my links" | A separate container `links_by_owner` with partition key `/ownerId`. The change feed (a stream of database changes) fills it. **Never** search across all partitions on the busy container. |
+| Expiry | Cosmos DB **per-item TTL** | The database deletes expired links for you. No cleanup job is needed. |
+| Uniqueness | `id` is unique within a partition, and partition = code | A **conditional create** (create only if it does not exist) fails with `409 Conflict` if the code is taken. No locks and no separate unique index. |
 
 ### Click analytics (aggregates)
+
+Aggregates are totals.
 
 ```json
 {
@@ -348,7 +415,7 @@ Two links to the same video, the first unseen. Mostly harmless, but analytics sp
 }
 ```
 
-Raw click events go to **Event Hubs** and land in the data lake through Capture. Owners see aggregates; analysts query the raw data.
+Raw click events go to **Event Hubs**. Its Capture feature saves them in the data lake (large, cheap storage). Owners see totals. Analysts search the raw data.
 
 ### Rate limiter state (Azure Managed Redis)
 
@@ -379,22 +446,24 @@ TTL:   2 x the time to refill a full bucket
 }
 ```
 
-> **Boundary check:** partitioning by code makes redirects perfect and every other question expensive. "Top links this week" or "all links to this video" can't come from `links`; they need their own copies or the analytics store.
+> **Boundary check:** storing by code makes redirects perfect. It makes every other question expensive. "Top links this week" or "all links to this video" cannot come from `links`. They need their own copies or the analytics store.
 
 **Edge cases and exceptions:**
 
-- **TTL needs the container switch.** A per-item `ttl` is ignored unless the container has TTL enabled. The bicep below sets `defaultTtl: -1` for exactly this reason; forget it and campaign links never expire.
-- **Codes are case-sensitive.** `aZ81kQw` and `az81kqw` are different documents. Never lowercase random codes anywhere in the path.
+- **TTL must be switched on for the container.** A `ttl` on an item does nothing unless TTL is on for the container. The bicep below sets `defaultTtl: -1` for this reason. If you forget it, campaign links never expire.
+- **Codes are case-sensitive.** `aZ81kQw` and `az81kqw` are different documents. Never change random codes to lower case anywhere.
 
-> **Mini-challenge:** why is the limiter state in Redis rather than in Cosmos DB next to the links?
+> **Mini-challenge:** why is the limiter state in Redis, and not in Cosmos DB next to the links?
 
 <details><summary>Answer</summary>
 
-Every limiter check is a read-modify-write: 290,000 a second at peak, inside a 2 ms budget, for data worthless after a minute. A durable, replicated write per check would cost far more and break the latency budget. Losing a bucket just gives one caller a fresh allowance.
+Every limiter check reads, changes and writes data. At peak that is 290,000 a second, with only 2 ms allowed. The data is useless after a minute.
+
+Saving each check safely to disk, with copies, would cost far more. It would also be too slow. If we lose a bucket, one caller simply gets a new allowance.
 
 </details>
 
-Here's how the pieces of the data model relate, at a glance:
+This diagram shows how the parts of the data model connect:
 
 ```mermaid
 erDiagram
@@ -434,13 +503,15 @@ erDiagram
   }
 ```
 
-Links, the owner index and stats live in Cosmos DB; rules live in App Configuration; buckets live in Redis and vanish when idle.
+- Links, the owner index and stats live in Cosmos DB.
+- Rules live in App Configuration.
+- Buckets live in Redis and disappear when not used.
 
 ## Step 5 · High-level design
 
-**In plain English:** clicks and creations take different roads. Clicks go through layers of caches and never wait for anything slow; creations go through the limiter and the safety checks, then write to the database.
+**In plain English:** clicks and link creations take different paths. A click passes through layers of caches and never waits for anything slow. A creation passes through the limiter and safety checks, then writes to the database.
 
-**The everyday analogy:** a motorway toll plaza with a FASTag lane and a cash lane. Most cars glide through the tag lane (the edge cache); the cash lane is slower but rarely used (Cosmos DB). Creation is the office where you apply for a new tag: checks first, then paperwork.
+**The everyday analogy:** a toll gate on a motorway, with a FASTag lane and a cash lane. Most cars pass quickly through the tag lane (the edge cache). The cash lane is slower but rarely used (Cosmos DB). Creating a link is like the office where you apply for a new tag: first checks, then paperwork.
 
 ```mermaid
 flowchart TB
@@ -460,34 +531,36 @@ flowchart TB
   SA --> AGG["Cosmos DB<br/>stats container"]
 ```
 
-How one click flows:
+How one click moves through the system:
 
-1. The viewer's browser resolves `pls.to`, and DNS steers it to a nearby Front Door point of presence (see [Chapter 1](#sd-networking)).
-2. If the edge has a fresh cached redirect for that code, it answers in a few milliseconds. Done.
-3. On a miss, Front Door calls the **redirect service** in the nearest healthy region.
-4. The service checks an in-process LRU (for the hottest few thousand links), then Redis, then Cosmos DB.
-5. It returns `302` with the long URL, and **asynchronously** emits a click event to Event Hubs. The redirect never waits for analytics.
+1. The viewer's browser looks up `pls.to`. DNS (the internet's address book) sends it to a nearby Front Door point of presence (see [Chapter 1](#sd-networking)).
+2. If the edge has a fresh saved redirect for that code, it answers in a few milliseconds. Done.
+3. If not (a miss), Front Door calls the **redirect service** in the nearest healthy region.
+4. The service checks an in-process LRU (a small cache in the app's own memory, for the busiest few thousand links). Then it checks Redis, then Cosmos DB.
+5. It returns `302` with the long URL. It sends a click event to Event Hubs **in the background**. The redirect never waits for analytics.
 
-How one creation flows:
+How one creation moves through the system:
 
 1. The app calls `POST /v1/links` through Front Door.
-2. The link API asks the **rate limiter** "may user 88213 create a link?" (one Redis round trip).
-3. It checks the URL with the **safety scanner** (allow-listed PulseStream URLs skip it).
-4. It generates a code and does a **conditional create** in Cosmos DB, retrying on the rare collision.
-5. It writes through to Redis and returns `201`.
+2. The link API asks the **rate limiter**: "may user 88213 create a link?" This is one trip to Redis and back.
+3. It checks the URL with the **safety scanner**. PulseStream URLs on the allowed list skip this.
+4. It creates a code and does a **conditional create** in Cosmos DB. If the code is taken (rare), it tries again.
+5. It also writes the link to Redis and returns `201`.
 
-> **Boundary check:** "the nearest healthy region" assumes the link already exists there. A link created in Central India and clicked in West Europe a moment later depends on Cosmos DB replication between regions, which is usually quick but never instant.
+> **Boundary check:** "the nearest healthy region" assumes the link already exists there. Say a link is created in Central India and clicked in West Europe a moment later. Cosmos DB must first copy it between regions. This is usually quick, but never instant.
 
 **Edge cases and exceptions:**
 
-- **A click that beats replication.** The European read misses, and the negative cache then remembers "not found" for 60 seconds: the creator's first share looks broken. On a miss, re-read from the write region before caching "not found".
-- **Analytics down, redirects fine.** The buffered producer drops events when full. That's the design: a lost click count beats a lost click.
+- **A click that is faster than the copy.** The read in Europe finds nothing. The negative cache (a saved "not found" answer) then remembers this for 60 seconds. The creator's first share looks broken. So on a miss, read again from the write region before you save "not found".
+- **Analytics down, redirects fine.** The sender keeps events in a buffer (a waiting area). When it is full, it drops events. This is on purpose: losing a click count is better than losing a click.
 
-> **Mini-challenge:** the edge, the in-process LRU and Redis all hold a link. Trust & Safety disables it. Which layer can keep serving it longest, and how long?
+> **Mini-challenge:** the edge, the in-process LRU and Redis all hold a link. Trust & Safety disables it. Which layer can keep sending it the longest, and for how long?
 
 <details><summary>Answer</summary>
 
-Without a purge, the edge for up to 60 seconds and the in-process LRU for up to 30. Redis is deleted at once. That's why disabling purges Front Door, and why the LRU TTL is short: the worst case is about 30 seconds after the purge.
+Without a purge, the edge can serve it for up to 60 seconds, and the in-process LRU for up to 30. Redis is deleted at once.
+
+That is why disabling also purges Front Door, and why the LRU TTL is short. The worst case is about 30 seconds after the purge.
 
 </details>
 
@@ -495,40 +568,40 @@ Without a purge, the edge for up to 60 seconds and the in-process LRU for up to 
 
 ### Deep dive 1: generating the short code
 
-This is the question every interviewer asks first, and there are five serious answers.
+Interviewers ask this first. There are five good answers.
 
-**The everyday analogy:** a raffle with 3.5 trillion tickets in the drum. Pull a ticket at random; if someone already holds that number, put it back and pull again. With only half a percent of tickets taken, you almost never pull twice.
+**The everyday analogy:** a raffle with 3.5 trillion tickets in a drum. You pull a ticket at random. If someone already has that number, you put it back and pull again. Only half a percent of tickets are taken, so you almost never pull twice.
 
-**Option A: hash the long URL.** Compute SHA-256 of the URL, take the first 42 bits (62^7 needs about 41.7 bits), encode as base62.
+**Option A: hash the long URL.** A hash turns any text into a fixed-looking number. Use SHA-256 on the URL. Take the first 42 bits (62^7 needs about 41.7 bits). Write them in base62.
 
-1. Hash the URL (plus the owner ID, if two users sharing the same URL should get different links).
+1. Hash the URL. Add the owner ID if two users with the same URL should get different links.
 2. Take the first 7 base62 characters.
-3. Try to insert. If the code exists **for a different URL**, append a counter to the input and hash again.
+3. Try to insert. If the code already exists **for a different URL**, add a counter to the input and hash again.
 
-**Option B: a global counter, base62-encoded.** Link number 1 is `0000001`, link number 3,521,614,606,207 is `ZZZZZZZ`.
+**Option B: a global counter, written in base62.** Link number 1 is `0000001`. Link number 3,521,614,606,207 is `ZZZZZZZ`.
 
-1. Atomically increment a counter.
-2. Encode the number in base62.
-3. Insert. No collisions, ever.
+1. Add one to a counter, as one atomic step.
+2. Write the number in base62.
+3. Insert. There are never collisions.
 
-**Option C: range allocation.** Like B, but each app instance **leases a block** of numbers (say a million) from a small coordination table, then hands them out locally with no network call.
+**Option C: range allocation.** This is like B. But each app instance (copy of the app) **takes a block** of numbers, say a million, from a small shared table. Then it hands them out itself, with no network call.
 
-**Option D: a pre-generated key service.** A background job generates random unique codes into a "free keys" table; the API pops one per link.
+**Option D: a key service that makes codes in advance.** A background job creates random unique codes and puts them in a "free keys" table. The API takes one for each link.
 
-**Option E: random code plus conditional create.** Generate 7 random base62 characters from a cryptographic random number generator. Insert with "create only if absent". On the rare conflict, generate again.
+**Option E: random code plus conditional create.** Make 7 random base62 characters with a cryptographic random number generator (one that cannot be predicted). Insert only if the code does not exist. If it exists (rare), make a new one.
 
-| Option | Collisions | Coordination | Guessable? | Hot spot risk | Complexity |
+| Option | Collisions | Coordination (servers must agree) | Guessable? | Hot spot risk | Complexity |
 |---|---|---|---|---|---|
-| A. Hash of URL | Possible; must check and rehash | None | No | None | Medium |
-| B. Global counter | Never | **Every** write hits one counter | **Yes**: `aZ81kQw` + 1 is the next link | The counter itself | Low, but a bottleneck |
-| C. Range allocation | Never | Once per million links | Yes, unless scrambled | None | Medium |
-| D. Key service | Never | A separate service with its own storage and failure modes | No | The free-key table | High |
-| E. Random + conditional create | Rare (about 0.5% at 18B links), retried | None | No | None | **Low** |
-| Snowflake ID → base62 | Never | Per-worker clock and ID ([Chapter 9](#sd-coordination)) | Partly (time-ordered) | None | Medium, and codes become **11 characters** |
+| A. Hash of URL | Possible. Must check and hash again. | None | No | None | Medium |
+| B. Global counter | Never | **Every** write uses one counter | **Yes**: `aZ81kQw` + 1 is the next link | The counter itself | Low, but it slows everything |
+| C. Range allocation | Never | Once per million links | Yes, unless you mix up the numbers | None | Medium |
+| D. Key service | Never | A separate service with its own storage and ways to fail | No | The free-key table | High |
+| E. Random + conditional create | Rare (about 0.5% at 18B links), then retry | None | No | None | **Low** |
+| Snowflake ID → base62 (a time-based unique ID) | Never | Each worker needs a clock and ID ([Chapter 9](#sd-coordination)) | Partly (in time order) | None | Medium, and codes become **11 characters** |
 
-> **Aha!** Guessability matters more than people think. With a counter, anyone can enumerate `pls.to/aZ81kQw`, `pls.to/aZ81kQx`, `pls.to/aZ81kQy`... and scrape every unlisted video ever shared. Sequential IDs are a **privacy bug** in a public URL. If you choose B or C, you must scramble the number with a keyed permutation (for example a small Feistel network) before encoding.
+> **Aha!** Guessable codes are a bigger problem than people think. With a counter, anyone can try `pls.to/aZ81kQw`, `pls.to/aZ81kQx`, `pls.to/aZ81kQy` and so on. They can collect every unlisted video ever shared. Numbers in order are a **privacy bug** in a public URL. If you choose B or C, you must first scramble the number with a secret key (for example a small Feistel network).
 
-**PulseStream chooses Option E.** At our scale, the chance that a fresh random code already exists is about the fraction of the space in use:
+**PulseStream chooses Option E.** At our size, the chance that a new random code is already taken is about the share of codes in use:
 
 ```text
 probability of a collision on one attempt
@@ -539,7 +612,9 @@ probability of two collisions in a row (year 5)
   ~ 0.0052^2 ~ 0.003%
 ```
 
-So we retry up to 5 times, and alert if retries ever exceed 1% (it would mean the space is filling, or the random generator is broken). No coordination, no counter, no extra service, not guessable.
+So we try up to 5 times. We send an alert if retries ever go above 1%. That would mean the key space is filling up, or the random generator is broken.
+
+This needs no coordination, no counter and no extra service. The codes cannot be guessed.
 
 ```csharp
 // Shape only: check names against the package versions you install.
@@ -597,79 +672,97 @@ public sealed record LinkDoc(string id, string code, string longUrl, string owne
                              string kind, DateTimeOffset createdAt, string status, int ttl);
 ```
 
-> **Watch out!** Don't use `System.Random` for codes. It's predictable, and a predictable code generator is as guessable as a counter. `RandomNumberGenerator` is the cryptographic one.
+> **Watch out!** Do not use `System.Random` for codes. Its output can be predicted, so the codes are as guessable as a counter. `RandomNumberGenerator` is the secure (cryptographic) one.
 
-> **Boundary check:** random codes are cheap only while the space is mostly empty. The retry cost grows with the fraction used, which is why the alert watches retries, not errors: you see the space filling months before anyone gets a failed share.
+> **Boundary check:** random codes are cheap only while most codes are still free. The retry cost grows as more are used. That is why the alert watches retries, not errors. You see the space filling months before any share fails.
 
 **Edge cases and exceptions:**
 
-- **Offensive codes.** A random 7-character code will one day spell a slur. Run new codes past a small block list and regenerate on a match; it costs one more retry, rarely.
-- **Look-alike characters.** `0`/`O` and `l`/`1` confuse people typing a code from a poster. Base62 keeps them for density; for codes meant to be typed, use a custom alias.
+- **Rude codes.** One day a random 7-character code will spell an insult. Check new codes against a small block list. If one matches, make another. This rarely costs one more retry.
+- **Characters that look alike.** `0`/`O` and `l`/`1` confuse people who type a code from a poster. Base62 keeps them to get more codes. For codes that people will type, use a custom alias.
 
-> **Mini-challenge:** a bug makes `RandomCode` use only lowercase letters and digits (36 symbols). At year 5, what happens?
+> **Mini-challenge:** a bug makes `RandomCode` use only lowercase letters and digits (36 symbols). What happens at year 5?
 
 <details><summary>Answer</summary>
 
-36^7 is about 78 billion, so 18.25 billion links fill 23% of it. About 23% of first attempts collide, and five failures in a row happen about 0.06% of the time, so a few creations in every 10,000 fail outright. The 1% retry alert fires on day one of the bug, which is the point of the alert.
+- 36^7 is about 78 billion.
+- So 18.25 billion links fill 23% of it.
+- About 23% of first tries collide.
+- Five failures in a row happen about 0.06% of the time.
+- So a few creations in every 10,000 fail completely.
+
+The 1% retry alert fires on the first day of the bug. That is why the alert exists.
 
 </details>
 
-**Same URL, same code?** Option A gives deduplication for free: everyone sharing the same video gets the same code. That sounds efficient, but it **mixes analytics** (whose clicks are they?) and **leaks behaviour** (you can test whether a private URL was ever shortened). PulseStream gives each owner their own link; storage is cheap.
+**Same URL, same code?** Option A removes duplicates for free: everyone who shares the same video gets the same code. That sounds efficient. But it has two problems:
+
+- It **mixes analytics** (whose clicks are they?).
+- It **leaks behaviour** (you can test whether a private URL was ever shortened).
+
+PulseStream gives each owner their own link. Storage is cheap.
 
 ### Deep dive 2: 301, 302, or something in between?
 
 | Status | Meaning to browsers | Effect on us |
 |---|---|---|
-| **301 Moved Permanently** | "Remember this forever." Browsers and proxies may cache it indefinitely. | Repeat clicks never reach us: **we lose analytics**, and we **can't disable** a link that later turns malicious. Cheapest. |
-| **302 Found** / **307 Temporary Redirect** | "Ask me again next time." | Every click reaches *some* part of our system: analytics stay accurate, and disabling works. |
-| **308 Permanent Redirect** | Like 301, but keeps the HTTP method | Same trade-off as 301 |
+| **301 Moved Permanently** | "Remember this forever." Browsers and proxies may cache it with no time limit. | Repeat clicks never reach us. **We lose analytics**, and we **cannot disable** a link that later becomes harmful. Cheapest. |
+| **302 Found** / **307 Temporary Redirect** | "Ask me again next time." | Every click reaches *some* part of our system. Analytics stay correct, and disabling works. |
+| **308 Permanent Redirect** | Like 301, but keeps the HTTP method (GET, POST and so on) | Same good and bad points as 301 |
 
-The interesting answer is the hybrid PulseStream uses:
+PulseStream uses a mix of the two.
 
-**The everyday analogy:** a 301 is moving house and telling the post office "forward my mail forever". A 302 is a note on the door, "back in a minute, ask again". The post office never checks back on the first, so you can't change your mind; with the second, you can.
+**The everyday analogy:** a 301 is like moving house and telling the post office "forward my mail forever". A 302 is like a note on the door: "back in a minute, ask again". With the first, the post office never asks again, so you cannot change your mind. With the second, you can.
 
 1. Return **302** to browsers, with `Cache-Control: public, max-age=60`.
 2. **Front Door caches** the redirect at the edge for up to 60 seconds.
-3. Browsers don't keep it long, so disabling a link takes effect within about a minute (F6).
-4. Analytics come from **two sources**: the redirect service emits events on edge misses, and Front Door's access logs (sent through diagnostic settings) cover edge hits.
+3. Browsers do not keep it for long. So disabling a link works within about a minute (F6).
+4. Analytics come from **two places**. The redirect service sends events when the edge does not have the link. Front Door's access logs (sent through diagnostic settings) cover the clicks the edge answers.
 
-> **Aha!** For a hot link, the edge absorbs almost everything. If Anushka's link gets 50,000 clicks a second and each edge POP fetches it at most once a minute, the origin sees **one request per minute per POP** for that link. The CDN *is* the hot-key solution.
+> **Aha!** For a very busy link, the edge handles almost everything. Say Anushka's link gets 50,000 clicks a second, and each edge POP asks for it at most once a minute. Then the origin sees **one request per minute per POP** for that link. The CDN (content delivery network, the edge servers) *is* the hot-key solution.
 
-> **Watch out!** If you put a long `max-age` on redirects to save money, you've quietly turned a 302 into a 301. Disabling a malicious link then takes as long as the cache lifetime. Keep it short, and **purge** the edge (Front Door supports purging cached paths) when Trust & Safety disables a link.
+> **Watch out!** You may be tempted to set a long `max-age` on redirects to save money. Then your 302 acts like a 301. Disabling a harmful link then takes as long as the cache lifetime. Keep it short. **Purge** the edge when Trust & Safety disables a link (Front Door can purge cached paths).
 
-**Worked example:** Anushka's teaser takes 50,000 clicks a second: 3 million a minute. If 100 Front Door points of presence are serving it (illustrative), each fetches it once a minute, so the origin sees about 100 requests a minute, under 2 a second, and Cosmos DB never notices.
+**Worked example:**
 
-> **Boundary check:** browsers may still cache a `302` with `max-age=60` themselves, so a viewer who clicks twice in a minute is counted once at the edge and not at all at the origin. Analytics are "clicks that reached us", not "clicks made".
+1. Anushka's preview gets 50,000 clicks a second. That is 3 million a minute.
+2. Say 100 Front Door points of presence serve it (illustrative).
+3. Each one asks the origin once a minute.
+4. So the origin sees about 100 requests a minute. That is under 2 a second.
+
+Cosmos DB does not even notice.
+
+> **Boundary check:** browsers may still cache a `302` with `max-age=60` themselves. A viewer who clicks twice in a minute is counted once at the edge and not at all at the origin. So analytics count "clicks that reached us", not "clicks made".
 
 ### Deep dive 3: custom aliases, expiry and immutability
 
-**Custom aliases** (`pls.to/anushka-drop`) live in the same container and the same key space, so they compete with random codes.
+**Custom aliases** (`pls.to/anushka-drop`) are stored in the same container and share the same set of codes as random ones.
 
-**The everyday analogy:** a personalised number plate. It's yours, it must pass a rude-words check, and the authority never reissues a plate that still appears on old photos of crashes.
+**The everyday analogy:** a personal number plate. It is yours. It must pass a rude-words check. And the office never gives the same plate to someone else while old photos still show it.
 
-1. Normalise: lowercase, allow only `a–z`, `0–9` and `-`, length 4 to 30.
-2. Reject **reserved words** (`login`, `api`, `admin`, `help`...), brand names of other companies, and anything on the profanity and impersonation lists.
-3. Require at least one `-` or a length of 8+, so aliases can't collide with 7-character random codes. (Random codes never contain `-`.)
-4. Conditional create, exactly like random codes. First come, first served.
+1. Make the text standard: lower case, only `a–z`, `0–9` and `-`, length 4 to 30.
+2. Reject **reserved words** (`login`, `api`, `admin`, `help`...), other companies' brand names, and anything on the rude-word or fake-identity lists.
+3. Require at least one `-`, or a length of 8 or more. Then an alias can never match a 7-character random code. (Random codes never contain `-`.)
+4. Do a conditional create, as for random codes. First come, first served.
 
-**Expiry** uses Cosmos DB's per-item TTL. Two subtleties:
+**Expiry** uses Cosmos DB's per-item TTL. There are two details to watch:
 
-- An expired link should return **410 Gone** with a friendly page ("This Drop has ended"), not a 404. To know it *existed*, keep a small tombstone record for 90 days after expiry.
-- Cache entries must expire **no later than** the link: Redis TTL = min(cache TTL, time until link expiry).
+- An expired link should return **410 Gone** with a friendly page ("This Drop has ended"), not a 404. To know that it *existed*, keep a small tombstone record (a "this was deleted" marker) for 90 days after expiry.
+- Cache entries must expire **no later than** the link. Redis TTL = the smaller of the cache TTL and the time left before the link expires.
 
-> **Boundary check:** first come, first served means a squatter can register `pls.to/some-brand-drop` before the creator does. The reserved list and impersonation checks reduce it; a dispute process handles the rest.
+> **Boundary check:** "first come, first served" means someone can register `pls.to/some-brand-drop` before the real creator does. The reserved list and fake-identity checks reduce this. A complaint process handles the rest.
 
 **Edge cases and exceptions:**
 
-- **An expired alias, re-registered.** If `anushka-drop` expires and a stranger registers it, every old poster now points at their page: repointing by the back door. Never release an alias to a different owner.
-- **Upper-case clicks.** Someone types `pls.to/Anushka-Drop`. Aliases are stored lower-case, so the redirect must lower-case alias lookups (codes with a `-`, or not 7 characters long), but never random codes.
+- **An expired alias, registered again.** Say `anushka-drop` expires and a stranger registers it. Now every old poster points at the stranger's page. That is repointing by another route. Never give an alias to a different owner.
+- **Capital letters.** Someone types `pls.to/Anushka-Drop`. Aliases are stored in lower case. So the redirect must lower-case alias lookups (codes with a `-`, or not 7 characters long). It must never lower-case random codes.
 
-**Immutability.** pls.to links can be disabled, but they **can never be repointed**. Why so strict?
+**Immutability** means a link cannot be changed. pls.to links can be disabled, but they **can never be repointed**. Why so strict?
 
-- A link printed on a poster that later points to a scam page is the classic short-link abuse.
-- Immutable links let every cache layer trust what it holds: the only state change is "active → disabled", and the purge handles it.
+- A common short-link trick: a link is printed on a poster, and later someone points it to a scam page.
+- Because links never change, every cache layer can trust its copy. The only change is "active → disabled", and the purge handles that.
 
-So a link's whole life fits in a handful of states, and none of them changes where it points:
+So a link has only a few states in its whole life. None of them changes where it points:
 
 ```mermaid
 stateDiagram-v2
@@ -687,18 +780,18 @@ stateDiagram-v2
 
 ### Deep dive 4: the read path and hot links
 
-The redirect service is a stack of caches, each catching what the one above misses:
+The redirect service uses several layers of cache. Each layer catches what the layer above did not have.
 
-**The everyday analogy:** a busy pharmacy. The commonest medicines sit on the counter, the next tier on the shelves behind, the rest in the stockroom, and only rare orders go to the wholesaler. Most customers never wait for the stockroom.
+**The everyday analogy:** a busy pharmacy. The most common medicines are on the counter. The next group is on the shelves behind. The rest is in the stockroom. Only rare orders go to the supplier. Most customers never wait for the stockroom.
 
-| Layer | Holds | Hit cost | Invalidation |
+| Layer | Holds | Cost when found | How old data is removed |
 |---|---|---|---|
-| Front Door edge | Recently clicked links per POP | About 1–10 ms, no origin call | `max-age=60`, purge on disable |
-| In-process LRU | The top few thousand links per instance | Microseconds | 30-second TTL; disables wait at most 30 s |
-| Azure Managed Redis | The hot 20% (about 10 GB) per region | About 1 ms | Written on create; deleted on disable |
-| Cosmos DB point read | Everything (9 TB) | A few ms, about 1 RU | Source of truth |
+| Front Door edge | Recently clicked links, per POP | About 1–10 ms, no call to origin | `max-age=60`, purge on disable |
+| In-process LRU | The top few thousand links, per instance | Microseconds | 30-second TTL. A disable takes at most 30 s. |
+| Azure Managed Redis | The busiest 20% (about 10 GB), per region | About 1 ms | Written on create, deleted on disable |
+| Cosmos DB point read | Everything (9 TB) | A few ms, about 1 RU | Source of truth (the master copy) |
 
-Here's one cold click falling through every layer:
+Here is one click for a link that no cache holds yet:
 
 ```mermaid
 sequenceDiagram
@@ -728,9 +821,9 @@ sequenceDiagram
   end
 ```
 
-**Request coalescing** stops a cold hot link from stampeding Redis or Cosmos DB: if 500 requests for the same uncached code arrive in the same instant on one instance, only **one** goes to the store; the rest wait for its result. ([Chapter 6](#sd-caching) covers stampedes in depth.)
+**Request coalescing** (joining identical requests) protects Redis and Cosmos DB from a sudden rush. Say 500 requests for the same uncached code arrive at the same instant on one instance. Only **one** goes to the store. The others wait for its result. ([Chapter 6](#sd-caching) covers this rush, called a stampede, in detail.)
 
-**Negative caching** stops bots from probing random codes (cache penetration): a "not found" result is cached for 60 seconds too, under a separate key prefix.
+**Negative caching** helps against bots that try random codes (called cache penetration). A "not found" result is also saved for 60 seconds, under a separate key prefix.
 
 ```csharp
 // Shape only. One in-flight lookup per code per instance; everyone else awaits the same task.
@@ -775,23 +868,30 @@ public sealed class RedirectResolver(IConnectionMultiplexer redis, Container lin
 }
 ```
 
-> **Boundary check:** coalescing works **per instance**. With 200 redirect instances, a cold hot link can still cause 200 simultaneous loads; Redis absorbs that easily, and the edge absorbs almost everything before it.
+> **Boundary check:** coalescing works **per instance**. With 200 redirect instances, a new busy link can still cause 200 loads at once. Redis handles that easily, and the edge absorbs almost everything first.
 
-> **Try this yourself:** compute the Cosmos DB cost with and without the cache layers. With a 90% combined hit rate at the edge and Redis, the database sees about 1,160 point reads per second on average (about 1,200 RU/s) and maybe 6,000 RU/s at peak. Without caches, 58,000 RU/s at peak. **The caches are what make the database cheap.**
+> **Try this yourself:** work out the Cosmos DB cost with and without the caches.
+>
+> - Say the edge and Redis together answer 90% of requests.
+> - Then the database sees about 1,160 point reads a second on average (about 1,200 RU/s).
+> - At peak it sees maybe 6,000 RU/s.
+> - Without caches, it would be 58,000 RU/s at peak.
+>
+> **The caches are what make the database cheap.**
 
 ### Deep dive 5: link safety and abuse
 
-A public shortener is a gift to spammers: it hides where a link really goes. PulseStream defends in layers.
+Spammers love a public shortener, because it hides where a link really goes. PulseStream uses several layers of defence.
 
-**In plain English:** check who may create links, how fast, and where they point, and keep checking after they're shared, because a safe page today can be a scam next week.
+**In plain English:** check who may create links, how fast, and where the links point. Keep checking after links are shared, because a safe page today can be a scam next week.
 
-**The everyday analogy:** airport security. ID at check-in, a bag scan, random checks at the gate, and a no-fly list that can change while you're in the air.
+**The everyday analogy:** airport security. You show ID at check-in. Your bag is scanned. There are random checks at the gate. And there is a no-fly list that can change while you are in the air.
 
-1. **Who may create:** signed-in users only; external (non-PulseStream) destinations only for verified creators.
-2. **How fast:** the rate limiter caps creation per user, per device and per IP (for example 30 links per hour for free users). This alone stops most bulk abuse.
-3. **Where to:** every external URL is checked against a URL reputation service before the link is created, and **re-scanned asynchronously** a day later and a week later (malicious sites often turn bad after the link is shared).
-4. **What happens on a bad verdict:** the link becomes `quarantined`. The redirect shows an **interstitial warning page** instead of redirecting. The edge cache is purged.
-5. **Reports:** a "Report link" button feeds Trust & Safety; three reports from distinct accounts auto-quarantine pending review.
+1. **Who may create:** signed-in users only. Only verified creators can link to sites outside PulseStream.
+2. **How fast:** the rate limiter caps link creation per user, per device and per IP (for example 30 links an hour for free users). This alone stops most mass abuse.
+3. **Where to:** each external URL is checked with a URL reputation service (a list of known bad sites) before the link is created. It is **scanned again in the background** a day later and a week later. Harmful sites often turn bad after the link is shared.
+4. **If the result is bad:** the link becomes `quarantined` (locked for review). Instead of redirecting, it shows a **warning page**. The edge cache is purged.
+5. **Reports:** a "Report link" button sends reports to Trust & Safety. Three reports from different accounts lock the link until a review.
 
 ```mermaid
 flowchart TB
@@ -806,26 +906,36 @@ flowchart TB
   F -->|"turns bad"| G["Quarantine + purge edge<br/>interstitial page"]
 ```
 
-**Worked example:** the free-tier creation limit is 30 links an hour, so one account can make at most 720 a day. A spammer with 1,000 fresh accounts could make 720,000, which is why new accounts get a much lower limit that **fails closed** (Deep dive 9), and why the reputation check, not the limit, is the real gate for external URLs.
+**Worked example:**
 
-> **Boundary check:** reputation services only know what has been reported. A brand-new phishing page scans clean, which is why the day-1 and day-7 re-scans and the report button exist.
+1. The free-tier limit is 30 links an hour.
+2. So one account can make at most 720 a day.
+3. A spammer with 1,000 new accounts could make 720,000.
+
+That is why new accounts get a much lower limit that **fails closed** (refuses if the limiter is broken; Deep dive 9). And for external URLs, the real protection is the reputation check, not the limit.
+
+> **Boundary check:** reputation services only know what has been reported. A brand-new phishing page (a page that steals logins) passes the scan. That is why we scan again on day 1 and day 7, and have a report button.
 
 **Edge cases and exceptions:**
 
-- **Redirect chains.** A clean-looking destination can itself redirect to a bad one. The scanner must follow redirects to the final page.
-- **Cloaking.** A site can show the scanner a harmless page and real users a scam. Scan from varied networks and user agents, and treat reports as strong signals.
+- **Redirect chains.** A page that looks clean can itself redirect to a bad one. The scanner must follow all redirects to the final page.
+- **Cloaking.** A site can show a harmless page to the scanner and a scam to real users. Scan from different networks and user agents (browser types). Treat user reports as strong signs.
 
 ### Deep dive 6: click analytics at a billion events a day
 
-Requirements: per-link clicks by day, country, platform and referrer; **approximate unique visitors**; owner dashboards no more than a minute or two behind.
+What we need:
 
-**The everyday analogy:** a cricket ground counts the crowd at the turnstiles in batches and posts the total each over; nobody stops a fan at the gate to update the scoreboard first. The redirect is the turnstile; Stream Analytics is the scorer.
+- clicks per link by day, country, platform and referrer;
+- an **estimate of unique visitors**;
+- owner dashboards no more than a minute or two behind.
 
-1. The redirect service builds a small event (code, time, country from the edge header, platform from the user agent, referrer, a hashed visitor ID) and hands it to an **Event Hubs buffered producer**. The producer batches in memory and sends in the background, so the redirect never waits.
-2. **Event Hubs** partitions events by `code`, so all clicks for one link land in order on one partition.
-3. **Stream Analytics** runs a tumbling one-minute window, grouped by code, country and platform, and **upserts** counts into the Cosmos DB `stats` container.
-4. **Capture** writes the raw stream to the data lake every few minutes for analysts and for re-processing.
-5. Unique visitors use **HyperLogLog**: a sketch of about 12 KB estimates millions of distinct visitors within about 1% error, and sketches **merge**, so daily uniques combine into weekly ones without re-reading raw data. (Redis has `PFADD` and `PFCOUNT` built in, which is handy for a real-time "live viewers" counter.)
+**The everyday analogy:** a cricket ground counts the crowd at the entry gates in batches and announces the total each over. Nobody stops a fan at the gate to update the scoreboard first. The redirect is the gate. Stream Analytics is the scorer.
+
+1. The redirect service builds a small event. It has the code, time, country (from an edge header), platform (from the user agent), referrer and a hashed (scrambled) visitor ID. It gives the event to an **Event Hubs buffered producer**. The producer collects events in memory and sends them in the background, so the redirect never waits.
+2. **Event Hubs** groups events by `code`. So all clicks for one link go, in order, to one partition.
+3. **Stream Analytics** counts in one-minute blocks (a tumbling window), by code, country and platform. It **upserts** (inserts or updates) the counts into the Cosmos DB `stats` container.
+4. **Capture** writes the raw events to the data lake every few minutes, for analysts and for running the work again.
+5. Unique visitors use **HyperLogLog**, a method that estimates a count using very little memory. About 12 KB can estimate millions of different visitors, with about 1% error. These summaries can be **merged**, so daily numbers combine into weekly ones without reading raw data again. (Redis has `PFADD` and `PFCOUNT` built in. This is handy for a live "viewers now" counter.)
 
 ```sql
 -- Stream Analytics (shape only): clicks per link, country and platform, per minute
@@ -842,56 +952,58 @@ GROUP BY code, country, platform, TumblingWindow(minute, 1)
 
 | Choice | Alternative | Why we chose it |
 |---|---|---|
-| Async events, never block the redirect | Write a counter in the request path | The redirect's latency budget is tiny; analytics can be a minute late |
-| Event Hubs | Service Bus | A firehose of facts, replayable, with Capture ([Messaging Chapter 5](#messaging-kafka)) |
-| Pre-aggregated per minute | Query raw events on demand | Owners open dashboards constantly; raw queries over billions of rows are slow and costly |
-| HyperLogLog for uniques | Exact distinct counts | Exact uniques need a set per link per day; HLL needs 12 KB with about 1% error |
+| Send events in the background, never block the redirect | Update a counter during the request | The redirect has very little time. Analytics can be a minute late. |
+| Event Hubs | Service Bus | A very large stream of facts that can be replayed, with Capture ([Messaging Chapter 5](#messaging-kafka)) |
+| Totals worked out each minute | Search the raw events when asked | Owners open dashboards all the time. Searching billions of rows is slow and costly. |
+| HyperLogLog for unique visitors | Exact distinct counts | Exact counts need a full list per link per day. HLL needs 12 KB, with about 1% error. |
 
-> **Boundary check:** a dense HyperLogLog sketch is about 12 KB. One per link per day per country, for 100 million links clicked a day, would be over a terabyte a day. Small counts need sparse sketches (Redis switches automatically), or keep uniques only for links above a click threshold.
+> **Boundary check:** a full HyperLogLog summary is about 12 KB. Keeping one per link, per day, per country, for 100 million links clicked a day, would be over a terabyte a day. So use the smaller "sparse" form for small counts (Redis switches by itself). Or count unique visitors only for links above a set number of clicks.
 
 **Edge cases and exceptions:**
 
-- **One hot link, one hot partition.** Partitioning by `code` sends a viral link's whole stream to one Event Hubs partition. Follow-up 3's salted key fixes it.
-- **Late events.** Clicks buffered on a restarting instance arrive after their minute has closed. Give the job a small late-arrival tolerance and accept that dashboards are revised slightly.
+- **One busy link, one busy partition.** Grouping by `code` sends all clicks of a viral link to one Event Hubs partition. The fix in follow-up 3 (adding a random part to the key) solves it.
+- **Late events.** Clicks held on a restarting instance can arrive after their minute has closed. Let the job accept slightly late events. Accept that dashboards change a little afterwards.
 
-> **Watch out!** Bots click links too. Filter known bot user agents and data-centre IP ranges in the stream job, and **label** rather than drop suspicious traffic, so you can change your mind later.
+> **Watch out!** Bots click links too. In the stream job, filter known bot user agents and data-centre IP ranges. **Label** suspicious traffic instead of deleting it, so you can change your mind later.
 
 ### Deep dive 7: the distributed rate limiter: where it lives
 
-Rate limiting can happen at four layers. PulseStream uses three of them, each for a different job:
+Rate limiting can happen at four layers. PulseStream uses three of them, each for a different job.
 
-**In plain English:** the cheapest place to stop a flood is the furthest from your servers, but only your own code knows who the caller is and what they're allowed.
+**In plain English:** the cheapest place to stop a flood is as far from your servers as possible. But only your own code knows who the caller is and what they are allowed to do.
 
 | Layer | Example | Good at | Bad at |
 |---|---|---|---|
-| **Edge** (Front Door WAF custom rate rules) | 1,000 requests per minute per IP to pls.to | Absorbing floods **before** they reach your compute; cheap | Only sees IPs, paths and headers; no idea who the user is or what tier they pay for |
-| **Gateway** (API Management `rate-limit-by-key`, `quota-by-key`) | 10,000 calls a day per partner API key | Partner keys, products, quotas; no code | Coarse; per-gateway-unit counters in some configurations (check the current docs) |
-| **Service** (library + shared Redis) | 10 comments per minute per user, by tier | Business-aware keys and rules, exact error messages | Requires shared state and careful engineering: this deep dive |
-| Client | SDK throttles itself | Being nice | Being trusted: never rely on it |
+| **Edge** (Front Door WAF custom rate rules; WAF is a web firewall) | 1,000 requests per minute per IP to pls.to | Stopping floods **before** they reach your servers. Cheap. | It sees only IPs, paths and headers. It does not know the user or their tier. |
+| **Gateway** (API Management `rate-limit-by-key`, `quota-by-key`) | 10,000 calls a day per partner API key | Partner keys, products and quotas, with no code | Not very detailed. In some setups each gateway unit counts separately (check the current docs). |
+| **Service** (library + shared Redis) | 10 comments per minute per user, by tier | Keys and rules that know the business. Exact error messages. | Needs shared state and careful engineering. This deep dive covers it. |
+| Client | The SDK (app code) slows itself down | Being polite | Being trusted. Never depend on it. |
 
-> **Aha!** The edge limit is a **seatbelt for the whole building**; the service limit is a **rule about how this specific user may behave**. You need both. The edge stops the botnet; the service stops one over-enthusiastic user from spamming comments without punishing everyone else on their mobile carrier's shared IP.
+> **Aha!** The edge limit protects **the whole system**. The service limit is a **rule about what one user may do**. You need both. The edge stops the botnet. The service stops one very active user from filling comments with spam. It does not punish others who share the same mobile network IP.
 
-> **Boundary check:** a library means every team must upgrade to get a fix, so keep the logic in the Lua script and rules, which change centrally.
+> **Boundary check:** with a library, every team must upgrade to get a fix. So keep the logic in the Lua script and the rules, which you change in one place.
 
 **Edge cases and exceptions:**
 
-- **Carrier-grade NAT.** Thousands of Indian mobile users can share one public IP, so the edge's per-IP limit must be generous and the strict limits per user.
-- **Unauthenticated endpoints.** Login and sign-up have no user ID yet. Limit by IP, device and the target account (attempts against one username), not by caller alone.
+- **Carrier-grade NAT.** A mobile company can put thousands of Indian users behind one public IP. So the edge limit per IP must be generous, and the strict limits must be per user.
+- **Endpoints without sign-in.** Login and sign-up have no user ID yet. Limit by IP, device and target account (tries on one username), not by caller only.
 
-**Why a library, not a separate limiter service?** A network hop to a "limiter service" that then talks to Redis doubles the latency and adds another thing that can fail. The service-side limiter is a **NuGet package** every PulseStream API uses, talking directly to a regional Redis. The "service" part is just the rules configuration and the admin API.
+**Why a library, not a separate limiter service?** Calling a "limiter service", which then calls Redis, doubles the delay. It also adds one more thing that can fail. So the service limiter is a **NuGet package** (a shared .NET library). Every PulseStream API uses it and talks directly to Redis in its region. The only "service" parts are the rule settings and the admin API.
 
 ### Deep dive 8: the algorithm, and a Lua script that makes it atomic
 
-Which algorithm? [Chapter 8](#sd-resilience) compares token bucket, leaky bucket, fixed window, sliding log and sliding window counter. For PulseStream's API limits:
+Which method? [Chapter 8](#sd-resilience) compares token bucket, leaky bucket, fixed window, sliding log and sliding window counter. For PulseStream's API limits:
 
-- **Token bucket** for most rules: it allows short **bursts** (a user who opens the app fires five calls at once), while enforcing an average rate.
-- **Sliding window counter** for long windows like "30 links per hour", where memory per key matters and bursts don't.
+- **Token bucket** for most rules. It allows short **bursts** (a user opens the app and it makes five calls at once) but still keeps an average rate.
+- **Sliding window counter** for long periods like "30 links per hour", where memory per key matters and bursts do not.
 
-**The everyday analogy:** a bucket of tokens is a shared jar of biscuits refilled at a steady rate: grab a few at once if the jar is full, but over the afternoon you can't eat faster than it's refilled. The Lua script is the rule that only one hand may be in the jar at a time.
+**The everyday analogy:** a shared jar of biscuits that is refilled at a steady rate. If the jar is full, you can take a few at once. But over the afternoon you cannot eat faster than it is refilled. The Lua script is the rule that only one hand may be in the jar at a time.
 
-The trap: "read the counter, decide, write the counter" from application code is **three round trips and a race**. Two API instances read 1 token left, both allow, the user gets 2. The fix is to run the whole decision **inside Redis** as a Lua script, which Redis executes atomically.
+The trap: the app reads the counter, decides, then writes the counter. That is **three trips to Redis, plus a race** (the result depends on who gets there first). Two API instances both read "1 token left". Both allow the request. The user gets 2.
 
-Here's the race, and how the script closes it:
+The fix is to do the whole decision **inside Redis** with a Lua script (a small program that Redis runs). Redis runs it atomically.
+
+Here is the race, and how the script stops it:
 
 ```mermaid
 sequenceDiagram
@@ -913,12 +1025,12 @@ sequenceDiagram
   Note over A,R: Redis runs each script whole, so the second call sees the first
 ```
 
-The token bucket algorithm, in plain English:
+The token bucket method, step by step:
 
 1. Read the bucket: how many tokens it had, and when we last looked.
-2. Add tokens for the time that has passed (rate × elapsed), but never more than capacity.
-3. If there are enough tokens for this request, take them and allow; otherwise deny.
-4. Save the bucket, and set an expiry so idle buckets vanish.
+2. Add tokens for the time that has passed (rate × time passed). Never go above the capacity (the maximum).
+3. If there are enough tokens for this request, take them and allow it. If not, refuse it.
+4. Save the bucket. Set an expiry time, so unused buckets disappear.
 5. Return: allowed or not, tokens left, and how long until the next token.
 
 ```lua
@@ -985,68 +1097,80 @@ public sealed class TokenBucketLimiter(IConnectionMultiplexer redis, ILogger<Tok
 public sealed record LimitDecision(bool Allowed, int Limit, int Remaining, TimeSpan RetryAfter, bool Degraded);
 ```
 
-**Worked example:** Kunal is on the free tier for comments (capacity 10, refill 0.5 a second). During Anushka's live stream he fires 12 comments in 6 seconds. He spends 12 tokens and earns 3 back, so all 12 pass and he's left with about 1. From then on he's held to one comment every 2 seconds, and a denied call gets `Retry-After: 2` at most.
+**Worked example:** Kunal is on the free tier for comments. His bucket holds 10 tokens and refills 0.5 a second. During Anushka's live stream he sends 12 comments in 6 seconds.
 
-> **Boundary check:** the script makes **one** bucket exact. It does nothing about the same user hitting two regions' buckets, or about two rules that should share one budget; those are Deep dive 9's problems.
+1. He spends 12 tokens.
+2. He earns 3 back during those 6 seconds.
+3. So all 12 pass, and he has about 1 left.
+
+From then on he can send one comment every 2 seconds. A refused call gets `Retry-After: 2` at most.
+
+> **Boundary check:** the script makes **one** bucket exact. It does not help when the same user hits buckets in two regions. It does not help when two rules should share one limit. Deep dive 9 covers those problems.
 
 **Edge cases and exceptions:**
 
-- **A clock that steps backwards.** After a failover, the new primary's clock may be slightly behind the old one's, so `now - ts` goes negative. The script clamps elapsed time at zero, so a bucket never loses tokens to a clock step.
-- **Requests that cost more.** An expensive search can ask for 5 tokens instead of 1. Make sure `want` never exceeds `capacity`, or the request can never pass.
-
-> **Watch out!** Using `redis.call('TIME')` inside a script used to be restricted because scripts were replicated by re-running them on replicas. Modern Redis replicates the script's **effects**, which makes it safe. If your Redis version or managed tier behaves differently, pass the time in from the caller and accept a little skew. Check before you rely on it.
+- **A clock that goes backwards.** After a failover (switch to a backup server), the new main server's clock may be a little behind. Then `now - ts` is negative. The script treats negative time as zero, so a bucket never loses tokens because of the clock.
+- **Requests that cost more.** An expensive search can ask for 5 tokens instead of 1. Make sure `want` is never more than `capacity`. Otherwise the request can never pass.
+> **Watch out!** Scripts used to be limited in using `redis.call('TIME')`. This was because Redis copied to replicas (backup servers) by running the script again there. Modern Redis copies the script's **results** instead, so it is safe. Your Redis version or managed tier may behave differently. In that case, send the time in from the caller and accept a small time difference. Check before you depend on it.
 
 ### Deep dive 9: scaling the limiter: shards, hot keys, regions and failure
 
-**Sharding.** Azure Managed Redis runs in clustered mode: keys are spread across shards by hash slot. Because every limiter key contains a user or API key, load spreads naturally. 290,000 checks per second across a handful of shards is well within what Redis handles, as long as each check is **one** script call.
+**Sharding** means splitting data across servers. Azure Managed Redis runs in clustered mode: keys are spread across shards by hash slot (a number worked out from the key). Every limiter key contains a user or API key, so load spreads evenly by itself. A few shards can easily handle 290,000 checks a second, as long as each check is **one** script call.
 
-**The everyday analogy:** a festival with three entrances and one daily ticket allowance. You can phone the main gate for every visitor (slow), let each gate sell freely (overselling), or give each gate a share and rebalance every few minutes (regional budgets).
+**The everyday analogy:** a festival with three gates and one daily ticket limit. You can phone the main gate for every visitor (slow). You can let each gate sell freely (you sell too many). Or you can give each gate a share and adjust the shares every few minutes (regional budgets).
 
-**Hot keys.** One key, though, can be hot: a partner API key doing 20,000 calls a second, or a global rule like "500 link creations per second for the whole platform". One key lives on one shard, so one shard melts. Two fixes:
+**Hot keys.** One key can still be very busy. For example, a partner API key with 20,000 calls a second, or one rule like "500 link creations per second for the whole platform". One key lives on one shard, so that shard gets overloaded. There are two fixes:
 
 | Technique | How it works | Cost |
 |---|---|---|
-| **Split the bucket** | Divide capacity across N sub-keys (`rl:partner-x:0` ... `:7`, with no hash tag so they land on different shards); each request picks one at random | Slight unfairness: one sub-bucket can run dry while others have tokens |
-| **Local token leases** | Each API instance takes a **lease** of, say, 50 tokens at once from Redis, and spends them from memory | Up to (instances × lease size) of over-admission at the edges of a window; far fewer Redis calls |
+| **Split the bucket** | Divide the capacity into N smaller keys (`rl:partner-x:0` ... `:7`, with no hash tag, so they go to different shards). Each request picks one at random. | Slightly unfair: one small bucket can be empty while others still have tokens |
+| **Local token leases** | Each API instance takes a **lease** (a batch) of, say, 50 tokens from Redis at once, and spends them from memory | It can allow up to (instances × lease size) too many at the edges of a time window. Far fewer Redis calls. |
 
-**Multiple regions.** PulseStream runs in three regions. If each region has its own Redis, a user bouncing between regions could get **3×** their limit. The options:
+**Multiple regions.** PulseStream runs in three regions. If each region has its own Redis, a user who moves between regions could get **3×** their limit. The options:
 
-| Option | Accuracy | Latency | Failure behaviour |
+| Option | Accuracy | Latency | What happens in a failure |
 |---|---|---|---|
-| One global Redis | Exact | Cross-region round trip (tens to 100+ ms) on every call | Global dependency: one region's outage breaks everyone's limits |
-| Redis **active geo-replication** (Azure Managed Redis supports it; conflict-free counters converge) | Converges within replication lag; brief over-admission | Local | Regions keep working independently |
-| **Regional budgets**: each region enforces a share of the global limit, and a controller rebalances shares every 10 s from observed traffic | Within a few % | Local | Regions keep working; worst case each region enforces its last known share |
-| Pure regional limits, no sync | Up to N× over | Local | Simplest |
+| One global Redis | Exact | A trip between regions (tens to 100+ ms) on every call | Everyone depends on it. One region failing breaks everyone's limits. |
+| Redis **active geo-replication** (regions copy each other; Azure Managed Redis supports it; counters end up matching) | Matches after the copy delay. May briefly allow too many. | Local | Each region keeps working on its own |
+| **Regional budgets**: each region enforces its share of the global limit. A controller adjusts the shares every 10 s, based on real traffic. | Within a few % | Local | Regions keep working. At worst, each uses its last known share. |
+| Separate regional limits, no syncing | Up to N× too many | Local | Simplest |
 
-PulseStream's choice: **regional Redis, regional budgets**. Users are routed to their home region by Front Door almost all the time, so per-user limits are naturally regional. Only global rules (platform-wide caps, partner keys) use budgets. Accuracy within about 5% was the requirement; this meets it without a global dependency.
+PulseStream chooses **a Redis in each region, with regional budgets**. Front Door almost always sends a user to their home region, so per-user limits are regional anyway. Only global rules (limits for the whole platform, partner keys) use budgets. The requirement was accuracy within about 5%. This meets it without depending on one global server.
 
-**When Redis is down.** The limiter must decide whether to **fail open** (allow everything) or **fail closed** (deny everything). Neither is always right:
+**When Redis is down.** The limiter must choose: **fail open** (allow everything) or **fail closed** (refuse everything). Neither is always right:
 
 | Rule type | Fail mode | Reason |
 |---|---|---|
-| Normal API usage (feed, likes, comments) | **Open**, with a local fallback | Blocking all users because the limiter is down is a self-inflicted outage |
-| Security-sensitive (login attempts, OTP sends, password resets, link creation by new accounts) | **Closed** | Letting attackers brute-force passwords during a Redis outage is worse |
+| Normal API use (feed, likes, comments) | **Open**, with a local backup limit | Blocking all users because the limiter is down would be an outage we caused ourselves |
+| Security rules (login tries, sending OTPs, password resets, link creation by new accounts) | **Closed** | It is worse to let attackers try many passwords while Redis is down |
 
-**Worked example:** a partner key has a global limit of 20,000 calls a second. Traffic is 60% Central India, 30% West Europe and 10% the third region, so the controller gives them 12,000, 6,000 and 2,000. When a European launch shifts traffic, Europe briefly blocks at 6,000 while India has room; within 10 seconds the controller moves the shares (illustrative split).
+**Worked example:** a partner key has a global limit of 20,000 calls a second (illustrative split).
 
-> **Boundary check:** budgets trade accuracy for independence. During those 10 seconds one region over-blocks while another under-uses its share, so the combined limit is never exceeded but isn't fully used either.
+1. Traffic is 60% Central India, 30% West Europe and 10% the third region.
+2. So the controller gives them 12,000, 6,000 and 2,000.
+3. A European launch moves traffic. Europe briefly blocks at 6,000, while India still has spare room.
+4. Within 10 seconds the controller moves the shares.
 
-"Open with a local fallback" means each instance switches to an **in-memory limiter** with a conservative per-instance limit (the global limit divided by the number of instances, times a safety factor). It's inaccurate, but it still stops an individual instance from being flooded. A **circuit breaker** around Redis (5 ms timeout, open after a burst of failures) stops every request from waiting on a dead store.
+> **Boundary check:** budgets give up some accuracy to gain independence. During those 10 seconds, one region blocks too much while another does not use its full share. So the combined limit is never passed, but it is not fully used either.
+
+"Open with a local backup" means each instance switches to a limiter **in its own memory**, with a careful limit. That limit is the global limit divided by the number of instances, times a safety factor. It is not accurate, but it still protects each instance from a flood.
+
+A **circuit breaker** (a switch that stops calls to a failing service) sits around Redis. It uses a 5 ms timeout and opens after many failures. So requests do not all wait on a dead store.
 
 **Edge cases and exceptions:**
 
-- **Fail-closed rules during a long outage.** OTP sends denied for 20 minutes lock users out. Fail closed for a short time, then fall back to a strict local limit, and page someone.
-- **Instance counts change.** The local fallback divides by `_instanceCount`; during autoscaling that number is stale, so the fallback is conservative on purpose.
+- **Fail-closed rules during a long outage.** If OTPs are refused for 20 minutes, users cannot get in. Fail closed for a short time only. Then switch to a strict local limit and page (urgently alert) someone.
+- **The number of instances changes.** The local backup divides by `_instanceCount`. During autoscaling that number is out of date, so the backup limit is careful on purpose.
 
-> **Mini-challenge:** someone "fixes" the hot partner key by splitting it into `rl:{partner-x}:0` to `rl:{partner-x}:7`. Shard CPU doesn't move. Why?
+> **Mini-challenge:** someone "fixes" the busy partner key by splitting it into `rl:{partner-x}:0` to `rl:{partner-x}:7`. The shard's CPU load does not change. Why?
 
 <details><summary>Answer</summary>
 
-The braces are a hash tag, so Redis hashes only `partner-x` and all eight sub-keys land in the same slot, on the same shard. Drop the hash tag (`rl:partner-x:0` to `:7`) so the sub-keys spread across shards.
+The braces are a hash tag. So Redis hashes only `partner-x`, and all eight keys go to the same slot, on the same shard. Remove the hash tag (`rl:partner-x:0` to `:7`), so the keys spread across shards.
 
 </details>
 
-The whole decision for one check, as a flowchart:
+This flowchart shows the whole decision for one check:
 
 ```mermaid
 flowchart TB
@@ -1081,17 +1205,25 @@ private LimitDecision FallbackDecision(RateRule rule, string subject)
 }
 ```
 
-> **Production war story:** at a previous company (an illustrative composite), the rate limiter's Redis had a 50 ms client timeout and no circuit breaker. When Redis failed over, **every API request waited 50 ms and then failed open**. The limiter didn't block anyone; it just added latency to everything and took the p99 from 80 ms to 400 ms, which triggered client retries, which doubled traffic. The fix was a 5 ms timeout, a breaker, and alerting on "limiter degraded" as its own signal.
+> **Production war story:** this is at an earlier company (an illustrative example built from several cases).
+>
+> - The rate limiter's Redis had a 50 ms client timeout and no circuit breaker.
+> - Redis failed over to a backup.
+> - **Every API request waited 50 ms and then failed open.**
+> - The limiter blocked nobody. It only made everything slower.
+> - p99 went from 80 ms to 400 ms. Clients then retried, which doubled the traffic.
+>
+> The fix was a 5 ms timeout, a circuit breaker, and a separate alert for "limiter degraded" (not working fully).
 
 ### Deep dive 10: rules, shadow mode and response headers
 
-**Rules as configuration.** Rules live in **Azure App Configuration**, with a sentinel key that every instance watches. A change propagates to all instances within about 30 seconds, with no deploy. Each rule has a version, an owner team and a `mode`.
+**Rules as configuration (settings).** Rules live in **Azure App Configuration**. Every instance watches one special "sentinel" key that signals a change. A change reaches all instances within about 30 seconds, with no deploy. Each rule has a version, an owner team and a `mode`.
 
-**The everyday analogy:** a new speed limit gets cameras that warn before they fine. Shadow mode is the warning month: you see who would have been caught before anyone is.
+**The everyday analogy:** a new speed limit gets cameras that only warn before they fine. Shadow mode is the warning month. You see who would have been caught before anyone is fined.
 
-**Shadow mode** is the safety net for new rules: the limiter evaluates the rule, records "would have blocked" metrics, and allows the request anyway. Teams run a new rule in shadow for a week, look at who it would have hurt, then switch to enforce.
+**Shadow mode** protects you when you add a new rule. The limiter checks the rule and records "would have blocked", but allows the request. A team runs a new rule in shadow for a week, sees who it would have hurt, then switches it on.
 
-**Headers.** PulseStream returns the fields from the IETF "RateLimit header fields for HTTP" draft (check its current status and exact header names before you standardise on them), plus `Retry-After`, which is a long-standing HTTP standard:
+**Headers.** PulseStream returns the fields from the IETF draft "RateLimit header fields for HTTP" (IETF sets internet standards; check the draft's current status and exact header names before you adopt them). It also returns `Retry-After`, which has been an HTTP standard for a long time:
 
 ```csharp
 // ASP.NET Core middleware (shape only)
@@ -1120,59 +1252,68 @@ app.Use(async (ctx, next) =>
 });
 ```
 
-> **Boundary check:** shadow mode shows who a rule **would** block under today's traffic. It can't show how clients will behave once blocked: some back off, some retry harder.
+> **Boundary check:** shadow mode shows who a rule **would** block with today's traffic. It cannot show how apps will behave once blocked. Some slow down. Some retry even more.
 
-> **Try this yourself:** run a local Redis in Docker, load the Lua script, and fire 100 concurrent requests at a bucket of capacity 10 from a small C# console app. Count the allows. With the script, you'll always get exactly 10 in the first instant. Then rewrite it as GET-decide-SET from C# and watch the number drift above 10.
+> **Try this yourself:** run Redis on your own computer in Docker and load the Lua script. From a small C# console app, send 100 requests at the same time to a bucket of capacity 10. Count how many are allowed. With the script, you always get exactly 10 in the first instant. Then rewrite it in C# as read, decide, write. Watch the number go above 10.
 
 ## Step 7 · Bottlenecks, failure modes and scaling to 10×
 
-**The everyday analogy:** a stadium's evacuation plan is written before match day, gate by gate. Each row below is one gate: what jams, what people see, what the stewards do.
+**The everyday analogy:** a stadium writes its exit plan before match day, gate by gate. Each row below is one gate: what gets blocked, what people see, and what the staff do.
 
-| What breaks | Symptom | Mitigation |
+| What breaks | What you see | What we do about it |
 |---|---|---|
-| A single viral link | One code at 50,000+/s | Front Door edge cache; in-process LRU; request coalescing |
-| A cold region after failover | Redis empty, every redirect hits Cosmos DB | Cosmos DB is multi-region anyway; pre-warm the top 100,000 links from the stats container on failover; temporarily higher RU/s autoscale ceiling |
-| Cosmos DB region outage | Reads fail in one region | Multi-region account with automatic failover; the SDK retries the next preferred region |
-| Event Hubs throttling | Click events dropped | Buffered producer with bounded memory; **drop analytics, never redirects**; alert on drop rate |
-| Redis limiter outage | Limits degraded | Fail open with local fallback for normal rules; fail closed for security rules; breaker |
-| Abuse wave | Millions of junk links | Edge WAF rate rules + per-user creation limits + reputation checks + new-account limits |
-| Code space filling | Collision retries rising | Alert at 1% retries; move new links to 8 characters (old links keep working) |
+| One viral link | One code at 50,000+/s | Front Door edge cache, in-process LRU, request coalescing |
+| An empty region after failover | Redis is empty, so every redirect goes to Cosmos DB | Cosmos DB is in many regions anyway. On failover, load the top 100,000 links from the stats container in advance. Raise the RU/s autoscale limit for a while. |
+| Cosmos DB region outage | Reads fail in one region | A multi-region account with automatic failover. The SDK tries the next preferred region. |
+| Event Hubs slows us down (throttling) | Click events are lost | A buffered producer with limited memory. **Drop analytics, never redirects.** Alert on the drop rate. |
+| Limiter Redis outage | Limits work only partly | Normal rules fail open with a local backup. Security rules fail closed. Circuit breaker. |
+| A wave of abuse | Millions of junk links | Edge WAF rate rules, creation limits per user, reputation checks, limits for new accounts |
+| Code space filling up | More collision retries | Alert at 1% retries. Give new links 8 characters (old links keep working). |
 
 **At 10× (1 billion DAU, 580,000 peak redirects a second):**
 
-- Redirects scale almost free: the edge handles hot links, and the origin load grows with the **long tail** of distinct links, not with clicks.
-- Storage grows to about 90 TB in 5 years: still a routine size for Cosmos DB, partitioned by code.
-- The limiter grows to about 3 million checks a second: add Redis shards per region, and move the busiest internal services to **local token leases** to cut Redis calls by 10–50×.
-- Analytics at 10 billion events a day: Event Hubs Premium or Dedicated capacity, and aggregation moves from Stream Analytics to a Spark or Fabric streaming job if the windowing logic grows.
+- Redirects grow almost for free. The edge handles busy links. Origin load grows with the **long tail** (the many rarely clicked links), not with clicks.
+- Storage grows to about 90 TB in 5 years. That is still a normal size for Cosmos DB, split by code.
+- The limiter grows to about 3 million checks a second. Add Redis shards in each region. Move the busiest internal services to **local token leases**, to cut Redis calls by 10–50×.
+- Analytics reaches 10 billion events a day. Use Event Hubs Premium or Dedicated capacity. If the counting logic grows, move it from Stream Analytics to a streaming job in Spark or Fabric.
 
-**Worked example:** at 10×, peak redirects reach 580,000 a second, but with the edge absorbing hot links the origin sees roughly the long tail. If, as today, about 10% of clicks reach Cosmos DB, that's about 58,000 point reads a second at peak, or roughly 58,000 RU/s: a big number, which is why the cache hit rate is the metric to defend.
+**Worked example:**
 
-> **Boundary check:** "redirects scale almost free" assumes the hit rate holds. A wave of one-click links (a spam campaign, a mass export) is all long tail and lands on the database. Watch hit rate alongside raw traffic.
+1. At 10×, peak redirects reach 580,000 a second.
+2. The edge absorbs the busy links, so the origin sees mostly the long tail.
+3. Say that, as today, about 10% of clicks reach Cosmos DB.
+4. That is about 58,000 point reads a second at peak, or about 58,000 RU/s.
+
+That is a big number. So the cache hit rate (share of requests the cache answers) is the number to protect.
+
+> **Boundary check:** "redirects grow almost for free" is true only if the hit rate stays high. A wave of links clicked once each (a spam campaign, a bulk export) is all long tail and reaches the database. Watch the hit rate as well as traffic.
 
 > **Mini-challenge:** at 10×, which fails first: the redirect origin, the limiter's Redis or the analytics pipeline?
 
 <details><summary>Answer</summary>
 
-Most likely the limiter: about 3 million checks a second, each a write, with no edge to absorb them. That's why the plan adds shards and moves busy services to local token leases. Redirects have the edge, and analytics can lag or drop without users noticing.
+Most likely the limiter. It does about 3 million checks a second, each one a write, with no edge to absorb them. That is why the plan adds shards and moves busy services to local token leases.
+
+Redirects have the edge. Analytics can be late or lose events without users noticing.
 
 </details>
 
 ## The Azure blueprint
 
-**In plain English:** the edge, a pair of regional stacks and a shared data layer, each picked for one job.
+**In plain English:** the edge, a full set of services in each region, and a shared data layer. Each part is chosen for one job.
 
 | Need | Azure service | Why this one |
 |---|---|---|
-| Global entry, TLS, edge cache, IP floods | **Azure Front Door Premium + WAF** | Global edge entry (DNS steers each user to a nearby point of presence), cached redirects, custom rate-limit rules, bot protection, Private Link to origins |
-| Redirect service, link API | **Azure Container Apps** (3 regions) | Stateless containers, KEDA scaling, no cluster to run |
+| Global entry, TLS (encryption), edge cache, IP floods | **Azure Front Door Premium + WAF** | One global entry point (DNS sends each user to a nearby point of presence), cached redirects, custom rate-limit rules, bot protection, Private Link (private connection) to origins |
+| Redirect service, link API | **Azure Container Apps** (3 regions) | Containers that keep no state, KEDA scaling (adds copies when busy), no cluster to manage |
 | Link store | **Azure Cosmos DB for NoSQL**, multi-region | Point reads by partition key, per-item TTL, conditional create, change feed |
-| Link cache and limiter state | **Azure Managed Redis** (one per region) | Sub-millisecond reads, Lua scripts, clustering, HyperLogLog |
-| Rules | **Azure App Configuration** | Dynamic config with change notification, labels per environment |
-| Click events | **Azure Event Hubs** + Capture | Firehose, partitioned by code, raw archive to the lake |
-| Aggregation | **Azure Stream Analytics** | Windowed SQL, upserts into Cosmos DB |
+| Link cache and limiter state | **Azure Managed Redis** (one per region) | Reads in under a millisecond, Lua scripts, clustering, HyperLogLog |
+| Rules | **Azure App Configuration** | Settings that change live, with change notices and labels per environment |
+| Click events | **Azure Event Hubs** + Capture | Handles a very large stream, split by code, saves raw data to the lake |
+| Aggregation (totals) | **Azure Stream Analytics** | SQL over time windows, upserts into Cosmos DB |
 | Partner API keys and quotas | **Azure API Management** | `rate-limit-by-key`, `quota-by-key`, products |
-| Secrets, identity | **Key Vault**, **managed identities** | No connection strings in code ([Services Chapter 10](#services-security)) |
-| Monitoring | **Application Insights**, Azure Monitor | Redirect latency, limiter degraded rate, collision retries |
+| Secrets, identity | **Key Vault**, **managed identities** | No connection strings (passwords to databases) in code ([Services Chapter 10](#services-security)) |
+| Monitoring | **Application Insights**, Azure Monitor | Redirect latency, how often the limiter is degraded, collision retries |
 
 ```mermaid
 flowchart TB
@@ -1207,7 +1348,7 @@ flowchart TB
   APPC -.->|"rules"| CA2
 ```
 
-A Front Door WAF custom rate-limit rule, as the outermost seatbelt:
+A custom rate-limit rule in the Front Door WAF, as the first layer of protection:
 
 ```bicep
 // Shape only: check the API version and property names against current docs.
@@ -1243,7 +1384,7 @@ resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-
 }
 ```
 
-The Cosmos DB container, sized for point reads and TTL:
+The Cosmos DB container, set up for point reads and TTL:
 
 ```bicep
 resource links 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-05-15' = {
@@ -1264,47 +1405,54 @@ resource links 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@20
 }
 ```
 
-> **Aha!** Excluding everything from the index except what you query is one of the cheapest Cosmos DB wins. This container is only ever read by `id`, so indexing every property just makes every write cost more RUs.
+> **Aha!** An easy way to save money in Cosmos DB: index only the fields you search on. This container is only read by `id`. Indexing every field would just make every write cost more RUs.
 
-> **Boundary check:** the per-IP threshold (1,000 a minute) is counted per point of presence or per policy depending on the tier and setup (check the current docs), so it's a flood brake, not an exact quota. Exact quotas belong in the service limiter.
+> **Boundary check:** the limit per IP (1,000 a minute) is counted per point of presence or per policy, depending on the tier and setup (check the current docs). So it only slows a flood. It is not an exact limit. Exact limits belong in the service limiter.
 
 > **Mini-challenge:** 5,000 students on one campus network click Anushka's link within a minute. What does the WAF rule do?
 
 <details><summary>Answer</summary>
 
-They share a handful of public IPs, so after about 1,000 requests from one IP the rule blocks the rest of the minute: a few thousand blocked fans. Raise the threshold for the redirect path, keep strict limits on creation, and rely on the edge cache, not the WAF, to protect the origin from popular links.
+The students share only a few public IPs. So after about 1,000 requests from one IP, the rule blocks the rest for that minute. A few thousand fans are blocked.
+
+- Raise the limit for the redirect path.
+- Keep strict limits on link creation.
+- Protect the origin from popular links with the edge cache, not the WAF.
 
 </details>
 
 ### Production guardrails
 
-- [ ] Codes from a CSPRNG; collision retry rate is a metric with an alert at 1%.
-- [ ] Redirects return 302 with a short edge `max-age`; disabling a link purges the edge.
-- [ ] Analytics are fire-and-forget; a full analytics pipeline can never slow a redirect.
-- [ ] Negative caching for unknown codes; request coalescing for hot codes.
-- [ ] Every limiter rule has an owner, a fail mode, and a week in shadow before enforcing.
-- [ ] Limiter calls have a 5 ms timeout and a circuit breaker; "limiter degraded" is alerted on.
-- [ ] Security-sensitive rules fail closed; all others fail open with a local fallback.
-- [ ] Load test 10× peak on one code, and a Redis failover, with [Azure Load Testing](#services-scale) and Chaos Studio before each big Drop.
-
+- [ ] Codes come from a CSPRNG (secure random generator). The collision retry rate is tracked, with an alert at 1%.
+- [ ] Redirects return 302 with a short edge `max-age`. Disabling a link purges the edge.
+- [ ] Analytics are sent in the background and never waited for. A full analytics pipeline can never slow a redirect.
+- [ ] Negative caching for unknown codes. Request coalescing for busy codes.
+- [ ] Every limiter rule has an owner, a fail mode, and a week in shadow before it blocks.
+- [ ] Limiter calls have a 5 ms timeout and a circuit breaker. There is an alert on "limiter degraded".
+- [ ] Security rules fail closed. All other rules fail open with a local backup.
+- [ ] Before each big Drop, load test 10× peak on one code, and a Redis failover, with [Azure Load Testing](#services-scale) and Chaos Studio.
 ## Trade-offs we chose
 
-| Decision | We chose | We gave up | Why it's right for PulseStream |
+| Decision | We chose | We gave up | Why it is right for PulseStream |
 |---|---|---|---|
-| Code generation | Random + conditional create | Deterministic dedup of identical URLs | No coordination, not guessable, simple |
-| Redirect status | 302 + 60 s edge cache | The near-zero origin load of 301 | Analytics and the ability to disable links |
-| Link mutability | Disable only, never repoint | Flexibility for creators | Safety and cache simplicity |
-| Analytics | Async, per-minute aggregates, HLL uniques | Exact real-time counts | Redirect latency and cost |
-| Limiter placement | Library + regional Redis | A central limiter service | One fewer hop and one fewer failure mode |
-| Limiter accuracy | About 5%, regional budgets | Exact global limits | No cross-region call on the hot path |
-| Redis down | Fail open (local fallback) for most, closed for security | Uniform behaviour | Availability for users, safety where it counts |
+| Code generation | Random + conditional create | One shared code for identical URLs | No coordination, cannot be guessed, simple |
+| Redirect status | 302 + 60 s edge cache | The almost zero origin load of 301 | We keep analytics and can disable links |
+| Changing links | Disable only, never repoint | Freedom for creators | Safety and simple caching |
+| Analytics | Background sending, totals per minute, HLL for unique visitors | Exact live counts | Fast redirects and low cost |
+| Where the limiter lives | Library + Redis in each region | One central limiter service | One less network step and one less thing that can fail |
+| Limiter accuracy | About 5%, regional budgets | Exact global limits | No call between regions on the busy path |
+| Redis down | Fail open (local backup) for most rules, closed for security | The same behaviour everywhere | Users can keep working, and safety is kept where it matters |
 
 ## Interviewer follow-ups
 
 **1. "Two users shorten the same URL at the same instant. What happens?"**
-With random codes, they simply get two different codes: no conflict at all. If you'd chosen hash-based codes with dedup, both would compute the same code, one conditional create would win, and the other would catch the `409`, read the existing record, see the URL matches, and return the same code. Either way, conditional create (or a unique constraint) is what makes it safe, not luck.
+With random codes, they just get two different codes. There is no conflict.
 
-The hash-and-dedup version of that race, step by step:
+With hash-based codes that remove duplicates, both work out the same code. One conditional create succeeds. The other gets a `409`, reads the existing record, sees that the URL matches, and returns the same code.
+
+Both ways are safe because of the conditional create (or a unique constraint), not because of luck.
+
+This is the hash version of that race, step by step:
 
 ```mermaid
 sequenceDiagram
@@ -1321,26 +1469,46 @@ sequenceDiagram
   Note over Q: URL matches, so return the same code
 ```
 
-**2. "Your Redis link cache is lost in a failover. What's the blast radius?"**
-Only latency and cost. Redis is a cache; Cosmos DB is the source of truth. The edge still holds hot links for up to a minute, request coalescing prevents a stampede per instance, and Cosmos DB autoscale absorbs the burst. To shorten the cold period, a warm-up job loads the top links (from yesterday's stats) into the new Redis.
+**2. "Your Redis link cache is lost in a failover. How bad is it?"**
+Only speed and cost get worse. Redis is a cache. Cosmos DB holds the master copy.
+
+- The edge still holds busy links for up to a minute.
+- Request coalescing stops a rush on each instance.
+- Cosmos DB autoscale handles the extra load.
+
+To shorten this period, a warm-up job loads the top links (from yesterday's stats) into the new Redis.
 
 **3. "A creator's link goes viral at 200,000 clicks a second. Walk me through it."**
-Front Door POPs each cache the redirect for 60 seconds, so the origin sees roughly one request per POP per minute for that code. The click events still flow (from edge logs plus origin misses), partitioned by code into one Event Hubs partition, which could become hot. Mitigation: for the analytics path, use a partition key of `code + random suffix (0–7)` for links above a threshold, and sum the sub-counts in the aggregation.
+Each Front Door POP caches the redirect for 60 seconds. So the origin sees about one request per POP per minute for that code.
 
-**4. "How do you stop someone enumerating unlisted videos through pls.to?"**
-Random 7-character codes give 3.5 trillion possibilities, with only 0.5% used after 5 years, so blind guessing mostly hits nothing. Per-IP edge rate limits and negative caching make guessing slow and cheap for us. For truly private content, the long URL itself requires authorisation: knowing the short link only gets you to a login wall.
+Click events still arrive (from edge logs and origin misses). They are grouped by code, so they all go to one Event Hubs partition, which could be overloaded. The fix, for analytics only: for very busy links, use the partition key `code + random suffix (0–7)`. Then add up the parts when you make the totals.
+
+**4. "How do you stop someone from finding unlisted videos by guessing pls.to codes?"**
+Random 7-character codes give 3.5 trillion options. Only 0.5% are used after 5 years. So blind guesses mostly find nothing.
+
+Per-IP limits at the edge and negative caching make guessing slow, and cheap for us to handle. For truly private content, the long URL itself asks for permission. The short link only takes you to a login page.
 
 **5. "Why not use a token bucket in API Management for everything?"**
-APIM is excellent for **partner API keys** and products, and it's in the path anyway for those. But PulseStream's first-party mobile traffic goes through BFFs, and rules like "10 comments per minute per user, by tier" need the user ID and tier, which the service knows best. Also, putting every first-party call through an extra gateway hop costs latency at 290,000 requests a second. Use each layer for what it sees best.
+APIM is very good for **partner API keys** and products, and partner calls already pass through it.
+
+But PulseStream's own mobile traffic goes through BFFs (a backend built for each app type). A rule like "10 comments per minute per user, by tier" needs the user ID and tier. The service knows these best. Also, sending every call through one more gateway adds delay at 290,000 requests a second. Use each layer for what it can see best.
 
 **6. "Your limiter allowed 3× the limit for a user who travels between regions. Is that a bug?"**
-It's a documented trade-off. Per-user rules are regional because Front Door keeps a user on their home region almost always. The worst case is bounded (N regions × limit), short-lived, and only for users who actually move. If a rule truly needs to be global (for example an expensive AI feature with a hard daily cap), it uses regional budgets with a controller, or a strongly consistent store, and pays the latency.
+No, it is a known trade-off that we wrote down. Per-user rules are regional, because Front Door almost always keeps a user in their home region.
+
+The worst case has a ceiling (N regions × limit). It lasts a short time and affects only users who really move. Some rules must be global, for example an expensive AI feature with a strict daily cap. Those use regional budgets with a controller, or a strongly consistent store (always up to date everywhere), and accept the extra delay.
 
 **7. "What if the clock on an API server is 30 seconds fast?"**
-The Lua script uses Redis's clock (`TIME`), not the caller's, so server skew can't mint extra tokens. If you pass time in from callers instead, a fast clock refills buckets early. That's exactly why [Chapter 9](#sd-coordination) says to pick **one** clock authority for any shared time-based decision.
+The Lua script uses Redis's clock (`TIME`), not the caller's. So a wrong server clock cannot create extra tokens.
 
-**8. "How would you test the rate limiter before it enforces on 100 million users?"**
-Unit-test the Lua script's maths with a fake clock. Integration-test concurrency against a real Redis (100 parallel callers on one bucket must get exactly capacity allows). Run every new rule in **shadow mode** for a week and review "would have blocked" by tier and endpoint. Chaos-test a Redis failover in staging and confirm the degraded metric fires and latency stays flat.
+If callers send the time instead, a fast clock refills buckets early. That is why [Chapter 9](#sd-coordination) says to choose **one** clock for any shared decision based on time.
+
+**8. "How would you test the rate limiter before it blocks anyone among 100 million users?"**
+
+- Unit-test the Lua script's maths with a fake clock.
+- Test many calls at once against a real Redis. With 100 callers on one bucket, the number allowed must be exactly the capacity.
+- Run every new rule in **shadow mode** for a week. Check "would have blocked" by tier and endpoint.
+- Force a Redis failover in staging (the test environment). Check that the "degraded" metric fires and delay does not rise.
 
 ## Check your understanding
 
@@ -1348,31 +1516,31 @@ Unit-test the Lua script's maths with a fake clock. Integration-test concurrency
 
 <details><summary>Answer</summary>
 
-62^6 is about 56.8 billion, and five years of links would use 32% of it, so collisions would be frequent. 62^7 is about 3.5 trillion: 0.5% used.
+62^6 is about 56.8 billion. Five years of links would use 32% of it, so collisions would happen often. 62^7 is about 3.5 trillion, with only 0.5% used.
 
 </details>
 
-**2. Why a 302 with a 60-second edge cache rather than a 301?**
+**2. Why a 302 with a 60-second edge cache, and not a 301?**
 
 <details><summary>Answer</summary>
 
-A 301 may be cached forever, so you lose analytics and can't disable a bad link. The short edge cache still absorbs viral traffic.
+A 301 may be cached forever. Then you lose analytics and cannot disable a bad link. The short edge cache still handles viral traffic.
 
 </details>
 
-**3. Two API instances each read "1 token left" and both allow. What prevents it?**
+**3. Two API instances each read "1 token left" and both allow. What stops this?**
 
 <details><summary>Answer</summary>
 
-Running the whole read-decide-write as one Lua script, which Redis executes atomically, so the second call sees the first's result.
+Run the whole read, decide and write as one Lua script. Redis runs it atomically, so the second call sees the first call's result.
 
 </details>
 
-**4. Redis is down. Should login attempts and feed reads fail the same way?**
+**4. Redis is down. Should login tries and feed reads fail the same way?**
 
 <details><summary>Answer</summary>
 
-No. Feed reads fail open with a local fallback; login and OTP rules fail closed, because brute force during an outage is worse than a brief lockout.
+No. Feed reads fail open with a local backup. Login and OTP rules fail closed. Password guessing during an outage is worse than a short lockout.
 
 </details>
 
@@ -1380,18 +1548,18 @@ No. Feed reads fail open with a local fallback; login and OTP rules fail closed,
 
 <details><summary>Answer</summary>
 
-The European read beat replication, and the miss was negative-cached. Re-read from the write region before caching "not found".
+The read in Europe came before the data was copied there, and the "not found" answer was cached. Read again from the write region before you cache "not found".
 
 </details>
 
 ## Key takeaways
 
-- **Size it first.** 116 writes a second but 58,000 redirects at peak, 9 TB of data but a 10 GB hot set: the numbers tell you this is a caching problem.
-- **Seven base62 characters** cover 3.5 trillion codes. Random codes with a conditional create are simple, collision-tolerant and not guessable; counters need scrambling.
-- **302 plus a short edge cache** keeps analytics and the ability to disable links, while the CDN absorbs viral hot keys.
-- **Never let analytics slow the hot path.** Events go to Event Hubs asynchronously; owners read pre-aggregated counts; uniques use HyperLogLog.
-- **Rate limit in layers:** edge for floods, gateway for partner keys, service library for business rules.
-- **Make the limiter atomic** with a Lua script, keep it local to the region, split hot keys, and decide **fail open or closed per rule**.
+- **Work out the size first.** 116 writes a second but 58,000 redirects at peak. 9 TB of data but a 10 GB hot set. The numbers show this is a caching problem.
+- **Seven base62 characters** give 3.5 trillion codes. Random codes with a conditional create are simple, handle collisions and cannot be guessed. Counters need scrambling.
+- **302 plus a short edge cache** keeps analytics and lets you disable links. The CDN takes the load of viral links.
+- **Never let analytics slow the busy path.** Events go to Event Hubs in the background. Owners read ready-made totals. Unique visitors use HyperLogLog.
+- **Rate limit in layers:** the edge for floods, the gateway for partner keys, the service library for business rules.
+- **Make the limiter atomic** with a Lua script. Keep it in the local region. Split hot keys. Decide **fail open or closed for each rule**.
 
 ## Sources
 
