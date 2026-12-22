@@ -2,36 +2,87 @@
 title: The ParcelPath story and cross-link map
 track: .NET & Azure
 date: 2026-12-12
-summary: The premise, cast, crisis map and .NET estate behind a story-driven .NET 10 and Azure masterclass for a developer moving into a principal role, plus reading paths, vocabulary and a map of where every neighbouring topic lives on this site.
+summary: The setting, the people, the problem list and the .NET systems for a .NET 10 and Azure course told as a story, for a developer moving into a principal role. Also reading paths, key words and a map of where related topics live on this site.
 ---
 
 ## In short
 
-This track teaches **modern .NET on Azure at principal level**: C# 14 and .NET 10, async and memory, ASP.NET Core minimal APIs and dependency injection, EF Core 10, `HttpClient` and resilience, the Azure SDK with passwordless identity, containers and Native AOT, Aspire, Azure DevOps multi-stage YAML pipelines, and testing that catches what mocks hide. It's taught through one story. You're the new principal engineer at **ParcelPath**, a UK parcel-tracking and delivery-booking platform, and you arrive on 1 December 2026, two weeks before the busiest fortnight of its year.
+This track teaches **modern .NET on Azure at principal level**. It covers:
 
-At 12:10 on your first day, the tracking API's p99 reaches **14 seconds** against a target of 300 ms. CPU sits at 18%. Nothing has crashed. One small, reviewed, well-meant change is blocking threads that the whole service needs.
+- C# 14 and .NET 10, async and memory
+- ASP.NET Core minimal APIs and dependency injection
+- EF Core 10, `HttpClient` and resilience
+- the Azure SDK with passwordless identity (sign-in with no stored password)
+- containers, Native AOT and Aspire
+- Azure DevOps multi-stage YAML pipelines
+- testing that catches the bugs that mocks (fake stand-ins) hide
 
-This page is the map for the rest of the track. It tells the week-one story, introduces the people, lists the crisis each chapter resolves, draws ParcelPath's .NET estate before and after, and shows exactly where neighbouring topics already live on this site, so this track can spend its words on .NET and not repeat them.
+It teaches all of this through one story. You are the new principal engineer at **ParcelPath**, a UK company for tracking parcels and booking deliveries. You arrive on 1 December 2026. This is two weeks before the busiest two weeks of its year.
 
-Every chapter follows the same loop: a ParcelPath incident, the mechanism under the hood, the boundaries and anti-patterns, practical templates and code, and the Azure implementation. You'll finish able to explain why a calm CPU graph can hide a starving thread pool, pick a hosting model and a credential for a .NET service in a minute, and defend both in a design review or a senior interview.
+At 12:10 on your first day, the tracking API gets very slow. Its p99 reaches **14 seconds**, but the target is 300 ms. CPU is at only 18%. Nothing has crashed. One small change caused this. It was reviewed and well meant, but it blocks threads that the whole service needs.
+
+This page is the map for the rest of the track. It:
+
+- tells the week-one story
+- introduces the people
+- lists the problem that each chapter solves
+- draws ParcelPath's .NET systems before and after
+- shows where related topics already live on this site
+
+So this track can focus on .NET and not repeat those topics.
+
+Every chapter follows the same steps: a ParcelPath incident, how it works inside, the limits and bad patterns, templates and code, and the Azure setup.
+
+At the end, you can:
+
+- explain why a quiet CPU graph can hide a starving thread pool (no free worker threads)
+- pick a hosting model and a credential (a way to sign in) for a .NET service in a minute
+- defend both choices in a design review or a senior interview
+
+## Words you need
+
+| Word | Simple meaning |
+|---|---|
+| p99 | 99 out of 100 requests are faster than this time |
+| SLO | The service level objective: the target you promise to meet |
+| Thread | A worker that runs code |
+| Thread pool | A shared set of threads that .NET reuses |
+| Async | The thread is free to do other work while it waits |
+| Sync-over-async | Code that stops a thread until async work finishes |
+| Thread-pool starvation | All threads are busy waiting, so new work cannot start |
+| Replica | One running copy of a service |
+| Container image | A packaged copy of the app and what it needs to run |
+| DI (dependency injection) | The framework creates objects and hands them to your code |
+| Lifetime | How long one DI object lives: singleton, scoped or transient |
+| Pipeline | Automatic steps that build, test and deploy code |
+| Managed identity | An identity Azure gives your app, with no password to store |
+| LTS / STS | Long-term support / standard-term support releases |
 
 ## Week one: two weeks to peak
 
 ### Tuesday 1 December, 09:00: the badge and the inventory
 
-Shirish Kamble, the CTO, meets you in reception with a laptop and a sentence. "Peak starts on the fifteenth. I don't want heroics in peak week. I want a list, by Friday, of what could hurt us and what we do about it."
+You meet Shirish Kamble, the CTO, in reception. He has a laptop for you and a short message. "Peak starts on the fifteenth. I don't want heroes in peak week. By Friday, I want a list of what could hurt us and what we will do about it."
 
-ParcelPath runs about **40 .NET services**. Retailers embed its tracking widget on their order pages, call its API from their own sites and send its links in mobile push notifications. In December, all three get busy at once. At the top of last year's peak the platform served **9 million tracking lookups an hour** (illustrative), about 2,500 a second.
+ParcelPath runs about **40 .NET services**. Retailers use it in three ways:
 
-By 10:30 you have read access to the Azure DevOps organisation and a spreadsheet Tushar Jadhav, the platform lead, keeps of every service. One column stops you. Eleven services still target **.NET 8**. .NET 8 left support on 10 November 2026, three weeks ago, on the same day as .NET 9. They get no more security patches. The label-printing Azure Functions app is one of the eleven, and it still uses the in-process model, whose support also ended on 10 November 2026.
+- They put its tracking widget (a small page part) on their order pages.
+- They call its API from their own sites.
+- They send its links in mobile push notifications.
 
-You write "11 on .NET 8" at the top of Shirish's list. It's the first entry of many that week.
+In December, all three get busy at the same time. At the highest point of last year's peak, the platform answered **9 million tracking lookups an hour** (illustrative). That is about 2,500 a second.
+
+By 10:30 you have read access to the Azure DevOps organisation. You also have a spreadsheet of every service, kept by Tushar Jadhav, the platform lead. One column worries you. Eleven services still target **.NET 8**.
+
+.NET 8 support ended on 10 November 2026, three weeks ago. .NET 9 support ended on the same day. They get no more security fixes. The label-printing Azure Functions app is one of the eleven. It also still uses the in-process model (your code runs inside the Functions host). Support for that model also ended on 10 November 2026.
+
+You write "11 on .NET 8" at the top of Shirish's list. It is the first of many items that week.
 
 ### 10:40: a feature for peak
 
-Devika Menon, the product manager for retailer integrations, promised retailers a feature for peak: a **delivery window** on the tracking page, "Arriving between 10:00 and 12:00", taken from the carrier's own estimate.
+Devika Menon is the product manager for retailer integrations. She promised retailers a new feature for peak. The tracking page will show a **delivery window**, such as "Arriving between 10:00 and 12:00". The time comes from the carrier's (delivery company's) own estimate.
 
-Prachi Naik, a developer in her first year, built it. The tracking response is assembled by a mapper that has always been synchronous, so she added the enrichment as a synchronous method in the shared `ParcelPath.Common` library. Inside it, the carrier client and the cache client are both async. The shape of what shipped:
+Prachi Naik, a developer in her first year, built it. A mapper (code that builds the response) creates the tracking response. The mapper has always been synchronous. So she added the new data as a synchronous method in the shared `ParcelPath.Common` library. Inside that method, the carrier client and the cache client are both async. This is the shape of the code that went live:
 
 ```csharp
 // What shipped: shape only, simplified from ParcelPath.Common
@@ -46,15 +97,15 @@ public DeliveryWindow? GetWindow(Parcel parcel)
 }
 ```
 
-A senior engineer reviewed and approved it. Thirty-one unit tests passed. The carrier client in those tests was a mock that returned a completed task, so `.GetAwaiter().GetResult()` never waited for anything. The pipeline had no load test and no approval gate for Azure Container Apps. At 10:40 a new revision of `tracking-api` took 100% of traffic.
+A senior engineer reviewed and approved it. Thirty-one unit tests passed. In those tests, the carrier client was a mock that returned an already finished task. So `.GetAwaiter().GetResult()` never had to wait. The pipeline had no load test and no approval gate for Azure Container Apps. At 10:40 a new revision (version) of `tracking-api` received 100% of traffic.
 
-For an hour, nothing happened. Morning traffic was light, the delivery window looked lovely, and Devika sent a screenshot to three retailers.
+For an hour, nothing happened. There was little traffic in the morning. The delivery window looked great, and Devika sent a screenshot to three retailers.
 
 ### 12:10: 14 seconds, and an 18% CPU graph
 
-Lunch is when people check their parcels. By 11:55 traffic is climbing towards about **4 million lookups an hour** (illustrative), and every lookup whose delivery window isn't already cached now holds a thread-pool thread while it waits for a carrier.
+People check their parcels at lunch time. By 11:55, traffic is rising towards about **4 million lookups an hour** (illustrative). Some delivery windows are not in the cache yet. Each of those lookups now holds a thread-pool thread while it waits for a carrier.
 
-Here's one lookup at 12:10:
+This is one lookup at 12:10:
 
 ```mermaid
 sequenceDiagram
@@ -66,7 +117,7 @@ sequenceDiagram
   R->>T: GET tracking for one parcel, 10 second timeout
   T->>P: Queue the request work item
   Note over P: Every worker thread is blocked in GetResult. The work item waits.
-  P->>T: A new thread is injected after a delay
+  P->>T: A new thread is added after a delay
   T->>C: GetEtaAsync, the thread now blocks too
   C-->>T: ETA arrives in 240 ms
   Note over T,P: The continuation needs a free thread to run. It waits in the same queue.
@@ -74,11 +125,16 @@ sequenceDiagram
   R->>R: Many retailer pages have already given up
 ```
 
-The thread pool can't keep up because the work is waiting, not working. Blocked threads use no CPU, so the CPU graph *falls*. The pool adds threads when it detects starvation, but slowly, a few a second, and each new thread joins the queue of blocked ones. The continuations that would unblock them are queued behind the requests that blocked them.
+The thread pool cannot keep up, because the threads are waiting, not working.
 
-Azure Container Apps does what it's configured to do. Concurrent requests per replica rise, so it scales `tracking-api` from 12 replicas to its maximum of 30. That makes nothing better. Each new replica pulls a **900 MB image**, spends about **40 seconds** starting up while its credential chain and configuration load, and then starves exactly like the others.
+- Blocked threads use no CPU, so the CPU graph goes *down*.
+- The pool adds threads when it sees starvation, but slowly, only a few each second.
+- Each new thread also gets blocked.
+- A continuation (the rest of the code after a wait) could free a thread. But it waits in the queue behind new requests, which block threads again.
 
-At 12:14 Devika's phone rings. A large fashion retailer's tracking page is showing spinners. Its customers are tapping push notifications that open to nothing. By 12:20 four more retailers have called.
+Azure Container Apps does what it is set up to do. Each replica now has more requests at the same time. So it scales `tracking-api` from 12 replicas to its maximum of 30. This does not help at all. Each new replica downloads a **900 MB image**. It then takes about **40 seconds** to start, while it gets its credentials and loads its settings. Then it starves like the others.
+
+At 12:14 Devika's phone rings. A large fashion retailer's tracking page only shows loading spinners. Its customers tap push notifications and see nothing. By 12:20, four more retailers have called.
 
 ```mermaid
 timeline
@@ -96,76 +152,93 @@ timeline
 
 ### 12:20: the queue nobody was graphing
 
-Sumedha Bhosle, the staff engineer who owns the tracking API, is on call. She doesn't start with the dashboards, because they're green apart from latency. She opens a console on one replica and runs `dotnet-counters`.
+Sumedha Bhosle is on call. She is the staff engineer who owns the tracking API. She does not start with the dashboards, because everything on them is green except latency (response time). She opens a console on one replica and runs `dotnet-counters` (a live .NET metrics tool).
 
-Two numbers tell the story. The thread-pool queue length is in the thousands and rising. The thread count is climbing by a handful every second. CPU is low, memory is normal, Azure SQL Database is barely busy and Azure Cache for Redis answers in under a millisecond.
+Two numbers explain the problem:
 
-"It's starving," she says on the call. "Something is blocking on async on the request path." The deployment history shows one change since the morning. At 12:31 Tushar activates the previous revision and moves all traffic to it. By 12:38 the p99 is back under 300 ms.
+- The thread-pool queue length is in the thousands and rising.
+- The thread count goes up by a few every second.
 
-Total time above the SLO: about 43 minutes, at the worst possible point in the year to spend them.
+CPU is low. Memory is normal. Azure SQL Database is hardly busy, and Azure Cache for Redis answers in under a millisecond.
 
-> **Aha!** Starvation is a *waiting* problem. A starving .NET service has low CPU, normal memory and healthy dependencies, and it's still slow. If your first dashboard is CPU, you'll look at the one graph that says everything is fine. [Chapter 2](#net-async-memory) teaches the counters, the dump commands and the fix. The Observability track's opening blackout is the same lesson from the monitoring side: [Observability Ch 1 · What the review found](#sre-pillars/h-what-the-review-found).
+"It's starving," she says on the call. "Something on the request path is blocking on async." The deployment history shows only one change since the morning. At 12:31 Tushar turns the previous revision back on and moves all traffic to it. By 12:38 the p99 is back under 300 ms.
 
-> 🔗 **Deep dive:** Taking a dump of a hung .NET process and reading it is covered in the Solution Architect encyclopedia: [Q401 · Sync-over-async starves the checkout thread pool](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool) and [Q977 · dumpasync and the 100-second reservations hang](#sa-m20/h-q977-dumpasync-and-the-100-second-reservations-hang).
+The service was over its SLO for about 43 minutes in total. This was the worst possible time of the year for it.
+
+> **Aha!** Starvation is a *waiting* problem. A starving .NET service has low CPU, normal memory and healthy dependencies, and it is still slow. If you look at CPU first, you see the one graph that says everything is fine. [Chapter 2](#net-async-memory) teaches the counters, the dump commands and the fix. The first outage in the Observability track teaches the same lesson from the monitoring side: [Observability Ch 1 · What the review found](#sre-pillars/h-what-the-review-found).
+
+> 🔗 **Deep dive:** The Solution Architect encyclopedia explains how to take a dump (a memory snapshot) of a hung .NET process and read it: [Q401 · Sync-over-async starves the checkout thread pool](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool) and [Q977 · dumpasync and the 100-second reservations hang](#sa-m20/h-q977-dumpasync-and-the-100-second-reservations-hang).
 
 ### Tuesday afternoon: Prachi
 
-Prachi finds you at 15:00. She's read the incident channel three times. She has drafted an apology to the retailer team, and she wants to know whether she should resign from the peak rota.
+Prachi comes to you at 15:00. She has read the incident channel three times. She has written a draft apology to the retailer team. She also asks if she should leave the peak on-call list.
 
-You ask her three questions. Did a reviewer approve the change? Yes. Did anything in the pipeline run the code under realistic load, or with a carrier that actually took time to answer? No. Could anything have told her, at build time, that `.GetAwaiter().GetResult()` on a request path is dangerous? No: there's no analyzer rule for it, and the shared library has forty other calls like it.
+You ask her three questions.
 
-"Then the system shipped it," you tell her. "You wrote a reasonable line inside a synchronous method you didn't design. A reviewer agreed with you. The tests couldn't see it, because mocks never make you wait. The pipeline sent it to every user at once, with no canary. We're going to fix the system. Don't send the apology. Help me make this impossible to repeat."
+- Did a reviewer approve the change? Yes.
+- Did anything in the pipeline run the code with realistic load, or with a carrier that took real time to answer? No.
+- Could anything warn her at build time that `.GetAwaiter().GetResult()` on a request path is dangerous? No. There is no analyzer rule (automatic code check) for it, and the shared library has forty other calls like it.
 
-She does. By January, Prachi owns the analyzer rules that make blocking calls a build warning in every ParcelPath repository, and she wrote the first load-test gate on the tracking API's pipeline.
+"Then the system released it," you tell her. "You wrote a sensible line inside a synchronous method that you did not design. A reviewer agreed with you. The tests could not see it, because mocks never make you wait. The pipeline sent it to every user at once, with no canary (a small first group of users). We are going to fix the system. Don't send the apology. Help me make it impossible for this to happen again."
 
-> **Watch out!** An incident review that ends with a name instead of a control produces the same incident next month with a different name. Prachi appears in this track because she made the change. She never appears as the cause.
+She does. By January, Prachi owns the analyzer rules that show a build warning for blocking calls in every ParcelPath repository. She also wrote the first load-test gate on the tracking API's pipeline.
+
+> **Watch out!** Do not end an incident review with a person's name. End it with a control (a check that stops the mistake). Without it, the same incident happens next month to another person. Prachi is in this track because she made the change. She is never shown as the cause.
 
 ### Wednesday: three more surprises
 
-Wednesday doesn't wait for you to finish Tuesday.
+Wednesday does not wait for you to finish with Tuesday.
 
-- **10:05, a retailer sees another retailer's branding.** For a few minutes, one retailer's tracking page shows another retailer's logo and returns address. Harshad Vyas, the security engineer, treats it as a data incident. The cause is a lifetime bug: a singleton cache in `retailer-config-api` captured a scoped `DbContext`. That's [Chapter 3](#net-aspnetcore).
-- **11:30, 120 queries for one page.** Sumedha profiles a single tracking-page request and counts **120 SQL queries**: one for the parcel, one per scan event, one per event's depot. Another endpoint loads five collections with `Include` and returns 40,000 rows to build a 30-line response. That's [Chapter 4](#net-efcore).
-- **16:40, the hotfix nobody approved.** The fix for the morning's branding leak reaches production through an old **classic release pipeline** that still has rights to production and no approval step. It works. That's the frightening part. That's [Chapter 9](#net-azure-devops).
+- **10:05, a retailer sees another retailer's branding.** For a few minutes, one retailer's tracking page shows another retailer's logo and return address. Harshad Vyas, the security engineer, treats it as a data incident. The cause is a lifetime bug: a singleton cache (one shared copy) in `retailer-config-api` kept hold of a scoped `DbContext` (a per-request database object). See [Chapter 3](#net-aspnetcore).
+- **11:30, 120 queries for one page.** Sumedha profiles (measures) one tracking-page request and counts **120 SQL queries**: one for the parcel, one for each scan event, and one for each event's depot. Another endpoint loads five collections with `Include`. It returns 40,000 rows to build a 30-line response. See [Chapter 4](#net-efcore).
+- **16:40, the emergency fix that nobody approved.** The fix for the morning's branding leak reaches production through an old **classic release pipeline**. That pipeline still has rights to production and no approval step. It works, and that is the scary part. See [Chapter 9](#net-azure-devops).
 
 ### Thursday: three days to run it locally
 
-On Thursday afternoon you get `tracking-api` and its six dependencies running on your laptop for the first time. It has taken you three days: a wiki page last edited two years ago, a shared development database, a Service Bus namespace someone has to add you to, a Redis connection string pasted in a chat thread, and a `launchSettings.json` that only works on one engineer's machine. Every new hire before you lost the same three days. That's [Chapter 8](#net-aspire).
+On Thursday afternoon, you run `tracking-api` and its six dependencies on your laptop for the first time. It took you three days. The reasons:
 
-While you were doing that, Tushar ran a scale-out drill for peak. Starting 20 extra replicas of `tracking-api` took over four minutes. The images are built on the SDK image, not the runtime one. And in production the app tries a chain of credentials before it reaches its managed identity, finds a leftover service principal in its environment variables first, and spends about 40 seconds on credential and configuration calls before it answers a request. That's [Chapter 6](#net-azure-sdk-identity) and [Chapter 7](#net-hosting-aot).
+- a wiki page last edited two years ago
+- a shared development database
+- a Service Bus namespace that someone has to add you to
+- a Redis connection string pasted in a chat
+- a `launchSettings.json` that works only on one engineer's machine
+
+Every new hire before you lost the same three days. See [Chapter 8](#net-aspire).
+
+At the same time, Tushar ran a practice scale-out for peak. It took over four minutes to start 20 extra replicas of `tracking-api`. The images are built on the SDK image (with build tools), not the smaller runtime image. In production, the app tries a chain of credentials before it reaches its managed identity. It first finds an old service principal (an app login) in its environment variables. It spends about 40 seconds on credential and configuration calls before it can answer a request. See [Chapter 6](#net-azure-sdk-identity) and [Chapter 7](#net-hosting-aot).
 
 ### Friday 4 December, 09:00: Shirish's list
 
 Shirish books a room for Friday morning. He invites you, Sumedha, Tushar, Harshad, Devika and Yatin Shirodkar, the test and quality lead.
 
-Devika opens. "Retailers loved the delivery window for the hour it was live. Two of them have it in their peak marketing. I need it back before the fifteenth."
+Devika starts. "Retailers loved the delivery window for the hour it was live. Two of them use it in their peak marketing. I need it back before the fifteenth."
 
-Sumedha shakes her head. "Not on the tracking API, not before peak. We nearly lost lunch on Tuesday. I want a change freeze from Monday."
+Sumedha shakes her head. "Not on the tracking API, and not before peak. We almost lost lunch time on Tuesday. I want a change freeze (no new changes) from Monday."
 
-Yatin has a number of his own. "Every service shows green. `booking-api` alone has 2,000 unit tests, and the tracking path passed all of its own on Tuesday. They'll all pass next time too. I don't know what a green build means any more."
+Yatin has a number too. "Every service shows green. `booking-api` alone has 2,000 unit tests. On Tuesday, the tracking path passed all of its tests. They will all pass next time too. I no longer know what a green build means."
 
-Shirish lets it run, then turns to you. "Peak is in eleven days. What's on the list, and what's the order?"
+Shirish lets them talk, then turns to you. "Peak is in eleven days. What is on the list, and in what order?"
 
-You put your week on the whiteboard and write six lines under it.
+You write your week on the whiteboard, with six lines under it.
 
-> 1. **Async all the way down, enforced by the build.** No blocking on async on any request path. Analyzers make it a warning today and an error in January.
-> 2. **Only LTS in production.** Eleven services move from .NET 8 to .NET 10, in waves, starting with the ones on the tracking path.
-> 3. **One road to production.** Every service ships through a multi-stage YAML pipeline with environments, approvals and checks. Classic releases lose their production rights today.
+> 1. **Async all the way, and the build checks it.** No blocking on async on any request path. Analyzers make it a warning today and an error in January.
+> 2. **Only LTS in production.** Eleven services move from .NET 8 to .NET 10, in groups, starting with the ones on the tracking path.
+> 3. **One way to production.** Every service is released through a multi-stage YAML pipeline with environments, approvals and checks. Classic releases lose their production rights today.
 > 4. **No secrets, one credential per environment.** Managed identity in Azure, developer credentials on laptops, and nothing in between.
-> 5. **Tests that run the real thing.** The hot paths get integration tests against real SQL and Redis in containers, and a load test that must pass before production.
-> 6. **Small images, fast starts.** Runtime images, not SDK images, and a measured start-up budget per service.
+> 5. **Tests that run the real thing.** The busiest paths get integration tests against real SQL and Redis in containers. A load test must also pass before production.
+> 6. **Small images, fast starts.** Runtime images, not SDK images, and a measured time limit for start-up for each service.
 
 "And the delivery window?" Devika asks.
 
-"It ships," you say, "as an async call with a timeout, behind a feature flag, cached, with a load test that proves it at twice peak, on Wednesday the ninth. If the test fails, it waits until January. Sumedha decides on the evidence, not on who argues louder."
+"It goes live," you say. "It will be an async call with a timeout, behind a feature flag (an on/off switch), and cached. A load test on Wednesday the ninth must prove it at twice peak traffic. If the test fails, it waits until January. Sumedha decides from the evidence, not from who argues louder."
 
-Sumedha nods. Devika nods more slowly. Shirish writes "the ninth" on his own pad.
+Sumedha nods. Devika nods more slowly. Shirish writes "the ninth" on his own notepad.
 
-Then Tushar puts his hand up. "One more for the list. The scale-out drill. If Tuesday had happened at peak, we'd have needed fifty replicas, and we couldn't have started them fast enough."
+Then Tushar raises his hand. "One more for the list: the scale-out practice. If Tuesday had happened at peak, we would have needed fifty replicas. We could not have started them fast enough."
 
-You add a seventh line, smaller, in the corner: **peak capacity is a start-up time problem as much as a replica count.**
+You add a seventh line, smaller, in the corner: **peak capacity depends on start-up time as much as on the number of replicas.**
 
-Here's what the week's incidents and findings were, once Yatin sorted them by where they would have been caught:
+Yatin then sorted the week's incidents and findings by where each one could have been caught:
 
 ```mermaid
 pie showData
@@ -178,27 +251,35 @@ pie showData
   "Only in production" : 1
 ```
 
-> **Aha!** Of fourteen problems, one could only have been found in production. The rest had a cheaper place to be caught, and ParcelPath had no gate in that place. Most of this track is about putting the gate where the problem is cheapest to see.
+> **Aha!** Of fourteen problems, only one could be found only in production. All the others could be caught earlier and more cheaply, but ParcelPath had no gate (check) there. Most of this track is about putting the gate where the problem is cheapest to find.
 
 ## The premise
 
 ### What ParcelPath is
 
-ParcelPath is a UK parcel-tracking and delivery-booking platform. Retailers send it parcels as they ship; carriers send it scan events as parcels move; shoppers ask it where their parcel is. It also lets shoppers rebook a missed delivery and lets retailers print labels. It's ten years old, has grown from a monolith into about 40 services, and has never had a principal engineer.
+ParcelPath is a UK platform for tracking parcels and booking deliveries.
+
+- Retailers send it parcels when they ship them.
+- Carriers send it scan events while parcels move.
+- Shoppers ask it where their parcel is.
+- Shoppers can also book a new time for a missed delivery.
+- Retailers can print labels.
+
+It is ten years old. It started as a monolith (one big application) and is now about 40 services. It has never had a principal engineer.
 
 | Part of the estate | What it is | Why it matters in this track |
 |---|---|---|
-| **Tracking** | `tracking-api`, an ASP.NET Core minimal API on Azure Container Apps, plus the retailer widget and the mobile deep links | The hottest path. The p99 target is 300 ms. Where the week-one stall happened |
-| **Scan ingestion** | `scan-ingest-worker`, reading carrier scan events from Service Bus and writing to Azure SQL Database | Throughput and batching; where async and EF Core meet |
-| **Carrier integration** | `carrier-gateway`, which calls about a dozen carrier APIs for estimates, bookings and labels | Every outbound HTTP lesson: timeouts, retries, sockets, caching |
-| **Delivery booking** | `booking-api`, where shoppers choose or change a delivery slot | Concurrency tokens, idempotency and the one path that writes under load |
-| **Retailer integrations** | `retailer-config-api`, `webhook-dispatcher` and the retailer portal | Devika's world; per-retailer data that must never leak |
-| **Labels** | `label-print`, an Azure Functions app on the in-process model | Out of support since 10 November 2026; the isolated worker move |
-| **Legacy** | Two older ASP.NET Core APIs on Azure App Service, both on .NET 8 | The hosting comparison and the hardest upgrades |
-| **Data** | Azure SQL Database, Service Bus, and Azure Cache for Redis on its way to Azure Managed Redis | Every place a request can wait |
-| **Delivery** | Azure DevOps for repositories, boards and pipelines; a mix of YAML pipelines and classic releases | Tushar's world, and Wednesday's unapproved hotfix |
+| **Tracking** | `tracking-api`, an ASP.NET Core minimal API on Azure Container Apps, plus the retailer widget and the mobile deep links | The busiest path. The p99 target is 300 ms. The week-one stall happened here |
+| **Scan ingestion** | `scan-ingest-worker`. It reads carrier scan events from Service Bus and writes to Azure SQL Database | Throughput and batching. Async and EF Core meet here |
+| **Carrier integration** | `carrier-gateway`. It calls about a dozen carrier APIs for estimates, bookings and labels | Every lesson on outgoing HTTP: timeouts, retries, sockets, caching |
+| **Delivery booking** | `booking-api`, where shoppers choose or change a delivery time slot | Concurrency tokens, idempotency (safe to repeat) and the one path with heavy writes |
+| **Retailer integrations** | `retailer-config-api`, `webhook-dispatcher` and the retailer portal | Devika's area. Each retailer's data must never leak |
+| **Labels** | `label-print`, an Azure Functions app on the in-process model | No support since 10 November 2026. Must move to the isolated worker model |
+| **Legacy** | Two older ASP.NET Core APIs on Azure App Service, both on .NET 8 | Used to compare hosting. The hardest upgrades |
+| **Data** | Azure SQL Database, Service Bus, and Azure Cache for Redis, which is moving to Azure Managed Redis | Every place where a request can wait |
+| **Delivery** | Azure DevOps for code, work boards and pipelines. A mix of YAML pipelines and classic releases | Tushar's area, and Wednesday's unapproved fix |
 
-ParcelPath's numbers, all illustrative unless stated:
+These are ParcelPath's numbers. All are illustrative unless the table says so:
 
 | Measure | Value |
 |---|---|
@@ -215,27 +296,34 @@ ParcelPath's numbers, all illustrative unless stated:
 
 | Date | What it means |
 |---|---|
-| 10 November 2026 | .NET 8 and .NET 9 reach end of support. The Azure Functions in-process model's support ends the same day. .NET 11 is released, as an STS version |
+| 10 November 2026 | Support ends for .NET 8 and .NET 9. Support for the Azure Functions in-process model ends the same day. .NET 11 is released, as an STS version |
 | 1 December 2026 | You start. The tracking API stalls at lunchtime |
 | 4 December 2026 | Shirish's list |
-| 9 December 2026 | The delivery window's load test, and its go or no-go |
+| 9 December 2026 | The load test for the delivery window, and the decision: go or no-go |
 | 15 December 2026 | Peak week begins |
 | 14 November 2028 | End of support for .NET 10 (LTS) and, as it happens, .NET 11 (STS) |
 | 30 September 2028 | Azure Cache for Redis Basic, Standard and Premium tiers retire |
 
-> **Aha!** STS releases now get 24 months of support, so .NET 11 (STS, released November 2026) and .NET 10 (LTS, released November 2025) both reach end of support on 14 November 2028. The LTS-or-STS choice is no longer mostly about how long you're covered. It's about how mature the release and its ecosystem are when you adopt them, and when your next forced upgrade lands. [Chapter 1](#net-modern-dotnet) works through ParcelPath's choice. Check the support policy page before you quote these dates; they're correct as of December 2026.
+> **Aha!** STS releases now get 24 months of support. So .NET 11 (STS, released November 2026) and .NET 10 (LTS, released November 2025) both reach end of support on 14 November 2028. The choice between LTS and STS is no longer mainly about how long you get support. It is about how mature the release and its tools are when you start to use it, and when your next forced upgrade comes. [Chapter 1](#net-modern-dotnet) explains ParcelPath's choice. Check the support policy page before you quote these dates. They are correct as of December 2026.
 
 ### Why .NET needs its own track on this site
 
-.NET appears all over this site. The Services track builds its examples in C#. The Security track validates tokens with `Microsoft.Identity.Web`. The Observability track instruments .NET with OpenTelemetry. The Solution Architect encyclopedia has a hundred answers on the .NET runtime, web APIs and data access. Each is right for its context. None of them teaches the platform itself as one connected thing: how the runtime, the framework, the data layer, the Azure SDK, the host and the pipeline fit together in one service you own.
+.NET appears all over this site:
 
-That's this track's job. It owns the **.NET how**: which lifetime, which API, which package, which publish option, which credential, which pipeline construct, and why. It doesn't own the general ideas behind them. Resilience patterns, caching strategy, identity protocols, observability and schema migration each have a home elsewhere, and this page tells you where.
+- The Services track writes its examples in C#.
+- The Security track checks tokens with `Microsoft.Identity.Web`.
+- The Observability track adds OpenTelemetry (standard monitoring data) to .NET.
+- The Solution Architect encyclopedia has a hundred answers on the .NET runtime, web APIs and data access.
+
+Each one is right for its own topic. But none of them teaches the platform as one connected thing. This means how the runtime, framework, data layer, Azure SDK, host and pipeline work together in one service that you own.
+
+That is the job of this track. It owns the **.NET how**: which lifetime, which API, which package, which publish option, which credential, which pipeline feature, and why. It does not own the general ideas behind them. Resilience patterns, caching, identity protocols, observability and schema (database structure) migration are each taught elsewhere. This page tells you where.
 
 ### What this track is not
 
-- **Not a C# beginners' course.** It assumes you've shipped ASP.NET Core to production. It teaches what changes when you're the person accountable for forty services.
-- **Not a tour of every Azure service.** ParcelPath uses a handful, and the [Azure Services Field Guide](#azs-story) covers the rest.
-- **Not a security, observability or Kubernetes course.** Those get a sentence and a link to the track that owns them.
+- **Not a C# course for beginners.** It expects that you have put ASP.NET Core into production before. It teaches what changes when you are responsible for forty services.
+- **Not a tour of every Azure service.** ParcelPath uses only a few. The [Azure Services Field Guide](#azs-story) covers the others.
+- **Not a security, observability or Kubernetes course.** Those topics get one sentence and a link to the track that owns them.
 
 ## Meet the cast
 
@@ -243,43 +331,43 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Shirish Kamble** | CTO, who hired you | Asks for the list; signs the upgrade plan ([Ch 1](#net-modern-dotnet)) and the one-road-to-production policy ([Ch 9](#net-azure-devops)) | A calm peak, and decisions he can explain to the board |
-| **Sumedha Bhosle** | Staff engineer, owns the tracking API and its performance | Names the starvation on day one ([Ch 2](#net-async-memory)); finds the 120 queries ([Ch 4](#net-efcore)); runs the carrier slowdown ([Ch 5](#net-http-resilience)) | A p99 under 300 ms at 2,500 lookups a second, and evidence before opinions |
-| **Tushar Jadhav** | Platform lead, owns Azure DevOps, pipelines and the Container Apps environments | Rolls back on day one; shrinks the images ([Ch 7](#net-hosting-aot)); retires classic releases ([Ch 9](#net-azure-devops)); builds the Aspire app host with you ([Ch 8](#net-aspire)) | One road to production that nobody can bypass, and replicas that start in seconds |
-| **Prachi Naik** | Developer in her first year | Wrote the delivery-window change; later owns the async analyzers ([Ch 2](#net-async-memory)) and the first load-test gate ([Ch 10](#net-testing)) | Never again shipping something the tools could have warned her about |
-| **Harshad Vyas** | Security engineer | Leads the retailer data incident ([Ch 3](#net-aspnetcore)); removes the leftover service principal ([Ch 6](#net-azure-sdk-identity)); moves pipelines to workload identity federation ([Ch 9](#net-azure-devops)) | No secrets anywhere, and no data crossing between retailers |
-| **Devika Menon** | Product manager for retailer integrations | The delivery window; the retailer who saw another's logo; the carrier estimates retailers depend on ([Ch 5](#net-http-resilience)) | Retailers who trust ParcelPath enough to put it on their own pages |
-| **Yatin Shirodkar** | Test and quality lead | The 2,000 mocked unit tests that all passed ([Ch 10](#net-testing)); the quality gates in the pipeline ([Ch 9](#net-azure-devops)) | A green build that means something |
-| **You** | ParcelPath's new principal engineer | Every chapter | Systems that make the right thing the easy thing |
+| **Shirish Kamble** | CTO, who hired you | Asks for the list. Signs the upgrade plan ([Ch 1](#net-modern-dotnet)) and the policy of one way to production ([Ch 9](#net-azure-devops)) | A calm peak, and decisions he can explain to the board |
+| **Sumedha Bhosle** | Staff engineer, owns the tracking API and its speed | Finds the starvation on day one ([Ch 2](#net-async-memory)). Finds the 120 queries ([Ch 4](#net-efcore)). Runs the carrier slowdown ([Ch 5](#net-http-resilience)) | A p99 under 300 ms at 2,500 lookups a second, and evidence before opinions |
+| **Tushar Jadhav** | Platform lead, owns Azure DevOps, the pipelines and the Container Apps environments | Rolls back on day one. Makes the images smaller ([Ch 7](#net-hosting-aot)). Removes classic releases ([Ch 9](#net-azure-devops)). Builds the Aspire app host with you ([Ch 8](#net-aspire)) | One way to production that nobody can skip, and replicas that start in seconds |
+| **Prachi Naik** | Developer in her first year | Wrote the delivery-window change. Later owns the async analyzers ([Ch 2](#net-async-memory)) and the first load-test gate ([Ch 10](#net-testing)) | Never again releasing something that the tools could have warned her about |
+| **Harshad Vyas** | Security engineer | Leads the retailer data incident ([Ch 3](#net-aspnetcore)). Removes the old service principal ([Ch 6](#net-azure-sdk-identity)). Moves pipelines to workload identity federation (sign-in with short-lived tokens) ([Ch 9](#net-azure-devops)) | No secrets anywhere, and no data moving between retailers |
+| **Devika Menon** | Product manager for retailer integrations | The delivery window. The retailer who saw another's logo. The carrier estimates that retailers depend on ([Ch 5](#net-http-resilience)) | Retailers who trust ParcelPath enough to put it on their own pages |
+| **Yatin Shirodkar** | Test and quality lead | The 2,000 unit tests with mocks that all passed ([Ch 10](#net-testing)). The quality gates in the pipeline ([Ch 9](#net-azure-devops)) | A green build that means something |
+| **You** | ParcelPath's new principal engineer | Every chapter | Systems where the right way is also the easy way |
 
-And the people outside ParcelPath, all described by role:
+These are the people outside ParcelPath, described by role:
 
 | Who | Role in the story |
 |---|---|
-| **A large fashion retailer's e-commerce lead** | The first call on day one; later the first retailer to test the delivery window at twice peak |
-| **A national carrier's API team** | Their estimate API slows down under its own peak load, which starts ParcelPath's retry storm ([Ch 5](#net-http-resilience)) |
-| **The next new hire** | Joins in January, and runs the whole system locally in under an hour ([Ch 8](#net-aspire)) |
+| **A large fashion retailer's e-commerce lead** | The first caller on day one. Later, the first retailer to test the delivery window at twice peak |
+| **A national carrier's API team** | Their estimate API gets slow under its own peak load. This starts ParcelPath's retry storm (many repeated calls) ([Ch 5](#net-http-resilience)) |
+| **The next new hire** | Joins in January, and runs the whole system on their own machine in under an hour ([Ch 8](#net-aspire)) |
 | **An external load-testing partner** | Helps Yatin build the twice-peak test before the ninth |
 
 ## The crisis map
 
-Every chapter opens with an incident, a near miss or a hard deadline. Here's the whole map:
+Every chapter starts with an incident, a problem that almost happened, or a hard deadline. This is the whole map:
 
 | Ch | When it surfaces | The crisis | What it forces |
 |---|---|---|---|
-| [1](#net-modern-dotnet) | Week 1 | 11 services still on .NET 8, out of support since 10 November 2026; the label-printing Functions app on the retired in-process model | The support policy, LTS vs STS, an upgrade plan in waves, and what you gain: C# 14, runtime, ASP.NET Core and performance changes in .NET 10 |
-| [2](#net-async-memory) | Week 1, day 1 | The tracking API stalls at lunchtime: sync-over-async starves the thread pool and the p99 reaches 14 s while CPU sits at 18% | `Task` and `ValueTask`, cancellation, `Span<T>`, pooling, GC modes and container memory limits |
-| [3](#net-aspnetcore) | Week 1 | A scoped `DbContext` captured by a singleton leaks one retailer's data into another's tracking page | Middleware order, DI lifetimes, options and validation, problem details, rate limiting and OpenAPI |
-| [4](#net-efcore) | Week 1 | The tracking page fires 120 queries per request, and another endpoint triggers a cartesian explosion | Query shapes, split queries, compiled queries, bulk updates, concurrency tokens and migrations in pipelines |
-| [5](#net-http-resilience) | Peak week | A carrier's API slows down, ParcelPath's retries turn it into a storm, and sockets run out | `IHttpClientFactory`, `Microsoft.Extensions.Http.Resilience`, timeouts vs retries, HybridCache, output caching and stampede protection |
+| [1](#net-modern-dotnet) | Week 1 | 11 services still on .NET 8, without support since 10 November 2026. The label-printing Functions app on the retired in-process model | The support policy, LTS vs STS, an upgrade plan in waves (groups), and what you gain: C# 14, and runtime, ASP.NET Core and speed changes in .NET 10 |
+| [2](#net-async-memory) | Week 1, day 1 | The tracking API stalls at lunch time. Sync-over-async starves the thread pool, and the p99 reaches 14 s while CPU is at 18% | `Task` and `ValueTask`, cancellation, `Span<T>`, pooling (reuse), GC (garbage collection) modes and container memory limits |
+| [3](#net-aspnetcore) | Week 1 | A singleton holds a scoped `DbContext`, so one retailer's data appears on another's tracking page | Middleware order, DI lifetimes, options and validation, problem details, rate limiting and OpenAPI |
+| [4](#net-efcore) | Week 1 | The tracking page runs 120 queries per request. Another endpoint causes a cartesian explosion (far too many joined rows) | Query shapes, split queries, compiled queries, bulk updates, concurrency tokens and migrations in pipelines |
+| [5](#net-http-resilience) | Peak week | A carrier's API gets slow, ParcelPath's retries make it a storm, and the service runs out of sockets | `IHttpClientFactory`, `Microsoft.Extensions.Http.Resilience`, timeouts vs retries, HybridCache, output caching and stampede protection |
 | [6](#net-azure-sdk-identity) | Week 1 | Production picks the wrong credential, and start-up takes 40 s | Azure SDK client lifetimes, credential chains, managed identity, and Key Vault and App Configuration from .NET |
-| [7](#net-hosting-aot) | Week 1 | Scale-out is slow: 900 MB images and long cold starts | Chiseled images, publish options, trimming and Native AOT, ReadyToRun, and App Service vs Container Apps vs Functions (isolated worker) vs AKS |
-| [8](#net-aspire) | Week 1 | A new hire, you, needs three days to run the system locally | The Aspire app host, service defaults, integrations, the dashboard, deploying with `aspire deploy`, and what Aspire is not |
-| [9](#net-azure-devops) | Week 1 | A hotfix reaches production without approval through a classic release | Multi-stage YAML, templates, environments, approvals and checks, workload identity federation, Managed DevOps Pools and secrets |
-| [10](#net-testing) | Week 2 | A regression passes 2,000 mocked unit tests | A test pyramid for services, xUnit v3, MSTest and Microsoft.Testing.Platform, `WebApplicationFactory`, Testcontainers, contract tests, flaky-test control and pipeline gates |
-| [I–III](#net-interview-tier1) | Any time | The interview loop for ParcelPath's next senior hire, and for yours | Fifty-six questions across three tiers, with model answers and interviewer follow-ups |
+| [7](#net-hosting-aot) | Week 1 | Scaling out is slow: 900 MB images and long cold starts (first start-up) | Chiseled (very small) images, publish options, trimming and Native AOT, ReadyToRun, and App Service vs Container Apps vs Functions (isolated worker) vs AKS |
+| [8](#net-aspire) | Week 1 | A new hire (you) needs three days to run the system on a laptop | The Aspire app host, service defaults, integrations, the dashboard, deploying with `aspire deploy`, and what Aspire is not |
+| [9](#net-azure-devops) | Week 1 | An emergency fix reaches production without approval through a classic release | Multi-stage YAML, templates, environments, approvals and checks, workload identity federation, Managed DevOps Pools and secrets |
+| [10](#net-testing) | Week 2 | A new bug passes 2,000 unit tests that use mocks | A test pyramid for services, xUnit v3, MSTest and Microsoft.Testing.Platform, `WebApplicationFactory`, Testcontainers, contract tests, control of flaky (randomly failing) tests and pipeline gates |
+| [I–III](#net-interview-tier1) | Any time | The interviews for ParcelPath's next senior hire, and for yours | Fifty-six questions in three levels, with model answers and the interviewer's next questions |
 
-The same crises, laid out in time:
+The same problems, in time order:
 
 ```mermaid
 timeline
@@ -294,7 +382,7 @@ timeline
   January : Upgrade waves to .NET 10 : Classic releases switched off
 ```
 
-On Friday afternoon you and Sumedha plot every finding on one chart. The axes are your estimates: how much each one could hurt during peak, and how much work it takes to fix. Everything in the top-left quadrant gets done before the fifteenth; everything on the right waits for January unless it's a one-line mitigation.
+On Friday afternoon, you and Sumedha put every finding on one chart. The two axes are your estimates: how much each one could hurt during peak, and how much work it needs to fix. Everything in the top-left quarter gets done before the fifteenth. Everything on the right waits for January, unless a one-line change can reduce the risk.
 
 ```mermaid
 quadrantChart
@@ -318,11 +406,11 @@ quadrantChart
   Mock-only test suites: [0.75, 0.7]
 ```
 
-> **Aha!** The cheapest fixes protected peak most. Revoking a classic release's production rights is one setting. Moving a singleton to scoped is one line. Swapping an SDK base image for a runtime one is one line of a Dockerfile. The .NET 8 upgrade matters more for the year than for the fortnight, so it goes in January with a plan, not in peak week with a prayer.
+> **Aha!** The cheapest fixes protected peak the most. Removing a classic release's production rights is one setting. Changing a singleton to scoped is one line. Changing from an SDK base image to a runtime one is one line in a Dockerfile. The .NET 8 upgrade matters more for the whole year than for these two weeks. So it goes in January with a plan, not in peak week with only hope.
 
 ## ParcelPath's .NET estate, before and after
 
-This is Friday's whiteboard, cleaned up. Every red flag on it becomes a chapter.
+This is Friday's whiteboard, made tidy. Every warning sign on it becomes a chapter.
 
 ### Before: forty services, three ways to ship, one blocking call
 
@@ -357,20 +445,20 @@ Read it as a list of findings:
 
 | Finding | Where you can see it | Chapter |
 |---|---|---|
-| 11 services on an unsupported runtime; Functions on the retired in-process model | The App Service and Functions boxes, and eight of the Container Apps services | [Ch 1](#net-modern-dotnet) |
-| Blocking on async in a shared library on the hot path; no analyzer rule | The `tracking-api` box | [Ch 2](#net-async-memory) |
-| A singleton that captures a scoped `DbContext`; middleware in the wrong order | Inside `retailer-config-api`, not drawn | [Ch 3](#net-aspnetcore) |
-| N+1 queries, five-way `Include`, change tracking on read-only paths | The Azure SQL Database edge | [Ch 4](#net-efcore) |
-| `new HttpClient()` in two services, retries with no budget, no timeout per attempt | The carrier edge | [Ch 5](#net-http-resilience) |
-| A credential chain that finds a leftover service principal; Azure SDK clients created per request | The Key Vault edge | [Ch 6](#net-azure-sdk-identity) |
-| SDK-based images of about 900 MB; 40-second start-up | Every Container Apps replica | [Ch 7](#net-hosting-aot) |
-| Three days to run locally; no shared local orchestration | Not drawn, which is the point | [Ch 8](#net-aspire) |
-| Classic releases with production rights; no approvals on Container Apps environments | The Azure DevOps box | [Ch 9](#net-azure-devops) |
-| 2,000 mocked unit tests in `booking-api`, a flaky integration suite on a shared dev database, no load-test gate | Not drawn at all | [Ch 10](#net-testing) |
+| 11 services on a runtime with no support. Functions on the retired in-process model | The App Service and Functions boxes, and eight of the Container Apps services | [Ch 1](#net-modern-dotnet) |
+| Blocking on async in a shared library on the busiest path. No analyzer rule | The `tracking-api` box | [Ch 2](#net-async-memory) |
+| A singleton that holds a scoped `DbContext`. Middleware in the wrong order | Inside `retailer-config-api`, not drawn | [Ch 3](#net-aspnetcore) |
+| N+1 queries, five-way `Include`, change tracking on read-only paths | The Azure SQL Database arrow | [Ch 4](#net-efcore) |
+| `new HttpClient()` in two services, retries with no limit, no timeout per attempt | The carrier arrow | [Ch 5](#net-http-resilience) |
+| A credential chain that finds an old service principal. Azure SDK clients created on every request | The Key Vault arrow | [Ch 6](#net-azure-sdk-identity) |
+| SDK-based images of about 900 MB. 40-second start-up | Every Container Apps replica | [Ch 7](#net-hosting-aot) |
+| Three days to run on a laptop. No shared way to start the services locally | Not drawn, and that is the problem | [Ch 8](#net-aspire) |
+| Classic releases with production rights. No approvals on Container Apps environments | The Azure DevOps box | [Ch 9](#net-azure-devops) |
+| 2,000 unit tests with mocks in `booking-api`, flaky integration tests on a shared dev database, no load-test gate | Not drawn at all | [Ch 10](#net-testing) |
 
 ### After: one road, one credential, real tests
 
-By the end of January, the same estate looks like this:
+By the end of January, the same systems look like this:
 
 ```mermaid
 flowchart LR
@@ -399,27 +487,27 @@ flowchart LR
   pools -.-> ado
 ```
 
-The two App Service APIs moved to Container Apps during the January upgrade wave, which is why the Container Apps box grows from 37 to 39 services. [Chapter 7](#net-hosting-aot) explains why that was the right call for those two and wouldn't be for every App Service app.
+In the January upgrade, the two App Service APIs moved to Container Apps. So the Container Apps box grows from 37 to 39 services. [Chapter 7](#net-hosting-aot) explains why this was right for those two, and why it is not right for every App Service app.
 
-The shape of the change, in one table:
+The changes, in one table:
 
 | Concern | Before | After | Taught in |
 |---|---|---|---|
-| Runtime | 29 services on .NET 10, 11 on .NET 8 | Every service on .NET 10 LTS, with a written policy for when to adopt the next LTS | [Ch 1](#net-modern-dotnet) |
-| Async | Blocking calls in shared code; no analyzers | Async end to end on request paths; blocking calls fail the build; cancellation flows from the request | [Ch 2](#net-async-memory) |
-| Request pipeline | Hand-written error JSON, captive dependencies, middleware order by accident | Problem details, validated options, scope validation on in every environment, rate limiting per retailer | [Ch 3](#net-aspnetcore) |
-| Data access | 120 queries per tracking page | Three, through a projected, no-tracking, compiled query | [Ch 4](#net-efcore) |
-| Outbound HTTP | `new HttpClient()` and unbounded retries | `IHttpClientFactory`, a per-attempt timeout, a retry budget and a circuit breaker per carrier | [Ch 5](#net-http-resilience) |
-| Caching | Hand-rolled Redis calls, no stampede protection | HybridCache over Azure Managed Redis, output caching for public tracking pages | [Ch 5](#net-http-resilience) |
-| Identity and configuration | A leftover service principal, secrets in app settings | `ManagedIdentityCredential` in Azure, developer credentials locally, Key Vault and App Configuration read once at start-up | [Ch 6](#net-azure-sdk-identity) |
+| Runtime | 29 services on .NET 10, 11 on .NET 8 | Every service on .NET 10 LTS, with a written policy for when to move to the next LTS | [Ch 1](#net-modern-dotnet) |
+| Async | Blocking calls in shared code. No analyzers | Async all the way on request paths. Blocking calls fail the build. Cancellation is passed on from the request | [Ch 2](#net-async-memory) |
+| Request pipeline | Hand-written error JSON, captive dependencies (long-lived objects holding short-lived ones), middleware order by accident | Problem details, checked options, scope validation on in every environment, rate limiting for each retailer | [Ch 3](#net-aspnetcore) |
+| Data access | 120 queries per tracking page | Three, using a compiled query that reads only the needed fields, with no tracking | [Ch 4](#net-efcore) |
+| Outbound HTTP | `new HttpClient()` and retries with no limit | `IHttpClientFactory`, a timeout per attempt, a retry budget (limit) and a circuit breaker (stops calls after many failures) for each carrier | [Ch 5](#net-http-resilience) |
+| Caching | Hand-written Redis calls, no stampede protection | HybridCache over Azure Managed Redis, and output caching for public tracking pages | [Ch 5](#net-http-resilience) |
+| Identity and configuration | An old service principal, secrets in app settings | `ManagedIdentityCredential` in Azure, developer credentials on laptops, Key Vault and App Configuration read once at start-up | [Ch 6](#net-azure-sdk-identity) |
 | Images and start-up | About 900 MB, about 40 s to first request | Chiseled runtime images; ReadyToRun on the hot APIs; Native AOT for two small workers | [Ch 7](#net-hosting-aot) |
-| Local development | Three days and a wiki page | One Aspire app host; the new hire's first run takes under an hour | [Ch 8](#net-aspire) |
-| Delivery | YAML, classic releases and manual hotfixes | One multi-stage YAML template; environments with approvals and checks; workload identity federation; Managed DevOps Pools | [Ch 9](#net-azure-devops) |
-| Testing | 2,000 mocked unit tests | A pyramid with integration tests on real SQL and Redis in containers, contract tests with carriers, and a load-test gate | [Ch 10](#net-testing) |
+| Local development | Three days and a wiki page | One Aspire app host. The new hire's first run takes under an hour | [Ch 8](#net-aspire) |
+| Delivery | YAML, classic releases and manual emergency fixes | One multi-stage YAML template. Environments with approvals and checks. Workload identity federation. Managed DevOps Pools | [Ch 9](#net-azure-devops) |
+| Testing | 2,000 unit tests with mocks | A test pyramid with integration tests on real SQL and Redis in containers, contract tests with carriers, and a load-test gate | [Ch 10](#net-testing) |
 
 ### The numbers that changed
 
-All illustrative, and all the kind of change a fortnight of focus plus a January can produce.
+All these numbers are illustrative. Two weeks of focus plus one January can produce changes like these.
 
 | Measure | Week one | End of January |
 |---|---|---|
@@ -435,7 +523,7 @@ All illustrative, and all the kind of change a fortnight of focus plus a January
 
 ### How the pieces of one service fit
 
-Almost every argument in week one was a confusion about which part of a service owns what. This is the model the chapters build on:
+Almost every argument in week one happened because people mixed up which part of a service owns what. The chapters build on this model:
 
 ```mermaid
 erDiagram
@@ -460,11 +548,20 @@ erDiagram
   }
 ```
 
-Read it from the top. A **service** runs in a **host**, which pipes every request through **middleware** and builds a **DI container**. Each **registration** in that container has a **lifetime**: singleton, scoped or transient. A `DbContext` should be scoped. An `HttpClient` should come from a factory. An Azure SDK client should usually be a singleton, and it authenticates with one **credential**. The service ships through one **pipeline** into **environments** that carry approvals and checks. Week one broke at least one link in every row of that diagram.
+Read it from the top.
+
+- A **service** runs in a **host**.
+- The host sends every request through **middleware** (steps in the request pipeline) and builds a **DI container** (the object factory).
+- Each **registration** in the container has a **lifetime**: singleton, scoped or transient.
+- A `DbContext` should be scoped. An `HttpClient` should come from a factory.
+- An Azure SDK client should usually be a singleton, and it signs in with one **credential**.
+- The service is released through one **pipeline** into **environments** that have approvals and checks.
+
+In week one, at least one link broke in every row of that diagram.
 
 ### Your first local run, before and after
 
-The cleanest test of a platform's developer experience is the first day of the next new hire. Here's yours, and theirs in January:
+The best test of how easy a platform is for developers is the next new hire's first day. Here is yours, and theirs in January:
 
 ```mermaid
 journey
@@ -483,17 +580,25 @@ journey
     Ship a first change through the pipeline: 4: New hire
 ```
 
-> **Mini-challenge:** At 12:10 on day one, `tracking-api` was handling about 1,100 lookups a second (4 million an hour) with a p99 of 14 seconds. Using Little's Law, roughly how many requests were in flight across the fleet if the *average* latency was about 6 seconds? And why didn't scaling from 12 to 30 replicas fix it?
+> **Mini-challenge:** At 12:10 on day one, `tracking-api` was handling about 1,100 lookups a second (4 million an hour) with a p99 of 14 seconds. The *average* latency was about 6 seconds. Using Little's Law, about how many requests were in progress at once across all replicas? And why did scaling from 12 to 30 replicas not fix it?
 
 <details><summary>Answer</summary>
 
-Little's Law says the number in the system equals the arrival rate times the average time in the system: 1,100 × 6 ≈ 6,600 requests in flight, a little over 200 per replica at 30 replicas. Scaling out didn't help because the bottleneck wasn't the number of replicas. Each replica's thread pool was starving: requests blocked threads, and the continuations that would release them were queued behind the very requests waiting on them. Adding replicas added more pools that starved the same way, and each new replica took about 40 seconds to start on a 900 MB image before it could even begin to starve. The fix was to stop blocking, not to add capacity. [Chapter 2](#net-async-memory) does this arithmetic with the thread-pool counters, and the Observability track derives Little's Law for any pool in [Observability Ch 1 · Formula: Little's Law for any pool](#sre-pillars/h-formula-little-s-law-for-any-pool).
+Little's Law says:
+
+number in the system = arrival rate × average time in the system
+
+1,100 × 6 ≈ 6,600 requests in progress.
+
+At 30 replicas, that is a little over 200 per replica.
+
+Scaling out did not help, because the number of replicas was not the problem. Each replica's thread pool was starving. Requests blocked the threads. The continuations that would free the threads waited in the queue behind the same requests that were waiting for them. More replicas only added more pools that starved in the same way. Also, each new replica took about 40 seconds to start on a 900 MB image before it could even begin to starve. The fix was to stop blocking, not to add capacity. [Chapter 2](#net-async-memory) does this maths with the thread-pool counters. The Observability track explains Little's Law for any pool in [Observability Ch 1 · Formula: Little's Law for any pool](#sre-pillars/h-formula-little-s-law-for-any-pool).
 
 </details>
 
 ## The 5-step loop
 
-Every chapter is taught with the same steps, in the same order:
+Every chapter teaches with the same steps, in the same order:
 
 ```mermaid
 flowchart LR
@@ -508,21 +613,26 @@ flowchart LR
 
 | Step | Section in each chapter | The question it answers | What you get |
 |---|---|---|---|
-| **1 · The incident** | The story section that opens each chapter | Why would anyone need this? | A ParcelPath incident with timestamps, numbers and the people involved |
-| **2 · Under the hood** | How it works under the hood | What does the runtime, the framework or the platform actually do? | An analogy first, then sequence and flow diagrams of the real mechanism: the thread pool, the DI container, the EF Core query pipeline, the credential chain |
+| **1 · The incident** | The story section that opens each chapter | Why would anyone need this? | A ParcelPath incident with times, numbers and the people involved |
+| **2 · Under the hood** | How it works under the hood | What does the runtime, the framework or the platform really do? | First a comparison from daily life, then sequence and flow diagrams of the real process: the thread pool, the DI container, the EF Core query pipeline, the credential chain |
 | **3 · Boundaries** | Boundaries, trade-offs and anti-patterns | When should I use it, when not, and how does it fail? | The traps that catch senior engineers, and one rule for choosing |
-| **4 · Practical** | Templates, code and commands | What can I paste into my own work on Monday? | Checklists, analyzer settings, `dotnet` CLI commands, Dockerfiles, YAML templates |
+| **4 · Practical** | Templates, code and commands | What can I copy into my own work on Monday? | Checklists, analyzer settings, `dotnet` CLI commands, Dockerfiles, YAML templates |
 | **5 · Implementation** | Azure and code implementation | How do I build it on Azure? | C# 14 on .NET 10, the Azure SDK, Bicep, Azure Pipelines YAML and `az` CLI |
 
-Every chapter then closes with war stories, an interview corner, key takeaways and sources.
+Every chapter then ends with war stories, an interview corner, key points and sources.
 
-Step 3 is where this track earns its keep. Most .NET guides show you how an API works. Design reviews and senior interviews are decided by when you *shouldn't* use it: the `ValueTask` you awaited twice, the split query that tore a total, the retry that tripled a carrier's load, the Native AOT build that returned empty JSON.
+Step 3 is the most valuable part of this track. Most .NET guides show you how an API works. But design reviews and senior interviews are decided by knowing when you *should not* use it. Examples:
 
-You'll meet these callouts throughout:
+- the `ValueTask` that you awaited twice
+- the split query that returned a total that did not match
+- the retry that sent a carrier three times the load
+- the Native AOT build that returned empty JSON
 
-> 🔗 **Deep dive:** The topic is covered in depth on another track. This track explains how it fits a .NET service, then links to the exact section.
+You will see these note boxes in the track:
 
-> **Aha!** The moment an idea clicks.
+> 🔗 **Deep dive:** Another track covers the topic in full. This track explains how it fits a .NET service, then links to the exact section.
+
+> **Aha!** The moment an idea becomes clear.
 
 > **Watch out!** A trap that catches experienced teams.
 
@@ -530,25 +640,33 @@ You'll meet these callouts throughout:
 
 > **Try this yourself:** A small exercise for your own machine or subscription.
 
-> **Mini-challenge:** A design or arithmetic question, with the answer folded underneath.
+> **Mini-challenge:** A design or maths question, with the answer hidden below it.
 
 > **War story:** A short incident and what it taught.
 
-The ParcelPath incidents are illustrative. They're the kinds of failure that happen on real .NET systems, told through one company. The runtime, frameworks, packages and Azure services are real, and they move. As of December 2026: .NET 10 is the current LTS and .NET 11 the current STS; C# 14 ships with .NET 10 and C# 15 with .NET 11; Aspire has dropped the ".NET" from its name and runs its own release train, with its documentation at aspire.dev; the Azure Functions in-process model is out of support; and Azure Cache for Redis is retiring in favour of Azure Managed Redis. Code in this track targets .NET 10 and C# 14 unless a chapter says otherwise. Check the current docs before you build.
+The ParcelPath incidents are illustrative. They are the kinds of failure that happen on real .NET systems, told through one company. The runtime, frameworks, packages and Azure services are real, and they change. As of December 2026:
 
-> **Interview tip:** When an interviewer asks "which .NET version would you use for a new service?", don't just name one. Say which support track it's on, when it leaves support, what that means for your upgrade cadence across forty services, and what would make you choose differently. The version is the least interesting part of the answer.
+- .NET 10 is the current LTS and .NET 11 the current STS.
+- C# 14 ships with .NET 10, and C# 15 with .NET 11.
+- Aspire has removed ".NET" from its name and has its own release schedule. Its documentation is at aspire.dev.
+- The Azure Functions in-process model has no support any more.
+- Azure Cache for Redis is being retired, and Azure Managed Redis replaces it.
+
+Code in this track targets .NET 10 and C# 14 unless a chapter says something else. Check the current docs before you build.
+
+> **Interview tip:** An interviewer may ask "which .NET version would you use for a new service?". Do not only name one. Say which support type it has and when its support ends. Say what that means for how often you upgrade forty services. Say what would make you choose differently. The version number is the least interesting part of the answer.
 
 ## The cross-link map
 
-This track has one rule above all others: **teach .NET once, here, and link to the ideas where they live.** When a chapter touches something another track already teaches, it does three things:
+This track has one rule above all others: **teach .NET once, here, and link to the general ideas where they are taught.** When a chapter touches something that another track already teaches, it does three things:
 
-1. It recaps the idea in one or two sentences.
-2. It teaches the .NET and Azure SDK specifics that only this track covers.
-3. It adds a callout linking to the exact section, like this:
+1. It repeats the idea in one or two sentences.
+2. It teaches the .NET and Azure SDK details that only this track covers.
+3. It adds a note box with a link to the exact section, like this:
 
-> 🔗 **Deep dive:** What a managed identity is and how it gets a token without a secret is in [Security Ch 4 · What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is). [Chapter 6](#net-azure-sdk-identity) covers what your .NET code does with one.
+> 🔗 **Deep dive:** To learn what a managed identity is and how it gets a token without a secret, see [Security Ch 4 · What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is). [Chapter 6](#net-azure-sdk-identity) covers what your .NET code does with one.
 
-Here's which tracks feed which parts of this one:
+This shows which tracks support which parts of this one:
 
 ```mermaid
 flowchart LR
@@ -575,45 +693,45 @@ flowchart LR
   sre -.->|"telemetry and SLOs"| c910
 ```
 
-The tables below list every topic this track links out to, the exact sections, and what this track teaches instead. If you've read the linked section, skip to the right-hand column in the chapter.
+The tables below list every topic that this track links to, the exact sections, and what this track teaches instead. If you have already read the linked section, go to the right-hand column in the chapter.
 
 ### Production debugging: the Solution Architect encyclopedia
 
-| Topic | Where the deep answer lives | What this track teaches |
+| Topic | Where the full answer is | What this track teaches |
 |---|---|---|
-| **Thread-pool starvation and sync-over-async** | [Q401 · Sync-over-async starves the checkout thread pool](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool); [Q402 · Lazy token fetch stalls new App Service instances](#sa-m09/h-q402-lazy-token-fetch-stalls-new-app-service-instances); [Q407 · Task.Run and 2,000 threads for a sync MES port](#sa-m09/h-q407-task-run-and-2-000-threads-for-a-sync-mes-port) | How the pool injects threads, the counters that show starvation, and the analyzer rules that stop it at build time ([Ch 2](#net-async-memory)) |
-| **Cancellation and `ValueTask` traps** | [Q409 · Flowing cancellation through a supplier fan-out](#sa-m09/h-q409-flowing-cancellation-through-a-supplier-fan-out); [Q410 · WhenAny timeouts that never cancel the call](#sa-m09/h-q410-whenany-timeouts-that-never-cancel-the-call); [Q412 · Reviewing a blanket Task to ValueTask SDK switch](#sa-m09/h-q412-reviewing-a-blanket-task-to-valuetask-sdk-switch) | When `ValueTask` pays, the one-await rule, and passing `CancellationToken` from the request to every call ([Ch 2](#net-async-memory)) |
-| **GC modes and container memory** | [Q426 · Disabling DATAS sizes the GC to the node](#sa-m09/h-q426-disabling-datas-sizes-the-gc-to-the-node); [Q428 · OOMKilled with a small managed heap](#sa-m09/h-q428-oomkilled-with-a-small-managed-heap); [Q435 · Two-vCPU or eight-vCPU pods for a .NET API](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api) | Server GC, DATAS and container limits for ParcelPath's replica sizes ([Ch 2](#net-async-memory)) |
-| **Pooled buffers and hosted services** | [Q436 · Rented buffers leak contract text between tenants](#sa-m09/h-q436-rented-buffers-leak-contract-text-between-tenants); [Q447 · Cache warm-up no longer blocks start-up in .NET 10](#sa-m09/h-q447-cache-warm-up-no-longer-blocks-start-up-in-net-10); [Q449 · Captive scoped tariff rules in a hosted service](#sa-m09/h-q449-captive-scoped-tariff-rules-in-a-hosted-service) | `ArrayPool<T>` hygiene, `BackgroundService` start-up and captive dependencies in workers ([Ch 2](#net-async-memory), [Ch 3](#net-aspnetcore)) |
+| **Thread-pool starvation and sync-over-async** | [Q401 · Sync-over-async starves the checkout thread pool](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool); [Q402 · Lazy token fetch stalls new App Service instances](#sa-m09/h-q402-lazy-token-fetch-stalls-new-app-service-instances); [Q407 · Task.Run and 2,000 threads for a sync MES port](#sa-m09/h-q407-task-run-and-2-000-threads-for-a-sync-mes-port) | How the pool adds threads, the counters that show starvation, and the analyzer rules that stop it at build time ([Ch 2](#net-async-memory)) |
+| **Cancellation and `ValueTask` traps** | [Q409 · Flowing cancellation through a supplier fan-out](#sa-m09/h-q409-flowing-cancellation-through-a-supplier-fan-out); [Q410 · WhenAny timeouts that never cancel the call](#sa-m09/h-q410-whenany-timeouts-that-never-cancel-the-call); [Q412 · Reviewing a blanket Task to ValueTask SDK switch](#sa-m09/h-q412-reviewing-a-blanket-task-to-valuetask-sdk-switch) | When `ValueTask` helps, the rule of awaiting it only once, and passing `CancellationToken` from the request to every call ([Ch 2](#net-async-memory)) |
+| **GC modes and container memory** | [Q426 · Disabling DATAS sizes the GC to the node](#sa-m09/h-q426-disabling-datas-sizes-the-gc-to-the-node); [Q428 · OOMKilled with a small managed heap](#sa-m09/h-q428-oomkilled-with-a-small-managed-heap); [Q435 · Two-vCPU or eight-vCPU pods for a .NET API](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api) | Server GC, DATAS (GC that adjusts its own heap count) and container limits for ParcelPath's replica sizes ([Ch 2](#net-async-memory)) |
+| **Pooled buffers and hosted services** | [Q436 · Rented buffers leak contract text between tenants](#sa-m09/h-q436-rented-buffers-leak-contract-text-between-tenants); [Q447 · Cache warm-up no longer blocks start-up in .NET 10](#sa-m09/h-q447-cache-warm-up-no-longer-blocks-start-up-in-net-10); [Q449 · Captive scoped tariff rules in a hosted service](#sa-m09/h-q449-captive-scoped-tariff-rules-in-a-hosted-service) | Safe use of `ArrayPool<T>`, `BackgroundService` start-up and captive dependencies in workers ([Ch 2](#net-async-memory), [Ch 3](#net-aspnetcore)) |
 | **Captive `DbContext` and pooled contexts** | [Q463 · Singleton rules cache captures a DbContext](#sa-m10/h-q463-singleton-rules-cache-captures-a-dbcontext); [Q464 · Pooled DbContext keeps the previous tenant](#sa-m10/h-q464-pooled-dbcontext-keeps-the-previous-tenant) | DI lifetimes, scope validation and the retailer data leak ([Ch 3](#net-aspnetcore)) |
 | **EF Core query shape** | [Q451 · Lazy-loading proxies turn a statement into 900 queries](#sa-m10/h-q451-lazy-loading-proxies-turn-a-statement-into-900-queries); [Q452 · Five Includes and a cartesian explosion](#sa-m10/h-q452-five-includes-and-a-cartesian-explosion); [Q453 · Split queries tear order totals during an on-sale](#sa-m10/h-q453-split-queries-tear-order-totals-during-an-on-sale); [Q456 · Compiled queries for six hot search queries](#sa-m10/h-q456-compiled-queries-for-six-hot-search-queries) | Projections, split vs single queries, compiled queries and bulk updates on the tracking page ([Ch 4](#net-efcore)) |
-| **Migrations at start-up** | [Q473 · Start-up migrations crash-loop 24 replicas](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas) | Migration bundles and idempotent scripts as a pipeline stage, never in `Program.cs` ([Ch 4](#net-efcore)) |
+| **Migrations at start-up** | [Q473 · Start-up migrations crash-loop 24 replicas](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas) | Migration bundles and idempotent scripts as a pipeline stage, never inside `Program.cs` ([Ch 4](#net-efcore)) |
 | **`HttpClient` and sockets** | [Q465 · HttpClient per call exhausts sockets on AKS](#sa-m10/h-q465-httpclient-per-call-exhausts-sockets-on-aks); [Q466 · Static HttpClient pinned to a drained primary](#sa-m10/h-q466-static-httpclient-pinned-to-a-drained-primary); [Q987 · SNAT exhaustion despite IHttpClientFactory](#sa-m20/h-q987-snat-exhaustion-despite-ihttpclientfactory) | `IHttpClientFactory`, handler lifetimes and connection limits for carrier calls ([Ch 5](#net-http-resilience)) |
 | **HybridCache stampedes** | [Q518 · HybridCache stampede protection stops at the pod](#sa-m11/h-q518-hybridcache-stampede-protection-stops-at-the-pod); [Q517 · Homepage stampede on a 1.8-second rebuild](#sa-m11/h-q517-homepage-stampede-on-a-1-8-second-rebuild) | HybridCache configuration and output caching for public tracking pages ([Ch 5](#net-http-resilience)) |
-| **Native AOT in practice** | [Q479 · Native AOT returns empty JSON that JIT tests missed](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed); [Q480 · Native AOT as a mandate versus service by service](#sa-m10/h-q480-native-aot-as-a-mandate-versus-service-by-service) | Trimming warnings, source-generated JSON and choosing AOT service by service ([Ch 7](#net-hosting-aot)) |
+| **Native AOT in practice** | [Q479 · Native AOT returns empty JSON that JIT tests missed](#sa-m10/h-q479-native-aot-returns-empty-json-that-jit-tests-missed); [Q480 · Native AOT as a mandate versus service by service](#sa-m10/h-q480-native-aot-as-a-mandate-versus-service-by-service) | Trimming warnings, source-generated JSON and choosing AOT one service at a time ([Ch 7](#net-hosting-aot)) |
 | **Isolated worker cold starts** | [Q23 · Isolated worker cold start regression](#sa-m01/h-q23-isolated-worker-cold-start-regression) | Moving `label-print` off the in-process model ([Ch 7](#net-hosting-aot)) |
-| **Dumps, hangs and logging stalls** | [Q974 · Crash dump from .NET 10 pods restarting on AKS](#sa-m20/h-q974-crash-dump-from-net-10-pods-restarting-on-aks); [Q976 · Weekly hang with an empty sync-block table](#sa-m20/h-q976-weekly-hang-with-an-empty-sync-block-table); [Q977 · dumpasync and the 100-second reservations hang](#sa-m20/h-q977-dumpasync-and-the-100-second-reservations-hang); [Q984 · Threads blocked on console logging after a log agent swap](#sa-m20/h-q984-threads-blocked-on-console-logging-after-a-log-agent-swap) | The first-five-minutes toolkit for a .NET replica: `dotnet-counters`, `dotnet-trace`, `dotnet-dump` and what each can prove ([Ch 2](#net-async-memory), [cheat sheet](#net-cheatsheet)) |
+| **Dumps, hangs and logging stalls** | [Q974 · Crash dump from .NET 10 pods restarting on AKS](#sa-m20/h-q974-crash-dump-from-net-10-pods-restarting-on-aks); [Q976 · Weekly hang with an empty sync-block table](#sa-m20/h-q976-weekly-hang-with-an-empty-sync-block-table); [Q977 · dumpasync and the 100-second reservations hang](#sa-m20/h-q977-dumpasync-and-the-100-second-reservations-hang); [Q984 · Threads blocked on console logging after a log agent swap](#sa-m20/h-q984-threads-blocked-on-console-logging-after-a-log-agent-swap) | The tools for the first five minutes on a .NET replica: `dotnet-counters`, `dotnet-trace`, `dotnet-dump` and what each can prove ([Ch 2](#net-async-memory), [cheat sheet](#net-cheatsheet)) |
 
 ### Security and identity
 
-| Topic | Where the concept lives | What this track teaches |
+| Topic | Where the idea is taught | What this track teaches |
 |---|---|---|
-| **Managed identities** | [Security Ch 4 · What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is); [Security Ch 4 · App Service, Functions and Container Apps: the identity endpoint](#sec-managed-identity/h-app-service-functions-and-container-apps-the-identity-endpoint) | Which `TokenCredential` to construct in which environment, and how to make the chain fail fast ([Ch 6](#net-azure-sdk-identity)) |
+| **Managed identities** | [Security Ch 4 · What a managed identity really is](#sec-managed-identity/h-what-a-managed-identity-really-is); [Security Ch 4 · App Service, Functions and Container Apps: the identity endpoint](#sec-managed-identity/h-app-service-functions-and-container-apps-the-identity-endpoint) | Which `TokenCredential` to create in which environment, and how to make the chain fail quickly ([Ch 6](#net-azure-sdk-identity)) |
 | **`DefaultAzureCredential` in production** | [Security Ch 4 · DefaultAzureCredential vs ManagedIdentityCredential](#sec-managed-identity/h-defaultazurecredential-vs-managedidentitycredential); [Security Ch 4 · Tokens are cached: what that means for role changes](#sec-managed-identity/h-tokens-are-cached-what-that-means-for-role-changes) | ParcelPath's 40-second start-up, Azure SDK client lifetimes and the start-up budget ([Ch 6](#net-azure-sdk-identity)) |
 | **Passwordless data access** | [Security Ch 4 · Entra auth to data services: no connection strings](#sec-managed-identity/h-entra-auth-to-data-services-no-connection-strings); [Security Ch 4 · C#: one credential, every data service](#sec-managed-identity/h-1-c-one-credential-every-data-service) | `SqlClient`, Service Bus and Redis clients with Entra auth in a real ASP.NET Core host ([Ch 6](#net-azure-sdk-identity)) |
-| **Key Vault** | [Security Ch 4 · Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist); [Solution Architect Q901 · Key Vault 429s during a checkout on-sale](#sa-m19/h-q901-key-vault-429s-during-a-checkout-on-sale) | Reading secrets once into configuration, refresh without throttling, and App Configuration alongside it ([Ch 6](#net-azure-sdk-identity)) |
-| **JWT validation in ASP.NET Core** | [Security Ch 1 · JWT bearer validation with Microsoft.Identity.Web](#sec-tokens/h-2-jwt-bearer-validation-with-microsoft-identity-web); [Security Ch 1 · The validation order, step by step](#sec-tokens/h-the-validation-order-step-by-step) | Where authentication sits in the middleware order and what goes wrong when it moves ([Ch 3](#net-aspnetcore)) |
-| **Service-to-service flows** | [Security Ch 2 · Client credentials: when there's no user](#sec-oauth-flows/h-client-credentials-when-there-s-no-user); [Security Ch 2 · On-Behalf-Of: APIs calling APIs for a user](#sec-oauth-flows/h-on-behalf-of-apis-calling-apis-for-a-user) | Typed clients that attach tokens through a delegating handler ([Ch 5](#net-http-resilience)) |
+| **Key Vault** | [Security Ch 4 · Key Vault: for the secrets that must exist](#sec-managed-identity/h-key-vault-for-the-secrets-that-must-exist); [Solution Architect Q901 · Key Vault 429s during a checkout on-sale](#sa-m19/h-q901-key-vault-429s-during-a-checkout-on-sale) | Reading secrets once into configuration, refreshing without being throttled (slowed down by Azure), and using App Configuration with it ([Ch 6](#net-azure-sdk-identity)) |
+| **JWT validation in ASP.NET Core** | [Security Ch 1 · JWT bearer validation with Microsoft.Identity.Web](#sec-tokens/h-2-jwt-bearer-validation-with-microsoft-identity-web); [Security Ch 1 · The validation order, step by step](#sec-tokens/h-the-validation-order-step-by-step) | Where authentication goes in the middleware order, and what breaks when it moves ([Ch 3](#net-aspnetcore)) |
+| **Service-to-service flows** | [Security Ch 2 · Client credentials: when there's no user](#sec-oauth-flows/h-client-credentials-when-there-s-no-user); [Security Ch 2 · On-Behalf-Of: APIs calling APIs for a user](#sec-oauth-flows/h-on-behalf-of-apis-calling-apis-for-a-user) | Typed clients that add tokens through a delegating handler (a step in the outgoing call) ([Ch 5](#net-http-resilience)) |
 | **Workload identity federation** | [Security Ch 4 · Workload identity federation: trust a token from somewhere else](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else); [Azure Infrastructure Ch 6 · Secretless CI/CD with workload identity federation](#az-iac/h-secretless-ci-cd-with-workload-identity-federation) | Azure DevOps service connections with federation, and the issuer change you must plan for ([Ch 9](#net-azure-devops)) |
-| **Supply chain and build isolation** | [Security Ch 9 · The secure SDLC gates](#sec-devsecops/h-the-secure-sdlc-gates-and-what-each-one-actually-catches); [Security Ch 9 · Build isolation](#sec-devsecops/h-build-isolation-the-control-that-would-have-made-monday-boring); [Security Ch 9 · npm and NuGet configuration](#sec-devsecops/h-3-npm-and-nuget-configuration) | NuGet lock files, package source mapping and Managed DevOps Pools in ParcelPath's pipeline template ([Ch 9](#net-azure-devops)) |
+| **Supply chain and build isolation** | [Security Ch 9 · The secure SDLC gates](#sec-devsecops/h-the-secure-sdlc-gates-and-what-each-one-actually-catches); [Security Ch 9 · Build isolation](#sec-devsecops/h-build-isolation-the-control-that-would-have-made-monday-boring); [Security Ch 9 · npm and NuGet configuration](#sec-devsecops/h-3-npm-and-nuget-configuration) | NuGet lock files, package source mapping (which feed each package comes from) and Managed DevOps Pools in ParcelPath's pipeline template ([Ch 9](#net-azure-devops)) |
 
 ### Observability and SRE
 
 | Topic | Where it lives | What this track teaches |
 |---|---|---|
-| **OpenTelemetry in .NET** | [Observability Ch 2 · The pipeline in one picture](#sre-otel/h-the-pipeline-in-one-picture); [Observability Ch 2 · Getting it into Azure: the distros, SDK 3.x and direct OTLP](#sre-otel/h-getting-it-into-azure-the-distros-sdk-3-x-and-direct-otlp); [Observability Ch 2 · .NET: payments-svc on the OpenTelemetry SDK](#sre-otel/h-1-net-payments-svc-on-the-opentelemetry-sdk-with-a-migration-propagator) | Where telemetry is wired in a service-defaults project, so every ParcelPath service gets it once ([Ch 8](#net-aspire)) |
-| **Azure Monitor and its cost** | [Observability Ch 6 · Application Insights is a lens on a workspace](#sre-azure-monitor/h-application-insights-is-a-lens-on-a-workspace); [Observability Ch 6 · Sampling: in the SDK or in the Collector](#sre-azure-monitor/h-sampling-in-the-sdk-or-in-the-collector) | Logging levels, `LoggerMessage` source generation and what a .NET service should emit at all ([Ch 3](#net-aspnetcore)) |
-| **KQL and percentiles** | [Observability Ch 7 · Averages hide, percentiles show](#sre-kql/h-averages-hide-percentiles-show); [Observability Ch 7 · The forensics funnel](#sre-kql/h-the-forensics-funnel) | Reading a `tracking-api` dependency breakdown when the p99 climbs ([Ch 2](#net-async-memory), [Ch 4](#net-efcore)) |
+| **OpenTelemetry in .NET** | [Observability Ch 2 · The pipeline in one picture](#sre-otel/h-the-pipeline-in-one-picture); [Observability Ch 2 · Getting it into Azure: the distros, SDK 3.x and direct OTLP](#sre-otel/h-getting-it-into-azure-the-distros-sdk-3-x-and-direct-otlp); [Observability Ch 2 · .NET: payments-svc on the OpenTelemetry SDK](#sre-otel/h-1-net-payments-svc-on-the-opentelemetry-sdk-with-a-migration-propagator) | Where to set up telemetry in a service-defaults project, so every ParcelPath service gets it once ([Ch 8](#net-aspire)) |
+| **Azure Monitor and its cost** | [Observability Ch 6 · Application Insights is a lens on a workspace](#sre-azure-monitor/h-application-insights-is-a-lens-on-a-workspace); [Observability Ch 6 · Sampling: in the SDK or in the Collector](#sre-azure-monitor/h-sampling-in-the-sdk-or-in-the-collector) | Logging levels, `LoggerMessage` source generation and what a .NET service should send at all ([Ch 3](#net-aspnetcore)) |
+| **KQL and percentiles** | [Observability Ch 7 · Averages hide, percentiles show](#sre-kql/h-averages-hide-percentiles-show); [Observability Ch 7 · The forensics funnel](#sre-kql/h-the-forensics-funnel) | Reading the breakdown of `tracking-api` dependencies when the p99 rises ([Ch 2](#net-async-memory), [Ch 4](#net-efcore)) |
 | **SLOs and the p99 target** | [Observability Ch 4 · The latency SLI is a threshold, not an average](#sre-slos/h-the-latency-sli-is-a-threshold-not-an-average); [Observability Ch 4 · .NET: put the SLO threshold on a bucket boundary](#sre-slos/h-1-net-put-the-slo-threshold-on-a-bucket-boundary) | The 300 ms target as a load-test pass condition in the pipeline ([Ch 10](#net-testing)) |
 | **The Aspire dashboard, first pass** | [Services Ch 4 · Step 10: Aspire dashboard for local development](#services-observability/h-step-10-aspire-dashboard-for-local-development) | The whole Aspire app host, integrations and deployment, not just the dashboard ([Ch 8](#net-aspire)) |
 
@@ -621,7 +739,7 @@ The tables below list every topic this track links out to, the exact sections, a
 
 | Topic | Where the pattern lives | What this track teaches |
 |---|---|---|
-| **Timeouts, retries, circuit breakers and bulkheads** | [Architecture Patterns Ch 7 · How the patterns stack together](#arch-resilience/h-how-the-patterns-stack-together); [Design Patterns Ch 9 · Pattern: Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter); [Design Patterns Ch 9 · Pattern: Circuit Breaker](#dp-resilience/h-pattern-circuit-breaker); [Design Patterns Ch 9 · Pattern: Bulkhead](#dp-resilience/h-pattern-bulkhead) | The standard resilience handler's defaults, what each strategy really does in `Microsoft.Extensions.Http.Resilience`, and the order they run in ([Ch 5](#net-http-resilience)) |
+| **Timeouts, retries, circuit breakers and bulkheads** | [Architecture Patterns Ch 7 · How the patterns stack together](#arch-resilience/h-how-the-patterns-stack-together); [Design Patterns Ch 9 · Pattern: Retry with exponential backoff and jitter](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter); [Design Patterns Ch 9 · Pattern: Circuit Breaker](#dp-resilience/h-pattern-circuit-breaker); [Design Patterns Ch 9 · Pattern: Bulkhead](#dp-resilience/h-pattern-bulkhead) | The default settings of the standard resilience handler, what each strategy really does in `Microsoft.Extensions.Http.Resilience`, and the order they run in ([Ch 5](#net-http-resilience)) |
 | **Retry storms** | [System Design Ch 8 · Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets); [System Design Ch 8 · How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm); [Design Patterns Ch 9 · How these patterns combine](#dp-resilience/h-how-these-patterns-combine) | The carrier slowdown that ParcelPath's own retries turned into an outage ([Ch 5](#net-http-resilience)) |
 | **Idempotency** | [Services Ch 5 · How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works); [Services Ch 5 · Polly v8 resilience with Microsoft.Extensions.Http.Resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience) | Which carrier calls are safe to retry, and the booking endpoint's idempotency filter ([Ch 5](#net-http-resilience)) |
 | **Rate limiting** | [System Design Ch 8 · Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers); [System Design Ch 8 · Service: ASP.NET Core's four built-in limiters](#sd-resilience/h-service-asp-net-core-s-four-built-in-limiters) | Per-retailer partitioned limiters and their place in the middleware order ([Ch 3](#net-aspnetcore)) |
@@ -644,11 +762,11 @@ The tables below list every topic this track links out to, the exact sections, a
 |---|---|---|
 | **What a container is** | [Kubernetes Ch 1 · A container is a process in a costume](#k8s-containers/h-a-container-is-a-process-in-a-costume); [Kubernetes Ch 1 · cgroups v2: what a process can use](#k8s-containers/h-cgroups-v2-what-a-process-can-use) | How the .NET runtime reads cgroup limits for GC and thread-pool sizing ([Ch 2](#net-async-memory), [Ch 7](#net-hosting-aot)) |
 | **Small images** | [Kubernetes Ch 1 · Building small images: multi-stage .NET 10](#k8s-containers/h-building-small-images-multi-stage-net-10); [Kubernetes Ch 1 · Chiseled and distroless images](#k8s-containers/h-chiseled-and-distroless-images) | SDK container publishing, trimming, ReadyToRun and Native AOT, and measuring start-up ([Ch 7](#net-hosting-aot)) |
-| **CPU limits and throttling** | [Kubernetes Ch 3 · CFS throttling: why a CPU limit hurts when the node is idle](#k8s-pod-lifecycle/h-cfs-throttling-why-a-cpu-limit-hurts-when-the-node-is-idle) | Why a starving thread pool and a throttled CPU look different in the counters ([Ch 2](#net-async-memory)) |
+| **CPU limits and throttling** | [Kubernetes Ch 3 · CFS throttling: why a CPU limit hurts when the node is idle](#k8s-pod-lifecycle/h-cfs-throttling-why-a-cpu-limit-hurts-when-the-node-is-idle) | Why a starving thread pool and a limited CPU look different in the counters ([Ch 2](#net-async-memory)) |
 | **Container Apps vs AKS** | [Kubernetes Ch 11 · The decision playbook](#k8s-aks-vs-aca/h-the-decision-playbook); [Kubernetes Ch 11 · What an ACA environment is made of](#k8s-aks-vs-aca/h-what-an-aca-environment-is-made-of) | The .NET view: App Service vs Container Apps vs Functions isolated worker vs AKS for each ParcelPath service ([Ch 7](#net-hosting-aot)) |
 | **Choosing compute** | [Services Ch 8 · The decision tree](#services-compute/h-the-decision-tree); [Azure Services Ch 1 · Azure Functions](#azs-compute/h-azure-functions) | Where `label-print` and the two App Service APIs end up, and why ([Ch 7](#net-hosting-aot)) |
 | **Deployment strategies** | [Services Ch 9 · Strategy 3: Blue-green](#services-deployments/h-strategy-3-blue-green); [Services Ch 9 · Strategy 4: Canary releases and traffic splitting](#services-deployments/h-strategy-4-canary-releases-and-traffic-splitting); [Services Ch 9 · Feature flags](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code) | Container Apps revisions and traffic weights driven from an Azure DevOps stage, and the delivery-window flag ([Ch 9](#net-azure-devops)) |
-| **Infrastructure as code** | [Azure Infrastructure Ch 6 · Bicep: a better pen for ARM](#az-iac/h-bicep-a-better-pen-for-arm); [Azure Infrastructure Ch 6 · Azure Pipelines: Bicep with what-if and a Deployment Stack](#az-iac/h-azure-pipelines-bicep-with-what-if-and-a-deployment-stack) | Application pipelines that consume the platform's Bicep, not rewrite it ([Ch 9](#net-azure-devops)) |
+| **Infrastructure as code** | [Azure Infrastructure Ch 6 · Bicep: a better pen for ARM](#az-iac/h-bicep-a-better-pen-for-arm); [Azure Infrastructure Ch 6 · Azure Pipelines: Bicep with what-if and a Deployment Stack](#az-iac/h-azure-pipelines-bicep-with-what-if-and-a-deployment-stack) | Application pipelines that use the platform's Bicep and do not rewrite it ([Ch 9](#net-azure-devops)) |
 | **App Configuration and feature flags** | [Azure Services Ch 7 · Azure App Configuration](#azs-observability-devops/h-azure-app-configuration); [Design Patterns interview · Q54 Governing configuration and flags across forty services](#dp-interview-principal/h-q54-how-do-you-govern-external-configuration-and-feature-flags-across-forty-services) | The .NET configuration provider, refresh and `IOptionsMonitor<T>` ([Ch 6](#net-azure-sdk-identity)) |
 | **Azure DevOps or GitHub Actions** | [Azure Services Ch 7 · Azure DevOps vs GitHub Actions](#azs-observability-devops/h-azure-devops-vs-github-actions) | Why ParcelPath stays on Azure DevOps for now, and how to build pipelines there properly ([Ch 9](#net-azure-devops)) |
 | **Testing asynchronous systems** | [Services Ch 6 · Testing asynchronous systems](#services-messaging/h-testing-asynchronous-systems); [Messaging Ch 10 · Testing a system you can't see](#messaging-schemas/h-testing-a-system-you-can-t-see) | Integration tests for the worker services with Testcontainers ([Ch 10](#net-testing)) |
@@ -657,7 +775,7 @@ The tables below list every topic this track links out to, the exact sections, a
 
 | # | Page | One line |
 |---|---|---|
-| — | [The ParcelPath story and cross-link map](#net-story) | The premise, cast, crisis map, estate and every link out of this track (you are here) |
+| — | [The ParcelPath story and cross-link map](#net-story) | The setting, people, problem list, systems and every link out of this track (you are here) |
 | — | [Cheat sheet and .NET on Azure decision matrix](#net-cheatsheet) | LTS or STS, hosting, data access, caching, identity, pipelines, test types and diagnostics commands on one page |
 | 1 | [Ch 1 · What's new in .NET 10 and C# 14](#net-modern-dotnet) | Eleven services out of support; the upgrade plan and what you gain |
 | 2 | [Ch 2 · Async, threads and memory](#net-async-memory) | The day-one stall: starvation, `ValueTask`, cancellation, `Span<T>`, pooling and the GC in containers |
@@ -705,7 +823,7 @@ mindmap
       Quality gates
 ```
 
-And the plan, the way Tushar tracked it on the team board:
+This is the plan, as Tushar tracked it on the team board:
 
 ```mermaid
 gantt
@@ -729,7 +847,7 @@ gantt
 
 ## Choose your reading path
 
-Start from what you need this month:
+Start with what you need this month:
 
 ```mermaid
 flowchart TB
@@ -748,28 +866,28 @@ flowchart TB
 
 | You are | Read in this order | Why |
 |---|---|---|
-| **Upgrading to .NET 10 this sprint** | This page → [1](#net-modern-dotnet) → [7](#net-hosting-aot) → [9](#net-azure-devops) → [10](#net-testing) → [cheat sheet](#net-cheatsheet) | Chapter 1 gives you the plan and the breaking changes to look for; 7 covers images, hosts and the Functions isolated worker; 9 and 10 make the upgrade safe to ship in waves |
-| **Fixing a slow .NET service** | [2](#net-async-memory) → [4](#net-efcore) → [5](#net-http-resilience) → [3](#net-aspnetcore) → the diagnostics half of the [cheat sheet](#net-cheatsheet) | Most p99 problems are waiting, not working: on the thread pool, the database or another service. These chapters go in the order ParcelPath found them |
-| **Moving services to Azure** | [6](#net-azure-sdk-identity) → [7](#net-hosting-aot) → [8](#net-aspire) → [9](#net-azure-devops) → [5](#net-http-resilience) | Identity and configuration first, because they decide your start-up time and your secrets; then where it runs, how developers run it locally, and how it ships |
-| **Preparing for a senior .NET interview** | [Cheat sheet](#net-cheatsheet) → [Tier 1](#net-interview-tier1) → [Tier 2](#net-interview-tier2) → [Tier 3](#net-interview-tier3), dipping into chapters when an answer feels thin | Interviewers probe the pairs people confuse: `Task` vs `ValueTask`, scoped vs singleton, split vs single query, retry vs timeout, `DefaultAzureCredential` vs `ManagedIdentityCredential`, ReadyToRun vs Native AOT |
-| **New to leading a .NET estate** | This page → [1](#net-modern-dotnet) → [9](#net-azure-devops) → [10](#net-testing) → [Tier 3](#net-interview-tier3) → then the chapters behind each Tier 3 answer | Your job is the system that lets forty services stay current, ship safely and fail loudly in test. Start with lifecycle, pipelines and gates, then go deep where your estate hurts |
+| **Upgrading to .NET 10 this sprint** | This page → [1](#net-modern-dotnet) → [7](#net-hosting-aot) → [9](#net-azure-devops) → [10](#net-testing) → [cheat sheet](#net-cheatsheet) | Chapter 1 gives you the plan and the breaking changes to look for. Chapter 7 covers images, hosts and the Functions isolated worker. Chapters 9 and 10 make it safe to release the upgrade in waves |
+| **Fixing a slow .NET service** | [2](#net-async-memory) → [4](#net-efcore) → [5](#net-http-resilience) → [3](#net-aspnetcore) → the diagnostics half of the [cheat sheet](#net-cheatsheet) | Most p99 problems are waiting, not working: on the thread pool, the database or another service. The chapters follow the order in which ParcelPath found them |
+| **Moving services to Azure** | [6](#net-azure-sdk-identity) → [7](#net-hosting-aot) → [8](#net-aspire) → [9](#net-azure-devops) → [5](#net-http-resilience) | First identity and configuration, because they decide your start-up time and your secrets. Then where it runs, how developers run it locally, and how it is released |
+| **Preparing for a senior .NET interview** | [Cheat sheet](#net-cheatsheet) → [Tier 1](#net-interview-tier1) → [Tier 2](#net-interview-tier2) → [Tier 3](#net-interview-tier3), and read a chapter when an answer feels weak | Interviewers test the pairs that people mix up: `Task` vs `ValueTask`, scoped vs singleton, split vs single query, retry vs timeout, `DefaultAzureCredential` vs `ManagedIdentityCredential`, ReadyToRun vs Native AOT |
+| **New to leading a .NET estate** | This page → [1](#net-modern-dotnet) → [9](#net-azure-devops) → [10](#net-testing) → [Tier 3](#net-interview-tier3) → then the chapters behind each Tier 3 answer | Your job is the system that keeps forty services up to date, releases them safely and fails clearly in test. Start with support dates, pipelines and gates. Then go deep where your systems hurt |
 
 **A ten-day interview plan** (about an hour a day):
 
 | Day | Read | Practise out loud |
 |---|---|---|
-| 1 | This page and the cheat sheet's version and hosting tables | Explain the day-one stall: why CPU fell while latency rose, and the one counter that names it |
-| 2 | Chapter 1 | Defend LTS vs STS for forty services; explain what C# 14 extension members and the `field` keyword change in real code |
-| 3 | Chapter 2 | Draw the thread pool under sync-over-async from memory; say when `ValueTask` is worth it and when it's a bug |
-| 4 | Chapters 3 and 4 | Explain captive dependencies and scope validation; rewrite an N+1 as one projected query |
+| 1 | This page and the cheat sheet's version and hosting tables | Explain the day-one stall: why CPU went down while latency went up, and the one counter that shows it |
+| 2 | Chapter 1 | Defend LTS vs STS for forty services. Explain what C# 14 extension members and the `field` keyword change in real code |
+| 3 | Chapter 2 | Draw the thread pool under sync-over-async from memory. Say when `ValueTask` is worth it and when it is a bug |
+| 4 | Chapters 3 and 4 | Explain captive dependencies and scope validation. Rewrite an N+1 as one query that reads only the needed fields |
 | 5 | Tier 1 bank | Every answer in under two minutes |
-| 6 | Chapters 5 and 6 | Explain why a retry without a timeout per attempt makes things worse; choose a credential for laptop, pipeline and production |
-| 7 | Chapters 7 and 8 | Choose between App Service, Container Apps, Functions and AKS for three ParcelPath services; say what Aspire is not |
+| 6 | Chapters 5 and 6 | Explain why a retry without a timeout per attempt makes things worse. Choose a credential for laptop, pipeline and production |
+| 7 | Chapters 7 and 8 | Choose between App Service, Container Apps, Functions and AKS for three ParcelPath services. Say what Aspire is not |
 | 8 | Tier 2 bank | Three minutes per answer, trade-offs first |
-| 9 | Chapters 9 and 10 | Design the pipeline that would have stopped Wednesday's hotfix; design the test pyramid that would have caught Tuesday's change |
-| 10 | Tier 3 bank | One full scenario: forty services, two weeks to peak and eleven out of support, presented as if to Shirish |
+| 9 | Chapters 9 and 10 | Design the pipeline that would have stopped Wednesday's emergency fix. Design the test pyramid that would have caught Tuesday's change |
+| 10 | Tier 3 bank | One full case: forty services, two weeks to peak and eleven without support, explained as if to Shirish |
 
-> **Try this yourself:** Create a minimal API with one endpoint that calls `Task.Delay(200).GetAwaiter().GetResult()`, run it in a container limited to two CPUs, and load it with a few hundred concurrent requests. Watch `dotnet-counters monitor` for the thread-pool queue length and thread count, then change the endpoint to `await Task.Delay(200)` and run the same load. Day one at ParcelPath, on your laptop, in fifteen minutes.
+> **Try this yourself:** Create a minimal API with one endpoint that calls `Task.Delay(200).GetAwaiter().GetResult()`. Run it in a container limited to two CPUs, and send it a few hundred requests at the same time. Watch the thread-pool queue length and thread count with `dotnet-counters monitor`. Then change the endpoint to `await Task.Delay(200)` and run the same load. This is day one at ParcelPath, on your laptop, in fifteen minutes.
 
 ## Vocabulary
 
@@ -779,58 +897,71 @@ flowchart TB
 | **Target framework moniker (TFM)** | The `net10.0` style string that says which .NET a project builds for | [Ch 1](#net-modern-dotnet) |
 | **Extension members** | C# 14's extension blocks, which add extension properties and static members as well as methods | [Ch 1](#net-modern-dotnet) |
 | **Thread pool** | The shared set of worker threads that runs your request code and async continuations | [Ch 2](#net-async-memory) |
-| **Thread-pool starvation** | Work queued for the pool waits because every thread is blocked; latency climbs while CPU falls | [Ch 2](#net-async-memory) |
+| **Thread-pool starvation** | Work waits in the pool's queue because every thread is blocked. Latency goes up while CPU goes down | [Ch 2](#net-async-memory) |
 | **Sync-over-async** | Blocking a thread on an async operation with `.Result`, `.Wait()` or `.GetAwaiter().GetResult()` | [Ch 2](#net-async-memory) |
-| **`ValueTask`** | A return type that avoids an allocation when a result is often ready at once; await it exactly once | [Ch 2](#net-async-memory) |
-| **`CancellationToken`** | The signal that tells work to stop, flowing from the request to every call it makes | [Ch 2](#net-async-memory) |
-| **`Span<T>`** | A view over contiguous memory without copying, which lives only on the stack | [Ch 2](#net-async-memory) |
-| **Server GC and DATAS** | The garbage collector mode for server workloads, and its dynamic heap-count adaptation | [Ch 2](#net-async-memory) |
+| **`ValueTask`** | A return type that avoids creating a new object when the result is often ready at once. Await it exactly once | [Ch 2](#net-async-memory) |
+| **`CancellationToken`** | The signal that tells work to stop. It is passed from the request to every call that the request makes | [Ch 2](#net-async-memory) |
+| **`Span<T>`** | A view of one block of memory without copying it. It lives only on the stack | [Ch 2](#net-async-memory) |
+| **Server GC and DATAS** | The garbage collector mode for server work, and its automatic change of the number of heaps | [Ch 2](#net-async-memory) |
 | **Minimal API** | Endpoints declared as lambdas or methods on the app, without controllers | [Ch 3](#net-aspnetcore) |
-| **Middleware** | Components that each handle a request and pass it on, in the order you register them | [Ch 3](#net-aspnetcore) |
+| **Middleware** | Parts that each handle a request and pass it on, in the order you register them | [Ch 3](#net-aspnetcore) |
 | **DI lifetimes** | Singleton (one per app), scoped (one per request) and transient (one per resolution) | [Ch 3](#net-aspnetcore) |
-| **Captive dependency** | A shorter-lived service held by a longer-lived one, such as a scoped `DbContext` inside a singleton | [Ch 3](#net-aspnetcore) |
+| **Captive dependency** | A short-lived service held by a long-lived one, such as a scoped `DbContext` inside a singleton | [Ch 3](#net-aspnetcore) |
 | **Problem details** | The standard JSON error shape for HTTP APIs, produced by ASP.NET Core's problem details service | [Ch 3](#net-aspnetcore) |
 | **N+1 queries** | One query for a list, then one more per item; 120 queries for one tracking page | [Ch 4](#net-efcore) |
-| **Cartesian explosion** | Several collection `Include`s in one query multiplying rows; fixed by projection or split queries | [Ch 4](#net-efcore) |
+| **Cartesian explosion** | Several collection `Include`s in one query multiply the rows. Fix it by reading only needed fields or with split queries | [Ch 4](#net-efcore) |
 | **Split query** | EF Core loading related collections in separate SQL statements instead of one join | [Ch 4](#net-efcore) |
-| **Compiled query** | A LINQ query translated once and reused, skipping translation on every call | [Ch 4](#net-efcore) |
+| **Compiled query** | A LINQ query turned into SQL once and reused, so it is not translated on every call | [Ch 4](#net-efcore) |
 | **Concurrency token** | A column EF Core checks on update so two writers can't silently overwrite each other | [Ch 4](#net-efcore) |
-| **Migration bundle** | A self-contained executable that applies EF Core migrations, run as a pipeline step | [Ch 4](#net-efcore) |
-| **`IHttpClientFactory`** | The factory that pools and rotates `HttpClient` handlers so you don't exhaust sockets or pin stale DNS | [Ch 5](#net-http-resilience) |
+| **Migration bundle** | A single program file that applies EF Core migrations, run as a pipeline step | [Ch 4](#net-efcore) |
+| **`IHttpClientFactory`** | A factory that shares and renews `HttpClient` handlers, so you do not run out of sockets or keep old DNS addresses | [Ch 5](#net-http-resilience) |
 | **Resilience pipeline** | An ordered set of strategies (timeout, retry, circuit breaker, rate limiter) around an outbound call | [Ch 5](#net-http-resilience) |
-| **Retry storm** | Retries from many callers multiplying load on a dependency that is already slow | [Ch 5](#net-http-resilience) |
-| **HybridCache** | .NET's two-level cache API: in-process memory plus a distributed cache, with stampede protection per process | [Ch 5](#net-http-resilience) |
+| **Retry storm** | Retries from many callers that multiply the load on a service that is already slow | [Ch 5](#net-http-resilience) |
+| **HybridCache** | .NET's two-level cache API: memory inside the process plus a shared cache, with stampede protection in each process | [Ch 5](#net-http-resilience) |
 | **Output caching** | Caching whole HTTP responses in the ASP.NET Core server, with tags for invalidation | [Ch 5](#net-http-resilience) |
-| **`TokenCredential`** | The Azure SDK abstraction that supplies access tokens to every client | [Ch 6](#net-azure-sdk-identity) |
-| **`DefaultAzureCredential`** | A chain that tries several credentials in order; convenient on laptops, risky in production | [Ch 6](#net-azure-sdk-identity) |
+| **`TokenCredential`** | The Azure SDK base type that gives access tokens to every client | [Ch 6](#net-azure-sdk-identity) |
+| **`DefaultAzureCredential`** | A chain that tries several credentials in order. Easy on laptops, risky in production | [Ch 6](#net-azure-sdk-identity) |
 | **Managed identity** | An Entra identity for an Azure resource, with no secret for you to store | [Ch 6](#net-azure-sdk-identity) |
 | **Azure App Configuration** | A managed store for settings and feature flags, read through a .NET configuration provider | [Ch 6](#net-azure-sdk-identity) |
-| **Chiseled image** | A minimal Ubuntu-based .NET container image with no shell or package manager, running as non-root | [Ch 7](#net-hosting-aot) |
-| **ReadyToRun** | Precompiled code shipped alongside IL to cut JIT work at start-up | [Ch 7](#net-hosting-aot) |
-| **Trimming** | Removing unused code at publish time; required for Native AOT and a source of runtime surprises | [Ch 7](#net-hosting-aot) |
-| **Native AOT** | Compiling the whole app to native code ahead of time: fast start, small memory, real restrictions | [Ch 7](#net-hosting-aot) |
+| **Chiseled image** | A very small Ubuntu-based .NET container image. It has no shell or package manager and does not run as root | [Ch 7](#net-hosting-aot) |
+| **ReadyToRun** | Code compiled in advance and shipped with IL (.NET's middle code), so there is less compiling at start-up | [Ch 7](#net-hosting-aot) |
+| **Trimming** | Removing unused code when you publish. Native AOT needs it, and it can cause surprises at run time | [Ch 7](#net-hosting-aot) |
+| **Native AOT** | Compiling the whole app to machine code in advance: fast start, low memory, real limits | [Ch 7](#net-hosting-aot) |
 | **Isolated worker model** | Azure Functions running your .NET code in its own process; the only supported model since 10 November 2026 | [Ch 7](#net-hosting-aot) |
 | **Aspire app host** | A C# project that describes your services and their dependencies, and runs them together locally | [Ch 8](#net-aspire) |
 | **Service defaults** | A shared project that gives every service the same telemetry, health checks and resilience setup | [Ch 8](#net-aspire) |
 | **`azd`** | The Azure Developer CLI, which can provision and deploy an Aspire app to Azure | [Ch 8](#net-aspire) |
 | **Multi-stage YAML pipeline** | An Azure Pipelines definition in the repository with build, test and deploy stages | [Ch 9](#net-azure-devops) |
-| **Environment, approvals and checks** | An Azure DevOps target that holds the rules a deployment must pass, such as a human approval or an exclusive lock | [Ch 9](#net-azure-devops) |
+| **Environment, approvals and checks** | An Azure DevOps target that holds the rules a deployment must pass, such as approval by a person or an exclusive lock (one run at a time) | [Ch 9](#net-azure-devops) |
 | **Workload identity federation** | A service connection that trusts a short-lived token from the pipeline instead of a stored secret | [Ch 9](#net-azure-devops) |
 | **Managed DevOps Pools** | Microsoft-managed build agents in your own subscription, by default a fresh agent for every job | [Ch 9](#net-azure-devops) |
 | **`WebApplicationFactory`** | A test host that runs your real ASP.NET Core app in memory for integration tests | [Ch 10](#net-testing) |
 | **Testcontainers** | A library that starts real dependencies such as SQL Server or Redis in containers for a test run | [Ch 10](#net-testing) |
 | **Microsoft.Testing.Platform** | The newer, lightweight test runner platform that xUnit v3 and MSTest can run on | [Ch 10](#net-testing) |
-| **Quality gate** | A pipeline check that must pass before a stage can run: tests, coverage, a load-test threshold | [Ch 10](#net-testing) |
+| **Quality gate** | A pipeline check that must pass before a stage can run: tests, coverage, a load-test limit | [Ch 10](#net-testing) |
 
 ## A promise before you begin
 
-This track won't tell you that async is good and blocking is bad and leave it there. It'll show you exactly which thread waits, which counter proves it, which analyzer catches it, and which test would have failed.
+This track will not only tell you that async is good and blocking is bad. It will show you exactly which thread waits, which counter proves it, which analyzer catches it, and which test would have failed.
 
-It also won't pretend ParcelPath gets everything right. The first fix for the slow tracking page adds a cache and causes a stampede on the first cold morning. The first resilience pipeline retries a booking call that wasn't idempotent. The first Native AOT build returns empty JSON for one endpoint that every unit test said was fine. That's what running forty services looks like from the inside.
+It also will not pretend that ParcelPath does everything right.
 
-The goal isn't to memorise every API in .NET 10. It's to look at any .NET service and ask: where can it wait, what does it hold, how does it prove who it is, how fast does it start, how does it reach production, and what would have to be true for a test to fail before a retailer notices?
+- The first fix for the slow tracking page adds a cache, and causes a stampede (many requests rebuild it at once) on the first cold morning.
+- The first resilience pipeline retries a booking call that was not idempotent.
+- The first Native AOT build returns empty JSON for one endpoint that every unit test said was fine.
 
-Back to 12:10 on day one. A p99 of 14 seconds, a CPU graph at 18% and eleven days to peak. Let's start with what's new, and then with why the threads stopped.
+This is what running forty services looks like from the inside.
+
+The goal is not to memorise every API in .NET 10. The goal is to look at any .NET service and ask:
+
+- Where can it wait?
+- What does it hold?
+- How does it prove who it is?
+- How fast does it start?
+- How does it reach production?
+- What must be true for a test to fail before a retailer notices?
+
+Go back to 12:10 on day one. A p99 of 14 seconds, CPU at 18% and eleven days to peak. Let us start with what is new, and then look at why the threads stopped.
 
 **Next:** [Ch 1 · What's new in .NET 10 and C# 14](#net-modern-dotnet)
 
