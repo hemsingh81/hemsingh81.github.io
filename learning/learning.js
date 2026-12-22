@@ -751,7 +751,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261229a";
+  const V = "20261230a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -1590,6 +1590,7 @@ const OVERLAPS = [
     dock.innerHTML = `<button type="button" class="dk-prev" aria-label="Previous section" title="Previous section (k)">‹</button>
       <button type="button" class="dk-cur" aria-haspopup="true" aria-expanded="false" title="Contents (c)">${icon("layers")}<span>Contents</span></button>
       <button type="button" class="dk-next" aria-label="Next section" title="Next section (j)">›</button>
+      <button type="button" class="listen-btn dk-listen" aria-label="Listen from here" title="Listen from here">🎧</button>
       <button type="button" class="dk-top" aria-label="Back to top" title="Back to top">↑</button>
       <div class="toc-pop" hidden><p>On this page</p>${tocList}</div>`;
     pane.append(dock);
@@ -1692,7 +1693,7 @@ const OVERLAPS = [
       <p class="crumb">${icon(x.track.icon)}${esc(x.track.title)}</p>
       <h1>${esc(x.title)}</h1>
       <p class="lead">${esc(x.desc)}</p>
-      <p class="note-meta">${x.track.level ? `<span class="lvl">${esc(x.track.level)}</span>` : ""}${x.status !== "done" ? status(x.status) : ""}<span id="meta-extra"></span>${x.md ? `<button type="button" class="read-btn${isRead(x.slug) ? " on" : ""}">${isRead(x.slug) ? "✓ Done" : "Mark as done"}</button>` : ""}</p>`;
+      <p class="note-meta">${x.track.level ? `<span class="lvl">${esc(x.track.level)}</span>` : ""}${x.status !== "done" ? status(x.status) : ""}<span id="meta-extra"></span>${x.md ? `<button type="button" class="listen-btn">🎧 Listen</button><button type="button" class="read-btn${isRead(x.slug) ? " on" : ""}">${isRead(x.slug) ? "✓ Done" : "Mark as done"}</button>` : ""}</p>`;
 
     // Same topic in other tracks, so you can choose your depth
     const also = [...new Set(OVERLAPS.filter((g) => g.includes(x.slug)).flatMap((g) => g.slice(1)))].filter((sl) => sl !== x.slug && bySlug.has(sl));
