@@ -672,5 +672,6 @@ body.lab { --d1: #1d3a3a; --d2: #2d2a4d; --d3: #3d3222; }
 .pl-opts [data-p="ex"][aria-pressed="true"] { background: #ffe9a8; border-color: #d9b13b; color: #4a3a08; }
 .pl-opts [data-p="ex"]:disabled { opacity: .45; cursor: default; }
 
-/* Long web addresses in Sources wrap instead of widening the page */
+/* Long code names and web addresses wrap instead of widening the page */
 .prose a { overflow-wrap: anywhere; }
+.prose { overflow-wrap: break-word; }
